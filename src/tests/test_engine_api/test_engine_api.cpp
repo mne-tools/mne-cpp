@@ -345,12 +345,13 @@ void TestEngineApi::dispatchesCommandsAndReplaysTheHistory()
 void TestEngineApi::registryCreatesTheBuiltInNodes()
 {
     const NodeRegistry& registry = NodeRegistry::instance();
-    for (const char* type : {"stream_source", "recording_source", "filter_stream", "filter_bandpass", "evoked_stream", "covariance_stream", "noise_psd_stream"}) {
+    for (const char* type : {"stream_source", "recording_source", "filter_stream", "filter_bandpass", "evoked_stream", "covariance_stream", "noise_psd_stream",
+                             "inference_stream"}) {
         QVERIFY2(registry.has_node(type), type);
         QVERIFY(!registry.description(type).empty());
     }
     QVERIFY(registry.description("none").empty());
-    QCOMPARE(registry.registered_nodes().size(), std::size_t{7});
+    QCOMPARE(registry.registered_nodes().size(), std::size_t{8});
 
     const auto code = [&registry](const char* type, const JSONObject& attributes) {
         auto node = registry.create(type, attributes);
@@ -368,6 +369,8 @@ void TestEngineApi::registryCreatesTheBuiltInNodes()
     QCOMPARE(code("noise_psd_stream", JSONObject{{"fft_length", 0}}), EngineErrorCode::InvalidParameter);
     QVERIFY(!code("noise_psd_stream", JSONObject{{"fft_length", 128}, {"blocks", 4}}));
     QVERIFY(!code("covariance_stream", JSONObject{{"half_life", 2.0}}));
+    QCOMPARE(code("inference_stream", {}), EngineErrorCode::InvalidParameter);
+    QCOMPARE(code("inference_stream", JSONObject{{"model", "/no/such/model.onnx"}}), EngineErrorCode::InvalidParameter);
 
     const auto filter = [&registry](const JSONObject& attributes) {
         return std::dynamic_pointer_cast<FilterStream>(*registry.create(attributes.contains("type") ? "filter_stream" : "filter_bandpass", attributes));

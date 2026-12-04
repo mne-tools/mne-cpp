@@ -27,6 +27,7 @@
 #include "block_executor.h"
 
 #include <mne/base/cycle_clock.h>
+#include <mne/base/denormal_flush.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -77,6 +78,8 @@ EngineExpected<RunStats> BlockExecutor::run(const RunOptions& options)
         start_watchdog();
     }
 
+    // Denormals are flushed to zero on this thread for the run, and the graph runs its pool threads in the same mode
+    const DenormalFlushScope denormals(options.flush_denormals || denormals_flushed());
     CompiledGraph* graph = m_active.load(std::memory_order_acquire);
     m_degradation.store(graph->degradation(), std::memory_order_relaxed);
     std::uint64_t ran = 0;

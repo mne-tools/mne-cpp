@@ -35,6 +35,7 @@
 
 #include <mne/acq/stream_timebase.h>
 #include <mne/base/cycle_clock.h>
+#include <mne/base/denormal_flush.h>
 #include <mne/base/thread_pool.h>
 
 #if defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86)
@@ -459,6 +460,7 @@ struct IsolatedRunner
     std::vector<BlockView> inputViews;
     std::vector<BlockWriteView> outputViews;
     std::uint64_t block = 0;
+    bool flushDenormals = false; /**< The denormal mode of the thread that posted the block. */
     std::atomic<std::uint32_t> mailbox{kIdle};
     std::atomic<bool> exited{false};
 };
@@ -484,6 +486,7 @@ void run_isolated(const std::shared_ptr<IsolatedRunner>& runner) noexcept
             if (hangWatch) {
                 rt.startedNs.store(now_ns(), std::memory_order_release);
             }
+            const DenormalFlushScope denormals(r.flushDenormals);
             const BlockResult done = r.node->process(r.inputViews, r.outputViews);
             const std::uint64_t end = CycleClock::now();
             if (hangWatch) {
@@ -1299,7 +1302,12 @@ BlockResult CompiledGraph::process() noexcept MNE_NONBLOCKING
     if (runtime.lanes > 1) {
         runtime.completed.store(0, std::memory_order_relaxed);
         runtime.running.store(0, std::memory_order_relaxed);
-        run_partitions(*runtime.pool, runtime.lanes, runtime.lanes, [this](std::size_t lane, std::size_t, std::size_t) noexcept { run_lane(lane); });
+        // The pool's threads work on the block in the denormal mode of the thread that runs the graph
+        const bool flush = denormals_flushed();
+        run_partitions(*runtime.pool, runtime.lanes, runtime.lanes, [this, flush](std::size_t lane, std::size_t, std::size_t) noexcept {
+            const DenormalFlushScope denormals(flush);
+            run_lane(lane);
+        });
     } else {
         for (std::size_t k = 0; k < runtime.count; ++k) {
             run_step(k, 0);
@@ -1647,7 +1655,9 @@ BlockResult CompiledGraph::run_team(std::size_t k) noexcept MNE_NONBLOCKING
     Node& node = *m_nodes[k];
     std::atomic<std::uint8_t> failure{0};
     const auto units = static_cast<std::size_t>(step.units);
+    const bool flush = denormals_flushed();
     run_partitions(*m_runtime->pool, units, step.team, [&](std::size_t, std::size_t first, std::size_t last) noexcept {
+        const DenormalFlushScope denormals(flush);
         const BlockResult done = node.process_partition(step.inputViews, step.outputViews, static_cast<Eigen::Index>(first), static_cast<Eigen::Index>(last));
         if (!done) {
             std::uint8_t none = 0;
@@ -1689,6 +1699,7 @@ void CompiledGraph::post_isolated(std::size_t k, Eigen::Index samples, std::uint
         runner.outputViews[p] = BlockWriteView(own.data(), own.rows(), samples, first, buffer.signal.sfreq);
     }
     runner.block = m_runtime->blocks.load(std::memory_order_relaxed);
+    runner.flushDenormals = denormals_flushed();
     runner.mailbox.store(kPosted, std::memory_order_release);
     wake(runner.mailbox);
 }

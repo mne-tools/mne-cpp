@@ -19,9 +19,12 @@
 #include "nodes/covariance_stream.h"
 #include "nodes/evoked_stream.h"
 #include "nodes/filter_stream.h"
+#include "nodes/inference_stream.h"
 #include "nodes/noise_psd_stream.h"
 #include "nodes/recording_source.h"
 #include "nodes/stream_source.h"
+#include <mne/ml/inference_backend_registry.h>
+#include <mne/ml/inference_model.h>
 #include <mne/mna/pipeline_graph.h>
 
 //=============================================================================================================
@@ -168,6 +171,42 @@ void register_builtin_nodes(NodeRegistry& registry)
     registry.register_node("covariance_stream", "Running (optionally exponentially weighted) covariance.",
                            [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
                                return std::make_shared<CovarianceStream>(attributes["half_life"].to_double(std::numeric_limits<double>::infinity()));
+                           });
+    registry.register_node("inference_stream", "A model (e.g. ONNX) per block, tensors bound once, state carried across blocks.",
+                           [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+                               const std::string path = attributes["model"].to_std_string();
+                               if (path.empty()) {
+                                   return engine_error(EngineErrorCode::InvalidParameter, "inference_stream needs a model");
+                               }
+                               auto model = InferenceBackendRegistry::instance().load(path);
+                               if (!model) {
+                                   return engine_error(EngineErrorCode::InvalidParameter, model.error().what());
+                               }
+                               InferenceStream::Settings settings;
+                               if (attributes.contains("input")) {
+                                   settings.input = attributes["input"].to_std_string();
+                               }
+                               if (attributes.contains("output")) {
+                                   settings.output = attributes["output"].to_std_string();
+                               }
+                               const JSONValue& states = attributes["states"];
+                               if (states.is_array()) {
+                                   const JSONArray& links = states.to_array();
+                                   for (std::size_t i = 0; i < links.size(); ++i) {
+                                       if (!links[i].is_array() || links[i].to_array().size() != 2) {
+                                           return engine_error(EngineErrorCode::InvalidParameter, "inference_stream states are [output, input] pairs");
+                                       }
+                                       settings.states.push_back({links[i][0].to_std_string(), links[i][1].to_std_string()});
+                                   }
+                               }
+                               const JSONValue& threads = attributes["threads"];
+                               if (threads.is_array()) {
+                                   settings.placements.clear();
+                                   for (const int count : int_list(threads)) {
+                                       settings.placements.push_back({.threads = count, .spinning = false});
+                                   }
+                               }
+                               return std::make_shared<InferenceStream>(std::shared_ptr<const InferenceModel>(std::move(*model)), std::move(settings));
                            });
     registry.register_node("noise_psd_stream", "Welch noise spectrum of every channel.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
         const int fftLength = attributes["fft_length"].to_int(256);

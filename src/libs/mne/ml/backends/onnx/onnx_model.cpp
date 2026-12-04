@@ -42,7 +42,9 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <filesystem>
+#include <tuple>
 #include <stdexcept>
 
 //=============================================================================================================
@@ -50,6 +52,152 @@
 //=============================================================================================================
 
 using namespace mne;
+
+//=============================================================================================================
+// DEFINE LOCAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+TensorElement tensor_element(ONNXTensorElementDataType type) noexcept
+{
+    switch (type) {
+        case ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT:
+            return TensorElement::Float32;
+        case ONNX_TENSOR_ELEMENT_DATA_TYPE_DOUBLE:
+            return TensorElement::Float64;
+        default:
+            return TensorElement::Other;
+    }
+}
+
+ONNXTensorElementDataType onnx_element(TensorElement element) noexcept
+{
+    return element == TensorElement::Float64 ? ONNX_TENSOR_ELEMENT_DATA_TYPE_DOUBLE : ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT;
+}
+
+std::size_t element_bytes(TensorElement element) noexcept
+{
+    return element == TensorElement::Float64 ? sizeof(double) : sizeof(float);
+}
+
+/** The tensor type info of every input or output of @p session, as ports. */
+template<class Count, class Name, class Type>
+std::vector<TensorPort> session_ports(Count count, Name name, Type type)
+{
+    Ort::AllocatorWithDefaultOptions allocator;
+    std::vector<TensorPort> ports;
+    const std::size_t n = count();
+    ports.reserve(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        TensorPort port;
+        port.name = name(i, allocator).get();
+        const Ort::TypeInfo info = type(i);
+        if (info.GetONNXType() == ONNX_TYPE_TENSOR) {
+            const auto tensor = info.GetTensorTypeAndShapeInfo();
+            port.shape = tensor.GetShape();
+            port.element = tensor_element(tensor.GetElementType());
+        }
+        ports.push_back(std::move(port));
+    }
+    return ports;
+}
+
+/** Whether @p binding fits @p port: every dimension fixed, equal to the model's where the model fixes it, same type. */
+bool fits(const TensorBinding& binding, const TensorPort& port)
+{
+    if (binding.data == nullptr || binding.element != port.element || binding.element == TensorElement::Other) {
+        return false;
+    }
+    if (binding.shape.size() != port.shape.size()) {
+        return false;
+    }
+    for (std::size_t d = 0; d < binding.shape.size(); ++d) {
+        if (binding.shape[d] < 0 || (port.shape[d] >= 0 && port.shape[d] != binding.shape[d])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * A session of its own with buffers bound through an IoBinding. run() goes through the C API, which returns its
+ * status instead of throwing.
+ */
+class ONNXBoundInference final : public BoundInference
+{
+public:
+    ONNXBoundInference(Ort::Session session, const InferencePlacement& placement)
+    : m_session(std::move(session))
+    , m_binding(m_session)
+    , m_memory(Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU))
+    , m_placement(placement)
+    {
+    }
+
+    /** @param[in] count   Buffers that bind() will wrap. */
+    void reserve(std::size_t count)
+    {
+        m_values.reserve(count);
+    }
+
+    /** Wraps @p binding's buffer in a tensor that the session reads or writes in place. */
+    void bind(const TensorBinding& binding, bool input)
+    {
+        std::size_t count = 1;
+        for (const std::int64_t dimension : binding.shape) {
+            count *= static_cast<std::size_t>(dimension);
+        }
+        m_values.push_back(Ort::Value::CreateTensor(m_memory, binding.data, count * element_bytes(binding.element), binding.shape.data(),
+                                                    binding.shape.size(), onnx_element(binding.element)));
+        if (input) {
+            m_binding.BindInput(binding.name.c_str(), m_values.back());
+        } else {
+            m_binding.BindOutput(binding.name.c_str(), m_values.back());
+        }
+    }
+
+    bool run() noexcept MNE_NONBLOCKING override
+    {
+        // ONNX Runtime allocates its execution frame and may lock inside Run: allocation_free() says so
+        const RealtimeExemption exemption;
+        return run_session();
+    }
+
+    [[nodiscard]] bool allocation_free() const noexcept override
+    {
+        return false;
+    }
+
+    [[nodiscard]] InferencePlacement placement() const noexcept override
+    {
+        return m_placement;
+    }
+
+private:
+    MNE_NONBLOCKING_UNCHECKED_BEGIN
+    bool run_session() noexcept MNE_NONBLOCKING
+    {
+        const OrtApi& api = Ort::GetApi();
+        OrtStatus* status = api.RunWithBinding(m_session, m_runOptions, m_binding);
+        if (status == nullptr) {
+            return true;
+        }
+        api.ReleaseStatus(status);
+        return false;
+    }
+    MNE_NONBLOCKING_UNCHECKED_END
+
+    Ort::Session m_session;
+    Ort::IoBinding m_binding;
+    Ort::MemoryInfo m_memory;
+    Ort::RunOptions m_runOptions;
+    std::vector<Ort::Value> m_values;
+    InferencePlacement m_placement;
+};
+
+} // namespace
 
 //=============================================================================================================
 // STATIC HELPERS
@@ -186,12 +334,22 @@ bool ONNXModel::load(const std::string& path)
             m_outputNames.emplace_back(namePtr.get());
         }
 
+        Ort::Session& session = *m_session;
+        m_inputPorts = session_ports([&session] { return session.GetInputCount(); },
+                                     [&session](std::size_t i, OrtAllocator* a) { return session.GetInputNameAllocated(i, a); },
+                                     [&session](std::size_t i) { return session.GetInputTypeInfo(i); });
+        m_outputPorts = session_ports([&session] { return session.GetOutputCount(); },
+                                      [&session](std::size_t i, OrtAllocator* a) { return session.GetOutputNameAllocated(i, a); },
+                                      [&session](std::size_t i) { return session.GetOutputTypeInfo(i); });
+
         mne::Log::debug("ONNXModel::load – Session created for {} ({} inputs, {} outputs)", path, numInputs, numOutputs);
         return true;
 
     } catch (const Ort::Exception& e) {
         mne::Log::warning("ONNXModel::load – ORT error: {}", e.what());
         m_session.reset();
+        m_inputPorts.clear();
+        m_outputPorts.clear();
         return false;
     }
 }
@@ -226,4 +384,70 @@ std::string ONNXModel::modelType() const
 ModelTask ONNXModel::taskType() const
 {
     return m_taskType;
+}
+
+//=============================================================================================================
+
+std::vector<TensorPort> ONNXModel::input_ports() const
+{
+    return m_session ? m_inputPorts : std::vector<TensorPort>{};
+}
+
+//=============================================================================================================
+
+std::vector<TensorPort> ONNXModel::output_ports() const
+{
+    return m_session ? m_outputPorts : std::vector<TensorPort>{};
+}
+
+//=============================================================================================================
+
+Expected<std::unique_ptr<BoundInference>> ONNXModel::bind(std::span<const TensorBinding> inputs, std::span<const TensorBinding> outputs,
+                                                          const InferencePlacement& placement) const
+{
+    if (!m_session) {
+        return fail(ErrorCode::Unsupported, "no ONNX model loaded");
+    }
+    if (inputs.size() != m_inputPorts.size()) {
+        return fail(ErrorCode::Format, "{} binds {} inputs; the model has {}", m_modelPath, inputs.size(), m_inputPorts.size());
+    }
+    if (outputs.empty()) {
+        return fail(ErrorCode::Format, "no output of {} is bound", m_modelPath);
+    }
+    auto find = [](const std::vector<TensorPort>& ports, const std::string& name) {
+        return std::find_if(ports.begin(), ports.end(), [&name](const TensorPort& port) { return port.name == name; });
+    };
+    for (const auto& [bindings, ports, kind] : {std::tuple{inputs, &m_inputPorts, "input"}, std::tuple{outputs, &m_outputPorts, "output"}}) {
+        for (const TensorBinding& binding : bindings) {
+            const auto port = find(*ports, binding.name);
+            if (port == ports->end()) {
+                return fail(ErrorCode::Format, "{} has no {} '{}'", m_modelPath, kind, binding.name);
+            }
+            if (!fits(binding, *port)) {
+                return fail(ErrorCode::Format, "the buffer of {} '{}' does not match its shape or element type in {}", kind, binding.name, m_modelPath);
+            }
+        }
+    }
+    try {
+        Ort::SessionOptions options;
+        options.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
+        options.SetExecutionMode(ExecutionMode::ORT_SEQUENTIAL);
+        options.SetIntraOpNumThreads(std::max(placement.threads, 1));
+        options.SetInterOpNumThreads(1);
+        options.EnableCpuMemArena();
+        options.EnableMemPattern();
+        options.AddConfigEntry("session.intra_op.allow_spinning", placement.spinning ? "1" : "0");
+        options.AddConfigEntry("session.inter_op.allow_spinning", "0");
+        auto bound = std::make_unique<ONNXBoundInference>(Ort::Session(ortEnv(), mne::path_from_utf8(m_modelPath).c_str(), options), placement);
+        bound->reserve(inputs.size() + outputs.size());
+        for (const TensorBinding& binding : inputs) {
+            bound->bind(binding, true);
+        }
+        for (const TensorBinding& binding : outputs) {
+            bound->bind(binding, false);
+        }
+        return std::unique_ptr<BoundInference>(std::move(bound));
+    } catch (const Ort::Exception& e) {
+        return fail(ErrorCode::Format, "ONNX Runtime cannot bind {}: {}", m_modelPath, e.what());
+    }
 }

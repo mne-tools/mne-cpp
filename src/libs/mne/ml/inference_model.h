@@ -37,16 +37,20 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "bound_inference.h"
 #include "ml_global.h"
 #include "ml_types.h"
 #include "inference_tensor.h"
+#include <mne/base/error.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <memory>
+#include <span>
 #include <string>
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -121,6 +125,52 @@ public:
     {
         static_cast<void>(key);
         return {};
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The inputs of the loaded model with their declared shapes and element types; none if the model is
+     *         not loaded or the backend does not describe them.
+     * @since 3.0.0
+     */
+    [[nodiscard]] virtual std::vector<TensorPort> input_ports() const
+    {
+        return {};
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The outputs of the loaded model with their declared shapes and element types; none if the model is
+     *         not loaded or the backend does not describe them.
+     * @since 3.0.0
+     */
+    [[nodiscard]] virtual std::vector<TensorPort> output_ports() const
+    {
+        return {};
+    }
+
+    //=========================================================================================================
+    /**
+     * Binds caller-owned buffers to inputs and outputs of the model, for BoundInference::run() per block; the
+     * prepare step of per-block inference, which may allocate. Every input of the model and at least one output
+     * are bound; outputs that are not bound are not fetched. The result is independent of this model object, which
+     * may be destroyed before it.
+     *
+     * @param[in] inputs      One buffer per input of the model, shapes fixed.
+     * @param[in] outputs     Buffers of the outputs to keep, shapes fixed.
+     * @param[in] placement   Threads of the execution provider.
+     *
+     * @return The bound model, or ErrorCode::Unsupported if the backend cannot bind buffers, ErrorCode::Format if a
+     *         name, shape or element type does not match the model or no output is bound.
+     * @since 3.0.0
+     */
+    [[nodiscard]] virtual Expected<std::unique_ptr<BoundInference>> bind(std::span<const TensorBinding> inputs, std::span<const TensorBinding> outputs,
+                                                                         const InferencePlacement& placement) const
+    {
+        static_cast<void>(inputs);
+        static_cast<void>(outputs);
+        static_cast<void>(placement);
+        return fail(ErrorCode::Unsupported, "the {} backend cannot bind buffers", modelType());
     }
 };
 

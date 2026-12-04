@@ -26,6 +26,7 @@ set(SOURCES
   nodes/evoked_stream.cpp
   nodes/filter_stream.cpp
   nodes/head_position_stream.cpp
+  nodes/inference_stream.cpp
   nodes/noise_psd_stream.cpp
   nodes/raw_display_buffer.cpp
   nodes/recording_source.cpp
@@ -55,6 +56,7 @@ set(HEADERS
   nodes/evoked_stream.h
   nodes/filter_stream.h
   nodes/head_position_stream.h
+  nodes/inference_stream.h
   nodes/noise_psd_stream.h
   nodes/raw_display_buffer.h
   nodes/recording_source.h
@@ -78,6 +80,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_core
     mne_io
     mne_mna
+    mne_ml
     mne_fwd
     mne_inv
     mne_connectivity

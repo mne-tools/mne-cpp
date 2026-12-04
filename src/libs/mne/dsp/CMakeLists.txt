@@ -10,6 +10,8 @@ project(mne_dsp
 set(SOURCES
   eeg_reference.cpp
   peak_finder.cpp
+  rank_one_update.cpp
+  recursive_covariance.cpp
   simulate.cpp
   sphara.cpp
   surface_laplacian.cpp
@@ -27,6 +29,7 @@ set(SOURCES
   filter/filter_kernel.cpp
   filter/filter_kernel_file.cpp
   filter/fir_filter.cpp
+  filter/fir_stream_filter.cpp
   filter/iir_filter.cpp
   filter/overlap_add_filter.cpp
   filter/parks_mcclellan.cpp
@@ -50,6 +53,8 @@ set(HEADERS
   dsp_global.h
   eeg_reference.h
   peak_finder.h
+  rank_one_update.h
+  recursive_covariance.h
   simulate.h
   sphara.h
   surface_laplacian.h
@@ -67,6 +72,7 @@ set(HEADERS
   filter/filter_kernel.h
   filter/filter_kernel_file.h
   filter/fir_filter.h
+  filter/fir_stream_filter.h
   filter/iir_filter.h
   filter/overlap_add_filter.h
   filter/parks_mcclellan.h

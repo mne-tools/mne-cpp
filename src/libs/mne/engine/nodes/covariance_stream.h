@@ -31,6 +31,7 @@
 
 #include <mne/core/covariance.h>
 #include <mne/core/info.h>
+#include <mne/dsp/recursive_covariance.h>
 #include <mne/engine/engine_global.h>
 #include <mne/engine/node.h>
 
@@ -142,42 +143,20 @@ private:
 
     //=========================================================================================================
     /**
-     * Adds a block to the statistics in the buffers that prepare() or update() allocated; allocates nothing.
+     * Adds a block to the estimate whose buffers prepare() or update() allocated; allocates nothing.
      *
      * @param[in] data   All channels of the measurement info, or only the used ones, by samples.
-     */
-    void accumulate(const Eigen::Ref<const Eigen::MatrixXd>& data) noexcept MNE_NONBLOCKING;
-
-    //=========================================================================================================
-    /**
-     * accumulate() of an engine block.
      *
-     * @param[in] block   All channels of the measurement info by samples.
+     * @return Whether the block had a size the estimate takes.
      */
-    void accumulate(const BlockView& block) noexcept MNE_NONBLOCKING;
-
-    //=========================================================================================================
-    /**
-     * Adds columns·columnsᵀ to the lower triangle of @p scatter without allocating.
-     *
-     * @param[in, out] scatter   Square, as many rows as @p columns.
-     * @param[in] columns        The centred and weighted samples, rows by samples.
-     */
-    static void add_outer_products(Eigen::Ref<Eigen::MatrixXd> scatter, const Eigen::Ref<const Eigen::MatrixXd>& columns) noexcept MNE_NONBLOCKING;
+    bool accumulate(const Eigen::Ref<const Eigen::MatrixXd>& data) noexcept MNE_NONBLOCKING;
 
     Info m_info;                                                 /**< Measurement info of the data. */
     double m_halfLife = std::numeric_limits<double>::infinity(); /**< Half-life in seconds. */
-    Eigen::MatrixXd m_block;                                     /**< The used channels of a block, centred and weighted. */
-    Eigen::VectorXd m_weights;                                   /**< Weight of each sample of a block. */
-    Eigen::VectorXd m_blockMean;                                 /**< Weighted mean of a block. */
-    Eigen::VectorXd m_delta;                                     /**< Block mean minus running mean. */
     bool m_prepared = false;                                     /**< prepare() allocated the block statistics. */
     std::vector<int> m_picks;                                    /**< Used channels. */
     double m_decay = 1.0;                                        /**< Weight factor per sample of age. */
-    double m_weight = 0.0;                                       /**< Sum of the sample weights. */
-    double m_weightSq = 0.0;                                     /**< Sum of the squared sample weights. */
-    Eigen::VectorXd m_mean;                                      /**< Weighted mean of the used channels. */
-    Eigen::MatrixXd m_scatter;                                   /**< Weighted sum of the centred outer products, lower triangle. */
+    RecursiveCovariance m_estimate;                              /**< Weighted mean and scatter of the used channels (mne_dsp). */
 };
 
 } // namespace mne

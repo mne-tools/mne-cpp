@@ -27,6 +27,7 @@
 #include "command_line.h"
 #include "cycle_clock.h"
 #include "duration_histogram.h"
+#include "denormal_flush.h"
 #include "endian.h"
 #include "error.h"
 #include "json.h"

@@ -22,6 +22,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "bound_inference.h"
 #include "inference_backend_registry.h"
 #include "inference_model.h"
 #include "inference_tensor.h"

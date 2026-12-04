@@ -6,6 +6,7 @@ cmake_minimum_required(VERSION 3.14)
 project(mne_ml LANGUAGES CXX)
 
 set(SOURCES
+  bound_inference.cpp
   inference_tensor.cpp
   inference_backend_registry.cpp
   model_trainer.cpp
@@ -19,6 +20,7 @@ set(HEADERS
   ml.h
   ml_global.h
   ml_types.h
+  bound_inference.h
   inference_tensor.h
   inference_model.h
   inference_backend_registry.h

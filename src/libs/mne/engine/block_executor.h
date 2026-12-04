@@ -67,6 +67,7 @@ struct RunOptions
     std::uint32_t overload_blocks = 3;                                           /**< Blocks over the budget in a row that degrade the graph one step. */
     std::uint32_t recovery_blocks = 100;                                         /**< Blocks under half the budget in a row that recover one step. */
     std::chrono::microseconds watchdog_period = std::chrono::microseconds(1000); /**< How often the watchdog looks for hanging nodes, if a node has a hang timeout, and reads the timing rings, if the graph has timing. */
+    bool flush_denormals = true;                                                 /**< Flush denormals to zero on the running thread and the pool's threads (DenormalFlushScope); false keeps the thread's mode. @since 3.0.0 */
 };
 
 //=============================================================================================================

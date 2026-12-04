@@ -108,6 +108,38 @@ public:
      */
     std::string metadata(const std::string& key) const override;
 
+    //=========================================================================================================
+    /**
+     * @return The inputs of the loaded model with their declared shapes and element types.
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::vector<TensorPort> input_ports() const override;
+
+    //=========================================================================================================
+    /**
+     * @return The outputs of the loaded model with their declared shapes and element types.
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::vector<TensorPort> output_ports() const override;
+
+    //=========================================================================================================
+    /**
+     * Creates a session of its own for per-block inference: CPU execution provider with @p placement.threads
+     * operator threads (one runs on the caller's thread alone), memory arena and memory pattern on, and the buffers
+     * bound once through an ONNX Runtime IoBinding, so run() passes no arguments and copies nothing. ONNX Runtime
+     * still allocates inside Run (its execution frame), so BoundInference::allocation_free() is false.
+     *
+     * @param[in] inputs      One buffer per input of the model.
+     * @param[in] outputs     Buffers of the outputs to keep.
+     * @param[in] placement   Operator threads and spinning.
+     *
+     * @return The bound model, or Unsupported (no model loaded), Format (a name, shape or element type that does not
+     *         match, no output bound, or an ONNX Runtime error).
+     * @since 3.0.0
+     */
+    [[nodiscard]] Expected<std::unique_ptr<BoundInference>> bind(std::span<const TensorBinding> inputs, std::span<const TensorBinding> outputs,
+                                                                 const InferencePlacement& placement) const override;
+
 private:
     static Ort::Env& ortEnv();
 
@@ -119,6 +151,8 @@ private:
     std::vector<std::string> m_inputNames;           /**< Cached input node names.             */
     std::vector<std::string> m_outputNames;          /**< Cached output node names.            */
     std::vector<std::vector<int64_t>> m_inputShapes; /**< Cached input node shapes.            */
+    std::vector<TensorPort> m_inputPorts;            /**< Inputs with shapes and element types. */
+    std::vector<TensorPort> m_outputPorts;           /**< Outputs with shapes and element types. */
 };
 
 } // namespace mne

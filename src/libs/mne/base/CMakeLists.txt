@@ -81,6 +81,7 @@ set(HEADERS
   command_line.h
   cycle_clock.h
   duration_histogram.h
+  denormal_flush.h
   json.h
   json_stream_parser.h
   xml.h
