@@ -223,6 +223,8 @@ add_subdirectory(test_fs_annotation_labels)
 add_subdirectory(test_fwd_sphere_settings)
 add_subdirectory(test_mne_hemisphere_epoch)
 add_subdirectory(test_engine_evoked_stream)
+add_subdirectory(test_engine_api)
+add_subdirectory(test_engine_executor)
 
 # Data-driven coverage tests
 add_subdirectory(test_fiff_raw_io)
