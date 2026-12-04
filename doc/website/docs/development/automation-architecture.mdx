@@ -157,34 +157,83 @@ again exactly.
 ### Engine API
 
 Every frontend uses one API. An `Engine` holds named data handles (an opened raw
-file, computed epochs, a forward solution, a device, a stream), runs commands as jobs
-with progress and cancellation, emits events, and records every invocation:
+file, computed epochs, a forward solution, a device, a stream), runs commands and
+records every invocation, and compiles graphs that run block by block, offline or in
+real time:
 
 ```cpp
-JobHandle Engine::dispatch(const CommandInvocation& invocation);   // id + JSON params + input handles + at
-PlanResult Engine::plan(const SetupPatch& patch) const;            // validate a change, report what it would do
-JobHandle Engine::apply(const SetupPatch& patch);                  // reconcile the running state
-DataInfo Engine::inspect(const DataHandle& handle) const;          // JSON summary, no bulk data
-const CommandRegistry& Engine::registry() const;
-EventStream Engine::events();                                      // progress, data changed, alerts
-std::vector<CommandInvocation> Engine::history() const;            // replayable
+DataHandle Engine::put(std::string name, std::any value);                              // hold data by name
+EngineExpected<JSONObject> Engine::inspect(const DataHandle& handle) const;            // JSON summary, no bulk data
+EngineExpected<CommandResult> Engine::dispatch(const CommandInvocation& invocation);   // command + JSON params + input handles
+const std::vector<CommandInvocation>& Engine::history() const;                        // replayable
+PipelineGraph Engine::history_graph() const;                                          // the history as an MNA graph
+EngineExpected<std::shared_ptr<CompiledGraph>> Engine::compile(PipelineGraph graph,    // a streaming MNA graph
+                                                               const CompileOptions& options = {},
+                                                               const CompiledGraph* running = nullptr) const;
+const OperationRegistry& Engine::operations() const;                                  // the commands
+const NodeRegistry& Engine::nodes() const;                                            // the node types
 ```
 
-The history is an MNA graph: it saves as a reproducible pipeline, and an MNA file can
-be replayed through the same `dispatch`.
+The history is an MNA graph: it saves as a reproducible pipeline, and the
+`GraphExecutor` replays it, the inputs the engine was given becoming graph inputs.
+Commands run on the calling thread and return their result; jobs with progress and
+cancellation (`JobHandle`), setups (`plan`, `apply`), the event stream and the `at`
+argument follow with setups (T14.4b) and the command registry (TASK 15).
+
+Graphs run on the `BlockExecutor`. A graph is built in code (`NodeGraph`) or from an
+MNA document (`NodeRegistry::instantiate`, `GraphExecutor::compile_stream`) and
+compiled once (`CompiledGraph::compile`): it is validated (every input connected
+once, one source, no cycle), ordered, every node is prepared for its inputs, and one
+buffer per output port is allocated for the longest block. A block is then a loop
+over the schedule without allocation, lock or lookup:
+
+```cpp
+NodeGraph graph;
+graph.add("source", StreamSource::open("fiff://sample_audvis_raw.fif?realtime=1").value())
+     .add("filter", std::make_shared<FilterStream>(FilterStream::Settings{.l_freq = 1.0, .h_freq = 40.0}))
+     .add("average", std::make_shared<EvokedStream>(EvokedStream::Settings{.pre_stim = 60, .post_stim = 300,
+                                                                           .trigger_channel = 315, .event_codes = {1, 2}}));
+graph.connect("source", "filter").connect("filter", "average");
+auto compiled = CompiledGraph::compile(graph, {.block_size = 64});
+BlockExecutor executor(*compiled);
+executor.run();                       // on this thread; stop() and swap() from another one
+```
+
+Offline and real time differ only in the source: a `RecordingSource` reads a file as
+fast as the nodes compute, a `StreamSource` is paced by an `mne_acq` stream. A
+fiff:// replay delivers the values of `Raw::read_raw_segment`, so both give the same
+blocks and bit-identical results. A new graph is compiled off the running thread and
+swapped in between two blocks (`BlockExecutor::swap`): it reads from the same source
+node, so no sample is lost or repeated, and every node it shares with the running
+graph carries its state over. Compiled from an MNA document against the running
+graph, a parameter change replaces only the nodes it touches.
+
+Operations of the `OperationRegistry` that work on whole recordings stay batch
+operations of the `GraphExecutor`; where they have a streaming form, a streaming MNA
+graph names the node type instead:
+
+| Operation | Batch (`GraphExecutor::execute`) | Streaming (`NodeRegistry`) |
+|---|---|---|
+| `load_fiff_raw`, `load_fiff_evoked`, `load_fiff_cov`, `load_forward` | whole files | `recording_source` (a file), `stream_source` (a device or replay by URI) |
+| `filter_bandpass` | zero-phase over the recording | `filter_bandpass`: a causal `FilterStream` |
+| `compute_covariance` | windows of the recording | `covariance_stream`: `CovarianceStream`, running, optionally exponentially weighted |
+| `make_inverse_operator`, `apply_inverse` | whole evoked responses | `SourceEstimateStream`, built in code from a forward solution |
+| `ipc_command` | an external program | – |
 
 ### One new library
 
 The design adds one library, `mne_engine`, and no further granular ones; the
 [Library Architecture](library-architecture.mdx) describes where it sits among the
-others. It holds the
-engine, the registry, setups, the control channel and the node interface. It has taken
-over the real-time nodes of `mne_dsp` (`engine/nodes`: `EvokedStream`, `CovarianceStream`,
-`HeadPositionStream`, `SourceEstimateStream`, `NoisePSDStream`, `ConnectivityStream`,
-`RawDisplayBuffer`) and the execution of MNA graphs (`GraphExecutor`, `OperationRegistry`,
-`OperationSchema`), so offline and real-time graphs share one executor. Domain libraries keep their
-algorithms and expose them as streaming kernels; the engine wraps them as nodes. The
-MNA file format stays where it is.
+others. It holds the engine, the node interface and its executor, the registry,
+setups and the control channel. It has taken over the real-time nodes of `mne_dsp`
+(`engine/nodes`: `EvokedStream`, `CovarianceStream`, `HeadPositionStream`,
+`SourceEstimateStream`, `NoisePSDStream`, `ConnectivityStream`, all of them nodes now,
+next to the display helpers `RawDisplayBuffer` and `DisplayCorrection`) and the
+execution of MNA graphs (`GraphExecutor`, `OperationRegistry`, `OperationSchema`), so
+offline and real-time graphs share one executor. Domain libraries keep their
+algorithms and expose them as streaming kernels; the engine wraps them as nodes
+(`FilterStream` around the second-order sections of `mne_dsp`, `StreamSource` around
+an `mne_acq` reader). The MNA file format stays where it is.
 
 ### Time
 
@@ -642,7 +691,10 @@ risk, then acquisition:
    Browse and MNE Inspect, and a new MNE Analyze built on the engine and `mne_viz`;
    MCP Apps with their WebAssembly builds; the Tasks extension for long jobs and
    batches.
-4. **Engine with acquisition.** `mne_engine` with live device controls from
+4. **Engine with acquisition.** `mne_engine` (its core is in place, T14.4a: the
+   `Engine` API, the node interface, a compiled single-threaded executor with swaps at
+   block boundaries, the stream nodes and MNA graph execution on it) with live device
+   controls from
    `DeviceControlInfo`, setups, instance files, observation of status, quality and
    alerts, tested against `synthetic://` and FIFF replay; then the Events extension.
 5. **Safety.** Roles and modes, the safety envelope, and client changes written into

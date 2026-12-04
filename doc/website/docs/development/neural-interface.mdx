@@ -289,22 +289,37 @@ checked by tools:
 
 - **One node interface,** in `mne_engine`, the one library the design adds. Domain
   libraries provide streaming kernels; the engine wraps them as nodes. A node
-  declares its delay and cost, allocates only in `prepare`, and processes blocks in a
-  function the compiler checks for real-time safety:
+  declares its ports, delay and whether its per-block function meets the standard,
+  allocates only in `prepare`, and processes blocks in a function the compiler checks
+  for real-time safety:
 
   ```cpp
   class Node
   {
   public:
-      virtual NodeSpec spec() const = 0;                       // id, version, delay, cost, streams
-      virtual void prepare(const StreamInfo& in, Arena& arena) = 0;   // the only place that allocates
-      virtual void process(const BlockView& in, WriteView& out) noexcept MNE_NONBLOCKING = 0;
+      virtual NodeSpec spec() const = 0;   // type, ports, delay, allocation_free
+      virtual EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs,
+                                                              Eigen::Index max_samples) = 0;   // the only place that allocates
+      virtual BlockResult process(std::span<const BlockView> inputs,
+                                  std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING = 0;
       virtual void reset() noexcept = 0;
   };
   ```
 
+  A block is a view of channels by samples in physical units and double precision,
+  contiguous and column major, so a node computes on it with Eigen without a copy; it
+  carries the index of its first sample in the source stream and the sampling rate.
+  The engine owns the memory, allocated once when a graph is compiled. Acquisition
+  rings keep the device's native format and may wrap; the stream source decodes them
+  once into the engine's block, so offline and real-time runs see identical blocks.
+  Sources add `acquire`, where a real-time thread waits for the next block; `process`
+  never waits. Nodes still to be converted to the standard declare
+  `allocation_free = false` (today `CovarianceStream`, whose rank update allocates
+  Eigen's blocking buffers, and the spectrum, connectivity, head position and source
+  estimate nodes), and a compiled graph reports whether all of its nodes meet it.
+
 - **Real-time safety checked by the compiler and at run time.** `MNE_NONBLOCKING`
-  expands to `[[clang::nonblocking]]` on Clang and to nothing elsewhere. Clang's function
+  (`mne_base`, `base/realtime.h`) expands to `[[clang::nonblocking]]` on Clang and to nothing elsewhere. Clang's function
   effect analysis rejects allocation, locks and blocking calls in `nonblocking`
   functions at compile time, and
   [RealtimeSanitizer](https://clang.llvm.org/docs/RealtimeSanitizer.html) catches the
@@ -312,8 +327,8 @@ checked by tools:
 - **One standard for all libraries.** There is no separate real-time library.
   Every library meets the same rules, so every algorithm can run live: streaming
   APIs split into `prepare` and `process`, per-block functions are `noexcept` and
-  `nonblocking`, errors are returned as values (`std::expected`; `StreamExpected` in
-  `mne_acq`), and no per-block call allocates. Whole-recording functions for
+  `nonblocking`, errors are returned as values (`std::expected`; `BlockResult` in
+  `mne_engine`, `StreamExpected` in `mne_acq`), and no per-block call allocates. Whole-recording functions for
   offline analysis are built on the same streaming kernels. The rules are applied library by library, starting with
   those on the real-time path (`mne_acq`, `mne_dsp`, `mne_inv`, `mne_ml`), and tracked
   by the existing quality audits in `scripts/quality`.
