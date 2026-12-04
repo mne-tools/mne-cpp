@@ -2775,6 +2775,90 @@
       "python_url": null
     },
     {
+      "name": "BoundInference",
+      "module": "ml",
+      "header": "ml/bound_inference.h",
+      "origin": "onnxruntime + custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_inference_stream",
+      "example": "ex_engine_inference",
+      "example_snippet": [
+        "ex_engine_inference/main.cpp#engine_inference_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": "onnxruntime.InferenceSession.io_binding()",
+      "python_url": "https://onnxruntime.ai/docs/api/python/api_summary.html#iobinding",
+      "sidebar_position": 10
+    },
+    {
+      "name": "TensorPort",
+      "module": "ml",
+      "header": "ml/bound_inference.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_inference_stream",
+      "example": "ex_engine_inference",
+      "example_snippet": [
+        "ex_engine_inference/main.cpp#engine_inference_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 11
+    },
+    {
+      "name": "TensorBinding",
+      "module": "ml",
+      "header": "ml/bound_inference.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_inference_stream",
+      "example": "ex_engine_inference",
+      "example_snippet": [
+        "ex_engine_inference/main.cpp#engine_inference_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 12
+    },
+    {
+      "name": "InferencePlacement",
+      "module": "ml",
+      "header": "ml/bound_inference.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_inference_stream",
+      "example": "ex_engine_inference",
+      "example_snippet": [
+        "ex_engine_inference/main.cpp#engine_inference_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 13
+    },
+    {
       "name": "ONNXModel",
       "module": "ml_onnx",
       "header": "ml/backends/onnx/onnx_model.h",
@@ -4243,6 +4327,48 @@
       "python_url": null
     },
     {
+      "name": "FIRStreamFilter",
+      "module": "dsp",
+      "header": "dsp/filter/fir_stream_filter.h",
+      "origin": "scipy + custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_dsp_streaming_kernels",
+      "example": "ex_dsp_streaming",
+      "example_snippet": [
+        "ex_dsp_streaming/main.cpp#fir_stream_usage"
+      ],
+      "example_mode": "run",
+      "status": "done",
+      "documented": true,
+      "guide": null,
+      "python_equiv": "scipy.signal.lfilter with zi (causal FIR); scipy.signal.minimum_phase",
+      "python_url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.minimum_phase.html",
+      "sidebar_position": 82
+    },
+    {
+      "name": "RecursiveCovariance",
+      "module": "dsp",
+      "header": "dsp/recursive_covariance.h",
+      "origin": "numpy + custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_dsp_streaming_kernels",
+      "example": "ex_dsp_streaming",
+      "example_snippet": [
+        "ex_dsp_streaming/main.cpp#recursive_covariance_usage"
+      ],
+      "example_mode": "run",
+      "status": "done",
+      "documented": true,
+      "guide": null,
+      "python_equiv": "numpy.cov(data, aweights=decay ** age)",
+      "python_url": "https://numpy.org/doc/stable/reference/generated/numpy.cov.html",
+      "sidebar_position": 83
+    },
+    {
       "name": "TriggerEdge",
       "module": "dsp",
       "header": "dsp/trigger_edge.h",
@@ -4335,6 +4461,48 @@
       ]
     },
     {
+      "name": "InferenceStream",
+      "module": "engine",
+      "header": "engine/nodes/inference_stream.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_inference_stream",
+      "example": "ex_engine_inference",
+      "example_snippet": [
+        "ex_engine_inference/main.cpp#engine_inference_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 93
+    },
+    {
+      "name": "SignalOutput",
+      "module": "engine",
+      "header": "engine/nodes/signal_output.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_signal_output",
+      "example": "ex_engine_audio_output",
+      "example_snippet": [
+        "ex_engine_audio_output/main.cpp#engine_signal_output"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 94
+    },
+    {
       "name": "HeadPositionStream",
       "module": "engine",
       "header": "engine/nodes/head_position_stream.h",
@@ -4357,6 +4525,30 @@
       "required_data": [
         "mne-cpp-test-data"
       ]
+    },
+    {
+      "name": "HeadPositionFit",
+      "module": "engine",
+      "header": "engine/nodes/head_position_stream.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_api",
+      "example": "ex_dsp_rt",
+      "example_snippet": [
+        "ex_dsp_rt/main.cpp#rt_hpi_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ],
+      "sidebar_position": 95
     },
     {
       "name": "SourceEstimateStream",
@@ -6528,6 +6720,27 @@
       "python_url": null,
       "example_exempt": true,
       "example_exempt_reason": "Scope that hides known allocations of nodes still flagged as allocating (allocation_free=false) from RealtimeSanitizer; library-internal tool of the real-time standard, exercised by test_engine_api."
+    },
+    {
+      "name": "DenormalFlushScope",
+      "module": "base",
+      "header": "base/denormal_flush.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_dsp_streaming_kernels",
+      "example": "ex_dsp_streaming",
+      "example_snippet": [
+        "ex_dsp_streaming/main.cpp#denormal_flush_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 100
     },
     {
       "name": "ThreadPool",
@@ -17921,12 +18134,19 @@
           "EvokedStream",
           "CovarianceStream",
           "SourceEstimateStream",
-          "ConnectivityStream"
+          "ConnectivityStream",
+          "FIRStreamFilter",
+          "RecursiveCovariance",
+          "InferenceStream",
+          "SignalOutput"
         ],
         "methods": [],
         "examples": [
           "ex_engine_streams",
-          "ex_lsl"
+          "ex_lsl",
+          "ex_dsp_streaming",
+          "ex_engine_inference",
+          "ex_engine_audio_output"
         ],
         "start": "ex_engine_streams"
       }
@@ -18895,6 +19115,41 @@
           "eeg"
         ],
         "level": "advanced",
+        "library": "engine"
+      },
+      "ex_dsp_streaming": {
+        "title": "Filter and estimate covariance block by block",
+        "tasks": [
+          "real-time",
+          "signal-analysis"
+        ],
+        "modalities": [
+          "generic"
+        ],
+        "level": "intermediate",
+        "library": "dsp"
+      },
+      "ex_engine_inference": {
+        "title": "Run a stateful ONNX model block by block",
+        "tasks": [
+          "real-time",
+          "statistics-ml"
+        ],
+        "modalities": [
+          "generic"
+        ],
+        "level": "intermediate",
+        "library": "engine"
+      },
+      "ex_engine_audio_output": {
+        "title": "Play a signal on a clocked audio output",
+        "tasks": [
+          "real-time"
+        ],
+        "modalities": [
+          "eeg"
+        ],
+        "level": "intermediate",
         "library": "engine"
       }
     }
