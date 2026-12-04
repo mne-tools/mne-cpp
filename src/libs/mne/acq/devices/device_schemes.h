@@ -148,6 +148,16 @@ ACQSHARED_EXPORT StreamError register_streaming_board_scheme();
 ACQSHARED_EXPORT StreamError register_brainflow_file_scheme();
 
 /**
+ * Registers the simulated-audio:// scheme (a clocked audio output simulated in software, optionally played into a
+ * file) with DeviceRegistry::instance(), as register_brainamp_scheme() does for brainamp://.
+ *
+ * @return Success, or the error of the registration.
+ *
+ * @since 3.0.0
+ */
+ACQSHARED_EXPORT StreamError register_simulated_audio_scheme();
+
+/**
  * Registers every scheme of this library, as the functions above do one by one; for programs that offer all
  * sources, such as mne_acq.
  *

@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    Implementation of FIRStreamFilter and fir_filter_causal().
+ * @brief    Implementation of FIRStreamFilter, fir_filter_causal() and minimum_phase_fir().
  */
 
 //=============================================================================================================
@@ -27,7 +27,9 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <cmath>
 #include <complex>
+#include <limits>
 #include <vector>
 
 //=============================================================================================================
@@ -80,6 +82,53 @@ MatrixXd mne::fir_filter_causal(const MatrixXd& data, const RowVectorXd& coeffic
         convolve_line(reversed.data(), taps, line.data(), &out(c, 0), out.outerStride(), data.cols());
     }
     return out;
+}
+
+//=============================================================================================================
+
+RowVectorXd mne::minimum_phase_fir(const RowVectorXd& coefficients, Index n_fft)
+{
+    const Index taps = coefficients.size();
+    if (taps < 2) {
+        return coefficients;
+    }
+    Index size = 1;
+    const Index wanted = n_fft > 0 ? std::max(n_fft, taps) : 200 * (taps - 1);
+    while (size < wanted) {
+        size <<= 1;
+    }
+
+    FFT<double> fft;
+    VectorXcd padded = VectorXcd::Zero(size);
+    padded.head(taps) = coefficients.transpose().cast<std::complex<double>>();
+    VectorXcd spectrum;
+    fft.fwd(spectrum, padded);
+    VectorXd magnitude = spectrum.cwiseAbs();
+    double smallest = std::numeric_limits<double>::infinity();
+    for (Index k = 0; k < size; ++k) {
+        if (magnitude(k) > 0.0) {
+            smallest = std::min(smallest, magnitude(k));
+        }
+    }
+    if (!std::isfinite(smallest)) {
+        return RowVectorXd::Zero(taps);
+    }
+    magnitude.array() += 1e-7 * smallest;
+
+    // Real cepstrum of log|H|, folded onto the positive quefrencies: the cepstrum of the minimum-phase filter. As in
+    // scipy, quefrency 0 keeps weight 1, 1 to size / 2 - 1 get 2, size / 2 and above 0
+    VectorXcd cepstrum;
+    fft.inv(cepstrum, magnitude.array().log().matrix().cast<std::complex<double>>().eval());
+    VectorXcd folded = VectorXcd::Zero(size);
+    folded(0) = cepstrum(0).real();
+    for (Index k = 1; k < size / 2; ++k) {
+        folded(k) = 2.0 * cepstrum(k).real();
+    }
+    VectorXcd logSpectrum;
+    fft.fwd(logSpectrum, folded);
+    VectorXcd minimum;
+    fft.inv(minimum, logSpectrum.array().exp().matrix().eval());
+    return minimum.head(taps).real().transpose();
 }
 
 //=============================================================================================================

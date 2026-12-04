@@ -88,7 +88,6 @@ set(PRIVATE_HEADERS
   detail/device_backend_impl.h
   detail/control_queue.h
   detail/device_uri_params.h
-  detail/simulated_audio_backend.h
   detail/synthetic_backend.h
   detail/shared_library.h
   detail/fiff_codes.h

@@ -7,7 +7,8 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    FIRStreamFilter, a causal FIR filter that keeps its state between blocks, and its block-free reference.
+ * @brief    FIRStreamFilter, a causal FIR filter that keeps its state between blocks, its block-free reference and
+ *           minimum_phase_fir().
  *
  * The streaming counterpart of OverlapAddFilter for real-time threads: the constructor is the prepare step and
  * allocates everything, process() filters a block in place and allocates nothing. Short kernels (a minimum-phase
@@ -44,6 +45,28 @@
 
 namespace mne
 {
+
+//=============================================================================================================
+/**
+ * The minimum-phase filter with the magnitude response of @p coefficients, by the homomorphic (cepstral) method of
+ * scipy.signal.minimum_phase(h, "homomorphic", half=False): the real cepstrum of log|H| is folded onto positive
+ * quefrencies and transformed back. A linear-phase design delays every frequency by half its length; its
+ * minimum-phase counterpart has the same magnitude and the least delay a causal filter of that magnitude can have,
+ * which is what real-time nodes need (FIRStreamFilter). Zeros of |H| are lifted to 1e-7 of its smallest positive
+ * value, so stopbands deeper than about -140 dB come out shallower; the passband agrees within about 1e-3.
+ *
+ * @param[in] coefficients   A real impulse response, usually linear-phase, e.g. from FIRFilter::designMne().
+ * @param[in] n_fft          Transform length, rounded up to a power of two of at least the taps; 0 for scipy's
+ *                           default, the power of two of at least 200 * (taps - 1), which keeps the aliasing of the
+ *                           cepstrum small.
+ *
+ * @return As many taps as @p coefficients; for fewer than two taps, @p coefficients.
+ *
+ * @snippet ex_dsp_streaming/main.cpp fir_stream_usage
+ *
+ * @since 3.0.0
+ */
+DSPSHARED_EXPORT Eigen::RowVectorXd minimum_phase_fir(const Eigen::RowVectorXd& coefficients, Eigen::Index n_fft = 0);
 
 //=============================================================================================================
 /**

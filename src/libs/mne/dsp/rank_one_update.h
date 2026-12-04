@@ -49,8 +49,6 @@ namespace mne
  * @param[in, out] lower   Square, as many rows as @p columns; its lower triangle is updated.
  * @param[in] columns      The vectors to add, rows by vectors.
  *
- * @snippet ex_dsp_streaming/main.cpp rank_one_update_usage
- *
  * @since 3.0.0
  */
 DSPSHARED_EXPORT void symmetric_rank_update(Eigen::Ref<Eigen::MatrixXd> lower, const Eigen::Ref<const Eigen::MatrixXd>& columns) noexcept MNE_NONBLOCKING;
@@ -62,8 +60,6 @@ DSPSHARED_EXPORT void symmetric_rank_update(Eigen::Ref<Eigen::MatrixXd> lower, c
  * @param[in, out] lower   Square, as many rows as @p x.
  * @param[in] alpha        Scale of the outer product; negative subtracts.
  * @param[in] x            The vector.
- *
- * @snippet ex_dsp_streaming/main.cpp rank_one_update_usage
  *
  * @since 3.0.0
  */
@@ -81,8 +77,6 @@ DSPSHARED_EXPORT void symmetric_rank_one_update(Eigen::Ref<Eigen::MatrixXd> lowe
  *
  * @return false if the downdated matrix is not positive definite (or @p x has another size).
  *
- * @snippet ex_dsp_streaming/main.cpp rank_one_update_usage
- *
  * @since 3.0.0
  */
 DSPSHARED_EXPORT bool cholesky_rank_one_update(Eigen::Ref<Eigen::MatrixXd> factor, Eigen::Ref<Eigen::VectorXd> x, double sigma) noexcept MNE_NONBLOCKING;
@@ -99,8 +93,6 @@ DSPSHARED_EXPORT bool cholesky_rank_one_update(Eigen::Ref<Eigen::MatrixXd> facto
  *
  * @return false, with @p inverse unchanged, if A + alpha u uᵀ is singular (1 + alpha uᵀA⁻¹u is zero) or a size
  *         does not match.
- *
- * @snippet ex_dsp_streaming/main.cpp rank_one_update_usage
  *
  * @since 3.0.0
  */

@@ -6,7 +6,8 @@
 # Reusable workflow: the real-time standard (T14.2)
 # Called by pull-request.yml, staging.yml and main.yml.
 # Builds mne_base, mne_acq, mne_dsp, mne_inv, mne_ml and mne_engine (with
-# what they link) and their real-time tests with Clang, whose function effect
+# what they link) and their real-time tests with Clang (the streaming kernels,
+# stateful inference and the clocked output of T14.5 included), whose function effect
 # analysis (-Werror=function-effects) rejects allocation, locks and blocking
 # calls in every MNE_NONBLOCKING function at compile time, and with
 # RealtimeSanitizer (-fsanitize=realtime), which aborts a test at the first
@@ -85,11 +86,11 @@ jobs:
         cmake --build build-realtime -j "$(nproc)" --target \
           test_acq_fiff_replay test_acq_output_capture test_acq_sample_convert test_acq_sample_stream test_acq_stream_error \
           test_acq_stream_timebase test_base_timing \
-          test_dsp_iir_filter test_dsp_rt_extended \
-          test_engine_api test_engine_covariance_stream test_engine_evoked_stream test_engine_executor test_engine_latency \
-          test_engine_raw_display_buffer test_engine_safety \
+          test_dsp_iir_filter test_dsp_rt_extended test_dsp_streaming_kernels \
+          test_engine_api test_engine_covariance_stream test_engine_evoked_stream test_engine_executor test_engine_inference_stream \
+          test_engine_latency test_engine_raw_display_buffer test_engine_safety test_engine_signal_output \
           test_inv_rt_library \
-          ex_engine
+          ex_engine ex_dsp_streaming
 
     - name: Run the real-time tests under RealtimeSanitizer
       env:
@@ -100,5 +101,6 @@ jobs:
         # llvm-symbolizer names the frames the suppressions match
         export PATH="/usr/lib/llvm-$LLVM_VERSION/bin:$PATH"
         ctest --test-dir build-realtime --output-on-failure --timeout 900 \
-          -R '^(test_acq_fiff_replay|test_acq_output_capture|test_acq_sample_convert|test_acq_sample_stream|test_acq_stream_error|test_acq_stream_timebase|test_base_timing|test_dsp_iir_filter|test_dsp_rt_extended|test_engine_api|test_engine_covariance_stream|test_engine_evoked_stream|test_engine_executor|test_engine_latency|test_engine_raw_display_buffer|test_engine_safety|test_inv_rt_library)$'
+          -R '^(test_acq_fiff_replay|test_acq_output_capture|test_acq_sample_convert|test_acq_sample_stream|test_acq_stream_error|test_acq_stream_timebase|test_base_timing|test_dsp_iir_filter|test_dsp_rt_extended|test_dsp_streaming_kernels|test_engine_api|test_engine_covariance_stream|test_engine_evoked_stream|test_engine_executor|test_engine_inference_stream|test_engine_latency|test_engine_raw_display_buffer|test_engine_safety|test_engine_signal_output|test_inv_rt_library)$'
         ./out/RelWithDebInfo/examples/ex_engine
+        ./out/RelWithDebInfo/examples/ex_dsp_streaming

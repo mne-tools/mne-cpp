@@ -23,6 +23,7 @@
 
 #include <mne/acq/acquisition_device.h>
 #include <mne/acq/device_control.h>
+#include <mne/acq/devices/device_schemes.h>
 #include <mne/acq/sample_stream.h>
 #include <mne/engine/block_executor.h>
 #include <mne/engine/compiled_graph.h>
@@ -142,6 +143,8 @@ private slots:
 void TestEngineSignalOutput::initTestCase()
 {
     mne_test::install_malloc_hook();
+    QVERIFY(register_simulated_audio_scheme().ok());
+    QVERIFY(register_simulated_audio_scheme().ok());
 }
 
 //=============================================================================================================

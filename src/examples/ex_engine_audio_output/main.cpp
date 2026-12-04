@@ -91,6 +91,7 @@ int main()
     //! [engine_signal_output]
     // The output: one channel at the rate of the EEG, periods of 8 ms, every played frame into a file; the clock
     // thread runs with real-time priority where the system allows it
+    register_simulated_audio_scheme(); // once per program, before the first simulated-audio:// URI is opened
     const std::string uri = "simulated-audio://" + played.string() + "?channels=1&sfreq=1000&period=8&buffer=1024";
     auto device = AcquisitionDevice::open(uri + "&priority=realtime");
     if (!device || !device->start().ok()) {

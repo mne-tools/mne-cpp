@@ -27,8 +27,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/acq/detail/simulated_audio_backend.h>
 #include <mne/acq/detail/device_uri_params.h>
+#include <mne/acq/device_backend.h>
+#include <mne/acq/device_registry.h>
+#include <mne/acq/devices/device_schemes.h>
 #include <mne/acq/sample_convert.h>
 
 //=============================================================================================================
@@ -377,10 +379,11 @@ DeviceSchemeInfo scheme_info()
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-StreamError mne::detail::register_simulated_audio_scheme(DeviceRegistry& registry)
+StreamError mne::register_simulated_audio_scheme()
 {
-    return registry.registerScheme(scheme_info(), &SimulatedAudioBackend::open, [](std::chrono::milliseconds) {
+    static const StreamError result = DeviceRegistry::instance().registerScheme(scheme_info(), &SimulatedAudioBackend::open, [](std::chrono::milliseconds) {
         return std::vector<DiscoveredDevice>{
             {"simulated-audio://", "Simulated audio output", "simulated-audio", "2 channels, 48 kHz, periods of 64 frames", true}};
     });
+    return result;
 }

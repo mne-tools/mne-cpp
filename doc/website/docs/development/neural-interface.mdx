@@ -192,7 +192,12 @@ processing time:
 
 Algorithmic delay counts toward the budget: real-time nodes use causal,
 minimum-phase filters and streaming methods, and declare their delay so budgets are
-checked when the graph is built. In language loops, speculative execution hides
+checked when the graph is built. Built in `mne_dsp`: `minimum_phase_fir()` turns a
+linear-phase design into its minimum-phase counterpart (MNE-Python's default 1-40 Hz
+band-pass at 1 kHz then peaks after 22 ms instead of 1650 ms), `FIRStreamFilter` runs it
+block by block, directly or by FFT overlap-add, and `RecursiveCovariance` keeps a
+covariance with exponential forgetting through rank-one updates; each equals its
+block-free reference (bit for bit or within 1e-12) and allocates nothing per block. In language loops, speculative execution hides
 model latency: likely responses are prepared while evidence accumulates and are
 committed or discarded when it crosses a threshold.
 
@@ -238,8 +243,10 @@ than it saves:
 - **Asynchronous side branches.** A node whose compute exceeds the block period,
   such as a large model, runs on its own cores with its own budget. The chain uses
   its latest result and never waits for it. Built for sinks: an isolated node runs on
-  a thread of its own with copies of its inputs and misses blocks while it is busy;
-  passing its latest result back into the chain follows with T14.5.
+  a thread of its own with copies of its inputs and misses blocks while it is busy.
+  The head position node hands each due window to a fit thread of its own without
+  waiting and publishes the fits from there; a fit due while one runs moves to a later
+  block. Passing such a result back into the chain as a signal is still open.
 - **Cascades.** Small, fast models sit in the chain; larger models refine
   asynchronously. The fast path never depends on the slow one.
 - **Compiled graphs.** A graph is validated, ordered and fused once: buffers are
@@ -263,7 +270,11 @@ than it saves:
   matrix products on contiguous blocks. Buffers are aligned to cache lines, and data
   written by different threads never shares one.
 - **Denormals flushed to zero** on real-time threads; decaying recursive filters
-  otherwise slow down by orders of magnitude.
+  otherwise slow down by orders of magnitude on x86. Built: the block executor holds a
+  `DenormalFlushScope` (FTZ and DAZ in MXCSR on x86, FZ in FPCR on arm64) on its
+  thread, on the pool's workers while they run a block and on isolated nodes' threads.
+  Apple silicon computes with denormals at full speed (a decaying IIR tail takes as
+  long either way), so there it mainly keeps results identical across platforms.
 - **Double precision by default**, as in the rest of MNE-CPP. Single precision only
   for kernels where it is measured to matter, validated against the double-precision
   result. The precision of a model is part of the ONNX model.
@@ -271,13 +282,22 @@ than it saves:
 ### Accelerators
 
 - **Placement by measured latency.** Each node runs on the device that is fastest
-  *at its block size*, measured when the graph is built. For small blocks a CPU or an
+  *at its block size*, measured when the graph is built. Built for the CPU: the
+  `inference_stream` node times each candidate placement (operator threads, spinning)
+  on its bound tensors in `prepare` and keeps the fastest; further execution providers
+  become candidates once `mne_ml_onnx` offers them. For small blocks a CPU or an
   NPU often beats a discrete GPU, whose launch and transfer costs dominate.
 - **No copies.** Unified memory on Apple silicon and phones; pinned rings and
   CUDA graphs or persistent kernels on discrete GPUs; tensors through DLPack.
 - **Inference configured for real time.** ONNX Runtime (`mne_ml_onnx`) with input and
   output bound to preallocated buffers, its threads pinned to reserved cores, and
-  spinning limited so it never competes with the acquisition core. Accelerators are
+  spinning limited so it never competes with the acquisition core. Built: the
+  `inference_stream` node binds its tensors once through an IoBinding
+  (`InferenceModel::bind()`, `BoundInference`) and carries a recurrent model's state
+  outputs into its state inputs; the node itself allocates nothing per block, but
+  ONNX Runtime allocates inside `Run` (18 allocations per block for a small recurrent
+  model, with the memory arena and memory pattern on), so the node is not
+  allocation-free yet. Accelerators are
   used through the platform's execution provider (Core ML, NNAPI or QNN, TensorRT,
   DirectML).
 
@@ -296,7 +316,12 @@ recorded-back outputs.
   hardware timestamps are preferred.
 - **Low-latency audio.** Core Audio with audio workgroups, WASAPI exclusive mode,
   PipeWire or ALSA, and AAudio in MMAP mode, with buffers of 64–128 frames. Bluetooth
-  audio typically adds 100 ms or more and is not used in language loops.
+  audio typically adds 100 ms or more and is not used in language loops. Built: audio
+  is a clocked output stream of `mne_acq`; `simulated-audio://` plays it period by
+  period on a device clock, zeros on underrun, into a file if asked, and reports the
+  jitter of its clock, and the `SignalOutput` node writes a signal into such a stream
+  without waiting, with a margin of silence against the graph's jitter. The platform
+  backends follow.
 - **One clock.** All streams, including outputs, are mapped to the acquisition's
   reference clock; several devices are synchronised by hardware triggers or PTP
   (IEEE 1588).
@@ -343,7 +368,7 @@ FIFO holds one block, so 2–4 ms is the floor of this setup), p99 8.0–8.6 ms,
 | Amplifier to cleaned block | not measured | under 2 ms plus device block |
 | Decoder step, p99 | not measured | under 5 ms |
 | Neural evidence to audio, p95 | not measured | under 250 ms |
-| Output jitter, p99.9 | not measured | under 1 ms |
+| Output jitter, p99.9 | 30–120 µs (simulated device clock, time-constraint thread) | under 1 ms |
 | Missed deadlines | 1.5% of the trigger pulses, under load | reported; below 1 in 10⁵ blocks |
 
 Current values are from the [Performance](../performance.mdx) page (Apple M4,
@@ -391,8 +416,9 @@ checked by tools:
   never waits. Nodes that do not meet the standard yet declare
   `allocation_free = false` (today the connectivity node, whose metrics keep running
   sums over the trials of the window and transform each trial when it arrives, and
-  the head position node, whose iterative coil fit allocates), and a compiled graph
-  reports whether all of its nodes meet it. The covariance, noise spectrum and source
+  the inference node with an ONNX model, since ONNX Runtime allocates inside `Run`;
+  the head position node fits on a thread of its own and meets it), and a compiled
+  graph reports whether all of its nodes meet it. The covariance, noise spectrum and source
   estimate nodes work in memory `prepare` allocated: the rank update and the
   source estimate avoid Eigen's general matrix product on the heap, and the spectrum
   makes its FFT plan before the first block.
@@ -461,7 +487,8 @@ evaluation therefore reports:
    effect analysis and RealtimeSanitizer in CI, applied library by library.
 3. **Streaming kernels and models.** Causal streaming kernels, stateful ONNX nodes
    with bound buffers, placement by measured latency, low-latency audio output as a
-   clocked stream.
+   clocked stream (built; the platform audio backends and an ONNX Runtime run without
+   allocation are open).
 4. **First closed loops.** Error, surprise and attention responses, and auditory
    attention decoding, with a local model and auditory output.
 5. **Mobile and embedded.** Android, iOS and embedded builds with wearable EEG and
