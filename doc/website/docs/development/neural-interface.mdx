@@ -49,16 +49,38 @@ application or client, and a design that cannot meet one is not built.
   person explicitly consents otherwise. Data is minimised, encrypted at rest, and
   never collected as telemetry.
 - **Sensory output only.** Models must deliver output through the senses. Graph
-  validation rejects any connection from a model node to a stimulation output. Brain
-  stimulation stays within established research and clinical protocols with their
-  own approvals, behind hardware limits that work independently of the software.
+  validation rejects any connection from a model node to a stimulation output: a node
+  declares in its `NodeSpec` whether it is a model (`model`, a learned or estimated
+  decision such as ML inference or a decoder) and what it delivers to a person
+  (`person_output`: `Sensory` for sound, light, images and neurofeedback, `Stimulation`
+  for electrical and magnetic stimulation), and `CompiledGraph::compile()` fails with an
+  `InvalidGraph` error that names the path (`decoder -> gain -> tacs`) when a model
+  reaches a stimulation output, directly or through other nodes. There is no override
+  in the software: brain stimulation stays within established research and clinical
+  protocols with their own approvals, behind hardware limits that work independently
+  of the software, and closed loops that stimulate are not part of MNE-CPP 3.0.
 
 ### Safety
 
 - **Fail silent.** On a fault, a missed deadline, a disconnected sensor or
   confidence below threshold, output to the person must stop. Late output is
   dropped, never delivered, and outputs to a person always underrun to zero
-  (`UnderrunFill::Zero`), never hold their last value.
+  (`UnderrunFill::Zero`), never hold their last value. As built: an output stream
+  whose channels reach a person (stimulation current or voltage, magnetic
+  stimulation, audio, light, MR transmit and gradient; `reaches_person()` in
+  `mne_acq`) refuses `UnderrunFill::HoldLast`. In the engine, outputs to a person are
+  essential, so neither they nor the nodes they read from are ever degraded, bypassed
+  or isolated. An output to a person goes silent in the same block when it or a node
+  it reads from fails a block, exceeds its watchdog budget, hangs, is bypassed or
+  stopped, or is a model whose confidence output falls below its
+  `NodePolicy::confidence_threshold` (NaN counts as below): from then on it receives
+  zeros instead of its inputs, so its device plays silence. Only an explicit command,
+  `CompiledGraph::resume_person_outputs()`, lets it deliver again (and it goes silent
+  again while the cause persists); a graph swap keeps it silent. Each output that goes
+  silent is reported as an `ExecutionEvent` (`SilencedByFault`,
+  `SilencedByDeadline`, `SilencedByConfidence`) naming the output and the node that
+  caused it, and each resume as `Resumed`. A source without a block leaves the
+  outputs without data, so their devices underrun to zero.
 - **Independent stop.** Every output path must have a stop that does not depend on
   the software that drives it.
 - **Verified before live.** A new or changed graph or model must pass validation on
@@ -312,7 +334,7 @@ checked by tools:
   class Node
   {
   public:
-      virtual NodeSpec spec() const = 0;   // type, ports, delay, allocation_free
+      virtual NodeSpec spec() const = 0;   // type, ports, delay, allocation_free, model, person_output
       virtual EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs,
                                                               Eigen::Index max_samples) = 0;   // the only place that allocates
       virtual BlockResult process(std::span<const BlockView> inputs,
@@ -396,8 +418,9 @@ evaluation therefore reports:
    per-node timing, budget tests in CI.
 2. **Real-time standard.** The node interface and the executor with worker teams,
    parallel chains, several sources, degradation order and a watchdog per node in
-   `mne_engine`, compiled graphs, the real-time capable `ThreadPool` (all built), and
-   function effect analysis and RealtimeSanitizer in CI, applied library by library.
+   `mne_engine`, compiled graphs, the real-time capable `ThreadPool`, the safety rules
+   of graph validation and fail-silent outputs to a person (all built), and function
+   effect analysis and RealtimeSanitizer in CI, applied library by library.
 3. **Streaming kernels and models.** Causal streaming kernels, stateful ONNX nodes
    with bound buffers, placement by measured latency, low-latency audio output as a
    clocked stream.
