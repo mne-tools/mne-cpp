@@ -3301,12 +3301,15 @@ void TestAcqDevices::testStreamingBoardMatchesBrainFlow()
     QVERIFY(process.waitForStarted());
     std::vector<double> got;
     std::vector<StreamEvent> events;
-    while (process.state() != QProcess::NotRunning || reader->available() > 0) {
+    // The last datagrams may still be in flight when the sender exits: drain until nothing arrived for 300 ms
+    auto lastData = std::chrono::steady_clock::now();
+    while (process.state() != QProcess::NotRunning || reader->available() > 0 || std::chrono::steady_clock::now() - lastData < 300ms) {
         process.waitForFinished(10);
         auto view = reader->acquire(1, 10ms);
         if (!view) {
             continue;
         }
+        lastData = std::chrono::steady_clock::now();
         for (std::size_t p = 0; p < view->partCount(); ++p) {
             const SampleBlockReadPart& part = view->part(p);
             for (std::size_t s = 0; s < part.samples; ++s) {
