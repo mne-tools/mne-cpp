@@ -173,6 +173,70 @@ Connects the only output of one node to the only input of another.
 
 ---
 
+### set_policy(id, policy)
+
+Sets how the executor treats a node: its degradation level, whether it is essential, its watchdog budget, its hang timeout, whether it is isolated.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  Id of a node of this graph; nothing happens if there is none.
+
+- **policy** : *[NodePolicy](/docs/api/engine/node-policy)*
+  The policy.
+
+**Returns:**
+
+- *[NodeGraph](/docs/api/engine/node-graph) &* — The graph, to chain further calls.
+
+---
+
+### policy(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+**Returns:**
+
+- *[NodePolicy](/docs/api/engine/node-policy)* — Its policy; the default if it has none or there is no such node.
+
+---
+
+### set_clock(id, clock)
+
+Declares the clock of a source, e.g.
+
+when devices are wired to one clock; it replaces `SourceNode::clock()`.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  Id of a source of this graph; nothing happens if there is none.
+
+- **clock** : *[SourceClock](/docs/api/engine/source-clock)*
+  The clock.
+
+**Returns:**
+
+- *[NodeGraph](/docs/api/engine/node-graph) &* — The graph, to chain further calls.
+
+---
+
+### clock(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+**Returns:**
+
+- *std::optional&lt; [SourceClock](/docs/api/engine/source-clock) &gt;* — The declared clock, or nullopt if none was declared.
+
+---
+
 ## Example
 
 - Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.

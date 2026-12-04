@@ -852,6 +852,31 @@
       "topics": []
     },
     {
+      "name": "ex_engine_setup",
+      "title": "Save, load and run an engine setup on a thread pool",
+      "brief": "An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run",
+      "url": "/docs/examples/engine/ex_engine_setup/",
+      "library": "engine",
+      "libraries": [
+        "viz",
+        "engine",
+        "mna",
+        "io",
+        "core",
+        "base"
+      ],
+      "tasks": [
+        "real-time",
+        "infrastructure"
+      ],
+      "modalities": [
+        "meg",
+        "eeg"
+      ],
+      "level": "advanced",
+      "topics": []
+    },
+    {
       "name": "ex_evoked_grad_amp",
       "title": "Tangential amplitude of planar gradiometers",
       "brief": "Compute tangential gradient amplitudes from planar gradiometer data",

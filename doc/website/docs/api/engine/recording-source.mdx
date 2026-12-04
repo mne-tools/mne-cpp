@@ -129,6 +129,26 @@ Reads the next block; never waits.
 
 ---
 
+### acquire_samples(count, timeout)
+
+Reads the next `count` samples; never waits.
+
+This is how the recording follows the reference source of a graph with several sources.
+
+**Parameters:**
+
+- **count** : *Eigen::Index*
+  Samples to read, at most the prepared block length.
+
+- **timeout** : *std::chrono::nanoseconds*
+  Unused.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or EndOfStream after the last sample, NotPrepared, InvalidParameter or Source.
+
+---
+
 ### process(inputs, outputs)
 
 Copies the block read by `acquire()` to the output.

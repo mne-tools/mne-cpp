@@ -17,9 +17,9 @@ Minimal include: `#include <mne/engine/block_executor.h>`
 class mne::BlockExecutor
 ```
 
-Runs a compiled graph on the calling thread: acquire a block from the source, process it, repeat.
+Runs a compiled graph on the calling thread: acquire a block from the sources, process it, repeat; with a thread pool in the graph, the calling thread and the pool's workers process it together.
 
-Another thread may `stop()` the run or `swap()` in a new graph, compiled off the real-time path. The swap takes effect between two blocks: the block after the last one of the old graph is the first one of the new graph. Both graphs read from the same source node, so no sample is lost or repeated, and every node they share carries its state over. Graphs that no longer run are released on the control path, never on the running thread.
+Another thread may `stop()` the run or `swap()` in a new graph, compiled off the real-time path. The swap takes effect between two blocks: the block after the last one of the old graph is the first one of the new graph. Both graphs read from the same source nodes with the same reference, so no sample is lost or repeated, and every node they share carries its state over. Graphs that no longer run are released on the control path, never on the running thread.
 
 Runs a compiled graph block by block, offline or in real time, and swaps graphs between blocks.
 
@@ -106,11 +106,11 @@ If the previous swap has not been taken yet, waits until it is.
 **Parameters:**
 
 - **next** : *std::shared_ptr&lt; [CompiledGraph](/docs/api/engine/compiled-graph) &gt;*
-  The new graph; it reads from the same source node and has the same block length.
+  The new graph; it reads from the same source nodes, with the same reference, and has the same block length.
 
 **Returns:**
 
-- *EngineExpected&lt; void &gt;* — Nothing, or InvalidGraph when `next` reads from another source or has another block length.
+- *EngineExpected&lt; void &gt;* — Nothing, or InvalidGraph when `next` reads from other sources or has another block length.
 
 ---
 
@@ -141,6 +141,16 @@ Ends `run()` after the current block; thread-safe.
 **Returns:**
 
 - *[RunStats](/docs/api/engine/run-stats)* — The counters; thread-safe.
+
+---
+
+### take_events()
+
+Takes the events of the graphs (`CompiledGraph::take_events()`), including those of graphs that were swapped out; thread-safe, from the control path.
+
+**Returns:**
+
+- *std::vector&lt; [ExecutionEvent](/docs/api/engine/execution-event) &gt;* — The events since the last call, per graph oldest first.
 
 ---
 

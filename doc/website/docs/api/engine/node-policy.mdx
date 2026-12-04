@@ -1,0 +1,91 @@
+---
+id: node-policy
+title: "mne::NodePolicy"
+sidebar_label: NodePolicy
+sidebar_position: 61
+---
+
+# NodePolicy
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/node_policy.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/node_policy.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/node_policy.h>`
+
+```cpp
+struct mne::NodePolicy
+```
+
+How the executor treats a node: degradation order, essential outputs, watchdog budget, isolation.
+
+```cpp title="src/examples/ex_engine_setup/main.cpp"
+// Policies: under overload the beta average goes first, then the second stream is decimated; the delta average
+// is essential and never degraded; every filter has a budget of a block period, reported when it overruns
+setup.policies.insert("beta_average", node_policy_to_json(NodePolicy{.degradation_level = 1}));
+NodePolicy decimated;
+decimated.degradation_level = 2;
+decimated.overload = OverloadAction::Decimate;
+decimated.decimation = 4;
+setup.policies.insert("aux_filter", node_policy_to_json(decimated));
+NodePolicy essential;
+essential.essential = true;
+setup.policies.insert("delta_average", node_policy_to_json(essential));
+NodePolicy budgeted;
+budgeted.budget = std::chrono::nanoseconds(std::llround(64.0 / sfreq * 1e9));
+for (const auto& [band, edges] : kBands) {
+    setup.policies.insert(band, node_policy_to_json(budgeted));
+}
+setup.execution.block_budget_us = 64.0 / sfreq * 1e6;
+```
+
+---
+
+## Public Methods
+
+### operator==(other)
+
+**Parameters:**
+
+- **other** : *const [NodePolicy](/docs/api/engine/node-policy) &*
+  Another policy.
+
+**Returns:**
+
+- *bool* — Whether both are the same.
+
+---
+
+## Example
+
+- Start here: [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx) — An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+- Full source: [`src/examples/ex_engine_setup/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_setup/main.cpp)
+- Build target: `ex_engine_setup` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
+
+An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+
+````cpp title="src/examples/ex_engine_setup/main.cpp, line 209"
+// Policies: under overload the beta average goes first, then the second stream is decimated; the delta average
+// is essential and never degraded; every filter has a budget of a block period, reported when it overruns
+setup.policies.insert("beta_average", node_policy_to_json(NodePolicy{.degradation_level = 1}));
+NodePolicy decimated;
+decimated.degradation_level = 2;
+decimated.overload = OverloadAction::Decimate;
+decimated.decimation = 4;
+setup.policies.insert("aux_filter", node_policy_to_json(decimated));
+NodePolicy essential;
+essential.essential = true;
+setup.policies.insert("delta_average", node_policy_to_json(essential));
+NodePolicy budgeted;
+budgeted.budget = std::chrono::nanoseconds(std::llround(64.0 / sfreq * 1e9));
+for (const auto& [band, edges] : kBands) {
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

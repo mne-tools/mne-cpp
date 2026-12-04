@@ -253,6 +253,21 @@ const std::string speed = parser.value("speed");
 bool ok = true;
 ````
 
+### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
+
+An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+
+````cpp title="src/examples/ex_engine_setup/main.cpp, line 144"
+CommandLineParser parser("Saves an engine setup with a project, loads it and runs it in order and on a thread pool.");
+parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", (executable_dir() / ".." / "resources" / "data" / "mne-cpp-test-data").string()});
+if (!parser.parse(argc, argv)) {
+    std::println(stderr, "{}", parser.error_text());
+    return EXIT_FAILURE;
+}
+const std::string path = (std::filesystem::path(parser.value("data")) / "MEG" / "sample" / "sample_audvis_trunc_raw.fif").string();
+bool ok = true;
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -1,0 +1,69 @@
+---
+id: source-clock
+title: "mne::SourceClock"
+sidebar_label: SourceClock
+sidebar_position: 65
+---
+
+# SourceClock
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/node.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/node.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/node.h>`
+
+```cpp
+struct mne::SourceClock
+```
+
+Where the samples of a source lie in time: the clock domain the source belongs to and the domain tick of its sample 0, in integer arithmetic as mne_acq's [`StreamTimebase`](/docs/api/acq/stream-timebase).
+
+Sources that are phase-locked in the same domain (one device, devices on one clock) are aligned sample-exactly (`map_range_exact()`); other sources are aligned nominally, with their samples 0 at the same instant and their nominal rates.
+
+The clock of a source: domain, tick rate, ticks per sample and the tick of sample 0.
+
+```cpp title="src/examples/ex_engine_setup/main.cpp"
+// Two sources: the recording forms the blocks; a synthetic EEG stream at 250 Hz follows it, aligned nominally
+// (samples 0 together). Devices on one clock would declare it: clock_domain, ticks_per_sample, origin_tick.
+EngineSetup setup;
+setup.name = "auditory_bands";
+setup.description = "Evoked responses in four bands of the sample recording, and a second EEG stream low-passed.";
+SetupSource meg;
+meg.id = "meg";
+meg.type = "recording_source";
+meg.attributes = JSONObject{{"path", path}};
+meg.reference = true;
+SetupSource aux;
+aux.id = "aux";
+aux.attributes = JSONObject{{"uri", "synthetic://?eeg=4&stim=0&sfreq=250&realtime=0&duration=60&seed=1"}, {"gating", true}};
+setup.sources = {meg, aux};
+```
+
+---
+
+## Public Methods
+
+### operator==(other)
+
+**Parameters:**
+
+- **other** : *const [SourceClock](/docs/api/engine/source-clock) &*
+  Another clock.
+
+**Returns:**
+
+- *bool* — Whether both describe the same clock.
+
+---
+
+## Example
+
+- Start here: [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx) — An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+- Full source: [`src/examples/ex_engine_setup/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_setup/main.cpp)
+- Build target: `ex_engine_setup` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

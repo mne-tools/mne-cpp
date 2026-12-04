@@ -21,6 +21,8 @@ A node without inputs that brings samples into a graph: an acquisition stream, a
 
 The executor calls `acquire()` before each block, which waits for the samples (a stream) or reads them (a recording); then `process()` writes them to the output without waiting. `acquire()` is where a real-time thread sleeps; it is not MNE_NONBLOCKING.
 
+In a graph with several sources, the reference source sets the blocks with `acquire()`; every other source follows it with `acquire_samples()`, asked for the samples that lie in the time span of the reference's block.
+
 A node that brings samples into a graph: `acquire()` waits for the next block, `process()` delivers it.
 
 ```cpp title="src/examples/ex_engine/main.cpp"
@@ -76,6 +78,34 @@ Makes the next block ready: waits for it up to `timeout`, or reads it.
 **Returns:**
 
 - *BlockResult* — Nothing when a block is ready, else Timeout, EndOfStream or Source.
+
+---
+
+### acquire_samples(samples, timeout)
+
+Makes the next `samples` samples ready, as `acquire()` does for a block of the prepared length; fewer only at the end of the stream.
+
+This is how a source follows the reference source of a graph. A source that does not override it (the default fails with Failed) can only be the reference source.
+
+**Parameters:**
+
+- **samples** : *Eigen::Index*
+  Samples to make ready; at least one and at most the prepared block length.
+
+- **timeout** : *std::chrono::nanoseconds*
+  Longest wait.
+
+**Returns:**
+
+- *BlockResult* — Nothing when the samples are ready, else Timeout, EndOfStream, Source or Failed.
+
+---
+
+### clock()
+
+**Returns:**
+
+- *[SourceClock](/docs/api/engine/source-clock)* — The clock of the source; the default is free-running, so the source is aligned nominally.
 
 ---
 

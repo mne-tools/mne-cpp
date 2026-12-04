@@ -140,6 +140,27 @@ Nodes of `running` with the same id, op type and attributes are taken over with 
 
 ---
 
+### instantiate_stream(graph, running, registry)
+
+The first half of `compile_stream()`: checks the structure of a streaming graph, applies its parameter tree and builds its node graph, so a caller can set policies and clocks before compiling it (`Engine::load_setup()`).
+
+**Parameters:**
+
+- **graph** : *[PipelineGraph](/docs/api/mna/pipeline-graph) &*
+  The pipeline graph; its nodes get the attributes of the parameter tree.
+
+- **running** : *const [CompiledGraph](/docs/api/engine/compiled-graph) **
+  The graph that runs now, whose matching nodes are taken over, or nullptr.
+
+- **registry** : *const [NodeRegistry](/docs/api/engine/node-registry) &*
+  The node types.
+
+**Returns:**
+
+- *EngineExpected&lt; [NodeGraph](/docs/api/engine/node-graph) &gt;* — The node graph, or InvalidGraph with the problems found, or the error of a node's factory.
+
+---
+
 ## Example
 
 - Start here: [ex_mna](../../examples/viz/ex_mna.mdx) — MNA library: register operations, build and run a graph, bind parameters and save a project.

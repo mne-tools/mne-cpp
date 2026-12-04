@@ -1,0 +1,97 @@
+---
+id: setup-execution
+title: "mne::SetupExecution"
+sidebar_label: SetupExecution
+sidebar_position: 26
+---
+
+# SetupExecution
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/engine_setup.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/engine_setup.h)
+
+`#include <mne/mna/mna.h>`
+
+Minimal include: `#include <mne/mna/engine_setup.h>`
+
+```cpp
+struct mne::SetupExecution
+```
+
+How a setup runs: block length, threads, lanes and teams, overload handling, waits.
+
+```cpp title="src/examples/ex_engine_setup/main.cpp"
+// The graph: four band-pass filters side by side, each into a moving average per event code, and a low-pass on
+// the second stream; a parameter tree entry moves the upper edge of the alpha band
+JSONArray eventCodes;
+for (const int code : codes) {
+    eventCodes.push_back(code);
+}
+for (const auto& [band, edges] : kBands) {
+    const std::string name(band);
+    setup.graph.add_node(stream_node(name, "filter_stream", JSONObject{{"type", "bandpass"}, {"l_freq", edges.first}, {"h_freq", edges.second}}, "meg"));
+    setup.graph.add_node(stream_node(name + "_average", "evoked_stream",
+                                     JSONObject{{"pre_stim", static_cast<int>(std::lround(0.1 * sfreq))},
+                                                {"post_stim", static_cast<int>(std::lround(0.4 * sfreq))},
+                                                {"trigger_channel", trigger},
+                                                {"averages", 50},
+                                                {"event_codes", eventCodes}},
+                                     name, false));
+    setup.outputs.push_back(SetupOutput{name, name, "out"});
+}
+setup.graph.add_node(stream_node("aux_filter", "filter_stream", JSONObject{{"type", "lowpass"}, {"h_freq", 30.0}}, "aux"));
+setup.graph.param_tree.set_param("alpha/h_freq", 13.0);
+setup.outputs.push_back(SetupOutput{"aux", "aux_filter", "out"});
+setup.execution.block_size = 64;
+setup.execution.parallel = true;
+```
+
+---
+
+## Public Methods
+
+### to_json()
+
+**Returns:**
+
+- *[JSONObject](/docs/api/base/json-object)* — The execution settings as a JSON object.
+
+---
+
+### operator==(other)
+
+**Parameters:**
+
+- **other** : *const [SetupExecution](/docs/api/mna/setup-execution) &*
+  Other settings.
+
+**Returns:**
+
+- *bool* — Whether both are the same.
+
+---
+
+## Static Methods
+
+### from_json(json)
+
+**Parameters:**
+
+- **json** : *const [JSONObject](/docs/api/base/json-object) &*
+  Settings as written by `to_json()`; missing keys keep their defaults.
+
+**Returns:**
+
+- *[SetupExecution](/docs/api/mna/setup-execution)* — The settings.
+
+---
+
+## Example
+
+- Start here: [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx) — An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+- Full source: [`src/examples/ex_engine_setup/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_setup/main.cpp)
+- Build target: `ex_engine_setup` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

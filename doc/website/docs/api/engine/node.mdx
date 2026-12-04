@@ -21,7 +21,7 @@ One node of a graph.
 
 Implementations allocate only in `prepare()`; `process()` runs on the real-time thread.
 
-A node instance belongs to one compiled graph at a time, except while a graph is swapped: a node that the new graph shares with the old one carries its state over. The engine calls `prepare()` once per node and graph, then `process()` per block, all on one thread; a node's own accessors for its results (evoked(), covariance(), ...) are read on that thread or while the graph does not run.
+A node instance belongs to one compiled graph at a time, except while a graph is swapped: a node that the new graph shares with the old one carries its state over. The engine calls `prepare()` once per node and graph, then `process()` per block, never two calls at the same time; with a thread pool, successive blocks may run on different threads, each call ordered after the previous one. Only `process_partition()` of a node that declares `partition_units()` runs on several threads at once. A node's own accessors for its results (evoked(), covariance(), ...) are read while the graph does not run, or on the thread that runs it without a pool.
 
 The node interface: `prepare()` allocates, `process()` runs per block without allocating.
 
@@ -152,6 +152,44 @@ Allocates nothing, takes no lock and never blocks.
 ### reset()
 
 Clears the state, so the next block starts a new stream; keeps what `prepare()` allocated and allocates nothing.
+
+---
+
+### partition_units()
+
+Declares that the node's work splits into independent units, e.g.
+
+its channels: units in disjoint ranges share no state and no output element, so a team of threads may process the ranges at the same time (`process_partition()`). Read after `prepare()`.
+
+**Returns:**
+
+- *Eigen::Index* — The number of units; 0 (the default) when the node runs on one thread.
+
+---
+
+### process_partition(inputs, outputs, first, end)
+
+Processes the units [`first`, `end`) of one block.
+
+For a block, the executor calls it once for each of fixed, disjoint ranges that together cover [0, `partition_units()`), possibly at the same time on several threads, instead of calling `process()`. Together the calls must give what `process()` gives, bit for bit, and, like `process()`, allocate nothing, take no lock and never block.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One view per input port, as for `process()`.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  One view per output port, as for `process()`.
+
+- **first** : *Eigen::Index*
+  First unit.
+
+- **end** : *Eigen::Index*
+  One past the last unit.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or the code of what went wrong; the default fails with NotPrepared.
 
 ---
 

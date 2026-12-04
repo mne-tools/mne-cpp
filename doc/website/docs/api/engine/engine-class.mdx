@@ -21,7 +21,7 @@ Every frontend (application, tool, control channel, agent gateway) uses one engi
 
 It holds named data handles, runs commands of the [`OperationRegistry`](/docs/api/engine/operation-registry) on them and records every invocation, so the history can be saved as an MNA graph and replayed by the [`GraphExecutor`](/docs/api/engine/graph-executor). It compiles streaming MNA graphs with the [`NodeRegistry`](/docs/api/engine/node-registry) into graphs that a [`BlockExecutor`](/docs/api/engine/block-executor) runs offline or in real time.
 
-Commands run on the calling thread and return their result (T14.4a); jobs with progress and cancellation, setups (plan, apply) and the event stream follow with T14.4b and TASK 15.
+A setup document ([`EngineSetup`](/docs/api/mna/engine-setup), stored with a [`Project`](/docs/api/mna/project)) is compiled with `load_setup()`: its sources, graph, parameters, node policies, outputs and execution settings become a [`CompiledSetup`](/docs/api/engine/compiled-setup) that runs offline or in real time. Commands run on the calling thread and return their result; jobs with progress and cancellation, setup changes as patches (plan, apply) and the event stream follow with TASK 15.
 
 The engine API: named data handles, commands with history, streaming graphs.
 
@@ -198,6 +198,42 @@ Compiles a streaming MNA graph with the engine's node types (`GraphExecutor::com
 
 ---
 
+### load_setup(setup, running)
+
+Compiles a setup document: its sources become source nodes in front of its graph, its parameter tree is applied, its policies and declared clocks are set, and the graph is compiled with its execution settings (on a thread pool if it runs in parallel: a pool of its own with "threads" workers, or the process-wide one).
+
+**Parameters:**
+
+- **setup** : *const [EngineSetup](/docs/api/mna/engine-setup) &*
+  The setup.
+
+- **running** : *const [CompiledGraph](/docs/api/engine/compiled-graph) **
+  A graph that runs now, whose matching nodes are taken over, or nullptr.
+
+**Returns:**
+
+- *EngineExpected&lt; [CompiledSetup](/docs/api/engine/compiled-setup) &gt;* — The compiled setup, or InvalidGraph (two sources of one id or two references, a policy or an output for an unknown node), InvalidParameter (a policy or execution setting out of range) or why the graph does not compile.
+
+---
+
+### load_setup(file, name)
+
+Reads a project (.mna or .mnx) and compiles one of its setups.
+
+**Parameters:**
+
+- **file** : *const std::filesystem::path &*
+  The project file.
+
+- **name** : *std::string_view*
+  Name of the setup; empty for the first one.
+
+**Returns:**
+
+- *EngineExpected&lt; [CompiledSetup](/docs/api/engine/compiled-setup) &gt;* — The compiled setup, or Source (the file cannot be read), UnknownData (no such setup) or the error of `load_setup()`.
+
+---
+
 ### operations()
 
 **Returns:**
@@ -233,6 +269,26 @@ auto fromDocument = engine.compile(document, {.block_size = 64});
 const std::shared_ptr<EvokedStream> documentAverage = fromDocument ? (*fromDocument)->node_as<EvokedStream>("average") : nullptr;
 ok &= expect(fromDocument && BlockExecutor(*fromDocument).run() && documentAverage && bit_identical(documentAverage->evoked(), offlineAverage->evoked()),
              "The graph of the MNA document computes the same evoked responses");
+````
+
+### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
+
+An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+
+````cpp title="src/examples/ex_engine_setup/main.cpp, line 231"
+std::filesystem::create_directories(dir, ec);
+const std::filesystem::path file = dir / "experiment.mna";
+Project project;
+project.name = "Engine setups";
+EngineSetup sequential = setup;
+sequential.name = "auditory_bands_sequential";
+sequential.execution.parallel = false;
+project.setups = {setup, sequential};
+const auto written = project.write(file);
+const auto readBack = Project::read(file);
+ok &= expect(written && readBack && readBack->setups.size() == 2 && readBack->to_json() == project.to_json(),
+             std::format("The project with two setups round-trips through {} ({} bytes)", file.filename().string(),
+                         std::filesystem::file_size(file, ec)));
 ````
 
 ## Authors of this file

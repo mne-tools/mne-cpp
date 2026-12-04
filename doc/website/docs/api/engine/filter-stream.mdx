@@ -113,6 +113,38 @@ Copies the block to the output and filters the picked rows in place.
 
 ---
 
+### partition_units()
+
+**Returns:**
+
+- *Eigen::Index* — The channels: each is copied and filtered on its own, so a team can split them.
+
+---
+
+### process_partition(inputs, outputs, first, end)
+
+Copies and filters the channels [`first`, `end`) of one block, as `process()` does for all of them.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One block.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  One block of the same shape.
+
+- **first** : *Eigen::Index*
+  First channel.
+
+- **end** : *Eigen::Index*
+  One past the last channel.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch.
+
+---
+
 ### reset()
 
 Clears the state of every section.

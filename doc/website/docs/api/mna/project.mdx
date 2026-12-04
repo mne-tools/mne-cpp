@@ -141,6 +141,27 @@ ok &= expect(saved && fromJson && fromCbor && fromJson->name == "ex_mna" && from
                  fromJson->pipeline.size() == 3 && fromCbor->pipeline.size() == 3 && fromCbor->pipeline[1].inputs[0].source_node_id == "source" &&
 ````
 
+### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
+
+An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+
+````cpp title="src/examples/ex_engine_setup/main.cpp, line 230"
+const std::filesystem::path dir = std::filesystem::temp_directory_path(ec) / "ex_engine_setup";
+std::filesystem::create_directories(dir, ec);
+const std::filesystem::path file = dir / "experiment.mna";
+Project project;
+project.name = "Engine setups";
+EngineSetup sequential = setup;
+sequential.name = "auditory_bands_sequential";
+sequential.execution.parallel = false;
+project.setups = {setup, sequential};
+const auto written = project.write(file);
+const auto readBack = Project::read(file);
+ok &= expect(written && readBack && readBack->setups.size() == 2 && readBack->to_json() == project.to_json(),
+             std::format("The project with two setups round-trips through {} ({} bytes)", file.filename().string(),
+                         std::filesystem::file_size(file, ec)));
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

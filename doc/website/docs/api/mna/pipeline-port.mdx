@@ -116,6 +116,27 @@ PipelinePort stream_port(std::string name, PortDirection direction, std::string 
 }
 ````
 
+### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
+
+An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+
+````cpp title="src/examples/ex_engine_setup/main.cpp, line 112"
+node.op_type = std::move(type);
+node.attributes = std::move(attributes);
+node.exec_mode = ExecutionMode::Stream;
+PipelinePort input;
+input.name = "in";
+input.data_kind = PortDataKind::RealTimeStream;
+input.source_node_id = std::move(from);
+input.source_port_name = "out";
+node.inputs.push_back(std::move(input));
+if (output) {
+    PipelinePort out;
+    out.name = "out";
+    out.direction = PortDirection::Output;
+    out.data_kind = PortDataKind::RealTimeStream;
+````
+
 ### [ex_mna](../../examples/viz/ex_mna.mdx)
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.

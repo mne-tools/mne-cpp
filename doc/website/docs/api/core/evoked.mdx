@@ -239,6 +239,26 @@ The engine: one replay -&gt; filter -&gt; average graph, offline and in real tim
 }
 ````
 
+### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
+
+An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+
+````cpp title="src/examples/ex_engine_setup/main.cpp, line 167"
+// (samples 0 together). Devices on one clock would declare it: clock_domain, ticks_per_sample, origin_tick.
+EngineSetup setup;
+setup.name = "auditory_bands";
+setup.description = "Evoked responses in four bands of the sample recording, and a second EEG stream low-passed.";
+SetupSource meg;
+meg.id = "meg";
+meg.type = "recording_source";
+meg.attributes = JSONObject{{"path", path}};
+meg.reference = true;
+SetupSource aux;
+aux.id = "aux";
+aux.attributes = JSONObject{{"uri", "synthetic://?eeg=4&stim=0&sfreq=250&realtime=0&duration=60&seed=1"}, {"gating", true}};
+setup.sources = {meg, aux};
+````
+
 ### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
@@ -249,25 +269,7 @@ Sensor- or source-level functional connectivity of averaged MEG/EEG data with a 
 }
 ````
 
-### [ex_averaging](../../examples/core/ex_averaging.mdx)
-
-Average stimulus-locked epochs of a raw FIFF recording into an evoked response, with event selection and EOG rejection.
-
-````cpp title="src/examples/ex_averaging/main.cpp, line 147"
-Evoked evoked = Epochs::computeAverage(raw,
-                                       events,
-                                       fTMin,
-                                       fTMax,
-                                       event,
-                                       true,
-                                       fTMin,
-                                       0.0f,
-                                       mapReject,
-                                       {},
-                                       picks);
-````
-
-Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_mne_api](../../examples/inv/ex_mne_api.mdx).
+Also used in [ex_averaging](../../examples/core/ex_averaging.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_mne_api](../../examples/inv/ex_mne_api.mdx).
 
 ## Authors of this file
 

@@ -134,6 +134,27 @@ source.outputs.push_back(port("out", PortDirection::Output)); // name, data kind
 graph.add_node(source);
 ````
 
+### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
+
+An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+
+````cpp title="src/examples/ex_engine_setup/main.cpp, line 107"
+/** A stream node of a setup: its type, attributes and the node and port it reads from. */
+PipelineNode stream_node(std::string id, std::string type, JSONObject attributes, std::string from, bool output = true)
+{
+    PipelineNode node;
+    node.id = std::move(id);
+    node.op_type = std::move(type);
+    node.attributes = std::move(attributes);
+    node.exec_mode = ExecutionMode::Stream;
+    PipelinePort input;
+    input.name = "in";
+    input.data_kind = PortDataKind::RealTimeStream;
+    input.source_node_id = std::move(from);
+    input.source_port_name = "out";
+    node.inputs.push_back(std::move(input));
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

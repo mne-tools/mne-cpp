@@ -151,6 +151,26 @@ Waits until a block of the prepared length is committed, or the rest at the end 
 
 ---
 
+### acquire_samples(count, timeout)
+
+Waits until the next `count` samples are committed, or the rest at the end of the stream.
+
+This is how the stream follows the reference source of a graph with several sources.
+
+**Parameters:**
+
+- **count** : *Eigen::Index*
+  Samples to wait for, at most the prepared block length.
+
+- **timeout** : *std::chrono::nanoseconds*
+  Longest wait.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or Timeout, EndOfStream, NotPrepared, InvalidParameter or Source.
+
+---
+
 ### process(inputs, outputs)
 
 Decodes the acquired block into the output and releases it to the ring.

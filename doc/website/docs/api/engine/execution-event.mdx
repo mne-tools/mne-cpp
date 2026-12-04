@@ -1,0 +1,85 @@
+---
+id: execution-event
+title: "mne::ExecutionEvent"
+sidebar_label: ExecutionEvent
+sidebar_position: 63
+---
+
+# ExecutionEvent
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/execution_event.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/execution_event.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/execution_event.h>`
+
+```cpp
+struct mne::ExecutionEvent
+```
+
+One event of the executor: what happened, to which node, in which block.
+
+```cpp title="src/examples/ex_engine_setup/main.cpp"
+// The Engine compiles a setup from the file and runs it; the parallel one on the process-wide thread pool
+Engine engine;
+std::vector<std::shared_ptr<EvokedStream>> averages;
+std::array<double, 2> seconds{0.0, 0.0};
+std::shared_ptr<CompiledGraph> parallel;
+for (const std::string& name : {sequential.name, setup.name}) {
+    auto compiled = engine.load_setup(file, name);
+    if (!compiled) {
+        std::println(stderr, "{}", compiled.error().message);
+        return EXIT_FAILURE;
+    }
+    const auto start = std::chrono::steady_clock::now();
+    const auto stats = compiled->run();
+    const bool isParallel = name == setup.name;
+    seconds[isParallel ? 1 : 0] = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    const SourceStats second = compiled->graph->source_stats("aux");
+    ok &= expect(stats && stats->samples == static_cast<std::uint64_t>(data.cols()) && stats->errors == 0 && second.samples > 0,
+                 std::format("{}: {} blocks on {} lane(s), filters in teams of {}; the 250 Hz stream delivered {} samples ({} aligned)", name,
+                             stats ? stats->blocks : 0, compiled->graph->lanes(), compiled->graph->team("alpha"), second.samples,
+                             second.exact ? "exactly" : "nominally"));
+    averages.push_back(compiled->graph->node_as<EvokedStream>("alpha_average"));
+    if (isParallel) {
+        parallel = compiled->graph;
+    }
+}
+// What each filter cost on the pool, and what the executor reported (overruns, degradation, hangs)
+for (const auto& [band, edges] : kBands) {
+    const NodeStats stats = parallel->node_stats(band);
+    std::println("        {:<6} {:>4} blocks, {:6.1f} us per block on average, longest {:6.1f} us, {} overruns, {}", band, stats.calls,
+                 stats.calls > 0 ? static_cast<double>(stats.total.count()) / 1000.0 / static_cast<double>(stats.calls) : 0.0,
+                 static_cast<double>(stats.longest.count()) / 1000.0, stats.overruns, to_string(stats.state));
+}
+const std::vector<ExecutionEvent> events = parallel->take_events();
+```
+
+---
+
+## Example
+
+- Start here: [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx) — An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+- Full source: [`src/examples/ex_engine_setup/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_setup/main.cpp)
+- Build target: `ex_engine_setup` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
+
+An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+
+````cpp title="src/examples/ex_engine_setup/main.cpp, line 278"
+const std::vector<ExecutionEvent> events = parallel->take_events();
+std::println("        {} execution events (overruns, degradation, hangs)", events.size());
+ok &= expect(averages.size() == 2 && averages[0] && averages[1] && bit_identical(averages[0]->evoked(), averages[1]->evoked()),
+             std::format("The parallel run gives the evoked responses of the sequential one bit for bit; {:.1f} ms against {:.1f} ms",
+                         1000.0 * seconds[1], 1000.0 * seconds[0]));
+ok &= expect(parallel->attributes("alpha")["h_freq"].to_double() == 13.0 && parallel->policy("delta_average").essential,
+             "The parameter tree and the node policies of the document are in the compiled graph");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

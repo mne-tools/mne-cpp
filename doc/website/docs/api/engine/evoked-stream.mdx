@@ -193,6 +193,27 @@ Averages the epochs that complete in the block, like `update()`, without allocat
 
 ## Used in examples
 
+### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
+
+An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+
+````cpp title="src/examples/ex_engine_setup/main.cpp, line 246"
+// The Engine compiles a setup from the file and runs it; the parallel one on the process-wide thread pool
+Engine engine;
+std::vector<std::shared_ptr<EvokedStream>> averages;
+std::array<double, 2> seconds{0.0, 0.0};
+std::shared_ptr<CompiledGraph> parallel;
+for (const std::string& name : {sequential.name, setup.name}) {
+    auto compiled = engine.load_setup(file, name);
+    if (!compiled) {
+        std::println(stderr, "{}", compiled.error().message);
+        return EXIT_FAILURE;
+    }
+    const auto start = std::chrono::steady_clock::now();
+    const auto stats = compiled->run();
+    const bool isParallel = name == setup.name;
+````
+
 ### [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx)
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.

@@ -485,7 +485,11 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/mna/subject',
         'api/mna/project-verification',
         'api/mna/project-verification-check',
-        'api/mna/project-verification-result'
+        'api/mna/project-verification-result',
+        'api/mna/engine-setup',
+        'api/mna/setup-source',
+        'api/mna/setup-output',
+        'api/mna/setup-execution'
       ],
     },
     {
@@ -528,6 +532,12 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/engine/filter-stream',
         'api/engine/block-view',
         'api/engine/block-write-view',
+        'api/engine/node-policy',
+        'api/engine/node-stats',
+        'api/engine/execution-event',
+        'api/engine/source-stats',
+        'api/engine/source-clock',
+        'api/engine/compiled-setup',
         'api/engine/display-correction',
         'api/engine/raw-display-buffer'
       ],

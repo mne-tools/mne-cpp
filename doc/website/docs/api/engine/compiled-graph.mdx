@@ -17,11 +17,13 @@ Minimal include: `#include <mne/engine/compiled_graph.h>`
 class mne::CompiledGraph
 ```
 
-A validated, ordered graph whose nodes are prepared and whose buffers are allocated: one buffer per output port, as long as the longest block.
+A validated, ordered graph whose nodes are prepared and whose buffers are allocated: one buffer per output port, as long as the longest block of its source.
 
-`acquire()` waits for the next block of the source and `process()` runs it through every node in order. A node that fails a block has its outputs zeroed and its error counted; the other nodes go on.
+`acquire()` waits for the next block of the sources and `process()` runs it through every node, in order or, with a thread pool, on lanes by their dependencies. A node that fails a block has its outputs zeroed and its error counted; the other nodes go on.
 
 A node that is already prepared for the same inputs and block length (because it runs in another compiled graph) is not prepared again, so it keeps its state: this is how `BlockExecutor::swap()` carries state over. Preparing a node again while another graph runs it would race with its `process()`; with `CompileOptions::running` set to that graph, `compile()` refuses instead.
+
+Degradation and watchdog ([`NodePolicy`](/docs/api/engine/node-policy)): `degrade()` and `recover()` step through the degradation levels of the nodes, the [`BlockExecutor`](/docs/api/engine/block-executor) calls them when blocks exceed their budget; `process()` times every node with a budget and bypasses or stops a node that overruns repeatedly; `check_hangs()`, on the control side, reports nodes that hang. Everything is reported as an [`ExecutionEvent`](/docs/api/engine/execution-event) through a lock-free ring (`take_events()`).
 
 A graph compiled into a fixed schedule with preallocated buffers; runs one block per `process()`.
 
@@ -56,6 +58,8 @@ auto offline = CompiledGraph::compile(make_graph(*RecordingSource::open(path), m
 
 ### ~CompiledGraph()
 
+Stops the threads of isolated nodes; one that does not return within 200 ms is left to finish on its own.
+
 ---
 
 ### CompiledGraph()
@@ -68,28 +72,28 @@ auto offline = CompiledGraph::compile(make_graph(*RecordingSource::open(path), m
 
 ### acquire(timeout)
 
-Makes the source's next block ready: waits for it (a stream) or reads it (a recording).
+Makes the next block ready: waits for the reference source's block (a stream) or reads it (a recording), then lets every other source deliver its samples in the time span of that block.
 
 **Parameters:**
 
 - **timeout** : *std::chrono::nanoseconds*
-  Longest wait.
+  Longest wait, per source.
 
 **Returns:**
 
-- *BlockResult* — Nothing when a block is ready, else Timeout, EndOfStream or Source.
+- *BlockResult* — Nothing when a block of the reference source is ready, else its Timeout, EndOfStream or Source. Other sources without samples leave their nodes out of the block (`SourceStats::empty`).
 
 ---
 
 ### process()
 
-Runs the block `acquire()` made ready through every node in order.
+Runs the block `acquire()` made ready through every node, in order or on lanes.
 
 Allocates nothing.
 
 **Returns:**
 
-- *BlockResult* — Nothing, or the code of the first node that failed; every node ran.
+- *BlockResult* — Nothing, or the code of the first node in `order()` that failed; every node ran.
 
 ---
 
@@ -97,7 +101,49 @@ Allocates nothing.
 
 **Returns:**
 
-- *[SourceNode](/docs/api/engine/source-node) &* — The source node.
+- *[SourceNode](/docs/api/engine/source-node) &* — The reference source.
+
+---
+
+### source_ids()
+
+**Returns:**
+
+- *const StringList &* — The ids of the sources, the reference source first.
+
+---
+
+### same_sources(other)
+
+**Parameters:**
+
+- **other** : *const CompiledGraph &*
+  Another graph.
+
+**Returns:**
+
+- *bool* — Whether both read from the same source nodes with the same reference.
+
+---
+
+### source_stats(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A source id.
+
+**Returns:**
+
+- *[SourceStats](/docs/api/engine/source-stats)* — What it delivered; empty if there is no such source.
+
+---
+
+### lost_samples()
+
+**Returns:**
+
+- *std::uint64_t* — Samples all sources lost before the engine could take them (`SourceNode::lost_samples()`).
 
 ---
 
@@ -153,11 +199,24 @@ Allocates nothing.
 
 ---
 
+### policy(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+**Returns:**
+
+- *[NodePolicy](/docs/api/engine/node-policy)* — Its policy; the default if there is no such node.
+
+---
+
 ### order()
 
 **Returns:**
 
-- *const StringList &* — The node ids in the order they run; the source first.
+- *const StringList &* — The node ids in the order they run without a pool: every node after the nodes it reads from.
 
 ---
 
@@ -165,7 +224,7 @@ Allocates nothing.
 
 **Returns:**
 
-- *Eigen::Index* — Most samples per block.
+- *Eigen::Index* — Most samples per block of the reference source.
 
 ---
 
@@ -174,6 +233,27 @@ Allocates nothing.
 **Returns:**
 
 - *bool* — Whether the `process()` of every node allocates nothing (`NodeSpec::allocation_free`).
+
+---
+
+### lanes()
+
+**Returns:**
+
+- *std::size_t* — Nodes that run at the same time at most; 1 when they run in order.
+
+---
+
+### team(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+**Returns:**
+
+- *std::size_t* — Partitions it runs in on a team; 1 when it runs on one thread.
 
 ---
 
@@ -205,7 +285,7 @@ Allocates nothing.
 
 **Returns:**
 
-- *[BlockView](/docs/api/engine/block-view)* — The port's last block; empty if there is no such port or no block ran yet. Read it on the thread that runs the graph.
+- *[BlockView](/docs/api/engine/block-view)* — The port's last block; empty if there is no such port or its source delivered no block yet. Read it while the graph does not run, or on the thread that runs it without a pool.
 
 ---
 
@@ -222,6 +302,19 @@ Allocates nothing.
 
 ---
 
+### node_stats(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+**Returns:**
+
+- *[NodeStats](/docs/api/engine/node-stats)* — Its calls, errors, overruns and times, and how it runs now; thread-safe.
+
+---
+
 ### blocks()
 
 **Returns:**
@@ -230,11 +323,92 @@ Allocates nothing.
 
 ---
 
+### degrade()
+
+Degrades the graph one step: the nodes of the next degradation level, and every node that reads from them, are skipped or decimated from the next block on.
+
+Call it between blocks on the thread that runs the graph.
+
+**Returns:**
+
+- *int* — The degradation step now; unchanged when every level is degraded already.
+
+---
+
+### recover()
+
+Takes back the last degradation step.
+
+Call it between blocks on the thread that runs the graph.
+
+**Returns:**
+
+- *int* — The degradation step now; 0 when nothing is degraded.
+
+---
+
+### degradation()
+
+**Returns:**
+
+- *int* — The degradation step: 0 for none, up to `degradation_steps()`.
+
+---
+
+### degradation_steps()
+
+**Returns:**
+
+- *int* — The distinct degradation levels of the nodes, the steps `degrade()` can take.
+
+---
+
+### check_hangs(now)
+
+Control side: reports every node with a hang timeout that has been in `process()` for longer, once per call, and bypasses or stops it as its policy says (it no longer runs once it returns).
+
+Thread-safe; the [`BlockExecutor`](/docs/api/engine/block-executor) calls it from its watchdog thread.
+
+**Parameters:**
+
+- **now** : *std::chrono::steady_clock::time_point*
+  The time to compare with.
+
+**Returns:**
+
+- *std::size_t* — Hangs found by this call.
+
+---
+
+### watched()
+
+**Returns:**
+
+- *bool* — Whether a node has a hang timeout, so `check_hangs()` needs to be called.
+
+---
+
+### take_events()
+
+**Returns:**
+
+- *std::vector&lt; [ExecutionEvent](/docs/api/engine/execution-event) &gt;* — The events since the last call, oldest first; one reader at a time.
+
+---
+
+### lost_events()
+
+**Returns:**
+
+- *std::uint64_t* — [`Events`](/docs/api/core/events) lost because the ring was full.
+
+---
+
 ## Static Methods
 
 ### compile(graph, options)
 
-Validates, orders and prepares a graph and allocates its buffers.
+Validates, orders and prepares a graph and allocates its buffers, lanes, teams and isolated threads.
 
 **Parameters:**
 
@@ -242,11 +416,11 @@ Validates, orders and prepares a graph and allocates its buffers.
   The graph.
 
 - **options** : *const [CompileOptions](/docs/api/engine/compile-options) &*
-  Block length.
+  Block length, thread pool, reference source.
 
 **Returns:**
 
-- *EngineExpected&lt; std::shared_ptr&lt; CompiledGraph &gt; &gt;* — The compiled graph, or InvalidGraph (structure, or a node of options.running that would have to be prepared again), InvalidParameter (block length) or the error of a node's prepare(), with the node's id in the message.
+- *EngineExpected&lt; std::shared_ptr&lt; CompiledGraph &gt; &gt;* — The compiled graph, or InvalidGraph (structure; a node fed by two sources; a source or essential node that would be degraded; an isolated node that is read from; a node of options.running that would have to be prepared again), InvalidParameter (block length) or the error of a node's prepare(), with the node's id in the message.
 
 ---
 
@@ -277,6 +451,27 @@ const double offlineSeconds = std::chrono::duration<double>(std::chrono::steady_
 ok &= expect(offlineStats && offlineStats->samples == static_cast<std::uint64_t>(data.cols()) && (*offline)->allocation_free(),
              std::format("Offline: {} blocks of 64 samples in {:.3f} s; every node allocation-free per block", offlineStats ? offlineStats->blocks : 0,
                          offlineSeconds));
+````
+
+### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
+
+An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+
+````cpp title="src/examples/ex_engine_setup/main.cpp, line 247"
+Engine engine;
+std::vector<std::shared_ptr<EvokedStream>> averages;
+std::array<double, 2> seconds{0.0, 0.0};
+std::shared_ptr<CompiledGraph> parallel;
+for (const std::string& name : {sequential.name, setup.name}) {
+    auto compiled = engine.load_setup(file, name);
+    if (!compiled) {
+        std::println(stderr, "{}", compiled.error().message);
+        return EXIT_FAILURE;
+    }
+    const auto start = std::chrono::steady_clock::now();
+    const auto stats = compiled->run();
+    const bool isParallel = name == setup.name;
+    seconds[isParallel ? 1 : 0] = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
 ````
 
 ## Authors of this file
