@@ -116,7 +116,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 44,
+      "files": 48,
       "modules": []
     },
     "fs": {
@@ -180,7 +180,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 31,
+      "files": 33,
       "modules": []
     },
     "mri": {

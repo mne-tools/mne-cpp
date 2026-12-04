@@ -3,27 +3,27 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 492,
-    "exported_free_functions": 282,
-    "registered_classes": 663,
+    "exported_classes": 497,
+    "exported_free_functions": 286,
+    "registered_classes": 673,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
-    "registered_header_only": 163,
+    "registered_header_only": 168,
     "registered_stale": 0,
-    "registered_with_test": 554,
+    "registered_with_test": 564,
     "registered_test_unresolved": 0,
-    "registered_with_example": 456,
+    "registered_with_example": 466,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 107,
     "registered_without_api_page": 0,
-    "with_snippet": 488,
-    "public_api_units": 668,
-    "example_eligible": 460,
+    "with_snippet": 498,
+    "public_api_units": 678,
+    "example_eligible": 470,
     "example_exempt": 208,
-    "eligible_backed_by_registry_example": 455,
+    "eligible_backed_by_registry_example": 465,
     "eligible_used_by_some_example": 3,
-    "examples_on_disk": 83,
-    "examples_built": 83
+    "examples_on_disk": 84,
+    "examples_built": 84
   },
   "by_library": {
     "acq": {
@@ -81,13 +81,13 @@
       "with_snippet": 54
     },
     "engine": {
-      "public": 35,
-      "registered": 35,
-      "with_test": 35,
-      "eligible": 33,
-      "eligible_with_registry_example": 33,
+      "public": 41,
+      "registered": 41,
+      "with_test": 41,
+      "eligible": 39,
+      "eligible_with_registry_example": 39,
       "eligible_used_by_example": 0,
-      "with_snippet": 33
+      "with_snippet": 39
     },
     "fs": {
       "public": 8,
@@ -144,13 +144,13 @@
       "with_snippet": 9
     },
     "mna": {
-      "public": 16,
-      "registered": 16,
-      "with_test": 16,
-      "eligible": 16,
-      "eligible_with_registry_example": 16,
+      "public": 20,
+      "registered": 20,
+      "with_test": 20,
+      "eligible": 20,
+      "eligible_with_registry_example": 20,
       "eligible_used_by_example": 0,
-      "with_snippet": 16
+      "with_snippet": 20
     },
     "mri": {
       "public": 8,
@@ -1127,6 +1127,26 @@
     {
       "name": "to_string",
       "header": "engine/engine_error.h",
+      "library": "engine"
+    },
+    {
+      "name": "to_string",
+      "header": "engine/execution_event.h",
+      "library": "engine"
+    },
+    {
+      "name": "node_policy_from_json",
+      "header": "engine/node_policy.h",
+      "library": "engine"
+    },
+    {
+      "name": "node_policy_to_json",
+      "header": "engine/node_policy.h",
+      "library": "engine"
+    },
+    {
+      "name": "to_string",
+      "header": "engine/node_policy.h",
       "library": "engine"
     },
     {
@@ -6401,6 +6421,7 @@
       "snippets": [
         "ex_engine/main.cpp#engine_graph",
         "ex_engine/main.cpp#engine_run",
+        "ex_engine_setup/main.cpp#engine_setup_run",
         "ex_engine/main.cpp#engine_graph"
       ],
       "api_page": "doc/website/docs/api/engine/compile-options.mdx",
@@ -6424,6 +6445,7 @@
       "snippets": [
         "ex_engine/main.cpp#engine_graph",
         "ex_engine/main.cpp#engine_run",
+        "ex_engine_setup/main.cpp#engine_setup_run",
         "ex_engine/main.cpp#engine_graph"
       ],
       "api_page": "doc/website/docs/api/engine/compiled-graph.mdx",
@@ -6447,9 +6469,34 @@
       "snippets": [
         "ex_engine/main.cpp#engine_graph",
         "ex_engine/main.cpp#engine_run",
+        "ex_engine_setup/main.cpp#engine_setup_run",
         "ex_engine/main.cpp#engine_graph"
       ],
       "api_page": "doc/website/docs/api/engine/node-graph.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SourceStats",
+      "header": "engine/compiled_graph.h",
+      "library": "engine",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_scheduling",
+      "test_resolves": true,
+      "example": "ex_engine_setup",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine/main.cpp#engine_graph",
+        "ex_engine/main.cpp#engine_run",
+        "ex_engine_setup/main.cpp#engine_setup_run",
+        "ex_engine/main.cpp#engine_graph"
+      ],
+      "api_page": "doc/website/docs/api/engine/source-stats.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -6471,6 +6518,7 @@
         "ex_engine/main.cpp#engine_api",
         "ex_engine/main.cpp#engine_api",
         "ex_engine/main.cpp#engine_api",
+        "ex_engine_setup/main.cpp#engine_setup_run",
         "ex_engine/main.cpp#engine_api"
       ],
       "api_page": "doc/website/docs/api/engine/command-invocation.mdx",
@@ -6495,9 +6543,35 @@
         "ex_engine/main.cpp#engine_api",
         "ex_engine/main.cpp#engine_api",
         "ex_engine/main.cpp#engine_api",
+        "ex_engine_setup/main.cpp#engine_setup_run",
         "ex_engine/main.cpp#engine_api"
       ],
       "api_page": "doc/website/docs/api/engine/command-result.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "CompiledSetup",
+      "header": "engine/engine_api.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_setup",
+      "test_resolves": true,
+      "example": "ex_engine_setup",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine/main.cpp#engine_api",
+        "ex_engine/main.cpp#engine_api",
+        "ex_engine/main.cpp#engine_api",
+        "ex_engine_setup/main.cpp#engine_setup_run",
+        "ex_engine/main.cpp#engine_api"
+      ],
+      "api_page": "doc/website/docs/api/engine/compiled-setup.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -6519,6 +6593,7 @@
         "ex_engine/main.cpp#engine_api",
         "ex_engine/main.cpp#engine_api",
         "ex_engine/main.cpp#engine_api",
+        "ex_engine_setup/main.cpp#engine_setup_run",
         "ex_engine/main.cpp#engine_api"
       ],
       "api_page": "doc/website/docs/api/engine/data-handle.mdx",
@@ -6543,6 +6618,7 @@
         "ex_engine/main.cpp#engine_api",
         "ex_engine/main.cpp#engine_api",
         "ex_engine/main.cpp#engine_api",
+        "ex_engine_setup/main.cpp#engine_setup_run",
         "ex_engine/main.cpp#engine_api"
       ],
       "api_page": "doc/website/docs/api/engine/engine-class.mdx",
@@ -6567,6 +6643,27 @@
         "ex_engine/main.cpp#engine_node"
       ],
       "api_page": "doc/website/docs/api/engine/engine-error.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ExecutionEvent",
+      "header": "engine/execution_event.h",
+      "library": "engine",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_scheduling",
+      "test_resolves": true,
+      "example": "ex_engine_setup",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_setup/main.cpp#engine_setup_run"
+      ],
+      "api_page": "doc/website/docs/api/engine/execution-event.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -6611,6 +6708,7 @@
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
+        "ex_engine_setup/main.cpp#engine_setup_sources",
         "ex_engine/main.cpp#engine_graph"
       ],
       "api_page": "doc/website/docs/api/engine/block-view.mdx",
@@ -6637,6 +6735,7 @@
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
+        "ex_engine_setup/main.cpp#engine_setup_sources",
         "ex_engine/main.cpp#engine_graph"
       ],
       "api_page": "doc/website/docs/api/engine/block-write-view.mdx",
@@ -6663,6 +6762,7 @@
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
+        "ex_engine_setup/main.cpp#engine_setup_sources",
         "ex_engine/main.cpp#engine_graph"
       ],
       "api_page": "doc/website/docs/api/engine/node.mdx",
@@ -6689,6 +6789,7 @@
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
+        "ex_engine_setup/main.cpp#engine_setup_sources",
         "ex_engine/main.cpp#engine_graph"
       ],
       "api_page": "doc/website/docs/api/engine/node-spec.mdx",
@@ -6715,9 +6816,37 @@
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
+        "ex_engine_setup/main.cpp#engine_setup_sources",
         "ex_engine/main.cpp#engine_graph"
       ],
       "api_page": "doc/website/docs/api/engine/signal-info.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SourceClock",
+      "header": "engine/node.h",
+      "library": "engine",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_scheduling",
+      "test_resolves": true,
+      "example": "ex_engine_setup",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine/main.cpp#engine_node",
+        "ex_engine/main.cpp#engine_node",
+        "ex_engine/main.cpp#engine_node",
+        "ex_engine/main.cpp#engine_node",
+        "ex_engine/main.cpp#engine_node",
+        "ex_engine_setup/main.cpp#engine_setup_sources",
+        "ex_engine/main.cpp#engine_graph"
+      ],
+      "api_page": "doc/website/docs/api/engine/source-clock.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -6741,9 +6870,54 @@
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
+        "ex_engine_setup/main.cpp#engine_setup_sources",
         "ex_engine/main.cpp#engine_graph"
       ],
       "api_page": "doc/website/docs/api/engine/source-node.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "NodePolicy",
+      "header": "engine/node_policy.h",
+      "library": "engine",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_scheduling",
+      "test_resolves": true,
+      "example": "ex_engine_setup",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_setup/main.cpp#engine_setup_policy",
+        "ex_engine_setup/main.cpp#engine_setup_run"
+      ],
+      "api_page": "doc/website/docs/api/engine/node-policy.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "NodeStats",
+      "header": "engine/node_policy.h",
+      "library": "engine",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_scheduling",
+      "test_resolves": true,
+      "example": "ex_engine_setup",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_setup/main.cpp#engine_setup_policy",
+        "ex_engine_setup/main.cpp#engine_setup_run"
+      ],
+      "api_page": "doc/website/docs/api/engine/node-stats.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -9835,6 +10009,102 @@
         "ex_ml/main.cpp#model_trainer_usage"
       ],
       "api_page": "doc/website/docs/api/ml/model-trainer.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "EngineSetup",
+      "header": "mna/engine_setup.h",
+      "library": "mna",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_setup",
+      "test_resolves": true,
+      "example": "ex_engine_setup",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_setup/main.cpp#engine_setup_sources",
+        "ex_engine_setup/main.cpp#engine_setup_document",
+        "ex_engine_setup/main.cpp#engine_setup_document",
+        "ex_engine_setup/main.cpp#engine_setup_document"
+      ],
+      "api_page": "doc/website/docs/api/mna/engine-setup.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SetupExecution",
+      "header": "mna/engine_setup.h",
+      "library": "mna",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_setup",
+      "test_resolves": true,
+      "example": "ex_engine_setup",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_setup/main.cpp#engine_setup_sources",
+        "ex_engine_setup/main.cpp#engine_setup_document",
+        "ex_engine_setup/main.cpp#engine_setup_document",
+        "ex_engine_setup/main.cpp#engine_setup_document"
+      ],
+      "api_page": "doc/website/docs/api/mna/setup-execution.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SetupOutput",
+      "header": "mna/engine_setup.h",
+      "library": "mna",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_setup",
+      "test_resolves": true,
+      "example": "ex_engine_setup",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_setup/main.cpp#engine_setup_sources",
+        "ex_engine_setup/main.cpp#engine_setup_document",
+        "ex_engine_setup/main.cpp#engine_setup_document",
+        "ex_engine_setup/main.cpp#engine_setup_document"
+      ],
+      "api_page": "doc/website/docs/api/mna/setup-output.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SetupSource",
+      "header": "mna/engine_setup.h",
+      "library": "mna",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_setup",
+      "test_resolves": true,
+      "example": "ex_engine_setup",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_setup/main.cpp#engine_setup_sources",
+        "ex_engine_setup/main.cpp#engine_setup_document",
+        "ex_engine_setup/main.cpp#engine_setup_document",
+        "ex_engine_setup/main.cpp#engine_setup_document"
+      ],
+      "api_page": "doc/website/docs/api/mna/setup-source.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null

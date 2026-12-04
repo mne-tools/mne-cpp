@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 317,
+    "directories": 319,
     "registration": {
-      "unconditional": 304,
+      "unconditional": 306,
       "conditional": 10,
       "unregistered": 3
     },
@@ -20,7 +20,7 @@
       "freesurfer": 3,
       "python": 14,
       "sample-data": 23,
-      "test-data": 128
+      "test-data": 130
     },
     "gui": 50,
     "with_qskip": 111,
@@ -78,6 +78,8 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_scheduling",
+          "test_engine_setup",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -291,6 +293,8 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_scheduling",
+          "test_engine_setup",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -504,6 +508,8 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_scheduling",
+          "test_engine_setup",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -717,6 +723,8 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_scheduling",
+          "test_engine_setup",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -930,6 +938,8 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_scheduling",
+          "test_engine_setup",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -1143,6 +1153,8 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_scheduling",
+          "test_engine_setup",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -5279,6 +5291,88 @@
       "registry_classes": [
         "OperationRegistry",
         "RegistryLoader"
+      ]
+    },
+    {
+      "name": "test_engine_scheduling",
+      "cmake": "src/tests/test_engine_scheduling/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_engine_scheduling"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 300,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "ExecutionEvent",
+        "NodePolicy",
+        "NodeStats",
+        "SourceClock",
+        "SourceStats"
+      ]
+    },
+    {
+      "name": "test_engine_setup",
+      "cmake": "src/tests/test_engine_setup/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_engine_setup"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 300,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "CompiledSetup",
+        "EngineSetup",
+        "SetupExecution",
+        "SetupOutput",
+        "SetupSource"
       ]
     },
     {

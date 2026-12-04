@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 314,
+      "registered": 316,
       "conditional": 10,
       "unregistered": 3,
       "without_labels": 0,
@@ -83,6 +83,8 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_scheduling",
+          "test_engine_setup",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -166,6 +168,8 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_scheduling",
+          "test_engine_setup",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -249,6 +253,8 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_scheduling",
+          "test_engine_setup",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -332,6 +338,8 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_scheduling",
+          "test_engine_setup",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -415,6 +423,8 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_scheduling",
+          "test_engine_setup",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -498,6 +508,8 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_scheduling",
+          "test_engine_setup",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -556,12 +568,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 668,
+      "public_api_units": 678,
       "exported_not_registered": 5,
-      "example_eligible": 460,
-      "eligible_backed_percent": 98.91,
-      "snippets": 488,
-      "registered_test_percent": 83.56
+      "example_eligible": 470,
+      "eligible_backed_percent": 98.94,
+      "snippets": 498,
+      "registered_test_percent": 83.8
     },
     "G4_screenshots": {
       "referenced_images": 19,
@@ -664,7 +676,7 @@
       }
     },
     "G11_example_gallery": {
-      "examples": 83,
+      "examples": 84,
       "without_figure": 1,
       "ratchet_ceiling": 1
     },

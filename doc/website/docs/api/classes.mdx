@@ -7,7 +7,7 @@ sidebar_position: 2
 
 # Class List
 
-All 663 documented public classes in MNE-CPP, sorted alphabetically.
+All 673 documented public classes in MNE-CPP, sorted alphabetically.
 
 | Class | Library | Header |
 |-------|---------|--------|
@@ -134,6 +134,7 @@ All 663 documented public classes in MNE-CPP, sorted alphabetically.
 | [Compensation](/docs/api/core/compensation) | Core Library | `core/compensation.h` |
 | [CompensatorPanel](/docs/api/viz/compensator-panel) | Visualization Library | `viz/panels/compensator_panel.h` |
 | [CompiledGraph](/docs/api/engine/compiled-graph) | Engine Library | `engine/compiled_graph.h` |
+| [CompiledSetup](/docs/api/engine/compiled-setup) | Engine Library | `engine/engine_api.h` |
 | [CompileOptions](/docs/api/engine/compile-options) | Engine Library | `engine/compiled_graph.h` |
 | [ComplexInt16](/docs/api/acq/complex-int16) | Acquisition Library | `acq/sample_format.h` |
 | [ConductorModel](/docs/api/fwd/conductor-model) | Forward Library | `fwd/bem/conductor_model.h` |
@@ -208,6 +209,7 @@ All 663 documented public classes in MNE-CPP, sorted alphabetically.
 | [EllipseShape](/docs/api/viz/ellipse-shape) | Visualization Library | `viz/figures/display_list.h` |
 | [Engine](/docs/api/engine/engine-class) | Engine Library | `engine/engine_api.h` |
 | [EngineError](/docs/api/engine/engine-error) | Engine Library | `engine/engine_error.h` |
+| [EngineSetup](/docs/api/mna/engine-setup) | MNA Library | `mna/engine_setup.h` |
 | [EOGEventParams](/docs/api/dsp/eog-event-params) | DSP Library | `dsp/artifacts/artifact_detector.h` |
 | [EOGRegression](/docs/api/dsp/eog-regression) | DSP Library | `dsp/artifacts/eog_regression.h` |
 | [EpochData](/docs/api/core/epoch-data) | Core Library | `core/epochs.h` |
@@ -219,6 +221,7 @@ All 663 documented public classes in MNE-CPP, sorted alphabetically.
 | [EvokedSet](/docs/api/core/evoked-set) | Core Library | `core/evoked_set.h` |
 | [EvokedSetModel](/docs/api/viz-qt/evoked-set-model) | Visualization: Qt Backend | `viz/backends/qt/viewers/helpers/evoked_set_model.h` |
 | [EvokedStream](/docs/api/engine/evoked-stream) | Engine Library | `engine/nodes/evoked_stream.h` |
+| [ExecutionEvent](/docs/api/engine/execution-event) | Engine Library | `engine/execution_event.h` |
 | [Expected](/docs/api/base/expected) | Base Library | `base/error.h` |
 | [ExtendedInfomax](/docs/api/dsp/extended-infomax) | DSP Library | `dsp/ica/extended_infomax.h` |
 | [ExternalRingBuffer](/docs/api/acq/external-ring-buffer) | Acquisition Library | `acq/sample_stream.h` |
@@ -410,8 +413,10 @@ All 663 documented public classes in MNE-CPP, sorted alphabetically.
 | [NIfTIReader](/docs/api/mri/n-if-ti-reader) | MRI Library | `mri/nifti_reader.h` |
 | [Node](/docs/api/engine/node) | Engine Library | `engine/node.h` |
 | [NodeGraph](/docs/api/engine/node-graph) | Engine Library | `engine/compiled_graph.h` |
+| [NodePolicy](/docs/api/engine/node-policy) | Engine Library | `engine/node_policy.h` |
 | [NodeRegistry](/docs/api/engine/node-registry) | Engine Library | `engine/node_registry.h` |
 | [NodeSpec](/docs/api/engine/node-spec) | Engine Library | `engine/node.h` |
+| [NodeStats](/docs/api/engine/node-stats) | Engine Library | `engine/node_policy.h` |
 | [NoisePSDStream](/docs/api/engine/noise-psd-stream) | Engine Library | `engine/nodes/noise_psd_stream.h` |
 | [Numerics](/docs/api/math/numerics) | Math Library | `math/numerics.h` |
 | [ONNXModel](/docs/api/ml-onnx/onnx-model) | Machine Learning: ONNX Backend | `ml/backends/onnx/onnx_model.h` |
@@ -543,6 +548,9 @@ All 663 documented public classes in MNE-CPP, sorted alphabetically.
 | [SettingsForm](/docs/api/viz/settings-form) | Visualization Library | `viz/forms/settings_form.h` |
 | [SettingsPanel](/docs/api/viz-qt/settings-panel) | Visualization: Qt Backend | `viz/backends/qt/kit/settingspanel.h` |
 | [SettingsStore](/docs/api/viz/settings-store) | Visualization Library | `viz/host/settings_store.h` |
+| [SetupExecution](/docs/api/mna/setup-execution) | MNA Library | `mna/engine_setup.h` |
+| [SetupOutput](/docs/api/mna/setup-output) | MNA Library | `mna/engine_setup.h` |
+| [SetupSource](/docs/api/mna/setup-source) | MNA Library | `mna/engine_setup.h` |
 | [SHA256](/docs/api/base/sha256) | Base Library | `base/sha256.h` |
 | [ShrunkCovariance](/docs/api/stats/shrunk-covariance) | Statistics Library | `stats/covariance_estimator.h` |
 | [SignalInfo](/docs/api/engine/signal-info) | Engine Library | `engine/node.h` |
@@ -555,6 +563,7 @@ All 663 documented public classes in MNE-CPP, sorted alphabetically.
 | [SoftwareFragment](/docs/api/viz/software-fragment) | Visualization Library | `viz/gpu/software_renderer.h` |
 | [SoftwareRenderer](/docs/api/viz/software-renderer) | Visualization Library | `viz/gpu/software_renderer.h` |
 | [SoftwareShader](/docs/api/viz/software-shader) | Visualization Library | `viz/gpu/software_renderer.h` |
+| [SourceClock](/docs/api/engine/source-clock) | Engine Library | `engine/node.h` |
 | [SourceConnectivity](/docs/api/inv/source-connectivity) | Inverse Library | `inv/source_connectivity.h` |
 | [SourceCoupling](/docs/api/inv/source-coupling) | Inverse Library | `inv/source_coupling.h` |
 | [SourceDataWorker](/docs/api/viz/source-data-worker) | Visualization Library | `viz/brain/streams/source_data_worker.h` |
@@ -571,6 +580,7 @@ All 663 documented public classes in MNE-CPP, sorted alphabetically.
 | [SourceSpaceHemisphere](/docs/api/fwd/source-space-hemisphere) | Forward Library | `fwd/source_space/source_space_hemisphere.h` |
 | [SourceSpaces](/docs/api/fwd/source-spaces) | Forward Library | `fwd/source_space/source_spaces.h` |
 | [SourceSpaceTreeItem](/docs/api/viz-qt/source-space-tree-item) | Visualization: Qt Backend | `viz/backends/qt/3d/model/items/sourcespacetreeitem.h` |
+| [SourceStats](/docs/api/engine/source-stats) | Engine Library | `engine/compiled_graph.h` |
 | [SourceStream](/docs/api/viz/source-stream) | Visualization Library | `viz/brain/streams/source_stream.h` |
 | [SourceToken](/docs/api/inv/source-token) | Inverse Library | `inv/source_token.h` |
 | [SourceTokenizeOptions](/docs/api/inv/source-tokenize-options) | Inverse Library | `inv/source_token.h` |
