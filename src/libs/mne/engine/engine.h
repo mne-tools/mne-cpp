@@ -43,6 +43,7 @@
 #include "nodes/evoked_stream.h"
 #include "nodes/filter_stream.h"
 #include "nodes/head_position_stream.h"
+#include "nodes/inference_stream.h"
 #include "nodes/noise_psd_stream.h"
 #include "nodes/raw_display_buffer.h"
 #include "nodes/recording_source.h"

@@ -20,6 +20,7 @@
 //=============================================================================================================
 
 #include <mne/acq/stream_timebase.h>
+#include <mne/base/denormal_flush.h>
 #include <mne/base/thread_pool.h>
 #include <mne/core/info.h>
 #include <mne/dsp/filter/iir_filter.h>
@@ -424,6 +425,49 @@ public:
     }
 };
 
+/** Counts, per call of process() or process_partition(), whether the calling thread flushed denormals. */
+class DenormalProbe : public Node
+{
+public:
+    explicit DenormalProbe(Index partitionUnits = 1)
+    : units(partitionUnits)
+    {
+    }
+    NodeSpec spec() const override
+    {
+        return {.type = "test_denormal_probe", .inputs = {"in"}, .outputs = {}};
+    }
+    EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> /*inputs*/, Index /*max_samples*/) override
+    {
+        return std::vector<SignalInfo>{};
+    }
+    BlockResult process(std::span<const BlockView> /*inputs*/, std::span<const BlockWriteView> /*outputs*/) noexcept override
+    {
+        note();
+        return {};
+    }
+    Index partition_units() const noexcept override
+    {
+        return units;
+    }
+    BlockResult process_partition(std::span<const BlockView> /*inputs*/, std::span<const BlockWriteView> /*outputs*/, Index /*first*/,
+                                  Index /*end*/) noexcept override
+    {
+        note();
+        return {};
+    }
+    void reset() noexcept override
+    {
+    }
+    void note() noexcept
+    {
+        (denormals_flushed() ? flushed : kept).fetch_add(1, std::memory_order_relaxed);
+    }
+    Index units = 1;
+    std::atomic<std::uint64_t> flushed{0};
+    std::atomic<std::uint64_t> kept{0};
+};
+
 /** How the acceptance graph runs: no pool, or a pool of some workers with lanes and teams. */
 struct Mode
 {
@@ -508,6 +552,7 @@ private slots:
     void acceptance_watchdogReportsHangWithoutBlocking();
     void watchdogStopsHangingNodeInTheChain();
     void policiesReadAndWriteJSON();
+    void denormalsFlushedOnEveryThread();
 
 private:
     /** The acceptance graph: the recording through four band-pass filters into four averages. */
@@ -1210,6 +1255,47 @@ void TestEngineScheduling::policiesReadAndWriteJSON()
     QCOMPARE(node_policy_from_json(JSONObject{{"degradation_level", -1}}).error().code, EngineErrorCode::InvalidParameter);
     QCOMPARE(node_policy_from_json(JSONObject{{"budget_us", -3.0}}).error().code, EngineErrorCode::InvalidParameter);
     QCOMPARE(node_policy_from_json(JSONObject{{"hang_timeout_us", "soon"}}).error().code, EngineErrorCode::InvalidParameter);
+}
+
+//=============================================================================================================
+
+void TestEngineScheduling::denormalsFlushedOnEveryThread()
+{
+    if (!flush_denormals(true) && !denormals_flushed()) {
+        QSKIP("this platform has no flush-to-zero mode");
+    }
+    flush_denormals(false);
+
+    // A team (partitions on the pool's workers), two lanes side by side and an isolated sink on a thread of its own
+    for (const bool flush : {true, false}) {
+        auto team = std::make_shared<DenormalProbe>(8);
+        auto lane = std::make_shared<DenormalProbe>();
+        auto isolated = std::make_shared<DenormalProbe>();
+        NodeGraph graph;
+        graph.add("s", ramp(2000, 1000.0, 8)).add("team", team).add("lane", lane).add("isolated", isolated);
+        graph.connect("s", "team").connect("s", "lane").connect("s", "isolated");
+        graph.set_policy("isolated", watched_node(0ns, OverrunAction::Report, 0ns, true));
+        CompileOptions options;
+        options.block_size = 10;
+        options.pool = std::make_shared<ThreadPool>(3);
+        auto compiled = CompiledGraph::compile(graph, options);
+        QVERIFY(compiled);
+        QVERIFY((*compiled)->lanes() > 1);
+        QVERIFY((*compiled)->team("team") > 1);
+        RunOptions run;
+        run.flush_denormals = flush;
+        QVERIFY(BlockExecutor(*compiled).run(run));
+        const auto deadline = std::chrono::steady_clock::now() + 5s;
+        while (isolated->flushed + isolated->kept == 0 && std::chrono::steady_clock::now() < deadline) {
+            std::this_thread::sleep_for(1ms);
+        }
+        for (const auto& [name, probe] : {std::pair{"team", team}, std::pair{"lane", lane}, std::pair{"isolated", isolated}}) {
+            const std::uint64_t right = flush ? probe->flushed.load() : probe->kept.load();
+            const std::uint64_t wrong = flush ? probe->kept.load() : probe->flushed.load();
+            QVERIFY2(right > 0 && wrong == 0, name);
+        }
+        QVERIFY(!denormals_flushed());
+    }
 }
 
 //=============================================================================================================
