@@ -1,0 +1,130 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     trigger_output.h
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    TriggerOutput: a sink that writes a pulse into an mne_acq output stream when a channel crosses a threshold.
+ */
+
+#ifndef ENGINE_TRIGGER_OUTPUT_H
+#define ENGINE_TRIGGER_OUTPUT_H
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include <mne/engine/engine_global.h>
+#include <mne/engine/node.h>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <cstdint>
+#include <memory>
+
+//=============================================================================================================
+// FORWARD DECLARATIONS
+//=============================================================================================================
+
+namespace mne
+{
+class SampleStream;
+}
+
+//=============================================================================================================
+// DEFINE NAMESPACE mne
+//=============================================================================================================
+
+namespace mne
+{
+
+//=============================================================================================================
+/**
+ * Watches one channel of its input and, at every rise from below a threshold to at or above it, writes a pulse into
+ * an output stream of mne_acq (a trigger output, TriggerOut) and an event with it. The pulse goes out as early as
+ * the device allows: at the stream's earliest writable sample (StreamWriter::earliestWritableSample()), after the
+ * previous pulse; the samples before it are the stream's fill. A device that records its output back
+ * (OutputCapture, synthetic://?trigger_out=1) then shows when the pulse was emitted, so the latency from the
+ * triggering input sample to the output is measured on the device's clock.
+ *
+ * @brief Sink node: a threshold crossing on one channel becomes a pulse on an mne_acq trigger output.
+ *
+ * @snippet ex_engine/main.cpp engine_trigger_output
+ *
+ * @since 3.0.0
+ */
+class ENGINESHARED_EXPORT TriggerOutput : public Node
+{
+public:
+    /** @brief Channel, threshold and pulse. */
+    struct Settings
+    {
+        int channel = -1;            /**< Row to watch; -1 for the first stimulus channel of the input's measurement info, or row 0 without one. */
+        double threshold = 0.5;      /**< A pulse fires when the channel rises from below this to at or above it. */
+        int pulse_samples = 1;       /**< Samples of the pulse in the output stream, at least one. */
+        double value = 1.0;          /**< Value of every channel of the output during the pulse, in physical units. */
+        std::int32_t event_code = 1; /**< Code of the event written with each pulse. */
+    };
+
+    //=========================================================================================================
+    /**
+     * @param[in] output     An output stream whose writer is free; the node takes the writer in prepare().
+     * @param[in] settings   Channel, threshold and pulse.
+     */
+    TriggerOutput(const SampleStream& output, Settings settings);
+
+    ~TriggerOutput() override;
+    TriggerOutput(const TriggerOutput&) = delete;
+    TriggerOutput& operator=(const TriggerOutput&) = delete;
+
+    /** @return Type "trigger_output", input "in", no output, allocation-free. */
+    [[nodiscard]] NodeSpec spec() const override;
+
+    //=========================================================================================================
+    /**
+     * Takes the writer of the output stream (once) and allocates the pulse.
+     *
+     * @param[in] inputs        One signal.
+     * @param[in] max_samples   Most samples per block.
+     *
+     * @return No signal, or ShapeMismatch (not one input), InvalidParameter (a channel out of range, an empty pulse)
+     *         or Source (the stream is no output stream, its writer is taken, or it has no channels).
+     */
+    [[nodiscard]] EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index max_samples) override;
+
+    //=========================================================================================================
+    /**
+     * Finds the rising crossings of the block and writes a pulse for each; never waits for the stream.
+     *
+     * @param[in] inputs    One block.
+     * @param[in] outputs   None.
+     *
+     * @return Nothing, or NotPrepared / ShapeMismatch. A pulse the stream has no space for is counted (missed()).
+     */
+    BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING override;
+
+    /** Forgets the last sample, so the next block starts a new stream. */
+    void reset() noexcept override;
+
+    /** @return The settings. */
+    [[nodiscard]] const Settings& settings() const;
+
+    /** @return Pulses written; thread-safe. */
+    [[nodiscard]] std::uint64_t fired() const noexcept;
+
+    /** @return Crossings whose pulse could not be written (no space in the stream, or too late); thread-safe. */
+    [[nodiscard]] std::uint64_t missed() const noexcept;
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> m_impl;
+};
+
+} // namespace mne
+
+#endif // ENGINE_TRIGGER_OUTPUT_H

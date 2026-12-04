@@ -48,5 +48,6 @@
 #include "nodes/recording_source.h"
 #include "nodes/source_estimate_stream.h"
 #include "nodes/stream_source.h"
+#include "nodes/trigger_output.h"
 
 #endif // ENGINE_ENGINE_H

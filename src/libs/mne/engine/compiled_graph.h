@@ -37,6 +37,7 @@
 #include "execution_event.h"
 #include "node.h"
 #include "node_policy.h"
+#include <mne/base/duration_histogram.h>
 #include <mne/base/json.h>
 #include <mne/base/realtime.h>
 #include <mne/base/string_utils.h>
@@ -209,6 +210,7 @@ struct CompileOptions
     std::size_t team_size = 0;              /**< Partitions of a node that declares partition_units(); 0: the pool's threads + 1; 1: no teams. */
     std::string reference{};                /**< Id of the source that forms the blocks; empty: the first source added. */
     SafetyPolicy safety{};                  /**< The application's safety policy, e.g. whether a model may drive stimulation. @since 3.0.0 */
+    bool timing = false;                    /**< Time every node and every block on the cycle counter into per-thread rings, for collect_timing(). @since 3.0.0 */
 };
 
 //=============================================================================================================
@@ -257,6 +259,11 @@ struct SourceStats
  * the cause: zeros (the default), its last values held, its inputs, or what the application's SafetyHandler writes;
  * it leaves the incident on resume_person_outputs() (the default) or by itself in the first block without a cause.
  * Every incident, reaction, resume, run of clamped blocks and declared hold is reported as an ExecutionEvent.
+ * Timing (CompileOptions::timing): every call of a node's process() and every block are timed on the cycle counter
+ * (CycleClock); the thread that ran them writes their start and end into a lock-free ring of its own (one per lane,
+ * one per isolated node), allocating nothing and taking no lock. The control side reads the rings with
+ * collect_timing() into a DurationHistogram per node and one for the blocks: NodeStats::timing and block_timing()
+ * give their p50, p99 and p99.9.
  *
  * @brief A graph compiled into a fixed schedule with preallocated buffers; runs one block per process().
  *
@@ -485,6 +492,33 @@ public:
      */
     void inherit_incidents(const CompiledGraph& previous) noexcept MNE_NONBLOCKING;
 
+    /** @return Whether the graph was compiled with CompileOptions::timing. @since 3.0.0 */
+    [[nodiscard]] bool timing() const noexcept;
+
+    //=========================================================================================================
+    /**
+     * Control side: reads the timing rings into the histograms of node_stats() and block_timing(). Call it often
+     * enough that the rings (4096 records per thread) do not fill up; the BlockExecutor calls it from its watchdog
+     * thread every RunOptions::watchdog_period and once at the end of a run. Thread-safe.
+     *
+     * @return Records read; 0 without CompileOptions::timing.
+     *
+     * @since 3.0.0
+     */
+    std::size_t collect_timing();
+
+    //=========================================================================================================
+    /**
+     * @return The distribution of the time process() took per block, from the first node to the last, as of the
+     *         last collect_timing(); empty without CompileOptions::timing. Thread-safe.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] DurationSummary block_timing() const;
+
+    /** @return Timing records lost because a ring was full. @since 3.0.0 */
+    [[nodiscard]] std::uint64_t lost_timings() const noexcept;
+
 private:
     struct Step;
     struct Buffer;
@@ -496,8 +530,8 @@ private:
     [[nodiscard]] std::size_t index_of(std::string_view id) const;
     [[nodiscard]] int buffer_of(std::string_view id, std::string_view port) const;
     void follow(std::size_t index, std::uint64_t first, std::uint64_t end, std::chrono::nanoseconds timeout) noexcept;
-    void run_lane() noexcept MNE_NONBLOCKING;
-    void run_step(std::size_t k) noexcept MNE_NONBLOCKING;
+    void run_lane(std::size_t lane) noexcept MNE_NONBLOCKING;
+    void run_step(std::size_t k, std::size_t lane) noexcept MNE_NONBLOCKING;
     [[nodiscard]] BlockResult run_team(std::size_t k) noexcept MNE_NONBLOCKING;
     void post_isolated(std::size_t k, Eigen::Index samples, std::uint64_t first) noexcept MNE_NONBLOCKING;
     [[nodiscard]] bool degraded_now(std::size_t k) const noexcept MNE_NONBLOCKING;

@@ -41,6 +41,7 @@
 #include "engine_global.h"
 #include "execution_event.h"
 #include "node.h"
+#include <mne/base/duration_histogram.h>
 #include <mne/base/json.h>
 #include <mne/base/realtime.h>
 
@@ -239,6 +240,7 @@ struct NodeStats
     std::chrono::nanoseconds longest{0}; /**< Longest call. */
     std::chrono::nanoseconds total{0};   /**< Time of all calls. */
     NodeState state = NodeState::Active; /**< How it runs now. */
+    DurationSummary timing{};            /**< Distribution of its process() times as of the last CompiledGraph::collect_timing(); empty without CompileOptions::timing. @since 3.0.0 */
 };
 
 //=============================================================================================================

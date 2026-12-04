@@ -26,6 +26,8 @@
 
 #include "block_executor.h"
 
+#include <mne/base/cycle_clock.h>
+
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
@@ -81,6 +83,7 @@ EngineExpected<RunStats> BlockExecutor::run(const RunOptions& options)
     EngineErrorCode failure = EngineErrorCode::Failed;
     bool failed = false;
     const std::int64_t budget = options.block_budget.count();
+    const double nsPerTick = CycleClock::ns_per_tick();
     std::uint32_t over = 0;  // blocks over the budget in a row
     std::uint32_t under = 0; // blocks under half the budget in a row
     while (!m_stop.load(std::memory_order_relaxed) && (options.max_blocks == 0 || ran < options.max_blocks)) {
@@ -113,13 +116,13 @@ EngineExpected<RunStats> BlockExecutor::run(const RunOptions& options)
         if (m_blocks.load(std::memory_order_relaxed) > 0 && first != m_nextSample.load(std::memory_order_relaxed)) {
             m_gaps.fetch_add(1, std::memory_order_relaxed);
         }
-        const auto start = std::chrono::steady_clock::now();
+        const std::uint64_t start = budget > 0 ? CycleClock::now() : 0;
         if (!graph->process()) {
             m_errors.fetch_add(1, std::memory_order_relaxed);
         }
         if (budget > 0) {
             // Degradation order: overload sheds the lowest levels first, a quiet stretch brings them back
-            const std::int64_t spent = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count();
+            const auto spent = static_cast<std::int64_t>(static_cast<double>(CycleClock::now() - start) * nsPerTick);
             if (spent > budget) {
                 m_overloads.fetch_add(1, std::memory_order_relaxed);
                 under = 0;
@@ -160,6 +163,9 @@ EngineExpected<RunStats> BlockExecutor::run(const RunOptions& options)
             m_swaps.fetch_add(1, std::memory_order_relaxed);
         }
         m_running.store(false, std::memory_order_release);
+        for (const std::shared_ptr<CompiledGraph>& owned : m_owned) {
+            static_cast<void>(owned->collect_timing());
+        }
         collect();
     }
     stop_watchdog();
@@ -273,7 +279,7 @@ void BlockExecutor::start_watchdog()
 {
     // Called with m_control held, while run() runs
     if (!m_running.load(std::memory_order_acquire) || m_watchPeriod.count() <= 0 ||
-        std::ranges::none_of(m_owned, [](const std::shared_ptr<CompiledGraph>& graph) { return graph->watched(); })) {
+        std::ranges::none_of(m_owned, [](const std::shared_ptr<CompiledGraph>& graph) { return graph->watched() || graph->timing(); })) {
         return;
     }
     std::lock_guard lock(m_watchMutex);
@@ -294,6 +300,7 @@ void BlockExecutor::start_watchdog()
                 const auto now = std::chrono::steady_clock::now();
                 for (const std::shared_ptr<CompiledGraph>& graph : m_owned) {
                     static_cast<void>(graph->check_hangs(now));
+                    static_cast<void>(graph->collect_timing());
                 }
             }
             wait.lock();
@@ -330,6 +337,7 @@ void BlockExecutor::collect()
         }
         std::vector<ExecutionEvent> events = owned->take_events();
         m_retiredEvents.insert(m_retiredEvents.end(), events.begin(), events.end());
+        static_cast<void>(owned->collect_timing()); // for whoever still holds the graph
         return true;
     });
 }

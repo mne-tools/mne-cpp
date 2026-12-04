@@ -14,10 +14,12 @@
  * than recorded, so the example stays short). Both runs use the same nodes and give the same evoked responses
  * bit for bit. During the real-time run a second graph, compiled off the running thread, is swapped in at a
  * block boundary; it adds a node of its own and loses no sample. The same graph is then built from an MNA
- * document, and the Engine API runs a command on the result and records it. Last, the safety mechanisms: a
+ * document, and the Engine API runs a command on the result and records it. Then the safety mechanisms: a
  * model that drives a stimulation output is listed, and refused by an application that chooses so, and
  * neurofeedback from a model, clamped to a limit, goes silent in the block its confidence falls below its
- * threshold. Exits non-zero on any mismatch.
+ * threshold. Finally a closed loop: replay -> filter -> trigger on a synthetic amplifier whose trigger output is
+ * recorded back, every node timed on the cycle counter, and the amplifier-to-output latency of every trial measured
+ * on the device's clock. Exits non-zero on any mismatch.
  * With MNE_CPP_FIGURE_DIR set, the evoked response of the two runs is written there as a figure.
  */
 
@@ -25,6 +27,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/acq/acq.h>
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/dsp/dsp.h>
@@ -44,14 +47,16 @@
 //=============================================================================================================
 
 #include <algorithm>
-#include <bit>
 #include <any>
+#include <array>
+#include <bit>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
+#include <iterator>
 #include <memory>
 #include <print>
 #include <set>
@@ -475,6 +480,104 @@ int main(int argc, char* argv[])
     ok &= expect(guardedStats && feedback->delivered == 20 && feedback->silent == 20 && incident != safety.end() && incident->block == 20,
                  std::format("Neurofeedback: {} blocks delivered, {} silent after the decoder's confidence fell; {} events ({})", feedback->delivered,
                              feedback->silent, safety.size(), incident == safety.end() ? "no incident" : to_string(incident->kind)));
+    //! [acq_output_capture]
+    // An output stream recorded back: every sample the device emits, fill included, lands in "<name>_capture" at
+    // the same sample index (a backend creates it with DeviceBackend::addCapturedOutputStream())
+    StreamInfo lineInfo;
+    lineInfo.name = "stim_out";
+    lineInfo.direction = StreamDirection::Output;
+    lineInfo.format = SampleFormat::Float32;
+    lineInfo.sfreq = 1000.0;
+    StreamChannelInfo lineChannel;
+    lineChannel.name = "TRG OUT";
+    lineChannel.kind = StreamChannelKind::TriggerOut;
+    lineInfo.channels.push_back(lineChannel);
+    auto line = OutputCapture::create(lineInfo);
+    auto lineWriter = line->output().writer();
+    auto recorded = line->capture().reader(StreamReader::ReadMode::Lossless);
+    if (auto pulse = lineWriter->beginWriteAt(5, 2, 0ns)) { // the application: a pulse of two samples at sample 5
+        const std::array<float, 2> high{1.0F, 1.0F};
+        static_cast<void>(encode(StridedMatrixRef<const float>::columnMajor(high.data(), 1, high.size()), *pulse));
+        lineWriter->commit(high.size());
+    }
+    static_cast<void>(line->play(10)); // the device thread: emits samples 0-9, zero where nothing was committed
+    std::array<float, 10> emitted{};
+    const auto read = recorded->read(StridedMatrixRef<float>::columnMajor(emitted.data(), 1, emitted.size()), 1s);
+    //! [acq_output_capture]
+    ok &= expect(read && read->samples == emitted.size() && emitted[4] == 0.0F && emitted[5] == 1.0F && emitted[6] == 1.0F && emitted[7] == 0.0F,
+                 "OutputCapture recorded the pulse at samples 5 and 6 of what the device emitted");
+
+    //! [engine_trigger_output]
+    // Closed loop: replay -> filter -> trigger on a device whose trigger output is recorded back, every node timed
+    auto amplifier = AcquisitionDevice::open("synthetic://?eeg=2&sfreq=2000&block=10&interval=0.05&seed=3&trigger_out=1");
+    if (!amplifier) {
+        std::println(stderr, "{}", amplifier.error().text());
+        return EXIT_FAILURE;
+    }
+    const SampleStream eeg = amplifier->stream(0); // two EEG channels and STI 014
+    auto triggers = eeg.reader(StreamReader::ReadMode::Lossless);
+    auto captured = amplifier->findStream("trigger_out_capture").reader(StreamReader::ReadMode::Lossless);
+    auto stimulator = std::make_shared<TriggerOutput>(amplifier->findStream("trigger_out"),
+                                                      TriggerOutput::Settings{.channel = 2, .threshold = 0.5, .pulse_samples = 4, .value = 1.0, .event_code = 1});
+    NodeGraph loop;
+    loop.add("source", std::make_shared<StreamSource>(eeg, nullptr, StreamSource::Settings{.gating = false, .low_latency = true}))
+        .add("filter", make_filter())
+        .add("trigger", stimulator)
+        .connect("source", "filter")
+        .connect("filter", "trigger");
+    NodePolicy budget;
+    budget.budget = 1ms; // per node and block, a fifth of the block period of 5 ms
+    for (const char* id : {"source", "filter", "trigger"}) {
+        loop.set_policy(id, budget);
+    }
+    CompileOptions timing;
+    timing.block_size = 10;
+    timing.timing = true; // every node and block on the cycle counter, into per-thread rings
+    auto timed = CompiledGraph::compile(loop, timing);
+    if (!timed || !triggers || !captured) {
+        std::println(stderr, "Cannot build the closed loop");
+        return EXIT_FAILURE;
+    }
+    static_cast<void>(amplifier->start());
+    RunOptions oneSecond;
+    oneSecond.max_blocks = 200;
+    const auto loopStats = BlockExecutor(*timed).run(oneSecond);
+    std::this_thread::sleep_for(50ms); // the device emits the last pulses
+    static_cast<void>(amplifier->stop());
+    const NodeStats filterTime = (*timed)->node_stats("filter");
+    std::println("  filter: p50 {} ns, p99 {} ns, p99.9 {} ns of {} blocks", filterTime.timing.p50.count(), filterTime.timing.p99.count(),
+                 filterTime.timing.p999.count(), filterTime.timing.count);
+    //! [engine_trigger_output]
+    // Amplifier to output: each captured pulse against the latest trigger before it, both on the device's clock
+    std::vector<std::uint64_t> onsets;
+    while (auto view = triggers->acquire(1, 0ns)) {
+        for (std::size_t e = 0; e < view->events().size(); ++e) {
+            if (view->events()[e].code > 0 && loopStats && view->events()[e].sample < loopStats->next_sample) {
+                onsets.push_back(view->events()[e].sample);
+            }
+        }
+        static_cast<void>(triggers->release(*view));
+    }
+    DurationHistogram latency;
+    bool high = false;
+    while (auto view = captured->acquire(1, 0ns)) {
+        std::vector<float> values(view->sampleCount());
+        static_cast<void>(decode(*view, StridedMatrixRef<float>::columnMajor(values.data(), 1, values.size())));
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            const std::uint64_t at = view->firstSample() + i;
+            const auto before = std::ranges::upper_bound(onsets, at);
+            if (values[i] >= 0.5F && !high && before != onsets.begin()) {
+                latency.record(std::chrono::nanoseconds(std::llround(1e9 * static_cast<double>(at - *std::prev(before)) / 2000.0)));
+            }
+            high = values[i] >= 0.5F;
+        }
+        static_cast<void>(captured->release(*view));
+    }
+    const DurationSummary endToEnd = latency.summary();
+    // The block has to fill and the device's output FIFO holds one block: at least 5.5 ms; a loaded machine misses a few
+    ok &= expect(loopStats && filterTime.timing.count == loopStats->blocks && 2 * endToEnd.count >= onsets.size() && endToEnd.min >= 5500us,
+                 std::format("Closed loop: {} of {} triggers answered, amplifier to output p50 {:.2f} ms, p99 {:.2f} ms", endToEnd.count, onsets.size(),
+                             static_cast<double>(endToEnd.p50.count()) / 1e6, static_cast<double>(endToEnd.p99.count()) / 1e6));
 
     // The figure: the largest EEG channel of the first event code, offline and in real time on top of each other
     const Evoked& offlineEvoked = offlineAverage->evoked().evoked.front();

@@ -31,6 +31,7 @@ set(SOURCES
   nodes/recording_source.cpp
   nodes/source_estimate_stream.cpp
   nodes/stream_source.cpp
+  nodes/trigger_output.cpp
 )
 
 set(HEADERS
@@ -59,6 +60,7 @@ set(HEADERS
   nodes/recording_source.h
   nodes/source_estimate_stream.h
   nodes/stream_source.h
+  nodes/trigger_output.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

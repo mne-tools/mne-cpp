@@ -19,6 +19,12 @@
  * Isolated nodes run on a thread of their own with copies of their inputs, handed over through an atomic mailbox
  * (idle, posted, exit); while the thread is busy, blocks are dropped for it. Its run-time state and the event ring
  * are shared with the thread, so a node that never returns can outlive its graph.
+ *
+ * Timing: a node is timed on the cycle counter, whether or not the graph records its timing, because the watchdog
+ * needs its time; the steady clock is read only for nodes with a hang timeout, whose start check_hangs() compares
+ * with the control side's clock. With timing, each lane, each isolated node and process() itself write their records
+ * into a single-producer ring of their own; a lane is run by one thread per block, and the pool's loop orders the
+ * blocks, so every ring has one writer at a time.
  */
 
 //=============================================================================================================
@@ -28,6 +34,7 @@
 #include "compiled_graph.h"
 
 #include <mne/acq/stream_timebase.h>
+#include <mne/base/cycle_clock.h>
 #include <mne/base/thread_pool.h>
 
 #if defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86)
@@ -45,6 +52,7 @@
 #include <cmath>
 #include <format>
 #include <iterator>
+#include <mutex>
 #include <thread>
 #include <utility>
 
@@ -286,11 +294,80 @@ private:
 
 constexpr std::size_t kEventCapacity = 1024;
 
+/** One timed call of a node's process(), or one block (node kBlock), in ticks of the cycle counter. */
+struct TimingRecord
+{
+    static constexpr std::uint32_t kBlock = 0xFFFFFFFFU;
+
+    std::uint32_t node = kBlock;
+    std::uint64_t block = 0;
+    std::uint64_t start = 0;
+    std::uint64_t end = 0;
+};
+
+/**
+ * A ring with one writer at a time (the thread that runs a lane, an isolated node or the block) and one reader (the
+ * control side, under the graph's timing mutex). No allocation and no lock after construction; when the ring is
+ * full, the record is counted as lost.
+ */
+class TimingRing
+{
+public:
+    explicit TimingRing(std::size_t capacity)
+    : m_records(std::make_unique<TimingRecord[]>(capacity))
+    , m_mask(capacity - 1)
+    {
+    }
+
+    void push(const TimingRecord& record) noexcept MNE_NONBLOCKING
+    {
+        const std::size_t head = m_head.load(std::memory_order_relaxed);
+        if (head - m_tail.load(std::memory_order_acquire) > m_mask) {
+            m_lost.fetch_add(1, std::memory_order_relaxed);
+            return;
+        }
+        m_records[head & m_mask] = record;
+        m_head.store(head + 1, std::memory_order_release);
+    }
+
+    template<class Visit>
+    std::size_t drain(Visit&& visit)
+    {
+        const std::size_t tail = m_tail.load(std::memory_order_relaxed);
+        const std::size_t head = m_head.load(std::memory_order_acquire);
+        for (std::size_t i = tail; i != head; ++i) {
+            visit(m_records[i & m_mask]);
+        }
+        m_tail.store(head, std::memory_order_release);
+        return head - tail;
+    }
+
+    [[nodiscard]] std::uint64_t lost() const noexcept
+    {
+        return m_lost.load(std::memory_order_relaxed);
+    }
+
+private:
+    std::unique_ptr<TimingRecord[]> m_records;
+    std::size_t m_mask;
+    alignas(64) std::atomic<std::size_t> m_head{0};
+    alignas(64) std::atomic<std::size_t> m_tail{0};
+    std::atomic<std::uint64_t> m_lost{0};
+};
+
+constexpr std::size_t kTimingCapacity = 4096;
+
+/** @return @p ticks of the cycle counter in nanoseconds, with the factor read on the control side. */
+inline std::int64_t ticks_to_ns(std::uint64_t ticks, double nsPerTick) noexcept MNE_NONBLOCKING
+{
+    return static_cast<std::int64_t>(static_cast<double>(ticks) * nsPerTick + 0.5);
+}
+
 /** Run-time state of a node, shared with the thread of an isolated node. */
 struct StepRuntime
 {
     std::atomic<NodeState> state{NodeState::Active}; /**< Active, Bypassed or Stopped; Degraded is computed. */
-    std::atomic<std::int64_t> startedNs{0};          /**< Start of the running call, 0 between calls. */
+    std::atomic<std::int64_t> startedNs{0};          /**< Nodes with a hang timeout: start of the running call on the steady clock, 0 between calls. */
     std::atomic<std::uint64_t> calls{0};
     std::atomic<std::uint64_t> errors{0};
     std::atomic<std::uint64_t> overruns{0};
@@ -351,6 +428,8 @@ struct IsolatedRunner
     std::shared_ptr<Node> node;
     std::shared_ptr<StepRuntime> rt;
     std::shared_ptr<EventRing> events;
+    std::shared_ptr<TimingRing> timing; /**< Null without timing. */
+    double nsPerTick = 1.0;
     NodePolicy policy;
     bool essential = false;
     std::uint32_t index = 0;
@@ -379,15 +458,23 @@ void run_isolated(const std::shared_ptr<IsolatedRunner>& runner) noexcept
         StepRuntime& rt = *r.rt;
         if (rt.state.load(std::memory_order_acquire) == NodeState::Active) {
             rt.calls.fetch_add(1, std::memory_order_relaxed);
-            const std::int64_t start = now_ns();
-            rt.startedNs.store(start, std::memory_order_release);
+            const bool hangWatch = r.policy.hang_timeout.count() > 0;
+            const std::uint64_t start = CycleClock::now();
+            if (hangWatch) {
+                rt.startedNs.store(now_ns(), std::memory_order_release);
+            }
             const BlockResult done = r.node->process(r.inputViews, r.outputViews);
-            const std::int64_t end = now_ns();
-            rt.startedNs.store(0, std::memory_order_release);
+            const std::uint64_t end = CycleClock::now();
+            if (hangWatch) {
+                rt.startedNs.store(0, std::memory_order_release);
+            }
             if (!done) {
                 rt.errors.fetch_add(1, std::memory_order_relaxed);
             }
-            account(rt, r.policy, r.essential, end - start, *r.events, r.index, r.block);
+            account(rt, r.policy, r.essential, ticks_to_ns(end - start, r.nsPerTick), *r.events, r.index, r.block);
+            if (r.timing) {
+                r.timing->push({r.index, r.block, start, end});
+            }
         }
         std::uint32_t posted = kPosted;
         r.mailbox.compare_exchange_strong(posted, kIdle, std::memory_order_acq_rel);
@@ -589,7 +676,13 @@ struct CompiledGraph::Runtime
     std::shared_ptr<EventRing> events = std::make_shared<EventRing>(kEventCapacity);
     std::atomic<std::uint64_t> blocks{0};
     bool watched = false;
-    std::vector<double> zeros; /**< What an output to a person in silence receives: enough zeros for its largest input. */
+    std::vector<double> zeros;                            /**< What an output to a person in silence receives: enough zeros for its largest input. */
+    double nsPerTick = 1.0;                               /**< Of the cycle counter, read at compile(). */
+    bool timing = false;                                  /**< CompileOptions::timing. */
+    std::vector<std::shared_ptr<TimingRing>> timingRings; /**< One per lane, then one for the blocks. */
+    mutable std::mutex timingMutex;                       /**< Serialises the control side's reading of the rings. */
+    std::vector<DurationHistogram> nodeTimes;             /**< Per step, filled by collect_timing(). */
+    DurationHistogram blockTimes;                         /**< Per block, filled by collect_timing(). */
     alignas(64) std::atomic<std::size_t> completed{0};
     alignas(64) std::atomic<std::size_t> running{0};
 };
@@ -813,6 +906,11 @@ EngineExpected<std::shared_ptr<CompiledGraph>> CompiledGraph::compile(const Node
     runtime.count = count;
     runtime.sourceCount = sourceNodes.size();
     runtime.pool = options.pool;
+    runtime.nsPerTick = CycleClock::ns_per_tick();
+    runtime.timing = options.timing;
+    if (runtime.timing) {
+        runtime.nodeTimes.resize(count);
+    }
     compiled->m_blockSize = options.block_size;
     compiled->m_steps = std::make_unique<Step[]>(count);
     compiled->m_sources = std::make_unique<SourceState[]>(sourceNodes.size());
@@ -1047,6 +1145,8 @@ EngineExpected<std::shared_ptr<CompiledGraph>> CompiledGraph::compile(const Node
         runner->node = compiled->m_nodes[k];
         runner->rt = step.rt;
         runner->events = runtime.events;
+        runner->timing = runtime.timing ? std::make_shared<TimingRing>(kTimingCapacity) : nullptr;
+        runner->nsPerTick = runtime.nsPerTick;
         runner->policy = step.policy;
         runner->essential = step.essential;
         runner->index = static_cast<std::uint32_t>(k);
@@ -1072,6 +1172,12 @@ EngineExpected<std::shared_ptr<CompiledGraph>> CompiledGraph::compile(const Node
         }
         const std::size_t limit = options.lanes == 0 ? options.pool->thread_count() + 1 : options.lanes;
         runtime.lanes = std::max<std::size_t>(1, std::min({widest, limit, count}));
+    }
+    if (runtime.timing) {
+        runtime.timingRings.reserve(runtime.lanes + 1);
+        for (std::size_t lane = 0; lane <= runtime.lanes; ++lane) {
+            runtime.timingRings.push_back(std::make_shared<TimingRing>(kTimingCapacity));
+        }
     }
     return compiled;
 }
@@ -1155,6 +1261,7 @@ void CompiledGraph::follow(std::size_t index, std::uint64_t first, std::uint64_t
 BlockResult CompiledGraph::process() noexcept MNE_NONBLOCKING
 {
     Runtime& runtime = *m_runtime;
+    const std::uint64_t blockStart = runtime.timing ? CycleClock::now() : 0;
     SourceState& reference = m_sources[0];
     reference.first = m_source->acquired_first_sample();
     reference.samples = std::min(m_source->acquired_samples(), m_blockSize);
@@ -1171,10 +1278,10 @@ BlockResult CompiledGraph::process() noexcept MNE_NONBLOCKING
     if (runtime.lanes > 1) {
         runtime.completed.store(0, std::memory_order_relaxed);
         runtime.running.store(0, std::memory_order_relaxed);
-        runtime.pool->parallel_for_partitions(0, runtime.lanes, runtime.lanes, [this](std::size_t, std::size_t, std::size_t) noexcept { run_lane(); });
+        runtime.pool->parallel_for_partitions(0, runtime.lanes, runtime.lanes, [this](std::size_t lane, std::size_t, std::size_t) noexcept { run_lane(lane); });
     } else {
         for (std::size_t k = 0; k < runtime.count; ++k) {
-            run_step(k);
+            run_step(k, 0);
         }
     }
 
@@ -1194,13 +1301,16 @@ BlockResult CompiledGraph::process() noexcept MNE_NONBLOCKING
         }
         state.active = false;
     }
+    if (runtime.timing) {
+        runtime.timingRings[runtime.lanes]->push({TimingRecord::kBlock, runtime.blocks.load(std::memory_order_relaxed), blockStart, CycleClock::now()});
+    }
     runtime.blocks.fetch_add(1, std::memory_order_release);
     return result;
 }
 
 //=============================================================================================================
 
-void CompiledGraph::run_lane() noexcept MNE_NONBLOCKING
+void CompiledGraph::run_lane(std::size_t lane) noexcept MNE_NONBLOCKING
 {
     Runtime& runtime = *m_runtime;
     const std::size_t count = runtime.count;
@@ -1213,7 +1323,7 @@ void CompiledGraph::run_lane() noexcept MNE_NONBLOCKING
                 continue;
             }
             runtime.running.fetch_add(1, std::memory_order_acq_rel);
-            run_step(k);
+            run_step(k, lane);
             runtime.completed.fetch_add(1, std::memory_order_acq_rel);
             runtime.running.fetch_sub(1, std::memory_order_acq_rel);
             found = true;
@@ -1246,7 +1356,7 @@ bool CompiledGraph::degraded_now(std::size_t k) const noexcept MNE_NONBLOCKING
 
 //=============================================================================================================
 
-void CompiledGraph::run_step(std::size_t k) noexcept MNE_NONBLOCKING
+void CompiledGraph::run_step(std::size_t k, std::size_t lane) noexcept MNE_NONBLOCKING
 {
     Step& step = m_steps[k];
     StepRuntime& rt = *step.rt;
@@ -1289,11 +1399,16 @@ void CompiledGraph::run_step(std::size_t k) noexcept MNE_NONBLOCKING
             post_isolated(k, samples, first);
         } else {
             rt.calls.fetch_add(1, std::memory_order_relaxed);
-            const std::int64_t start = now_ns();
-            rt.startedNs.store(start, std::memory_order_release);
+            const bool hangWatch = step.policy.hang_timeout.count() > 0;
+            const std::uint64_t start = CycleClock::now();
+            if (hangWatch) {
+                rt.startedNs.store(now_ns(), std::memory_order_release);
+            }
             const BlockResult done = step.team > 1 ? run_team(k) : m_nodes[k]->process(step.inputViews, step.outputViews);
-            const std::int64_t end = now_ns();
-            rt.startedNs.store(0, std::memory_order_release);
+            const std::uint64_t end = CycleClock::now();
+            if (hangWatch) {
+                rt.startedNs.store(0, std::memory_order_release);
+            }
             if (!done) {
                 rt.errors.fetch_add(1, std::memory_order_relaxed);
                 outcome = result_code(done);
@@ -1301,13 +1416,17 @@ void CompiledGraph::run_step(std::size_t k) noexcept MNE_NONBLOCKING
                     output.data().setZero();
                 }
             }
-            account(rt, step.policy, step.essential, end - start, *m_runtime->events, static_cast<std::uint32_t>(k),
-                    m_runtime->blocks.load(std::memory_order_relaxed));
+            const std::uint64_t block = m_runtime->blocks.load(std::memory_order_relaxed);
+            const std::int64_t spent = ticks_to_ns(end - start, m_runtime->nsPerTick); // one measurement: watchdog, deadline incident, timing
+            account(rt, step.policy, step.essential, spent, *m_runtime->events, static_cast<std::uint32_t>(k), block);
+            if (m_runtime->timing) {
+                m_runtime->timingRings[lane]->push({static_cast<std::uint32_t>(k), block, start, end});
+            }
             // Before the readers are released, so the outputs to a person downstream react in this block
             if (!step.guards.empty()) {
                 if (!done) {
                     report_incident(k, ExecutionEventKind::IncidentFault);
-                } else if (step.policy.budget.count() > 0 && end - start > step.policy.budget.count()) {
+                } else if (step.policy.budget.count() > 0 && spent > step.policy.budget.count()) {
                     report_incident(k, ExecutionEventKind::IncidentDeadline);
                 } else if (confidence_low(k, samples)) {
                     report_incident(k, ExecutionEventKind::IncidentConfidence);
@@ -1750,6 +1869,10 @@ NodeStats CompiledGraph::node_stats(std::string_view id) const
     stats.longest = std::chrono::nanoseconds(rt.longestNs.load(std::memory_order_relaxed));
     stats.total = std::chrono::nanoseconds(rt.totalNs.load(std::memory_order_relaxed));
     stats.state = rt.state.load(std::memory_order_acquire);
+    if (m_runtime->timing) {
+        std::lock_guard lock(m_runtime->timingMutex);
+        stats.timing = m_runtime->nodeTimes[k].summary();
+    }
     const Step& step = m_steps[k];
     const int degradation = m_runtime->degradation.load(std::memory_order_relaxed);
     if (stats.state == NodeState::Active && step.shedLevel > 0 && degradation > 0 &&
@@ -1923,4 +2046,67 @@ void CompiledGraph::inherit_incidents(const CompiledGraph& previous) noexcept MN
 const std::vector<StringList>& CompiledGraph::model_stimulation_paths() const noexcept
 {
     return m_modelStimulationPaths;
+}
+
+//=============================================================================================================
+
+bool CompiledGraph::timing() const noexcept
+{
+    return m_runtime->timing;
+}
+
+//=============================================================================================================
+
+std::size_t CompiledGraph::collect_timing()
+{
+    Runtime& runtime = *m_runtime;
+    if (!runtime.timing) {
+        return 0;
+    }
+    std::lock_guard lock(runtime.timingMutex);
+    const auto add = [&runtime](const TimingRecord& record) {
+        const std::chrono::nanoseconds time(ticks_to_ns(record.end - record.start, runtime.nsPerTick));
+        if (record.node == TimingRecord::kBlock) {
+            runtime.blockTimes.record(time);
+        } else if (record.node < runtime.nodeTimes.size()) {
+            runtime.nodeTimes[record.node].record(time);
+        }
+    };
+    std::size_t read = 0;
+    for (const std::shared_ptr<TimingRing>& ring : runtime.timingRings) {
+        read += ring->drain(add);
+    }
+    for (std::size_t k = 0; k < runtime.count; ++k) {
+        if (const std::shared_ptr<IsolatedRunner>& runner = m_steps[k].isolated; runner && runner->timing) {
+            read += runner->timing->drain(add);
+        }
+    }
+    return read;
+}
+
+//=============================================================================================================
+
+DurationSummary CompiledGraph::block_timing() const
+{
+    if (!m_runtime->timing) {
+        return {};
+    }
+    std::lock_guard lock(m_runtime->timingMutex);
+    return m_runtime->blockTimes.summary();
+}
+
+//=============================================================================================================
+
+std::uint64_t CompiledGraph::lost_timings() const noexcept
+{
+    std::uint64_t lost = 0;
+    for (const std::shared_ptr<TimingRing>& ring : m_runtime->timingRings) {
+        lost += ring->lost();
+    }
+    for (std::size_t k = 0; k < m_runtime->count; ++k) {
+        if (const std::shared_ptr<IsolatedRunner>& runner = m_steps[k].isolated; runner && runner->timing) {
+            lost += runner->timing->lost();
+        }
+    }
+    return lost;
 }
