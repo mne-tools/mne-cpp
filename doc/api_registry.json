@@ -6992,6 +6992,69 @@
       "python_url": null
     },
     {
+      "name": "CycleClock",
+      "module": "base",
+      "header": "base/cycle_clock.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_base_timing",
+      "example": "ex_base",
+      "example_snippet": [
+        "ex_base/main.cpp#cycle_clock_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 97,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
+      "name": "DurationHistogram",
+      "module": "base",
+      "header": "base/duration_histogram.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_base_timing",
+      "example": "ex_base",
+      "example_snippet": [
+        "ex_base/main.cpp#duration_histogram_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 98,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
+      "name": "DurationSummary",
+      "module": "base",
+      "header": "base/duration_histogram.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_base_timing",
+      "example": "ex_base",
+      "example_snippet": [
+        "ex_base/main.cpp#duration_histogram_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 99,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
       "name": "Numerics",
       "module": "math",
       "header": "math/numerics.h",
@@ -10945,6 +11008,30 @@
       ]
     },
     {
+      "name": "TriggerOutput",
+      "module": "engine",
+      "header": "engine/nodes/trigger_output.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_latency",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_trigger_output"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 92,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
       "name": "ThreadPolicy",
       "module": "acq",
       "header": "acq/thread_policy.h",
@@ -11028,6 +11115,54 @@
         "ex_acq_record/main.cpp#acq_record_fiff"
       ],
       "example_mode": "run"
+    },
+    {
+      "name": "OutputCapture",
+      "module": "acq",
+      "header": "acq/output_capture.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_acq_output_capture",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#acq_output_capture"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 63,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "OutputCaptureStats",
+      "module": "acq",
+      "header": "acq/output_capture.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_acq_output_capture",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#acq_output_capture"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 64,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
     },
     {
       "name": "Canvas",
