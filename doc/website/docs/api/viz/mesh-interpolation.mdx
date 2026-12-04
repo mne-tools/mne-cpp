@@ -21,7 +21,7 @@ This class holds methods for creating distance-based weight matrices and for int
 
 This class holds methods for creating distance-based weight matrices and for interpolating signals
 
-```cpp title="src/examples/ex_disp3d_scene/main.cpp"
+```cpp title="src/examples/ex_brain_scene/main.cpp"
 std::shared_ptr<SparseMatrix<float>> weights = MeshInterpolation::createInterpolationMat(projected, distances, MeshInterpolation::linear); // inverse-distance weights
 const VectorXf atVertices = MeshInterpolation::interpolateSignal(*weights, Vector2f(1.0f, 4.0f));                                          // one value per sensor
 ```
@@ -161,9 +161,9 @@ cubic Cubic hyperbola interpolation function.
 
 ## Example
 
-- Start here: [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
-- Full source: [`src/examples/ex_disp3d_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp3d_scene/main.cpp)
-- Build target: `ex_disp3d_scene` (runs under CTest)
+- Start here: [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
+- Build target: `ex_brain_scene` (runs under CTest)
 
 ## Used in examples
 
@@ -181,11 +181,11 @@ std::shared_ptr<SparseMatrix<float>> interpolationMatrix = MeshInterpolation::cr
 std::cout << "Weight matrix duration: " << QDateTime::currentMSecsSinceEpoch() - startTimeWMat << " ms " << std::endl;
 ````
 
-### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
+### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
 
 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 237"
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 237"
 std::shared_ptr<SparseMatrix<float>> weights = MeshInterpolation::createInterpolationMat(projected, distances, MeshInterpolation::linear); // inverse-distance weights
 const VectorXf atVertices = MeshInterpolation::interpolateSignal(*weights, Vector2f(1.0f, 4.0f));                                          // one value per sensor
 // vertex 5: weights 1/2 and 1/4, normalised to 2/3 and 1/3 -> 1 * 2/3 + 4 * 1/3 = 2; vertex 3 is equidistant -> 2.5

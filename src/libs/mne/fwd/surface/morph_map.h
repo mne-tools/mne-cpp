@@ -67,7 +67,7 @@ namespace mne
 /**
  * @brief Morph map of one hemisphere from one subject to another.
  *
- * @snippet ex_mne_api/main.cpp mne_morph_map_usage
+ * @snippet ex_bem_source_spaces/main.cpp mne_morph_map_usage
  */
 class FWDSHARED_EXPORT MorphMap
 {

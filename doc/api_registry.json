@@ -1006,9 +1006,9 @@
       "mne_python": "mne.io.fiff.FIFFStream",
       "sklearn": null,
       "test": "test_fiff_raw_io",
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_stream_usage"
+        "ex_core_api/main.cpp#fiff_stream_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -1078,9 +1078,9 @@
       "mne_python": "mne.Info",
       "sklearn": null,
       "test": "test_core_info",
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_info_usage"
+        "ex_core_api/main.cpp#fiff_info_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -1126,9 +1126,9 @@
       "mne_python": "mne.Evoked",
       "sklearn": null,
       "test": "test_fiff_io_evoked_info",
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_evoked_set_usage"
+        "ex_core_api/main.cpp#fiff_evoked_set_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -1151,10 +1151,10 @@
       "mne_python": "mne.Epochs",
       "sklearn": null,
       "test": "test_epochs",
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#epochs_read_usage",
-        "ex_mne_api/main.cpp#epochs_rejection_usage"
+        "ex_bem_source_spaces/main.cpp#epochs_read_usage",
+        "ex_bem_source_spaces/main.cpp#epochs_rejection_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -1177,9 +1177,9 @@
       "mne_python": "mne.Covariance",
       "sklearn": null,
       "test": "test_core_covariance_python",
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_cov_usage"
+        "ex_core_api/main.cpp#fiff_cov_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -1202,9 +1202,9 @@
       "mne_python": "mne.Projection",
       "sklearn": null,
       "test": "test_core_projection_python",
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_proj_usage"
+        "ex_core_api/main.cpp#fiff_proj_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -1226,9 +1226,9 @@
       "mne_python": "mne.transforms.Transform",
       "sklearn": null,
       "test": "test_core_transform",
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_coord_trans_usage"
+        "ex_core_api/main.cpp#fiff_coord_trans_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -1250,9 +1250,9 @@
       "mne_python": "mne.Annotations",
       "sklearn": null,
       "test": "test_core_annotations",
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_annotations_usage"
+        "ex_core_api/main.cpp#fiff_annotations_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -1274,9 +1274,9 @@
       "mne_python": "mne.events_from_annotations",
       "sklearn": null,
       "test": "test_core_annotation_event_utils",
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_annotations_usage"
+        "ex_core_api/main.cpp#fiff_annotations_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -1349,7 +1349,7 @@
       "mne_python": "mne.SourceSpaces",
       "sklearn": null,
       "test": "test_mne_source_data",
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "status": "done",
       "documented": true,
       "sidebar_position": 33,
@@ -1357,8 +1357,8 @@
       "python_equiv": "mne.SourceSpaces",
       "python_url": null,
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_source_space_load_surface",
-        "ex_mne_api/main.cpp#mne_source_space_filter"
+        "ex_bem_source_spaces/main.cpp#mne_source_space_load_surface",
+        "ex_bem_source_spaces/main.cpp#mne_source_space_filter"
       ],
       "example_mode": "run",
       "required_data": [
@@ -1374,9 +1374,9 @@
       "mne_python": "mne.make_bem_model",
       "sklearn": null,
       "test": "test_fwd_bem_data",
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_bem_usage"
+        "ex_bem_source_spaces/main.cpp#mne_bem_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -1398,9 +1398,9 @@
       "mne_python": "mne.coreg.Coregistration",
       "sklearn": null,
       "test": "test_fwd_coregistration",
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_icp_usage"
+        "ex_bem_source_spaces/main.cpp#mne_icp_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -3732,9 +3732,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_viewers2",
-      "example": "ex_disp_plots",
+      "example": "ex_plot_widgets",
       "example_snippet": [
-        "ex_disp_plots/main.cpp#filter_plot_usage"
+        "ex_plot_widgets/main.cpp#filter_plot_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -3753,9 +3753,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_plots",
-      "example": "ex_disp_plots",
+      "example": "ex_plot_widgets",
       "example_snippet": [
-        "ex_disp_plots/main.cpp#plot_usage"
+        "ex_plot_widgets/main.cpp#plot_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -3774,9 +3774,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_plots",
-      "example": "ex_disp_plots",
+      "example": "ex_plot_widgets",
       "example_snippet": [
-        "ex_disp_plots/main.cpp#image_sc_usage"
+        "ex_plot_widgets/main.cpp#image_sc_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -3795,9 +3795,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_plots",
-      "example": "ex_disp_plots",
+      "example": "ex_plot_widgets",
       "example_snippet": [
-        "ex_disp_plots/main.cpp#line_plot_usage"
+        "ex_plot_widgets/main.cpp#line_plot_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -3816,9 +3816,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_plots",
-      "example": "ex_disp_plots",
+      "example": "ex_plot_widgets",
       "example_snippet": [
-        "ex_disp_plots/main.cpp#figure_export"
+        "ex_plot_widgets/main.cpp#figure_export"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -3837,9 +3837,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_svg_writer",
-      "example": "ex_disp_plots",
+      "example": "ex_plot_widgets",
       "example_snippet": [
-        "ex_disp_plots/main.cpp#svg_export"
+        "ex_plot_widgets/main.cpp#svg_export"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -3909,9 +3909,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_plots",
-      "example": "ex_disp_plots",
+      "example": "ex_plot_widgets",
       "example_snippet": [
-        "ex_disp_plots/main.cpp#plot_usage"
+        "ex_plot_widgets/main.cpp#plot_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -3981,9 +3981,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_plots",
-      "example": "ex_disp_plots",
+      "example": "ex_plot_widgets",
       "example_snippet": [
-        "ex_disp_plots/main.cpp#tf_plot_usage"
+        "ex_plot_widgets/main.cpp#tf_plot_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -4019,9 +4019,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#electrode_object_usage"
+        "ex_brain_scene/main.cpp#electrode_object_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -4040,9 +4040,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#geometry_info_usage"
+        "ex_brain_scene/main.cpp#geometry_info_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -4061,9 +4061,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#interpolation_usage"
+        "ex_brain_scene/main.cpp#interpolation_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -4082,9 +4082,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_multimodal_scene",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#multimodal_scene_usage"
+        "ex_brain_scene/main.cpp#multimodal_scene_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -4188,9 +4188,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_brainview",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#slice_object_usage"
+        "ex_brain_scene/main.cpp#slice_object_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -4209,9 +4209,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_brainview",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#video_overlay_usage"
+        "ex_brain_scene/main.cpp#video_overlay_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -4271,9 +4271,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_engine_evoked_stream",
-      "example": "ex_dsp_rt",
+      "example": "ex_engine_streams",
       "example_snippet": [
-        "ex_dsp_rt/main.cpp#rt_averaging_usage"
+        "ex_engine_streams/main.cpp#rt_averaging_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -4295,9 +4295,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_inv_rt_library",
-      "example": "ex_dsp_rt",
+      "example": "ex_engine_streams",
       "example_snippet": [
-        "ex_dsp_rt/main.cpp#rt_connectivity_usage"
+        "ex_engine_streams/main.cpp#rt_connectivity_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -4319,9 +4319,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_engine_covariance_stream",
-      "example": "ex_dsp_rt",
+      "example": "ex_engine_streams",
       "example_snippet": [
-        "ex_dsp_rt/main.cpp#rt_cov_usage"
+        "ex_engine_streams/main.cpp#rt_cov_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -4343,9 +4343,9 @@
       "mne_python": "mne.chpi.compute_head_pos",
       "sklearn": null,
       "test": "test_inv_rt_library",
-      "example": "ex_dsp_rt",
+      "example": "ex_engine_streams",
       "example_snippet": [
-        "ex_dsp_rt/main.cpp#rt_hpi_usage"
+        "ex_engine_streams/main.cpp#rt_hpi_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -4367,9 +4367,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_inv_rt_library",
-      "example": "ex_dsp_rt",
+      "example": "ex_engine_streams",
       "example_snippet": [
-        "ex_dsp_rt/main.cpp#rt_inv_op_usage"
+        "ex_engine_streams/main.cpp#rt_inv_op_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -4391,9 +4391,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_inv_rt_library",
-      "example": "ex_dsp_rt",
+      "example": "ex_engine_streams",
       "example_snippet": [
-        "ex_dsp_rt/main.cpp#rt_noise_usage"
+        "ex_engine_streams/main.cpp#rt_noise_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -4415,9 +4415,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_info_usage"
+        "ex_core_api/main.cpp#fiff_info_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -4439,9 +4439,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_info_usage"
+        "ex_core_api/main.cpp#fiff_info_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -4511,9 +4511,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_dig_point_set_usage"
+        "ex_core_api/main.cpp#fiff_dig_point_set_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -4535,9 +4535,9 @@
       "mne_python": "mne.channels.DigMontage",
       "sklearn": null,
       "test": "test_core_dig_point_python",
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_dig_montage_usage"
+        "ex_core_api/main.cpp#fiff_dig_montage_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -4559,9 +4559,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_dig_point_set_usage"
+        "ex_core_api/main.cpp#fiff_dig_point_set_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -4583,9 +4583,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_digitizer_data_usage"
+        "ex_core_api/main.cpp#fiff_digitizer_data_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -4632,10 +4632,10 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_stream_usage",
-        "ex_fiff_api/main.cpp#fiff_explain_usage"
+        "ex_core_api/main.cpp#fiff_stream_usage",
+        "ex_core_api/main.cpp#fiff_explain_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -4657,9 +4657,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_events_usage"
+        "ex_core_api/main.cpp#fiff_events_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -4705,9 +4705,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_stream_usage"
+        "ex_core_api/main.cpp#fiff_stream_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -4729,9 +4729,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_info_usage"
+        "ex_core_api/main.cpp#fiff_info_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -4771,9 +4771,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_proj_usage"
+        "ex_core_api/main.cpp#fiff_proj_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -4840,9 +4840,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_sparse_matrix_usage"
+        "ex_core_api/main.cpp#fiff_sparse_matrix_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -4864,9 +4864,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_stream_usage"
+        "ex_core_api/main.cpp#fiff_stream_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -5444,9 +5444,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_bem_usage"
+        "ex_bem_source_spaces/main.cpp#mne_bem_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -5509,9 +5509,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_source_spaces_usage"
+        "ex_bem_source_spaces/main.cpp#mne_source_spaces_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -5533,9 +5533,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_morph_map_usage"
+        "ex_bem_source_spaces/main.cpp#mne_morph_map_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -5567,7 +5567,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_used_in": [
-        "ex_mne_api/main.cpp#mne_source_spaces_usage"
+        "ex_bem_source_spaces/main.cpp#mne_source_spaces_usage"
       ]
     },
     {
@@ -5589,7 +5589,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_used_in": [
-        "ex_mne_api/main.cpp#mne_source_spaces_usage"
+        "ex_bem_source_spaces/main.cpp#mne_source_spaces_usage"
       ]
     },
     {
@@ -5601,9 +5601,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_project_to_surface_usage"
+        "ex_bem_source_spaces/main.cpp#mne_project_to_surface_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -5625,9 +5625,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_source_spaces_usage"
+        "ex_bem_source_spaces/main.cpp#mne_source_spaces_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -5649,9 +5649,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_sss_data_usage"
+        "ex_bem_source_spaces/main.cpp#mne_sss_data_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -5673,9 +5673,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_surface_usage"
+        "ex_bem_source_spaces/main.cpp#mne_surface_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -5707,8 +5707,8 @@
       "python_equiv": null,
       "python_url": null,
       "example_used_in": [
-        "ex_mne_api/main.cpp#mne_bem_usage",
-        "ex_mne_api/main.cpp#mne_source_spaces_usage"
+        "ex_bem_source_spaces/main.cpp#mne_bem_usage",
+        "ex_bem_source_spaces/main.cpp#mne_source_spaces_usage"
       ]
     },
     {
@@ -5730,7 +5730,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_used_in": [
-        "ex_mne_api/main.cpp#mne_bem_usage"
+        "ex_bem_source_spaces/main.cpp#mne_bem_usage"
       ]
     },
     {
@@ -6414,9 +6414,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_core_transform",
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_coord_trans_usage"
+        "ex_core_api/main.cpp#fiff_coord_trans_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -6435,9 +6435,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_core_transform",
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#expected_usage"
+        "ex_core_api/main.cpp#expected_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -6832,9 +6832,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_base_raster_image",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#figure_writer_usage"
+        "ex_viz_figures/main.cpp#figure_writer_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -7168,9 +7168,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_evoked_set_usage"
+        "ex_core_api/main.cpp#fiff_evoked_set_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -7192,9 +7192,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_io_usage"
+        "ex_core_api/main.cpp#fiff_io_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -7594,9 +7594,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_channels_layout_selection",
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_layout_usage"
+        "ex_bem_source_spaces/main.cpp#mne_layout_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -7618,9 +7618,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_layout_usage"
+        "ex_bem_source_spaces/main.cpp#mne_layout_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -7642,9 +7642,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_coord_trans_set_usage"
+        "ex_core_api/main.cpp#fiff_coord_trans_set_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -7939,9 +7939,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#pick_result_usage"
+        "ex_brain_scene/main.cpp#pick_result_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -7960,9 +7960,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#multimodal_scene_usage"
+        "ex_brain_scene/main.cpp#multimodal_scene_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -8032,9 +8032,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_average_description_usage"
+        "ex_bem_source_spaces/main.cpp#mne_average_description_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -8056,9 +8056,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_average_description_usage"
+        "ex_bem_source_spaces/main.cpp#mne_average_description_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -8080,9 +8080,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_annotations_usage"
+        "ex_core_api/main.cpp#fiff_annotations_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -8128,7 +8128,7 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_fiff_stream_python",
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "status": "documented",
       "documented": true,
       "sidebar_position": 37,
@@ -8136,7 +8136,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_snippet": [
-        "ex_fiff_api/main.cpp#fiff_explain_usage"
+        "ex_core_api/main.cpp#fiff_explain_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -8152,9 +8152,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_average_description_usage"
+        "ex_bem_source_spaces/main.cpp#mne_average_description_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -8765,9 +8765,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_cov_description_usage"
+        "ex_bem_source_spaces/main.cpp#mne_cov_description_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -8786,9 +8786,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_cov_description_usage"
+        "ex_bem_source_spaces/main.cpp#mne_cov_description_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -9395,9 +9395,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_brainsurface",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#brain_surface_usage"
+        "ex_brain_scene/main.cpp#brain_surface_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -9432,9 +9432,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_brainview",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#brain_view_usage"
+        "ex_brain_scene/main.cpp#brain_view_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -9459,9 +9459,9 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#data_loader_usage"
+        "ex_brain_scene/main.cpp#data_loader_usage"
       ],
       "example_mode": "run"
     },
@@ -9506,9 +9506,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_brainview",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#dipole_object_usage"
+        "ex_brain_scene/main.cpp#dipole_object_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -9543,9 +9543,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_brainview",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#brain_view_usage"
+        "ex_brain_scene/main.cpp#brain_view_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -9564,9 +9564,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_headless",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#mesh_factory_usage"
+        "ex_brain_scene/main.cpp#mesh_factory_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -9585,9 +9585,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_brainview",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#multi_view_layout_usage"
+        "ex_brain_scene/main.cpp#multi_view_layout_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -9606,9 +9606,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_brainview",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#network_object_usage"
+        "ex_brain_scene/main.cpp#network_object_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -9643,9 +9643,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_brainview",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#polyline_object_usage"
+        "ex_brain_scene/main.cpp#polyline_object_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -9705,7 +9705,7 @@
       "example_exempt": true,
       "example_exempt_reason": "Real-time sensor streaming state owned privately by BrainView; exercised through BrainView's streaming API (test_viz_qt_brainview, test_sensor_streaming).",
       "example_used_in": [
-        "ex_disp3d_scene/main.cpp#brain_view_usage"
+        "ex_brain_scene/main.cpp#brain_view_usage"
       ]
     },
     {
@@ -9717,9 +9717,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_sensor_field_mapper",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#sensor_field_mapper_usage"
+        "ex_brain_scene/main.cpp#sensor_field_mapper_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -9763,7 +9763,7 @@
       "example_exempt": true,
       "example_exempt_reason": "Source-estimate loading and playback state owned privately by BrainView; exercised through BrainView (test_viz_qt_brainview).",
       "example_used_in": [
-        "ex_disp3d_scene/main.cpp#brain_view_usage"
+        "ex_brain_scene/main.cpp#brain_view_usage"
       ]
     },
     {
@@ -9775,9 +9775,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_brainview",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#source_estimate_overlay_usage"
+        "ex_brain_scene/main.cpp#source_estimate_overlay_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -9834,9 +9834,9 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#view_state_usage"
+        "ex_brain_scene/main.cpp#view_state_usage"
       ],
       "example_mode": "run"
     },
@@ -9865,9 +9865,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#brain_surface_usage"
+        "ex_brain_scene/main.cpp#brain_surface_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -9892,9 +9892,9 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#view_state_usage"
+        "ex_brain_scene/main.cpp#view_state_usage"
       ],
       "example_mode": "run"
     },
@@ -9907,9 +9907,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_brainsurface",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#render_streams_usage"
+        "ex_brain_scene/main.cpp#render_streams_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -9928,9 +9928,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_brainview",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#render_streams_usage"
+        "ex_brain_scene/main.cpp#render_streams_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -9949,9 +9949,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_brainview",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#render_streams_usage"
+        "ex_brain_scene/main.cpp#render_streams_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -10940,9 +10940,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_render",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -10961,9 +10961,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_render",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -10982,9 +10982,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_render",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -11003,9 +11003,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_render",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -11024,9 +11024,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_render",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -11045,9 +11045,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_render",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -11066,9 +11066,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_render",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -11087,9 +11087,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_render",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -11108,9 +11108,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_render",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -11129,9 +11129,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_render",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -11150,9 +11150,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_render",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -11171,9 +11171,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_render",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -11192,9 +11192,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_render",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -11213,9 +11213,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_render",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#filter_response_usage"
+        "ex_viz_figures/main.cpp#filter_response_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -11241,7 +11241,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Fill of shapes; a value type set on Canvas, used in the ex_scene snippet through Brush::solid()."
+      "example_exempt_reason": "Fill of shapes; a value type set on Canvas, used in the ex_viz_figures snippet through Brush::solid()."
     },
     {
       "name": "Clip",
@@ -11277,7 +11277,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "RGBA value type taken by pens, brushes and plots; shown in the ex_scene snippet."
+      "example_exempt_reason": "RGBA value type taken by pens, brushes and plots; shown in the ex_viz_figures snippet."
     },
     {
       "name": "Command",
@@ -11331,7 +11331,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Font request value type set on Canvas and passed to the plots; shown in the ex_scene snippet."
+      "example_exempt_reason": "Font request value type set on Canvas and passed to the plots; shown in the ex_viz_figures snippet."
     },
     {
       "name": "GradientStop",
@@ -11439,7 +11439,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Outline value type set on Canvas; shown in the ex_scene snippet."
+      "example_exempt_reason": "Outline value type set on Canvas; shown in the ex_viz_figures snippet."
     },
     {
       "name": "Point",
@@ -11475,7 +11475,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Rectangle value type taken by Canvas; shown in the ex_scene snippet."
+      "example_exempt_reason": "Rectangle value type taken by Canvas; shown in the ex_viz_figures snippet."
     },
     {
       "name": "RectShape",
@@ -11576,9 +11576,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_render",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#sensor_layout_usage"
+        "ex_viz_figures/main.cpp#sensor_layout_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -11597,9 +11597,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_render",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#average_layout_usage"
+        "ex_viz_figures/main.cpp#average_layout_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -12662,9 +12662,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_settings_form",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#settings_form_usage"
+        "ex_viz_figures/main.cpp#settings_form_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -12683,9 +12683,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_settings_form",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#panel_usage"
+        "ex_viz_figures/main.cpp#panel_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -12704,9 +12704,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_settings_form",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#panel_usage"
+        "ex_viz_figures/main.cpp#panel_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -12749,10 +12749,10 @@
       "module": "viz",
       "header": "viz/panels/form_view.h",
       "test": "test_viz_form_view",
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_mode": "run",
       "example_snippet": [
-        "ex_scene_sdl/main.cpp#form_view_usage"
+        "ex_viz_sdl/main.cpp#form_view_usage"
       ],
       "sidebar_position": 154
     },
@@ -12789,10 +12789,10 @@
       "test": "test_viz_fonts",
       "name": "FontFace",
       "header": "viz/figures/font_face.h",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_mode": "run",
       "example_snippet": [
-        "ex_scene/main.cpp#font_face_usage"
+        "ex_viz_figures/main.cpp#font_face_usage"
       ],
       "sidebar_position": 156
     },
@@ -12810,10 +12810,10 @@
       "test": "test_viz_fonts",
       "name": "FontLibrary",
       "header": "viz/figures/font_library.h",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_mode": "run",
       "example_snippet": [
-        "ex_scene/main.cpp#font_library_usage"
+        "ex_viz_figures/main.cpp#font_library_usage"
       ],
       "sidebar_position": 157
     },
@@ -12831,10 +12831,10 @@
       "test": "test_viz_fonts",
       "name": "FontSource",
       "header": "viz/figures/font_source.h",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_mode": "run",
       "example_snippet": [
-        "ex_scene/main.cpp#font_library_usage"
+        "ex_viz_figures/main.cpp#font_library_usage"
       ],
       "sidebar_position": 158
     },
@@ -12852,10 +12852,10 @@
       "test": "test_viz_fonts",
       "name": "FontTextMetrics",
       "header": "viz/figures/font_text_metrics.h",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_mode": "run",
       "example_snippet": [
-        "ex_scene/main.cpp#font_library_usage"
+        "ex_viz_figures/main.cpp#font_library_usage"
       ],
       "sidebar_position": 159
     },
@@ -12873,10 +12873,10 @@
       "test": "test_viz_fonts",
       "name": "SystemFonts",
       "header": "viz/figures/system_fonts.h",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_mode": "run",
       "example_snippet": [
-        "ex_scene/main.cpp#system_fonts_usage"
+        "ex_viz_figures/main.cpp#system_fonts_usage"
       ],
       "sidebar_position": 160
     },
@@ -13026,7 +13026,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Interface a backend implements to host a view; mne::viz::sdl::SDLHost implements it and ex_scene_sdl uses it."
+      "example_exempt_reason": "Interface a backend implements to host a view; mne::viz::sdl::SDLHost implements it and ex_viz_sdl uses it."
     },
     {
       "name": "RenderSurfaceClient",
@@ -13044,7 +13044,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Interface of a hosted view; TraceViewClient implements it and ex_scene_sdl shows one in SDL."
+      "example_exempt_reason": "Interface of a hosted view; TraceViewClient implements it and ex_viz_sdl shows one in SDL."
     },
     {
       "name": "TraceViewClient",
@@ -13061,10 +13061,10 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_mode": "run",
       "example_snippet": [
-        "ex_scene_sdl/main.cpp#trace_view_client_usage"
+        "ex_viz_sdl/main.cpp#trace_view_client_usage"
       ]
     },
     {
@@ -13082,10 +13082,10 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_mode": "run",
       "example_snippet": [
-        "ex_scene_sdl/main.cpp#sdl_host_usage"
+        "ex_viz_sdl/main.cpp#sdl_host_usage"
       ]
     },
     {
@@ -13217,9 +13217,9 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#view_state_usage"
+        "ex_brain_scene/main.cpp#view_state_usage"
       ],
       "example_mode": "run"
     },
@@ -13238,9 +13238,9 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#view_state_usage"
+        "ex_brain_scene/main.cpp#view_state_usage"
       ],
       "example_mode": "run"
     },
@@ -13341,9 +13341,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_multimodal_scene",
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_snippet": [
-        "ex_disp3d_scene/main.cpp#multimodal_scene_usage"
+        "ex_brain_scene/main.cpp#multimodal_scene_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -13386,10 +13386,10 @@
       "module": "viz",
       "header": "viz/panels/figure_view.h",
       "test": "test_viz_figure_view",
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_mode": "run",
       "example_snippet": [
-        "ex_scene_sdl/main.cpp#average_layout_panel_usage"
+        "ex_viz_sdl/main.cpp#average_layout_panel_usage"
       ],
       "sidebar_position": 165
     },
@@ -13421,9 +13421,9 @@
       "mne_python": "mne.viz.plot_topomap (image interpolation)",
       "sklearn": null,
       "test": "test_viz_topomap_python",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#topo_map_usage"
+        "ex_viz_figures/main.cpp#topo_map_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -13442,9 +13442,9 @@
       "mne_python": "mne.viz.plot_topomap (image_interp, extrapolate, border)",
       "sklearn": null,
       "test": "test_viz_topomap_python",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#topo_map_usage"
+        "ex_viz_figures/main.cpp#topo_map_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -13463,9 +13463,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_figure_view",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#figure_writer_usage"
+        "ex_viz_figures/main.cpp#figure_writer_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -13484,9 +13484,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_brain_view",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#brain_snapshot_usage"
+        "ex_viz_figures/main.cpp#brain_snapshot_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -13505,9 +13505,9 @@
       "mne_python": "mne.viz.plot_topomap",
       "sklearn": null,
       "test": "test_viz_topomap_python",
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_snippet": [
-        "ex_scene/main.cpp#topo_map_usage"
+        "ex_viz_figures/main.cpp#topo_map_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -13550,10 +13550,10 @@
       "module": "viz",
       "header": "viz/panels/average_layout_panel.h",
       "test": "test_viz_figure_view",
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_mode": "run",
       "example_snippet": [
-        "ex_scene_sdl/main.cpp#average_layout_panel_usage"
+        "ex_viz_sdl/main.cpp#average_layout_panel_usage"
       ],
       "sidebar_position": 168
     },
@@ -13571,10 +13571,10 @@
       "module": "viz",
       "header": "viz/panels/average_layout_panel.h",
       "test": "test_viz_figure_view",
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_mode": "run",
       "example_snippet": [
-        "ex_scene_sdl/main.cpp#average_layout_panel_usage"
+        "ex_viz_sdl/main.cpp#average_layout_panel_usage"
       ],
       "sidebar_position": 169
     },
@@ -13592,10 +13592,10 @@
       "module": "viz",
       "header": "viz/figures/spectrum_figure.h",
       "test": "test_viz_figure_view",
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_mode": "run",
       "example_snippet": [
-        "ex_scene_sdl/main.cpp#spectrum_panel_usage"
+        "ex_viz_sdl/main.cpp#spectrum_panel_usage"
       ],
       "sidebar_position": 170
     },
@@ -13613,10 +13613,10 @@
       "module": "viz",
       "header": "viz/panels/spectrum_panel.h",
       "test": "test_viz_figure_view",
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_mode": "run",
       "example_snippet": [
-        "ex_scene_sdl/main.cpp#spectrum_panel_usage"
+        "ex_viz_sdl/main.cpp#spectrum_panel_usage"
       ],
       "sidebar_position": 171
     },
@@ -13634,10 +13634,10 @@
       "module": "viz",
       "header": "viz/models/item_list.h",
       "test": "test_viz_form_view",
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_mode": "run",
       "example_snippet": [
-        "ex_scene_sdl/main.cpp#channel_selection_panel_usage"
+        "ex_viz_sdl/main.cpp#channel_selection_panel_usage"
       ],
       "sidebar_position": 172
     },
@@ -13655,10 +13655,10 @@
       "module": "viz",
       "header": "viz/panels/channel_selection_panel.h",
       "test": "test_viz_form_view",
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_mode": "run",
       "example_snippet": [
-        "ex_scene_sdl/main.cpp#channel_selection_panel_usage"
+        "ex_viz_sdl/main.cpp#channel_selection_panel_usage"
       ],
       "sidebar_position": 173
     },
@@ -14191,10 +14191,10 @@
       "module": "viz",
       "header": "viz/host/trace_browser_client.h",
       "test": "test_viz_trace_browser",
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_mode": "run",
       "example_snippet": [
-        "ex_scene_sdl/main.cpp#trace_browser_client_usage"
+        "ex_viz_sdl/main.cpp#trace_browser_client_usage"
       ],
       "sidebar_position": 199
     },
@@ -14214,7 +14214,7 @@
       "test": "test_viz_trace_browser",
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser.",
+      "example_exempt_reason": "Part of TraceBrowserClient, shown through it in ex_viz_sdl --browser; covered by test_viz_trace_browser.",
       "sidebar_position": 200
     },
     {
@@ -14233,7 +14233,7 @@
       "test": "test_viz_trace_browser",
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser.",
+      "example_exempt_reason": "Part of TraceBrowserClient, shown through it in ex_viz_sdl --browser; covered by test_viz_trace_browser.",
       "sidebar_position": 201
     },
     {
@@ -14252,7 +14252,7 @@
       "test": "test_viz_trace_browser",
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser.",
+      "example_exempt_reason": "Part of TraceBrowserClient, shown through it in ex_viz_sdl --browser; covered by test_viz_trace_browser.",
       "sidebar_position": 202
     },
     {
@@ -14271,7 +14271,7 @@
       "test": "test_viz_trace_browser",
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser.",
+      "example_exempt_reason": "Part of TraceBrowserClient, shown through it in ex_viz_sdl --browser; covered by test_viz_trace_browser.",
       "sidebar_position": 203
     },
     {
@@ -14290,7 +14290,7 @@
       "test": "test_viz_trace_browser",
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser.",
+      "example_exempt_reason": "Part of TraceBrowserClient, shown through it in ex_viz_sdl --browser; covered by test_viz_trace_browser.",
       "sidebar_position": 204
     },
     {
@@ -17348,7 +17348,7 @@
         ],
         "examples": [
           "ex_read_raw",
-          "ex_fiff_api",
+          "ex_core_api",
           "ex_read_write_raw",
           "ex_fiff_structure",
           "ex_read_evoked"
@@ -17402,7 +17402,7 @@
         ],
         "examples": [
           "ex_read_raw",
-          "ex_fiff_api",
+          "ex_core_api",
           "ex_hpiFit"
         ],
         "start": "ex_read_raw"
@@ -17424,7 +17424,7 @@
         ],
         "examples": [
           "ex_make_inverse_operator",
-          "ex_fiff_api"
+          "ex_core_api"
         ],
         "start": "ex_make_inverse_operator"
       },
@@ -17646,7 +17646,7 @@
         "examples": [
           "ex_inv_hpi",
           "ex_hpiFit",
-          "ex_dsp_rt"
+          "ex_engine_streams"
         ],
         "start": "ex_inv_hpi"
       },
@@ -17692,10 +17692,10 @@
         ],
         "methods": [],
         "examples": [
-          "ex_dsp_rt",
+          "ex_engine_streams",
           "ex_lsl"
         ],
-        "start": "ex_dsp_rt"
+        "start": "ex_engine_streams"
       }
     ]
   },
@@ -18000,7 +18000,7 @@
         ],
         "level": "intermediate"
       },
-      "ex_disp": {
+      "ex_plot_raw": {
         "title": "Plot raw data as image, line and time-frequency maps",
         "tasks": [
           "visualization"
@@ -18010,7 +18010,7 @@
         ],
         "level": "start"
       },
-      "ex_disp3d_scene": {
+      "ex_brain_scene": {
         "title": "Build a 3D scene of sensors, electrodes and MRI slices",
         "tasks": [
           "visualization"
@@ -18024,7 +18024,7 @@
         "level": "intermediate",
         "library": "viz_qt"
       },
-      "ex_disp_3D": {
+      "ex_plot_source_estimate": {
         "title": "Show a source estimate on the cortex in 3D",
         "tasks": [
           "source-estimation",
@@ -18037,7 +18037,7 @@
         "level": "advanced",
         "library": "viz_qt"
       },
-      "ex_disp_plots": {
+      "ex_plot_widgets": {
         "title": "Plot types and colour maps",
         "tasks": [
           "visualization"
@@ -18101,7 +18101,7 @@
         ],
         "level": "intermediate"
       },
-      "ex_dsp_rt": {
+      "ex_engine_streams": {
         "title": "Streaming averaging, covariance and inverse nodes",
         "tasks": [
           "real-time"
@@ -18134,7 +18134,7 @@
         ],
         "level": "intermediate"
       },
-      "ex_fiff_api": {
+      "ex_core_api": {
         "title": "Tour of the FIFF data structures",
         "tasks": [
           "io"
@@ -18435,7 +18435,7 @@
         ],
         "level": "intermediate"
       },
-      "ex_mne_api": {
+      "ex_bem_source_spaces": {
         "title": "BEM surfaces, source spaces and epochs",
         "tasks": [
           "anatomy",
@@ -18506,7 +18506,7 @@
         ],
         "level": "start"
       },
-      "ex_read_fwd_disp_3D": {
+      "ex_plot_forward": {
         "title": "Show a source space with its parcellation in 3D",
         "tasks": [
           "forward-modeling",
@@ -18615,7 +18615,7 @@
         ],
         "level": "start"
       },
-      "ex_scene": {
+      "ex_viz_figures": {
         "title": "Draw figures and plots without Qt and write them as SVG and PNG",
         "tasks": [
           "visualization"
@@ -18626,7 +18626,7 @@
         "level": "start",
         "library": "viz"
       },
-      "ex_scene_sdl": {
+      "ex_viz_sdl": {
         "title": "Run the trace view in an SDL3 window instead of Qt",
         "tasks": [
           "visualization",

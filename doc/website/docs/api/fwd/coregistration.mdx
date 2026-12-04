@@ -25,7 +25,7 @@ class mne::Coregistration
 
 Aligns the head and MRI coordinate frames on a head surface.
 
-```cpp title="src/examples/ex_mne_api/main.cpp"
+```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
 // 1. Rough start from three matched points (e.g. the fiducials)
 Matrix4f start;
 MatrixXf mriPoints(3, 3);
@@ -296,29 +296,18 @@ Discard outliers compared to a given 3D surface.
 
 ## Example
 
-- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
-- Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
-- Build target: `ex_mne_api` (runs under CTest)
+- Start here: [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
+- Full source: [`src/examples/ex_bem_source_spaces/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_bem_source_spaces/main.cpp)
+- Build target: `ex_bem_source_spaces` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_coreg](../../examples/fwd/ex_coreg.mdx)
-
-Coregistration workflow: fit digitizer points to the head surface with ICP.
-
-````cpp title="src/examples/ex_coreg/main.cpp, line 218"
-// Command Line Parser
-QCommandLineParser parser;
-parser.setApplicationDescription("Example Coregistration");
-parser.addHelpOption();
-````
-
-### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 213"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 213"
     curves[2].push_back(1000.0 * (trans.move() - trueMove).norm());
     const Vector3f before = trans.move();
     float rmse = 0.0f;
@@ -330,6 +319,17 @@ Log::set_level(previous);
 if (iterations.size() < 2) {
     return;
 }
+````
+
+### [ex_coreg](../../examples/fwd/ex_coreg.mdx)
+
+Coregistration workflow: fit digitizer points to the head surface with ICP.
+
+````cpp title="src/examples/ex_coreg/main.cpp, line 218"
+// Command Line Parser
+QCommandLineParser parser;
+parser.setApplicationDescription("Example Coregistration");
+parser.addHelpOption();
 ````
 
 ## Authors of this file

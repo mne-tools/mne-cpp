@@ -69,7 +69,7 @@ class Panel;
  *
  * The form must outlive the view.
  *
- * @snippet ex_scene_sdl/main.cpp form_view_usage
+ * @snippet ex_viz_sdl/main.cpp form_view_usage
  *
  * @since 3.0.0
  */

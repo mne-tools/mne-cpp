@@ -40,7 +40,7 @@ namespace mne::viz
 /**
  * @brief Measures text in a font.
  *
- * @snippet ex_scene/main.cpp scene_usage
+ * @snippet ex_viz_figures/main.cpp scene_usage
  *
  * @since 3.0.0
  */
@@ -110,7 +110,7 @@ public:
  * is 0.8 and the descent 0.2 of it; results are rounded to whole pixels like QFontMetrics. A font without
  * a size has the default pixel size, and points convert at 96 dots per inch.
  *
- * @snippet ex_scene/main.cpp scene_usage
+ * @snippet ex_viz_figures/main.cpp scene_usage
  *
  * @since 3.0.0
  */

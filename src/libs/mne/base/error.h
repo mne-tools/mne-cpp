@@ -59,7 +59,7 @@ enum class ErrorCode
 /**
  * @brief Why a reader or writer failed; what() names the cause and the file.
  *
- * @snippet ex_fiff_api/main.cpp fiff_coord_trans_usage
+ * @snippet ex_core_api/main.cpp fiff_coord_trans_usage
  */
 class Error : public std::runtime_error
 {
@@ -79,7 +79,7 @@ public:
  *
  * @tparam T   The value type, or void for writers.
  *
- * @snippet ex_fiff_api/main.cpp expected_usage
+ * @snippet ex_core_api/main.cpp expected_usage
  */
 template<class T>
 class Expected : public std::expected<T, Error>

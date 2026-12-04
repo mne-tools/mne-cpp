@@ -66,7 +66,7 @@ namespace mne
  * @ref mne::InverseOperator with the same covariance: one row per source, for a free-orientation forward
  * solution either the component normal to the cortex or the magnitude of the current.
  *
- * @snippet ex_dsp_rt/main.cpp rt_inv_op_usage
+ * @snippet ex_engine_streams/main.cpp rt_inv_op_usage
  */
 class ENGINESHARED_EXPORT SourceEstimateStream : public Node
 {

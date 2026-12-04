@@ -181,6 +181,26 @@ Inverse library: equivalent current dipole fitting in a sphere model.
 }
 ````
 
+### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
+
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 382"
+Dipole dipoles;
+ECD strong;
+strong.rd = Vector3f(0.0f, 0.0f, 0.05f);
+strong.Q = Vector3f(0.0f, 0.0f, 20e-9f);
+ECD weak;
+weak.rd = Vector3f(0.03f, 0.0f, 0.05f);
+weak.Q = Vector3f(10e-9f, 0.0f, 0.0f);
+dipoles.push_back(strong);
+dipoles.push_back(weak);
+DipoleObject dipoleGlyphs;
+dipoleGlyphs.load(dipoles); // one cone per dipole, scaled by moment
+float dipoleDistance = 0.0f;
+const int pickedDipole = dipoleGlyphs.intersect(Vector3f(0.03f, 0.0f, 0.2f), Vector3f(0.0f, 0.0f, -1.0f), dipoleDistance);
+````
+
 ### [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx)
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
@@ -202,28 +222,7 @@ DipoleObject arrows;
 arrows.load(ecds);
 ````
 
-### [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx)
-
-Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
-
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 286"
-Dipole ecds;
-for (const auto& [vertex, moment] : moments[h]) {
-    if (vertex < surface.rr().rows()) {
-        ECD ecd;
-        ecd.valid = true;
-        // Just above the cortex, so that the arrow shows on the opaque surface
-        ecd.rd = surface.rr().row(vertex).transpose() + 0.004f * surface.nn().row(vertex).transpose();
-        ecd.Q = moment;
-        ecd.good = moment.norm();
-        ecds.push_back(ecd);
-    }
-}
-DipoleObject arrows;
-arrows.load(ecds);
-````
-
-Also used in [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
+Also used in [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

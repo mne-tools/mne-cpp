@@ -70,7 +70,7 @@ class Raw;
  * condition). Conversion utilities pick channels and shift compensation
  * state across the whole set in lock-step.
  *
- * @snippet ex_fiff_api/main.cpp fiff_evoked_set_usage
+ * @snippet ex_core_api/main.cpp fiff_evoked_set_usage
  */
 class CORESHARED_EXPORT EvokedSet
 {

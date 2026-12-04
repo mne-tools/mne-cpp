@@ -72,7 +72,7 @@ enum class PickKind
  * generic fields (`kind`, `world`, `objectId`, `label`, `value`) plus any
  * kind-specific fields they understand.
  *
- * @snippet ex_disp3d_scene/main.cpp pick_result_usage
+ * @snippet ex_brain_scene/main.cpp pick_result_usage
  */
 struct VIZSHARED_EXPORT PickResult
 {

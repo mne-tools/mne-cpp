@@ -59,7 +59,7 @@ namespace mne
 /**
  * @brief Estimates the noise covariance of the MEG and EEG channels from streaming data.
  *
- * @snippet ex_dsp_rt/main.cpp rt_cov_usage
+ * @snippet ex_engine_streams/main.cpp rt_cov_usage
  */
 class ENGINESHARED_EXPORT CovarianceStream : public Node
 {

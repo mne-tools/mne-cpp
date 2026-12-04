@@ -25,7 +25,7 @@ Container for [`Annotation`](/docs/api/core/annotation) entries with FIFF, JSON 
 
 Read and written under `FIFFB_MNE_ANNOTATIONS` by `FIFFStream::read_annotations()` and `FIFFStream::write_annotations()`, so the annotation list travels with the FIFF file. The JSON and CSV files let the same annotations be consumed by BIDS sidecars and by external scoring tools that do not understand FIFF.
 
-```cpp title="src/examples/ex_fiff_api/main.cpp"
+```cpp title="src/examples/ex_core_api/main.cpp"
 MatrixXi firstThree = events.events.topRows(3);
 Annotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
 annotations.append(0.5, 1.0, "BAD_blink"); // onset s, duration s, description
@@ -265,18 +265,18 @@ Removes all annotations.
 
 ## Example
 
-- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
-- Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
-- Build target: `ex_fiff_api` (runs under CTest)
+- Start here: [ex_core_api](../../examples/viz/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Full source: [`src/examples/ex_core_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_core_api/main.cpp)
+- Build target: `ex_core_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
+### [ex_core_api](../../examples/viz/ex_core_api.mdx)
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 296"
+````cpp title="src/examples/ex_core_api/main.cpp, line 296"
 MatrixXi firstThree = events.events.topRows(3);
 Annotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
 annotations.append(0.5, 1.0, "BAD_blink"); // onset s, duration s, description

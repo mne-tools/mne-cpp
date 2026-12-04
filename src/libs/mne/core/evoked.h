@@ -74,7 +74,7 @@ namespace mne
  * the @ref Info describing the channels. Use @ref EvokedSet for
  * recordings that contain multiple averaging conditions.
  *
- * @snippet ex_fiff_api/main.cpp fiff_evoked_set_usage
+ * @snippet ex_core_api/main.cpp fiff_evoked_set_usage
  */
 class CORESHARED_EXPORT Evoked
 {

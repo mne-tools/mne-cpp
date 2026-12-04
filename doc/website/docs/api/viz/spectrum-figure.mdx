@@ -21,7 +21,7 @@ Spectra of the selected channels, one row each, between the frequency bounds.
 
 The figure is not zoomable: it lays its rows out to the view width and the host scrolls them. Each row shows the channel name, a dotted frequency grid with labels and the spectrum scaled to its range between the bounds. The row under the pointer is drawn red, with a vertical line and the value and frequency of the nearest bin; a double click freezes the spectra, which are then drawn darker, and a second one thaws them.
 
-```cpp title="src/examples/ex_scene_sdl/main.cpp"
+```cpp title="src/examples/ex_viz_sdl/main.cpp"
 auto info = std::make_shared<mne::Info>();
 info->sfreq = kSfreq;
 Eigen::MatrixXd spectra(kSpectrumChannels, kBins);
@@ -211,9 +211,9 @@ The left button was clicked twice.
 
 ## Example
 
-- Start here: [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx) — Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
-- Full source: [`src/examples/ex_scene_sdl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene_sdl/main.cpp)
-- Build target: `ex_scene_sdl` (runs under CTest)
+- Start here: [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx) — Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
+- Full source: [`src/examples/ex_viz_sdl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_sdl/main.cpp)
+- Build target: `ex_viz_sdl` (runs under CTest)
 
 ## Authors of this file
 

@@ -40,7 +40,7 @@ namespace mne::viz
  * A channel at layout position (x, y) gets a 120 x 60 box centred on (160 x, -160 y) in scene coordinates, y
  * pointing down, as MNE-Python's plot_evoked_topo arranges them.
  *
- * @snippet ex_scene/main.cpp average_layout_usage
+ * @snippet ex_viz_figures/main.cpp average_layout_usage
  *
  * @since 3.0.0
  */

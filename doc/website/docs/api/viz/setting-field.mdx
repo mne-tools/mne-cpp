@@ -27,11 +27,11 @@ No example of its own: Value type describing one field of a SettingsForm.
 
 ## Used in examples
 
-### [ex_scene](../../examples/viz/ex_scene.mdx)
+### [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx)
 
 Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 169"
+````cpp title="src/examples/ex_viz_figures/main.cpp, line 169"
 SettingsForm form("Averaging");
 form.add_int("trials", "Number of trials", 10, 1, 1000, 1, {}, "General");
 form.add_bool("baseline", "Baseline correction", false, "Baseline");

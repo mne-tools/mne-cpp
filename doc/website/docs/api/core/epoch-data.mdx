@@ -31,7 +31,7 @@ const std::vector<EpochData> epochs = Epochs::makeFixedLengthEpochs(data, sfreq,
 const Evoked average = Epochs::averageEpochs(epochs, sfreq);
 ```
 
-```cpp title="src/examples/ex_mne_api/main.cpp"
+```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
 const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection
@@ -114,7 +114,7 @@ Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellati
 EpochData* epoch = NULL;
 ````
 
-Also used in [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_read_epochs](../../examples/core/ex_read_epochs.mdx), [ex_mne_api](../../examples/inv/ex_mne_api.mdx), [ex_tf_plot](../../examples/viz_qt/ex_tf_plot.mdx).
+Also used in [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_read_epochs](../../examples/core/ex_read_epochs.mdx), [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_tf_plot](../../examples/viz_qt/ex_tf_plot.mdx).
 
 ## Authors of this file
 

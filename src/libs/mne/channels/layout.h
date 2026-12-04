@@ -56,7 +56,7 @@ namespace mne
 /**
  * @brief Plotter layout with viewports, channel matching and zoom.
  *
- * @snippet ex_mne_api/main.cpp mne_layout_usage
+ * @snippet ex_bem_source_spaces/main.cpp mne_layout_usage
  */
 class CHANNELSSHARED_EXPORT Layout
 {

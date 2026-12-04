@@ -65,7 +65,7 @@ enum class TopoExtrapolation
 /**
  * Options of TopoInterpolator.
  *
- * @snippet ex_scene/main.cpp topo_map_usage
+ * @snippet ex_viz_figures/main.cpp topo_map_usage
  *
  * @since 3.0.0
  */
@@ -94,7 +94,7 @@ struct TopoInterpolatorOptions
  * Construction places the points and triangulates them once; set_values() is cheap, and locate() caches where a
  * point lies, so a fixed grid can be re-evaluated for every new sample.
  *
- * @snippet ex_scene/main.cpp topo_map_usage
+ * @snippet ex_viz_figures/main.cpp topo_map_usage
  *
  * @since 3.0.0
  */

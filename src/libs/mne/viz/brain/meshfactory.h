@@ -62,7 +62,7 @@ namespace mne::viz
  * This eliminates duplicated icosahedron / plate / barbell code that was spread
  * across BrainView::onRowsInserted.
  *
- * @snippet ex_disp3d_scene/main.cpp mesh_factory_usage
+ * @snippet ex_brain_scene/main.cpp mesh_factory_usage
  */
 class VIZSHARED_EXPORT MeshFactory
 {

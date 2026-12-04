@@ -31,7 +31,7 @@ else()
 endif()
 
 option(BUILD_EXAMPLES "Build examples" ON)
-option(BUILD_VIZ_SDL "Build mne_viz_sdl, the SDL3 backend of mne_viz, and its example ex_scene_sdl; needs SDL3" OFF)
+option(BUILD_VIZ_SDL "Build mne_viz_sdl, the SDL3 backend of mne_viz, and its example ex_viz_sdl; needs SDL3" OFF)
 option(BUILD_APPLICATIONS "Build applications" ON)
 option(BUILD_TOOLS "Build CLI tools (when BUILD_APPLICATIONS is ON), with or without Qt" ON)
 option(BUILD_TESTS "Build tests" OFF)

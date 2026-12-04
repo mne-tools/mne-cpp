@@ -59,7 +59,7 @@ namespace mne
  *
  * The networks equal those @ref mne::compute_connectivity computes from the trials in the window.
  *
- * @snippet ex_dsp_rt/main.cpp rt_connectivity_usage
+ * @snippet ex_engine_streams/main.cpp rt_connectivity_usage
  */
 class ENGINESHARED_EXPORT ConnectivityStream : public Node
 {

@@ -73,7 +73,7 @@ namespace mne
  * needed (device→head for head-position tracking, head→MRI for source
  * space registration, etc.).
  *
- * @snippet ex_fiff_api/main.cpp fiff_coord_trans_usage
+ * @snippet ex_core_api/main.cpp fiff_coord_trans_usage
  */
 class CORESHARED_EXPORT Transform
 {

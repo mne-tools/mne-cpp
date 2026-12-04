@@ -68,7 +68,7 @@ enum ColorMaps
  * Row k of the spectrogram is the FFT bin at k * sample_rate / N Hz, where N, the number of columns, is
  * the FFT length; column j is the time tmin + j / sample_rate s.
  *
- * @snippet ex_disp_plots/main.cpp tf_plot_usage
+ * @snippet ex_plot_widgets/main.cpp tf_plot_usage
  */
 class VIZQTSHARED_EXPORT TimeFrequencyPlot : public HeatmapPlot
 {

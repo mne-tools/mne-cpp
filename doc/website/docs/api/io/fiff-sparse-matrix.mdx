@@ -21,7 +21,7 @@ Sparse FIFF matrix: CCS or RCS storage with the value / index / pointer triple a
 
 Holds the three arrays the FIFF sparse-matrix tag stores on disk (values, inner indices, outer pointers) and the (nrow, ncol, nnz) shape, so it can be streamed in and out without conversion. Convert to an `Eigen::SparseMatrix` for arithmetic and back for serialization.
 
-```cpp title="src/examples/ex_fiff_api/main.cpp"
+```cpp title="src/examples/ex_core_api/main.cpp"
 SparseMatrix<double> eigen(3, 4);
 eigen.insert(0, 1) = 2.0;
 eigen.insert(2, 3) = -1.5;
@@ -291,18 +291,18 @@ Create a [`FIFFSparseMatrix`](/docs/api/io/fiff-sparse-matrix) from an Eigen::Sp
 
 ## Example
 
-- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
-- Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
-- Build target: `ex_fiff_api` (runs under CTest)
+- Start here: [ex_core_api](../../examples/viz/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Full source: [`src/examples/ex_core_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_core_api/main.cpp)
+- Build target: `ex_core_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
+### [ex_core_api](../../examples/viz/ex_core_api.mdx)
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 355"
+````cpp title="src/examples/ex_core_api/main.cpp, line 355"
 eigen.insert(0, 1) = 2.0;
 eigen.insert(2, 3) = -1.5;
 eigen.makeCompressed();

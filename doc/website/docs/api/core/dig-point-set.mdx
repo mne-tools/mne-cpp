@@ -21,7 +21,7 @@ Collection of [`DigPoint`](/docs/api/core/dig-point) records as parsed from a FI
 
 A contiguous range of points with the container interface of std::vector, plus the selection, transformation and file operations of mne.io.[Info](/docs/api/core/info)["dig"].
 
-```cpp title="src/examples/ex_fiff_api/main.cpp"
+```cpp title="src/examples/ex_core_api/main.cpp"
 const DigPointSet& digitizer = info.dig;                             // 146 points in head coordinates
 DigPointSet cardinal = digitizer.pick_types({FIFFV_POINT_CARDINAL}); // LPA, nasion, RPA
 ```
@@ -214,9 +214,9 @@ Moves every point that shares the frame of the LPA, nasion and RPA points into t
 
 ## Example
 
-- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
-- Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
-- Build target: `ex_fiff_api` (runs under CTest)
+- Start here: [ex_core_api](../../examples/viz/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Full source: [`src/examples/ex_core_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_core_api/main.cpp)
+- Build target: `ex_core_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
@@ -234,11 +234,11 @@ digSetDst.apply_transform(transHeadMriRef);
 DigPointSet digSetHsp = dig.pick_types({FIFFV_POINT_CARDINAL, FIFFV_POINT_HPI, FIFFV_POINT_EXTRA, FIFFV_POINT_EEG}); // Head shape points Head-Space
 ````
 
-### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
+### [ex_core_api](../../examples/viz/ex_core_api.mdx)
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 219"
+````cpp title="src/examples/ex_core_api/main.cpp, line 219"
 const DigPointSet& digitizer = info.dig;                             // 146 points in head coordinates
 DigPointSet cardinal = digitizer.pick_types({FIFFV_POINT_CARDINAL}); // LPA, nasion, RPA
 // mne: 146 points; dig[0] = LPA at (-0.0713766, 0, 5.1e-9)
@@ -246,16 +246,17 @@ ok &= expect(digitizer.size() == 146 && cardinal.size() == 3 && cardinal[0].iden
              "DigPointSet/DigPoint: 146 points, LPA at x = -71.38 mm");
 ````
 
-### [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx)
+### [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx)
 
-Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex in the 3D brain view of viz_qt.
+Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
 
-````cpp title="src/examples/ex_disp_3D/main.cpp, line 536"
-// Read and show digitizer points
-DigPointSet t_Dig = read_dig_fif((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif").toStdString()).value();
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 273"
+std::vector<double> vecError(lFreqs.size());
+VectorXd vecGoF;
+DigPointSet fittedPointSet;
 ````
 
-Also used in [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx).
+Also used in [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx).
 
 ## Authors of this file
 

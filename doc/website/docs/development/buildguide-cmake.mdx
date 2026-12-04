@@ -178,7 +178,7 @@ cmake --build build --config Release --parallel %NUMBER_OF_PROCESSORS%
 | `MNE_DEAD_CODE_ELIMINATION` | `ON` | With `BUILD_SHARED_LIBS=OFF`, release builds put every function and object into its own section and the linker drops what a program does not reference (`--gc-sections`, `-dead_strip`, `/OPT:REF`). Backends are registered explicitly by the programs that use them, see [static builds](./library-architecture.mdx#static-and-embedded-builds) |
 | `BUILD_APPLICATIONS` | `ON` | Build GUI applications |
 | `BUILD_EXAMPLES` | `ON` | Build example programs |
-| `BUILD_VIZ_SDL` | `OFF` | Build `mne_viz_sdl`, the SDL3 backend of `mne_viz`, and `ex_scene_sdl`, the trace view in an SDL3 window instead of Qt; needs SDL3 (`find_package(SDL3)`, e.g. `-DSDL3_DIR=$(brew --prefix sdl3)/lib/cmake/SDL3`) |
+| `BUILD_VIZ_SDL` | `OFF` | Build `mne_viz_sdl`, the SDL3 backend of `mne_viz`, and `ex_viz_sdl`, the trace view in an SDL3 window instead of Qt; needs SDL3 (`find_package(SDL3)`, e.g. `-DSDL3_DIR=$(brew --prefix sdl3)/lib/cmake/SDL3`) |
 | `BUILD_TESTS` | `OFF` | Build unit tests |
 | `BUILD_ALL` | `OFF` | Enable apps, examples, and tests |
 | `MNE_BUILD_QT` | `ON` | Build the Qt-based parts: the Qt backend `mne_viz_qt`, applications, plugins, the windows of CLI tools and the QtTest tests. Switches itself off when Qt is not found (see [Libraries without Qt](#libraries-without-qt)) |
@@ -202,7 +202,7 @@ cmake --install build-noqt --prefix "$HOME/mne-cpp-sdk"
 ```
 
 This builds all libraries except `mne_viz_qt`, every command-line tool, and the examples that use the libraries
-only (`ex_base`, `ex_channels`, `ex_network`, `ex_mna`, `ex_make_layout`, `ex_scene`, `ex_acq_performance`,
+only (`ex_base`, `ex_channels`, `ex_network`, `ex_mna`, `ex_make_layout`, `ex_viz_figures`, `ex_acq_performance`,
 `ex_acq_polhemus`); with `BUILD_TESTS=ON` those examples run as tests, and `test_tool_smoke` runs every tool with
 `--help` and `--version`. The unit tests use QtTest and are built with Qt only. A tool uses Qt only for a window it
 opens and is built without that window when Qt is off: `mne_screenshot_regression` then reports that it cannot
@@ -269,7 +269,7 @@ From **Qt Creator**, use the Run button in the lower-left toolbar. From the **co
 
 ## Test the Build
 
-To verify your build, download the [MNE-Sample-Data-Set](https://osf.io/86qa2/download) and extract it to `mne-cpp/out/Release/resources/data/MNE-sample-data`. Then run one of the examples, e.g. `ex_disp_3D`. If the build is correct, a window with a 3D brain visualization and source localization result will appear.
+To verify your build, download the [MNE-Sample-Data-Set](https://osf.io/86qa2/download) and extract it to `mne-cpp/out/Release/resources/data/MNE-sample-data`. Then run one of the examples, e.g. `ex_plot_source_estimate`. If the build is correct, a window with a 3D brain visualization and source localization result will appear.
 
 To build and run the unit tests:
 

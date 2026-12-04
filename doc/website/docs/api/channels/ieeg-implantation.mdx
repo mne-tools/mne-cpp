@@ -191,11 +191,11 @@ void writeSurfaceFigure(const IEEGImplantation& implantation, const Eigen::Vecto
     for (Eigen::Index v = 0; v < painted.size(); ++v) {
 ````
 
-### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
+### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
 
 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 250"
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 250"
 ElectrodeObject electrodes; // a view of the implantation, drawn by BrainView::setElectrodes()
 electrodes.setImplantation(IEEGImplantation(shaft));
 electrodes.selectContact("LH3");

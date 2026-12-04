@@ -59,7 +59,7 @@ class BEMSurface;
  *
  * @brief Projects 3-D points onto a triangulated surface mesh and returns nearest vertices and distances
  *
- * @snippet ex_mne_api/main.cpp mne_project_to_surface_usage
+ * @snippet ex_bem_source_spaces/main.cpp mne_project_to_surface_usage
  */
 
 class FWDSHARED_EXPORT SurfaceProjector

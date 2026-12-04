@@ -66,7 +66,7 @@ namespace mne::viz
  *
  * @brief This class holds methods for creating distance-based weight matrices and for interpolating signals
  *
- * @snippet ex_disp3d_scene/main.cpp interpolation_usage
+ * @snippet ex_brain_scene/main.cpp interpolation_usage
  */
 
 class VIZSHARED_EXPORT MeshInterpolation

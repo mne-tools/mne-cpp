@@ -23,7 +23,7 @@ Inherits core geometry (vertices, normals, triangles, neighbors) from [MeshSurfa
 
 BEM surface provides geometry information
 
-```cpp title="src/examples/ex_mne_api/main.cpp"
+```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
 const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
 BEMSurfaceSet bem(bemPath.toStdU16String()); // one BEMSurface per BEM layer
 const BEMSurface& innerSkull = bem[0];
@@ -158,18 +158,18 @@ Decimate the outer skin surface to the target vertex counts using iterative edge
 
 ## Example
 
-- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
-- Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
-- Build target: `ex_mne_api` (runs under CTest)
+- Start here: [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
+- Full source: [`src/examples/ex_bem_source_spaces/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_bem_source_spaces/main.cpp)
+- Build target: `ex_bem_source_spaces` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 119"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 119"
  * @param[in] src      The source space, MRI coordinates.
  * @param[in] kept     The filtered source spaces, for which sources are in use.
  */

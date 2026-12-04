@@ -21,7 +21,7 @@ Common base widget providing title, axis labels and resize handling for mne_disp
 
 Subclasses such as [`Plot`](/docs/api/viz-qt/plot) and [`HeatmapPlot`](/docs/api/viz-qt/heatmap-plot) paint inside the content rectangle that [`AxesWidget`](/docs/api/viz-qt/axes-widget) leaves free after stamping the title bar at the top and the x / y axis labels on the bottom and left margins.
 
-```cpp title="src/examples/ex_disp_plots/main.cpp"
+```cpp title="src/examples/ex_plot_widgets/main.cpp"
 VectorXd samples = VectorXd::LinSpaced(50, -1.0, 1.0);
 Plot plot(samples); // Plot is an AxesWidget with title and axis labels
 plot.setTitle("ramp");
@@ -96,9 +96,9 @@ Sets the label of the y axes.
 
 ## Example
 
-- Start here: [ex_disp_plots](../../examples/viz_qt/ex_disp_plots.mdx) — Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps.
-- Full source: [`src/examples/ex_disp_plots/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp_plots/main.cpp)
-- Build target: `ex_disp_plots` (runs under CTest)
+- Start here: [ex_plot_widgets](../../examples/viz_qt/ex_plot_widgets.mdx) — Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps.
+- Full source: [`src/examples/ex_plot_widgets/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_plot_widgets/main.cpp)
+- Build target: `ex_plot_widgets` (runs under CTest)
 
 ## Authors of this file
 

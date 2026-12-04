@@ -73,7 +73,7 @@ namespace mne::viz::qt
  * auto-ranging axes. Series are stored as @c std::vector<double> pairs
  * and re-drawn during @c paintEvent.
  *
- * @snippet ex_disp_plots/main.cpp line_plot_usage
+ * @snippet ex_plot_widgets/main.cpp line_plot_usage
  */
 class VIZQTSHARED_EXPORT LinePlot : public QWidget
 {

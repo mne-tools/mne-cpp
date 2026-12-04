@@ -45,7 +45,7 @@ namespace mne
  * Covariance matrix computation definition.
  * Ported from covDefRec (MNE-C browser_types.h).
  *
- * @snippet ex_mne_api/main.cpp mne_cov_description_usage
+ * @snippet ex_bem_source_spaces/main.cpp mne_cov_description_usage
  */
 struct CovDefinition
 {
@@ -64,7 +64,7 @@ struct CovDefinition
  * Covariance matrix computation specification.
  * Ported from covDataRec (MNE-C browser_types.h).
  *
- * @snippet ex_mne_api/main.cpp mne_cov_description_usage
+ * @snippet ex_bem_source_spaces/main.cpp mne_cov_description_usage
  */
 struct CovDescription
 {

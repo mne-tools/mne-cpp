@@ -21,7 +21,7 @@ Data model for a single 2-D MRI volume slice.
 
 Holds the greyscale slice image, orientation metadata, and the slice-to-world transform. Generates a textured quad and vertex/UV data for upload to a QRhi renderer via the slice.vert / slice.frag shaders.
 
-```cpp title="src/examples/ex_disp3d_scene/main.cpp"
+```cpp title="src/examples/ex_brain_scene/main.cpp"
 QImage axial(256, 256, QImage::Format_Grayscale8); // a phantom: head, brain and two ventricles
 axial.fill(0);
 QPainter phantom(&axial);
@@ -193,9 +193,9 @@ Generate quad index buffer: 2 triangles = 6 indices.
 
 ## Example
 
-- Start here: [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
-- Full source: [`src/examples/ex_disp3d_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp3d_scene/main.cpp)
-- Build target: `ex_disp3d_scene` (runs under CTest)
+- Start here: [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
+- Build target: `ex_brain_scene` (runs under CTest)
 
 ## Authors of this file
 

@@ -56,7 +56,7 @@ namespace mne
  * name keeps its first place and its last position. All points are in digitizer coordinates
  * (FIFFV_COORD_UNKNOWN) and in metres.
  *
- * @snippet ex_fiff_api/main.cpp fiff_dig_montage_usage
+ * @snippet ex_core_api/main.cpp fiff_dig_montage_usage
  */
 struct DigMontage
 {

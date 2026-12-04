@@ -21,7 +21,7 @@ class mne::viz::NetworkObject
 
 Renderable connectivity network visualization.
 
-```cpp title="src/examples/ex_disp3d_scene/main.cpp"
+```cpp title="src/examples/ex_brain_scene/main.cpp"
 ConnectivityNetwork graph("coherence");
 for (int i = 0; i < 3; ++i) {
     graph.add_node(Vector3f::Constant(0.01f * static_cast<float>(i)));
@@ -144,17 +144,17 @@ Set the colormap used for edge/node coloring.
 
 ## Example
 
-- Start here: [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
-- Full source: [`src/examples/ex_disp3d_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp3d_scene/main.cpp)
-- Build target: `ex_disp3d_scene` (runs under CTest)
+- Start here: [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
+- Build target: `ex_brain_scene` (runs under CTest)
 
 ## Used in examples
 
-### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
+### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
 
 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 413"
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 413"
 graph.add_edge(NetworkEdge(0, 1, MatrixXd::Constant(1, 1, 0.9)));
 graph.add_edge(NetworkEdge(1, 2, MatrixXd::Constant(1, 1, 0.3)));
 NetworkObject networkGlyphs;

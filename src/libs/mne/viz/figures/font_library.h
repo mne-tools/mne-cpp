@@ -48,7 +48,7 @@ namespace mne::viz
  * fits its name. A character the face lacks is taken from the other bundled faces, then from any installed
  * face that has it, else the missing-glyph box is drawn.
  *
- * @snippet ex_scene/main.cpp font_library_usage
+ * @snippet ex_viz_figures/main.cpp font_library_usage
  *
  * @since 3.0.0
  */

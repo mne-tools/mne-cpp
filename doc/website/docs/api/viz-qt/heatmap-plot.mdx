@@ -21,7 +21,7 @@ False-colour heat-map QWidget visualising an Eigen matrix with selectable colour
 
 Accepts `MatrixXd`, `MatrixXf` and `MatrixXi` inputs and draws them as an [`ImagePlot`](/docs/api/viz/image-plot), which renders without Qt as well.
 
-```cpp title="src/examples/ex_disp_plots/main.cpp"
+```cpp title="src/examples/ex_plot_widgets/main.cpp"
 MatrixXd ramp(4, 8);
 for (int r = 0; r < ramp.rows(); ++r) {
     for (int c = 0; c < ramp.cols(); ++c) {
@@ -213,9 +213,9 @@ Names the quantity the colour bar shows, e.g.
 
 ## Example
 
-- Start here: [ex_disp_plots](../../examples/viz_qt/ex_disp_plots.mdx) — Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps.
-- Full source: [`src/examples/ex_disp_plots/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp_plots/main.cpp)
-- Build target: `ex_disp_plots` (runs under CTest)
+- Start here: [ex_plot_widgets](../../examples/viz_qt/ex_plot_widgets.mdx) — Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps.
+- Full source: [`src/examples/ex_plot_widgets/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_plot_widgets/main.cpp)
+- Build target: `ex_plot_widgets` (runs under CTest)
 
 ## Authors of this file
 

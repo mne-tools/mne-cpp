@@ -58,25 +58,11 @@ void writeBipolarFigure(const IEEGImplantation& implantation, const std::vector<
     for (int n = 0; n < kSamples; ++n) {
 ````
 
-### [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx)
-
-Preprocessing tools of the dsp library on synthetic data with a known ground truth.
-
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 230"
-const StringList names = {"LH1", "LH2", "LH3", "RA1"};
-const std::vector<DerivationRule> bipolar = ChannelDerivation::buildBipolar(names); // LH1-LH2, LH2-LH3
-const std::vector<DerivationRule> average = ChannelDerivation::buildCommonAverage(names);
-const auto [bipolarData, bipolarNames] = ChannelDerivation::apply(raw, names, bipolar);
-const auto [averageData, averageNames] = ChannelDerivation::apply(raw, names, average);
-ok &= expect(bipolarNames == StringList({"LH1-LH2", "LH2-LH3"}) && (bipolarData.row(0) - (raw.row(0) - raw.row(1))).cwiseAbs().maxCoeff() < 1e-12 && averageData.colwise().sum().cwiseAbs().maxCoeff() < 1e-12,
-             "bipolar = LH1 - LH2, LH2 - LH3; average reference sums to zero");
-````
-
-### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 487"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 487"
 ok &= montageFile.open(QIODevice::WriteOnly | QIODevice::Text);
 montageFile.write("\"EEG 001-EEG 002\" = \"EEG 001\" - \"EEG 002\"\n");
 montageFile.close();
@@ -89,6 +75,20 @@ const auto [derived, derivedNames] = ChannelDerivation::apply(inputData, {"EEG 0
 // The derived channel is the difference of its inputs
 ok &= expect(derivations.size() == 1 && derivedNames == StringList{"EEG 001-EEG 002"} && derived.row(0).isApprox(inputData.row(0) - inputData.row(1), 1e-6),
              "ChannelDerivation/DerivationRule: MNE-C montage file applied to channels read from the raw data");
+````
+
+### [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx)
+
+Preprocessing tools of the dsp library on synthetic data with a known ground truth.
+
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 230"
+const StringList names = {"LH1", "LH2", "LH3", "RA1"};
+const std::vector<DerivationRule> bipolar = ChannelDerivation::buildBipolar(names); // LH1-LH2, LH2-LH3
+const std::vector<DerivationRule> average = ChannelDerivation::buildCommonAverage(names);
+const auto [bipolarData, bipolarNames] = ChannelDerivation::apply(raw, names, bipolar);
+const auto [averageData, averageNames] = ChannelDerivation::apply(raw, names, average);
+ok &= expect(bipolarNames == StringList({"LH1-LH2", "LH2-LH3"}) && (bipolarData.row(0) - (raw.row(0) - raw.row(1))).cwiseAbs().maxCoeff() < 1e-12 && averageData.colwise().sum().cwiseAbs().maxCoeff() < 1e-12,
+             "bipolar = LH1 - LH2, LH2 - LH3; average reference sums to zero");
 ````
 
 ## Authors of this file

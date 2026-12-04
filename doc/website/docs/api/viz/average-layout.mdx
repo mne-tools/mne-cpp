@@ -21,7 +21,7 @@ The evoked responses of many channels, each in a tile at its place in a sensor l
 
 A channel at layout position (x, y) gets a 120 x 60 box centred on (160 x, -160 y) in scene coordinates, y pointing down, as MNE-Python's plot_evoked_topo arranges them.
 
-```cpp title="src/examples/ex_scene/main.cpp"
+```cpp title="src/examples/ex_viz_figures/main.cpp"
 // One tile per channel at its layout position, as plot_evoked_topo arranges them
 AverageTile tile;
 tile.box = AverageLayout::box_at({0.5, 0.25});
@@ -115,17 +115,17 @@ Draws the tiles in scene coordinates with the current transform of `canvas`.
 
 ## Example
 
-- Start here: [ex_scene](../../examples/viz/ex_scene.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
-- Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
-- Build target: `ex_scene` (runs under CTest)
+- Start here: [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+- Full source: [`src/examples/ex_viz_figures/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_figures/main.cpp)
+- Build target: `ex_viz_figures` (runs under CTest)
 
 ## Used in examples
 
-### [ex_scene](../../examples/viz/ex_scene.mdx)
+### [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx)
 
 Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 156"
+````cpp title="src/examples/ex_viz_figures/main.cpp, line 156"
 // One tile per channel at its layout position, as plot_evoked_topo arranges them
 AverageTile tile;
 tile.box = AverageLayout::box_at({0.5, 0.25});

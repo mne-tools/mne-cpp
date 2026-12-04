@@ -67,7 +67,7 @@ using SplitterHit = viz::SplitterHit;
  *
  * @brief    Multi-view geometry computations.
  *
- * @snippet ex_disp3d_scene/main.cpp multi_view_layout_usage
+ * @snippet ex_brain_scene/main.cpp multi_view_layout_usage
  */
 class VIZQTSHARED_EXPORT MultiViewLayout
 {

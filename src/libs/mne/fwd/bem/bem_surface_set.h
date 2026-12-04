@@ -59,7 +59,7 @@ namespace mne
  *
  * @brief Aggregated boundary element model loaded from a @c -bem.fif file.
  *
- * @snippet ex_mne_api/main.cpp mne_bem_usage
+ * @snippet ex_bem_source_spaces/main.cpp mne_bem_usage
  */
 class FWDSHARED_EXPORT BEMSurfaceSet
 {

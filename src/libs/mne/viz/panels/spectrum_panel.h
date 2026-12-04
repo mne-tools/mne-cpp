@@ -49,7 +49,7 @@ namespace mne::viz
  *
  * Spectra that arrive before init() are dropped, as mne_scan may send them before the channels are known.
  *
- * @snippet ex_scene_sdl/main.cpp spectrum_panel_usage
+ * @snippet ex_viz_sdl/main.cpp spectrum_panel_usage
  *
  * @since 3.0.0
  */

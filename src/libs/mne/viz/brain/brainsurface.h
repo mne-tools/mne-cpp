@@ -70,7 +70,7 @@ namespace mne::viz
 /**
  * @brief Geometry of one brain surface vertex: position and normal.
  *
- * @snippet ex_disp3d_scene/main.cpp brain_surface_usage
+ * @snippet ex_brain_scene/main.cpp brain_surface_usage
  */
 struct VertexData
 {
@@ -84,7 +84,7 @@ struct VertexData
  *
  * @brief Renderable cortical surface mesh with per-vertex color, curvature data, and GPU buffer management.
  *
- * @snippet ex_disp3d_scene/main.cpp brain_surface_usage
+ * @snippet ex_brain_scene/main.cpp brain_surface_usage
  */
 class VIZSHARED_EXPORT BrainSurface
 {

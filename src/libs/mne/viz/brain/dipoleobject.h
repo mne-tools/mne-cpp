@@ -56,7 +56,7 @@ namespace mne::viz
  *
  * @brief Renderable dipole arrow set with instanced GPU rendering.
  *
- * @snippet ex_disp3d_scene/main.cpp dipole_object_usage
+ * @snippet ex_brain_scene/main.cpp dipole_object_usage
  */
 class VIZSHARED_EXPORT DipoleObject
 {

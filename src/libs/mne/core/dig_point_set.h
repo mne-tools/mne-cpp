@@ -67,7 +67,7 @@ class Transform;
  * A contiguous range of points with the container interface of std::vector, plus
  * the selection, transformation and file operations of mne.io.Info["dig"].
  *
- * @snippet ex_fiff_api/main.cpp fiff_dig_point_set_usage
+ * @snippet ex_core_api/main.cpp fiff_dig_point_set_usage
  */
 
 class CORESHARED_EXPORT DigPointSet

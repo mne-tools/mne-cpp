@@ -21,7 +21,7 @@ MATLAB-style line plot for an Eigen vector, derived from [`AxesWidget`](/docs/ap
 
 Draws an [`VectorPlot`](/docs/api/viz/vector-plot), which renders without Qt as well. ``updateData()`` replaces the visible curve in place.
 
-```cpp title="src/examples/ex_disp_plots/main.cpp"
+```cpp title="src/examples/ex_plot_widgets/main.cpp"
 VectorXd samples = VectorXd::LinSpaced(50, -1.0, 1.0);
 Plot plot(samples); // Plot is an AxesWidget with title and axis labels
 plot.setTitle("ramp");
@@ -91,9 +91,9 @@ Updates the plot using a given double vector without given X data.
 
 ## Example
 
-- Start here: [ex_disp_plots](../../examples/viz_qt/ex_disp_plots.mdx) — Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps.
-- Full source: [`src/examples/ex_disp_plots/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp_plots/main.cpp)
-- Build target: `ex_disp_plots` (runs under CTest)
+- Start here: [ex_plot_widgets](../../examples/viz_qt/ex_plot_widgets.mdx) — Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps.
+- Full source: [`src/examples/ex_plot_widgets/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_plot_widgets/main.cpp)
+- Build target: `ex_plot_widgets` (runs under CTest)
 
 ## Authors of this file
 

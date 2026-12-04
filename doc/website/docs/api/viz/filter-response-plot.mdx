@@ -25,7 +25,7 @@ Magnitude response of a filter from 0 Hz to the Nyquist frequency, in dB relativ
 
 The response is normalised to its largest value, so the pass band sits at 0 dB, and cut at the floor (-100 dB by default). Cut-off frequencies are vertical marker lines. When the response has more points than the plot has pixels, each pixel column draws the lowest and highest value it covers, so narrow notches stay visible.
 
-```cpp title="src/examples/ex_scene/main.cpp"
+```cpp title="src/examples/ex_viz_figures/main.cpp"
 // Magnitude of a 5-pole Butterworth low pass at 30 Hz, sampled at 250 Hz
 std::vector<double> magnitude(501);
 for (std::size_t i = 0; i < magnitude.size(); ++i) {
@@ -170,9 +170,9 @@ Draws the plot onto `canvas`, filling its size.
 
 ## Example
 
-- Start here: [ex_scene](../../examples/viz/ex_scene.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
-- Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
-- Build target: `ex_scene` (runs under CTest)
+- Start here: [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+- Full source: [`src/examples/ex_viz_figures/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_figures/main.cpp)
+- Build target: `ex_viz_figures` (runs under CTest)
 
 ## Used in examples
 
@@ -191,11 +191,11 @@ viz::FigureWriter::save(responsePlot.render(900, 460, metrics, font), "filter_re
                                     kernel.highpass_freq(), kernel.lowpass_freq()));
 ````
 
-### [ex_scene](../../examples/viz/ex_scene.mdx)
+### [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx)
 
 Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 113"
+````cpp title="src/examples/ex_viz_figures/main.cpp, line 113"
 FilterResponsePlot response;
 response.set_title("Low pass 30 Hz");
 response.set_response(magnitude, 125.0);

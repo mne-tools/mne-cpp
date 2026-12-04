@@ -25,7 +25,7 @@ Labelled 4x4 FIFF affine: source frame, destination frame, rotation, translation
 
 Each transform carries its source (`from`) and destination (`to`) `FIFFV_COORD_*` frame identifiers so the inverse and any chained composition can be type-checked at runtime. The inverse is stored alongside the forward transform because both directions are routinely needed (device→head for head-position tracking, head→MRI for source space registration, etc.).
 
-```cpp title="src/examples/ex_fiff_api/main.cpp"
+```cpp title="src/examples/ex_core_api/main.cpp"
 const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
 const mne::Transform headToMri = read_trans(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value(); // throws mne::Error if it is missing
 const mne::Transform devHead = info.dev_head_t;                                                // device -> head, from the measurement info
@@ -392,9 +392,9 @@ Performs a Procrustes alignment between two sets of corresponding 3D points.
 
 ## Example
 
-- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
-- Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
-- Build target: `ex_fiff_api` (runs under CTest)
+- Start here: [ex_core_api](../../examples/viz/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Full source: [`src/examples/ex_core_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_core_api/main.cpp)
+- Build target: `ex_core_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
@@ -420,29 +420,11 @@ MatrixX3f toMri(SurfaceProjector& surface, const MatrixXf& points, const mne::Tr
 }
 ````
 
-### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
-
-The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
-
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 236"
-const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
-const mne::Transform headToMri = read_trans(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value(); // throws mne::Error if it is missing
-const mne::Transform devHead = info.dev_head_t;                                                // device -> head, from the measurement info
-float r[3] = {0.0f, 0.0f, 0.0f};
-mne::Transform::apply_trans(r, devHead, true); // the device origin in head coordinates
-if (auto mriToDevice = mne::read_trans(trans, FIFFV_COORD_MRI, FIFFV_COORD_DEVICE)) {
-    ok = false; // all-trans.fif holds no MRI -> device transform
-} else {
-    std::println("  ok   {}", mriToDevice.error().what()); // No MRI (surface RAS) -> MEG device coordinate transform in ...
-}
-const mne::Transform back = devHead.inverted();
-````
-
-### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 191"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 191"
  * @param[in] trueRot   The rotation the points were moved by.
  * @param[in] trueMove  The translation the points were moved by.
  */
@@ -457,6 +439,24 @@ void write_icp_figure(const std::shared_ptr<SurfaceProjector>& surface, const Ma
     for (int iteration = 0; iteration <= kMaxIterations; ++iteration) {
         MatrixXf onSurface;
         VectorXi triangle;
+````
+
+### [ex_core_api](../../examples/viz/ex_core_api.mdx)
+
+The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+
+````cpp title="src/examples/ex_core_api/main.cpp, line 236"
+const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
+const mne::Transform headToMri = read_trans(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value(); // throws mne::Error if it is missing
+const mne::Transform devHead = info.dev_head_t;                                                // device -> head, from the measurement info
+float r[3] = {0.0f, 0.0f, 0.0f};
+mne::Transform::apply_trans(r, devHead, true); // the device origin in head coordinates
+if (auto mriToDevice = mne::read_trans(trans, FIFFV_COORD_MRI, FIFFV_COORD_DEVICE)) {
+    ok = false; // all-trans.fif holds no MRI -> device transform
+} else {
+    std::println("  ok   {}", mriToDevice.error().what()); // No MRI (surface RAS) -> MEG device coordinate transform in ...
+}
+const mne::Transform back = devHead.inverted();
 ````
 
 Also used in [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_mri](../../examples/viz/ex_mri.mdx).

@@ -66,7 +66,7 @@ namespace mne
  * resulting objects can be freely passed across the rest of the pipeline. Front-end
  * parity with @c mne.io.read_raw_fif and @c mne.read_evokeds.
  *
- * @snippet ex_fiff_api/main.cpp fiff_io_usage
+ * @snippet ex_core_api/main.cpp fiff_io_usage
  */
 class IOSHARED_EXPORT FIFFFile
 {

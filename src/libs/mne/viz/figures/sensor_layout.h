@@ -46,7 +46,7 @@ class TextMetrics;
  * selection as in a QGraphicsScene: without @c extend they replace it, with @c extend (Ctrl held) a click toggles
  * one sensor and a band adds to the selection.
  *
- * @snippet ex_scene/main.cpp sensor_layout_usage
+ * @snippet ex_viz_figures/main.cpp sensor_layout_usage
  *
  * @since 3.0.0
  */

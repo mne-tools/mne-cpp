@@ -69,7 +69,7 @@ namespace mne::viz
  *
  * @brief Connected line segments through an ordered list of points.
  *
- * @snippet ex_disp3d_scene/main.cpp polyline_object_usage
+ * @snippet ex_brain_scene/main.cpp polyline_object_usage
  */
 class VIZSHARED_EXPORT PolylineObject
 {

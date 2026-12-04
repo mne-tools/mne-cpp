@@ -41,7 +41,7 @@ class TextMetrics;
  *
  * Category labels sit under their bars, rotated by 45 degrees when they are wider than a bar.
  *
- * @snippet ex_scene/main.cpp scene_usage
+ * @snippet ex_viz_figures/main.cpp scene_usage
  *
  * @since 3.0.0
  */

@@ -65,7 +65,7 @@ namespace mne
  * self-contained record describing where a subject's head sat in the
  * helmet for one measurement.
  *
- * @snippet ex_fiff_api/main.cpp fiff_digitizer_data_usage
+ * @snippet ex_core_api/main.cpp fiff_digitizer_data_usage
  */
 class CORESHARED_EXPORT DigitizerData
 {

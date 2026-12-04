@@ -63,7 +63,7 @@ namespace mne
  *
  * @brief Lightweight triangulated surface (vertices, triangles, normals).
  *
- * @snippet ex_mne_api/main.cpp mne_surface_usage
+ * @snippet ex_bem_source_spaces/main.cpp mne_surface_usage
  */
 class FWDSHARED_EXPORT MeshSurface : public SurfaceOrVolume
 {

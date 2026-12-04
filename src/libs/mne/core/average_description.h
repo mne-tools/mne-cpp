@@ -51,7 +51,7 @@ namespace mne
  * default values match the MNE-C defaults so existing "ave description"
  * files keep producing identical results.
  *
- * @snippet ex_mne_api/main.cpp mne_average_description_usage
+ * @snippet ex_bem_source_spaces/main.cpp mne_average_description_usage
  */
 struct CORESHARED_EXPORT RejectionParams
 {
@@ -79,7 +79,7 @@ struct CORESHARED_EXPORT RejectionParams
  * post-processing flags (baseline correction, std-error vs.\ average,
  * absolute values).
  *
- * @snippet ex_mne_api/main.cpp mne_average_description_usage
+ * @snippet ex_bem_source_spaces/main.cpp mne_average_description_usage
  */
 struct CORESHARED_EXPORT AverageCategory
 {
@@ -111,7 +111,7 @@ struct CORESHARED_EXPORT AverageCategory
  * log file) so an entire batch-averaging job can be described as one
  * value.
  *
- * @snippet ex_mne_api/main.cpp mne_average_description_usage
+ * @snippet ex_bem_source_spaces/main.cpp mne_average_description_usage
  */
 struct CORESHARED_EXPORT AverageDescription
 {

@@ -69,7 +69,7 @@ struct AverageCategory;
  * @c -eve.fif or text files. Used by @ref Epochs and the batch-averaging
  * path in @ref EvokedSet to drive epoch extraction.
  *
- * @snippet ex_fiff_api/main.cpp fiff_events_usage
+ * @snippet ex_core_api/main.cpp fiff_events_usage
  */
 class CORESHARED_EXPORT Events
 {

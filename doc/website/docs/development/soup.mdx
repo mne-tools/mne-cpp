@@ -63,10 +63,10 @@ Every third-party component that MNE-CPP builds, ships, loads at run time or is 
 
 ### SDL3
 
-- **Used by:** mne_viz_sdl (the SDL3 backend of mne_viz) and ex_scene_sdl; nothing else
+- **Used by:** mne_viz_sdl (the SDL3 backend of mne_viz) and ex_viz_sdl; nothing else
 - **Purpose:** Windows and input for the SDL3 backend of mne_viz.
 - **If it fails:** Wrong or frozen display in the SDL backend. Acquired data, processing results and files do not pass through SDL.
-- **Mitigation:** Frames are drawn by mne_viz's software renderer, which the golden-image tests cover without SDL; ex_scene_sdl runs on SDL's dummy video driver in the Qt-free CI job.
+- **Mitigation:** Frames are drawn by mne_viz's software renderer, which the golden-image tests cover without SDL; ex_viz_sdl runs on SDL's dummy video driver in the Qt-free CI job.
 
 ### DLPack
 

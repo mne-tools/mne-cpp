@@ -37,7 +37,7 @@ class FontSource;
 /**
  * Options of to_raster().
  *
- * @snippet ex_scene/main.cpp scene_usage
+ * @snippet ex_viz_figures/main.cpp scene_usage
  *
  * @since 3.0.0
  */
@@ -51,7 +51,7 @@ struct RasterOptions
 /**
  * Renders @p list into an image of its size times @p options.scale.
  *
- * @snippet ex_scene/main.cpp scene_usage
+ * @snippet ex_viz_figures/main.cpp scene_usage
  *
  * @param[in] list      Figure.
  * @param[in] options   Background and scale.

@@ -19,7 +19,7 @@ class mne::viz::MemorySettingsStore
 
 [`SettingsStore`](/docs/api/viz/settings-store) that keeps the values in memory.
 
-```cpp title="src/examples/ex_disp3d_scene/main.cpp"
+```cpp title="src/examples/ex_brain_scene/main.cpp"
 // A pane's camera, shaders and layer visibility survive a restart through any SettingsStore
 MemorySettingsStore viewSettings; // QtSettingsStore puts the same keys into a QSettings
 SubView pane = SubView::defaultForIndex(2);
@@ -96,17 +96,17 @@ Lists the keys stored directly below `group`, e.g.
 
 ## Example
 
-- Start here: [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
-- Full source: [`src/examples/ex_disp3d_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp3d_scene/main.cpp)
-- Build target: `ex_disp3d_scene` (runs under CTest)
+- Start here: [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
+- Build target: `ex_brain_scene` (runs under CTest)
 
 ## Used in examples
 
-### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
+### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
 
 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 433"
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 433"
 // A pane's camera, shaders and layer visibility survive a restart through any SettingsStore
 MemorySettingsStore viewSettings; // QtSettingsStore puts the same keys into a QSettings
 SubView pane = SubView::defaultForIndex(2);
@@ -119,16 +119,16 @@ ok &= expect(restored.surfaceType == "inflated" && restored.brainShader == pane.
              "SubView: surface, shader and visibility round-trip through a settings store");
 ````
 
-### [ex_scene](../../examples/viz/ex_scene.mdx)
+### [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx)
 
 Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 201"
+````cpp title="src/examples/ex_viz_figures/main.cpp, line 201"
 });
 compensators.set_compensators(comps);
 compensators.form().set_value(CompensatorPanel::field_key(3), true);
 MemorySettingsStore settings;
-compensators.save(settings, "ex_scene");
+compensators.save(settings, "ex_viz_figures");
 ok &= expect(grade == 3 && compensators.selected() == 3, "a click on a compensator's check box chooses its grade");
 ````
 

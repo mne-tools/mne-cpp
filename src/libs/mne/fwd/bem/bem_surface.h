@@ -69,7 +69,7 @@ namespace mne
  *
  * @brief BEM surface provides geometry information
  *
- * @snippet ex_mne_api/main.cpp mne_bem_usage
+ * @snippet ex_bem_source_spaces/main.cpp mne_bem_usage
  */
 class FWDSHARED_EXPORT BEMSurface : public MeshSurface
 {

@@ -76,7 +76,7 @@ struct PointF
 /**
  * A text chunk of a PNG file, e.g. the caption of a figure under the keyword "Description".
  *
- * @snippet ex_scene/main.cpp figure_writer_usage
+ * @snippet ex_viz_figures/main.cpp figure_writer_usage
  *
  * @since 3.0.0
  */

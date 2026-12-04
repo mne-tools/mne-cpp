@@ -54,7 +54,7 @@ namespace mne::viz
  * The figure is not zoomable: it lays itself out to the view size. picture() renders it at any size, e.g. to
  * export it with write_svg() or to_raster().
  *
- * @snippet ex_scene/main.cpp topo_map_usage
+ * @snippet ex_viz_figures/main.cpp topo_map_usage
  *
  * @since 3.0.0
  */

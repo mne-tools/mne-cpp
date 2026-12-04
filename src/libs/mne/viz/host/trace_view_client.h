@@ -49,7 +49,7 @@ class TraceSource;
 /**
  * @brief The trace view with its animator, markers, style and frame builder, hosted through a Surface.
  *
- * @snippet ex_scene_sdl/main.cpp trace_view_client_usage
+ * @snippet ex_viz_sdl/main.cpp trace_view_client_usage
  *
  * @since 3.0.0
  */

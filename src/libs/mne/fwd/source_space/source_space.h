@@ -85,9 +85,9 @@ enum class SourceSpaceType
  *
  * @brief This defines a source space
  *
- * @snippet ex_mne_api/main.cpp mne_source_space_load_surface
+ * @snippet ex_bem_source_spaces/main.cpp mne_source_space_load_surface
  *
- * @snippet ex_mne_api/main.cpp mne_source_space_filter
+ * @snippet ex_bem_source_spaces/main.cpp mne_source_space_filter
  */
 class FWDSHARED_EXPORT SourceSpace : public SurfaceOrVolume
 {

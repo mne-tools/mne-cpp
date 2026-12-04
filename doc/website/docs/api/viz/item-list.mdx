@@ -21,7 +21,7 @@ Toolkit-free model of a list view: its items, which of them are selected, and wh
 
 Panels hold item lists and hosts show them, e.g. [`ItemListView`](/docs/api/viz-qt/item-list-view) in Qt and [`FormView`](/docs/api/viz/form-view) without a toolkit. The selection follows the clicks of a list view: in Single mode a click selects one item; in Multi mode a click selects one item and a click with `extend` (Ctrl held) toggles it. Removable lists drop their selected items, except the protected ones, when the user presses Delete.
 
-```cpp title="src/examples/ex_scene_sdl/main.cpp"
+```cpp title="src/examples/ex_viz_sdl/main.cpp"
 // The Vectorview layout and the mne_browse_raw groups of the installed resources
 ChannelSelectionPanel panel;
 ChannelSelectionPanel::Callbacks callbacks;
@@ -251,9 +251,9 @@ Removes the selected items but the protected ones, as Delete does in a removable
 
 ## Example
 
-- Start here: [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx) — Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
-- Full source: [`src/examples/ex_scene_sdl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene_sdl/main.cpp)
-- Build target: `ex_scene_sdl` (runs under CTest)
+- Start here: [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx) — Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
+- Full source: [`src/examples/ex_viz_sdl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_sdl/main.cpp)
+- Build target: `ex_viz_sdl` (runs under CTest)
 
 ## Authors of this file
 

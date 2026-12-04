@@ -65,7 +65,7 @@ namespace mne
  * forward-solution coil integration and by sensor visualization to draw
  * oriented coil glyphs in the device frame.
  *
- * @snippet ex_fiff_api/main.cpp fiff_info_usage
+ * @snippet ex_core_api/main.cpp fiff_info_usage
  */
 class CORESHARED_EXPORT ChannelPosition
 {

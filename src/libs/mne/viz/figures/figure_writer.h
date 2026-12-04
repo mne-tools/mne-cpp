@@ -45,7 +45,7 @@ namespace mne::viz
  * where the example gallery reads it. viz::qt::FigureExporter writes through this class, so programs that save
  * Qt widgets and Qt-free figures keep one numbering.
  *
- * @snippet ex_scene/main.cpp figure_writer_usage
+ * @snippet ex_viz_figures/main.cpp figure_writer_usage
  *
  * @since 3.0.0
  */

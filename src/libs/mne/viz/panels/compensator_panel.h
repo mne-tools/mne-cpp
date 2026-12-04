@@ -43,7 +43,7 @@ namespace mne::viz
  *
  * The state of each grade is remembered across sessions under "<path>/CompensatorView/active".
  *
- * @snippet ex_scene/main.cpp panel_usage
+ * @snippet ex_viz_figures/main.cpp panel_usage
  *
  * @since 3.0.0
  */

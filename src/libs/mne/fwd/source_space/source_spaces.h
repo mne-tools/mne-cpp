@@ -81,7 +81,7 @@ namespace mne
  *
  * @brief List of @ref SourceSpace objects forming a subject source space.
  *
- * @snippet ex_mne_api/main.cpp mne_source_spaces_usage
+ * @snippet ex_bem_source_spaces/main.cpp mne_source_spaces_usage
  */
 class FWDSHARED_EXPORT SourceSpaces
 {

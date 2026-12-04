@@ -55,7 +55,7 @@ enum class SplineThreshold
  * Once thresholds are set, the background between them shows a colour map: its lower half from the left to
  * the middle threshold, its upper half from the middle to the right one.
  *
- * @snippet ex_scene/main.cpp scene_usage
+ * @snippet ex_viz_figures/main.cpp scene_usage
  *
  * @since 3.0.0
  */

@@ -68,7 +68,7 @@ namespace mne::viz::qt
  * title bar at the top and the x / y axis labels on the bottom and
  * left margins.
  *
- * @snippet ex_disp_plots/main.cpp plot_usage
+ * @snippet ex_plot_widgets/main.cpp plot_usage
  */
 class VIZQTSHARED_EXPORT AxesWidget : public QWidget
 {

@@ -23,7 +23,7 @@ The title of the form comes first, then each group as a card with one row per vi
 
 The form must outlive the view.
 
-```cpp title="src/examples/ex_scene_sdl/main.cpp"
+```cpp title="src/examples/ex_viz_sdl/main.cpp"
 std::unique_ptr<Panel> panel;
 if (which == "compensator") {
     auto compensator = std::make_unique<CompensatorPanel>();
@@ -349,17 +349,17 @@ Describes the next frame.
 
 ## Example
 
-- Start here: [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx) — Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
-- Full source: [`src/examples/ex_scene_sdl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene_sdl/main.cpp)
-- Build target: `ex_scene_sdl` (runs under CTest)
+- Start here: [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx) — Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
+- Full source: [`src/examples/ex_viz_sdl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_sdl/main.cpp)
+- Build target: `ex_viz_sdl` (runs under CTest)
 
 ## Used in examples
 
-### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)
+### [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx)
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 224"
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 224"
     // Any panel's lists, without a view written for them
     FormView view(panel);
     view.set_text_metrics(&metrics);

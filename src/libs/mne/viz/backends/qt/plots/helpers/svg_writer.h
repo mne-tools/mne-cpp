@@ -58,7 +58,7 @@ class SvgPaintEngine;
  * Paint on it with a single QPainter; render widgets with QWidget::render(QPainter*) so that all children
  * share that painter and end up in one document.
  *
- * @snippet ex_disp_plots/main.cpp svg_export
+ * @snippet ex_plot_widgets/main.cpp svg_export
  */
 class VIZQTSHARED_EXPORT SVGWriter : public QPaintDevice
 {

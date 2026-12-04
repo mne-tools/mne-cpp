@@ -54,7 +54,7 @@ namespace mne::viz
 /**
  * @brief Renderable sEEG / ECoG electrodes: contact spheres plus lead bodies.
  *
- * @snippet ex_disp3d_scene/main.cpp electrode_object_usage
+ * @snippet ex_brain_scene/main.cpp electrode_object_usage
  */
 class VIZSHARED_EXPORT ElectrodeObject
 {

@@ -70,7 +70,7 @@ namespace mne::viz
  *
  * @brief Color-mapped source estimate overlay that interpolates activation values onto a cortical surface mesh.
  *
- * @snippet ex_disp3d_scene/main.cpp source_estimate_overlay_usage
+ * @snippet ex_brain_scene/main.cpp source_estimate_overlay_usage
  */
 class VIZSHARED_EXPORT SourceEstimateOverlay
 {

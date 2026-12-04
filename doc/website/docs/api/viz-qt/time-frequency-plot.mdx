@@ -21,7 +21,7 @@ Time-frequency power image of a spectrogram: time in seconds, frequency in Hz, n
 
 Row k of the spectrogram is the FFT bin at k * sample_rate / N Hz, where N, the number of columns, is the FFT length; column j is the time tmin + j / sample_rate s.
 
-```cpp title="src/examples/ex_disp_plots/main.cpp"
+```cpp title="src/examples/ex_plot_widgets/main.cpp"
 MatrixXd tf = MatrixXd::Zero(50, 100);  // 100 samples at 100 Hz: 50 frequency rows of 1 Hz x 100 times
 tf.middleRows(20, 10).setConstant(1.0); // power in the 20-29 Hz bins
 TimeFrequencyPlot tfPlot(tf, 100.0, 0.0, 50.0, Jet);
@@ -87,9 +87,9 @@ Plots all frequency bins.
 
 ## Example
 
-- Start here: [ex_disp_plots](../../examples/viz_qt/ex_disp_plots.mdx) — Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps.
-- Full source: [`src/examples/ex_disp_plots/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp_plots/main.cpp)
-- Build target: `ex_disp_plots` (runs under CTest)
+- Start here: [ex_plot_widgets](../../examples/viz_qt/ex_plot_widgets.mdx) — Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps.
+- Full source: [`src/examples/ex_plot_widgets/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_plot_widgets/main.cpp)
+- Build target: `ex_plot_widgets` (runs under CTest)
 
 ## Authors of this file
 

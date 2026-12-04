@@ -44,7 +44,7 @@ class TextMetrics;
  * by default). Cut-off frequencies are vertical marker lines. When the response has more points than the plot has
  * pixels, each pixel column draws the lowest and highest value it covers, so narrow notches stay visible.
  *
- * @snippet ex_scene/main.cpp filter_response_usage
+ * @snippet ex_viz_figures/main.cpp filter_response_usage
  *
  * @since 3.0.0
  */

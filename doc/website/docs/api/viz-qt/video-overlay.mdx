@@ -23,7 +23,7 @@ The overlay displays any live [RGB](/docs/api/base/rgb)/video frame "as a small 
 
 This class is a passive data holder: the brain view owns the GPU resources (vertex buffer, texture, sampler, pipeline) and reads from here each frame.
 
-```cpp title="src/examples/ex_disp3d_scene/main.cpp"
+```cpp title="src/examples/ex_brain_scene/main.cpp"
 VideoOverlay overlay; // CPU-side state; the renderer uploads frame() when frameGeneration() changes
 overlay.setEnabled(true);
 overlay.setFocusPosition(QVector3D(0.0f, 0.0f, 0.08f));
@@ -196,9 +196,9 @@ Push a new monocular depth map (single-channel or RGBA grayscale).
 
 ## Example
 
-- Start here: [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
-- Full source: [`src/examples/ex_disp3d_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp3d_scene/main.cpp)
-- Build target: `ex_disp3d_scene` (runs under CTest)
+- Start here: [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
+- Build target: `ex_brain_scene` (runs under CTest)
 
 ## Authors of this file
 

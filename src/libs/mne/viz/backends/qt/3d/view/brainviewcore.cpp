@@ -183,7 +183,7 @@ void BrainViewHost::endOffscreenCapture()
 
 // QSettings is constructed with its default ctor below; it picks up the
 // organisation and application names that each host (mne_align,
-// mne_inspect, ex_disp_3D, ...) sets on QCoreApplication in its main(),
+// mne_inspect, ex_plot_source_estimate, ...) sets on QCoreApplication in its main(),
 // so persisted view state is naturally scoped per-application.
 
 //=============================================================================================================

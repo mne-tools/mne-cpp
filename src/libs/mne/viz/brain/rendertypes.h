@@ -98,7 +98,7 @@ enum VisualizationMode
  * Renderables own only CPU data; the renderer keeps the GPU copies and uploads a stream again
  * when its generation changes. The data must stay valid until the next change of the renderable.
  *
- * @snippet ex_disp3d_scene/main.cpp render_streams_usage
+ * @snippet ex_brain_scene/main.cpp render_streams_usage
  */
 struct GPUStream
 {
@@ -111,7 +111,7 @@ struct GPUStream
 /**
  * @brief CPU streams of an instanced mesh: one shape (vertices, indices) drawn once per instance.
  *
- * @snippet ex_disp3d_scene/main.cpp render_streams_usage
+ * @snippet ex_brain_scene/main.cpp render_streams_usage
  */
 struct InstancedStreams
 {
@@ -129,7 +129,7 @@ struct InstancedStreams
  * The renderer drops the GPU copies of a renderable once its key is destroyed. A copied
  * renderable gets a key of its own, so it never shares GPU buffers with the original.
  *
- * @snippet ex_disp3d_scene/main.cpp render_streams_usage
+ * @snippet ex_brain_scene/main.cpp render_streams_usage
  */
 class RenderKey
 {

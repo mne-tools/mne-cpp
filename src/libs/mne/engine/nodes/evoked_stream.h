@@ -75,7 +75,7 @@ namespace mne
  *
  * @brief Moving mean of the newest epochs of every event code, updated with each block.
  *
- * @snippet ex_dsp_rt/main.cpp rt_averaging_usage
+ * @snippet ex_engine_streams/main.cpp rt_averaging_usage
  */
 class ENGINESHARED_EXPORT EvokedStream : public Node
 {

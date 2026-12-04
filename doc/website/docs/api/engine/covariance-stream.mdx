@@ -21,7 +21,7 @@ class mne::CovarianceStream
 
 Estimates the noise covariance of the MEG and EEG channels from streaming data.
 
-```cpp title="src/examples/ex_dsp_rt/main.cpp"
+```cpp title="src/examples/ex_engine_streams/main.cpp"
 CovarianceStream rtCov(*info); // every sample counts the same; CovarianceStream(*info, 2.0) forgets with a 2 s half-life
 for (int start = 0; start < covData.cols(); start += 1000) {
     rtCov.update(covData.middleCols(start, 1000));
@@ -137,18 +137,18 @@ Adds a block, like `update()`, into the statistics `prepare()` allocated.
 
 ## Example
 
-- Start here: [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
-- Full source: [`src/examples/ex_dsp_rt/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_rt/main.cpp)
-- Build target: `ex_dsp_rt` (runs under CTest)
+- Start here: [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+- Full source: [`src/examples/ex_engine_streams/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_streams/main.cpp)
+- Build target: `ex_engine_streams` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx)
+### [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx)
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_dsp_rt/main.cpp, line 164"
+````cpp title="src/examples/ex_engine_streams/main.cpp, line 164"
 CovarianceStream rtCov(*info); // every sample counts the same; CovarianceStream(*info, 2.0) forgets with a 2 s half-life
 for (int start = 0; start < covData.cols(); start += 1000) {
     rtCov.update(covData.middleCols(start, 1000));

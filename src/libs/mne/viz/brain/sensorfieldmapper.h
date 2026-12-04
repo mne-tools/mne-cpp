@@ -72,7 +72,7 @@ namespace mne::viz
  *
  * @brief Sensor-to-surface field mapper that interpolates MEG/EEG measurements onto cortical meshes and generates iso-contour overlays.
  *
- * @snippet ex_disp3d_scene/main.cpp sensor_field_mapper_usage
+ * @snippet ex_brain_scene/main.cpp sensor_field_mapper_usage
  */
 class VIZSHARED_EXPORT SensorFieldMapper
 {

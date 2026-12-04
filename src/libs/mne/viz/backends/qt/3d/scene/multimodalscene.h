@@ -48,7 +48,7 @@ namespace mne::viz::qt
 /**
  * @brief Qt face of @ref mne::viz::SceneState as a QObject: the same API, with its changes as signals.
  *
- * @snippet ex_disp3d_scene/main.cpp multimodal_scene_usage
+ * @snippet ex_brain_scene/main.cpp multimodal_scene_usage
  */
 class VIZQTSHARED_EXPORT MultimodalScene : public QObject, public viz::SceneState
 {

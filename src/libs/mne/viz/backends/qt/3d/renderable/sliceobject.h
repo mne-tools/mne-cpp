@@ -67,7 +67,7 @@ namespace mne::viz::qt
  * slice-to-world transform. Generates a textured quad and vertex/UV data
  * for upload to a QRhi renderer via the slice.vert / slice.frag shaders.
  *
- * @snippet ex_disp3d_scene/main.cpp slice_object_usage
+ * @snippet ex_brain_scene/main.cpp slice_object_usage
  */
 class VIZQTSHARED_EXPORT SliceObject
 {

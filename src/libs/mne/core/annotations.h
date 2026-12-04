@@ -60,7 +60,7 @@ namespace mne
  * MNE-Python. Onset is given in seconds relative to the recording start
  * (matching the @c first_samp / @c sfreq convention of @ref Raw).
  *
- * @snippet ex_fiff_api/main.cpp fiff_annotations_usage
+ * @snippet ex_core_api/main.cpp fiff_annotations_usage
  */
 struct CORESHARED_EXPORT Annotation
 {
@@ -89,7 +89,7 @@ struct CORESHARED_EXPORT Annotation
  * FIFF file. The JSON and CSV files let the same annotations be consumed by
  * BIDS sidecars and by external scoring tools that do not understand FIFF.
  *
- * @snippet ex_fiff_api/main.cpp fiff_annotations_usage
+ * @snippet ex_core_api/main.cpp fiff_annotations_usage
  */
 class CORESHARED_EXPORT Annotations
 {

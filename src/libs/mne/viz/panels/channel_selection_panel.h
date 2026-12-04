@@ -57,7 +57,7 @@ class ItemList;
  * The channels of the measurement come from a ChannelTable. The panel reports the channels to show (by their names
  * in the measurement), the picked sensors and every loaded layout through its callbacks.
  *
- * @snippet ex_scene_sdl/main.cpp channel_selection_panel_usage
+ * @snippet ex_viz_sdl/main.cpp channel_selection_panel_usage
  *
  * @since 3.0.0
  */

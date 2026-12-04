@@ -21,7 +21,7 @@ Renderable dipole object that builds instanced arrow geometry from an [`Dipole`]
 
 Renderable dipole arrow set with instanced GPU rendering.
 
-```cpp title="src/examples/ex_disp3d_scene/main.cpp"
+```cpp title="src/examples/ex_brain_scene/main.cpp"
 Dipole dipoles;
 ECD strong;
 strong.rd = Vector3f(0.0f, 0.0f, 0.05f);
@@ -134,17 +134,17 @@ Test ray intersection with dipoles.
 
 ## Example
 
-- Start here: [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
-- Full source: [`src/examples/ex_disp3d_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp3d_scene/main.cpp)
-- Build target: `ex_disp3d_scene` (runs under CTest)
+- Start here: [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
+- Build target: `ex_brain_scene` (runs under CTest)
 
 ## Used in examples
 
-### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
+### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
 
 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 388"
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 388"
 weak.Q = Vector3f(10e-9f, 0.0f, 0.0f);
 dipoles.push_back(strong);
 dipoles.push_back(weak);

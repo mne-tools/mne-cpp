@@ -44,7 +44,7 @@ class TextMetrics;
  * Without an extent, the axes count columns and rows; with one, the first and last column and row centres
  * sit at the given data values. The colour range is the data range unless set.
  *
- * @snippet ex_scene/main.cpp scene_usage
+ * @snippet ex_viz_figures/main.cpp scene_usage
  *
  * @since 3.0.0
  */

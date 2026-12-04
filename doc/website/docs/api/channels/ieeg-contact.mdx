@@ -56,11 +56,11 @@ for (const IEEGContact& contact : implantation.contacts()) {
 const Eigen::MatrixXd bipolar = ChannelDerivation::apply(monopolar, names, pairs).first;
 ````
 
-### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
+### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
 
 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 245"
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 245"
 std::vector<IEEGContact> shaft(4); // LH1..LH4, 3.5 mm apart: grouped into the sEEG depth lead "LH"
 for (int k = 0; k < 4; ++k) {
     shaft[k].name = "LH" + std::to_string(k + 1);

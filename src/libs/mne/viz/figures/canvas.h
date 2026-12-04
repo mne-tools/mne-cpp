@@ -43,7 +43,7 @@ namespace mne::viz
  * The calls and their state (pen, brush, font, transform, clip, save and restore) follow QPainter, so code
  * that painted a widget becomes code that builds a figure any backend can draw. Text takes the pen's colour.
  *
- * @snippet ex_scene/main.cpp scene_usage
+ * @snippet ex_viz_figures/main.cpp scene_usage
  *
  * @since 3.0.0
  */

@@ -21,7 +21,7 @@ Uniform payload for object-id picking across the multimodal scene.
 
 Producers fill in only the fields relevant to their ``kind``. Consumers (Pick dock, status bar, MRI ortho viewer, time-course panel) read the generic fields (``kind``, ``world``, ``objectId``, ``label``, ``value``) plus any kind-specific fields they understand.
 
-```cpp title="src/examples/ex_disp3d_scene/main.cpp"
+```cpp title="src/examples/ex_brain_scene/main.cpp"
 // A picker reports the contact under the cursor; the host reads the most recent pick back
 const bool hitBefore = is_hit(scene.lastPick());
 PickResult contactPick;
@@ -40,17 +40,17 @@ const PickResult& lastPick = scene.lastPick();
 
 ## Example
 
-- Start here: [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
-- Full source: [`src/examples/ex_disp3d_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp3d_scene/main.cpp)
-- Build target: `ex_disp3d_scene` (runs under CTest)
+- Start here: [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
+- Build target: `ex_brain_scene` (runs under CTest)
 
 ## Used in examples
 
-### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
+### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
 
 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 321"
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 321"
 // A picker reports the contact under the cursor; the host reads the most recent pick back
 const bool hitBefore = is_hit(scene.lastPick());
 PickResult contactPick;

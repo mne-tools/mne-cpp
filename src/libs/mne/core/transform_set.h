@@ -58,7 +58,7 @@ namespace mne
  * approximations MNE-C uses (one matrix above and one below the AC-PC plane). Empty
  * transforms mark links that are not known.
  *
- * @snippet ex_fiff_api/main.cpp fiff_coord_trans_set_usage
+ * @snippet ex_core_api/main.cpp fiff_coord_trans_set_usage
  */
 class CORESHARED_EXPORT TransformSet
 {

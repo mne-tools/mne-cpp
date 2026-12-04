@@ -72,7 +72,7 @@ namespace mne
  *
  * @snippet ex_fiff_structure/main.cpp fiff_epochs_usage
  *
- * @snippet ex_mne_api/main.cpp epochs_read_usage
+ * @snippet ex_bem_source_spaces/main.cpp epochs_read_usage
  */
 struct CORESHARED_EXPORT EpochData
 {
@@ -142,9 +142,9 @@ struct CORESHARED_EXPORT EpochData
  * The static helpers cut continuous data matrices into fixed-length epochs and concatenate and average them,
  * as @c mne.make_fixed_length_epochs and @c mne.concatenate_epochs.
  *
- * @snippet ex_mne_api/main.cpp epochs_read_usage
+ * @snippet ex_bem_source_spaces/main.cpp epochs_read_usage
  *
- * @snippet ex_mne_api/main.cpp epochs_rejection_usage
+ * @snippet ex_bem_source_spaces/main.cpp epochs_rejection_usage
  *
  * @snippet ex_fiff_structure/main.cpp fiff_epochs_usage
  */

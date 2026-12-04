@@ -21,7 +21,7 @@ Container pairing the left and right cortical source spaces (and optional discre
 
 List of [`SourceSpace`](/docs/api/fwd/source-space) objects forming a subject source space.
 
-```cpp title="src/examples/ex_mne_api/main.cpp"
+```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
 const QString srcPath = data + "/subjects/sample/bem/sample-oct-6-src.fif";
 const SourceSpaces src(srcPath.toStdU16String()); // with normals, triangle data and patches
 const auto& lh = dynamic_cast<const SourceSpaceHemisphere&>(src[0]);
@@ -389,39 +389,39 @@ Reads the source spaces from an open FIFF stream.
 
 ## Example
 
-- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
-- Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
-- Build target: `ex_mne_api` (runs under CTest)
+- Start here: [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
+- Full source: [`src/examples/ex_bem_source_spaces/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_bem_source_spaces/main.cpp)
+- Build target: `ex_bem_source_spaces` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
+
+### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
+
+BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
+
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 119"
+ * @param[in] src      The source space, MRI coordinates.
+ * @param[in] kept     The filtered source spaces, for which sources are in use.
+ */
+void write_source_space_figure(const BEMSurface& skull, const SourceSpaces& src, const std::vector<std::unique_ptr<SourceSpace>>& kept)
+{
+    std::vector<Vector3f> inside;
+    std::vector<Vector3f> dropped;
+    for (int h = 0; h < src.size() && h < static_cast<int>(kept.size()); ++h) {
+        const SourceSpace& space = src[h];
+        inside.reserve(inside.size() + static_cast<std::size_t>(space.nuse));
+        for (const int vertex : space.vertno) {
+            const bool keep = vertex < kept[static_cast<std::size_t>(h)]->inuse.size() && kept[static_cast<std::size_t>(h)]->inuse(vertex) != 0;
+            (keep ? inside : dropped).push_back(space.rr.row(vertex).transpose());
+        }
+````
 
 ### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
 ````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 83"
- *
- * @return One list of vertices per source of the hemisphere.
- */
-std::vector<Eigen::VectorXi> sourceVertices(const SourceSpaces& src, int hemi)
-{
-    std::vector<Eigen::VectorXi> vertices;
-    const SourceSpaceHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
-    if (!hemisphere) {
-        return vertices;
-    }
-    if (std::ssize(hemisphere->cluster_info.clusterVertnos) == hemisphere->vertno.size()) {
-        return hemisphere->cluster_info.clusterVertnos;
-    }
-    vertices.reserve(static_cast<std::size_t>(hemisphere->vertno.size()));
-````
-
-### [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx)
-
-Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex in the 3D brain view of viz_qt.
-
-````cpp title="src/examples/ex_disp_3D/main.cpp, line 84"
  *
  * @return One list of vertices per source of the hemisphere.
  */
@@ -459,7 +459,7 @@ std::vector<Eigen::VectorXi> sourceVertices(const SourceSpaces& src, int hemi)
     vertices.reserve(static_cast<std::size_t>(hemisphere->vertno.size()));
 ````
 
-Also used in [ex_mne_api](../../examples/inv/ex_mne_api.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_read_fwd_disp_3D](../../examples/fwd/ex_read_fwd_disp_3D.mdx).
+Also used in [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx).
 
 ## Authors of this file
 

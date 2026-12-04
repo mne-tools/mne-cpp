@@ -67,7 +67,7 @@ namespace mne::viz
  * visibility profile so that each pane can show a different combination of
  * objects.
  *
- * @snippet ex_disp3d_scene/main.cpp view_state_usage
+ * @snippet ex_brain_scene/main.cpp view_state_usage
  */
 struct VIZSHARED_EXPORT ViewVisibilityProfile
 {
@@ -145,7 +145,7 @@ struct VIZSHARED_EXPORT ViewVisibilityProfile
  * pan, camera rotation and view preset — everything that can differ between
  * two viewports showing the same scene.
  *
- * @snippet ex_disp3d_scene/main.cpp view_state_usage
+ * @snippet ex_brain_scene/main.cpp view_state_usage
  */
 struct VIZSHARED_EXPORT SubView : viz::PaneCamera
 {

@@ -104,11 +104,11 @@ The factors are kept in rowcals and colcals so that write_ctf_comp can undo them
 
 ## Used in examples
 
-### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 392"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 392"
 // Read a third-order gradiometer recording and switch it to grade 0 (uncompensated)
 Raw ctfRaw = read_raw_fif(ctfPath.toStdString()).value();
 const std::vector<Compensation>& ctfComps = ctfRaw.info.comps; // grades 1, 2, 3 and two 4D kinds
@@ -138,11 +138,11 @@ ok &= expect(ctf.info.comps.size() == 5 && compensator.rows() == 36 && std::abs(
              "Compensation: 5 compensation grades; the grade-1 compensator matches mne make_compensator");
 ````
 
-### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)
+### [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx)
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 327"
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 327"
     auto compensator = std::make_unique<CompensatorPanel>();
     std::vector<mne::Compensation> comps(3);
     for (int i = 0; i < 3; ++i) {

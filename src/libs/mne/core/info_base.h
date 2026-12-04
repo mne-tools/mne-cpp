@@ -72,7 +72,7 @@ namespace mne
  * acquisition metadata is not available (e.g. realtime client streams,
  * trimmed evoked files).
  *
- * @snippet ex_fiff_api/main.cpp fiff_info_usage
+ * @snippet ex_core_api/main.cpp fiff_info_usage
  */
 class CORESHARED_EXPORT InfoBase
 {

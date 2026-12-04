@@ -19,7 +19,7 @@ class mne::MorphMap
 
 Morph map of one hemisphere from one subject to another.
 
-```cpp title="src/examples/ex_mne_api/main.cpp"
+```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
 // Morph map between the registered spheres of two subjects: every vertex of "large" is a
 // barycentric blend of the three corners of the "small" triangle it falls into.
 const QString subjectsDir = QStringLiteral(MNE_MORPH_SUBJECTS_DIR);
@@ -147,18 +147,18 @@ Writes maps as `FIFFB_MNE_MORPH_MAP` blocks (MNE-C `mne_save_morph_map_matrices`
 
 ## Example
 
-- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
-- Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
-- Build target: `ex_mne_api` (runs under CTest)
+- Start here: [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
+- Full source: [`src/examples/ex_bem_source_spaces/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_bem_source_spaces/main.cpp)
+- Build target: `ex_bem_source_spaces` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 517"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 517"
 FreeSurferSurface largeSphere;
 FreeSurferSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
 FreeSurferSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);

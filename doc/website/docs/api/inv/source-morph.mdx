@@ -120,11 +120,11 @@ ok &= expect(morph.isComputed() && morphed.data.rows() == 35 && near(morphed.dat
              "SourceMorph: the morph matrix maps every time sample");
 ````
 
-### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 524"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 524"
 const QString mapFile = tmp.filePath("small-large-morph.fif");
 MorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
 const auto reread = MorphMap::read(mapFile.toStdU16String(), "small", "large", 0);

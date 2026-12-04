@@ -79,9 +79,9 @@ class FIFFTag;
  * which is how MNE-CPP writes derived files that keep provenance back to
  * the source recording.
  *
- * @snippet ex_fiff_api/main.cpp fiff_stream_usage
+ * @snippet ex_core_api/main.cpp fiff_stream_usage
  *
- * @snippet ex_fiff_api/main.cpp fiff_explain_usage
+ * @snippet ex_core_api/main.cpp fiff_explain_usage
  */
 class IOSHARED_EXPORT FIFFDirNode : public std::enable_shared_from_this<FIFFDirNode>
 {

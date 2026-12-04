@@ -135,10 +135,10 @@ class TestStrictConfig(unittest.TestCase):
         figures = (_WORKFLOWS / "_reusable-example-figures.yml").read_text(encoding="utf-8")
         command = re.search(r"\| (sed -n '[^']*')", figures)
         self.assertIsNotNone(command)
-        listing = "The following are some of the valid targets for this Makefile:\n... all\n... ex_disp_3D\n" \
-                  "... ex_fiff_io\n... mne_fiff\n... ex_read_fwd_disp_3D\n"
+        listing = "The following are some of the valid targets for this Makefile:\n... all\n... ex_plot_source_estimate\n" \
+                  "... ex_fiff_io\n... mne_fiff\n... ex_plot_forward\n"
         run = subprocess.run(["bash", "-c", command.group(1)], input=listing, capture_output=True, text=True, check=True)
-        self.assertEqual(run.stdout.split(), ["ex_disp_3D", "ex_fiff_io", "ex_read_fwd_disp_3D"])
+        self.assertEqual(run.stdout.split(), ["ex_plot_source_estimate", "ex_fiff_io", "ex_plot_forward"])
 
     @unittest.skipUnless(shutil.which("doxygen") and shutil.which("bash"), "needs Doxygen and bash")
     def test_gate_script_fails_on_a_broken_screenshot(self) -> None:

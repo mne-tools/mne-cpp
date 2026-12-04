@@ -105,7 +105,7 @@ class SliceObject;
  *
  * @brief Top-level QWidget hosting the QRhi-based 3-D brain visualization with mouse interaction and multi-view support.
  *
- * @snippet ex_disp3d_scene/main.cpp brain_view_usage
+ * @snippet ex_brain_scene/main.cpp brain_view_usage
  */
 class VIZQTSHARED_EXPORT BrainView : public QRhiWidget
 {

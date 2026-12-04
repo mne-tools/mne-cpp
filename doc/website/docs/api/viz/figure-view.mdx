@@ -21,7 +21,7 @@ Navigation and drawing of a [`SceneFigure`](/docs/api/viz/scene-figure) for any 
 
 A zoomable figure is fitted into the view, keeping its aspect ratio, and stays fitted as the view resizes until the user zooms or pans: the wheel zooms by 1.15 per notch around the pointer, the right button pans, a double click fits again and a left drag outside an item spans a rubber band if the figure wants one. A figure that is not zoomable lays itself out to the view size and the wheel scrolls it vertically. Hovers, clicks and bands reach the figure in scene coordinates.
 
-```cpp title="src/examples/ex_scene_sdl/main.cpp"
+```cpp title="src/examples/ex_viz_sdl/main.cpp"
 // An N100-like deflection that grows towards the back of the grid, and a later positive wave
 auto info = std::make_shared<mne::Info>();
 Eigen::MatrixXd auditory = Eigen::MatrixXd::Zero(kSensors, kSamples);
@@ -377,17 +377,17 @@ Describes the next frame.
 
 ## Example
 
-- Start here: [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx) — Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
-- Full source: [`src/examples/ex_scene_sdl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene_sdl/main.cpp)
-- Build target: `ex_scene_sdl` (runs under CTest)
+- Start here: [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx) — Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
+- Full source: [`src/examples/ex_viz_sdl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_sdl/main.cpp)
+- Build target: `ex_viz_sdl` (runs under CTest)
 
 ## Used in examples
 
-### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)
+### [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx)
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 152"
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 152"
     // Any panel's figure, without a view written for it
     FigureView view(*panel.figure());
     view.set_text_metrics(&metrics);

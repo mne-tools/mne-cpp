@@ -46,7 +46,7 @@ namespace mne
  *
  * Every lookup returns an empty string for a value the table does not know.
  *
- * @snippet ex_fiff_api/main.cpp fiff_explain_usage
+ * @snippet ex_core_api/main.cpp fiff_explain_usage
  */
 class IOSHARED_EXPORT FIFFExplain
 {

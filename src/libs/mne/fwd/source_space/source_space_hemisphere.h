@@ -65,7 +65,7 @@ namespace mne
  *
  * @brief Hemisphere provides geometry information
  *
- * @snippet ex_mne_api/main.cpp mne_source_spaces_usage
+ * @snippet ex_bem_source_spaces/main.cpp mne_source_spaces_usage
  */
 class FWDSHARED_EXPORT SourceSpaceHemisphere : public SourceSpace
 {

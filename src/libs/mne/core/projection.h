@@ -77,7 +77,7 @@ class Raw;
  * the @c info['projs'] list and are combined into one projection
  * operator by @c make_projector when raw / evoked data is loaded.
  *
- * @snippet ex_fiff_api/main.cpp fiff_proj_usage
+ * @snippet ex_core_api/main.cpp fiff_proj_usage
  */
 class CORESHARED_EXPORT Projection
 {

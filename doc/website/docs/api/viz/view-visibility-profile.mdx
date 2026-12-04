@@ -23,7 +23,7 @@ Per-object visibility flags for a single viewport.
 
 Every viewport (single-view or multi-view pane) carries an independent visibility profile so that each pane can show a different combination of objects.
 
-```cpp title="src/examples/ex_disp3d_scene/main.cpp"
+```cpp title="src/examples/ex_brain_scene/main.cpp"
 // A pane's camera, shaders and layer visibility survive a restart through any SettingsStore
 MemorySettingsStore viewSettings; // QtSettingsStore puts the same keys into a QSettings
 SubView pane = SubView::defaultForIndex(2);
@@ -97,17 +97,17 @@ Save this profile to QSettings under the given key prefix.
 
 ## Example
 
-- Start here: [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
-- Full source: [`src/examples/ex_disp3d_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp3d_scene/main.cpp)
-- Build target: `ex_disp3d_scene` (runs under CTest)
+- Start here: [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
+- Build target: `ex_brain_scene` (runs under CTest)
 
 ## Used in examples
 
-### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
+### [ex_core_api](../../examples/viz/ex_core_api.mdx)
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 141"
+````cpp title="src/examples/ex_core_api/main.cpp, line 141"
 ViewVisibilityProfile& visible = snapshot.view().visibility;
 visible.sensMeg = visible.sensMegMag = visible.sensEeg = true;
 visible.dig = visible.digCardinal = visible.digHpi = visible.digExtra = true;

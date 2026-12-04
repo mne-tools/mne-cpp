@@ -21,7 +21,7 @@ Sensors of a 2-D layout (an .lout file) as labelled dots, with their selection.
 
 A sensor at layout position (x, y) sits at (10 x, -10 y) in scene coordinates, y pointing down. Hidden sensors are neither drawn nor hit; sensors that cannot be selected are drawn faint. Clicks and rubber bands change the selection as in a QGraphicsScene: without `extend` they replace it, with `extend` (Ctrl held) a click toggles one sensor and a band adds to the selection.
 
-```cpp title="src/examples/ex_scene/main.cpp"
+```cpp title="src/examples/ex_viz_figures/main.cpp"
 // Three sensors of an .lout layout; the click selects the middle one, as in the channel selection view
 SensorLayout sensors;
 sensors.set_sensors({{"MEG 0111", {0.0, 0.0}}, {"MEG 0121", {6.0, 0.0}}, {"MEG 0131", {12.0, 0.0}}});
@@ -187,9 +187,9 @@ Draws the sensors in scene coordinates with the current transform of `canvas`.
 
 ## Example
 
-- Start here: [ex_scene](../../examples/viz/ex_scene.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
-- Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
-- Build target: `ex_scene` (runs under CTest)
+- Start here: [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+- Full source: [`src/examples/ex_viz_figures/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_figures/main.cpp)
+- Build target: `ex_viz_figures` (runs under CTest)
 
 ## Used in examples
 
@@ -256,7 +256,7 @@ for (const int p : good) {
 }
 ````
 
-Also used in [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_scene](../../examples/viz/ex_scene.mdx).
+Also used in [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx).
 
 ## Authors of this file
 

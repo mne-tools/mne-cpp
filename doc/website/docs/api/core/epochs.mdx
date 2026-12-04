@@ -27,7 +27,7 @@ class mne::Epochs
 
 The static helpers cut continuous data matrices into fixed-length epochs and concatenate and average them, as `mne.make_fixed_length_epochs` and `mne.concatenate_epochs`.
 
-```cpp title="src/examples/ex_mne_api/main.cpp"
+```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
 const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection
@@ -36,7 +36,7 @@ const EpochData& firstEpoch = *epochs.front();
 Evoked evoked = epochs.average(raw.info, raw.first_samp, raw.last_samp);
 ```
 
-```cpp title="src/examples/ex_mne_api/main.cpp"
+```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
 // Peak-to-peak rejection like mne.Epochs(reject=...): flagged epochs stay in the list with bReject set
 const std::map<std::string, double> reject{{"grad", 1.6e-14}, {"eeg", 1.6e-8}};
 Epochs checked = Epochs::readEpochs(raw, events.events, -0.1f, 0.3f, 1, reject);
@@ -439,18 +439,18 @@ Convenience method to get a list of data matrices from epoch structures, suitabl
 
 ## Example
 
-- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
-- Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
-- Build target: `ex_mne_api` (runs under CTest)
+- Start here: [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
+- Full source: [`src/examples/ex_bem_source_spaces/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_bem_source_spaces/main.cpp)
+- Build target: `ex_bem_source_spaces` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 361"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 361"
 const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection

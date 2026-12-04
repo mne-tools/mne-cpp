@@ -21,7 +21,7 @@ The evoked responses of one channel in its box of a sensor layout, as MNE-Python
 
 Draws a red stimulus line and zero line, the averages scaled so that the channel's range fills half the box above and below the zero line, and the channel name above the box. Lines are one device pixel wide whatever the zoom of the layout. Bad channels are drawn faint.
 
-```cpp title="src/examples/ex_scene/main.cpp"
+```cpp title="src/examples/ex_viz_figures/main.cpp"
 // Qt:   QPainter p(&widget); p.setPen(...); p.drawRect(...); p.drawText(...);
 Canvas canvas(200, 120, Color::white());
 canvas.set_antialiasing(true);
@@ -70,17 +70,17 @@ Draws the tile with the current transform of `canvas`.
 
 ## Example
 
-- Start here: [ex_scene](../../examples/viz/ex_scene.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
-- Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
-- Build target: `ex_scene` (runs under CTest)
+- Start here: [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+- Full source: [`src/examples/ex_viz_figures/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_figures/main.cpp)
+- Build target: `ex_viz_figures` (runs under CTest)
 
 ## Used in examples
 
-### [ex_scene](../../examples/viz/ex_scene.mdx)
+### [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx)
 
 Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 156"
+````cpp title="src/examples/ex_viz_figures/main.cpp, line 156"
 // One tile per channel at its layout position, as plot_evoked_topo arranges them
 AverageTile tile;
 tile.box = AverageLayout::box_at({0.5, 0.25});

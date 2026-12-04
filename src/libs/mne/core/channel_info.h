@@ -73,7 +73,7 @@ namespace mne
  * string lives next to the record because the FIFF stream stores it as a
  * separate @c FIFF_CH_NAME tag in modern files.
  *
- * @snippet ex_fiff_api/main.cpp fiff_info_usage
+ * @snippet ex_core_api/main.cpp fiff_info_usage
  */
 class CORESHARED_EXPORT ChannelInfo
 {

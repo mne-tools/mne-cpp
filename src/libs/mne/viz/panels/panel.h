@@ -51,7 +51,7 @@ class SettingsStore;
  * @brief Base of the toolkit-free tool panels: a title, a settings form with item lists and trees, an optional figure,
  * modes and persistence.
  *
- * @snippet ex_scene/main.cpp panel_usage
+ * @snippet ex_viz_figures/main.cpp panel_usage
  *
  * @since 3.0.0
  */

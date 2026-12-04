@@ -27,7 +27,7 @@ An onset is a sample at which the stim channel reaches the trigger threshold fro
 
 Moving mean of the newest epochs of every event code, updated with each block.
 
-```cpp title="src/examples/ex_dsp_rt/main.cpp"
+```cpp title="src/examples/ex_engine_streams/main.cpp"
 // 20 samples before and 80 from each onset on stim row 2, the mean of the newest 10 epochs per event code
 EvokedStream averaging(info, {.pre_stim = 20, .post_stim = 80, .trigger_channel = 2, .averages = 10});
 std::vector<RowVectorXd> running; // MEG0111 of the average after each block
@@ -186,9 +186,9 @@ Averages the epochs that complete in the block, like `update()`, without allocat
 
 ## Example
 
-- Start here: [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
-- Full source: [`src/examples/ex_dsp_rt/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_rt/main.cpp)
-- Build target: `ex_dsp_rt` (runs under CTest)
+- Start here: [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+- Full source: [`src/examples/ex_engine_streams/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_streams/main.cpp)
+- Build target: `ex_engine_streams` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
@@ -214,26 +214,6 @@ for (const std::string& name : {sequential.name, setup.name}) {
     const bool isParallel = name == setup.name;
 ````
 
-### [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx)
-
-Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
-
-````cpp title="src/examples/ex_dsp_rt/main.cpp, line 133"
-// 20 samples before and 80 from each onset on stim row 2, the mean of the newest 10 epochs per event code
-EvokedStream averaging(info, {.pre_stim = 20, .post_stim = 80, .trigger_channel = 2, .averages = 10});
-std::vector<RowVectorXd> running; // MEG0111 of the average after each block
-for (const MatrixXd& block : blocks) {
-    for (const int code : averaging.update(block)) {
-        std::println("event {}: {} epochs averaged", code, averaging.evoked().evoked.front().nave);
-        running.push_back(averaging.evoked().evoked.front().data.row(0));
-    }
-}
-// Average of k = 1..4 is 2.5 after the trigger and 0 before it; MEG0121 stays at -2
-bool avgOk = averaging.evoked().evoked.size() == 1;
-if (avgOk) {
-    const Evoked& evoked = averaging.evoked().evoked.front();
-````
-
 ### [ex_engine](../../examples/engine/ex_engine.mdx)
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
@@ -252,6 +232,26 @@ const auto make_graph = [](std::shared_ptr<SourceNode> source, std::shared_ptr<F
     graph.connect("source", "filter").connect("filter", "average");
     return graph;
 };
+````
+
+### [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx)
+
+Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+
+````cpp title="src/examples/ex_engine_streams/main.cpp, line 133"
+// 20 samples before and 80 from each onset on stim row 2, the mean of the newest 10 epochs per event code
+EvokedStream averaging(info, {.pre_stim = 20, .post_stim = 80, .trigger_channel = 2, .averages = 10});
+std::vector<RowVectorXd> running; // MEG0111 of the average after each block
+for (const MatrixXd& block : blocks) {
+    for (const int code : averaging.update(block)) {
+        std::println("event {}: {} epochs averaged", code, averaging.evoked().evoked.front().nave);
+        running.push_back(averaging.evoked().evoked.front().data.row(0));
+    }
+}
+// Average of k = 1..4 is 2.5 after the trigger and 0 before it; MEG0121 stays at -2
+bool avgOk = averaging.evoked().evoked.size() == 1;
+if (avgOk) {
+    const Evoked& evoked = averaging.evoked().evoked.front();
 ````
 
 ## Authors of this file

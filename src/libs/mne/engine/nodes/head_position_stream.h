@@ -62,7 +62,7 @@ namespace mne
 /**
  * @brief Head position of a streaming MEG recording, fitted from its HPI coils over a sliding window.
  *
- * @snippet ex_dsp_rt/main.cpp rt_hpi_usage
+ * @snippet ex_engine_streams/main.cpp rt_hpi_usage
  */
 class ENGINESHARED_EXPORT HeadPositionStream : public Node
 {

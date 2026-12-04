@@ -74,7 +74,7 @@ struct RejectionParams;
  * regularize, project away SSP subspaces, and pre-whiten downstream
  * forward / inverse computations.
  *
- * @snippet ex_fiff_api/main.cpp fiff_cov_usage
+ * @snippet ex_core_api/main.cpp fiff_cov_usage
  */
 class CORESHARED_EXPORT Covariance
 {

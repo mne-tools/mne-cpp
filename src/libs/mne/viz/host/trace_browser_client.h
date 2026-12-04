@@ -55,7 +55,7 @@ namespace mne::viz
  * TraceChannelOrder, so the view, markers and callbacks count rows (logical channels) while the callbacks about
  * channels report underlying source indices. The host tells the browser about changed data with data_changed().
  *
- * @snippet ex_scene_sdl/main.cpp trace_browser_client_usage
+ * @snippet ex_viz_sdl/main.cpp trace_browser_client_usage
  *
  * @since 3.0.0
  */

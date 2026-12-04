@@ -27,7 +27,7 @@ Single SSP projection item: kind, active flag, desired flag and the named projec
 
 Maps one `FIFFB_PROJ_ITEM` block to a C++ value: description, kind, `nvec`, `active`, plus a [`NamedMatrix`](/docs/api/core/named-matrix) whose row names are the channels the projector acts on. Multiple [`Projection`](/docs/api/core/projection) instances form the `info`['projs'] list and are combined into one projection operator by `make_projector` when raw / evoked data is loaded.
 
-```cpp title="src/examples/ex_fiff_api/main.cpp"
+```cpp title="src/examples/ex_core_api/main.cpp"
 const Projection& pca = info.projs[0]; // "PCA-v1", 1 vector over 102 magnetometers, inactive
 std::vector<Projection> projs = info.projs;
 Projection::activate_projs(projs);
@@ -234,30 +234,18 @@ For each of gradiometers, magnetometers and EEG (bad channels excluded) the lead
 
 ## Example
 
-- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
-- Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
-- Build target: `ex_fiff_api` (runs under CTest)
+- Start here: [ex_core_api](../../examples/viz/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Full source: [`src/examples/ex_core_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_core_api/main.cpp)
+- Build target: `ex_core_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
-
-The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
-
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 270"
-const Projection& pca = info.projs[0]; // "PCA-v1", 1 vector over 102 magnetometers, inactive
-std::vector<Projection> projs = info.projs;
-Projection::activate_projs(projs);
-ok &= expect(pca.desc == "PCA-v1" && !pca.active && pca.data.nrow == 1 && pca.data.ncol == 102 && projs[0].active,
-             "Projection/NamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
-````
-
-### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 454"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 454"
 const std::filesystem::path eveName = tmp.filePath("audvis-eve.fif").toStdU16String();
 const bool eventsWritten = write_events_fif(eveName, events).has_value();
 const MatrixXi eventsBack = read_events(eveName).value().events;
@@ -270,11 +258,23 @@ ok &= expect(eventsWritten && eventsBack.rows() == 25 && eventsBack(0, 0) == 139
              "Events/Projection: event file round trip and SSP projector like mne.find_events / make_projector");
 ````
 
-### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)
+### [ex_core_api](../../examples/viz/ex_core_api.mdx)
+
+The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+
+````cpp title="src/examples/ex_core_api/main.cpp, line 270"
+const Projection& pca = info.projs[0]; // "PCA-v1", 1 vector over 102 magnetometers, inactive
+std::vector<Projection> projs = info.projs;
+Projection::activate_projs(projs);
+ok &= expect(pca.desc == "PCA-v1" && !pca.active && pca.data.nrow == 1 && pca.data.ncol == 102 && projs[0].active,
+             "Projection/NamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
+````
+
+### [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx)
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 338"
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 338"
 auto projectors = std::make_unique<ProjectorsPanel>();
 std::vector<mne::Projection> projs(4);
 const char* descriptions[] = {"Average EEG reference", "PCA-v1 (planar)", "PCA-v2 (axial)", "ECG-planar-999--0.200-0.400-PCA-01"};

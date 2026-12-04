@@ -53,7 +53,7 @@ namespace mne::viz
  * @brief The averages of an evoked set: per average the values of the first channel in a column-major
  * channels x samples matrix, the other channels following at the channel count.
  *
- * @snippet ex_scene_sdl/main.cpp average_layout_panel_usage
+ * @snippet ex_viz_sdl/main.cpp average_layout_panel_usage
  *
  * @since 3.0.0
  */
@@ -72,7 +72,7 @@ struct EvokedAverages
  * from the selection, or by name from the channel lookup. Kinds and units, which pick each tile's scale, come
  * from the measurement info.
  *
- * @snippet ex_scene_sdl/main.cpp average_layout_panel_usage
+ * @snippet ex_viz_sdl/main.cpp average_layout_panel_usage
  *
  * @since 3.0.0
  */

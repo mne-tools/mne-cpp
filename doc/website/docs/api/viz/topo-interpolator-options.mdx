@@ -23,7 +23,7 @@ struct mne::viz::TopoInterpolatorOptions
 
 Options of [`TopoInterpolator`](/docs/api/viz/topo-interpolator).
 
-```cpp title="src/examples/ex_scene/main.cpp"
+```cpp title="src/examples/ex_viz_figures/main.cpp"
 // mne.viz.plot_topomap: a left-right gradient over six sensors, interpolated as MNE does (Clough-Tocher)
 TopoMapFigure topoMap;
 topoMap.set_sensors({{"Fz", {0.0, 0.6}}, {"C3", {-0.6, 0.0}}, {"Cz", {0.0, 0.0}}, {"C4", {0.6, 0.0}}, {"Pz", {0.0, -0.6}}, {"Oz", {0.0, -0.95}}});
@@ -44,9 +44,9 @@ const double atCentre = field.value_at({0.0, 0.0});
 
 ## Example
 
-- Start here: [ex_scene](../../examples/viz/ex_scene.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
-- Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
-- Build target: `ex_scene` (runs under CTest)
+- Start here: [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+- Full source: [`src/examples/ex_viz_figures/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_figures/main.cpp)
+- Build target: `ex_viz_figures` (runs under CTest)
 
 ## Used in examples
 
@@ -113,7 +113,7 @@ canvas.save();
 canvas.translate(static_cast<double>(p) * kMap, 0.0);
 ````
 
-Also used in [ex_scene](../../examples/viz/ex_scene.mdx).
+Also used in [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx).
 
 ## Authors of this file
 

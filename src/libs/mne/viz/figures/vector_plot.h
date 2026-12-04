@@ -40,7 +40,7 @@ class TextMetrics;
  * @brief Vectors as blue lines over their sample index, in a frame 100 pixels from the sides and 50 from top
  * and bottom, with ticks, a 20 pixel bold title and 12 pixel axis labels.
  *
- * @snippet ex_scene/main.cpp scene_usage
+ * @snippet ex_viz_figures/main.cpp scene_usage
  *
  * @since 3.0.0
  */

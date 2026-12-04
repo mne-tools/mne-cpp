@@ -67,7 +67,7 @@ namespace mne
  * the matrix by name instead of by position, which is what the
  * @c pick_channels / @c apply_proj paths rely on.
  *
- * @snippet ex_fiff_api/main.cpp fiff_proj_usage
+ * @snippet ex_core_api/main.cpp fiff_proj_usage
  */
 class CORESHARED_EXPORT NamedMatrix
 {

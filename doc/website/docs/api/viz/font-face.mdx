@@ -21,7 +21,7 @@ One face of a TrueType (.ttf) or TrueType collection (.ttc) font.
 
 Fonts with CFF outlines (.otf without a glyf table) are rejected. Of a variable font the default instance is read. Glyph coordinates are in font units with y growing upwards; `units_per_em()` of them make the font size.
 
-```cpp title="src/examples/ex_scene/main.cpp"
+```cpp title="src/examples/ex_viz_figures/main.cpp"
 // One face: glyphs, advances and pair kerning in font units
 const std::shared_ptr<const FontFace> face = FontLibrary::sans();
 const std::uint32_t t = face->glyph_index(U'T');
@@ -258,17 +258,17 @@ Reads a face from font data that stays valid and unchanged while the face exists
 
 ## Example
 
-- Start here: [ex_scene](../../examples/viz/ex_scene.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
-- Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
-- Build target: `ex_scene` (runs under CTest)
+- Start here: [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+- Full source: [`src/examples/ex_viz_figures/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_figures/main.cpp)
+- Build target: `ex_viz_figures` (runs under CTest)
 
 ## Used in examples
 
-### [ex_scene](../../examples/viz/ex_scene.mdx)
+### [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx)
 
 Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 220"
+````cpp title="src/examples/ex_viz_figures/main.cpp, line 220"
 // One face: glyphs, advances and pair kerning in font units
 const std::shared_ptr<const FontFace> face = FontLibrary::sans();
 const std::uint32_t t = face->glyph_index(U'T');

@@ -43,7 +43,7 @@ class TextMetrics;
 /**
  * Options of to_svg() and write_svg().
  *
- * @snippet ex_scene/main.cpp scene_usage
+ * @snippet ex_viz_figures/main.cpp scene_usage
  *
  * @since 3.0.0
  */
@@ -60,7 +60,7 @@ struct SVGOptions
  * Images are embedded as PNG files and drawn opaque. Text is anchored at its start, middle or end, so it stays
  * aligned in whichever font the viewer uses.
  *
- * @snippet ex_scene/main.cpp scene_usage
+ * @snippet ex_viz_figures/main.cpp scene_usage
  *
  * @param[in] list      Figure.
  * @param[in] options   Title, default font and metrics.

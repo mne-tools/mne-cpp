@@ -64,7 +64,7 @@ namespace mne
  * example, the LPA/Nasion/RPA fiducials are found by searching for
  * @c kind == @c FIFFV_POINT_CARDINAL and @c ident == 1 / 2 / 3.
  *
- * @snippet ex_fiff_api/main.cpp fiff_dig_point_set_usage
+ * @snippet ex_core_api/main.cpp fiff_dig_point_set_usage
  */
 class CORESHARED_EXPORT DigPoint
 {

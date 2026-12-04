@@ -21,7 +21,7 @@ Text metrics from the font size alone, identical on every platform.
 
 A character advances 0.6 of the pixel size (wide enough for digits in common sans-serif fonts), the ascent is 0.8 and the descent 0.2 of it; results are rounded to whole pixels like QFontMetrics. A font without a size has the default pixel size, and points convert at 96 dots per inch.
 
-```cpp title="src/examples/ex_scene/main.cpp"
+```cpp title="src/examples/ex_viz_figures/main.cpp"
 // Qt:   QPainter p(&widget); p.setPen(...); p.drawRect(...); p.drawText(...);
 Canvas canvas(200, 120, Color::white());
 canvas.set_antialiasing(true);
@@ -128,17 +128,17 @@ classDiagram
 
 ## Example
 
-- Start here: [ex_scene](../../examples/viz/ex_scene.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
-- Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
-- Build target: `ex_scene` (runs under CTest)
+- Start here: [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+- Full source: [`src/examples/ex_viz_figures/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_figures/main.cpp)
+- Build target: `ex_viz_figures` (runs under CTest)
 
 ## Used in examples
 
-### [ex_scene](../../examples/viz/ex_scene.mdx)
+### [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx)
 
 Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 97"
+````cpp title="src/examples/ex_viz_figures/main.cpp, line 97"
 plot.set_title("5 Hz sine");
 plot.set_x_label("time (s)");
 plot.add_series(x, y, "signal");

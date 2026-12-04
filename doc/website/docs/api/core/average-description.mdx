@@ -21,7 +21,7 @@ Top-level MNE-C ave-description record: comment, category list, shared rejection
 
 Port of `aveDataRec` from MNE-C `browser_types.h`. Owns the list of [`AverageCategory`](/docs/api/core/average-category) entries, the shared [`RejectionParams`](/docs/api/core/rejection-params), the skew-correction flag and the I/O paths (output ave file, event source, log file) so an entire batch-averaging job can be described as one value.
 
-```cpp title="src/examples/ex_mne_api/main.cpp"
+```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
 // An MNE-C averaging description (mne_process_raw --ave): one category, run on the raw recording
 AverageDescription averaging;
 averaging.comment = "Average";
@@ -43,18 +43,18 @@ const EvokedSet averages = EvokedSet::computeAverages(raw, averaging, events.eve
 
 ## Example
 
-- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
-- Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
-- Build target: `ex_mne_api` (runs under CTest)
+- Start here: [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
+- Full source: [`src/examples/ex_bem_source_spaces/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_bem_source_spaces/main.cpp)
+- Build target: `ex_bem_source_spaces` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 407"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 407"
 // An MNE-C averaging description (mne_process_raw --ave): one category, run on the raw recording
 AverageDescription averaging;
 averaging.comment = "Average";

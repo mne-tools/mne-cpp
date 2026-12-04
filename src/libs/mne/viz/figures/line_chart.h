@@ -45,7 +45,7 @@ class TextMetrics;
  * without colour take the first palette colour no series uses yet. Labelled series get a legend in the corner
  * of the axes that hides the least of the lines, or to the right of the axes if every corner hides some.
  *
- * @snippet ex_scene/main.cpp scene_usage
+ * @snippet ex_viz_figures/main.cpp scene_usage
  *
  * @since 3.0.0
  */

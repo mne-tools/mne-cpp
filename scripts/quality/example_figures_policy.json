@@ -1,6 +1,6 @@
 {
   "$comment": "Examples that publish no figure yet (G11, T8.1). The list may only shrink: audit_example_figures.py --check fails on a new example without a figure and on a listed example that has one. 65 of 82 on 29 Nov 2026 (night), 29 of 82 the same morning.",
   "without_figure": [
-    "ex_scene_sdl"
+    "ex_viz_sdl"
   ]
 }

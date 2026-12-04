@@ -247,9 +247,9 @@ class GenerateExamplesTest(unittest.TestCase):
         self.assertIn("src/examples/ex_stray includes no MNE-CPP library", str(caught.exception))
 
     def test_moved_example_keeps_its_old_url(self) -> None:
-        stub = REPO_ROOT / gen.REDIRECTS / "connectivity" / "ex_dsp_rt" / "index.html"
-        self.assertIn('url=../../engine/ex_dsp_rt/"', stub.read_text())
-        self.assertTrue((REPO_ROOT / gen.OUT / "engine" / "ex_dsp_rt.mdx").is_file())
+        stub = REPO_ROOT / gen.REDIRECTS / "connectivity" / "ex_engine_streams" / "index.html"
+        self.assertIn('url=../../engine/ex_engine_streams/"', stub.read_text())
+        self.assertTrue((REPO_ROOT / gen.OUT / "engine" / "ex_engine_streams.mdx").is_file())
 
 
 if __name__ == "__main__":

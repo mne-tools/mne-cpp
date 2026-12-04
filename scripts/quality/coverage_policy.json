@@ -197,7 +197,7 @@
     },
     {
       "pattern": "src/libs/mne/viz/backends/sdl/*",
-      "reason": "Built only with BUILD_VIZ_SDL=ON, which needs SDL3; the coverage build has no SDL3. The Qt-free CI job builds the SDL backend and runs ex_scene_sdl with the dummy video driver."
+      "reason": "Built only with BUILD_VIZ_SDL=ON, which needs SDL3; the coverage build has no SDL3. The Qt-free CI job builds the SDL backend and runs ex_viz_sdl with the dummy video driver."
     },
     {
       "pattern": "src/tools/acquisition/mne_acq/acq_view_sdl.cpp",

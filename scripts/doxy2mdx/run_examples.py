@@ -63,7 +63,7 @@ MIN_WIDTH, MIN_HEIGHT = 400, 300
 # Messages of the offscreen platform plugin, not of the example.
 QT_NOISE = re.compile(r"Populating font family aliases|does not support propagateSizeHints")
 # Examples that need a network or end in an interactive 3D view that does not close on its own.
-SKIP = {"ex_scene_sdl": "needs SDL3 (BUILD_VIZ_SDL), an interactive window"}
+SKIP = {"ex_viz_sdl": "needs SDL3 (BUILD_VIZ_SDL), an interactive window"}
 
 
 def executable(bin_dir: Path, name: str) -> Path | None:

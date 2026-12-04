@@ -45,7 +45,7 @@ namespace mne::viz
  *
  * Implementations are thread-safe.
  *
- * @snippet ex_scene/main.cpp font_library_usage
+ * @snippet ex_viz_figures/main.cpp font_library_usage
  *
  * @since 3.0.0
  */

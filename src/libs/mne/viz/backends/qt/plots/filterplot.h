@@ -50,7 +50,7 @@ namespace mne::viz::qt
 /**
  * @brief Magnitude response of a FIR or IIR filter in dB, with its cut-off frequencies marked.
  *
- * @snippet ex_disp_plots/main.cpp filter_plot_usage
+ * @snippet ex_plot_widgets/main.cpp filter_plot_usage
  *
  * @since 3.0.0
  */

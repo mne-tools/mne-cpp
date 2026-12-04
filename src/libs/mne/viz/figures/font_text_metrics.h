@@ -42,7 +42,7 @@ namespace mne::viz
  * Advances are fractional and include kerning; ascent and descent are whole pixels. Fonts the source has no
  * face for are measured like ApproximateTextMetrics.
  *
- * @snippet ex_scene/main.cpp font_library_usage
+ * @snippet ex_viz_figures/main.cpp font_library_usage
  *
  * @since 3.0.0
  */

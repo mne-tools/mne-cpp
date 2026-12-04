@@ -72,7 +72,7 @@ namespace mne::viz
  *
  * @brief This class holds static methods for sensor-to-mesh mapping and surface constrained distance calculation on a mesh
  *
- * @snippet ex_disp3d_scene/main.cpp geometry_info_usage
+ * @snippet ex_brain_scene/main.cpp geometry_info_usage
  */
 
 class VIZSHARED_EXPORT GeometryInfo

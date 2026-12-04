@@ -21,7 +21,7 @@ The raw-data browser: traces, channel labels, time ruler, overview bar and scrol
 
 The data come from any [`TraceSource`](/docs/api/viz/trace-source), e.g. a [`TraceBuffer`](/docs/api/viz/trace-buffer); the browser shows its channels through a [`TraceChannelOrder`](/docs/api/viz/trace-channel-order), so the view, markers and callbacks count rows (logical channels) while the callbacks about channels report underlying source indices. The host tells the browser about changed data with `data_changed()`.
 
-```cpp title="src/examples/ex_scene_sdl/main.cpp"
+```cpp title="src/examples/ex_viz_sdl/main.cpp"
 TraceBrowserClient browser;
 browser.set_source(&buffer);
 browser.set_text_metrics(&metrics);
@@ -872,17 +872,17 @@ Describes the next frame.
 
 ## Example
 
-- Start here: [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx) — Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
-- Full source: [`src/examples/ex_scene_sdl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene_sdl/main.cpp)
-- Build target: `ex_scene_sdl` (runs under CTest)
+- Start here: [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx) — Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
+- Full source: [`src/examples/ex_viz_sdl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_sdl/main.cpp)
+- Build target: `ex_viz_sdl` (runs under CTest)
 
 ## Used in examples
 
-### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)
+### [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx)
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 263"
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 263"
 TraceBrowserClient browser;
 browser.set_source(&buffer);
 browser.set_text_metrics(&metrics);

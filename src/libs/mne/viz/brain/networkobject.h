@@ -51,7 +51,7 @@ namespace mne::viz
  *
  * @brief Renderable connectivity network visualization.
  *
- * @snippet ex_disp3d_scene/main.cpp network_object_usage
+ * @snippet ex_brain_scene/main.cpp network_object_usage
  */
 class VIZSHARED_EXPORT NetworkObject
 {

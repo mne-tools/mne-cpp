@@ -41,7 +41,7 @@ namespace mne::viz
  * above and below the zero line, and the channel name above the box. Lines are one device pixel wide whatever
  * the zoom of the layout. Bad channels are drawn faint.
  *
- * @snippet ex_scene/main.cpp scene_usage
+ * @snippet ex_viz_figures/main.cpp scene_usage
  *
  * @since 3.0.0
  */

@@ -19,7 +19,7 @@ struct mne::viz::EvokedAverages
 
 The averages of an evoked set: per average the values of the first channel in a column-major channels x samples matrix, the other channels following at the channel count.
 
-```cpp title="src/examples/ex_scene_sdl/main.cpp"
+```cpp title="src/examples/ex_viz_sdl/main.cpp"
 // An N100-like deflection that grows towards the back of the grid, and a later positive wave
 auto info = std::make_shared<mne::Info>();
 Eigen::MatrixXd auditory = Eigen::MatrixXd::Zero(kSensors, kSamples);
@@ -69,17 +69,17 @@ return host.run(view);
 
 ## Example
 
-- Start here: [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx) — Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
-- Full source: [`src/examples/ex_scene_sdl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene_sdl/main.cpp)
-- Build target: `ex_scene_sdl` (runs under CTest)
+- Start here: [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx) — Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
+- Full source: [`src/examples/ex_viz_sdl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_sdl/main.cpp)
+- Build target: `ex_viz_sdl` (runs under CTest)
 
 ## Used in examples
 
-### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)
+### [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx)
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 142"
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 142"
 panel.set_selection(std::move(selection));
 panel.set_scale_map({{FIFFV_EEG_CH, 1e-5f}});
 panel.set_average_colors({{"auditory", Color{31, 111, 235}}});

@@ -65,7 +65,7 @@ class Transform;
  *
  * @brief Aligns the head and MRI coordinate frames on a head surface.
  *
- * @snippet ex_mne_api/main.cpp mne_icp_usage
+ * @snippet ex_bem_source_spaces/main.cpp mne_icp_usage
  *
  * @since 3.0.0
  */

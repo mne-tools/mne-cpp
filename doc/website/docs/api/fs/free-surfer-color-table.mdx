@@ -104,22 +104,11 @@ for (int i = 0; i < std::ssize(regions); ++i) {
 ok &= expect(colors.getNames().size() == 36 && regions.size() == 34 && precentral >= 0 && regions[precentral].vertices.size() == 9505,
 ````
 
-### [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx)
-
-Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
-
-````cpp title="src/examples/ex_read_fwd/main.cpp, line 177"
-const ForwardClusterInfo& info = hemisphere->cluster_info;
-const FreeSurferColorTable colortable = annotations[h].getColortable();
-const VectorXi labelIds = colortable.getLabelIds();
-const MatrixX4i rgba = colortable.getRGBAs();
-````
-
-### [ex_read_fwd_disp_3D](../../examples/fwd/ex_read_fwd_disp_3D.mdx)
+### [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx)
 
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 
-````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 101"
+````cpp title="src/examples/ex_plot_forward/main.cpp, line 101"
 // Colour of each parcel by label id, and the source points of each parcel
 const FreeSurferColorTable& table = annotation->second.getColortable();
 std::map<int, Color> colors;
@@ -134,6 +123,17 @@ for (Eigen::Index i = 0; i < space.vertno.size(); ++i) {
     if (vertex < 0 || vertex >= space.rr.rows()) {
         continue;
     }
+````
+
+### [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx)
+
+Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
+
+````cpp title="src/examples/ex_read_fwd/main.cpp, line 177"
+const ForwardClusterInfo& info = hemisphere->cluster_info;
+const FreeSurferColorTable colortable = annotations[h].getColortable();
+const VectorXi labelIds = colortable.getLabelIds();
+const MatrixX4i rgba = colortable.getRGBAs();
 ````
 
 ## Authors of this file

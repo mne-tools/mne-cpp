@@ -43,7 +43,7 @@ namespace mne::viz
  * Geometry follows the single-precision arithmetic of the QPainter code it replaces, so the QPainter backend
  * draws the same pixels as before.
  *
- * @snippet ex_scene/main.cpp scene_usage
+ * @snippet ex_viz_figures/main.cpp scene_usage
  *
  * @since 3.0.0
  */

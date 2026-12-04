@@ -53,7 +53,7 @@ namespace mne::viz::qt
  * resources (vertex buffer, texture, sampler, pipeline) and reads from
  * here each frame.
  *
- * @snippet ex_disp3d_scene/main.cpp video_overlay_usage
+ * @snippet ex_brain_scene/main.cpp video_overlay_usage
  */
 class VIZQTSHARED_EXPORT VideoOverlay
 {

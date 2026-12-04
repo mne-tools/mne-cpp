@@ -54,7 +54,7 @@ namespace mne::viz
  * is read. Glyph coordinates are in font units with y growing upwards; units_per_em() of them make the font
  * size.
  *
- * @snippet ex_scene/main.cpp font_face_usage
+ * @snippet ex_viz_figures/main.cpp font_face_usage
  *
  * @since 3.0.0
  */

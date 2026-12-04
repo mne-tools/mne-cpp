@@ -62,7 +62,7 @@ class BrainSurface;
  * By default the camera looks at the centre of the bounding box of the surfaces the view shows, from a distance
  * set by its largest extent, as the brain view does; set_camera() fixes centre and extent instead.
  *
- * @snippet ex_scene/main.cpp brain_snapshot_usage
+ * @snippet ex_viz_figures/main.cpp brain_snapshot_usage
  *
  * @since 3.0.0
  */

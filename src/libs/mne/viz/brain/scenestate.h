@@ -85,7 +85,7 @@ enum class SceneLayerKind
  * new renderables (sEEG, ECoG, future fNIRS optodes, …) plug in without
  * touching this header.
  *
- * @snippet ex_disp3d_scene/main.cpp multimodal_scene_usage
+ * @snippet ex_brain_scene/main.cpp multimodal_scene_usage
  */
 struct VIZSHARED_EXPORT SceneLayer
 {
@@ -118,7 +118,7 @@ struct VIZSHARED_EXPORT SceneLayer
  * adds Qt signals on top. A renderer reads layers via @ref layers() and per-kind
  * downcasts the payload pointer.
  *
- * @snippet ex_disp3d_scene/main.cpp multimodal_scene_usage
+ * @snippet ex_brain_scene/main.cpp multimodal_scene_usage
  */
 class VIZSHARED_EXPORT SceneState
 {

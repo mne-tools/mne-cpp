@@ -21,7 +21,7 @@ Paint device that writes an SVG 1.1 document.
 
 Paint on it with a single QPainter; render widgets with QWidget::render(QPainter*) so that all children share that painter and end up in one document.
 
-```cpp title="src/examples/ex_disp_plots/main.cpp"
+```cpp title="src/examples/ex_plot_widgets/main.cpp"
 QBuffer svgBuffer; // or svg.setFileName("line_plot.svg")
 SVGWriter svg;
 svg.setOutputDevice(&svgBuffer);
@@ -235,9 +235,9 @@ Returns the paint engine that writes the SVG elements.
 
 ## Example
 
-- Start here: [ex_disp_plots](../../examples/viz_qt/ex_disp_plots.mdx) — Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps.
-- Full source: [`src/examples/ex_disp_plots/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp_plots/main.cpp)
-- Build target: `ex_disp_plots` (runs under CTest)
+- Start here: [ex_plot_widgets](../../examples/viz_qt/ex_plot_widgets.mdx) — Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps.
+- Full source: [`src/examples/ex_plot_widgets/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_plot_widgets/main.cpp)
+- Build target: `ex_plot_widgets` (runs under CTest)
 
 ## Authors of this file
 

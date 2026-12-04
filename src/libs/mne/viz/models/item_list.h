@@ -45,7 +45,7 @@ namespace mne::viz
  * selects one item and a click with @c extend (Ctrl held) toggles it. Removable lists drop their selected items,
  * except the protected ones, when the user presses Delete.
  *
- * @snippet ex_scene_sdl/main.cpp channel_selection_panel_usage
+ * @snippet ex_viz_sdl/main.cpp channel_selection_panel_usage
  *
  * @since 3.0.0
  */

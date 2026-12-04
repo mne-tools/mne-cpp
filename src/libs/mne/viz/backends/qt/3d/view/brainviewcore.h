@@ -122,7 +122,7 @@ class SliceObject;
  * (e.g. digitizer tracker tip, orientation axes) without going through
  * the model pipeline or recalculating scene bounds.
  *
- * @snippet ex_disp3d_scene/main.cpp brain_view_usage
+ * @snippet ex_brain_scene/main.cpp brain_view_usage
  */
 struct VIZQTSHARED_EXPORT LiveMarker
 {

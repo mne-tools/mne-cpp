@@ -108,7 +108,7 @@ struct DeviceInfo;
  * specification — files emitted here round-trip through @c mne.io.fiff
  * in MNE-Python without modification.
  *
- * @snippet ex_fiff_api/main.cpp fiff_stream_usage
+ * @snippet ex_core_api/main.cpp fiff_stream_usage
  */
 
 class IOSHARED_EXPORT FIFFStream

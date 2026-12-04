@@ -223,6 +223,34 @@
       "topics": []
     },
     {
+      "name": "ex_bem_source_spaces",
+      "title": "BEM surfaces, source spaces and epochs",
+      "brief": "BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core)",
+      "url": "/docs/examples/inv/ex_bem_source_spaces/",
+      "library": "inv",
+      "libraries": [
+        "inv",
+        "fwd",
+        "viz",
+        "mri",
+        "fs",
+        "io",
+        "core",
+        "channels",
+        "base"
+      ],
+      "tasks": [
+        "anatomy",
+        "forward-modeling"
+      ],
+      "modalities": [
+        "meg",
+        "mri"
+      ],
+      "level": "intermediate",
+      "topics": []
+    },
+    {
       "name": "ex_bids",
       "title": "Read and write BIDS datasets",
       "brief": "BIDS in io (io/bids): paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip",
@@ -241,6 +269,32 @@
         "ieeg"
       ],
       "level": "start",
+      "topics": []
+    },
+    {
+      "name": "ex_brain_scene",
+      "title": "Build a 3D scene of sensors, electrodes and MRI slices",
+      "brief": "3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers",
+      "url": "/docs/examples/viz_qt/ex_brain_scene/",
+      "library": "viz_qt",
+      "libraries": [
+        "connectivity",
+        "inv",
+        "viz_qt",
+        "viz",
+        "channels",
+        "base"
+      ],
+      "tasks": [
+        "visualization"
+      ],
+      "modalities": [
+        "meg",
+        "eeg",
+        "ieeg",
+        "mri"
+      ],
+      "level": "intermediate",
       "topics": []
     },
     {
@@ -526,6 +580,32 @@
       ]
     },
     {
+      "name": "ex_core_api",
+      "title": "Tour of the FIFF data structures",
+      "brief": "The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
+      "url": "/docs/examples/viz/ex_core_api/",
+      "library": "viz",
+      "libraries": [
+        "viz",
+        "io",
+        "core",
+        "channels"
+      ],
+      "tasks": [
+        "io"
+      ],
+      "modalities": [
+        "meg",
+        "eeg"
+      ],
+      "level": "start",
+      "topics": [
+        "fiff-io",
+        "ssp",
+        "noise-covariance"
+      ]
+    },
+    {
       "name": "ex_coreg",
       "title": "Coregister digitizer points to the head surface",
       "brief": "Coregistration workflow: fit digitizer points to the head surface with ICP",
@@ -567,100 +647,6 @@
         "generic"
       ],
       "level": "intermediate",
-      "topics": []
-    },
-    {
-      "name": "ex_disp",
-      "title": "Plot raw data as image, line and time-frequency maps",
-      "brief": "Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data",
-      "url": "/docs/examples/viz_qt/ex_disp/",
-      "library": "viz_qt",
-      "libraries": [
-        "viz_qt",
-        "dsp",
-        "io",
-        "base"
-      ],
-      "tasks": [
-        "visualization"
-      ],
-      "modalities": [
-        "meg"
-      ],
-      "level": "start",
-      "topics": []
-    },
-    {
-      "name": "ex_disp3d_scene",
-      "title": "Build a 3D scene of sensors, electrodes and MRI slices",
-      "brief": "3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers",
-      "url": "/docs/examples/viz_qt/ex_disp3d_scene/",
-      "library": "viz_qt",
-      "libraries": [
-        "connectivity",
-        "inv",
-        "viz_qt",
-        "viz",
-        "channels",
-        "base"
-      ],
-      "tasks": [
-        "visualization"
-      ],
-      "modalities": [
-        "meg",
-        "eeg",
-        "ieeg",
-        "mri"
-      ],
-      "level": "intermediate",
-      "topics": []
-    },
-    {
-      "name": "ex_disp_3D",
-      "title": "Show a source estimate on the cortex in 3D",
-      "brief": "Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex in the 3D brain view of viz_qt",
-      "url": "/docs/examples/viz_qt/ex_disp_3D/",
-      "library": "viz_qt",
-      "libraries": [
-        "inv",
-        "fwd",
-        "viz_qt",
-        "viz",
-        "fs",
-        "io",
-        "core",
-        "base"
-      ],
-      "tasks": [
-        "source-estimation",
-        "visualization"
-      ],
-      "modalities": [
-        "meg",
-        "mri"
-      ],
-      "level": "advanced",
-      "topics": []
-    },
-    {
-      "name": "ex_disp_plots",
-      "title": "Plot types and colour maps",
-      "brief": "Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps",
-      "url": "/docs/examples/viz_qt/ex_disp_plots/",
-      "library": "viz_qt",
-      "libraries": [
-        "viz_qt",
-        "viz",
-        "dsp"
-      ],
-      "tasks": [
-        "visualization"
-      ],
-      "modalities": [
-        "generic"
-      ],
-      "level": "start",
       "topics": []
     },
     {
@@ -776,35 +762,6 @@
       "topics": []
     },
     {
-      "name": "ex_dsp_rt",
-      "title": "Streaming averaging, covariance and inverse nodes",
-      "brief": "Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators",
-      "url": "/docs/examples/engine/ex_dsp_rt/",
-      "library": "engine",
-      "libraries": [
-        "connectivity",
-        "inv",
-        "fwd",
-        "viz",
-        "engine",
-        "io",
-        "core",
-        "base"
-      ],
-      "tasks": [
-        "real-time"
-      ],
-      "modalities": [
-        "meg",
-        "eeg"
-      ],
-      "level": "advanced",
-      "topics": [
-        "head-position",
-        "real-time"
-      ]
-    },
-    {
       "name": "ex_dsp_spectral",
       "title": "Spectral analysis and filtering of known signals",
       "brief": "Spectral and filtering tools of the dsp library on signals with known content",
@@ -877,6 +834,35 @@
       "topics": []
     },
     {
+      "name": "ex_engine_streams",
+      "title": "Streaming averaging, covariance and inverse nodes",
+      "brief": "Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators",
+      "url": "/docs/examples/engine/ex_engine_streams/",
+      "library": "engine",
+      "libraries": [
+        "connectivity",
+        "inv",
+        "fwd",
+        "viz",
+        "engine",
+        "io",
+        "core",
+        "base"
+      ],
+      "tasks": [
+        "real-time"
+      ],
+      "modalities": [
+        "meg",
+        "eeg"
+      ],
+      "level": "advanced",
+      "topics": [
+        "head-position",
+        "real-time"
+      ]
+    },
+    {
       "name": "ex_evoked_grad_amp",
       "title": "Tangential amplitude of planar gradiometers",
       "brief": "Compute tangential gradient amplitudes from planar gradiometer data",
@@ -895,32 +881,6 @@
       ],
       "level": "intermediate",
       "topics": []
-    },
-    {
-      "name": "ex_fiff_api",
-      "title": "Tour of the FIFF data structures",
-      "brief": "The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
-      "url": "/docs/examples/viz/ex_fiff_api/",
-      "library": "viz",
-      "libraries": [
-        "viz",
-        "io",
-        "core",
-        "channels"
-      ],
-      "tasks": [
-        "io"
-      ],
-      "modalities": [
-        "meg",
-        "eeg"
-      ],
-      "level": "start",
-      "topics": [
-        "fiff-io",
-        "ssp",
-        "noise-covariance"
-      ]
     },
     {
       "name": "ex_fiff_io",
@@ -1571,34 +1531,6 @@
       "topics": []
     },
     {
-      "name": "ex_mne_api",
-      "title": "BEM surfaces, source spaces and epochs",
-      "brief": "BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core)",
-      "url": "/docs/examples/inv/ex_mne_api/",
-      "library": "inv",
-      "libraries": [
-        "inv",
-        "fwd",
-        "viz",
-        "mri",
-        "fs",
-        "io",
-        "core",
-        "channels",
-        "base"
-      ],
-      "tasks": [
-        "anatomy",
-        "forward-modeling"
-      ],
-      "modalities": [
-        "meg",
-        "mri"
-      ],
-      "level": "intermediate",
-      "topics": []
-    },
-    {
       "name": "ex_mri",
       "title": "Read MGH, MGZ and NIfTI volumes",
       "brief": "MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets",
@@ -1632,6 +1564,98 @@
       ],
       "tasks": [
         "infrastructure"
+      ],
+      "modalities": [
+        "generic"
+      ],
+      "level": "start",
+      "topics": []
+    },
+    {
+      "name": "ex_plot_forward",
+      "title": "Show a source space with its parcellation in 3D",
+      "brief": "Read a forward solution and show its source space with the FreeSurfer parcellation in 3D",
+      "url": "/docs/examples/fwd/ex_plot_forward/",
+      "library": "fwd",
+      "libraries": [
+        "fwd",
+        "viz_qt",
+        "viz",
+        "fs",
+        "base"
+      ],
+      "tasks": [
+        "forward-modeling",
+        "visualization"
+      ],
+      "modalities": [
+        "meg",
+        "mri"
+      ],
+      "level": "start",
+      "topics": []
+    },
+    {
+      "name": "ex_plot_raw",
+      "title": "Plot raw data as image, line and time-frequency maps",
+      "brief": "Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data",
+      "url": "/docs/examples/viz_qt/ex_plot_raw/",
+      "library": "viz_qt",
+      "libraries": [
+        "viz_qt",
+        "dsp",
+        "io",
+        "base"
+      ],
+      "tasks": [
+        "visualization"
+      ],
+      "modalities": [
+        "meg"
+      ],
+      "level": "start",
+      "topics": []
+    },
+    {
+      "name": "ex_plot_source_estimate",
+      "title": "Show a source estimate on the cortex in 3D",
+      "brief": "Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex in the 3D brain view of viz_qt",
+      "url": "/docs/examples/viz_qt/ex_plot_source_estimate/",
+      "library": "viz_qt",
+      "libraries": [
+        "inv",
+        "fwd",
+        "viz_qt",
+        "viz",
+        "fs",
+        "io",
+        "core",
+        "base"
+      ],
+      "tasks": [
+        "source-estimation",
+        "visualization"
+      ],
+      "modalities": [
+        "meg",
+        "mri"
+      ],
+      "level": "advanced",
+      "topics": []
+    },
+    {
+      "name": "ex_plot_widgets",
+      "title": "Plot types and colour maps",
+      "brief": "Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps",
+      "url": "/docs/examples/viz_qt/ex_plot_widgets/",
+      "library": "viz_qt",
+      "libraries": [
+        "viz_qt",
+        "viz",
+        "dsp"
+      ],
+      "tasks": [
+        "visualization"
       ],
       "modalities": [
         "generic"
@@ -1757,30 +1781,6 @@
       ]
     },
     {
-      "name": "ex_read_fwd_disp_3D",
-      "title": "Show a source space with its parcellation in 3D",
-      "brief": "Read a forward solution and show its source space with the FreeSurfer parcellation in 3D",
-      "url": "/docs/examples/fwd/ex_read_fwd_disp_3D/",
-      "library": "fwd",
-      "libraries": [
-        "fwd",
-        "viz_qt",
-        "viz",
-        "fs",
-        "base"
-      ],
-      "tasks": [
-        "forward-modeling",
-        "visualization"
-      ],
-      "modalities": [
-        "meg",
-        "mri"
-      ],
-      "level": "start",
-      "topics": []
-    },
-    {
       "name": "ex_read_raw",
       "title": "Read a segment of raw data",
       "brief": "Read a segment of a raw FIFF recording with channel picking, SSP projectors and CTF compensation",
@@ -1869,46 +1869,6 @@
         "mri"
       ],
       "level": "advanced",
-      "topics": []
-    },
-    {
-      "name": "ex_scene",
-      "title": "Draw figures and plots without Qt and write them as SVG and PNG",
-      "brief": "Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt",
-      "url": "/docs/examples/viz/ex_scene/",
-      "library": "viz",
-      "libraries": [
-        "viz"
-      ],
-      "tasks": [
-        "visualization"
-      ],
-      "modalities": [
-        "generic"
-      ],
-      "level": "start",
-      "topics": []
-    },
-    {
-      "name": "ex_scene_sdl",
-      "title": "Run the trace view in an SDL3 window instead of Qt",
-      "brief": "Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit",
-      "url": "/docs/examples/viz/ex_scene_sdl/",
-      "library": "viz",
-      "libraries": [
-        "viz_sdl",
-        "viz",
-        "io",
-        "core"
-      ],
-      "tasks": [
-        "visualization",
-        "real-time"
-      ],
-      "modalities": [
-        "eeg"
-      ],
-      "level": "intermediate",
       "topics": []
     },
     {
@@ -2003,6 +1963,46 @@
       ]
     },
     {
+      "name": "ex_viz_figures",
+      "title": "Draw figures and plots without Qt and write them as SVG and PNG",
+      "brief": "Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt",
+      "url": "/docs/examples/viz/ex_viz_figures/",
+      "library": "viz",
+      "libraries": [
+        "viz"
+      ],
+      "tasks": [
+        "visualization"
+      ],
+      "modalities": [
+        "generic"
+      ],
+      "level": "start",
+      "topics": []
+    },
+    {
+      "name": "ex_viz_sdl",
+      "title": "Run the trace view in an SDL3 window instead of Qt",
+      "brief": "Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit",
+      "url": "/docs/examples/viz/ex_viz_sdl/",
+      "library": "viz",
+      "libraries": [
+        "viz_sdl",
+        "viz",
+        "io",
+        "core"
+      ],
+      "tasks": [
+        "visualization",
+        "real-time"
+      ],
+      "modalities": [
+        "eeg"
+      ],
+      "level": "intermediate",
+      "topics": []
+    },
+    {
       "name": "ex_warp",
       "title": "Thin-plate-spline warping",
       "brief": "Example demonstrating thin-plate-spline (TPS) warping with mne::Warp",
@@ -2089,11 +2089,11 @@
           "url": "/docs/examples/io/ex_read_raw/"
         },
         {
-          "name": "ex_fiff_api",
+          "name": "ex_core_api",
           "start": false,
           "title": "Tour of the FIFF data structures",
           "brief": "The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
-          "url": "/docs/examples/viz/ex_fiff_api/"
+          "url": "/docs/examples/viz/ex_core_api/"
         },
         {
           "name": "ex_read_write_raw",
@@ -2234,11 +2234,11 @@
           "url": "/docs/examples/io/ex_read_raw/"
         },
         {
-          "name": "ex_fiff_api",
+          "name": "ex_core_api",
           "start": false,
           "title": "Tour of the FIFF data structures",
           "brief": "The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
-          "url": "/docs/examples/viz/ex_fiff_api/"
+          "url": "/docs/examples/viz/ex_core_api/"
         },
         {
           "name": "ex_hpiFit",
@@ -2285,11 +2285,11 @@
           "url": "/docs/examples/inv/ex_make_inverse_operator/"
         },
         {
-          "name": "ex_fiff_api",
+          "name": "ex_core_api",
           "start": false,
           "title": "Tour of the FIFF data structures",
           "brief": "The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
-          "url": "/docs/examples/viz/ex_fiff_api/"
+          "url": "/docs/examples/viz/ex_core_api/"
         }
       ]
     },
@@ -2814,11 +2814,11 @@
           "url": "/docs/examples/inv/ex_hpiFit/"
         },
         {
-          "name": "ex_dsp_rt",
+          "name": "ex_engine_streams",
           "start": false,
           "title": "Streaming averaging, covariance and inverse nodes",
           "brief": "Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators",
-          "url": "/docs/examples/engine/ex_dsp_rt/"
+          "url": "/docs/examples/engine/ex_engine_streams/"
         }
       ]
     },
@@ -2929,11 +2929,11 @@
       ],
       "examples": [
         {
-          "name": "ex_dsp_rt",
+          "name": "ex_engine_streams",
           "start": true,
           "title": "Streaming averaging, covariance and inverse nodes",
           "brief": "Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators",
-          "url": "/docs/examples/engine/ex_dsp_rt/"
+          "url": "/docs/examples/engine/ex_engine_streams/"
         },
         {
           "name": "ex_lsl",

@@ -56,7 +56,7 @@ namespace mne::viz::sdl
 /**
  * @brief An SDL3 window that hosts a SurfaceClient.
  *
- * @snippet ex_scene_sdl/main.cpp sdl_host_usage
+ * @snippet ex_viz_sdl/main.cpp sdl_host_usage
  *
  * @since 3.0.0
  */

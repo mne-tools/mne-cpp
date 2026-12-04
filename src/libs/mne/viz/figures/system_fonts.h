@@ -68,7 +68,7 @@ struct SystemFontInfo
  * family is honoured when it is installed. Bold takes the lightest weight of at least 600 (SemiBold before
  * Bold), else the regular face.
  *
- * @snippet ex_scene/main.cpp system_fonts_usage
+ * @snippet ex_viz_figures/main.cpp system_fonts_usage
  *
  * @since 3.0.0
  */

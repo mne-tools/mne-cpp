@@ -209,7 +209,7 @@ struct Command
 /**
  * A figure: a size, an optional background and the commands in drawing order.
  *
- * @snippet ex_scene/main.cpp scene_usage
+ * @snippet ex_viz_figures/main.cpp scene_usage
  *
  * @since 3.0.0
  */

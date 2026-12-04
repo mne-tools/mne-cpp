@@ -41,7 +41,7 @@ namespace mne::viz
  * not zoomable lays itself out to the view size and the wheel scrolls it vertically. Hovers, clicks and bands
  * reach the figure in scene coordinates.
  *
- * @snippet ex_scene_sdl/main.cpp average_layout_panel_usage
+ * @snippet ex_viz_sdl/main.cpp average_layout_panel_usage
  *
  * @since 3.0.0
  */

@@ -52,7 +52,7 @@ using SettingValue = std::variant<bool, int, double, std::string>;
 /**
  * @brief Key/value storage for the persistent state of views.
  *
- * @snippet ex_disp3d_scene/main.cpp view_state_usage
+ * @snippet ex_brain_scene/main.cpp view_state_usage
  *
  * @since 3.0.0
  */
@@ -125,7 +125,7 @@ public:
 /**
  * @brief SettingsStore that keeps the values in memory.
  *
- * @snippet ex_disp3d_scene/main.cpp view_state_usage
+ * @snippet ex_brain_scene/main.cpp view_state_usage
  *
  * @since 3.0.0
  */

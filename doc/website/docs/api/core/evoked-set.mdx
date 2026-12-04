@@ -23,7 +23,7 @@ Set of [`Evoked`](/docs/api/core/evoked) instances sharing one [`Info`](/docs/ap
 
 The on-disk shape of a `*-ave.fif`: one [`Info`](/docs/api/core/info) and one [`Evoked`](/docs/api/core/evoked) per `FIFFB_EVOKED` block (one per averaging condition). Conversion utilities pick channels and shift compensation state across the whole set in lock-step.
 
-```cpp title="src/examples/ex_fiff_api/main.cpp"
+```cpp title="src/examples/ex_core_api/main.cpp"
 EvokedSet evokedSet = read_evokeds((dir + "/sample_audvis-ave.fif").toStdU16String()).value(); // all conditions of an -ave.fif file
 const Evoked& leftAuditory = evokedSet.evoked[0];
 ```
@@ -225,9 +225,9 @@ For each row (channel), the mean of the samples in [bminSamp, bminSamp+nBase) is
 
 ## Example
 
-- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
-- Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
-- Build target: `ex_fiff_api` (runs under CTest)
+- Start here: [ex_core_api](../../examples/viz/ex_core_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Full source: [`src/examples/ex_core_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_core_api/main.cpp)
+- Build target: `ex_core_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
@@ -252,11 +252,11 @@ synthetic.evoked.push_back(evoked);
 ok &= expect(write_evokeds(tmp.filePath("synthetic-ave.fif").toStdU16String(), synthetic).has_value(), "EvokedSet writes the synthetic field");
 ````
 
-### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
+### [ex_core_api](../../examples/viz/ex_core_api.mdx)
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 309"
+````cpp title="src/examples/ex_core_api/main.cpp, line 309"
 EvokedSet evokedSet = read_evokeds((dir + "/sample_audvis-ave.fif").toStdU16String()).value(); // all conditions of an -ave.fif file
 const Evoked& leftAuditory = evokedSet.evoked[0];
 // mne.read_evokeds: 4 conditions, "Left Auditory" nave 55, 376 x 421 samples starting at -0.1998 s
@@ -264,28 +264,22 @@ ok &= expect(evokedSet.evoked.size() == 4 && leftAuditory.comment == "Left Audit
              "EvokedSet/Evoked: 4 conditions; Left Auditory averages 55 epochs over 421 samples");
 ````
 
-### [ex_engine](../../examples/engine/ex_engine.mdx)
+### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
 
-The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_engine/main.cpp, line 154"
-bool bit_identical(const EvokedSet& a, const EvokedSet& b)
-{
-    if (a.evoked.size() != b.evoked.size() || a.evoked.empty()) {
-        return false;
-    }
-    for (std::size_t i = 0; i < a.evoked.size(); ++i) {
-        const Evoked& x = a.evoked[i];
-        const Evoked& y = b.evoked[i];
-        if (x.nave != y.nave || x.data.size() != y.data.size() ||
-            !same_bits(x.data, y.data)) {
-            return false;
-        }
-    }
-    return true;
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 418"
+averaging.categories.push_back(leftCategory);
+const RejectionParams& rejection = averaging.rej; // MNE-C defaults unless set (EEG 100 uV, ...)
+std::string log;
+const EvokedSet averages = EvokedSet::computeAverages(raw, averaging, events.events, log);
+// mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=(-0.1, 0)).average(): 6 epochs, |MEG| 2.01258e-13, EEG 001 at 0 s 7.77233e-10
+const bool averaged = averaging.categories.size() == 1 && rejection.eegReject == 100e-6f && averages.evoked.size() == 1;
+ok &= expect(averaged && averages.evoked[0].nave == 6 && averages.evoked[0].data.cols() == 121 && near(averages.evoked[0].data.topRows(306).norm(), 2.0125814419559757e-13, 1e-5) && near(averages.evoked[0].data(315, 30), 7.77233498919796e-10, 1e-5),
+             "AverageDescription: one category averages like mne.Epochs with a baseline");
 ````
 
-Also used in [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx), [ex_mne_api](../../examples/inv/ex_mne_api.mdx).
+Also used in [ex_engine](../../examples/engine/ex_engine.mdx), [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx).
 
 ## Authors of this file
 

@@ -60,7 +60,7 @@ namespace mne
 /**
  * @brief Estimates the noise power spectral density of streaming data.
  *
- * @snippet ex_dsp_rt/main.cpp rt_noise_usage
+ * @snippet ex_engine_streams/main.cpp rt_noise_usage
  */
 class ENGINESHARED_EXPORT NoisePSDStream : public Node
 {

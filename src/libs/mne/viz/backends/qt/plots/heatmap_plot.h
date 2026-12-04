@@ -62,7 +62,7 @@ namespace mne::viz::qt
  * Accepts @c MatrixXd, @c MatrixXf and @c MatrixXi inputs and draws them
  * as an mne::viz::ImagePlot, which renders without Qt as well.
  *
- * @snippet ex_disp_plots/main.cpp image_sc_usage
+ * @snippet ex_plot_widgets/main.cpp image_sc_usage
  */
 class VIZQTSHARED_EXPORT HeatmapPlot : public AxesWidget
 {

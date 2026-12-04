@@ -78,7 +78,7 @@ namespace mne::viz
  * calls them to obtain data and then wires the results into its own model /
  * surface map / member state.
  *
- * @snippet ex_disp3d_scene/main.cpp data_loader_usage
+ * @snippet ex_brain_scene/main.cpp data_loader_usage
  */
 class VIZSHARED_EXPORT BrainDataLoader
 {

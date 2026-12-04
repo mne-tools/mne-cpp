@@ -65,7 +65,7 @@ namespace mne::viz::qt
  * Draws an mne::viz::VectorPlot, which renders without Qt as well.
  * @c updateData() replaces the visible curve in place.
  *
- * @snippet ex_disp_plots/main.cpp plot_usage
+ * @snippet ex_plot_widgets/main.cpp plot_usage
  */
 class VIZQTSHARED_EXPORT Plot : public AxesWidget
 {

@@ -21,7 +21,7 @@ Pure I/O helpers that load MNE data files and return results.
 
 These static methods have zero coupling to the widget layer. [BrainView](/docs/api/viz-qt/brain-view) calls them to obtain data and then wires the results into its own model / surface map / member state.
 
-```cpp title="src/examples/ex_disp3d_scene/main.cpp"
+```cpp title="src/examples/ex_brain_scene/main.cpp"
 // The Neuromag helmet shipped with MNE-CPP, shifted 4 cm up as a device-to-head transform would
 Eigen::Matrix4f devToHead = Eigen::Matrix4f::Identity();
 devToHead(2, 3) = 0.04f;
@@ -163,17 +163,17 @@ Probe a FIF file for the available evoked data sets.
 
 ## Example
 
-- Start here: [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
-- Full source: [`src/examples/ex_disp3d_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp3d_scene/main.cpp)
-- Build target: `ex_disp3d_scene` (runs under CTest)
+- Start here: [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
+- Build target: `ex_brain_scene` (runs under CTest)
 
 ## Used in examples
 
-### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
+### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
 
 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 446"
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 446"
 // The Neuromag helmet shipped with MNE-CPP, shifted 4 cm up as a device-to-head transform would
 Eigen::Matrix4f devToHead = Eigen::Matrix4f::Identity();
 devToHead(2, 3) = 0.04f;
@@ -188,11 +188,11 @@ ok &= expect(helmet && helmet->vertexCount() > 0 && helmetMax.z() > 0.04f && !no
              "BrainDataLoader: the helmet loads and moves with the transform; a missing file yields no sensors");
 ````
 
-### [ex_read_fwd_disp_3D](../../examples/fwd/ex_read_fwd_disp_3D.mdx)
+### [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx)
 
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 
-````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 80"
+````cpp title="src/examples/ex_plot_forward/main.cpp, line 80"
 const SourceSpaces sourceSpace = BrainDataLoader::loadSourceSpace(fwdPath);
 if (sourceSpace.size() < 2 || surfaces.size() < 2) {
     return false;

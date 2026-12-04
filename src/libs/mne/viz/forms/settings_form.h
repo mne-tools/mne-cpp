@@ -137,7 +137,7 @@ struct SettingField
  * Listeners hear about every value that changes and every triggered action; structure listeners hear when fields
  * change their range, choices, label or presence.
  *
- * @snippet ex_scene/main.cpp settings_form_usage
+ * @snippet ex_viz_figures/main.cpp settings_form_usage
  *
  * @since 3.0.0
  */

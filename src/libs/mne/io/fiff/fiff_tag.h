@@ -146,7 +146,7 @@ inline constexpr auto DATA_TYPE = 0x0000FFFF;           /**< DATA_TYPE encoding 
  * @c to_dig_point, @c to_dir_entry, ...). Used by @ref FIFFStream both for
  * streaming reads and for assembling tags before write_tag.
  *
- * @snippet ex_fiff_api/main.cpp fiff_stream_usage
+ * @snippet ex_core_api/main.cpp fiff_stream_usage
  */
 class IOSHARED_EXPORT FIFFTag
 {

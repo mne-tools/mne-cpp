@@ -23,7 +23,7 @@ Minimum-norm source estimates of streaming data with an operator that follows th
 
 The estimates equal `mne::MinimumNorm::calculateInverse` of an operator built by [`InverseOperator`](/docs/api/inv/inverse-operator) with the same covariance: one row per source, for a free-orientation forward solution either the component normal to the cortex or the magnitude of the current.
 
-```cpp title="src/examples/ex_dsp_rt/main.cpp"
+```cpp title="src/examples/ex_engine_streams/main.cpp"
 CovarianceStream rtNoise(*rawInfo, 2.0);                                         // noise covariance with a 2 s half-life
 SourceEstimateStream rtInvOp(*rawInfo, megFwd, {.method = InverseMethod::dSPM}); // forward-only work happens on the first update
 MatrixXd sources;
@@ -192,18 +192,18 @@ Applies the operator to the block like `apply()`, in the memory `prepare()` allo
 
 ## Example
 
-- Start here: [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
-- Full source: [`src/examples/ex_dsp_rt/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_rt/main.cpp)
-- Build target: `ex_dsp_rt` (runs under CTest)
+- Start here: [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+- Full source: [`src/examples/ex_engine_streams/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_streams/main.cpp)
+- Build target: `ex_engine_streams` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx)
+### [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx)
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_dsp_rt/main.cpp, line 262"
+````cpp title="src/examples/ex_engine_streams/main.cpp, line 262"
 CovarianceStream rtNoise(*rawInfo, 2.0);                                         // noise covariance with a 2 s half-life
 SourceEstimateStream rtInvOp(*rawInfo, megFwd, {.method = InverseMethod::dSPM}); // forward-only work happens on the first update
 MatrixXd sources;

@@ -53,7 +53,7 @@ namespace mne::viz
  * The row under the pointer is drawn red, with a vertical line and the value and frequency of the nearest bin; a
  * double click freezes the spectra, which are then drawn darker, and a second one thaws them.
  *
- * @snippet ex_scene_sdl/main.cpp spectrum_panel_usage
+ * @snippet ex_viz_sdl/main.cpp spectrum_panel_usage
  *
  * @since 3.0.0
  */

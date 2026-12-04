@@ -49,7 +49,7 @@ namespace mne
  * anything after a dash (MNE-C @c mne_lout_clean_name), so "MEG 0113" and "meg0113"
  * select the same port and a CTF "MLC11-2622" matches "MLC11".
  *
- * @snippet ex_mne_api/main.cpp mne_layout_usage
+ * @snippet ex_bem_source_spaces/main.cpp mne_layout_usage
  */
 class CHANNELSSHARED_EXPORT LayoutPort
 {

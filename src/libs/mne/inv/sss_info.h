@@ -68,7 +68,7 @@ namespace mne
  *
  * @brief Container for Signal Space Separation (SSS/Maxwell filtering) expansion coefficients and metadata.
  *
- * @snippet ex_mne_api/main.cpp mne_sss_data_usage
+ * @snippet ex_bem_source_spaces/main.cpp mne_sss_data_usage
  */
 class INVSHARED_EXPORT SSSInfo
 {
