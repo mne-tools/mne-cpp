@@ -12,6 +12,8 @@
 # which registers its backends explicitly: its size goes into the step
 # summary and an artifact, and scripts/quality/check_static_size.py fails the
 # job when it grew beyond the ceiling of static_size_policy.json plus headroom.
+# First it builds mne_base, mne_network and mne_acq without exceptions and RTTI
+# (scripts/ci/embedded, D21 and AC-T2.1-4).
 # ---------------------------------------------------------------------------
 name: Reusable static build
 
@@ -48,6 +50,12 @@ jobs:
           --kind eigen \
           --version "$EIGEN_VERSION" \
           --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
+
+    - name: Embedded build without exceptions and RTTI (D21)
+      run: |
+        cmake -S scripts/ci/embedded -B build-embedded -DCMAKE_BUILD_TYPE=Release
+        cmake --build build-embedded -j "$(nproc)"
+        ctest --test-dir build-embedded --output-on-failure --no-tests=error
 
     - name: Configure the static build
       shell: bash

@@ -11,16 +11,24 @@
  *
  * A reader returns Expected<T>: code that handles the failure tests it (if (auto cov = read_cov(path)) ...),
  * compact code that cannot continue without the data calls value(), which throws the Error
- * (read_cov(path).value()). Both carry the same Error, whose message names the file.
+ * (read_cov(path).value()). Both carry the same Error, whose message names the file. Built without exceptions
+ * (-fno-exceptions, embedded targets), value() on an error logs the message as critical and aborts instead.
  */
 
 #ifndef BASE_ERROR_H
 #define BASE_ERROR_H
 
 //=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "log.h"
+
+//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstdlib>
 #include <expected>
 #include <format>
 #include <stdexcept>
@@ -84,7 +92,10 @@ public:
     {
     }
 
-    /** @return The value; throws the Error, rather than std::bad_expected_access, if there is none. */
+    /**
+     * @return The value; throws the Error, rather than std::bad_expected_access, if there is none. Without
+     * exceptions it logs the Error's message as critical and aborts.
+     */
     decltype(auto) value() &
     {
         return checked(*this);
@@ -107,7 +118,12 @@ private:
     static decltype(auto) checked(Self&& self)
     {
         if (!self.has_value()) {
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
             throw Error(self.error());
+#else
+            Log::write(Log::Level::Critical, self.error().what());
+            std::abort();
+#endif
         }
         if constexpr (!std::is_void_v<T>) {
             return *std::forward<Self>(self);
