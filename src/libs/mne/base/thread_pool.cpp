@@ -56,8 +56,11 @@ using namespace mne;
 // DEFINE STATICS AND LOCAL METHODS
 //=============================================================================================================
 
-// A frame of its own keeps a function's name on the stack the RealtimeSanitizer suppressions match
-#if defined(__GNUC__)
+// A frame of its own keeps a function's name on the stack the RealtimeSanitizer suppressions match: not inlined,
+// and with no tail call, which would replace the frame by the system call it ends in
+#if defined(__clang__)
+#define MNE_THREAD_POOL_NOINLINE __attribute__((noinline, disable_tail_calls))
+#elif defined(__GNUC__)
 #define MNE_THREAD_POOL_NOINLINE __attribute__((noinline))
 #else
 #define MNE_THREAD_POOL_NOINLINE
