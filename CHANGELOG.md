@@ -1607,6 +1607,13 @@ The `Realtime` CI job also builds and runs `test_dsp_streaming_kernels`, `test_e
 - **DOC:** `base/realtime.h`, `ThreadPool`, `CompiledGraph`, `BlockExecutor` and the neural-interface design page
   describe the real-time wait and the block deadline.
 
+<!-- Fragment for CHANGELOG.md (CI fix of staging 30934e1802), section mne_base -->
+- `<mne/base/error.h>` no longer includes `<mne/base/log.h>`: `Expected::value()` on an error in a build without
+  exceptions calls the new `Error::log_and_abort()` (defined in mne_base), which logs the message as critical and
+  aborts. Code that used `Log` through `error.h` alone includes `<mne/base/log.h>` itself. Every access header that
+  includes `error.h` pulls in about 70 MNE-CPP lines less (mne_channels and mne_fs are back under their
+  access-header ceilings).
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
