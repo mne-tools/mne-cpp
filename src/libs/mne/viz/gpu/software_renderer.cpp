@@ -76,11 +76,35 @@ void blit(std::vector<Eigen::Vector4f>& color, int width, const Image& image, co
             image.rgba.data() + (static_cast<std::size_t>(y - viewport.y) * static_cast<std::size_t>(image.width) + static_cast<std::size_t>(clip.x0 - viewport.x)) * 4;
         Eigen::Vector4f* dst = color.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(clip.x0);
         for (int x = clip.x0; x < clip.x1; ++x, src += 4, ++dst) {
+            if (blend && src[3] == 0) {
+                continue;
+            }
             const float a = static_cast<float>(src[3]) / 255.f;
             const Eigen::Vector4f c(static_cast<float>(src[0]) / 255.f, static_cast<float>(src[1]) / 255.f, static_cast<float>(src[2]) / 255.f, a);
+            if (!blend || src[3] == 255) {
+                *dst = c;
+            } else {
+                dst->head<3>() = c.head<3>() * a + dst->head<3>() * (1.f - a);
+                dst->w() = a + dst->w() * (1.f - a);
+            }
+        }
+    }
+}
+
+// Fills the clip with the single texel of an image, blending by its alpha
+void fill(std::vector<Eigen::Vector4f>& color, int width, const Image& image, const PixelRect& clip, bool blend)
+{
+    const float a = static_cast<float>(image.rgba[3]) / 255.f;
+    const Eigen::Vector4f c(static_cast<float>(image.rgba[0]) / 255.f, static_cast<float>(image.rgba[1]) / 255.f, static_cast<float>(image.rgba[2]) / 255.f, a);
+    if (blend && a <= 0.f) {
+        return;
+    }
+    for (int y = clip.y0; y < clip.y1; ++y) {
+        Eigen::Vector4f* dst = color.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(clip.x0);
+        for (int x = clip.x0; x < clip.x1; ++x, ++dst) {
             if (!blend || a >= 1.f) {
                 *dst = c;
-            } else if (a > 0.f) {
+            } else {
                 dst->head<3>() = c.head<3>() * a + dst->head<3>() * (1.f - a);
                 dst->w() = a + dst->w() * (1.f - a);
             }
@@ -328,10 +352,9 @@ const Image* SoftwareRenderer::overlay_image(const GPUDraw& draw, const GPUPipel
         return nullptr;
     }
     const Image* image = texture_image(draw.textures.front().texture, *texture);
-    if (!image || image->width != viewport.width || image->height != viewport.height) {
-        return nullptr;
-    }
-    return image;
+    const bool pixelForPixel = image && image->width == viewport.width && image->height == viewport.height;
+    const bool solid = image && image->width == 1 && image->height == 1;
+    return pixelForPixel || solid ? image : nullptr;
 }
 
 //=============================================================================================================
@@ -343,7 +366,6 @@ Image SoftwareRenderer::render(const GPUFrame& frame, const GPUResources& resour
     target.height = std::max(frame.pixel_height, 0);
     const std::size_t pixels = static_cast<std::size_t>(target.width) * static_cast<std::size_t>(target.height);
     target.color.assign(pixels, Eigen::Vector4f::Zero());
-    target.depth.assign(pixels, 1.f);
 
     for (const GPUPass& pass : frame.passes) {
         if (pass.clear_color) {
@@ -351,6 +373,7 @@ Image SoftwareRenderer::render(const GPUFrame& frame, const GPUResources& resour
             std::fill(target.color.begin(), target.color.end(), Eigen::Vector4f(c.r, c.g, c.b, c.a) / 255.f);
         }
         if (pass.clear_depth) {
+            // Made at the far plane by the first draw that uses it
             std::fill(target.depth.begin(), target.depth.end(), 1.f);
         }
         for (const GPUDraw& d : pass.draws) {
@@ -359,11 +382,12 @@ Image SoftwareRenderer::render(const GPUFrame& frame, const GPUResources& resour
     }
 
     Image image = Image::transparent(target.width, target.height);
-    for (int y = 0; y < target.height; ++y) {
-        for (int x = 0; x < target.width; ++x) {
-            const Eigen::Vector4f& c = target.color[static_cast<std::size_t>(y) * static_cast<std::size_t>(target.width) + static_cast<std::size_t>(x)];
-            image.set_pixel(x, y, Color{to_byte(c.x()), to_byte(c.y()), to_byte(c.z()), to_byte(c.w())});
-        }
+    std::uint8_t* out = image.rgba.data();
+    for (const Eigen::Vector4f& c : target.color) {
+        *out++ = to_byte(c.x());
+        *out++ = to_byte(c.y());
+        *out++ = to_byte(c.z());
+        *out++ = to_byte(c.w());
     }
     return image;
 }
@@ -405,9 +429,14 @@ void SoftwareRenderer::draw(Target& target, const GPUDraw& draw, const GPUResour
         return;
     }
 
-    // A texture over its viewport pixel for pixel, e.g. a composed layer: copied without the shader
+    // A texture over its viewport pixel for pixel, e.g. a composed layer, or a single texel filling it: copied
+    // without the shader
     if (const Image* image = overlay_image(draw, *pipeline, resources, viewport)) {
-        blit(target.color, target.width, *image, viewport, clipRect, pipeline->blend == GPUBlend::Alpha);
+        if (image->width == 1 && image->height == 1 && (viewport.width != 1 || viewport.height != 1)) {
+            fill(target.color, target.width, *image, clipRect, pipeline->blend == GPUBlend::Alpha);
+        } else {
+            blit(target.color, target.width, *image, viewport, clipRect, pipeline->blend == GPUBlend::Alpha);
+        }
         return;
     }
 
@@ -432,6 +461,9 @@ void SoftwareRenderer::draw(Target& target, const GPUDraw& draw, const GPUResour
     };
 
     // Depth test, fragment shader and blending of one fragment
+    if ((pipeline->depth_test || pipeline->depth_write) && target.depth.empty()) {
+        target.depth.assign(target.color.size(), 1.f);
+    }
     const auto shade = [&](int x, int y, float depth, const SoftwareVaryings& varyings, bool frontFacing) {
         const std::size_t pixel = static_cast<std::size_t>(y) * static_cast<std::size_t>(target.width) + static_cast<std::size_t>(x);
         if (pipeline->depth_test) {

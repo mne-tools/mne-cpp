@@ -802,6 +802,10 @@ void WorkbenchShell::resize(const RenderSurfaceSize& size)
 
 void WorkbenchShell::set_text_metrics(const TextMetrics* metrics)
 {
+    // Hosts pass the same metrics before every frame; only a change lays the text out again
+    if ((metrics ? metrics : &m_approximateMetrics) == m_metrics) {
+        return;
+    }
     m_metrics = metrics ? metrics : &m_approximateMetrics;
     for (auto& [key, c] : m_children) {
         if (c.client) {

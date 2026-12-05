@@ -161,6 +161,11 @@ int run_headless(const std::filesystem::path& data)
         hoverMs = milliseconds_since(start);
     }
     std::printf("Record screen 1600 x 1000 at 2x: first frame %.1f ms, unchanged %.1f ms, after a hover %.1f ms\n", firstMs, sameMs, hoverMs);
+    // The same at a device pixel ratio of 1, after the layers were made again for it
+    render(*screen, 1600, 1000, 1.0, renderer, metrics);
+    start = std::chrono::steady_clock::now();
+    render(*screen, 1600, 1000, 1.0, renderer, metrics);
+    std::printf("Record screen 1600 x 1000 at 1x: unchanged %.1f ms\n", milliseconds_since(start));
     FigureWriter::save(first, "workbench_record", "The Record screen of the new MNE Scan in Clinic Light, drawn by mne_viz's workbench.");
     shell.attach(nullptr);
     return first.width == 3200 && first.height == 2000 ? 0 : 1;
