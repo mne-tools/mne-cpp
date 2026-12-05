@@ -50,7 +50,14 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
+- [JSONArray](../../api/base/json-array.mdx)
+- [BlockView](../../api/engine/block-view.mdx)
+- [CompileOptions](../../api/engine/compile-options.mdx)
+- [CompiledGraph](../../api/engine/compiled-graph.mdx)
 - [InferenceStream](../../api/engine/inference-stream.mdx)
+- [NodeGraph](../../api/engine/node-graph.mdx)
+- [NodeRegistry](../../api/engine/node-registry.mdx)
+- [RecordingSource](../../api/engine/recording-source.mdx)
 - [BoundInference](../../api/ml/bound-inference.mdx)
 - [InferencePlacement](../../api/ml/inference-placement.mdx)
 - [TensorBinding](../../api/ml/tensor-binding.mdx)
@@ -234,8 +241,8 @@ int main()
 
 ## Related examples
 
-- [Streaming averaging, covariance and inverse nodes](../engine/ex_dsp_rt.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 - [Play a signal on a clocked audio output](../engine/ex_engine_audio_output.mdx) — Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream.
+- [Streaming averaging, covariance and inverse nodes](../engine/ex_engine_streams.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 - [Filter and estimate covariance block by block](../dsp/ex_dsp_streaming.mdx) — Causal streaming kernels of mne_dsp: minimum-phase FIR filtering, recursive covariance, rank-one updates.
 - [Stream data with Lab Streaming Layer](../acq/ex_lsl.mdx) — LSL in acq: publish a stream, discover it and receive its samples over loopback.
 - [Run one graph offline and in real time](../engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.

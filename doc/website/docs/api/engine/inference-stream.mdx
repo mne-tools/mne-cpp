@@ -2,7 +2,7 @@
 id: inference-stream
 title: "mne::InferenceStream"
 sidebar_label: InferenceStream
-sidebar_position: 88
+sidebar_position: 93
 ---
 
 # InferenceStream
@@ -97,7 +97,7 @@ classDiagram
 
 **Returns:**
 
-- *[NodeSpec](/docs/api/engine/node-spec)* — Type "inference_stream", input "in", output "out"; allocation-free if the bound model is.
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "inference_stream", input "in", output "out"; allocation-free if the bound model is; a model node (`NodeSpec::model`, T14.6) without a confidence port.
 
 ---
 
@@ -187,7 +187,7 @@ Sets the state to zero; allocates nothing.
 
 A stateful ONNX model as an engine node: tensors bound once, state carried from block to block.
 
-````cpp title="src/examples/ex_engine_inference/main.cpp, line 131"
+````cpp title="src/examples/ex_engine_inference/main.cpp, line 133"
 const double error = done == kSamples ? (streamed - reference).cwiseAbs().maxCoeff() / reference.cwiseAbs().maxCoeff() : 1.0;
 ok &= expect(error < 1e-12, std::format("{} blocks of {} through the ONNX model equal the cumulative sum of the recording (relative error {:.1e})", kSamples / kBlock, kBlock, error));
 const auto model = (*compiled)->node_as<InferenceStream>("model");

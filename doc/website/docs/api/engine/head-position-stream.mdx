@@ -23,6 +23,10 @@ class mne::HeadPositionStream
 
 Head position of a streaming MEG recording, fitted from its HPI coils over a sliding window.
 
+Asynchronous fitting (`Settings::asynchronous`, the default in a graph): `process()` writes the block into the window, a ring `prepare()` allocated, and when a fit is due and the node's fit thread is idle, copies the window into a buffer of that thread and posts it, all without allocating or waiting; the fit thread polls for posted windows, fits them like `update()` and queues the results, which `take_fits()` returns. A fit that falls due while the previous one still runs waits for the next block, so on a busy machine the node fits less often (counted in `skipped_fits()`) but never delays the block. The head position is then current to within the time of a fit plus one hop. Each fit starts from the last accepted one, as in `update()`; asynchronous results depend on which windows were fitted, so offline runs that must be reproducible set `Settings::asynchronous` to false, which fits on the engine's thread like `update()` (and, the fit allocating, makes the node not allocation-free). The engine's event ring (`CompiledGraph::take_events()`) is the graph's; results come from the node.
+
+Head position of a streaming MEG recording, fitted from its HPI coils over a sliding window.
+
 ```cpp title="src/examples/ex_engine_streams/main.cpp"
 // Fit the newest 400 samples every 200 samples, each fit starting from the last good head position
 HeadPositionStream rtHpi(hpiInfo, {.coil_frequencies = {166, 154, 161, 158}, .window = 400, .hop = 200});
@@ -55,6 +59,20 @@ classDiagram
 
 - **settings** : *Settings*
   Coil frequencies and the sliding window.
+
+---
+
+### ~HeadPositionStream()
+
+Stops and joins the fit thread.
+
+---
+
+### HeadPositionStream()
+
+---
+
+### operator=()
 
 ---
 
@@ -99,7 +117,7 @@ Adds a block of data and fits the newest window once a hop of new samples has ar
 
 **Returns:**
 
-- *const [Transform](/docs/api/core/transform) &* — The device to head transformation of the last accepted fit, or the initial one.
+- *[Transform](/docs/api/core/transform)* — The device to head transformation of the last accepted fit, or the initial one; a copy, since the fit thread may replace it (by value since 3.0.0).
 
 ---
 
@@ -168,13 +186,13 @@ Forgets the buffered samples and starts the next fit without a head position.
 
 **Returns:**
 
-- *[NodeSpec](/docs/api/engine/node-spec)* — Type "head_position_stream", input "in", no output; not allocation-free: the iterative coil fit allocates (it moves to an asynchronous side branch, T14.4b).
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "head_position_stream", input "in", no output; allocation-free when it fits asynchronously, otherwise not: the iterative coil fit allocates.
 
 ---
 
 ### prepare(inputs, max_samples)
 
-Checks that the input has the channels of the measurement info.
+Checks that the input has the channels of the measurement info; when fitting asynchronously, allocates the window of the fit thread and starts the thread.
 
 **Parameters:**
 
@@ -192,7 +210,7 @@ Checks that the input has the channels of the measurement info.
 
 ### process(inputs, outputs)
 
-Adds the block with `update()`; the head position is read with `head_transform()`.
+Adds the block to the window and hands a due fit to the fit thread (asynchronous; allocates nothing) or fits it with `update()` (synchronous); the head position is read with `head_transform()`.
 
 **Parameters:**
 
@@ -205,6 +223,45 @@ Adds the block with `update()`; the head position is read with `head_transform()
 **Returns:**
 
 - *BlockResult* — Nothing, or NotPrepared / ShapeMismatch / Failed.
+
+---
+
+### take_fits()
+
+**Returns:**
+
+- *std::vector&lt; [HeadPositionFit](/docs/api/engine/head-position-fit) &gt;* — The fits the fit thread made since the last call, oldest first; at most the newest 256 are kept. Thread-safe; allocates.
+
+---
+
+### wait_for_fits(timeout)
+
+Waits until the fit thread has no posted or running fit.
+
+**Parameters:**
+
+- **timeout** : *std::chrono::nanoseconds*
+  Longest wait.
+
+**Returns:**
+
+- *bool* — Whether the fit thread is idle.
+
+---
+
+### completed_fits()
+
+**Returns:**
+
+- *std::uint64_t* — Fits the fit thread made.
+
+---
+
+### skipped_fits()
+
+**Returns:**
+
+- *std::uint64_t* — Blocks at which a fit was due while the fit thread was busy.
 
 ---
 

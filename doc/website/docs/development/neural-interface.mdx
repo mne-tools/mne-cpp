@@ -318,9 +318,11 @@ recorded-back outputs.
   PipeWire or ALSA, and AAudio in MMAP mode, with buffers of 64–128 frames. Bluetooth
   audio typically adds 100 ms or more and is not used in language loops. Built: audio
   is a clocked output stream of `mne_acq`; `simulated-audio://` plays it period by
-  period on a device clock, zeros on underrun, into a file if asked, and reports the
-  jitter of its clock, and the `SignalOutput` node writes a signal into such a stream
-  without waiting, with a margin of silence against the graph's jitter. The platform
+  period on a device clock through an `OutputCapture`, zeros on underrun, recorded back
+  and into a file if asked, and reports the jitter of its clock. The `SignalOutput` node
+  writes a signal into such a stream; with the `TriggerOutput` node it forms one family
+  of output sinks (`StreamOutput`) that never waits, keeps a margin of silence against
+  the graph's jitter, and declares what it delivers to a person for the safety rules. The platform
   backends follow.
 - **One clock.** All streams, including outputs, are mapped to the acquisition's
   reference clock; several devices are synchronised by hardware triggers or PTP

@@ -366,28 +366,27 @@ if (!recorder || !device->start().ok()) {
 while (recorder->isRecording()) { // a session of fixed duration ends the stream, which ends the recording
 ````
 
-### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)
+### [ex_engine_audio_output](../../examples/engine/ex_engine_audio_output.mdx)
 
-Recover the P300 from a streaming oddball session by trigger-locked averaging.
+Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 242"
-auto device = AcquisitionDevice::open(uri);
-if (!device) {
-    std::fprintf(stderr, "Cannot open %s: %s\n", uri.c_str(), device.error().text().c_str());
-    return 1;
+````cpp title="src/examples/ex_engine_audio_output/main.cpp, line 66"
+/** A status number of the device, -1 if it has none. */
+double status(AcquisitionDevice& device, std::string_view id)
+{
+    const auto value = device.read(id);
+    if (!value) {
+        return -1.0;
+    }
+    if (const auto* number = std::get_if<double>(&*value)) {
+        return *number;
+    }
+    const auto* count = std::get_if<std::int64_t>(&*value);
+    return count ? static_cast<double>(*count) : -1.0;
 }
-const SampleStream stream = device->stream();
-const auto info = stream.info();
-// Electrode check before recording; amplifiers without an impedance mode return NotSupported.
-if (auto impedances = device->measureImpedances()) {
-    for (const ElectrodeImpedance& z : *impedances) {
-        if (z.ohms > kMaxImpedanceOhms) {
-            std::printf("  check electrode %s: %.0f kOhm\n",
-                        device->stream(z.stream).info()->channels[z.channel].name.c_str(), z.ohms * 1e-3);
-        }
 ````
 
-Also used in [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx), [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx), [ex_engine](../../examples/engine/ex_engine.mdx).
+Also used in [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx), [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx), [ex_engine](../../examples/engine/ex_engine.mdx).
 
 ## Authors of this file
 

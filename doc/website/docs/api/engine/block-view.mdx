@@ -172,6 +172,17 @@ BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWrit
 }
 ````
 
+### [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx)
+
+A stateful ONNX model as an engine node: tensors bound once, state carried from block to block.
+
+````cpp title="src/examples/ex_engine_inference/main.cpp, line 119"
+    const BlockView out = (*compiled)->output("model");
+    streamed.middleCols(done, out.samples()) = out.data();
+    done += out.samples();
+}
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

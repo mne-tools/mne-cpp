@@ -277,6 +277,18 @@ if (event.code != kTarget) {
 const Average& targets = average[kTarget];
 ````
 
+### [ex_dsp_streaming](../../examples/dsp/ex_dsp_streaming.mdx)
+
+Causal streaming kernels of mne_dsp: minimum-phase FIR filtering, recursive covariance, rank-one updates.
+
+````cpp title="src/examples/ex_dsp_streaming/main.cpp, line 106"
+// Prepare: the minimum-phase version of MNE-Python's 1-40 Hz band-pass; the filter allocates its history and,
+// for a kernel this long, its FFT plan and buffers once
+const Eigen::RowVectorXd linear = FIRFilter::designMne(kSfreq, 1.0, 40.0);
+const Eigen::RowVectorXd minimum = minimum_phase_fir(linear);
+FIRStreamFilter filter(minimum, static_cast<int>(kChannels), kBlock);
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

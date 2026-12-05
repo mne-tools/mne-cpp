@@ -120,6 +120,45 @@ A value stored with the model by the program that exported it (ONNX custom metad
 
 ---
 
+### input_ports()
+
+**Returns:**
+
+- *std::vector&lt; [TensorPort](/docs/api/ml/tensor-port) &gt;* — The inputs of the loaded model with their declared shapes and element types; none if the model is not loaded or the backend does not describe them.
+
+---
+
+### output_ports()
+
+**Returns:**
+
+- *std::vector&lt; [TensorPort](/docs/api/ml/tensor-port) &gt;* — The outputs of the loaded model with their declared shapes and element types; none if the model is not loaded or the backend does not describe them.
+
+---
+
+### bind(inputs, outputs, placement)
+
+Binds caller-owned buffers to inputs and outputs of the model, for `BoundInference::run()` per block; the prepare step of per-block inference, which may allocate.
+
+Every input of the model and at least one output are bound; outputs that are not bound are not fetched. The result is independent of this model object, which may be destroyed before it.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [TensorBinding](/docs/api/ml/tensor-binding) &gt;*
+  One buffer per input of the model, shapes fixed.
+
+- **outputs** : *std::span&lt; const [TensorBinding](/docs/api/ml/tensor-binding) &gt;*
+  Buffers of the outputs to keep, shapes fixed.
+
+- **placement** : *const [InferencePlacement](/docs/api/ml/inference-placement) &*
+  Threads of the execution provider.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::unique_ptr&lt; [BoundInference](/docs/api/ml/bound-inference) &gt; &gt;* — The bound model, or `ErrorCode::Unsupported` if the backend cannot bind buffers, `ErrorCode::Format` if a name, shape or element type does not match the model or no output is bound.
+
+---
+
 ## Example
 
 - Start here: [ex_ml](../../examples/ml/ex_ml.mdx) — ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.

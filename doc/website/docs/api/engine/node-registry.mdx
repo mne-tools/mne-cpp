@@ -190,6 +190,29 @@ A port name the node does not have maps to the node's only port of that directio
 - Build target: `ex_engine` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
+## Used in examples
+
+### [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx)
+
+A stateful ONNX model as an engine node: tensors bound once, state carried from block to block.
+
+````cpp title="src/examples/ex_engine_inference/main.cpp, line 100"
+// The ONNX backend registers once; the node loads the model by path and links its state output to its state input
+register_onnx_backend();
+auto node = NodeRegistry::instance().create("inference_stream", JSONObject{{"model", MNE_EX_INFERENCE_DATA_DIR "/stateful_integrator_f64.onnx"}, {"input", "x"}, {"output", "y"}, {"states", JSONArray{JSONArray{"state_out", "state"}}}, {"threads", JSONArray{1, 2}}});
+if (!node) {
+    std::println("inference_stream: {}", node.error().message);
+    return EXIT_FAILURE;
+}
+NodeGraph graph;
+graph.add("source", std::make_shared<RecordingSource>(recording, nullptr, kSfreq)).add("model", *node).connect("source", "model");
+CompileOptions options;
+options.block_size = kBlock;
+auto compiled = CompiledGraph::compile(graph, options); // prepare(): binds the tensors, measures the placements
+if (!compiled) {
+    std::println("compile: {}", compiled.error().message);
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

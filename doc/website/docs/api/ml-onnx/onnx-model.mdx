@@ -134,6 +134,45 @@ Load a model from disk.
 
 ---
 
+### input_ports()
+
+**Returns:**
+
+- *std::vector&lt; [TensorPort](/docs/api/ml/tensor-port) &gt;* — The inputs of the loaded model with their declared shapes and element types.
+
+---
+
+### output_ports()
+
+**Returns:**
+
+- *std::vector&lt; [TensorPort](/docs/api/ml/tensor-port) &gt;* — The outputs of the loaded model with their declared shapes and element types.
+
+---
+
+### bind(inputs, outputs, placement)
+
+Creates a session of its own for per-block inference: CPU execution provider with `placement.threads` operator threads (one runs on the caller's thread alone), memory arena and memory pattern on, and the buffers bound once through an ONNX Runtime IoBinding, so run() passes no arguments and copies nothing.
+
+ONNX Runtime still allocates inside Run (its execution frame), so `BoundInference::allocation_free()` is false.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [TensorBinding](/docs/api/ml/tensor-binding) &gt;*
+  One buffer per input of the model.
+
+- **outputs** : *std::span&lt; const [TensorBinding](/docs/api/ml/tensor-binding) &gt;*
+  Buffers of the outputs to keep.
+
+- **placement** : *const [InferencePlacement](/docs/api/ml/inference-placement) &*
+  Operator threads and spinning.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::unique_ptr&lt; [BoundInference](/docs/api/ml/bound-inference) &gt; &gt;* — The bound model, or Unsupported (no model loaded), Format (a name, shape or element type that does not match, no output bound, or an ONNX Runtime error).
+
+---
+
 ## Example
 
 - Start here: [ex_ml](../../examples/ml/ex_ml.mdx) — ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.

@@ -7,7 +7,7 @@ sidebar_position: 2
 
 # Class List
 
-All 683 documented public classes in MNE-CPP, sorted alphabetically.
+All 695 documented public classes in MNE-CPP, sorted alphabetically.
 
 | Class | Library | Header |
 |-------|---------|--------|
@@ -66,6 +66,7 @@ All 683 documented public classes in MNE-CPP, sorted alphabetically.
 | [BlockExecutor](/docs/api/engine/block-executor) | Engine Library | `engine/block_executor.h` |
 | [BlockView](/docs/api/engine/block-view) | Engine Library | `engine/node.h` |
 | [BlockWriteView](/docs/api/engine/block-write-view) | Engine Library | `engine/node.h` |
+| [BoundInference](/docs/api/ml/bound-inference) | Machine Learning Library | `ml/bound_inference.h` |
 | [BrainDataLoader](/docs/api/viz/brain-data-loader) | Visualization Library | `viz/brain/brain_data_loader.h` |
 | [BrainFrameBuilder](/docs/api/viz/brain-frame-builder) | Visualization Library | `viz/gpu/brain_frame.h` |
 | [BrainFrameComposer](/docs/api/viz/brain-frame-composer) | Visualization Library | `viz/brain/brainframecomposer.h` |
@@ -161,6 +162,7 @@ All 683 documented public classes in MNE-CPP, sorted alphabetically.
 | [CycleClock](/docs/api/base/cycle-clock) | Base Library | `base/cycle_clock.h` |
 | [DataHandle](/docs/api/engine/data-handle) | Engine Library | `engine/engine_api.h` |
 | [DebiasedSquaredWeightedPhaseLagIndex](/docs/api/connectivity/debiased-squared-weighted-phase-lag-index) | Connectivity Library | `connectivity/metrics/debiased_squared_weighted_phase_lag_index.h` |
+| [DenormalFlushScope](/docs/api/base/denormal-flush-scope) | Base Library | `base/denormal_flush.h` |
 | [DerivationRule](/docs/api/channels/derivation-rule) | Channels Library | `channels/channel_derivation.h` |
 | [DeviceBackend](/docs/api/acq/device-backend) | Acquisition Library | `acq/device_backend.h` |
 | [DeviceControlEvent](/docs/api/acq/device-control-event) | Acquisition Library | `acq/device_control.h` |
@@ -264,6 +266,7 @@ All 683 documented public classes in MNE-CPP, sorted alphabetically.
 | [FineCalibration](/docs/api/dsp/fine-calibration) | DSP Library | `dsp/sss/fine_calibration.h` |
 | [FineCalibrationEntry](/docs/api/dsp/fine-calibration-entry) | DSP Library | `dsp/sss/fine_calibration.h` |
 | [FIRFilter](/docs/api/dsp/fir-filter) | DSP Library | `dsp/filter/fir_filter.h` |
+| [FIRStreamFilter](/docs/api/dsp/fir-stream-filter) | DSP Library | `dsp/filter/fir_stream_filter.h` |
 | [FocalDipole](/docs/api/inv/focal-dipole) | Inverse Library | `inv/focal_dipole.h` |
 | [Font](/docs/api/viz/font) | Visualization Library | `viz/figures/style.h` |
 | [FontFace](/docs/api/viz/font-face) | Visualization Library | `viz/figures/font_face.h` |
@@ -306,6 +309,7 @@ All 683 documented public classes in MNE-CPP, sorted alphabetically.
 | [GrangerCausality](/docs/api/connectivity/granger-causality) | Connectivity Library | `connectivity/metrics/granger_causality.h` |
 | [GraphExecutor](/docs/api/engine/graph-executor) | Engine Library | `engine/graph_executor.h` |
 | [HeadPosition](/docs/api/dsp/head-position) | DSP Library | `dsp/sss/movement_compensation.h` |
+| [HeadPositionFit](/docs/api/engine/head-position-fit) | Engine Library | `engine/nodes/head_position_stream.h` |
 | [HeadPositionStream](/docs/api/engine/head-position-stream) | Engine Library | `engine/nodes/head_position_stream.h` |
 | [HeatmapPlot](/docs/api/viz-qt/heatmap-plot) | Visualization: Qt Backend | `viz/backends/qt/plots/heatmap_plot.h` |
 | [HPICoilFit](/docs/api/inv/hpi-coil-fit) | Inverse Library | `inv/hpi/hpi_fit.h` |
@@ -332,6 +336,8 @@ All 683 documented public classes in MNE-CPP, sorted alphabetically.
 | [ImageShape](/docs/api/viz/image-shape) | Visualization Library | `viz/figures/display_list.h` |
 | [InferenceBackendRegistry](/docs/api/ml/inference-backend-registry) | Machine Learning Library | `ml/inference_backend_registry.h` |
 | [InferenceModel](/docs/api/ml/inference-model) | Machine Learning Library | `ml/inference_model.h` |
+| [InferencePlacement](/docs/api/ml/inference-placement) | Machine Learning Library | `ml/bound_inference.h` |
+| [InferenceStream](/docs/api/engine/inference-stream) | Engine Library | `engine/nodes/inference_stream.h` |
 | [InferenceTensor](/docs/api/ml/inference-tensor) | Machine Learning Library | `ml/inference_tensor.h` |
 | [Info](/docs/api/core/info) | Core Library | `core/info.h` |
 | [InfoBase](/docs/api/core/info-base) | Core Library | `core/info_base.h` |
@@ -502,6 +508,7 @@ All 683 documented public classes in MNE-CPP, sorted alphabetically.
 | [RecordingSource](/docs/api/engine/recording-source) | Engine Library | `engine/nodes/recording_source.h` |
 | [Rect](/docs/api/viz/rect) | Visualization Library | `viz/figures/geometry.h` |
 | [RectShape](/docs/api/viz/rect-shape) | Visualization Library | `viz/figures/display_list.h` |
+| [RecursiveCovariance](/docs/api/dsp/recursive-covariance) | DSP Library | `dsp/recursive_covariance.h` |
 | [RegistryLoader](/docs/api/engine/registry-loader) | Engine Library | `engine/registry_loader.h` |
 | [RejectionParams](/docs/api/core/rejection-params) | Core Library | `core/average_description.h` |
 | [RenderKey](/docs/api/viz/render-key) | Visualization Library | `viz/brain/rendertypes.h` |
@@ -563,6 +570,7 @@ All 683 documented public classes in MNE-CPP, sorted alphabetically.
 | [SHA256](/docs/api/base/sha256) | Base Library | `base/sha256.h` |
 | [ShrunkCovariance](/docs/api/stats/shrunk-covariance) | Statistics Library | `stats/covariance_estimator.h` |
 | [SignalInfo](/docs/api/engine/signal-info) | Engine Library | `engine/node.h` |
+| [SignalOutput](/docs/api/engine/signal-output) | Engine Library | `engine/nodes/signal_output.h` |
 | [SimplexAlgorithm](/docs/api/math/simplex-algorithm) | Math Library | `math/simplex_algorithm.h` |
 | [Simulate](/docs/api/dsp/simulate) | DSP Library | `dsp/simulate.h` |
 | [SimulateSTCParams](/docs/api/dsp/simulate-stc-params) | DSP Library | `dsp/simulate.h` |
@@ -615,6 +623,8 @@ All 683 documented public classes in MNE-CPP, sorted alphabetically.
 | [StreamEvent](/docs/api/acq/stream-event) | Acquisition Library | `acq/sample_block.h` |
 | [StreamExpected](/docs/api/acq/stream-expected) | Acquisition Library | `acq/stream_error.h` |
 | [StreamInfo](/docs/api/acq/stream-info) | Acquisition Library | `acq/stream_info.h` |
+| [StreamOutput](/docs/api/engine/stream-output) | Engine Library | `engine/nodes/stream_output.h` |
+| [StreamOutputSettings](/docs/api/engine/stream-output-settings) | Engine Library | `engine/nodes/stream_output.h` |
 | [StreamReader](/docs/api/acq/stream-reader) | Acquisition Library | `acq/stream_reader.h` |
 | [StreamReaderOptions](/docs/api/acq/stream-reader-options) | Acquisition Library | `acq/stream_reader.h` |
 | [StreamReaderStats](/docs/api/acq/stream-reader-stats) | Acquisition Library | `acq/stream_reader.h` |
@@ -639,6 +649,8 @@ All 683 documented public classes in MNE-CPP, sorted alphabetically.
 | [SystemFonts](/docs/api/viz/system-fonts) | Visualization Library | `viz/figures/system_fonts.h` |
 | [TCPServer](/docs/api/network/tcp-server) | Network Library | `network/tcp_server.h` |
 | [TCPSocket](/docs/api/network/tcp-socket) | Network Library | `network/tcp_socket.h` |
+| [TensorBinding](/docs/api/ml/tensor-binding) | Machine Learning Library | `ml/bound_inference.h` |
+| [TensorPort](/docs/api/ml/tensor-port) | Machine Learning Library | `ml/bound_inference.h` |
 | [TextMetrics](/docs/api/viz/text-metrics) | Visualization Library | `viz/figures/text_metrics.h` |
 | [TextShape](/docs/api/viz/text-shape) | Visualization Library | `viz/figures/display_list.h` |
 | [TFMxNE](/docs/api/inv/tf-mx-ne) | Inverse Library | `inv/sparse/tf_mxne.h` |

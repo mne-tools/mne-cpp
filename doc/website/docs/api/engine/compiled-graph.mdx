@@ -574,26 +574,42 @@ ok &= expect(offlineStats && offlineStats->samples == static_cast<std::uint64_t>
                          offlineSeconds));
 ````
 
-### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
+### [ex_engine_audio_output](../../examples/engine/ex_engine_audio_output.mdx)
 
-An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream.
 
-````cpp title="src/examples/ex_engine_setup/main.cpp, line 247"
-Engine engine;
-std::vector<std::shared_ptr<EvokedStream>> averages;
-std::array<double, 2> seconds{0.0, 0.0};
-std::shared_ptr<CompiledGraph> parallel;
-for (const std::string& name : {sequential.name, setup.name}) {
-    auto compiled = engine.load_setup(file, name);
-    if (!compiled) {
-        std::println(stderr, "{}", compiled.error().message);
-        return EXIT_FAILURE;
-    }
-    const auto start = std::chrono::steady_clock::now();
-    const auto stats = compiled->run();
-    const bool isParallel = name == setup.name;
-    seconds[isParallel ? 1 : 0] = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+````cpp title="src/examples/ex_engine_audio_output/main.cpp, line 111"
+auto output = std::make_shared<SignalOutput>(device->findStream("audio"), SignalOutput::Settings{.gain = 1e4, .output = {.lead_samples = 30}});
+NodeGraph graph;
+graph.add("eeg", *source).add("audio", output).connect("eeg", "audio");
+auto compiled = CompiledGraph::compile(graph, {.block_size = 10});
+if (!compiled || !BlockExecutor(*compiled).run()) {
+    return EXIT_FAILURE;
+}
 ````
+
+### [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx)
+
+A stateful ONNX model as an engine node: tensors bound once, state carried from block to block.
+
+````cpp title="src/examples/ex_engine_inference/main.cpp, line 108"
+graph.add("source", std::make_shared<RecordingSource>(recording, nullptr, kSfreq)).add("model", *node).connect("source", "model");
+CompileOptions options;
+options.block_size = kBlock;
+auto compiled = CompiledGraph::compile(graph, options); // prepare(): binds the tensors, measures the placements
+if (!compiled) {
+    std::println("compile: {}", compiled.error().message);
+    return EXIT_FAILURE;
+}
+Eigen::MatrixXd streamed(kChannels, kSamples);
+Eigen::Index done = 0;
+while ((*compiled)->acquire(0ns) && (*compiled)->process()) {
+    const BlockView out = (*compiled)->output("model");
+    streamed.middleCols(done, out.samples()) = out.data();
+    done += out.samples();
+````
+
+Also used in [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx).
 
 ## Authors of this file
 

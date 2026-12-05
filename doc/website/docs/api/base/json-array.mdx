@@ -381,26 +381,28 @@ ok &= expect(parseError.error == JSONParseError::NoError && rate == 600 && !hasG
              "JSONDocument parsed, edited and wrote the configuration");
 ````
 
-### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
+### [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx)
 
-An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+A stateful ONNX model as an engine node: tensors bound once, state carried from block to block.
 
-````cpp title="src/examples/ex_engine_setup/main.cpp, line 183"
-// The graph: four band-pass filters side by side, each into a moving average per event code, and a low-pass on
-// the second stream; a parameter tree entry moves the upper edge of the alpha band
-JSONArray eventCodes;
-for (const int code : codes) {
-    eventCodes.push_back(code);
+````cpp title="src/examples/ex_engine_inference/main.cpp, line 100"
+// The ONNX backend registers once; the node loads the model by path and links its state output to its state input
+register_onnx_backend();
+auto node = NodeRegistry::instance().create("inference_stream", JSONObject{{"model", MNE_EX_INFERENCE_DATA_DIR "/stateful_integrator_f64.onnx"}, {"input", "x"}, {"output", "y"}, {"states", JSONArray{JSONArray{"state_out", "state"}}}, {"threads", JSONArray{1, 2}}});
+if (!node) {
+    std::println("inference_stream: {}", node.error().message);
+    return EXIT_FAILURE;
 }
-for (const auto& [band, edges] : kBands) {
-    const std::string name(band);
-    setup.graph.add_node(stream_node(name, "filter_stream", JSONObject{{"type", "bandpass"}, {"l_freq", edges.first}, {"h_freq", edges.second}}, "meg"));
-    setup.graph.add_node(stream_node(name + "_average", "evoked_stream",
-                                     JSONObject{{"pre_stim", static_cast<int>(std::lround(0.1 * sfreq))},
-                                                {"post_stim", static_cast<int>(std::lround(0.4 * sfreq))},
-                                                {"trigger_channel", trigger},
-                                                {"averages", 50},
+NodeGraph graph;
+graph.add("source", std::make_shared<RecordingSource>(recording, nullptr, kSfreq)).add("model", *node).connect("source", "model");
+CompileOptions options;
+options.block_size = kBlock;
+auto compiled = CompiledGraph::compile(graph, options); // prepare(): binds the tensors, measures the placements
+if (!compiled) {
+    std::println("compile: {}", compiled.error().message);
 ````
+
+Also used in [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx).
 
 ## Authors of this file
 

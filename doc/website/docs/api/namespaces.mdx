@@ -13,7 +13,7 @@ All public namespaces in the MNE-CPP library tree.
 |-----------|---------|-------------|
 | `Ort` | 0 |  |
 | `Ui` | 0 |  |
-| [`mne`](/docs/api/core/) | 420 | MNE-CPP: reading, processing, source estimation and acquisition of MEG/EEG data in standard C++. |
+| [`mne`](/docs/api/core/) | 432 | MNE-CPP: reading, processing, source estimation and acquisition of MEG/EEG data in standard C++. |
 
 ## Class inventory by namespace
 
@@ -53,6 +53,7 @@ All public namespaces in the MNE-CPP library tree.
 - [BlockExecutor](/docs/api/engine/block-executor)
 - [BlockView](/docs/api/engine/block-view)
 - [BlockWriteView](/docs/api/engine/block-write-view)
+- [BoundInference](/docs/api/ml/bound-inference)
 - [BrainVisionChannelInfo](/docs/api/io/brain-vision-channel-info)
 - [BrainVisionMarker](/docs/api/io/brain-vision-marker)
 - [BrainVisionReader](/docs/api/io/brain-vision-reader)
@@ -106,6 +107,7 @@ All public namespaces in the MNE-CPP library tree.
 - [DPSS](/docs/api/dsp/dpss)
 - [DataHandle](/docs/api/engine/data-handle)
 - [DebiasedSquaredWeightedPhaseLagIndex](/docs/api/connectivity/debiased-squared-weighted-phase-lag-index)
+- [DenormalFlushScope](/docs/api/base/denormal-flush-scope)
 - [DerivationRule](/docs/api/channels/derivation-rule)
 - [DeviceBackend](/docs/api/acq/device-backend)
 - [DeviceControlEvent](/docs/api/acq/device-control-event)
@@ -178,6 +180,7 @@ All public namespaces in the MNE-CPP library tree.
 - [FIFFTag](/docs/api/io/fiff-tag)
 - [FIFFTime](/docs/api/io/fiff-time)
 - [FIRFilter](/docs/api/dsp/fir-filter)
+- [FIRStreamFilter](/docs/api/dsp/fir-stream-filter)
 - [FTest](/docs/api/stats/f-test)
 - [FactorAnalysisCovariance](/docs/api/stats/factor-analysis-covariance)
 - [FieldMap](/docs/api/fwd/field-map)
@@ -213,6 +216,7 @@ All public namespaces in the MNE-CPP library tree.
 - [HPISensorSetCreator](/docs/api/inv/hpi-sensor-set-creator)
 - [HPISignalModel](/docs/api/inv/hpi-signal-model)
 - [HeadPosition](/docs/api/dsp/head-position)
+- [HeadPositionFit](/docs/api/engine/head-position-fit)
 - [HeadPositionStream](/docs/api/engine/head-position-stream)
 - [ICA](/docs/api/dsp/ica)
 - [ICALabel](/docs/api/ml/ica-label)
@@ -226,6 +230,8 @@ All public namespaces in the MNE-CPP library tree.
 - [ImagCoherence](/docs/api/connectivity/imag-coherence)
 - [InferenceBackendRegistry](/docs/api/ml/inference-backend-registry)
 - [InferenceModel](/docs/api/ml/inference-model)
+- [InferencePlacement](/docs/api/ml/inference-placement)
+- [InferenceStream](/docs/api/engine/inference-stream)
 - [InferenceTensor](/docs/api/ml/inference-tensor)
 - [Info](/docs/api/core/info)
 - [InfoBase](/docs/api/core/info-base)
@@ -341,6 +347,7 @@ All public namespaces in the MNE-CPP library tree.
 - [RealtimeExemption](/docs/api/base/realtime-exemption)
 - [Recording](/docs/api/mna/recording)
 - [RecordingSource](/docs/api/engine/recording-source)
+- [RecursiveCovariance](/docs/api/dsp/recursive-covariance)
 - [RegistryLoader](/docs/api/engine/registry-loader)
 - [RejectionParams](/docs/api/core/rejection-params)
 - [Resample](/docs/api/dsp/resample)
@@ -377,6 +384,7 @@ All public namespaces in the MNE-CPP library tree.
 - [SetupSource](/docs/api/mna/setup-source)
 - [ShrunkCovariance](/docs/api/stats/shrunk-covariance)
 - [SignalInfo](/docs/api/engine/signal-info)
+- [SignalOutput](/docs/api/engine/signal-output)
 - [SimplexAlgorithm](/docs/api/math/simplex-algorithm)
 - [SimulateSTCParams](/docs/api/dsp/simulate-stc-params)
 - [SourceClock](/docs/api/engine/source-clock)
@@ -404,6 +412,8 @@ All public namespaces in the MNE-CPP library tree.
 - [StreamExpected](/docs/api/acq/stream-expected)
 - `StreamExtension`
 - [StreamInfo](/docs/api/acq/stream-info)
+- [StreamOutput](/docs/api/engine/stream-output)
+- [StreamOutputSettings](/docs/api/engine/stream-output-settings)
 - [StreamReadResult](/docs/api/acq/stream-read-result)
 - [StreamReader](/docs/api/acq/stream-reader)
 - [StreamReaderOptions](/docs/api/acq/stream-reader-options)
@@ -424,6 +434,8 @@ All public namespaces in the MNE-CPP library tree.
 - [TFMxNEParams](/docs/api/inv/tf-mx-ne-params)
 - [TRAPMUSIC](/docs/api/inv/trapmusic)
 - [TTest](/docs/api/stats/t-test)
+- [TensorBinding](/docs/api/ml/tensor-binding)
+- [TensorPort](/docs/api/ml/tensor-port)
 - [ThreadPolicy](/docs/api/acq/thread-policy)
 - [ThreadPool](/docs/api/base/thread-pool)
 - [Transform](/docs/api/core/transform)

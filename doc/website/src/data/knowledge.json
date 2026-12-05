@@ -3017,6 +3017,11 @@
           "name": "SignalOutput",
           "url": "/docs/api/engine/signal-output/",
           "methods": []
+        },
+        {
+          "name": "StreamOutput",
+          "url": "/docs/api/engine/stream-output/",
+          "methods": []
         }
       ],
       "examples": [

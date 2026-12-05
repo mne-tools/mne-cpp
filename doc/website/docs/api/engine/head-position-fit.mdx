@@ -2,7 +2,7 @@
 id: head-position-fit
 title: "mne::HeadPositionFit"
 sidebar_label: HeadPositionFit
-sidebar_position: 90
+sidebar_position: 95
 ---
 
 # HeadPositionFit
@@ -19,7 +19,7 @@ struct mne::HeadPositionFit
 
 A fit of the head position made on the fit thread of [`HeadPositionStream`](/docs/api/engine/head-position-stream): the fit and its window.
 
-```cpp title="src/examples/ex_dsp_rt/main.cpp"
+```cpp title="src/examples/ex_engine_streams/main.cpp"
 // Fit the newest 400 samples every 200 samples, each fit starting from the last good head position
 HeadPositionStream rtHpi(hpiInfo, {.coil_frequencies = {166, 154, 161, 158}, .window = 400, .hop = 200});
 std::optional<HPIFit> fit;
@@ -34,9 +34,9 @@ for (Index start = 0; start < hpiData.cols(); start += 100) {
 
 ## Example
 
-- Start here: [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
-- Full source: [`src/examples/ex_dsp_rt/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_rt/main.cpp)
-- Build target: `ex_dsp_rt` (runs under CTest)
+- Start here: [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+- Full source: [`src/examples/ex_engine_streams/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_streams/main.cpp)
+- Build target: `ex_engine_streams` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Authors of this file

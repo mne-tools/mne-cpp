@@ -7,7 +7,7 @@ sidebar_position: 3
 
 # File List
 
-All 577 documented header and source files in the MNE-CPP library tree, grouped by library directory.
+All 585 documented header and source files in the MNE-CPP library tree, grouped by library directory.
 
 ### Acquisition Library (`acq/`)
 
@@ -75,6 +75,7 @@ All 577 documented header and source files in the MNE-CPP library tree, grouped 
 | [`circular_buffer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/circular_buffer.h) | `base/circular_buffer.h` |
 | [`command_line.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/command_line.h) | `base/command_line.h` |
 | [`cycle_clock.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/cycle_clock.h) | `base/cycle_clock.h` |
+| [`denormal_flush.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/denormal_flush.h) | `base/denormal_flush.h` |
 | [`duration_histogram.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/duration_histogram.h) | `base/duration_histogram.h` |
 | [`endian.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/endian.h) | `base/endian.h` |
 | [`error.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/error.h) | `base/error.h` |
@@ -186,6 +187,7 @@ All 577 documented header and source files in the MNE-CPP library tree, grouped 
 | [`filter_kernel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/filter_kernel.h) | `dsp/filter/filter_kernel.h` |
 | [`filter_kernel_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/filter_kernel_file.h) | `dsp/filter/filter_kernel_file.h` |
 | [`fir_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/fir_filter.h) | `dsp/filter/fir_filter.h` |
+| [`fir_stream_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/fir_stream_filter.h) | `dsp/filter/fir_stream_filter.h` |
 | [`iir_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/iir_filter.h) | `dsp/filter/iir_filter.h` |
 | [`overlap_add_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/overlap_add_filter.h) | `dsp/filter/overlap_add_filter.h` |
 | [`parks_mcclellan.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/parks_mcclellan.h) | `dsp/filter/parks_mcclellan.h` |
@@ -194,6 +196,8 @@ All 577 documented header and source files in the MNE-CPP library tree, grouped 
 | [`ica.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/ica/ica.h) | `dsp/ica/ica.h` |
 | [`picard_ica.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/ica/picard_ica.h) | `dsp/ica/picard_ica.h` |
 | [`peak_finder.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/peak_finder.h) | `dsp/peak_finder.h` |
+| [`rank_one_update.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/rank_one_update.h) | `dsp/rank_one_update.h` |
+| [`recursive_covariance.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/recursive_covariance.h) | `dsp/recursive_covariance.h` |
 | [`simulate.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/simulate.h) | `dsp/simulate.h` |
 | [`sphara.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/sphara.h) | `dsp/sphara.h` |
 | [`bad_channels_maxwell.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/sss/bad_channels_maxwell.h) | `dsp/sss/bad_channels_maxwell.h` |
@@ -230,10 +234,13 @@ All 577 documented header and source files in the MNE-CPP library tree, grouped 
 | [`evoked_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/evoked_stream.h) | `engine/nodes/evoked_stream.h` |
 | [`filter_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/filter_stream.h) | `engine/nodes/filter_stream.h` |
 | [`head_position_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/head_position_stream.h) | `engine/nodes/head_position_stream.h` |
+| [`inference_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/inference_stream.h) | `engine/nodes/inference_stream.h` |
 | [`noise_psd_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/noise_psd_stream.h) | `engine/nodes/noise_psd_stream.h` |
 | [`raw_display_buffer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/raw_display_buffer.h) | `engine/nodes/raw_display_buffer.h` |
 | [`recording_source.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/recording_source.h) | `engine/nodes/recording_source.h` |
+| [`signal_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/signal_output.h) | `engine/nodes/signal_output.h` |
 | [`source_estimate_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/source_estimate_stream.h) | `engine/nodes/source_estimate_stream.h` |
+| [`stream_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/stream_output.h) | `engine/nodes/stream_output.h` |
 | [`stream_source.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/stream_source.h) | `engine/nodes/stream_source.h` |
 | [`trigger_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/trigger_output.h) | `engine/nodes/trigger_output.h` |
 | [`operation_registry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/operation_registry.h) | `engine/operation_registry.h` |
@@ -407,6 +414,7 @@ All 577 documented header and source files in the MNE-CPP library tree, grouped 
 | [`ml_onnx_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/backends/onnx/ml_onnx_global.h) | `ml/backends/onnx/ml_onnx_global.h` |
 | [`onnx_backend.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/backends/onnx/onnx_backend.h) | `ml/backends/onnx/onnx_backend.h` |
 | [`onnx_model.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/backends/onnx/onnx_model.h) | `ml/backends/onnx/onnx_model.h` |
+| [`bound_inference.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/bound_inference.h) | `ml/bound_inference.h` |
 | [`csp.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/decoding/csp.h) | `ml/decoding/csp.h` |
 | [`ica_label.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/decoding/ica_label.h) | `ml/decoding/ica_label.h` |
 | [`spoc.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/decoding/spoc.h) | `ml/decoding/spoc.h` |

@@ -49,10 +49,8 @@ The documented classes this example uses most:
 ## Used in the API reference
 
 - [CommandLineParser](../../api/base/command-line-parser.mdx)
-- [JSONArray](../../api/base/json-array.mdx)
 - [JSONObject](../../api/base/json-object.mdx)
 - [Evoked](../../api/core/evoked.mdx)
-- [CompiledGraph](../../api/engine/compiled-graph.mdx)
 - [CompiledSetup](../../api/engine/compiled-setup.mdx)
 - [Engine](../../api/engine/engine-class.mdx)
 - [EvokedStream](../../api/engine/evoked-stream.mdx)
@@ -405,5 +403,7 @@ int main(int argc, char* argv[])
 ## Related examples
 
 - [Run one graph offline and in real time](../engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+- [Play a signal on a clocked audio output](../engine/ex_engine_audio_output.mdx) — Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream.
+- [Run a stateful ONNX model block by block](../engine/ex_engine_inference.mdx) — A stateful ONNX model as an engine node: tensors bound once, state carried from block to block.
 - [Streaming averaging, covariance and inverse nodes](../engine/ex_engine_streams.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 

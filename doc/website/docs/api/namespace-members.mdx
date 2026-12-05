@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 456 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 468 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -53,6 +53,7 @@ Index of 456 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **bytes_per_sample** `[fn]` in [mne](/docs/api/core/)
 - **CborByteArray** `[type]` in [mne](/docs/api/core/) — A CBOR byte string.
 - **channel_index** `[fn]` in [mne](/docs/api/core/)
+- **cholesky_rank_one_update** `[fn]` in [mne](/docs/api/core/) — Turns the lower Cholesky factor L of A = L Lᵀ into the factor of A + sigma x xᵀ in place, in O(n^2) by plane rotations (LINPACK dchud/dchdd).
 - **clock_domain_id** `[fn]` in [mne](/docs/api/core/)
 - **ClockLockState** `[enum]` in [mne](/docs/api/core/) — How far a stream's timebase is known relative to its domain.
 - **ClockSource** `[enum]` in [mne](/docs/api/core/) — What the anchor of the clock model is derived from.
@@ -94,6 +95,7 @@ Index of 456 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **defaultRowVectorXi** `[var]` in [mne](/docs/api/core/)
 - **defaultTris** `[fn]` in [mne](/docs/api/core/)
 - **defaultVectorXi** `[var]` in [mne](/docs/api/core/)
+- **denormals_flushed** `[fn]` in [mne](/docs/api/core/)
 - **detect_trigger_flanks_grad** `[fn]` in [mne](/docs/api/core/) — Finds the samples of one channel whose change from the previous sample reaches a threshold.
 - **detect_trigger_flanks_grad** `[fn]` in [mne](/docs/api/core/) — `detect_trigger_flanks_grad()` for several channels.
 - **detect_trigger_flanks_max** `[fn]` in [mne](/docs/api/core/) — Finds the samples of one channel whose value reaches a threshold.
@@ -120,6 +122,7 @@ Index of 456 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **executable_dir** `[fn]` in [mne](/docs/api/core/)
 - **ExecutionEventKind** `[enum]` in [mne](/docs/api/core/) — What happened.
 - **ExecutionMode** `[enum]` in [mne](/docs/api/core/) — Execution mode for a graph node.
+- **exponentially_weighted_covariance** `[fn]` in [mne](/docs/api/core/) — The weighted covariance of every row of `data` over the whole recording, the newest sample with weight 1 and each older one `decay` times the next: numpy.cov(data, aweights=decay ** (N - 1 - t)).
 - **extras_from_json** `[fn]` in [mne](/docs/api/core/)
 - **extras_to_json** `[fn]` in [mne](/docs/api/core/)
 - **factor_analysis_covariance** `[fn]` in [mne](/docs/api/core/) — Factor Analysis by the EM of Rubin & Thayer (1982) in scikit-learn's whitened form, $W = \Psi^\{1/2\} V_k (\Lambda_k - I)^\{1/2\}$, until the log-likelihood changes by less than `tol`.
@@ -155,7 +158,9 @@ Index of 456 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **find_bad_channels_lof** `[fn]` in [mne](/docs/api/core/) — Detect bad channels using Local Outlier Factor (LOF).
 - **find_trigger_flanks_grad** `[fn]` in [mne](/docs/api/core/) — Finds the samples of one channel whose change from the previous sample reaches a threshold, into caller-owned storage; allocates nothing.
 - **find_trigger_flanks_max** `[fn]` in [mne](/docs/api/core/) — Finds the samples of one channel whose value reaches a threshold, into caller-owned storage; allocates nothing.
+- **fir_filter_causal** `[fn]` in [mne](/docs/api/core/) — Filters every row of `data` causally with `coefficients` over the whole recording, starting at rest: y[n] = sum over k of h[k] x[n - k], with x[n] = 0 before the first sample.
 - **fix_stim_artifact** `[fn]` in [mne](/docs/api/core/) — Repair stimulus artifacts by interpolating or zeroing data around events.
+- **flush_denormals** `[fn]` in [mne](/docs/api/core/) — Switches flushing denormals to zero on or off for the calling thread; does nothing where the platform has no such mode.
 - **format_iso8601** `[fn]` in [mne](/docs/api/core/)
 - **format_number** `[fn]` in [mne](/docs/api/core/)
 - **from_base64** `[fn]` in [mne](/docs/api/core/)
@@ -189,6 +194,7 @@ Index of 456 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **IEEGSurfaceMapMode** `[enum]` in [mne](/docs/api/core/) — How the weights of contacts near one vertex combine; the modes of MNE-Python's stc_near_sensors.
 - **iequals** `[fn]` in [mne](/docs/api/core/)
 - **index_of** `[fn]` in [mne](/docs/api/core/)
+- **inverse_rank_one_update** `[fn]` in [mne](/docs/api/core/) — Turns the inverse of a symmetric matrix A into the inverse of A + alpha u uᵀ in place, by the Sherman-Morrison formula: A⁻¹ - alpha (A⁻¹u)(A⁻¹u)ᵀ / (1 + alpha uᵀA⁻¹u).
 - **InverseMethod** `[enum]` in [mne](/docs/api/core/) — Enumerates the inverse estimation method that produced a source estimate.
 - **is_complex** `[fn]` in [mne](/docs/api/core/)
 - **IS_MATRIX** `[var]` in [mne](/docs/api/core/) — Is Matrix encoding.
@@ -220,6 +226,7 @@ Index of 456 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **MGH_TAG_MGH_XFORM** `[var]` in [mne](/docs/api/core/) — MGH Talairach transform tag (contains path to .xfm file).
 - **MGH_TAG_OLD_MGH_XFORM** `[var]` in [mne](/docs/api/core/) — Old MGH transform tag.
 - **MGH_TAG_OLD_SURF_GEOM** `[var]` in [mne](/docs/api/core/) — Old surface geometry tag.
+- **minimum_phase_fir** `[fn]` in [mne](/docs/api/core/) — The minimum-phase filter with the magnitude response of `coefficients`, by the homomorphic (cepstral) method of scipy.signal.minimum_phase(h, "homomorphic", half=False): the real cepstrum of log\|H\| is folded onto positive quefrencies and transformed back.
 - **MNE_4DV_COMP1** `[var]` in [mne](/docs/api/core/) — 4D Neuroimaging 1st-order compensation.
 - **MNE_CTFV_COMP_G1BR** `[var]` in [mne](/docs/api/core/) — 1st-order gradient, balanced reference.
 - **MNE_CTFV_COMP_G2BR** `[var]` in [mne](/docs/api/core/) — 2nd-order gradient, balanced reference.
@@ -287,6 +294,7 @@ Index of 456 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **peak_finder** `[fn]` in [mne](/docs/api/core/) — Find peaks in a 1D signal.
 - **peak_finder_mne** `[fn]` in [mne](/docs/api/core/) — Noise-tolerant extrema search of `mne.preprocessing.peak_finder`.
 - **peak_prominences** `[fn]` in [mne](/docs/api/core/) — Compute prominence of each peak.
+- **person_output_of** `[fn]` in [mne](/docs/api/core/)
 - **PersonOutput** `[enum]` in [mne](/docs/api/core/) — What a node delivers to a person, for the safety rules of graph validation (T14.6).
 - **pin_current_thread** `[fn]` in [mne](/docs/api/core/) — Pins the calling thread to a core, with the same platform rules as `ThreadPool::pin_worker()`.
 - **pin_this_thread** `[fn]` in [mne](/docs/api/core/) — Restricts the calling thread to `cpus`.
@@ -357,6 +365,7 @@ Index of 456 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **register_onnx_backend** `[fn]` in [mne](/docs/api/core/) — Registers [`ONNXModel`](/docs/api/ml-onnx/onnx-model) as the inference backend "onnx" for .onnx files with `InferenceBackendRegistry::instance()`.
 - **register_polhemus_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the polhemus:// scheme (Polhemus Fastrak and FastSCAN digitizers on a serial port) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
 - **register_rtserver_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the rtserver:// scheme (the active connector of an mne_rt_server) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
+- **register_simulated_audio_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the simulated-audio:// scheme (a clocked audio output simulated in software, optionally played into a file) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
 - **register_streaming_board_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the streaming_board:// scheme (what a BrainFlow session streams with add_streamer, received without BrainFlow) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
 - **register_tmsi_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the tmsi:// scheme (TMSi Refa and Porti) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
 - **resolve_stream** `[fn]` in [mne](/docs/api/core/) — Resolve streams by a specific property value.
@@ -410,6 +419,9 @@ Index of 456 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **swap_long** `[fn]` in [mne](/docs/api/core/) — Swap a 64-bit long.
 - **swap_longp** `[fn]` in [mne](/docs/api/core/) — Swap a 64-bit long in place.
 - **swap_short** `[fn]` in [mne](/docs/api/core/) — Swap a 16-bit short.
+- **symmetric_rank_one_update** `[fn]` in [mne](/docs/api/core/) — Adds alpha * x * xᵀ to the lower triangle of `lower`; the strictly upper triangle is not touched.
+- **symmetric_rank_update** `[fn]` in [mne](/docs/api/core/) — Adds columns * columnsᵀ to the lower triangle of `lower`, one column at a time; the strictly upper triangle is not touched.
+- **TensorElement** `[enum]` in [mne](/docs/api/core/) — Element type of a tensor.
 - **TestTail** `[enum]` in [mne](/docs/api/core/) — Tail type for statistical tests.
 - **ThreadPriority** `[enum]` in [mne](/docs/api/core/) — Scheduling class of an acquisition thread.
 - **tie_away_from_zero** `[fn]` in [mne](/docs/api/core/) — Moves a decimal tie to the neighbouring double away from zero.

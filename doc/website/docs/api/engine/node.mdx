@@ -85,14 +85,16 @@ classDiagram
     click FilterStream href "../../engine/filter-stream/"
     Node <|-- HeadPositionStream
     click HeadPositionStream href "../../engine/head-position-stream/"
+    Node <|-- InferenceStream
+    click InferenceStream href "../../engine/inference-stream/"
     Node <|-- NoisePSDStream
     click NoisePSDStream href "../../engine/noise-psd-stream/"
     Node <|-- SourceEstimateStream
     click SourceEstimateStream href "../../engine/source-estimate-stream/"
     Node <|-- SourceNode
     click SourceNode href "../../engine/source-node/"
-    Node <|-- TriggerOutput
-    click TriggerOutput href "../../engine/trigger-output/"
+    Node <|-- StreamOutput
+    click StreamOutput href "../../engine/stream-output/"
 ```
 
 ---

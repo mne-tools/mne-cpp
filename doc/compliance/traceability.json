@@ -9,8 +9,8 @@
       "missing_tests": []
     },
     "base": {
-      "classes": 34,
-      "tested": 34,
+      "classes": 35,
+      "tested": 35,
       "untested": [],
       "missing_tests": []
     },
@@ -65,8 +65,8 @@
       "missing_tests": []
     },
     "dsp": {
-      "classes": 54,
-      "tested": 52,
+      "classes": 56,
+      "tested": 54,
       "untested": [
         "BadChannelDetectorParams",
         "MaxwellFilterParams"
@@ -74,8 +74,8 @@
       "missing_tests": []
     },
     "engine": {
-      "classes": 46,
-      "tested": 46,
+      "classes": 51,
+      "tested": 51,
       "untested": [],
       "missing_tests": []
     },
@@ -171,8 +171,8 @@
       "missing_tests": []
     },
     "ml": {
-      "classes": 8,
-      "tested": 8,
+      "classes": 12,
+      "tested": 12,
       "untested": [],
       "missing_tests": []
     },

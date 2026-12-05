@@ -19,7 +19,7 @@ class mne::TriggerOutput
 
 Watches one channel of its input and, at every rise from below a threshold to at or above it, writes a pulse into an output stream of mne_acq (a trigger output, TriggerOut) and an event with it.
 
-The pulse goes out as early as the device allows: at the stream's earliest writable sample (`StreamWriter::earliestWritableSample()`), after the previous pulse; the samples before it are the stream's fill. A device that records its output back ([`OutputCapture`](/docs/api/acq/output-capture), synthetic://?trigger_out=1) then shows when the pulse was emitted, so the latency from the triggering input sample to the output is measured on the device's clock. A trigger line is not an output to a person (`NodeSpec::person_output` is `PersonOutput::None`), so the safety rules of T14.6 leave it alone.
+The pulse goes out as early as the device allows: at the stream's earliest writable sample (`StreamWriter::earliestWritableSample()`), after the previous pulse, plus `StreamOutputSettings::lead_samples`; the samples before it are the stream's fill. It never waits and shares the stream's writer with the other nodes of the [`StreamOutput`](/docs/api/engine/stream-output) family. A device that records its output back ([`OutputCapture`](/docs/api/acq/output-capture), synthetic://?trigger_out=1) then shows when the pulse was emitted, so the latency from the triggering input sample to the output is measured on the device's clock. A trigger line is not an output to a person (`NodeSpec::person_output` is `PersonOutput::None`), so the safety rules of T14.6 leave it alone.
 
 Sink node: a threshold crossing on one channel becomes a pulse on an mne_acq trigger output.
 
@@ -69,8 +69,8 @@ std::println("  filter: p50 {} ns, p99 {} ns, p99.9 {} ns of {} blocks", filterT
 
 ```mermaid
 classDiagram
-    Node <|-- TriggerOutput
-    click Node href "../../engine/node/"
+    StreamOutput <|-- TriggerOutput
+    click StreamOutput href "../../engine/stream-output/"
 ```
 
 ---
@@ -82,7 +82,7 @@ classDiagram
 **Parameters:**
 
 - **output** : *const [SampleStream](/docs/api/acq/sample-stream) &*
-  An output stream whose writer is free; the node takes the writer in `prepare()`.
+  An output stream whose writer is free or held by another node of the [`StreamOutput`](/docs/api/engine/stream-output) family; the node takes or shares it in `prepare()`.
 
 - **settings** : *Settings*
   Channel, threshold and pulse.
@@ -90,6 +90,14 @@ classDiagram
 ---
 
 ### ~TriggerOutput()
+
+---
+
+### TriggerOutput()
+
+---
+
+### operator=()
 
 ---
 
@@ -111,7 +119,7 @@ classDiagram
 
 ### prepare(inputs, max_samples)
 
-Takes the writer of the output stream (once) and allocates the pulse.
+Takes or shares the writer of the output stream and allocates the pulse.
 
 **Parameters:**
 

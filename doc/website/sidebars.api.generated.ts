@@ -245,6 +245,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/dsp/eog-event-params',
         'api/dsp/artifact-projection-params',
         'api/dsp/bad-channel-detector-params',
+        'api/dsp/fir-stream-filter',
+        'api/dsp/recursive-covariance',
         'api/dsp/trigger-edge'
       ],
     },
@@ -292,7 +294,11 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/ml/csp',
         'api/ml/s-po-c',
         'api/ml/ssd',
-        'api/ml/ica-label'
+        'api/ml/ica-label',
+        'api/ml/bound-inference',
+        'api/ml/tensor-port',
+        'api/ml/tensor-binding',
+        'api/ml/inference-placement'
       ],
     },
     {
@@ -415,7 +421,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/base/realtime-exemption',
         'api/base/cycle-clock',
         'api/base/duration-histogram',
-        'api/base/duration-summary'
+        'api/base/duration-summary',
+        'api/base/denormal-flush-scope'
       ],
     },
     {
@@ -547,7 +554,12 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/engine/output-safety',
         'api/engine/safety-policy',
         'api/engine/safety-incident',
-        'api/engine/trigger-output'
+        'api/engine/trigger-output',
+        'api/engine/inference-stream',
+        'api/engine/signal-output',
+        'api/engine/head-position-fit',
+        'api/engine/stream-output',
+        'api/engine/stream-output-settings'
       ],
     },
     {

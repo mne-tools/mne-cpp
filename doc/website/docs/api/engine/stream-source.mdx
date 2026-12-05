@@ -284,6 +284,26 @@ if (!live) {
 BlockExecutor executor(*live);
 ````
 
+### [ex_engine_audio_output](../../examples/engine/ex_engine_audio_output.mdx)
+
+Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream.
+
+````cpp title="src/examples/ex_engine_audio_output/main.cpp, line 105"
+// The graph: two seconds of EEG in real time, played at 1 V per 100 uV with 30 ms of margin
+auto source = StreamSource::open("synthetic://?eeg=1&stim=0&sfreq=1000&block=10&duration=2");
+if (!source) {
+    std::println("{}", source.error().message);
+    return EXIT_FAILURE;
+}
+auto output = std::make_shared<SignalOutput>(device->findStream("audio"), SignalOutput::Settings{.gain = 1e4, .output = {.lead_samples = 30}});
+NodeGraph graph;
+graph.add("eeg", *source).add("audio", output).connect("eeg", "audio");
+auto compiled = CompiledGraph::compile(graph, {.block_size = 10});
+if (!compiled || !BlockExecutor(*compiled).run()) {
+    return EXIT_FAILURE;
+}
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

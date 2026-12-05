@@ -1,0 +1,158 @@
+---
+id: stream-output
+title: "mne::StreamOutput"
+sidebar_label: StreamOutput
+sidebar_position: 96
+---
+
+# StreamOutput
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/stream_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/stream_output.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/stream_output.h>`
+
+<Connections topics={["real-time"]} context="api" current="StreamOutput" />
+
+```cpp
+class mne::StreamOutput
+```
+
+A sink that writes into an output stream of mne_acq (audio, analog or trigger output; [`OutputCapture`](/docs/api/acq/output-capture) records what the device emitted).
+
+Its `process()` never waits: a block the stream has no space for is dropped and counted, and where the graph delivers too late the device plays the stream's underrun fill (zero for outputs that reach a person) and the node counts the gap. Output to a person is never late; it is dropped.
+
+Writer: the first `prepare()` takes the stream's writer. Nodes of this family that write the same stream share it, so a graph swap may replace the node by a new one for the same stream: the new node prepares while the old one still runs, and the stream goes on. The stream ends (`StreamWriter::finish()`) when the last node that writes it is destroyed. Two such nodes in one graph would interleave their blocks in the stream; a graph has one.
+
+A node created by URI owns its device (`own_device()`), starts it in `prepare()` and closes it with the node.
+
+Base of the sink nodes that write into an mne_acq output stream: never waits, shares the writer.
+
+```cpp title="src/examples/ex_engine_audio_output/main.cpp"
+// The output: one channel at the rate of the EEG, periods of 8 ms, every played frame into a file; the clock
+// thread runs with real-time priority where the system allows it
+register_simulated_audio_scheme(); // once per program, before the first simulated-audio:// URI is opened
+const std::string uri = "simulated-audio://" + played.string() + "?channels=1&sfreq=1000&period=8&buffer=1024";
+auto device = AcquisitionDevice::open(uri + "&priority=realtime");
+if (!device || !device->start().ok()) {
+    device = AcquisitionDevice::open(uri);
+}
+if (!device || (device->state() != DeviceState::Running && !device->start().ok())) {
+    std::println("cannot start {}", uri);
+    return EXIT_FAILURE;
+}
+
+// The graph: two seconds of EEG in real time, played at 1 V per 100 uV with 30 ms of margin
+auto source = StreamSource::open("synthetic://?eeg=1&stim=0&sfreq=1000&block=10&duration=2");
+if (!source) {
+    std::println("{}", source.error().message);
+    return EXIT_FAILURE;
+}
+auto output = std::make_shared<SignalOutput>(device->findStream("audio"), SignalOutput::Settings{.gain = 1e4, .output = {.lead_samples = 30}});
+NodeGraph graph;
+graph.add("eeg", *source).add("audio", output).connect("eeg", "audio");
+auto compiled = CompiledGraph::compile(graph, {.block_size = 10});
+if (!compiled || !BlockExecutor(*compiled).run()) {
+    return EXIT_FAILURE;
+}
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- StreamOutput
+    click Node href "../../engine/node/"
+    StreamOutput <|-- SignalOutput
+    click SignalOutput href "../../engine/signal-output/"
+    StreamOutput <|-- TriggerOutput
+    click TriggerOutput href "../../engine/trigger-output/"
+```
+
+---
+
+## Public Methods
+
+### ~StreamOutput()
+
+---
+
+### StreamOutput()
+
+---
+
+### operator=()
+
+---
+
+### StreamOutput()
+
+---
+
+### operator=()
+
+---
+
+### stream()
+
+**Returns:**
+
+- *[SampleStream](/docs/api/acq/sample-stream)* — The output stream.
+
+---
+
+### output_settings()
+
+**Returns:**
+
+- *const [StreamOutputSettings](/docs/api/engine/stream-output-settings) &* — The margin and the declared hold.
+
+---
+
+### written_samples()
+
+**Returns:**
+
+- *std::uint64_t* — Samples written into the stream, silence of the margin excluded; thread-safe.
+
+---
+
+### dropped_samples()
+
+**Returns:**
+
+- *std::uint64_t* — Samples dropped because the stream had no space or the device had passed them; thread-safe.
+
+---
+
+### underrun_samples()
+
+**Returns:**
+
+- *std::uint64_t* — Samples the device played as underrun fill before a block of the node arrived; thread-safe.
+
+---
+
+### own_device(device)
+
+Lets the node own the device of its stream: `prepare()` starts it, the node closes it when destroyed.
+
+For nodes created by URI, e.g. by the [`NodeRegistry`](/docs/api/engine/node-registry).
+
+**Parameters:**
+
+- **device** : *std::unique_ptr&lt; [AcquisitionDevice](/docs/api/acq/acquisition-device) &gt;*
+  The opened device the stream belongs to.
+
+---
+
+## Example
+
+- Start here: [ex_engine_audio_output](../../examples/engine/ex_engine_audio_output.mdx) — Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream.
+- Full source: [`src/examples/ex_engine_audio_output/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_audio_output/main.cpp)
+- Build target: `ex_engine_audio_output` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

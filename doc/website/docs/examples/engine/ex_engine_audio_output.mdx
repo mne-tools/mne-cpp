@@ -50,7 +50,14 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
+- [AcquisitionDevice](../../api/acq/acquisition-device.mdx)
+- [BlockExecutor](../../api/engine/block-executor.mdx)
+- [CompiledGraph](../../api/engine/compiled-graph.mdx)
+- [NodeGraph](../../api/engine/node-graph.mdx)
 - [SignalOutput](../../api/engine/signal-output.mdx)
+- [StreamOutputSettings](../../api/engine/stream-output-settings.mdx)
+- [StreamOutput](../../api/engine/stream-output.mdx)
+- [StreamSource](../../api/engine/stream-source.mdx)
 
 ## Source
 
@@ -167,7 +174,7 @@ int main()
         std::println("{}", source.error().message);
         return EXIT_FAILURE;
     }
-    auto output = std::make_shared<SignalOutput>(device->findStream("audio"), SignalOutput::Settings{.gain = 1e4, .lead_samples = 30});
+    auto output = std::make_shared<SignalOutput>(device->findStream("audio"), SignalOutput::Settings{.gain = 1e4, .output = {.lead_samples = 30}});
     NodeGraph graph;
     graph.add("eeg", *source).add("audio", output).connect("eeg", "audio");
     auto compiled = CompiledGraph::compile(graph, {.block_size = 10});
@@ -229,8 +236,8 @@ int main()
 
 ## Related examples
 
-- [Streaming averaging, covariance and inverse nodes](../engine/ex_dsp_rt.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 - [Run a stateful ONNX model block by block](../engine/ex_engine_inference.mdx) — A stateful ONNX model as an engine node: tensors bound once, state carried from block to block.
+- [Streaming averaging, covariance and inverse nodes](../engine/ex_engine_streams.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 - [Filter and estimate covariance block by block](../dsp/ex_dsp_streaming.mdx) — Causal streaming kernels of mne_dsp: minimum-phase FIR filtering, recursive covariance, rank-one updates.
 - [Stream data with Lab Streaming Layer](../acq/ex_lsl.mdx) — LSL in acq: publish a stream, discover it and receive its samples over loopback.
 - [Run one graph offline and in real time](../engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.

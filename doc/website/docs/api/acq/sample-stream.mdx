@@ -159,6 +159,19 @@ Takes the writer of an output stream (control path).
 
 ---
 
+### operator==(other)
+
+**Parameters:**
+
+- **other** : *const SampleStream &*
+  Another handle.
+
+**Returns:**
+
+- *bool* — Whether both handles refer to the same stream (the same ring); two invalid handles are equal.
+
+---
+
 ## Example
 
 - Start here: [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx) — Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
