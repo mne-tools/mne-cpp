@@ -59,7 +59,8 @@ enum class ExecutionEventKind : std::uint8_t
     ReactionTaken,      /**< The reaction of an output to a person to its incident, reported after the incident; value: the SafetyReaction. @since 3.0.0 */
     Resumed,            /**< An output to a person left its incident; value: the ResumeMode, 0 manual (resume_person_outputs()), 1 automatic. @since 3.0.0 */
     Clamped,            /**< An output to a person received samples above the amplitude of its OutputLimit, clamped; once per run of such blocks; value: samples clamped in the first. @since 3.0.0 */
-    HoldDeclared        /**< An output to a person whose device may hold its last value on underrun, as its OutputSafety declares; reported when the graph is compiled. @since 3.0.0 */
+    HoldDeclared,       /**< An output to a person whose device may hold its last value on underrun, as its OutputSafety declares; reported when the graph is compiled. @since 3.0.0 */
+    ParameterCommitted  /**< A live parameter change of a node took effect (CompiledGraph::set_parameter()); value: the first sample it applies to. @since 3.0.0 */
 };
 
 //=============================================================================================================

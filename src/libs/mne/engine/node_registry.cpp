@@ -173,8 +173,7 @@ void register_builtin_nodes(NodeRegistry& registry)
                                }
                                return std::shared_ptr<Node>(std::move(*source));
                            });
-    registry.register_node("filter_stream", "Causal Butterworth filter, state carried across blocks.",
-                           [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+    registry.register_node("filter_stream", "Causal Butterworth filter, state carried across blocks.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
                                FilterStream::Settings settings;
                                if (attributes.contains("type")) {
                                    auto type = filter_type(attributes["type"].to_std_string());
@@ -187,10 +186,8 @@ void register_builtin_nodes(NodeRegistry& registry)
                                settings.l_freq = attributes["l_freq"].to_double(settings.l_freq);
                                settings.h_freq = attributes["h_freq"].to_double(settings.h_freq);
                                settings.picks = int_list(attributes["picks"]);
-                               return std::make_shared<FilterStream>(std::move(settings));
-                           });
-    registry.register_node("filter_bandpass", "The batch operation filter_bandpass, streamed: a causal Butterworth filter.",
-                           [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+                               return std::make_shared<FilterStream>(std::move(settings)); }, FilterStream::parameter_infos());
+    registry.register_node("filter_bandpass", "The batch operation filter_bandpass, streamed: a causal Butterworth filter.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
                                const bool lower = attributes["l_freq"].is_number();
                                const bool upper = attributes["h_freq"].is_number();
                                if (!lower && !upper) {
@@ -201,8 +198,7 @@ void register_builtin_nodes(NodeRegistry& registry)
                                settings.order = attributes["order"].to_int(settings.order);
                                settings.l_freq = attributes["l_freq"].to_double(0.0);
                                settings.h_freq = attributes["h_freq"].to_double(0.0);
-                               return std::make_shared<FilterStream>(std::move(settings));
-                           });
+                               return std::make_shared<FilterStream>(std::move(settings)); }, FilterStream::parameter_infos());
     registry.register_node("evoked_stream", "Moving average of the newest epochs per event code.",
                            [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
                                EvokedStream::Settings settings;
@@ -329,9 +325,17 @@ NodeRegistry& NodeRegistry::instance()
 
 //=============================================================================================================
 
-void NodeRegistry::register_node(std::string type, std::string description, Factory factory)
+void NodeRegistry::register_node(std::string type, std::string description, Factory factory, std::vector<NodeParameterInfo> parameters)
 {
-    m_entries[std::move(type)] = {std::move(description), std::move(factory)};
+    m_entries[std::move(type)] = {std::move(description), std::move(factory), std::move(parameters)};
+}
+
+//=============================================================================================================
+
+std::vector<NodeParameterInfo> NodeRegistry::parameters(std::string_view type) const
+{
+    const auto it = m_entries.find(type);
+    return it == m_entries.end() ? std::vector<NodeParameterInfo>{} : it->second.parameters;
 }
 
 //=============================================================================================================

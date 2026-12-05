@@ -31,6 +31,8 @@
 
 #include "engine_error.h"
 #include "engine_global.h"
+#include "node_parameter.h"
+#include <mne/base/json.h>
 #include <mne/base/realtime.h>
 
 //=============================================================================================================
@@ -43,6 +45,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <memory>
@@ -70,7 +73,58 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief What flows through a port: channels, sampling rate and, where known, the measurement info.
+ * What the channels of one sample form in space, as mne_acq's StreamGeometryKind.
+ *
+ * @since 3.0.0
+ */
+enum class SignalGeometryKind : std::uint8_t
+{
+    None = 0,       /**< Channels are sensors (EEG, MEG, fNIRS); the default. */
+    ImageFrame = 1, /**< Every sample is a 2-D image (functional ultrasound, camera): channels are pixels, nz is 1. */
+    Volume = 2,     /**< Every sample is a 3-D volume (real-time fMRI): channels are voxels. */
+    KSpace = 3      /**< MR raw data: channels are receive coils, samples readout points; shape is the encoding matrix. */
+};
+
+//=============================================================================================================
+/**
+ * The geometry of a signal whose samples are images, volumes or k-space readouts (D38), carried by a StreamSource
+ * from mne_acq's StreamInfo::geometry. For ImageFrame and Volume the channels are voxels, x fastest, then y, then z
+ * (channel c = x + nx * (y + ny * z), as NIfTI), so a block of N samples is a series of N frames; the affine maps
+ * voxel indices (x, y, z, 1) to millimetres in @c frame. For KSpace the channels are receive coils and the
+ * k-space position of each readout comes with the device's segment headers, read as @c trajectory names.
+ *
+ * @brief Optional geometry of a signal: kind, frame shape, voxel size and voxel to millimetre affine.
+ *
+ * @snippet ex_engine_live/main.cpp engine_live_geometry
+ *
+ * @since 3.0.0
+ */
+struct SignalGeometry
+{
+    SignalGeometryKind kind = SignalGeometryKind::None;                                                            /**< What a sample is. */
+    std::array<std::uint32_t, 3> shape{0, 0, 0};                                                                   /**< nx, ny, nz; nz is 1 for an image frame. */
+    std::array<double, 3> voxel_size{0.0, 0.0, 0.0};                                                               /**< Voxel edge lengths in mm. */
+    std::array<double, 16> affine{1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0}; /**< Voxel (x, y, z, 1) -> mm, 4 x 4 row major. */
+    std::string frame{};                                                                                           /**< Coordinate frame of the affine, e.g. "scanner"; empty if unknown. */
+    std::string trajectory{};                                                                                      /**< KSpace: how segment headers give each readout's position. */
+
+    /** @return Voxels of one frame, nx * ny * nz; 0 without a geometry. */
+    [[nodiscard]] std::uint64_t voxel_count() const noexcept
+    {
+        return kind == SignalGeometryKind::None ? 0 : std::uint64_t{shape[0]} * shape[1] * shape[2];
+    }
+
+    /**
+     * @param[in] other   Another geometry.
+     *
+     * @return Whether both are the same.
+     */
+    bool operator==(const SignalGeometry& other) const = default;
+};
+
+//=============================================================================================================
+/**
+ * @brief What flows through a port: channels, sampling rate and, where known, the measurement info and the geometry.
  *
  * @snippet ex_engine/main.cpp engine_node
  *
@@ -81,6 +135,7 @@ struct SignalInfo
     Eigen::Index channels = 0;          /**< Rows of every block. */
     double sfreq = 0.0;                 /**< Samples per second. */
     std::shared_ptr<const Info> info{}; /**< Measurement info of the channels; null if the signal has none. */
+    SignalGeometry geometry{};          /**< Images, volumes or k-space; SignalGeometryKind::None for sensor signals. @since 3.0.0 */
 
     /**
      * @param[in] other   Another signal.
@@ -265,6 +320,54 @@ ENGINESHARED_EXPORT std::string_view to_string(PersonOutput output) noexcept;
 
 //=============================================================================================================
 /**
+ * What kind of result a node publishes for readers on other threads.
+ *
+ * @since 3.0.0
+ */
+enum class ResultKind : std::uint8_t
+{
+    Evoked,         /**< Evoked responses, e.g. of EvokedStream. */
+    Covariance,     /**< A covariance matrix, e.g. of CovarianceStream. */
+    HeadPosition,   /**< A head position (device to head transformation). */
+    SourceEstimate, /**< Source amplitudes. */
+    Connectivity,   /**< A connectivity matrix. */
+    Spectrum,       /**< A power spectrum. */
+    ImageFrame,     /**< An image or volume frame (D38). */
+    Other           /**< Anything else; its summary says what it is. */
+};
+
+//=============================================================================================================
+/**
+ * @param[in] kind   A result kind.
+ *
+ * @return Its name, e.g. "evoked", "covariance", "head_position".
+ *
+ * @since 3.0.0
+ */
+ENGINESHARED_EXPORT std::string_view to_string(ResultKind kind) noexcept;
+
+//=============================================================================================================
+/**
+ * A result a node publishes besides its output ports, e.g. the evoked responses of an averaging node. The node
+ * writes it on the real-time thread into a preallocated latest-value slot (LatestValue), so any thread reads its
+ * newest value without blocking the node; the node's own accessor gives the typed value, Node::result_summary() a
+ * JSON summary for the registry and agents.
+ *
+ * @brief Name, kind and description of a result a node publishes for readers on other threads.
+ *
+ * @snippet ex_engine_live/main.cpp engine_live_results
+ *
+ * @since 3.0.0
+ */
+struct PublishedResultInfo
+{
+    std::string name{};                  /**< Unique within the node, e.g. "evoked". */
+    ResultKind kind = ResultKind::Other; /**< What it is. */
+    std::string description{};           /**< One sentence. */
+};
+
+//=============================================================================================================
+/**
  * What a node is: its type, its ports, its delay, whether its process() meets the real-time standard and, for
  * the safety rules of graph validation (T14.6), whether it is a model and what it delivers to a person.
  *
@@ -383,6 +486,82 @@ public:
      */
     virtual BlockResult process_partition(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs, Eigen::Index first,
                                           Eigen::Index end) noexcept MNE_NONBLOCKING;
+
+    //=========================================================================================================
+    /**
+     * Describes the node's live parameters, e.g. the cut-offs of a filter; control path.
+     *
+     * @return One description per parameter; empty (the default) for a node without live parameters.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] virtual std::vector<NodeParameterInfo> parameters() const;
+
+    //=========================================================================================================
+    /**
+     * Reads a parameter back on the control path: the value the node was created with, or the last one staged.
+     *
+     * @param[in] id   A parameter id of parameters().
+     *
+     * @return Its value, or InvalidParameter if the node has no such parameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] virtual EngineExpected<NodeParameterValue> parameter(std::string_view id) const;
+
+    //=========================================================================================================
+    /**
+     * Stage phase of a live change, on the caller's thread while the node may be processing a block on another
+     * one: checks the value against the node's state, computes and allocates what it needs, and returns the change
+     * that commit() swaps in at a block boundary. Touches nothing process() uses. Control threads stage one change at
+     * a time (CompiledGraph::set_parameter() serialises them). Only for parameters that are not ParameterApply::Restart.
+     *
+     * @param[in] id      A parameter id of parameters().
+     * @param[in] value   The new value, already checked against its description (check_parameter_value()).
+     *
+     * @return The change; nullptr if nothing needs to be committed (a node that is not prepared applies it at
+     *         once). InvalidParameter if the node has no such parameter or rejects the value.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] virtual EngineExpected<std::unique_ptr<ParameterChange>> stage_parameter(std::string_view id, const NodeParameterValue& value);
+
+    //=========================================================================================================
+    /**
+     * For a ParameterApply::Restart parameter: a new node, not prepared, like this one but with the new value; the
+     * engine prepares it in a rebuilt graph and swaps that in between two blocks (BlockExecutor::set_parameter()).
+     *
+     * @param[in] id      A parameter id of parameters().
+     * @param[in] value   The new value, already checked against its description.
+     *
+     * @return The new node, or InvalidParameter (no such parameter, the value is rejected) or Failed (the default:
+     *         the node cannot be replaced).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] virtual EngineExpected<std::shared_ptr<Node>> replacement(std::string_view id, const NodeParameterValue& value) const;
+
+    //=========================================================================================================
+    /**
+     * @return The results the node publishes for readers on other threads; empty (the default) for none.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] virtual std::vector<PublishedResultInfo> published_results() const;
+
+    //=========================================================================================================
+    /**
+     * A JSON summary of the newest value of a published result, readable on any thread while the node runs: at
+     * least "name", "kind", "version" (values published, 0 before the first) and "sample" (the sample it was
+     * computed at), plus what describes it (shape, averages).
+     *
+     * @param[in] name   A result name of published_results().
+     *
+     * @return The summary, or UnknownData if the node publishes no such result.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] virtual EngineExpected<JSONObject> result_summary(std::string_view name) const;
 
     /** @return The inputs of the last prepare() through a compiled graph; empty before. */
     [[nodiscard]] const std::vector<SignalInfo>& prepared_inputs() const noexcept

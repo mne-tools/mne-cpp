@@ -355,7 +355,7 @@ EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<
     }
     m_maxSamples = max_samples;
     allocate_workspace(m_workspace, max_samples);
-    return std::vector<SignalInfo>{{source_count(), inputs.front().sfreq, nullptr}};
+    return std::vector<SignalInfo>{{.channels = source_count(), .sfreq = inputs.front().sfreq, .info = nullptr, .geometry = {}}};
 }
 
 //=============================================================================================================

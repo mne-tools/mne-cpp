@@ -47,6 +47,8 @@ std::string_view mne::to_string(EngineErrorCode code) noexcept
             return "SamplesLost";
         case EngineErrorCode::Failed:
             return "Failed";
+        case EngineErrorCode::Busy:
+            return "Busy";
     }
     return "Unknown";
 }

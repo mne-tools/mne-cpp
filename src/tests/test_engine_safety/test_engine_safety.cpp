@@ -151,7 +151,7 @@ public:
         std::vector<SignalInfo> outputs;
         outputs.reserve(m_role.outputs.size());
         for (const std::uint8_t confidence : m_isConfidence) {
-            outputs.push_back(confidence != 0 ? SignalInfo{.channels = 1, .sfreq = inputs.front().sfreq} : inputs.front());
+            outputs.push_back(confidence != 0 ? SignalInfo{.channels = 1, .sfreq = inputs.front().sfreq, .info = nullptr, .geometry = {}} : inputs.front());
         }
         return outputs;
     }

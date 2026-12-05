@@ -35,6 +35,7 @@
 
 #include <algorithm>
 #include <format>
+#include <iterator>
 #include <thread>
 #include <utility>
 
@@ -92,6 +93,7 @@ EngineExpected<RunStats> BlockExecutor::run(const RunOptions& options)
     while (!m_stop.load(std::memory_order_relaxed) && (options.max_blocks == 0 || ran < options.max_blocks)) {
         // Block boundary: the new graph is published before m_pending is cleared (see the file comment)
         if (CompiledGraph* next = m_pending.load(std::memory_order_acquire)) {
+            graph->commit_parameters(); // no staged change is lost with the graph swapped out
             next->inherit_incidents(*graph);
             m_active.store(next, std::memory_order_release);
             m_pending.store(nullptr, std::memory_order_release);
@@ -160,6 +162,7 @@ EngineExpected<RunStats> BlockExecutor::run(const RunOptions& options)
         // A swap that came after the last block takes effect now, so the next run starts with it
         std::lock_guard lock(m_control);
         if (CompiledGraph* next = m_pending.load(std::memory_order_acquire)) {
+            graph->commit_parameters();
             next->inherit_incidents(*graph);
             m_active.store(next, std::memory_order_release);
             m_pending.store(nullptr, std::memory_order_release);
@@ -195,7 +198,8 @@ EngineExpected<void> BlockExecutor::swap(std::shared_ptr<CompiledGraph> next)
                                                                    "and block size, or samples would be lost");
             }
             if (!m_running.load(std::memory_order_acquire)) {
-                if (const CompiledGraph* active = m_active.load(std::memory_order_acquire)) {
+                if (CompiledGraph* active = m_active.load(std::memory_order_acquire)) {
+                    active->commit_parameters(); // nothing runs it: its staged changes take effect now
                     next->inherit_incidents(*active);
                 }
                 m_active.store(next.get(), std::memory_order_release);
@@ -278,6 +282,70 @@ std::vector<ExecutionEvent> BlockExecutor::take_events()
 
 //=============================================================================================================
 
+EngineExpected<std::uint64_t> BlockExecutor::set_parameter(std::string_view id, std::string_view parameter, const NodeParameterValue& value, std::uint64_t at)
+{
+    std::shared_ptr<CompiledGraph> latest;
+    const CompiledGraph* running = nullptr;
+    {
+        std::lock_guard lock(m_control);
+        CompiledGraph* pending = m_pending.load(std::memory_order_acquire);
+        CompiledGraph* active = m_active.load(std::memory_order_acquire);
+        CompiledGraph* target = pending ? pending : active;
+        if (target == nullptr) {
+            return engine_error(EngineErrorCode::InvalidGraph, "there is no graph");
+        }
+        const std::vector<NodeParameterInfo> infos = target->parameters(id);
+        const auto info = std::ranges::find(infos, parameter, &NodeParameterInfo::id);
+        if (info == infos.end() || info->apply != ParameterApply::Restart) {
+            // While m_control is held no swap can be posted, so the target is the graph that will run the change
+            return target->set_parameter(id, parameter, value, at);
+        }
+        const auto it = std::ranges::find_if(m_owned, [target](const auto& owned) { return owned.get() == target; });
+        latest = *it;
+        running = m_running.load(std::memory_order_acquire) ? active : nullptr;
+    }
+    // A restart: rebuild off the real-time path, then swap the new graph in at the next block boundary
+    auto rebuilt = latest->rebuild(id, parameter, value, running);
+    if (!rebuilt) {
+        return std::unexpected(rebuilt.error());
+    }
+    auto swapped = swap(std::move(rebuilt->first));
+    if (!swapped) {
+        return std::unexpected(swapped.error());
+    }
+    return rebuilt->second;
+}
+
+//=============================================================================================================
+
+EngineExpected<NodeParameterValue> BlockExecutor::parameter(std::string_view id, std::string_view parameter) const
+{
+    std::lock_guard lock(m_control);
+    const CompiledGraph* pending = m_pending.load(std::memory_order_acquire);
+    const CompiledGraph* target = pending ? pending : m_active.load(std::memory_order_acquire);
+    if (target == nullptr) {
+        return engine_error(EngineErrorCode::InvalidGraph, "there is no graph");
+    }
+    return target->parameter(id, parameter);
+}
+
+//=============================================================================================================
+
+std::vector<ParameterCommit> BlockExecutor::retire_parameters()
+{
+    std::lock_guard lock(m_control);
+    std::vector<ParameterCommit> commits = std::move(m_retiredCommits);
+    m_retiredCommits.clear();
+    for (const std::shared_ptr<CompiledGraph>& graph : m_owned) {
+        std::vector<ParameterCommit> own = graph->retire_parameters();
+        commits.insert(commits.end(), std::make_move_iterator(own.begin()), std::make_move_iterator(own.end()));
+    }
+    std::ranges::sort(commits, {}, &ParameterCommit::ticket);
+    return commits;
+}
+
+//=============================================================================================================
+
 void BlockExecutor::start_watchdog()
 {
     // Called with m_control held, while run() runs
@@ -340,6 +408,8 @@ void BlockExecutor::collect()
         }
         std::vector<ExecutionEvent> events = owned->take_events();
         m_retiredEvents.insert(m_retiredEvents.end(), events.begin(), events.end());
+        std::vector<ParameterCommit> commits = owned->retire_parameters();
+        m_retiredCommits.insert(m_retiredCommits.end(), std::make_move_iterator(commits.begin()), std::make_move_iterator(commits.end()));
         static_cast<void>(owned->collect_timing()); // for whoever still holds the graph
         return true;
     });

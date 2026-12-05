@@ -143,6 +143,9 @@ StreamExpected<std::shared_ptr<SampleStreamCore>> SampleStreamCore::create(Strea
     if (info.underrunFill == UnderrunFill::HoldLast && !info.holdLastDeclared && reaches_person(info)) {
         return StreamError(StreamErrorCode::InvalidParameter, "an output stream that reaches a person underruns to zero unless holdLastDeclared");
     }
+    if (!geometry_fits(info)) {
+        return StreamError(StreamErrorCode::InvalidParameter, "the geometry of the stream does not fit its channels");
+    }
 
     std::shared_ptr<SampleStreamCore> core(new SampleStreamCore());
     core->direction = info.direction;
@@ -846,6 +849,9 @@ StreamError StreamWriter::updateInfo(StreamInfo info, std::uint64_t fromSample)
     }
     if ((info.underrunFill == UnderrunFill::HoldLast || c.underrunFill == UnderrunFill::HoldLast) && !info.holdLastDeclared && reaches_person(info)) {
         return StreamError(StreamErrorCode::InvalidParameter, "an output stream that reaches a person underruns to zero unless holdLastDeclared");
+    }
+    if (!geometry_fits(info)) {
+        return StreamError(StreamErrorCode::InvalidParameter, "the geometry of the stream does not fit its channels");
     }
     if (count == kMaxInfoVersions) {
         return StreamError(StreamErrorCode::InvalidState, "too many metadata versions");

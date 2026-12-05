@@ -266,6 +266,60 @@ struct StreamExtension
 
 //=============================================================================================================
 /**
+ * What the channels of one sample form in space.
+ *
+ * @since 3.0.0
+ */
+enum class StreamGeometryKind : std::uint8_t
+{
+    None = 0,       /**< Channels are sensors (EEG, MEG, fNIRS): no geometry, the default and all FIFF data. */
+    ImageFrame = 1, /**< Every sample is a 2-D image (functional ultrasound frame, camera): channels are pixels, nz is 1. */
+    Volume = 2,     /**< Every sample is a 3-D volume (real-time fMRI): channels are voxels. */
+    KSpace = 3      /**< MR raw data: channels are receive coils, samples are readout points; shape is the encoding matrix. */
+};
+
+//=============================================================================================================
+/**
+ * Where the channels of a stream lie in space when a sample is an image, a volume or a k-space readout (D38).
+ *
+ * For ImageFrame and Volume the channels are voxels in the order x fastest, then y, then z: channel
+ * c = x + nx * (y + ny * z), as NIfTI stores them, so one sample is one frame and a block is a series of frames.
+ * The affine maps voxel indices (x, y, z, 1) to millimetres in @c frame, row major. For KSpace the channels are
+ * receive coils, the samples readout points; the position of every readout in k-space is device-specific and
+ * travels in the segment headers (StreamSegmentation::headerSchema), @c trajectory names how to read it.
+ * FIFF has no geometry: streams converted from and to mne::Info have StreamGeometryKind::None.
+ *
+ * @brief Optional geometry of a stream: frame shape, voxel size and the voxel to millimetre affine.
+ *
+ * @snippet ex_engine_live/main.cpp engine_live_geometry
+ *
+ * @since 3.0.0
+ */
+struct StreamGeometry
+{
+    StreamGeometryKind kind = StreamGeometryKind::None;                                                            /**< What a sample is. */
+    std::array<std::uint32_t, 3> shape{0, 0, 0};                                                                   /**< nx, ny, nz; nz is 1 for an image frame. */
+    std::array<double, 3> voxelSize{0.0, 0.0, 0.0};                                                                /**< Voxel edge lengths in mm along x, y, z. */
+    std::array<double, 16> affine{1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0}; /**< Voxel (x, y, z, 1) -> mm, 4 x 4 row major. */
+    std::string frame;                                                                                             /**< Coordinate frame of the affine, e.g. "scanner" or "head"; empty if unknown. */
+    std::string trajectory;                                                                                        /**< KSpace: how the segment headers give each readout's k-space position, e.g. "cartesian" or "ismrmrd.EncodingCounters/1". */
+
+    /** @return Voxels of one frame, nx * ny * nz; 0 without a geometry. */
+    [[nodiscard]] std::uint64_t voxelCount() const noexcept
+    {
+        return kind == StreamGeometryKind::None ? 0 : std::uint64_t{shape[0]} * shape[1] * shape[2];
+    }
+
+    /**
+     * @param[in] other   Another geometry.
+     *
+     * @return Whether both are the same.
+     */
+    bool operator==(const StreamGeometry& other) const = default;
+};
+
+//=============================================================================================================
+/**
  * Complete description of one stream at one metadata version.
  *
  * @snippet ex_acq_performance/main.cpp acq_stream_info
@@ -287,6 +341,7 @@ struct StreamInfo
     std::vector<std::string> eventLabels;                        /**< Optional names of StreamEvent::code values, index = code. */
     std::vector<std::pair<std::string, std::string>> properties; /**< Free-form device properties (firmware, ...). */
     std::vector<StreamExtension> extensions;                     /**< Bridge payloads for lossless round trips. */
+    StreamGeometry geometry;                                     /**< What a sample is in space; StreamGeometryKind::None for sensor streams. @since 3.0.0 */
 
     std::uint32_t version = 0;         /**< Metadata version; incremented on every change. */
     std::uint64_t validFromSample = 0; /**< First sample index this version describes. */
@@ -343,6 +398,35 @@ struct StreamInfo
         }
     }
     return false;
+}
+
+//=============================================================================================================
+/**
+ * StreamWriter::create(), DeviceBackend::addOutputStream() and StreamWriter::updateInfo() reject a stream whose
+ * geometry does not fit its channels.
+ *
+ * @param[in] info   A stream description.
+ *
+ * @return Whether its geometry fits: none; an image frame (nz 1) or a volume with one channel per voxel; or k-space
+ *         with a non-empty encoding matrix. Voxel sizes must not be negative.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] inline bool geometry_fits(const StreamInfo& info) noexcept
+{
+    const StreamGeometry& geometry = info.geometry;
+    if (geometry.kind == StreamGeometryKind::None) {
+        return true;
+    }
+    for (const double size : geometry.voxelSize) {
+        if (!(size >= 0.0)) {
+            return false;
+        }
+    }
+    if (geometry.kind == StreamGeometryKind::KSpace) {
+        return geometry.shape[0] > 0 && geometry.shape[1] > 0 && geometry.shape[2] > 0;
+    }
+    return (geometry.kind != StreamGeometryKind::ImageFrame || geometry.shape[2] == 1) && geometry.voxelCount() == info.channels.size();
 }
 
 } // namespace mne

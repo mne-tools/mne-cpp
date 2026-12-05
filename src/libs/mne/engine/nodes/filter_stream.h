@@ -31,6 +31,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <memory>
+#include <string_view>
 #include <vector>
 
 //=============================================================================================================
@@ -45,7 +47,8 @@ namespace mne
  * Filters every block with second-order sections of a Butterworth design (IIRFilter::designButterworth), carrying
  * the state of each section from block to block. The result is causal and does not depend on how the stream is cut
  * into blocks: it equals IIRFilter::applySos over the whole recording bit for bit. Stimulus channels pass unfiltered,
- * so triggers keep their values for the nodes downstream.
+ * so triggers keep their values for the nodes downstream. Type, order and cut-offs are live parameters: a change is
+ * designed on the control thread and swapped in at a block boundary (CompiledGraph::set_parameter()).
  *
  * @brief Causal Butterworth filter node: low-, high-, band-pass or band-stop, state carried across blocks.
  *
@@ -123,15 +126,59 @@ public:
     /** @return The settings. */
     [[nodiscard]] const Settings& settings() const;
 
-    /** @return The second-order sections of the last prepare(); empty before. */
+    /** @return The second-order sections in effect; empty before prepare(). Read it while the graph does not run. */
     [[nodiscard]] const std::vector<IIRBiquad>& sections() const;
 
+    //=========================================================================================================
+    /**
+     * @return The live parameters: type (a choice), order, l_freq and h_freq, all applied at a block boundary; the
+     *         descriptions NodeRegistry gives for "filter_stream" and "filter_bandpass".
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static std::vector<NodeParameterInfo> parameter_infos();
+
+    /** @return parameter_infos(). @since 3.0.0 */
+    [[nodiscard]] std::vector<NodeParameterInfo> parameters() const override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] id   "type", "order", "l_freq" or "h_freq".
+     *
+     * @return The value set last, or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<NodeParameterValue> parameter(std::string_view id) const override;
+
+    //=========================================================================================================
+    /**
+     * Designs the sections for the new type, order or cut-off and allocates their state; the commit swaps them in,
+     * keeping the state of every section if the number of sections stays the same, so the output continues
+     * without a reset.
+     *
+     * @param[in] id      "type", "order", "l_freq" or "h_freq".
+     * @param[in] value   The new value.
+     *
+     * @return The change, nullptr before prepare() (the value is taken at once), or InvalidParameter (a cut-off
+     *         that does not fit the sampling rate or the other cut-off).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::unique_ptr<ParameterChange>> stage_parameter(std::string_view id, const NodeParameterValue& value) override;
+
 private:
+    class SectionsChange;
+
+    /** The sections of @p settings for @p sfreq, or InvalidParameter. */
+    [[nodiscard]] static EngineExpected<std::vector<IIRBiquad>> design(const Settings& settings, double sfreq);
+
     Settings m_settings;
     std::vector<IIRBiquad> m_sections; /**< Second-order sections for the input's sampling rate. */
     std::vector<int> m_rows;           /**< Rows that are filtered. */
     Eigen::MatrixXd m_state;           /**< Rows by (2 * sections): s1, s2 of each section. */
     Eigen::Index m_channels = 0;       /**< Rows of the input. */
+    double m_sfreq = 0.0;              /**< Sampling rate of the input; 0 before prepare(). */
 };
 
 } // namespace mne

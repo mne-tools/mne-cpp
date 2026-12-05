@@ -116,7 +116,7 @@ EngineExpected<std::vector<SignalInfo>> RecordingSource::prepare(std::span<const
     if (m_impl->raw) {
         m_impl->block = MatrixXd::Zero(m_impl->channels, max_samples);
     }
-    return std::vector<SignalInfo>{{m_impl->channels, m_impl->sfreq, m_impl->info}};
+    return std::vector<SignalInfo>{{.channels = m_impl->channels, .sfreq = m_impl->sfreq, .info = m_impl->info, .geometry = {}}};
 }
 
 //=============================================================================================================

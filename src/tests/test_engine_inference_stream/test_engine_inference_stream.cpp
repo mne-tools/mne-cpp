@@ -225,7 +225,7 @@ struct StreamResult
 /** Runs @p node over @p data block by block, as the engine does. */
 StreamResult stream(InferenceStream& node, const MatrixXd& data, Index block)
 {
-    const std::vector<SignalInfo> in{{kChannels, 100.0, nullptr}};
+    const std::vector<SignalInfo> in{{kChannels, 100.0, nullptr, {}}};
     auto prepared = node.prepare(in, block);
     if (!prepared) {
         qWarning("%s", prepared.error().message.c_str());
@@ -347,7 +347,7 @@ void TestEngineInferenceStream::resetClearsState()
     QCOMPARE(outBlock, first.out.leftCols(16));
     // Without the state link the sum restarts in every block
     InferenceStream stateless(model, {.input = "x", .output = "y", .states = {}, .placements = {{}}, .calibration_runs = 1});
-    QCOMPARE(stateless.prepare(std::vector<SignalInfo>{{kChannels, 100.0, nullptr}}, 16).error().code, EngineErrorCode::InvalidParameter);
+    QCOMPARE(stateless.prepare(std::vector<SignalInfo>{{kChannels, 100.0, nullptr, {}}}, 16).error().code, EngineErrorCode::InvalidParameter);
 }
 
 //=============================================================================================================
@@ -355,7 +355,7 @@ void TestEngineInferenceStream::resetClearsState()
 void TestEngineInferenceStream::rejectsWhatItCannotBind()
 {
     auto model = std::make_shared<RunningSumModel>();
-    const std::vector<SignalInfo> in{{kChannels, 100.0, nullptr}};
+    const std::vector<SignalInfo> in{{kChannels, 100.0, nullptr, {}}};
     InferenceStream unprepared(model, {});
     MatrixXd block = MatrixXd::Zero(kChannels, 8);
     const BlockView view(block.data(), kChannels, 8, 0, 100.0);
@@ -375,7 +375,7 @@ void TestEngineInferenceStream::rejectsWhatItCannotBind()
     QCOMPARE(noModel.prepare(in, 8).error().code, EngineErrorCode::InvalidParameter);
 
     InferenceStream node(model, {.input = "x", .output = "y", .states = {{"state_out", "state"}}, .placements = {{}}, .calibration_runs = 1});
-    QCOMPARE(node.prepare(std::vector<SignalInfo>{{kChannels + 1, 100.0, nullptr}}, 8).error().code, EngineErrorCode::ShapeMismatch);
+    QCOMPARE(node.prepare(std::vector<SignalInfo>{{kChannels + 1, 100.0, nullptr, {}}}, 8).error().code, EngineErrorCode::ShapeMismatch);
     QCOMPARE(node.prepare({}, 8).error().code, EngineErrorCode::ShapeMismatch);
     QVERIFY(node.prepare(in, 8));
     // Blocks of other lengths than the bound one are refused, not padded
@@ -485,7 +485,7 @@ void TestEngineInferenceStream::onnxPlacementByLatency()
     auto model = onnx_model("stateful_integrator_f64.onnx");
     QVERIFY(model);
     InferenceStream node(model, {.input = "x", .output = "y", .states = {{"state_out", "state"}}, .placements = {{.threads = 1, .spinning = false}, {.threads = 2, .spinning = false}}, .calibration_runs = 20});
-    QVERIFY(node.prepare(std::vector<SignalInfo>{{kChannels, 100.0, nullptr}}, 64));
+    QVERIFY(node.prepare(std::vector<SignalInfo>{{kChannels, 100.0, nullptr, {}}}, 64));
     const auto& latencies = node.candidate_latencies();
     QCOMPARE(latencies.size(), std::size_t(2));
     const std::size_t kept = latencies[1] < latencies[0] ? 1 : 0;

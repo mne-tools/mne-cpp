@@ -32,6 +32,7 @@
 #include "error.h"
 #include "json.h"
 #include "json_stream_parser.h"
+#include "latest_value.h"
 #include "log.h"
 #include "process.h"
 #include "raster_image.h"

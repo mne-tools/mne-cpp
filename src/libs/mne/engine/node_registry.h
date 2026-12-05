@@ -21,6 +21,7 @@
 #include "engine_error.h"
 #include "engine_global.h"
 #include "node.h"
+#include "node_parameter.h"
 #include <mne/base/json.h>
 #include <mne/base/string_utils.h>
 
@@ -33,6 +34,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 //=============================================================================================================
 // FORWARD DECLARATIONS
@@ -60,9 +62,13 @@ namespace mne
  * | recording_source | RecordingSource::open() | path |
  * | filter_stream | FilterStream | type (lowpass, highpass, bandpass, bandstop), order, l_freq, h_freq, picks |
  * | filter_bandpass | FilterStream | l_freq, h_freq, order: the streaming form of the batch operation |
- * | evoked_stream | EvokedStream | pre_stim, post_stim, trigger_channel, trigger_threshold, averages, baseline, reject, event_codes |
- * | covariance_stream | CovarianceStream | half_life (seconds) |
+ * | evoked_stream | EvokedStream | pre_stim, post_stim, trigger_channel, trigger_threshold, averages, baseline, reject (or reject_grad, reject_mag, reject_eeg, reject_eog), event_codes |
+ * | covariance_stream | CovarianceStream | half_life (seconds), publish_interval (seconds) |
  * | noise_psd_stream | NoisePSDStream | fft_length, blocks |
+ * | display_output | DisplayOutput | decimation, picks, seconds |
+ *
+ * Each type also describes its live parameters (parameters()); their ids are attribute names, so a value changed
+ * while the graph runs is saved into the setup's ParameterTree and a reloaded setup creates the node with it.
  *
  * The other stream nodes need data, not attributes (SourceEstimateStream a forward solution, HeadPositionStream
  * digitized coils, ConnectivityStream its metrics) and are built in code.
@@ -92,8 +98,20 @@ public:
      * @param[in] type          Type name, as an MNA node's op_type names it.
      * @param[in] description   What the node does.
      * @param[in] factory       Creates the node.
+     * @param[in] parameters    Its live parameters (Node::parameters()), so the command registry and generated panels
+     *                          know them before a node exists; their ids are attribute names of the factory.
      */
-    void register_node(std::string type, std::string description, Factory factory);
+    void register_node(std::string type, std::string description, Factory factory, std::vector<NodeParameterInfo> parameters = {});
+
+    //=========================================================================================================
+    /**
+     * @param[in] type   A type name.
+     *
+     * @return The live parameters it was registered with; empty if it has none or is not registered.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::vector<NodeParameterInfo> parameters(std::string_view type) const;
 
     /** @param[in] type   A type name. @return Whether it is registered. */
     [[nodiscard]] bool has_node(std::string_view type) const;
@@ -135,6 +153,7 @@ private:
     {
         std::string description;
         Factory factory;
+        std::vector<NodeParameterInfo> parameters;
     };
 
     std::map<std::string, Entry, std::less<>> m_entries;

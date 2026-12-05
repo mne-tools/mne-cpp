@@ -296,7 +296,7 @@ EngineExpected<std::vector<SignalInfo>> InferenceStream::prepare(std::span<const
     }
     m_bindings = std::move(bindings);
     reset();
-    return std::vector<SignalInfo>{SignalInfo{.channels = m_bindings->values, .sfreq = in.sfreq, .info = nullptr}};
+    return std::vector<SignalInfo>{SignalInfo{.channels = m_bindings->values, .sfreq = in.sfreq, .info = nullptr, .geometry = {}}};
 }
 
 //=============================================================================================================

@@ -41,6 +41,30 @@ using namespace mne;
 using namespace Eigen;
 
 //=============================================================================================================
+// DEFINE LOCAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+/** The engine's form of a stream's geometry; the voxel order and the affine are the same. */
+SignalGeometry signal_geometry(const StreamGeometry& geometry)
+{
+    SignalGeometry signal;
+    signal.kind = static_cast<SignalGeometryKind>(geometry.kind);
+    signal.shape = geometry.shape;
+    signal.voxel_size = geometry.voxelSize;
+    signal.affine = geometry.affine;
+    signal.frame = geometry.frame;
+    signal.trajectory = geometry.trajectory;
+    return signal;
+}
+
+static_assert(static_cast<int>(SignalGeometryKind::KSpace) == static_cast<int>(StreamGeometryKind::KSpace));
+
+} // namespace
+
+//=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
@@ -153,7 +177,7 @@ EngineExpected<std::vector<SignalInfo>> StreamSource::prepare(std::span<const Si
     d.channels = std::ssize(streamInfo->channels);
     d.sfreq = streamInfo->sfreq;
     d.blockSize = max_samples;
-    return std::vector<SignalInfo>{{d.channels, d.sfreq, d.info}};
+    return std::vector<SignalInfo>{{.channels = d.channels, .sfreq = d.sfreq, .info = d.info, .geometry = signal_geometry(streamInfo->geometry)}};
 }
 
 //=============================================================================================================

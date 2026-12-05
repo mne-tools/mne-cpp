@@ -31,6 +31,7 @@
 #include "execution_event.h"
 #include "graph_executor.h"
 #include "node.h"
+#include "node_parameter.h"
 #include "node_policy.h"
 #include "node_registry.h"
 #include "operation_registry.h"

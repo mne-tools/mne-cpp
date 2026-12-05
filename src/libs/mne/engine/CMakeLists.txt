@@ -15,6 +15,7 @@ set(SOURCES
   execution_event.cpp
   graph_executor.cpp
   node.cpp
+  node_parameter.cpp
   node_policy.cpp
   node_registry.cpp
   operation_registry.cpp
@@ -47,6 +48,7 @@ set(HEADERS
   execution_event.h
   graph_executor.h
   node.h
+  node_parameter.h
   node_policy.h
   node_registry.h
   operation_registry.h

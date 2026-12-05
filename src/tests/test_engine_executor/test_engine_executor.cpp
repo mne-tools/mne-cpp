@@ -455,7 +455,7 @@ public:
     }
     EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> /*inputs*/, Index /*max_samples*/) override
     {
-        return std::vector<SignalInfo>{{1, 100.0, nullptr}};
+        return std::vector<SignalInfo>{{1, 100.0, nullptr, {}}};
     }
     BlockResult acquire(std::chrono::nanoseconds timeout) noexcept override
     {
@@ -497,7 +497,7 @@ public:
     }
     EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> /*inputs*/, Index /*max_samples*/) override
     {
-        return std::vector<SignalInfo>(m_outputs, SignalInfo{m_channels, 1.0, nullptr});
+        return std::vector<SignalInfo>(m_outputs, SignalInfo{m_channels, 1.0, nullptr, {}});
     }
     BlockResult process(std::span<const BlockView> /*inputs*/, std::span<const BlockWriteView> /*outputs*/) noexcept override
     {
@@ -522,7 +522,7 @@ public:
     }
     EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> /*inputs*/, Index /*max_samples*/) override
     {
-        return std::vector<SignalInfo>{{1, 1.0, nullptr}, {1, 1.0, nullptr}};
+        return std::vector<SignalInfo>{{1, 1.0, nullptr, {}}, {1, 1.0, nullptr, {}}};
     }
     BlockResult process(std::span<const BlockView> /*inputs*/, std::span<const BlockWriteView> /*outputs*/) noexcept override
     {

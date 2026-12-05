@@ -62,6 +62,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -72,6 +73,7 @@ namespace mne
 {
 
 class CompiledGraph;
+class ParameterTree;
 class ThreadPool;
 
 //=============================================================================================================
@@ -181,6 +183,20 @@ public:
     /** @param[in] id   A node id. @return The declared clock, or nullopt if none was declared. @since 3.0.0 */
     [[nodiscard]] std::optional<SourceClock> clock(std::string_view id) const;
 
+    //=========================================================================================================
+    /**
+     * Replaces a node, keeping its connections, policy and clock; how a parameter that needs a restart is applied.
+     *
+     * @param[in] id           Id of a node of this graph; nothing happens if there is none.
+     * @param[in] node         The new node.
+     * @param[in] attributes   The attributes it stands for.
+     *
+     * @return The graph, to chain further calls.
+     *
+     * @since 3.0.0
+     */
+    NodeGraph& replace(std::string_view id, std::shared_ptr<Node> node, JSONObject attributes);
+
 private:
     struct Entry
     {
@@ -232,6 +248,27 @@ struct SourceStats
     std::uint64_t discarded = 0; /**< Samples before the span of the first block, read and dropped. */
     std::uint64_t errors = 0;    /**< Waits for its samples that failed. */
     bool exact = false;          /**< Aligned to the reference by clock (map_range_exact()), not nominally. */
+};
+
+//=============================================================================================================
+/**
+ * A live parameter change that took effect, reported to the control side by CompiledGraph::retire_parameters().
+ *
+ * @brief One committed parameter change: which node and parameter, the value, and the sample it applies from.
+ *
+ * @snippet ex_engine_live/main.cpp engine_live_parameters
+ *
+ * @since 3.0.0
+ */
+struct ParameterCommit
+{
+    std::uint64_t ticket = 0;   /**< What CompiledGraph::set_parameter() or BlockExecutor::set_parameter() returned. */
+    std::string node{};         /**< Id of the node. */
+    std::string parameter{};    /**< Id of the parameter. */
+    NodeParameterValue value{}; /**< The value now in effect. */
+    std::uint64_t sample = 0;   /**< First sample of the reference source it applies to. */
+    std::uint64_t block = 0;    /**< Blocks the graph had processed when it took effect. */
+    bool restarted = false;     /**< Applied by a replacement node in a rebuilt graph (ParameterApply::Restart). */
 };
 
 //=============================================================================================================
@@ -530,6 +567,121 @@ public:
     /** @return Timing records lost because a ring was full. @since 3.0.0 */
     [[nodiscard]] std::uint64_t lost_timings() const noexcept;
 
+    /** A sample index for set_parameter()'s @p at: the next block boundary. @since 3.0.0 */
+    static constexpr std::uint64_t kNow = ~std::uint64_t{0};
+
+    /** Changes posted to a graph and not yet retired at most; set_parameter() reports Busy beyond. @since 3.0.0 */
+    static constexpr std::size_t kParameterCapacity = 64;
+
+    //=========================================================================================================
+    /**
+     * @param[in] id   A node id.
+     *
+     * @return The node's live parameters (Node::parameters()); empty if there is no such node or it has none.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::vector<NodeParameterInfo> parameters(std::string_view id) const;
+
+    //=========================================================================================================
+    /**
+     * Reads a parameter back on the control path: the value the node was created with or the last one set.
+     *
+     * @param[in] id          A node id.
+     * @param[in] parameter   One of its parameters.
+     *
+     * @return The value, or UnknownData (no such node) or InvalidParameter (no such parameter).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<NodeParameterValue> parameter(std::string_view id, std::string_view parameter) const;
+
+    //=========================================================================================================
+    /**
+     * Changes a live parameter without blocking the real-time thread. On the calling thread the value is checked
+     * and the node stages the change (Node::stage_parameter()); a preallocated lock-free mailbox carries it to the
+     * thread that runs the graph, which commits it at the start of the first block whose first sample is at or after
+     * @p at (kNow: the next block), so the change never takes effect before @p at; it is reported as a
+     * ParameterCommitted event with the sample it applies from, and by retire_parameters(). Changes take effect in
+     * the order they were set. The new value is recorded in the node's attributes, so a graph compiled against this
+     * one (NodeRegistry::instantiate()) takes the node over, and store_parameters() saves it. Thread-safe on the
+     * control path; never waits for the real-time thread.
+     *
+     * @param[in] id          A node id.
+     * @param[in] parameter   One of its parameters; not ParameterApply::Restart (BlockExecutor::set_parameter()
+     *                        applies those).
+     * @param[in] value       The new value.
+     * @param[in] at          The earliest sample of the reference source it may apply to; kNow for the next block.
+     *
+     * @return A ticket that identifies the change in retire_parameters(), or UnknownData (no such node),
+     *         InvalidParameter (no such parameter, a value it rejects, a restart parameter, an isolated node) or Busy
+     *         (kParameterCapacity changes are posted and not yet retired).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::uint64_t> set_parameter(std::string_view id, std::string_view parameter, const NodeParameterValue& value,
+                                                              std::uint64_t at = kNow);
+
+    //=========================================================================================================
+    /**
+     * Retire phase, on the control path: takes the changes the real-time thread has committed, releases the state
+     * they replaced and reports them. Call it now and then (BlockExecutor::retire_parameters() does it for every
+     * graph it owns); set_parameter() calls it when the mailbox is full. Thread-safe.
+     *
+     * @return The changes committed since the last call, oldest first.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::vector<ParameterCommit> retire_parameters();
+
+    /** @return Changes set and not yet retired; thread-safe. @since 3.0.0 */
+    [[nodiscard]] std::size_t pending_parameters() const;
+
+    //=========================================================================================================
+    /**
+     * Commits every change in the mailbox now, whatever its @p at; the BlockExecutor calls it on the graph it swaps
+     * out, at the block boundary of the swap, so no staged change is lost. Call it on the thread that runs the graph,
+     * between blocks, or while the graph does not run.
+     *
+     * @since 3.0.0
+     */
+    void commit_parameters() noexcept MNE_NONBLOCKING;
+
+    //=========================================================================================================
+    /**
+     * Applies a ParameterApply::Restart change: compiles, off the real-time path, a copy of this graph in which the
+     * node is replaced by Node::replacement() and every other node is taken over with its state, with the options
+     * this graph was compiled with; the new graph reports the change as committed in its first block. Swap it in
+     * with BlockExecutor::swap() (BlockExecutor::set_parameter() does both).
+     *
+     * @param[in] id          A node id.
+     * @param[in] parameter   One of its parameters.
+     * @param[in] value       The new value.
+     * @param[in] running     The graph that runs now, whose nodes must not be prepared again; nullptr if none runs.
+     *
+     * @return The new graph and the ticket of the change, or UnknownData, InvalidParameter, the error of
+     *         Node::replacement() or why the rebuilt graph does not compile (e.g. a node downstream would have to be
+     *         prepared again).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::pair<std::shared_ptr<CompiledGraph>, std::uint64_t>> rebuild(std::string_view id, std::string_view parameter,
+                                                                                                   const NodeParameterValue& value,
+                                                                                                   const CompiledGraph* running) const;
+
+    //=========================================================================================================
+    /**
+     * Saves every parameter changed live into a parameter tree as "<node id>/<parameter>", e.g. the tree of the
+     * setup's graph, so the setup reloads with the values in effect now.
+     *
+     * @param[in, out] tree   The tree.
+     *
+     * @return Values written.
+     *
+     * @since 3.0.0
+     */
+    std::size_t store_parameters(ParameterTree& tree) const;
+
 private:
     struct Step;
     struct Buffer;
@@ -550,6 +702,10 @@ private:
     void raise_incident(std::size_t output, ExecutionEventKind cause, std::size_t node) noexcept MNE_NONBLOCKING;
     [[nodiscard]] bool confidence_low(std::size_t k, Eigen::Index samples) const noexcept MNE_NONBLOCKING;
     void deliver_to_person(std::size_t k, Eigen::Index samples, std::uint64_t first) noexcept MNE_NONBLOCKING;
+    void commit_due_parameters(std::uint64_t first, bool all) noexcept MNE_NONBLOCKING;
+    void retire_committed();
+    [[nodiscard]] EngineExpected<std::uint64_t> post_parameter(std::size_t k, std::string_view parameter, const NodeParameterValue& value,
+                                                               std::unique_ptr<ParameterChange> change, std::uint64_t at, bool restarted);
 
     StringList m_order;                              /**< Node ids in the order they run without a pool. */
     std::vector<std::shared_ptr<Node>> m_nodes;      /**< Nodes in that order. */
@@ -565,6 +721,9 @@ private:
     bool m_allocationFree = true;                    /**< Every node allocates nothing per block. */
     std::vector<StringList> m_modelStimulationPaths; /**< One path per model and stimulation output it reaches. */
     SafetyPolicy m_safety;                           /**< The application's safety policy, with its handler. */
+    NodeGraph m_graph;                               /**< The graph it was compiled from, for rebuild(). */
+    CompileOptions m_options;                        /**< The options it was compiled with, without CompileOptions::running. */
+    std::vector<JSONObject> m_changed;               /**< Per node, the parameters changed live, as attributes. */
 };
 
 } // namespace mne

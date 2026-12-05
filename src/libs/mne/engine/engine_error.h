@@ -59,7 +59,8 @@ enum class EngineErrorCode : std::uint8_t
     Timeout,          /**< No block within the timeout. */
     EndOfStream,      /**< The source has no more samples. */
     SamplesLost,      /**< The source lost samples before the engine could take them (overrun). */
-    Failed            /**< A node or a command failed. */
+    Failed,           /**< A node or a command failed. */
+    Busy              /**< The request cannot be taken now, e.g. the parameter mailbox of a graph is full; try again later. @since 3.0.0 */
 };
 
 //=============================================================================================================

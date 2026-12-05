@@ -43,6 +43,7 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -171,6 +172,52 @@ public:
      */
     [[nodiscard]] std::vector<ExecutionEvent> take_events();
 
+    //=========================================================================================================
+    /**
+     * Changes a live parameter of a node of the graph that runs (or, after a swap() not yet taken, of the graph
+     * swapped in) without blocking the running thread; thread-safe, from the control path. A ParameterApply::Restart
+     * parameter is applied by a rebuilt graph (CompiledGraph::rebuild()) swapped in at the next block boundary, every
+     * other one through the graph's mailbox (CompiledGraph::set_parameter()). Either way it is reported by
+     * retire_parameters() with the sample it took effect at.
+     *
+     * @param[in] id          A node id.
+     * @param[in] parameter   One of its parameters.
+     * @param[in] value       The new value.
+     * @param[in] at          The earliest sample it may apply to; CompiledGraph::kNow for the next block. A restart
+     *                        takes effect at the next block boundary.
+     *
+     * @return The ticket of the change, or the error of CompiledGraph::set_parameter(), CompiledGraph::rebuild() or
+     *         swap().
+     *
+     * @since 3.0.0
+     */
+    EngineExpected<std::uint64_t> set_parameter(std::string_view id, std::string_view parameter, const NodeParameterValue& value,
+                                                std::uint64_t at = CompiledGraph::kNow);
+
+    //=========================================================================================================
+    /**
+     * Reads a parameter back from the latest graph (the one swapped in, or the one that runs).
+     *
+     * @param[in] id          A node id.
+     * @param[in] parameter   One of its parameters.
+     *
+     * @return The value, or the error of CompiledGraph::parameter().
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<NodeParameterValue> parameter(std::string_view id, std::string_view parameter) const;
+
+    //=========================================================================================================
+    /**
+     * Retires the committed parameter changes of every graph, including those swapped out, and releases the state
+     * they replaced; thread-safe, from the control path.
+     *
+     * @return The changes that took effect since the last call.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::vector<ParameterCommit> retire_parameters();
+
 private:
     void collect();
     void start_watchdog();
@@ -197,6 +244,7 @@ private:
     std::atomic<int> m_degradation{0};
 
     std::vector<ExecutionEvent> m_retiredEvents;   /**< Events of graphs released by collect(). */
+    std::vector<ParameterCommit> m_retiredCommits; /**< Parameter changes of graphs released by collect(). */
     std::mutex m_watchMutex;                       /**< Guards the watchdog thread and its wake-up. */
     std::condition_variable m_watchWake;           /**< Wakes the watchdog to stop. */
     std::thread m_watchdog;                        /**< Calls check_hangs() and collect_timing() while a watched or timed graph runs. */

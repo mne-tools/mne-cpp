@@ -27,6 +27,11 @@
  * with the control side's clock. With timing, each lane, each isolated node and process() itself write their records
  * into a single-producer ring of their own; a lane is run by one thread per block, and the pool's loop orders the
  * blocks, so every ring has one writer at a time.
+ *
+ * Live parameters: set_parameter() stages a change on the control side and posts it into a single-producer,
+ * single-consumer mailbox; process() commits the due changes before the block and posts each into a second ring
+ * of committed changes, which retire_parameters() empties on the control side, where the replaced state is freed.
+ * At most kParameterCapacity changes are posted and not yet retired, so neither ring can overflow.
  */
 
 //=============================================================================================================
@@ -37,6 +42,7 @@
 
 #include <mne/acq/stream_timebase.h>
 #include <mne/base/cycle_clock.h>
+#include <mne/mna/parameter_tree.h>
 #include <mne/base/denormal_flush.h>
 #include <mne/base/thread_pool.h>
 
@@ -55,6 +61,7 @@
 #include <cmath>
 #include <format>
 #include <iterator>
+#include <map>
 #include <mutex>
 #include <thread>
 #include <utility>
@@ -338,6 +345,83 @@ private:
 };
 
 constexpr std::size_t kEventCapacity = 1024;
+
+/**
+ * A bounded ring with one writer and one reader at a time (Lamport's queue): no allocation and no lock after
+ * construction; push() fails when it is full.
+ */
+template<class T>
+class SingleWriterRing
+{
+public:
+    explicit SingleWriterRing(std::size_t capacity)
+    : m_items(std::make_unique<T[]>(capacity))
+    , m_capacity(capacity)
+    {
+    }
+
+    bool push(const T& item) noexcept MNE_NONBLOCKING
+    {
+        const std::size_t tail = m_tail.load(std::memory_order_relaxed);
+        if (tail - m_head.load(std::memory_order_acquire) == m_capacity) {
+            return false;
+        }
+        m_items[tail % m_capacity] = item;
+        m_tail.store(tail + 1, std::memory_order_release);
+        return true;
+    }
+
+    bool peek(T& item) const noexcept MNE_NONBLOCKING
+    {
+        const std::size_t head = m_head.load(std::memory_order_relaxed);
+        if (head == m_tail.load(std::memory_order_acquire)) {
+            return false;
+        }
+        item = m_items[head % m_capacity];
+        return true;
+    }
+
+    void pop() noexcept MNE_NONBLOCKING
+    {
+        m_head.store(m_head.load(std::memory_order_relaxed) + 1, std::memory_order_release);
+    }
+
+private:
+    std::unique_ptr<T[]> m_items;
+    std::size_t m_capacity;
+    alignas(64) std::atomic<std::size_t> m_head{0};
+    alignas(64) std::atomic<std::size_t> m_tail{0};
+};
+
+/** A staged change on its way to the real-time thread. */
+struct ParameterPost
+{
+    ParameterChange* change = nullptr; /**< Null for a change a rebuilt graph only reports. */
+    std::uint64_t ticket = 0;
+    std::uint64_t at = 0;
+    std::uint32_t node = 0;
+};
+
+/** A committed change on its way back to the control side. */
+struct ParameterDone
+{
+    ParameterChange* change = nullptr;
+    std::uint64_t ticket = 0;
+    std::uint64_t sample = 0;
+    std::uint64_t block = 0;
+};
+
+/** What the control side remembers of a posted change until it is retired. */
+struct ParameterPending
+{
+    std::size_t node = 0;
+    std::string parameter;
+    NodeParameterValue value;
+    bool restarted = false;
+};
+
+/** Tickets of parameter changes, unique in the process, so the graphs of one executor never repeat one. */
+std::atomic<std::uint64_t> g_parameterTickets{0};
 
 /** One timed call of a node's process(), or one block (node kBlock), in ticks of the cycle counter. */
 struct TimingRecord
@@ -644,6 +728,18 @@ std::optional<SourceClock> NodeGraph::clock(std::string_view id) const
 }
 
 //=============================================================================================================
+
+NodeGraph& NodeGraph::replace(std::string_view id, std::shared_ptr<Node> node, JSONObject attributes)
+{
+    const auto it = std::ranges::find(m_nodes, id, &Entry::id);
+    if (it != m_nodes.end()) {
+        it->node = std::move(node);
+        it->attributes = std::move(attributes);
+    }
+    return *this;
+}
+
+//=============================================================================================================
 // DEFINE MEMBER METHODS CompiledGraph
 //=============================================================================================================
 
@@ -734,6 +830,11 @@ struct CompiledGraph::Runtime
     std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::time_point::max();
     alignas(64) std::atomic<std::size_t> completed{0};
     alignas(64) std::atomic<std::size_t> running{0};
+    SingleWriterRing<ParameterPost> mailbox{kParameterCapacity};   /**< Control side -> real-time thread. */
+    SingleWriterRing<ParameterDone> committed{kParameterCapacity}; /**< Real-time thread -> control side. */
+    mutable std::mutex parameterMutex;                             /**< Serialises the control side of parameter changes. */
+    std::map<std::uint64_t, ParameterPending> pending;             /**< Posted and not yet retired, by ticket. */
+    std::vector<ParameterCommit> reports;                          /**< Retired by set_parameter() and not yet reported. */
 };
 
 //=============================================================================================================
@@ -747,6 +848,17 @@ CompiledGraph::CompiledGraph()
 
 CompiledGraph::~CompiledGraph()
 {
+    // Changes never committed, or committed and never retired, are released here on the control side
+    ParameterPost post;
+    while (m_runtime->mailbox.peek(post)) {
+        delete post.change; // NOLINT(cppcoreguidelines-owning-memory): the mailbox carries the change as a raw pointer
+        m_runtime->mailbox.pop();
+    }
+    ParameterDone done;
+    while (m_runtime->committed.peek(done)) {
+        delete done.change; // NOLINT(cppcoreguidelines-owning-memory): as above
+        m_runtime->committed.pop();
+    }
     if (!m_steps) {
         return;
     }
@@ -1178,6 +1290,10 @@ EngineExpected<std::shared_ptr<CompiledGraph>> CompiledGraph::compile(const Node
     }
     runtime.zeros.assign(zeros, 0.0);
     compiled->m_modelStimulationPaths = std::move(stimulationPaths);
+    compiled->m_graph = graph;
+    compiled->m_options = options;
+    compiled->m_options.running = nullptr;
+    compiled->m_changed.resize(count);
     compiled->m_safety = options.safety;
 
     for (std::size_t k = 0; k < count; ++k) {
@@ -1316,6 +1432,7 @@ BlockResult CompiledGraph::process(std::chrono::nanoseconds budget) noexcept MNE
     reference.first = m_source->acquired_first_sample();
     reference.samples = std::min(m_source->acquired_samples(), m_blockSize);
     reference.active = true;
+    commit_due_parameters(reference.first, false);
     reference.blocks.fetch_add(1, std::memory_order_relaxed);
     reference.total.fetch_add(static_cast<std::uint64_t>(std::max<Eigen::Index>(0, reference.samples)), std::memory_order_relaxed);
     for (std::size_t k = 0; k < runtime.count; ++k) {
@@ -2176,4 +2293,230 @@ std::uint64_t CompiledGraph::lost_timings() const noexcept
         }
     }
     return lost;
+}
+
+//=============================================================================================================
+
+std::vector<NodeParameterInfo> CompiledGraph::parameters(std::string_view id) const
+{
+    const std::size_t k = index_of(id);
+    return k < m_nodes.size() ? m_nodes[k]->parameters() : std::vector<NodeParameterInfo>{};
+}
+
+//=============================================================================================================
+
+EngineExpected<NodeParameterValue> CompiledGraph::parameter(std::string_view id, std::string_view parameter) const
+{
+    const std::size_t k = index_of(id);
+    if (k >= m_nodes.size()) {
+        return engine_error(EngineErrorCode::UnknownData, std::format("the graph has no node '{}'", id));
+    }
+    std::lock_guard lock(m_runtime->parameterMutex);
+    auto value = m_nodes[k]->parameter(parameter);
+    if (!value) {
+        return engine_error(value.error().code, std::format("node '{}': {}", id, value.error().message));
+    }
+    return value;
+}
+
+//=============================================================================================================
+
+EngineExpected<std::uint64_t> CompiledGraph::set_parameter(std::string_view id, std::string_view parameter, const NodeParameterValue& value, std::uint64_t at)
+{
+    const std::size_t k = index_of(id);
+    if (k >= m_nodes.size()) {
+        return engine_error(EngineErrorCode::UnknownData, std::format("the graph has no node '{}'", id));
+    }
+    const std::vector<NodeParameterInfo> infos = m_nodes[k]->parameters();
+    const auto info = std::ranges::find(infos, parameter, &NodeParameterInfo::id);
+    if (info == infos.end()) {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("node '{}' has no parameter '{}'", id, parameter));
+    }
+    if (info->apply == ParameterApply::Restart) {
+        return engine_error(EngineErrorCode::InvalidParameter,
+                            std::format("{}/{} needs a restart of the node; BlockExecutor::set_parameter() applies it", id, parameter));
+    }
+    if (m_steps[k].policy.isolated) {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("node '{}' is isolated; it changes only by a restart", id));
+    }
+    auto checked = check_parameter_value(*info, value);
+    if (!checked) {
+        return engine_error(checked.error().code, std::format("node '{}': {}", id, checked.error().message));
+    }
+    std::lock_guard lock(m_runtime->parameterMutex);
+    if (m_runtime->pending.size() >= kParameterCapacity) {
+        retire_committed();
+        if (m_runtime->pending.size() >= kParameterCapacity) {
+            return engine_error(EngineErrorCode::Busy, std::format("{} parameter changes wait for the graph; set {}/{} later", kParameterCapacity, id, parameter));
+        }
+    }
+    auto staged = m_nodes[k]->stage_parameter(parameter, *checked);
+    if (!staged) {
+        return engine_error(staged.error().code, std::format("node '{}': {}", id, staged.error().message));
+    }
+    return post_parameter(k, parameter, *checked, std::move(*staged), at, false);
+}
+
+//=============================================================================================================
+
+EngineExpected<std::uint64_t> CompiledGraph::post_parameter(std::size_t k, std::string_view parameter, const NodeParameterValue& value,
+                                                            std::unique_ptr<ParameterChange> change, std::uint64_t at, bool restarted)
+{
+    // Called with the parameter mutex held and room in the mailbox (fewer than kParameterCapacity pending)
+    Runtime& runtime = *m_runtime;
+    const std::uint64_t ticket = g_parameterTickets.fetch_add(1, std::memory_order_relaxed) + 1;
+    runtime.pending.emplace(ticket, ParameterPending{.node = k, .parameter = std::string(parameter), .value = value, .restarted = restarted});
+    const bool posted = runtime.mailbox.push({.change = change.get(), .ticket = ticket, .at = at, .node = static_cast<std::uint32_t>(k)});
+    if (!posted) {
+        runtime.pending.erase(ticket);
+        return engine_error(EngineErrorCode::Busy, "the parameter mailbox is full");
+    }
+    static_cast<void>(change.release()); // owned by the mailbox until it is retired
+    const JSONValue json = parameter_to_json(value);
+    m_changed[k].insert(parameter, json);
+    m_attributes[k].insert(parameter, json);
+    m_graph.replace(m_order[k], m_nodes[k], m_attributes[k]);
+    return ticket;
+}
+
+//=============================================================================================================
+
+void CompiledGraph::retire_committed()
+{
+    // Called with the parameter mutex held
+    Runtime& runtime = *m_runtime;
+    ParameterDone done;
+    while (runtime.committed.peek(done)) {
+        runtime.committed.pop();
+        delete done.change; // NOLINT(cppcoreguidelines-owning-memory): the rings carry the change as a raw pointer
+        const auto it = runtime.pending.find(done.ticket);
+        if (it == runtime.pending.end()) {
+            continue;
+        }
+        runtime.reports.push_back({.ticket = done.ticket,
+                                   .node = m_order[it->second.node],
+                                   .parameter = it->second.parameter,
+                                   .value = it->second.value,
+                                   .sample = done.sample,
+                                   .block = done.block,
+                                   .restarted = it->second.restarted});
+        runtime.pending.erase(it);
+    }
+}
+
+//=============================================================================================================
+
+std::vector<ParameterCommit> CompiledGraph::retire_parameters()
+{
+    std::lock_guard lock(m_runtime->parameterMutex);
+    retire_committed();
+    std::vector<ParameterCommit> reports = std::move(m_runtime->reports);
+    m_runtime->reports.clear();
+    return reports;
+}
+
+//=============================================================================================================
+
+std::size_t CompiledGraph::pending_parameters() const
+{
+    std::lock_guard lock(m_runtime->parameterMutex);
+    return m_runtime->pending.size();
+}
+
+//=============================================================================================================
+
+void CompiledGraph::commit_parameters() noexcept MNE_NONBLOCKING
+{
+    const SourceState& reference = m_sources[0];
+    commit_due_parameters(reference.delivered ? reference.lastFirst + static_cast<std::uint64_t>(std::max<Eigen::Index>(0, reference.lastSamples)) : 0, true);
+}
+
+//=============================================================================================================
+
+void CompiledGraph::commit_due_parameters(std::uint64_t first, bool all) noexcept MNE_NONBLOCKING
+{
+    Runtime& runtime = *m_runtime;
+    const std::uint64_t block = runtime.blocks.load(std::memory_order_relaxed);
+    ParameterPost post;
+    while (runtime.mailbox.peek(post)) {
+        if (!all && post.at != kNow && post.at > first) {
+            break; // changes take effect in order: a later one waits for this one
+        }
+        if (post.change != nullptr) {
+            post.change->commit();
+        }
+        static_cast<void>(runtime.committed.push({.change = post.change, .ticket = post.ticket, .sample = first, .block = block}));
+        static_cast<void>(runtime.events->push({ExecutionEventKind::ParameterCommitted, post.node, block, static_cast<std::int64_t>(first)}));
+        runtime.mailbox.pop();
+    }
+}
+
+//=============================================================================================================
+
+EngineExpected<std::pair<std::shared_ptr<CompiledGraph>, std::uint64_t>> CompiledGraph::rebuild(std::string_view id, std::string_view parameter,
+                                                                                                const NodeParameterValue& value,
+                                                                                                const CompiledGraph* running) const
+{
+    const std::size_t k = index_of(id);
+    if (k >= m_nodes.size()) {
+        return engine_error(EngineErrorCode::UnknownData, std::format("the graph has no node '{}'", id));
+    }
+    const std::vector<NodeParameterInfo> infos = m_nodes[k]->parameters();
+    const auto info = std::ranges::find(infos, parameter, &NodeParameterInfo::id);
+    if (info == infos.end()) {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("node '{}' has no parameter '{}'", id, parameter));
+    }
+    auto checked = check_parameter_value(*info, value);
+    if (!checked) {
+        return engine_error(checked.error().code, std::format("node '{}': {}", id, checked.error().message));
+    }
+    auto replacement = m_nodes[k]->replacement(parameter, *checked);
+    if (!replacement) {
+        return engine_error(replacement.error().code, std::format("node '{}': {}", id, replacement.error().message));
+    }
+    NodeGraph graph;
+    JSONObject attributes;
+    std::vector<JSONObject> changed;
+    {
+        std::lock_guard lock(m_runtime->parameterMutex);
+        graph = m_graph;
+        attributes = m_attributes[k];
+        changed = m_changed;
+    }
+    attributes.insert(parameter, parameter_to_json(*checked));
+    graph.replace(id, std::move(*replacement), attributes);
+    CompileOptions options = m_options;
+    options.running = running;
+    auto compiled = compile(graph, options);
+    if (!compiled) {
+        return engine_error(compiled.error().code, std::format("restarting node '{}' for {}: {}", id, parameter, compiled.error().message));
+    }
+    CompiledGraph& next = **compiled;
+    for (std::size_t j = 0; j < m_order.size(); ++j) {
+        const std::size_t to = next.index_of(m_order[j]);
+        if (to < next.m_changed.size()) {
+            next.m_changed[to] = changed[j];
+        }
+    }
+    std::lock_guard lock(next.m_runtime->parameterMutex);
+    auto ticket = next.post_parameter(next.index_of(id), parameter, *checked, nullptr, kNow, true);
+    if (!ticket) {
+        return std::unexpected(ticket.error());
+    }
+    return std::pair{std::move(*compiled), *ticket};
+}
+
+//=============================================================================================================
+
+std::size_t CompiledGraph::store_parameters(ParameterTree& tree) const
+{
+    std::lock_guard lock(m_runtime->parameterMutex);
+    std::size_t written = 0;
+    for (std::size_t k = 0; k < m_changed.size(); ++k) {
+        for (const std::string& key : m_changed[k].keys()) {
+            tree.set_param(m_order[k] + "/" + key, m_changed[k][key]);
+            ++written;
+        }
+    }
+    return written;
 }

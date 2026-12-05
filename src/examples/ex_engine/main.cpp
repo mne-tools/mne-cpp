@@ -153,7 +153,7 @@ public:
     EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index /*max_samples*/) override
     {
         reset();
-        return std::vector<SignalInfo>{inputs.front(), SignalInfo{.channels = 1, .sfreq = inputs.front().sfreq}};
+        return std::vector<SignalInfo>{inputs.front(), SignalInfo{.channels = 1, .sfreq = inputs.front().sfreq, .info = nullptr, .geometry = {}}};
     }
 
     BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING override

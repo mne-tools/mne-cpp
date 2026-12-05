@@ -59,6 +59,8 @@ std::string_view mne::to_string(ExecutionEventKind kind) noexcept
             return "Clamped";
         case ExecutionEventKind::HoldDeclared:
             return "HoldDeclared";
+        case ExecutionEventKind::ParameterCommitted:
+            return "ParameterCommitted";
     }
     return "Unknown";
 }

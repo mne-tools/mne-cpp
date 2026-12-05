@@ -84,6 +84,7 @@ set(HEADERS
   denormal_flush.h
   json.h
   json_stream_parser.h
+  latest_value.h
   xml.h
   log.h
   process.h
