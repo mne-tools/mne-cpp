@@ -155,6 +155,11 @@ int main(int argc, char* argv[])
     const double sfreq = raw->info.sfreq;
     std::println("{}: {} channels, {} samples at {:.1f} Hz, {} event codes", path, raw->info.chs.size(), data.cols(), sfreq, codes.size());
 
+    //! [engine_live_display]
+    // The view's tap: every 4th sample of the EEG channel and the stimulus channel, 10 s in a lock-free ring
+    auto display = std::make_shared<DisplayOutput>(DisplayOutput::Settings{.decimation = 4, .picks = {eeg, trigger}, .seconds = 10.0, .name = "eeg", .memory = nullptr});
+    //! [engine_live_display]
+
     //! [engine_live_parameters]
     // replay -> band-pass 1-40 Hz -> moving average of the newest 20 epochs per event code, and -> a view
     auto replay = StreamSource::open(std::format("fiff://{}?realtime=1&speed={}", path, parser.value("speed")));
@@ -171,10 +176,6 @@ int main(int argc, char* argv[])
     epochs.baseline = std::pair(-0.1f, 0.0f);
     epochs.event_codes = codes;
     auto average = std::make_shared<EvokedStream>(epochs);
-    //! [engine_live_display]
-    // The view's tap: every 4th sample of the EEG channel and the stimulus channel, 10 s in a lock-free ring
-    auto display = std::make_shared<DisplayOutput>(DisplayOutput::Settings{.decimation = 4, .picks = {eeg, trigger}, .seconds = 10.0, .name = "eeg", .memory = nullptr});
-    //! [engine_live_display]
     NodeGraph graph;
     graph.add("source", *replay).add("filter", filter).add("average", average).add("display", display);
     graph.connect("source", "filter").connect("filter", "average").connect("filter", "display");

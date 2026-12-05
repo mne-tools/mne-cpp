@@ -257,7 +257,7 @@ public:
     EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index /*max_samples*/) override
     {
         reset();
-        return std::vector<SignalInfo>{inputs.front(), SignalInfo{.channels = 1, .sfreq = inputs.front().sfreq}};
+        return std::vector<SignalInfo>{inputs.front(), SignalInfo{.channels = 1, .sfreq = inputs.front().sfreq, .info = nullptr, .geometry = {}}};
     }
 
     BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING override
@@ -731,6 +731,7 @@ int main(int argc, char* argv[])
 
 ## Related examples
 
+- [Change a running graph, feed a view and publish it in the command registry](../engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 - [Save, load and run an engine setup on a thread pool](../engine/ex_engine_setup.mdx) — An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
 - [Play a signal on a clocked audio output](../engine/ex_engine_audio_output.mdx) — Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream.
 - [Run a stateful ONNX model block by block](../engine/ex_engine_inference.mdx) — A stateful ONNX model as an engine node: tensors bound once, state carried from block to block.

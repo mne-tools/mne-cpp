@@ -881,6 +881,31 @@
       ]
     },
     {
+      "name": "ex_engine_live",
+      "title": "Change a running graph, feed a view and publish it in the command registry",
+      "brief": "The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it",
+      "url": "/docs/examples/engine/ex_engine_live/",
+      "library": "engine",
+      "libraries": [
+        "acq",
+        "viz",
+        "engine",
+        "io",
+        "core",
+        "base"
+      ],
+      "tasks": [
+        "real-time",
+        "infrastructure"
+      ],
+      "modalities": [
+        "meg",
+        "eeg"
+      ],
+      "level": "advanced",
+      "topics": []
+    },
+    {
       "name": "ex_engine_setup",
       "title": "Save, load and run an engine setup on a thread pool",
       "brief": "An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run",

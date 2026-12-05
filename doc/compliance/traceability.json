@@ -3,14 +3,14 @@
   "source": "doc/api_registry.json",
   "modules": {
     "acq": {
-      "classes": 61,
-      "tested": 61,
+      "classes": 62,
+      "tested": 62,
       "untested": [],
       "missing_tests": []
     },
     "base": {
-      "classes": 35,
-      "tested": 35,
+      "classes": 36,
+      "tested": 36,
       "untested": [],
       "missing_tests": []
     },
@@ -74,8 +74,8 @@
       "missing_tests": []
     },
     "engine": {
-      "classes": 51,
-      "tested": 51,
+      "classes": 64,
+      "tested": 64,
       "untested": [],
       "missing_tests": []
     },
