@@ -1583,6 +1583,30 @@ normal priority: p99 about 4 ms); `ex_engine_audio_output` plays EEG.
 The `Realtime` CI job also builds and runs `test_dsp_streaming_kernels`, `test_engine_inference_stream`,
 `test_engine_signal_output` and `ex_dsp_streaming` with `-Werror=function-effects` and under RealtimeSanitizer.
 
+### Real-time wait on the thread pool (T14.2, T14.3, T14.4)
+
+- **ENH:** `ThreadPool::parallel_for_partitions()` has an overload with a deadline for real-time callers: the calling
+  thread works through its own partitions and every partition no other thread has started, then waits for the rest by
+  spinning with the CPU's pause instruction (`pause` on x86, `isb` on AArch64). It never sleeps, yields or makes a
+  blocking system call, however loaded the machine is, and returns whether the loop finished by the deadline. It
+  allocates nothing and takes no lock; waking sleeping workers is one atomic notify that never waits. The offline
+  path keeps spin-then-sleep; the thread that finishes a loop now wakes its caller only if the caller announced a
+  sleep. Same partitions, bit-identical results.
+- **ENH:** Compiled graphs run their lanes and teams on the real-time wait. `CompiledGraph::process()` takes the block
+  budget (`RunOptions::block_budget`, passed by `BlockExecutor`) as the block's deadline: a node that returns later,
+  on any thread, puts the outputs to a person downstream in a deadline incident (`IncidentDeadline`) within the block,
+  as a node over its own budget does.
+- **TEST:** The pool's real-time loop is tested for its partitions, bit-identical reductions, no allocation, a worker
+  that returns past the deadline (the caller spins; no voluntary context switch on Linux) and more busy threads than
+  cores; a two-branch graph on lanes and teams under that load equals the sequential schedule bit for bit
+  (`test_engine_executor`); a late lane silences the output to a person within the block (`test_engine_safety`).
+  The workarounds are gone: `test_engine_safety` runs its lanes case under RealtimeSanitizer, and
+  `test_engine_latency` no longer exempts the barrier or restricts the graph to lanes.
+- **CI:** The `Realtime` job also runs `test_base_thread_pool` and `test_engine_setup`; waking sleeping pool workers is
+  suppressed by name (`mne::ThreadPool::State::wake_sleeping_workers`), like the wake-up of a waiting reader.
+- **DOC:** `base/realtime.h`, `ThreadPool`, `CompiledGraph`, `BlockExecutor` and the neural-interface design page
+  describe the real-time wait and the block deadline.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
