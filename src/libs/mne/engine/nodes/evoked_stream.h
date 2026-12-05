@@ -271,9 +271,10 @@ public:
     /** @brief The evoked responses as published on the real-time thread: per declared code its average and count. */
     struct Published
     {
-        std::vector<int> codes;            /**< The declared event codes, in order. */
-        std::vector<int> nave;             /**< Epochs averaged per code. */
-        std::vector<Eigen::MatrixXd> data; /**< Baseline-corrected average per code, channels by epoch samples. */
+        std::vector<int> codes;                         /**< The declared event codes, in order. */
+        std::vector<int> nave;                          /**< Epochs averaged per code. */
+        std::vector<Eigen::MatrixXd> data;              /**< Baseline-corrected average per code, channels by epoch samples. */
+        std::pair<float, float> baseline{-1.0f, -1.0f}; /**< The baseline interval in seconds it is corrected for, as Evoked::baseline. */
     };
 
 private:
@@ -303,7 +304,13 @@ private:
     void allocate(bool everything);
     void select_reject_rows();
     [[nodiscard]] std::vector<std::pair<Eigen::Index, double>> reject_rows(const std::map<std::string, double>& reject) const;
-    [[nodiscard]] std::array<Eigen::Index, 2> baseline_columns(const Evoked::Baseline& baseline) const;
+    /** A baseline as the real-time path uses it: its columns [first, end), empty for none, and its interval in seconds. */
+    struct RunBaseline
+    {
+        std::array<Eigen::Index, 2> columns{};
+        std::pair<float, float> seconds{-1.0f, -1.0f};
+    };
+    [[nodiscard]] RunBaseline run_baseline(const Evoked::Baseline& baseline) const;
     void publish_latest() noexcept MNE_NONBLOCKING;
     std::size_t add_average(int code, bool everything);
     void consume(const Eigen::Ref<const Eigen::MatrixXd>& block);
@@ -337,12 +344,12 @@ private:
     /** What the real-time path reads of the settings; changed only by prepare(), set_settings() and commits. */
     struct Run
     {
-        Eigen::Index pre = 0;                   /**< Samples before the onset. */
-        int trigger = -1;                       /**< Row of the stim channel. */
-        double threshold = 0.5;                 /**< Value at an onset. */
-        Eigen::Index averages = 1;              /**< Newest epochs per code. */
-        bool declared = false;                  /**< Event codes are declared. */
-        std::array<Eigen::Index, 2> baseline{}; /**< Columns [first, end) of the baseline of published averages; empty for none. */
+        Eigen::Index pre = 0;      /**< Samples before the onset. */
+        int trigger = -1;          /**< Row of the stim channel. */
+        double threshold = 0.5;    /**< Value at an onset. */
+        Eigen::Index averages = 1; /**< Newest epochs per code. */
+        bool declared = false;     /**< Event codes are declared. */
+        RunBaseline baseline{};    /**< The baseline of published averages. */
     };
     Run m_run;
     bool m_fresh = false;                                /**< An epoch was added since the last publication. */

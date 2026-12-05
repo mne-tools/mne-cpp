@@ -789,6 +789,7 @@ void TestEngineLive::publishedResults()
     for (std::size_t k = 0; k < computed.evoked.size(); ++k) {
         QCOMPARE(published.evoked[k].comment, computed.evoked[k].comment);
         QCOMPARE(published.evoked[k].nave, computed.evoked[k].nave);
+        QVERIFY(published.evoked[k].baseline == computed.evoked[k].baseline);
         QVERIFY((published.evoked[k].data - computed.evoked[k].data).cwiseAbs().maxCoeff() <= 1e-24);
     }
     Covariance cov;

@@ -307,7 +307,7 @@ void EvokedStream::set_settings(Settings settings)
     }
     if (m_allocated) {
         select_reject_rows();
-        m_run.baseline = baseline_columns(m_settings.baseline);
+        m_run.baseline = run_baseline(m_settings.baseline);
     }
 }
 
@@ -373,7 +373,7 @@ void EvokedStream::allocate(bool everything)
     m_run.threshold = m_settings.trigger_threshold;
     m_run.averages = m_settings.averages;
     m_run.declared = !m_settings.event_codes.empty();
-    m_run.baseline = baseline_columns(m_settings.baseline);
+    m_run.baseline = run_baseline(m_settings.baseline);
     m_published.reset();
     if (everything) {
         Published initial;
@@ -418,11 +418,12 @@ std::vector<std::pair<Index, double>> EvokedStream::reject_rows(const std::map<s
 
 //=============================================================================================================
 
-std::array<Index, 2> EvokedStream::baseline_columns(const Evoked::Baseline& baseline) const
+EvokedStream::RunBaseline EvokedStream::run_baseline(const Evoked::Baseline& baseline) const
 {
     // The columns Numerics::rescale averages for a baseline, empty when evoked() corrects none
+    const std::pair<float, float> seconds = baseline.value_or(std::pair(-1.0f, -1.0f));
     if (!baseline || baseline->first == baseline->second || m_times.size() == 0) {
-        return {0, 0};
+        return {.columns = {0, 0}, .seconds = seconds};
     }
     Index first = 0;
     for (Index i = 0; i < m_times.size(); ++i) {
@@ -438,7 +439,7 @@ std::array<Index, 2> EvokedStream::baseline_columns(const Evoked::Baseline& base
             break;
         }
     }
-    return end <= first ? std::array<Index, 2>{0, 0} : std::array<Index, 2>{first, end};
+    return {.columns = end <= first ? std::array<Index, 2>{0, 0} : std::array<Index, 2>{first, end}, .seconds = seconds};
 }
 
 //=============================================================================================================
@@ -662,7 +663,8 @@ void EvokedStream::publish_latest() noexcept MNE_NONBLOCKING
         return;
     }
     Published& back = m_published->back();
-    const auto [first, end] = m_run.baseline;
+    const auto [first, end] = m_run.baseline.columns;
+    back.baseline = m_run.baseline.seconds;
     for (std::size_t i = 0; i < m_averages.size() && i < back.data.size(); ++i) {
         const Average& average = m_averages[i];
         back.nave[i] = static_cast<int>(average.count);
@@ -839,7 +841,7 @@ EngineExpected<std::unique_ptr<ParameterChange>> EvokedStream::stage_parameter(s
     if (id == "trigger_threshold") {
         change = std::make_unique<ParameterSwap<double>>(m_run.threshold, settings.trigger_threshold);
     } else if (id == "baseline") {
-        change = std::make_unique<ParameterSwap<std::array<Index, 2>>>(m_run.baseline, baseline_columns(settings.baseline));
+        change = std::make_unique<ParameterSwap<RunBaseline>>(m_run.baseline, run_baseline(settings.baseline));
     } else if (id == "averages") {
         // New rings of the declared codes, in the order prepare() gave them, of the node's epoch shape
         std::vector<Average> averages;
@@ -939,7 +941,7 @@ std::uint64_t EvokedStream::latest(EvokedSet& evoked) const
         response.last = m_settings.post_stim - 1;
         response.comment = std::to_string(published.codes[i]);
         response.nave = published.nave[i];
-        response.baseline = m_settings.baseline.value_or(std::pair(-1.0f, -1.0f));
+        response.baseline = published.baseline;
         response.data = std::move(published.data[i]);
         evoked.evoked.push_back(std::move(response));
     }
