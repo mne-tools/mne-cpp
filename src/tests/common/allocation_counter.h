@@ -172,6 +172,13 @@ void* operator new[](std::size_t size)
     return ::operator new(size);
 }
 
+// The replaced operator new takes its blocks from malloc, so free() is the matching release; GCC cannot see the
+// replacement and reports free() on a new-expression's pointer as mismatched
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmismatched-new-delete"
+#endif
+
 void operator delete(void* pointer) noexcept
 {
     std::free(pointer);
@@ -191,5 +198,9 @@ void operator delete[](void* pointer, std::size_t) noexcept
 {
     std::free(pointer);
 }
+
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 #endif // MNE_TESTS_COMMON_ALLOCATION_COUNTER_H
