@@ -224,6 +224,16 @@ constexpr bool kSanitized = false;
 constexpr bool kSanitized = false;
 #endif
 
+#if defined(__has_feature)
+#if __has_feature(realtime_sanitizer)
+constexpr bool kUnderRealtimeSanitizer = true;
+#else
+constexpr bool kUnderRealtimeSanitizer = false;
+#endif
+#else
+constexpr bool kUnderRealtimeSanitizer = false;
+#endif
+
 /** A few microseconds of floating-point work per item, typical of a per-channel or per-permutation step. */
 double work(int i)
 {
@@ -848,7 +858,9 @@ void TestUtilsThreadPool::realtimeCallerNeverSleepsUnderLoad()
         }
     }
     const long long switchesAfter = voluntary_switches();
-    if (switchesBefore >= 0) {
+    // Under RealtimeSanitizer every allowed wake-up is matched against the suppressions by symbolizing its stack
+    // through a pipe to llvm-symbolizer, which switches context; there the sanitizer itself checks the wait instead
+    if (switchesBefore >= 0 && !kUnderRealtimeSanitizer) {
         QCOMPARE(switchesAfter - switchesBefore, 0LL);
     }
 }

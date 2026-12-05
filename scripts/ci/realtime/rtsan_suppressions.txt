@@ -14,3 +14,7 @@ call-stack-contains:mne::detail::SampleStreamCore::notifyWriter
 # A real-time thread that starts a parallel loop on the thread pool wakes the workers that sleep between loops in
 # the same way: an atomic increment and, only while a worker sleeps, one notify of the atomic it waits on.
 call-stack-contains:mne::ThreadPool::State::wake_sleeping_workers
+#
+# A real-time thread that hands a block to an isolated node wakes the node's thread the same way: one notify of the
+# atomic the thread waits on, a system call only while it sleeps.
+call-stack-contains:wake_isolated_node

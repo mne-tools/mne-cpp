@@ -198,8 +198,17 @@ std::int64_t now_ns() noexcept MNE_NONBLOCKING
     return std::chrono::duration_cast<std::chrono::nanoseconds>(steady_now().time_since_epoch()).count();
 }
 
-/** Wakes the thread of an isolated node: an atomic notify, one system call only if the thread sleeps. */
-void wake(std::atomic<std::uint32_t>& mailbox) noexcept MNE_NONBLOCKING
+/**
+ * Wakes the thread of an isolated node: an atomic notify, one system call only if the thread sleeps (a futex wake
+ * on Linux, issued through syscall(), which the Realtime CI job suppresses by this function's name). Not inlined
+ * and without a tail call, so the name stays on the stack.
+ */
+#if defined(__clang__)
+__attribute__((noinline, disable_tail_calls))
+#elif defined(__GNUC__)
+__attribute__((noinline))
+#endif
+void wake_isolated_node(std::atomic<std::uint32_t>& mailbox) noexcept MNE_NONBLOCKING
 {
     mailbox.notify_one();
 }
@@ -1727,7 +1736,7 @@ void CompiledGraph::post_isolated(std::size_t k, Eigen::Index samples, std::uint
     runner.block = m_runtime->blocks.load(std::memory_order_relaxed);
     runner.flushDenormals = denormals_flushed();
     runner.mailbox.store(kPosted, std::memory_order_release);
-    wake(runner.mailbox);
+    wake_isolated_node(runner.mailbox);
 }
 
 //=============================================================================================================
