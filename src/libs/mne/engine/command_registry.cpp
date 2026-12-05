@@ -239,13 +239,13 @@ CommandEntry device_entry(const std::string& device, const DeviceControlInfo& in
                 if (!opened) {
                     return std::unexpected(gone());
                 }
-                std::vector<ControlValue> arguments;
-                arguments.reserve(types.size());
+                std::vector<ControlValue> values;
+                values.reserve(types.size());
                 const JSONArray given = params["arguments"].to_array(JSONArray());
                 for (std::size_t i = 0; i < types.size() && i < given.size(); ++i) {
-                    arguments.push_back(control_from_json(given[i], types[i]));
+                    values.push_back(control_from_json(given[i], types[i]));
                 }
-                auto value = opened->invoke(id, arguments);
+                auto value = opened->invoke(id, values);
                 if (!value) {
                     return std::unexpected(device_error(value.error()));
                 }
@@ -357,19 +357,19 @@ CommandEntry operation_entry(const OperationSchema& schema, Engine& engine)
         invocation.command = op;
         invocation.parameters = apply_schema_defaults(params["attributes"].to_object(JSONObject()), attributeObject);
         invocation.id = params["id"].to_std_string();
-        const JSONObject inputs = params["inputs"].to_object(JSONObject());
-        for (const std::string& port : inputs.keys()) {
-            invocation.inputs[port] = DataHandle{inputs[port].to_std_string()};
+        const JSONObject handles = params["inputs"].to_object(JSONObject());
+        for (const std::string& port : handles.keys()) {
+            invocation.inputs[port] = DataHandle{handles[port].to_std_string()};
         }
-        auto result = runner->dispatch(invocation);
-        if (!result) {
-            return std::unexpected(command_error(result.error()));
+        auto dispatched = runner->dispatch(invocation);
+        if (!dispatched) {
+            return std::unexpected(command_error(dispatched.error()));
         }
-        JSONObject outputs;
-        for (const auto& [port, handle] : result->outputs) {
-            outputs.insert(port, handle.name);
+        JSONObject produced;
+        for (const auto& [port, handle] : dispatched->outputs) {
+            produced.insert(port, handle.name);
         }
-        return JSONValue(JSONObject{{"id", result->id}, {"outputs", outputs}});
+        return JSONValue(JSONObject{{"id", dispatched->id}, {"outputs", produced}});
     };
     return entry;
 }
@@ -389,14 +389,14 @@ CommandEntry parameter_entry(const std::string& prefix, const std::string& node,
     entry.apply = info.apply;
     entry.source = "pipeline";
     // The default is a user-interface hint here: a missing "value" reads the parameter, it does not reset it
-    JSONObject value = node_parameter_schema(info);
-    value.remove("default");
-    JSONObject properties{{"value", value}};
+    JSONObject valueSchema = node_parameter_schema(info);
+    valueSchema.remove("default");
+    JSONObject properties{{"value", valueSchema}};
     if (info.apply == ParameterApply::BlockBoundary) {
         properties.insert("at", at_schema());
     }
     entry.params = object_schema(properties);
-    entry.result = object_schema(JSONObject{{"value", value},
+    entry.result = object_schema(JSONObject{{"value", valueSchema},
                                             {"ticket", JSONObject{{"type", "integer"}, {"description", "Identifies the change in the commits."}}},
                                             {"apply", JSONObject{{"type", "string"}}}},
                                  {"value"});

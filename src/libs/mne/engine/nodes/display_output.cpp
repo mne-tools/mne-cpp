@@ -53,7 +53,9 @@ constexpr std::uint32_t kRingMagic = 0x52444E4DU; // "MNDR" in little-endian byt
 constexpr std::uint32_t kRingVersion = 1;
 constexpr std::size_t kAlignment = 64;
 
+#if !defined(__EMSCRIPTEN__) // one process only in a browser
 static_assert(std::atomic<std::uint64_t>::is_always_lock_free, "the display ring needs lock-free 64-bit atomics to work across processes");
+#endif
 
 /** Heap memory of one ring, zero-filled and aligned to a cache line. */
 class HeapDisplayMemory final : public DisplayMemory
