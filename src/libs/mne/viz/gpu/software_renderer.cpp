@@ -24,6 +24,8 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
+#include <cstring>
 #include <cmath>
 #include <utility>
 
@@ -65,6 +67,26 @@ struct PixelRect
     int x1 = 0;
     int y1 = 0;
 };
+
+// Copies an image onto the target at the viewport's position, inside the clip, blending by its alpha
+void blit(std::vector<Eigen::Vector4f>& color, int width, const Image& image, const GPURect& viewport, const PixelRect& clip, bool blend)
+{
+    for (int y = clip.y0; y < clip.y1; ++y) {
+        const std::uint8_t* src =
+            image.rgba.data() + (static_cast<std::size_t>(y - viewport.y) * static_cast<std::size_t>(image.width) + static_cast<std::size_t>(clip.x0 - viewport.x)) * 4;
+        Eigen::Vector4f* dst = color.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(clip.x0);
+        for (int x = clip.x0; x < clip.x1; ++x, src += 4, ++dst) {
+            const float a = static_cast<float>(src[3]) / 255.f;
+            const Eigen::Vector4f c(static_cast<float>(src[0]) / 255.f, static_cast<float>(src[1]) / 255.f, static_cast<float>(src[2]) / 255.f, a);
+            if (!blend || a >= 1.f) {
+                *dst = c;
+            } else if (a > 0.f) {
+                dst->head<3>() = c.head<3>() * a + dst->head<3>() * (1.f - a);
+                dst->w() = a + dst->w() * (1.f - a);
+            }
+        }
+    }
+}
 
 ShadedVertex mix(const ShadedVertex& a, const ShadedVertex& b, float t, int varyingCount)
 {
@@ -288,6 +310,32 @@ void SoftwareRenderer::set_fonts(std::shared_ptr<const FontSource> fonts)
 
 //=============================================================================================================
 
+const Image* SoftwareRenderer::overlay_image(const GPUDraw& draw, const GPUPipeline& pipeline, const GPUResources& resources, const GPURect& viewport)
+{
+    // Only the full-viewport quad of the screen overlay, sampled one to one
+    static constexpr std::array<float, 16> kOverlayQuad = {-1.f, 1.f, 0.f, 0.f, -1.f, -1.f, 0.f, 1.f, 1.f, 1.f, 1.f, 0.f, 1.f, -1.f, 1.f, 1.f};
+    if (pipeline.shader != "screen_overlay" || pipeline.topology != GPUTopology::TriangleStrip || draw.count != 4 || draw.first != 0 ||
+        draw.index_buffer != 0 || draw.instance_count != 1 || draw.vertex_buffers.size() != 1 || draw.textures.size() != 1 ||
+        (pipeline.blend != GPUBlend::Alpha && pipeline.blend != GPUBlend::None) || !pipeline.color_write || pipeline.depth_test) {
+        return nullptr;
+    }
+    const GPUBuffer* quad = resources.buffer(draw.vertex_buffers.front());
+    if (!quad || quad->data.size() != sizeof(kOverlayQuad) || std::memcmp(quad->data.data(), kOverlayQuad.data(), sizeof(kOverlayQuad)) != 0) {
+        return nullptr;
+    }
+    const GPUTexture* texture = resources.texture(draw.textures.front().texture);
+    if (!texture) {
+        return nullptr;
+    }
+    const Image* image = texture_image(draw.textures.front().texture, *texture);
+    if (!image || image->width != viewport.width || image->height != viewport.height) {
+        return nullptr;
+    }
+    return image;
+}
+
+//=============================================================================================================
+
 Image SoftwareRenderer::render(const GPUFrame& frame, const GPUResources& resources)
 {
     Target target;
@@ -354,6 +402,12 @@ void SoftwareRenderer::draw(Target& target, const GPUDraw& draw, const GPUResour
         clipRect.y1 = std::min(clipRect.y1, draw.scissor->y + draw.scissor->height);
     }
     if (clipRect.x0 >= clipRect.x1 || clipRect.y0 >= clipRect.y1) {
+        return;
+    }
+
+    // A texture over its viewport pixel for pixel, e.g. a composed layer: copied without the shader
+    if (const Image* image = overlay_image(draw, *pipeline, resources, viewport)) {
+        blit(target.color, target.width, *image, viewport, clipRect, pipeline->blend == GPUBlend::Alpha);
         return;
     }
 
@@ -588,6 +642,18 @@ Image mne::viz::to_rgba_image(const DisplayList& list, double scale, const FontS
     RasterOptions options;
     options.scale = scale;
     options.fonts = fonts;
+    if (list.background && list.background->a == 255) {
+        // An opaque figure: one pass, every pixel opaque
+        const RasterImage opaque = to_raster(list, options);
+        Image image = Image::transparent(opaque.width(), opaque.height());
+        for (int y = 0; y < image.height; ++y) {
+            for (int x = 0; x < image.width; ++x) {
+                const RGB c = opaque.pixel(x, y);
+                image.set_pixel(x, y, Color{c.r, c.g, c.b, 255});
+            }
+        }
+        return image;
+    }
     options.background = Color::black();
     const RasterImage onBlack = to_raster(list, options);
     options.background = Color::white();

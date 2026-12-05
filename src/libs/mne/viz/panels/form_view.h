@@ -26,6 +26,7 @@
 #include "../figures/theme.h"
 #include "../forms/settings_form.h"
 #include "../host/render_surface.h"
+#include "../workbench/popup_menu.h"
 #include "../viz_global.h"
 
 //=============================================================================================================
@@ -86,7 +87,9 @@ public:
     {
         Editor,    /**< The whole editor. */
         Decrement, /**< The - button of numbers, the < button of choices. */
-        Increment  /**< The + button of numbers, the > button of choices. */
+        Increment, /**< The + button of numbers, the > button of choices. */
+        Track,     /**< The track of a slider (since 3.0.0). */
+        Field      /**< The numeric field next to a slider (since 3.0.0). */
     };
 
     //=========================================================================================================
@@ -264,6 +267,40 @@ public:
 
     //=========================================================================================================
     /**
+     * @return Key of the field with the keyboard focus (moved by Tab and Shift+Tab, drawn with a focus halo), empty
+     *         for none.
+     *
+     * @since 3.0.0
+     */
+    const std::string& focused_control() const
+    {
+        return m_keyFocus;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return Key of the select box whose list is open, empty for none.
+     *
+     * @since 3.0.0
+     */
+    const std::string& open_select() const
+    {
+        return m_selectKey;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The list of an open select box, in view coordinates.
+     *
+     * @since 3.0.0
+     */
+    const PopupMenu& select_list() const
+    {
+        return m_select;
+    }
+
+    //=========================================================================================================
+    /**
      * Draws the view as it is now.
      *
      * @return The figure of the view's logical size.
@@ -295,6 +332,8 @@ private:
         Rect editor;       /**< Editor in content coordinates. */
         Rect decrement;    /**< - or < button, empty if none. */
         Rect increment;    /**< + or > button, empty if none. */
+        Rect track;        /**< Slider track, empty if none. */
+        Rect field;        /**< Numeric field of a slider, empty if none. */
         bool last = false; /**< Whether the row is the last of its card. */
     };
 
@@ -313,7 +352,11 @@ private:
     void invalidate();
     const Row* row(const std::string& key) const;
     const Row* hit(double x, double y, Part* part) const;
-    void click(const Row& row, Part part);
+    void click(const Row& row, Part part, double x = 0.0);
+    void set_from_track(const Row& row, double x);
+    void move_key_focus(bool backward);
+    bool activate_key_focus(const KeyEvent& event);
+    void open_select_list(const Row& row);
     void step(const SettingField& field, int steps);
     void focus(const std::string& key);
     void commit();
@@ -348,6 +391,10 @@ private:
     mutable std::map<std::string, double> m_listScroll;
     std::string m_editText;
     std::string m_editOriginal;
+    std::string m_keyFocus;
+    std::string m_sliderKey;
+    std::string m_selectKey;
+    PopupMenu m_select;
     GPUResources m_resources;
     GpuHandle m_pipeline = 0;
     GpuHandle m_quad = 0;

@@ -1,0 +1,2402 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     workbench_shell.cpp
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    Definition of the WorkbenchShell.
+ */
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "workbench_shell.h"
+#include "../figures/canvas.h"
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <cmath>
+#include <cstdio>
+#include <utility>
+
+//=============================================================================================================
+// USED NAMESPACES
+//=============================================================================================================
+
+using namespace mne::viz;
+
+namespace
+{
+
+constexpr double kTopHeight = 56.0;
+constexpr double kRailWidth = 64.0;
+constexpr double kSideWidth = 308.0;
+constexpr double kInspectorWidth = 328.0;
+constexpr double kStripHeight = 48.0;
+constexpr double kStatusHeight = 28.0;
+constexpr double kPanelHeader = 48.0;
+constexpr double kSectionHeader = 40.0;
+constexpr double kRowHeight = 30.0;
+constexpr double kToastWidth = 384.0;
+constexpr double kOverlayMargin = 40.0;
+constexpr int kTooltipDelayMs = 550;
+
+constexpr std::array<std::string_view, 7> kLayers = {"top", "rail", "side", "inspector", "strip", "status", "welcome"};
+
+bool starts_with(std::string_view text, std::string_view prefix)
+{
+    return text.size() >= prefix.size() && text.substr(0, prefix.size()) == prefix;
+}
+
+double ease_out(double t)
+{
+    const double u = 1.0 - std::clamp(t, 0.0, 1.0);
+    return 1.0 - u * u * u;
+}
+
+std::string clock_text(std::int64_t ms)
+{
+    const std::int64_t seconds = std::max<std::int64_t>(0, ms / 1000);
+    std::array<char, 16> text{};
+    std::snprintf(text.data(), text.size(), "%02lld:%02lld:%02lld", static_cast<long long>(seconds / 3600), static_cast<long long>((seconds / 60) % 60),
+                  static_cast<long long>(seconds % 60));
+    return text.data();
+}
+
+PointerEvent translated(const PointerEvent& event, const Rect& rect)
+{
+    PointerEvent result = event;
+    result.x -= rect.x;
+    result.y -= rect.y;
+    return result;
+}
+
+RenderSurfaceSize size_of(const Rect& rect, double ratio)
+{
+    RenderSurfaceSize size;
+    size.width = static_cast<int>(std::lround(rect.width));
+    size.height = static_cast<int>(std::lround(rect.height));
+    const GPURect pixels = SurfaceCompositor::pixel_rect(rect, ratio);
+    size.pixel_width = pixels.width;
+    size.pixel_height = pixels.height;
+    size.device_pixel_ratio = ratio;
+    return size;
+}
+
+/** Whether a key event matches a shortcut such as "Ctrl+Shift+R" ("Ctrl" also matches Cmd). */
+bool matches(const KeyEvent& event, std::string_view shortcut)
+{
+    if (shortcut.empty()) {
+        return false;
+    }
+    bool ctrl = false;
+    bool shift = false;
+    bool alt = false;
+    std::string key;
+    std::size_t start = 0;
+    while (start < shortcut.size()) {
+        std::size_t plus = shortcut.find('+', start + 1);
+        if (plus == std::string_view::npos) {
+            plus = shortcut.size();
+        }
+        const std::string_view part = shortcut.substr(start, plus - start);
+        if (part == "Ctrl" || part == "Cmd" || part == "Meta") {
+            ctrl = true;
+        } else if (part == "Shift") {
+            shift = true;
+        } else if (part == "Alt") {
+            alt = true;
+        } else {
+            key = std::string(part);
+        }
+        start = plus + 1;
+    }
+    const bool eventCtrl = has_flag(event.modifiers, Modifier::Ctrl) || has_flag(event.modifiers, Modifier::Meta);
+    if (ctrl != eventCtrl || shift != has_flag(event.modifiers, Modifier::Shift) || alt != has_flag(event.modifiers, Modifier::Alt)) {
+        return false;
+    }
+    if (key == "Space") {
+        return event.is_character(U' ');
+    }
+    if (key == "Enter" || key == "Return") {
+        return event.key == Key::Return;
+    }
+    if (key == "Esc" || key == "Escape") {
+        return event.key == Key::Escape;
+    }
+    if (key == "Delete") {
+        return event.key == Key::Delete;
+    }
+    return key.size() == 1 && event.is_character(static_cast<char32_t>(static_cast<unsigned char>(key[0])));
+}
+
+} // namespace
+
+//=============================================================================================================
+// DEFINE MEMBER METHODS
+//=============================================================================================================
+
+WorkbenchShell::WorkbenchShell(TileWorkspace& workspace, Theme theme)
+: m_workspace(workspace)
+, m_theme(std::move(theme))
+{
+    m_workspace.set_theme(m_theme);
+    set_child("workspace", &m_workspace);
+}
+
+//=============================================================================================================
+
+WorkbenchShell::~WorkbenchShell()
+{
+    for (auto& [key, c] : m_children) {
+        if (c.client && c.client->surface() == c.surface.get()) {
+            c.client->attach(nullptr);
+        }
+    }
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_theme(Theme theme)
+{
+    m_theme = std::move(theme);
+    m_workspace.set_theme(m_theme);
+    invalidate_all();
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_callbacks(Callbacks callbacks)
+{
+    m_callbacks = std::move(callbacks);
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::request_update()
+{
+    if (RenderSurface* s = surface()) {
+        s->request_update();
+    }
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::invalidate(const std::string& layer)
+{
+    ++m_layerRevisions[layer];
+    request_update();
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::invalidate_all()
+{
+    for (const std::string_view layer : kLayers) {
+        ++m_layerRevisions[std::string(layer)];
+    }
+    ++m_overlayRevision;
+    request_update();
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::emit(const std::string& command)
+{
+    if (m_callbacks.command) {
+        m_callbacks.command(command);
+    }
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_child(const std::string& key, RenderSurfaceClient* client)
+{
+    Child& c = m_children[key];
+    if (c.client == client) {
+        return;
+    }
+    if (c.client) {
+        m_compositor.forget(*c.client);
+        if (c.client->surface() == c.surface.get()) {
+            c.client->attach(nullptr);
+        }
+    }
+    c.client = client;
+    c.size = RenderSurfaceSize{};
+    if (!client) {
+        m_children.erase(key);
+        return;
+    }
+    if (!c.surface) {
+        c.surface = std::make_unique<EmbeddedSurface>(*this);
+    }
+    client->set_text_metrics(m_metrics == &m_approximateMetrics ? nullptr : m_metrics);
+    client->attach(surface() ? c.surface.get() : nullptr);
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_identity(std::string application, std::string subject, std::string protocol)
+{
+    m_application = std::move(application);
+    m_subject = std::move(subject);
+    m_protocol = std::move(protocol);
+    invalidate("top");
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_steps(std::vector<WorkflowStep> steps)
+{
+    m_steps = std::move(steps);
+    invalidate("top");
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_health(std::vector<HealthIndicator> indicators)
+{
+    m_health = std::move(indicators);
+    invalidate("top");
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_recording(RecordingState state, std::int64_t elapsed_ms, std::string detail)
+{
+    m_recording = state;
+    m_elapsedMs = elapsed_ms;
+    m_recordDetail = std::move(detail);
+    invalidate("top");
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_record_enabled(bool enabled)
+{
+    m_recordEnabled = enabled;
+    invalidate("top");
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_rail(std::vector<RailEntry> entries, std::string active)
+{
+    m_rail = std::move(entries);
+    m_railActive = std::move(active);
+    invalidate("rail");
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_side_panel(std::string title, RenderSurfaceClient* client, bool animate)
+{
+    m_sideTitle = std::move(title);
+    if (client) {
+        m_sideClient = client;
+        set_child("side", client);
+    }
+    m_sideTarget = client ? 1.0 : 0.0;
+    if (!animate) {
+        m_sideOpen = m_sideTarget;
+    }
+    if (!client && !animate) {
+        m_sideClient = nullptr;
+        set_child("side", nullptr);
+    }
+    invalidate("side");
+    invalidate("rail");
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_inspector(std::string title, std::vector<InspectorSection> sections, bool open)
+{
+    m_inspectorTitle = std::move(title);
+    for (auto it = m_children.begin(); it != m_children.end();) {
+        if (starts_with(it->first, "section:")) {
+            if (it->second.client) {
+                m_compositor.forget(*it->second.client);
+                if (it->second.client->surface() == it->second.surface.get()) {
+                    it->second.client->attach(nullptr);
+                }
+            }
+            it = m_children.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    m_sections = std::move(sections);
+    for (const InspectorSection& section : m_sections) {
+        if (section.client) {
+            set_child("section:" + section.id, section.client);
+        }
+    }
+    m_inspectorTarget = open ? 1.0 : 0.0;
+    if (m_lastTick < 0) {
+        m_inspectorOpen = m_inspectorTarget;
+    }
+    invalidate("inspector");
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_event_strip(EventStripContent content)
+{
+    if (content.keys.empty() && content.markers.empty()) {
+        m_strip.reset();
+    } else {
+        m_strip = std::move(content);
+    }
+    invalidate("strip");
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_status(std::vector<StatusItem> items)
+{
+    m_status = std::move(items);
+    invalidate("status");
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::show_toast(ToastMessage toast)
+{
+    for (ShownToast& shown : m_toasts) {
+        if (shown.toast.id == toast.id) {
+            shown.toast = std::move(toast);
+            shown.shown_ms = m_now;
+            shown.leaving = false;
+            ++shown.revision;
+            request_update();
+            return;
+        }
+    }
+    ShownToast shown;
+    shown.toast = std::move(toast);
+    shown.shown_ms = m_lastTick < 0 ? -1 : m_now;
+    // Without a running clock (headless) the toast is shown at once
+    shown.appear = m_lastTick < 0 ? 1.0 : 0.0;
+    m_toasts.push_back(std::move(shown));
+    ++m_overlayRevision;
+    request_update();
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::dismiss_toast(const std::string& id)
+{
+    for (ShownToast& shown : m_toasts) {
+        if (shown.toast.id == id) {
+            shown.leaving = true;
+            if (m_lastTick < 0) {
+                shown.appear = 0.0;
+            }
+        }
+    }
+    std::erase_if(m_toasts, [](const ShownToast& s) {
+        return s.leaving && s.appear <= 0.0;
+    });
+    ++m_overlayRevision;
+    request_update();
+}
+
+//=============================================================================================================
+
+std::vector<std::string> WorkbenchShell::toasts() const
+{
+    std::vector<std::string> ids;
+    ids.reserve(m_toasts.size());
+    for (const ShownToast& shown : m_toasts) {
+        if (!shown.leaving) {
+            ids.push_back(shown.toast.id);
+        }
+    }
+    return ids;
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_alerts(std::vector<AlertEntry> alerts)
+{
+    m_alerts = std::move(alerts);
+    // Highest priority first, unacknowledged before acknowledged
+    std::ranges::stable_sort(m_alerts, [](const AlertEntry& a, const AlertEntry& b) {
+        if (a.acknowledged != b.acknowledged) {
+            return !a.acknowledged;
+        }
+        return static_cast<int>(a.priority) > static_cast<int>(b.priority);
+    });
+    ++m_overlayRevision;
+    invalidate("status");
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_alert_centre_open(bool open)
+{
+    m_alertsOpen = open;
+    ++m_overlayRevision;
+    invalidate("status");
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::show_dialog(ConfirmationDialog dialog)
+{
+    m_dialog = std::move(dialog);
+    m_dialogAcknowledged = false;
+    m_focus = "dialog.cancel." + m_dialog->id;
+    ++m_overlayRevision;
+    request_update();
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::close_dialog()
+{
+    m_dialog.reset();
+    m_focus.clear();
+    ++m_overlayRevision;
+    request_update();
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::open_palette()
+{
+    m_palette.open();
+    m_keyChild.clear();
+    ++m_overlayRevision;
+    request_update();
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_welcome(std::optional<WelcomeContent> content)
+{
+    m_welcome = std::move(content);
+    invalidate("welcome");
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_view_size(double width, double height)
+{
+    if (width != m_width || height != m_height) {
+        m_width = width;
+        m_height = height;
+        invalidate_all();
+    }
+}
+
+//=============================================================================================================
+
+WorkbenchShell::Areas WorkbenchShell::areas() const
+{
+    Areas a;
+    const double stripHeight = m_strip ? kStripHeight : 0.0;
+    a.top = Rect{0.0, 0.0, m_width, kTopHeight};
+    a.status = Rect{0.0, m_height - kStatusHeight, m_width, kStatusHeight};
+    const double bodyTop = kTopHeight;
+    const double bodyBottom = a.status.y;
+    a.rail = Rect{0.0, bodyTop, m_rail.empty() ? 0.0 : kRailWidth, bodyBottom - bodyTop};
+    const double side = std::round(kSideWidth * ease_out(m_sideOpen));
+    a.side = Rect{a.rail.right(), bodyTop, m_sideClient ? side : 0.0, bodyBottom - bodyTop};
+    const double inspector = std::round(kInspectorWidth * ease_out(m_inspectorOpen));
+    a.inspector = Rect{m_width - inspector, bodyTop, inspector, bodyBottom - bodyTop};
+    a.strip = Rect{a.side.right(), bodyBottom - stripHeight, a.inspector.x - a.side.right(), stripHeight};
+    a.center = Rect{a.side.right(), bodyTop, a.inspector.x - a.side.right(), a.strip.y - bodyTop};
+    return a;
+}
+
+//=============================================================================================================
+
+Rect WorkbenchShell::workspace_rect() const
+{
+    return areas().center;
+}
+
+//=============================================================================================================
+
+ControlState WorkbenchShell::control_state(const std::string& id, bool enabled) const
+{
+    ControlState s;
+    s.hovered = m_hovered == id;
+    s.pressed = m_pressed == id && m_hovered == id;
+    s.focused = m_focus == id;
+    s.enabled = enabled;
+    return s;
+}
+
+//=============================================================================================================
+
+std::string WorkbenchShell::layer_of(const std::string& region) const
+{
+    for (const auto& [layer, regions] : m_layerRegions) {
+        if (regions.find(region)) {
+            return layer;
+        }
+    }
+    return {};
+}
+
+//=============================================================================================================
+
+const HitRegion* WorkbenchShell::region_at(Point p) const
+{
+    if (const HitRegion* r = m_overlayRegions.at(p)) {
+        return r;
+    }
+    const Areas a = areas();
+    for (const auto& [layer, rect] :
+         {std::pair{"top", a.top}, std::pair{"rail", a.rail}, std::pair{"side", a.side}, std::pair{"inspector", a.inspector}, std::pair{"strip", a.strip},
+          std::pair{"status", a.status}, std::pair{"welcome", a.center}}) {
+        if (!rect.contains(p)) {
+            continue;
+        }
+        const auto it = m_layerRegions.find(layer);
+        if (it != m_layerRegions.end()) {
+            if (const HitRegion* r = it->second.at(p)) {
+                return r;
+            }
+        }
+    }
+    return nullptr;
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::refresh_regions()
+{
+    // Drawing records the regions; only layers that changed since they were drawn are drawn again
+    const Areas a = areas();
+    for (const std::string_view name : kLayers) {
+        const std::string layer(name);
+        if (m_regionRevisions[layer] != m_layerRevisions[layer] || !m_layerRegions.contains(layer)) {
+            draw_layer(layer, a);
+        }
+    }
+}
+
+//=============================================================================================================
+
+DisplayList WorkbenchShell::draw_layer(const std::string& layer, const Areas& a)
+{
+    m_regionRevisions[layer] = m_layerRevisions[layer];
+    if (layer == "top") {
+        return draw_top(a.top);
+    }
+    if (layer == "rail") {
+        return draw_rail(a.rail);
+    }
+    if (layer == "side") {
+        return draw_side(a.side);
+    }
+    if (layer == "inspector") {
+        return draw_inspector(a.inspector);
+    }
+    if (layer == "strip") {
+        return draw_strip(a.strip);
+    }
+    if (layer == "status") {
+        return draw_status(a.status);
+    }
+    if (m_welcome && m_workspace.layout().empty() && m_workspace.layout().detached().empty()) {
+        return draw_welcome(a.center);
+    }
+    m_layerRegions["welcome"].clear();
+    return DisplayList{};
+}
+
+//=============================================================================================================
+
+std::optional<Rect> WorkbenchShell::region_rect(const std::string& id)
+{
+    if (m_width <= 0.0) {
+        return std::nullopt;
+    }
+    refresh_regions();
+    if (const HitRegion* r = m_overlayRegions.find(id)) {
+        return r->rect;
+    }
+    for (const auto& [layer, regions] : m_layerRegions) {
+        if (const HitRegion* r = regions.find(id)) {
+            return r->rect;
+        }
+    }
+    return std::nullopt;
+}
+
+//=============================================================================================================
+
+double WorkbenchShell::inspector_content_height() const
+{
+    double h = 0.0;
+    for (const InspectorSection& section : m_sections) {
+        h += kSectionHeader;
+        if (section.expanded) {
+            for (const InspectorRow& row : section.rows) {
+                h += row.level >= 0.0 ? kRowHeight + 8.0 : kRowHeight;
+            }
+            h += section.client ? section.client_height : 0.0;
+            h += 10.0;
+        }
+    }
+    return h;
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::layout_children(double ratio)
+{
+    const Areas a = areas();
+    const bool welcome = m_welcome && m_workspace.layout().empty() && m_workspace.layout().detached().empty();
+    for (auto& [key, c] : m_children) {
+        c.rect = Rect{};
+        if (key == "workspace") {
+            c.rect = welcome ? Rect{} : a.center;
+        } else if (key == "side") {
+            if (a.side.width > 1.0) {
+                // The panel slides in at its full width
+                c.rect = Rect{a.side.right() - kSideWidth, a.side.y + kPanelHeader, kSideWidth - 1.0, a.side.height - kPanelHeader};
+            }
+        }
+    }
+    if (a.inspector.width > 1.0) {
+        double y = a.inspector.y + kPanelHeader - m_inspectorScroll;
+        for (const InspectorSection& section : m_sections) {
+            y += kSectionHeader;
+            if (!section.expanded) {
+                continue;
+            }
+            for (const InspectorRow& row : section.rows) {
+                y += row.level >= 0.0 ? kRowHeight + 8.0 : kRowHeight;
+            }
+            if (section.client) {
+                const auto it = m_children.find("section:" + section.id);
+                if (it != m_children.end()) {
+                    it->second.rect = Rect{a.inspector.x + 1.0, y, kInspectorWidth - 1.0, section.client_height};
+                }
+                y += section.client_height;
+            }
+            y += 10.0;
+        }
+    }
+    for (auto& [key, c] : m_children) {
+        if (!c.client || c.rect.empty()) {
+            continue;
+        }
+        const RenderSurfaceSize size = size_of(c.rect, ratio);
+        if (size.width != c.size.width || size.height != c.size.height || size.pixel_width != c.size.pixel_width) {
+            c.size = size;
+            if (key == "workspace") {
+                m_workspace.set_view_size(c.rect.width, c.rect.height);
+            }
+            c.client->resize(size);
+        }
+    }
+}
+
+//=============================================================================================================
+
+WorkbenchShell::Child* WorkbenchShell::child_at(Point p)
+{
+    const Areas a = areas();
+    for (auto& [key, c] : m_children) {
+        if (!c.client || c.rect.empty() || !c.rect.contains(p)) {
+            continue;
+        }
+        // Inspector sections are clipped to the inspector
+        if (starts_with(key, "section:") && !a.inspector.adjusted(0.0, kPanelHeader, 0.0, 0.0).contains(p)) {
+            continue;
+        }
+        return &c;
+    }
+    return nullptr;
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::trigger(const std::string& command)
+{
+    if (command == "palette.open") {
+        open_palette();
+    } else if (command == "alerts.toggle") {
+        set_alert_centre_open(!m_alertsOpen);
+    } else if (starts_with(command, "inspector.toggle.")) {
+        const std::string id = command.substr(17);
+        for (InspectorSection& section : m_sections) {
+            if (section.id == id) {
+                section.expanded = !section.expanded;
+            }
+        }
+        invalidate("inspector");
+    } else if (command == "inspector.close") {
+        m_inspectorTarget = 0.0;
+        invalidate("inspector");
+    } else if (command == "side.close") {
+        m_sideTarget = 0.0;
+        m_railActive.clear();
+        invalidate("side");
+        invalidate("rail");
+    } else if (starts_with(command, "toast.close.")) {
+        dismiss_toast(command.substr(12));
+    } else if (starts_with(command, "toast.action.")) {
+        dismiss_toast(command.substr(13));
+    } else if (starts_with(command, "dialog.acknowledge.")) {
+        m_dialogAcknowledged = !m_dialogAcknowledged;
+        ++m_overlayRevision;
+        request_update();
+        return;
+    } else if (starts_with(command, "dialog.confirm.")) {
+        if (m_dialog && !m_dialog->acknowledgement.empty() && !m_dialogAcknowledged) {
+            return;
+        }
+        close_dialog();
+    } else if (starts_with(command, "dialog.cancel.")) {
+        close_dialog();
+    } else if (starts_with(command, "alert.acknowledge.")) {
+        const std::string id = command.substr(18);
+        for (AlertEntry& alert : m_alerts) {
+            if (alert.id == id) {
+                alert.acknowledged = true;
+            }
+        }
+        set_alerts(std::move(m_alerts));
+    }
+    emit(command);
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::attach(RenderSurface* s)
+{
+    RenderSurfaceClient::attach(s);
+    for (auto& [key, c] : m_children) {
+        if (c.client) {
+            c.client->attach(s ? c.surface.get() : nullptr);
+        }
+    }
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::resize(const RenderSurfaceSize& size)
+{
+    m_ratio = size.device_pixel_ratio > 0.0 ? size.device_pixel_ratio : 1.0;
+    set_view_size(size.width, size.height);
+}
+
+//=============================================================================================================
+
+void WorkbenchShell::set_text_metrics(const TextMetrics* metrics)
+{
+    m_metrics = metrics ? metrics : &m_approximateMetrics;
+    for (auto& [key, c] : m_children) {
+        if (c.client) {
+            c.client->set_text_metrics(metrics);
+        }
+    }
+    invalidate_all();
+}
+
+//=============================================================================================================
+
+bool WorkbenchShell::handle_pointer(const PointerEvent& event)
+{
+    if (m_width <= 0.0) {
+        return false;
+    }
+    layout_children(m_ratio);
+    refresh_regions();
+    const Point p{event.x, event.y};
+    m_pointer = p;
+
+    // A child that took a press keeps the pointer until release
+    if (!m_pointerChild.empty()) {
+        const auto it = m_children.find(m_pointerChild);
+        if (it != m_children.end() && it->second.client) {
+            it->second.client->handle_pointer(translated(event, it->second.rect));
+        }
+        if (event.type == PointerEvent::Type::Release && event.buttons == MouseButtons::None) {
+            m_pointerChild.clear();
+        }
+        return true;
+    }
+
+    // The palette and dialogs are modal
+    if (m_palette.is_open() && !m_dialog) {
+        const std::uint64_t before = m_palette.revision();
+        const std::string chosen = m_palette.handle_pointer(event);
+        if (m_palette.revision() != before) {
+            ++m_overlayRevision;
+            request_update();
+        }
+        if (!chosen.empty()) {
+            trigger(chosen);
+        }
+        return true;
+    }
+
+    const HitRegion* region = region_at(p);
+    if (m_dialog && (!region || !starts_with(region->id, "dialog."))) {
+        region = nullptr;
+    }
+    const std::string hovered = region ? region->id : std::string();
+    if (hovered != m_hovered) {
+        const std::string before = std::exchange(m_hovered, hovered);
+        for (const std::string& id : {before, hovered}) {
+            const std::string layer = layer_of(id);
+            if (!layer.empty()) {
+                invalidate(layer);
+            } else if (!id.empty()) {
+                ++m_overlayRevision;
+                request_update();
+            }
+        }
+        m_hoverSince = m_now;
+        if (!m_tooltip.empty()) {
+            m_tooltip.clear();
+            ++m_overlayRevision;
+            request_update();
+        }
+    }
+    if (RenderSurface* s = surface(); s && event.type == PointerEvent::Type::Move && (region || m_dialog)) {
+        s->set_cursor(CursorShape::Default);
+    }
+
+    switch (event.type) {
+        case PointerEvent::Type::Move:
+            if (!region && !m_dialog) {
+                if (Child* c = child_at(p)) {
+                    c->client->handle_pointer(translated(event, c->rect));
+                    return true;
+                }
+            }
+            return region != nullptr;
+        case PointerEvent::Type::Press:
+        case PointerEvent::Type::DoubleClick:
+            if (m_alertsOpen && !(region && (starts_with(region->id, "alert.") || region->id == "alerts.toggle"))) {
+                set_alert_centre_open(false);
+            }
+            if (region) {
+                m_pressed = region->id;
+                const std::string layer = layer_of(region->id);
+                if (!layer.empty()) {
+                    invalidate(layer);
+                }
+                return true;
+            }
+            if (m_dialog) {
+                return true;
+            }
+            if (Child* c = child_at(p)) {
+                for (const auto& [key, child] : m_children) {
+                    if (&child == c) {
+                        m_pointerChild = key;
+                        m_keyChild = key;
+                    }
+                }
+                m_focus.clear();
+                c->client->handle_pointer(translated(event, c->rect));
+                return true;
+            }
+            return false;
+        case PointerEvent::Type::Release: {
+            const std::string pressed = std::exchange(m_pressed, std::string());
+            if (!pressed.empty()) {
+                const std::string layer = layer_of(pressed);
+                if (!layer.empty()) {
+                    invalidate(layer);
+                }
+                if (pressed == hovered) {
+                    trigger(pressed);
+                }
+                return true;
+            }
+            return false;
+        }
+    }
+    return false;
+}
+
+//=============================================================================================================
+
+bool WorkbenchShell::handle_wheel(const WheelEvent& event)
+{
+    if (m_dialog || m_palette.is_open()) {
+        return true;
+    }
+    layout_children(m_ratio);
+    const Point p{event.x, event.y};
+    const Areas a = areas();
+    if (Child* c = child_at(p)) {
+        WheelEvent local = event;
+        local.x -= c->rect.x;
+        local.y -= c->rect.y;
+        if (c->client->handle_wheel(local)) {
+            return true;
+        }
+    }
+    if (a.inspector.contains(p)) {
+        const double maximum = std::max(0.0, inspector_content_height() - (a.inspector.height - kPanelHeader));
+        const double before = m_inspectorScroll;
+        m_inspectorScroll = std::clamp(m_inspectorScroll - event.angle_delta_y / 120.0 * 48.0, 0.0, maximum);
+        if (m_inspectorScroll != before) {
+            invalidate("inspector");
+            return true;
+        }
+    }
+    return false;
+}
+
+//=============================================================================================================
+
+bool WorkbenchShell::match_shortcut(const KeyEvent& event)
+{
+    for (const PaletteEntry& entry : m_palette.entries()) {
+        if (entry.enabled && matches(event, entry.shortcut)) {
+            m_palette.note_used(entry.id);
+            trigger(entry.id);
+            return true;
+        }
+    }
+    return false;
+}
+
+//=============================================================================================================
+
+bool WorkbenchShell::handle_key(const KeyEvent& event)
+{
+    refresh_regions();
+    const bool command = has_flag(event.modifiers, Modifier::Ctrl) || has_flag(event.modifiers, Modifier::Meta);
+
+    if (m_dialog) {
+        const std::string confirm = "dialog.confirm." + m_dialog->id;
+        const std::string cancel = "dialog.cancel." + m_dialog->id;
+        if (event.key == Key::Escape) {
+            trigger(cancel);
+        } else if (event.key == Key::Tab) {
+            m_focus = m_overlayRegions.next_focus(m_focus, has_flag(event.modifiers, Modifier::Shift));
+            ++m_overlayRevision;
+            request_update();
+        } else if ((event.key == Key::Return || event.is_character(U' ')) && !m_focus.empty()) {
+            trigger(m_focus);
+        }
+        return true;
+    }
+    if (m_palette.is_open()) {
+        const std::string chosen = m_palette.handle_key(event);
+        ++m_overlayRevision;
+        request_update();
+        if (!chosen.empty()) {
+            trigger(chosen);
+        }
+        return true;
+    }
+    if (command && event.is_character(U'K')) {
+        open_palette();
+        return true;
+    }
+    if (m_alertsOpen && event.key == Key::Escape) {
+        set_alert_centre_open(false);
+        return true;
+    }
+
+    // A view that was clicked has the keys until Escape
+    if (!m_keyChild.empty()) {
+        const auto it = m_children.find(m_keyChild);
+        if (it != m_children.end() && it->second.client && it->second.client->handle_key(event)) {
+            return true;
+        }
+        if (event.key == Key::Escape) {
+            m_keyChild.clear();
+            m_focus = "palette.open";
+            invalidate_all();
+            return true;
+        }
+    }
+    if (match_shortcut(event)) {
+        return true;
+    }
+    if (event.key == Key::Tab && !command) {
+        const bool backward = has_flag(event.modifiers, Modifier::Shift);
+        // Tab order: top bar, rail, side panel, inspector, event strip, status bar
+        HitRegions all;
+        for (const std::string_view layer : kLayers) {
+            const auto it = m_layerRegions.find(std::string(layer));
+            if (it != m_layerRegions.end()) {
+                for (const HitRegion& r : it->second.regions()) {
+                    all.add(r);
+                }
+            }
+        }
+        const std::string before = m_focus;
+        m_focus = all.next_focus(m_focus, backward);
+        for (const std::string& id : {before, m_focus}) {
+            const std::string layer = layer_of(id);
+            if (!layer.empty()) {
+                invalidate(layer);
+            }
+        }
+        m_keyChild.clear();
+        return true;
+    }
+    if ((event.key == Key::Return || event.is_character(U' ')) && !m_focus.empty()) {
+        trigger(m_focus);
+        return true;
+    }
+    if (event.key == Key::Escape && !m_focus.empty()) {
+        const std::string layer = layer_of(m_focus);
+        m_focus.clear();
+        if (!layer.empty()) {
+            invalidate(layer);
+        }
+        return true;
+    }
+    // Marker keys add events
+    if (m_strip && event.key == Key::Character && !command) {
+        for (const MarkerKey& key : m_strip->keys) {
+            if (key.key.size() == 1 && event.is_character(static_cast<char32_t>(static_cast<unsigned char>(key.key[0])))) {
+                trigger("marker.add." + key.key);
+                return true;
+            }
+        }
+    }
+    // Otherwise the focused tile
+    return m_workspace.handle_key(event);
+}
+
+//=============================================================================================================
+
+bool WorkbenchShell::tick(std::int64_t now_ms)
+{
+    const std::int64_t dt = m_lastTick < 0 ? 0 : now_ms - m_lastTick;
+    m_lastTick = now_ms;
+    m_now = now_ms;
+    bool running = false;
+    const double step = static_cast<double>(dt) / std::max(1, m_theme.motion_normal_ms);
+
+    const auto approach = [&](double& value, double target) {
+        if (value == target) {
+            return;
+        }
+        value = value < target ? std::min(target, value + step) : std::max(target, value - step);
+        invalidate_all();
+        running = true;
+    };
+    approach(m_sideOpen, m_sideTarget);
+    if (m_sideOpen <= 0.0 && m_sideTarget <= 0.0 && m_sideClient) {
+        m_sideClient = nullptr;
+        set_child("side", nullptr);
+    }
+    approach(m_inspectorOpen, m_inspectorTarget);
+
+    for (ShownToast& shown : m_toasts) {
+        if (shown.shown_ms < 0) {
+            shown.shown_ms = now_ms;
+        }
+        const double target = shown.leaving ? 0.0 : 1.0;
+        if (shown.appear != target) {
+            shown.appear = shown.leaving ? std::max(0.0, shown.appear - step * 1.4) : std::min(1.0, shown.appear + step);
+            ++shown.revision;
+            ++m_overlayRevision;
+            running = true;
+        }
+        if (!shown.leaving && shown.toast.duration_ms > 0 && now_ms - shown.shown_ms > shown.toast.duration_ms) {
+            shown.leaving = true;
+            running = true;
+        }
+    }
+    const std::size_t before = m_toasts.size();
+    std::erase_if(m_toasts, [](const ShownToast& s) {
+        return s.leaving && s.appear <= 0.0;
+    });
+    if (m_toasts.size() != before) {
+        ++m_overlayRevision;
+        running = true;
+    }
+
+    // Tooltips of chrome controls after a short rest of the pointer
+    if (const HitRegion* r = region_at(m_pointer); r && r->id == m_hovered && !r->tooltip.empty() && m_tooltip.empty() && !m_palette.is_open() &&
+        !m_dialog && now_ms - m_hoverSince > kTooltipDelayMs) {
+        m_tooltip = r->tooltip;
+        ++m_overlayRevision;
+        running = true;
+    }
+
+    for (auto& [key, c] : m_children) {
+        if (c.client && !c.rect.empty()) {
+            running = c.client->tick(now_ms) || running;
+        }
+    }
+    return running;
+}
+
+//=============================================================================================================
+
+std::string WorkbenchShell::tooltip(double x, double y) const
+{
+    if (const HitRegion* r = region_at({x, y})) {
+        return r->tooltip;
+    }
+    for (const auto& [key, c] : m_children) {
+        if (c.client && !c.rect.empty() && c.rect.contains({x, y})) {
+            return c.client->tooltip(x - c.rect.x, y - c.rect.y);
+        }
+    }
+    return {};
+}
+
+//=============================================================================================================
+
+GPUFrame WorkbenchShell::frame(const GPUFrameTarget& target)
+{
+    const double ratio = target.device_pixel_ratio > 0.0 ? target.device_pixel_ratio : 1.0;
+    m_ratio = ratio;
+    if (m_width <= 0.0 || m_height <= 0.0) {
+        set_view_size(target.pixel_width / ratio, target.pixel_height / ratio);
+    }
+    layout_children(ratio);
+    const Areas a = areas();
+    const bool welcome = m_welcome && m_workspace.layout().empty() && m_workspace.layout().detached().empty();
+
+    m_compositor.begin(target, m_theme.background);
+    const auto layer = [this](const std::string& key, const Rect& rect, const std::function<DisplayList()>& draw) {
+        if (rect.width >= 1.0 && rect.height >= 1.0) {
+            m_compositor.add_layer(key, rect, m_layerRevisions[key], draw);
+        }
+    };
+    layer("top", a.top, [&]() {
+        return draw_layer("top", a);
+    });
+    layer("rail", a.rail, [&]() {
+        return draw_layer("rail", a);
+    });
+    layer("side", a.side, [&]() {
+        return draw_layer("side", a);
+    });
+    layer("inspector", a.inspector, [&]() {
+        return draw_layer("inspector", a);
+    });
+    layer("strip", a.strip, [&]() {
+        return draw_layer("strip", a);
+    });
+    layer("status", a.status, [&]() {
+        return draw_layer("status", a);
+    });
+    if (welcome) {
+        layer("welcome", a.center, [&]() {
+            return draw_layer("welcome", a);
+        });
+    }
+    for (auto& [key, c] : m_children) {
+        if (!c.client || c.rect.empty()) {
+            continue;
+        }
+        if (key == "side") {
+            // Clipped to the sliding panel
+            const Rect visible{a.side.x, c.rect.y, std::max(0.0, a.side.width - 1.0), c.rect.height};
+            if (visible.width >= 1.0 && m_sideOpen >= 1.0) {
+                m_compositor.add_client(*c.client, c.rect);
+            }
+            continue;
+        }
+        if (starts_with(key, "section:")) {
+            const Rect visible = a.inspector.adjusted(1.0, kPanelHeader, 0.0, 0.0);
+            if (m_inspectorOpen < 1.0 || c.rect.y < visible.y || c.rect.bottom() > visible.bottom()) {
+                continue;
+            }
+        }
+        m_compositor.add_client(*c.client, c.rect);
+    }
+
+    // Overlays
+    m_overlayRegions.clear();
+    const Rect window{0.0, 0.0, m_width, m_height};
+    for (std::size_t i = 0; i < m_toasts.size(); ++i) {
+        const ShownToast& shown = m_toasts[i];
+        const Rect card = toast_rect(i);
+        const double slide = (1.0 - ease_out(shown.appear)) * 28.0;
+        const Rect moved{card.x + slide, card.y, card.width, card.height};
+        const Rect layerRect = moved.adjusted(-kOverlayMargin, -kOverlayMargin, kOverlayMargin, kOverlayMargin);
+        m_overlayRegions.add(HitRegion{moved, "toast.body." + shown.toast.id, {}, false});
+        if (!shown.toast.action_label.empty()) {
+            const double w = std::ceil(m_metrics->advance(m_theme.font(m_theme.label_font_size, true), shown.toast.action_label) + 2.0 * m_theme.space(3));
+            m_overlayRegions.add(HitRegion{Rect{moved.x + 48.0, moved.bottom() - 38.0, w, 26.0}, "toast.action." + shown.toast.id, {}, true});
+        }
+        m_overlayRegions.add(HitRegion{Rect{moved.right() - 34.0, moved.y + 10.0, 24.0, 24.0}, "toast.close." + shown.toast.id, "Dismiss", true});
+        m_compositor.add_layer("toast:" + shown.toast.id, layerRect, shown.revision * 1000 + m_overlayRevision, [&, layerRect, moved]() {
+            return draw_toast(shown, layerRect, moved);
+        });
+    }
+    if (m_alertsOpen) {
+        const Rect card = alerts_rect();
+        const Rect layerRect = card.adjusted(-kOverlayMargin, -kOverlayMargin, kOverlayMargin, kOverlayMargin);
+        m_compositor.add_layer("alerts", layerRect, m_overlayRevision, [&, layerRect, card]() {
+            return draw_alerts(layerRect, card);
+        });
+        for (const HitRegion& region : m_alertRegions.regions()) {
+            m_overlayRegions.add(region);
+        }
+    } else {
+        m_compositor.forget_layer("alerts");
+    }
+    if (m_palette.is_open()) {
+        m_compositor.add_fill(window, with_alpha(m_theme.scrim, static_cast<std::uint8_t>(m_theme.scrim.a * 3 / 4)));
+        const Rect card = m_palette.layout(window);
+        const Rect layerRect = card.adjusted(-kOverlayMargin - 8.0, -kOverlayMargin, kOverlayMargin + 8.0, kOverlayMargin + 16.0);
+        m_compositor.add_layer("palette", layerRect, m_palette.revision() + m_overlayRevision * 1000, [&, layerRect]() {
+            return m_palette.draw(layerRect, m_theme, *m_metrics);
+        });
+    }
+    if (m_dialog) {
+        m_compositor.add_fill(window, m_theme.scrim);
+        const Rect card = dialog_rect();
+        const Rect layerRect = card.adjusted(-kOverlayMargin - 8.0, -kOverlayMargin, kOverlayMargin + 8.0, kOverlayMargin + 16.0);
+        m_compositor.add_layer("dialog", layerRect, m_overlayRevision, [&, layerRect, card]() {
+            return draw_dialog(layerRect, card);
+        });
+        for (const HitRegion& region : m_dialogRegions.regions()) {
+            m_overlayRegions.add(region);
+        }
+    }
+    if (!m_tooltip.empty()) {
+        const Font font = m_theme.font(m_theme.caption_font_size + 0.5);
+        const double w = std::min(320.0, m_metrics->advance(font, m_tooltip) + 20.0);
+        Rect tip{m_pointer.x + 12.0, m_pointer.y + 20.0, w, 26.0};
+        tip.x = std::min(tip.x, m_width - w - 8.0);
+        if (tip.bottom() > m_height - 4.0) {
+            tip.y = m_pointer.y - 34.0;
+        }
+        const Rect layerRect = tip.adjusted(-12.0, -12.0, 12.0, 12.0);
+        m_compositor.add_layer("tooltip", layerRect, m_overlayRevision, [&, layerRect]() {
+            return draw_tooltip(layerRect, m_tooltip);
+        });
+    }
+    return m_compositor.finish();
+}
+
+//=============================================================================================================
+
+const GPUResources& WorkbenchShell::resources() const
+{
+    return m_compositor.resources();
+}
+
+//=============================================================================================================
+// Drawing of the chrome
+//=============================================================================================================
+
+DisplayList WorkbenchShell::draw_top(const Rect& r)
+{
+    HitRegions& regions = m_layerRegions["top"];
+    regions.clear();
+    const Theme& t = m_theme;
+    Canvas canvas(std::max(1.0, r.width), std::max(1.0, r.height), t.chrome);
+    canvas.set_antialiasing(true);
+    canvas.translate(-r.x, -r.y);
+    const ChromePainter painter(canvas, t, *m_metrics);
+    canvas.set_pen(Pen{t.border, 1.0});
+    canvas.draw_line({r.x, r.bottom() - 0.5}, {r.right(), r.bottom() - 0.5});
+    const double cy = r.center().y;
+
+    // Brand: a rounded tile in MNE blue with the ice wave, and the application's name
+    double x = r.x + 16.0;
+    const Rect mark{x, cy - 15.0, 30.0, 30.0};
+    canvas.set_pen(Pen::none());
+    canvas.set_brush(Brush::linear_gradient({mark.x, mark.y}, {mark.right(), mark.bottom()}, {{0.0, Color{20, 104, 196}}, {1.0, Color{1, 60, 135}}}));
+    canvas.draw_rounded_rect(mark, 8.0, 8.0);
+    {
+        Pen wave{t.ice, 2.0};
+        wave.cap = LineCap::Round;
+        canvas.set_pen(wave);
+        canvas.set_brush(Brush{});
+        const double w = mark.width - 10.0;
+        const std::array<Point, 7> curve = {Point{mark.x + 5.0, mark.center().y + 1.0}, Point{mark.x + 5.0 + w * 0.16, mark.center().y - 7.0},
+                                            Point{mark.x + 5.0 + w * 0.34, mark.center().y - 7.0}, Point{mark.x + 5.0 + w * 0.5, mark.center().y + 1.0},
+                                            Point{mark.x + 5.0 + w * 0.66, mark.center().y + 9.0}, Point{mark.x + 5.0 + w * 0.84, mark.center().y + 9.0},
+                                            Point{mark.x + 5.0 + w, mark.center().y + 1.0}};
+        canvas.draw_bezier(curve);
+        Pen lime{t.lime, 2.0};
+        lime.cap = LineCap::Round;
+        canvas.set_pen(lime);
+        canvas.draw_line({mark.x + 7.0, mark.bottom() - 7.0}, {mark.x + 12.0, mark.bottom() - 7.0});
+    }
+    x = mark.right() + 10.0;
+    const Font brandFont = t.font(t.title_font_size, true);
+    const double brandWidth = painter.text_width(brandFont, m_application) + 1.0;
+    painter.text(Rect{x, r.y, brandWidth, r.height}, m_application, brandFont, t.text);
+    x += brandWidth + 18.0;
+
+    // Room the identity and the stepper need on the left
+    double stepsWidth = 0.0;
+    for (std::size_t i = 0; i < m_steps.size(); ++i) {
+        const bool current = m_steps[i].state == WorkflowStep::State::Current;
+        stepsWidth += 22.0 + 8.0 + painter.text_width(t.font(t.font_size, current), m_steps[i].label) + 12.0 + (i + 1 < m_steps.size() ? 28.0 : 0.0);
+    }
+    double identityWidth = 0.0;
+    if (!m_subject.empty()) {
+        identityWidth = std::min(230.0, std::max(painter.text_width(t.font(t.font_size, true), m_subject), painter.text_width(t.font(t.caption_font_size + 0.5), m_protocol)) + 30.0) + 22.0;
+    }
+    const double needed = x + identityWidth + stepsWidth + 24.0;
+
+    // Right side first: Record control, health chips, search
+    double right = r.right() - 16.0;
+    {
+        const Font timeFont = t.mono_font(t.font_size + 1.0);
+        const Font labelFont = t.font(t.label_font_size, true);
+        switch (m_recording) {
+            case RecordingState::Idle: {
+                const double w = 124.0;
+                const Rect button{right - w, cy - 17.0, w, 34.0};
+                const ControlState s = control_state("record.toggle", m_recordEnabled);
+                if (!m_recordEnabled) {
+                    canvas.save();
+                    canvas.set_opacity(0.45);
+                }
+                const Color fill = s.pressed && s.enabled ? blend_over(t.surface, t.pressed) : (s.hovered && s.enabled ? blend_over(t.surface, t.hover) : t.surface);
+                canvas.set_pen(Pen{s.hovered ? t.recording : t.field_border, 1.0});
+                canvas.set_brush(Brush::solid(fill));
+                canvas.draw_rounded_rect(button.adjusted(0.5, 0.5, -0.5, -0.5), 17.0, 17.0);
+                canvas.set_pen(Pen::none());
+                canvas.set_brush(Brush::solid(t.recording));
+                canvas.draw_ellipse({button.x + 22.0, cy}, 6.0, 6.0);
+                painter.text(Rect{button.x + 36.0, button.y, w - 44.0, button.height}, "Record", labelFont, t.text);
+                if (s.focused) {
+                    painter.focus_ring(button, 17.0);
+                }
+                if (!m_recordEnabled) {
+                    canvas.restore();
+                }
+                regions.add(HitRegion{button, m_recordEnabled ? "record.toggle" : "record.unavailable",
+                                      m_recordEnabled ? "Start recording" : "Choose a setup and devices first", m_recordEnabled});
+                right = button.x - 14.0;
+                break;
+            }
+            case RecordingState::Armed: {
+                const double w = 168.0;
+                const Rect button{right - w, cy - 17.0, w, 34.0};
+                const Color amber = t.alarm_medium;
+                canvas.set_pen(Pen{amber, 1.5});
+                canvas.set_brush(Brush::solid(with_alpha(amber, t.is_dark ? 40 : 30)));
+                canvas.draw_rounded_rect(button.adjusted(0.75, 0.75, -0.75, -0.75), 17.0, 17.0);
+                canvas.set_pen(Pen{amber, 2.0});
+                canvas.set_brush(Brush{});
+                canvas.draw_ellipse({button.x + 22.0, cy}, 6.0, 6.0);
+                canvas.set_pen(Pen::none());
+                canvas.set_brush(Brush::solid(amber));
+                canvas.draw_ellipse({button.x + 22.0, cy}, 2.5, 2.5);
+                painter.text(Rect{button.x + 36.0, button.y, w - 44.0, button.height}, m_recordDetail.empty() ? "Armed" : m_recordDetail, labelFont,
+                             t.is_dark ? t.alarm_medium : t.warning);
+                regions.add(HitRegion{button, "record.toggle", "Armed: recording starts with the trigger", true});
+                if (control_state("record.toggle").focused) {
+                    painter.focus_ring(button, 17.0);
+                }
+                right = button.x - 14.0;
+                break;
+            }
+            case RecordingState::Recording:
+            case RecordingState::Paused: {
+                const bool paused = m_recording == RecordingState::Paused;
+                const std::string time = clock_text(m_elapsedMs);
+                const double timeWidth = painter.text_width(timeFont, time);
+                const double w = 30.0 + 34.0 + timeWidth + 16.0 + 40.0;
+                const Rect pill{right - w, cy - 18.0, w, 36.0};
+                const Color base = paused ? t.alarm_medium : t.recording;
+                const Color ink = paused ? t.alarm_medium_text : Color{255, 255, 255};
+                canvas.set_pen(Pen::none());
+                canvas.set_brush(Brush::solid(base));
+                canvas.draw_rounded_rect(pill, 18.0, 18.0);
+                // Left part: the state and the time; right part: stop
+                const Rect main{pill.x, pill.y, w - 40.0, pill.height};
+                const Rect stop{pill.right() - 40.0, pill.y, 40.0, pill.height};
+                const ControlState ms = control_state("record.toggle");
+                const ControlState ss = control_state("record.stop");
+                if (ms.hovered) {
+                    canvas.set_brush(Brush::solid(with_alpha(Color::black(), 26)));
+                    canvas.draw_rounded_rect(main.adjusted(3.0, 3.0, 0.0, -3.0), 15.0, 15.0);
+                }
+                if (ss.hovered) {
+                    canvas.set_brush(Brush::solid(with_alpha(Color::black(), 26)));
+                    canvas.draw_rounded_rect(stop.adjusted(1.0, 3.0, -3.0, -3.0), 15.0, 15.0);
+                }
+                if (paused) {
+                    painter.icon(Icon::Pause, Rect{pill.x + 13.0, cy - 8.0, 16.0, 16.0}, ink);
+                } else {
+                    canvas.set_brush(Brush::solid(with_alpha(ink, 70)));
+                    canvas.draw_ellipse({pill.x + 21.0, cy}, 8.0, 8.0);
+                    canvas.set_brush(Brush::solid(ink));
+                    canvas.draw_ellipse({pill.x + 21.0, cy}, 4.5, 4.5);
+                }
+                painter.text(Rect{pill.x + 34.0, pill.y, 30.0, pill.height}, paused ? "PAUSE" : "REC", t.font(t.caption_font_size, true), ink);
+                painter.text(Rect{pill.x + 64.0, pill.y, timeWidth + 2.0, pill.height}, time, timeFont, ink);
+                canvas.set_pen(Pen{with_alpha(ink, 90), 1.0});
+                canvas.draw_line({stop.x + 0.5, pill.y + 9.0}, {stop.x + 0.5, pill.bottom() - 9.0});
+                canvas.set_pen(Pen::none());
+                canvas.set_brush(Brush::solid(ink));
+                canvas.draw_rounded_rect(Rect{stop.center().x - 6.0, cy - 6.0, 12.0, 12.0}, 2.5, 2.5);
+                regions.add(HitRegion{main, "record.toggle", paused ? "Resume recording" : "Pause recording", true});
+                regions.add(HitRegion{stop, "record.stop", "Stop recording", true});
+                if (ms.focused) {
+                    painter.focus_ring(main, 18.0);
+                }
+                if (ss.focused) {
+                    painter.focus_ring(stop, 18.0);
+                }
+                right = pill.x - 14.0;
+                break;
+            }
+        }
+    }
+
+    // Health chips, from the right; the ones that do not fit are left out
+    {
+        const Font labelFont = t.font(t.caption_font_size + 0.5, true);
+        for (auto it = m_health.rbegin(); it != m_health.rend(); ++it) {
+            const bool numeric = !it->value.empty() && std::isdigit(static_cast<unsigned char>(it->value.front())) != 0;
+            const Font valueFont = numeric ? t.mono_font(t.caption_font_size + 0.5) : t.font(t.caption_font_size + 0.5);
+            const double w = std::ceil(painter.text_width(labelFont, it->label) + painter.text_width(valueFont, it->value) + 46.0);
+            if (right - w - 84.0 < needed) {
+                break;
+            }
+            const Rect chip{right - w, cy - 14.0, w, 28.0};
+            const std::string id = "health." + it->id;
+            const ControlState s = control_state(id);
+            const Color color = severity_color(t, it->severity);
+            const bool alarm = it->severity == StatusSeverity::AlarmHigh || it->severity == StatusSeverity::AlarmMedium || it->severity == StatusSeverity::Negative ||
+                it->severity == StatusSeverity::Warning;
+            canvas.set_pen(Pen{alarm ? with_alpha(color, 120) : t.border, 1.0});
+            canvas.set_brush(Brush::solid(alarm ? with_alpha(color, t.is_dark ? 36 : 24) : (s.hovered ? blend_over(t.surface_sunken, t.hover) : t.surface_sunken)));
+            canvas.draw_rounded_rect(chip.adjusted(0.5, 0.5, -0.5, -0.5), 14.0, 14.0);
+            painter.status_mark({chip.x + 15.0, cy}, 8.0, it->severity);
+            const double lw = painter.text_width(labelFont, it->label) + 1.0;
+            painter.text(Rect{chip.x + 26.0, chip.y, lw, chip.height}, it->label, labelFont, t.muted_text);
+            painter.text(Rect{chip.x + 26.0 + lw + 6.0, chip.y, chip.right() - chip.x - 32.0 - lw - 6.0, chip.height}, it->value, valueFont,
+                         alarm ? (t.is_dark ? color : (it->severity == StatusSeverity::AlarmMedium ? t.warning : color)) : t.text);
+            if (s.focused) {
+                painter.focus_ring(chip, 14.0);
+            }
+            regions.add(HitRegion{chip, id, it->tooltip.empty() ? it->label + ": " + it->value : it->tooltip, true});
+            right = chip.x - 8.0;
+        }
+    }
+
+    // Command search: a field when there is room, otherwise a button with the shortcut
+    {
+        const double w = right - 212.0 - 18.0 > needed ? 212.0 : 66.0;
+        if (w < 100.0 && right - w - 18.0 > needed) {
+            const Rect field{right - w - 6.0, cy - 16.0, w, 32.0};
+            const ControlState s = control_state("palette.open");
+            canvas.set_pen(Pen{s.hovered ? t.border_strong : t.border, 1.0});
+            canvas.set_brush(Brush::solid(s.hovered ? blend_over(t.surface_sunken, t.hover) : t.surface_sunken));
+            canvas.draw_rounded_rect(field.adjusted(0.5, 0.5, -0.5, -0.5), t.radius_medium + 2.0, t.radius_medium + 2.0);
+            painter.icon(Icon::Search, Rect{field.x + 10.0, cy - 7.5, 15.0, 15.0}, t.muted_text);
+            const Rect k1{field.right() - 8.0 - 20.0, cy - 10.0, 20.0, 20.0};
+            painter.keycap(k1, "");
+            painter.icon(Icon::Command, k1.adjusted(4.0, 4.0, -4.0, -4.0), t.muted_text);
+            if (s.focused) {
+                painter.focus_ring(field, t.radius_medium + 2.0);
+            }
+            regions.add(HitRegion{field, "palette.open", "Search commands (Ctrl+K)", true});
+            right = field.x - 12.0;
+        } else if (w > 100.0) {
+            const Rect field{right - w - 6.0, cy - 16.0, w, 32.0};
+            const ControlState s = control_state("palette.open");
+            canvas.set_pen(Pen{s.hovered ? t.border_strong : t.border, 1.0});
+            canvas.set_brush(Brush::solid(s.hovered ? blend_over(t.surface_sunken, t.hover) : t.surface_sunken));
+            canvas.draw_rounded_rect(field.adjusted(0.5, 0.5, -0.5, -0.5), t.radius_medium + 2.0, t.radius_medium + 2.0);
+            painter.icon(Icon::Search, Rect{field.x + 10.0, cy - 7.5, 15.0, 15.0}, t.muted_text);
+            painter.text(Rect{field.x + 32.0, field.y, w - 90.0, field.height}, "Search commands", t.font(t.font_size), t.subtle_text);
+            const double kw = 20.0;
+            const Rect k1{field.right() - 8.0 - 2.0 * kw - 3.0, cy - 10.0, kw, 20.0};
+            const Rect k2{field.right() - 8.0 - kw, cy - 10.0, kw, 20.0};
+            painter.keycap(k1, "");
+            painter.icon(Icon::Command, k1.adjusted(4.0, 4.0, -4.0, -4.0), t.muted_text);
+            painter.keycap(k2, "K");
+            if (s.focused) {
+                painter.focus_ring(field, t.radius_medium + 2.0);
+            }
+            regions.add(HitRegion{field, "palette.open", "Command palette (Ctrl+K)", true});
+            right = field.x - 12.0;
+        }
+    }
+
+    // Session identity
+    if (!m_subject.empty()) {
+        canvas.set_pen(Pen{t.separator, 1.0});
+        canvas.draw_line({x - 9.5, cy - 14.0}, {x - 9.5, cy + 14.0});
+        const Font subjectFont = t.font(t.font_size, true);
+        const Font protocolFont = t.font(t.caption_font_size + 0.5);
+        const double w = std::min(230.0, std::max(painter.text_width(subjectFont, m_subject), painter.text_width(protocolFont, m_protocol)) + 30.0);
+        const Rect identity{x, cy - 18.0, w, 36.0};
+        const ControlState s = control_state("session.identity");
+        if (s.hovered) {
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(t.hover));
+            canvas.draw_rounded_rect(identity.adjusted(-6.0, 0.0, 6.0, 0.0), t.radius_medium, t.radius_medium);
+        }
+        painter.icon(Icon::User, Rect{identity.x, cy - 15.0, 14.0, 14.0}, t.muted_text);
+        painter.text(Rect{identity.x + 20.0, cy - 17.0, w - 20.0, 18.0}, m_subject, subjectFont, t.text);
+        painter.icon(Icon::Protocol, Rect{identity.x, cy + 2.0, 14.0, 14.0}, t.subtle_text);
+        painter.text(Rect{identity.x + 20.0, cy + 1.0, w - 20.0, 16.0}, m_protocol, protocolFont, t.muted_text);
+        if (s.focused) {
+            painter.focus_ring(identity.adjusted(-6.0, 0.0, 6.0, 0.0), t.radius_medium);
+        }
+        regions.add(HitRegion{identity, "session.identity", "Subject and protocol", true});
+        x = identity.right() + 22.0;
+    }
+
+    // Workflow stepper
+    if (!m_steps.empty() && x < right - 100.0) {
+        canvas.set_pen(Pen{t.separator, 1.0});
+        canvas.draw_line({x - 11.5, cy - 14.0}, {x - 11.5, cy + 14.0});
+        const Font currentFont = t.font(t.font_size, true);
+        const Font stepFont = t.font(t.font_size);
+        for (std::size_t i = 0; i < m_steps.size(); ++i) {
+            const WorkflowStep& step = m_steps[i];
+            const bool current = step.state == WorkflowStep::State::Current;
+            const double labelWidth = painter.text_width(current ? currentFont : stepFont, step.label) + 1.0;
+            const double w = 22.0 + 8.0 + labelWidth;
+            if (x + w > right) {
+                break;
+            }
+            const std::string id = "step." + step.id;
+            const Rect cell{x - 6.0, cy - 16.0, w + 12.0, 32.0};
+            const ControlState s = control_state(id);
+            if (s.hovered && !current) {
+                canvas.set_pen(Pen::none());
+                canvas.set_brush(Brush::solid(t.hover));
+                canvas.draw_rounded_rect(cell, 16.0, 16.0);
+            }
+            if (current) {
+                canvas.set_pen(Pen::none());
+                canvas.set_brush(Brush::solid(t.accent_subtle));
+                canvas.draw_rounded_rect(cell, 16.0, 16.0);
+            }
+            const Point c{x + 11.0, cy};
+            const std::string number = std::to_string(i + 1);
+            switch (step.state) {
+                case WorkflowStep::State::Done:
+                    canvas.set_pen(Pen::none());
+                    canvas.set_brush(Brush::solid(t.is_dark ? t.lime : t.positive));
+                    canvas.draw_ellipse(c, 10.0, 10.0);
+                    painter.icon(Icon::Check, Rect{c.x - 6.5, c.y - 6.5, 13.0, 13.0}, t.is_dark ? Color{14, 30, 8} : Color::white());
+                    break;
+                case WorkflowStep::State::Current:
+                    canvas.set_pen(Pen::none());
+                    canvas.set_brush(Brush::solid(t.accent));
+                    canvas.draw_ellipse(c, 10.0, 10.0);
+                    painter.text(Rect{c.x - 10.0, c.y - 10.0, 20.0, 20.0}, number, t.font(t.caption_font_size, true), t.accent_text, Align::Center);
+                    break;
+                case WorkflowStep::State::Upcoming:
+                    canvas.set_pen(Pen{t.field_border, 1.5});
+                    canvas.set_brush(Brush::solid(t.surface));
+                    canvas.draw_ellipse(c, 9.25, 9.25);
+                    painter.text(Rect{c.x - 10.0, c.y - 10.0, 20.0, 20.0}, number, t.font(t.caption_font_size, true), t.muted_text, Align::Center);
+                    break;
+                case WorkflowStep::State::Blocked:
+                    canvas.set_pen(Pen{t.warning, 1.5});
+                    canvas.set_brush(Brush::solid(with_alpha(t.alarm_medium, 30)));
+                    canvas.draw_ellipse(c, 9.25, 9.25);
+                    painter.text(Rect{c.x - 10.0, c.y - 10.0, 20.0, 20.0}, "!", t.font(t.caption_font_size, true), t.warning, Align::Center);
+                    break;
+            }
+            painter.text(Rect{x + 30.0, r.y, labelWidth, r.height}, step.label, current ? currentFont : stepFont,
+                         current ? t.accent_foreground : (step.state == WorkflowStep::State::Upcoming ? t.muted_text : t.text));
+            if (s.focused) {
+                painter.focus_ring(cell, 16.0);
+            }
+            regions.add(HitRegion{cell, id, step.label, true});
+            x += w + 12.0;
+            if (i + 1 < m_steps.size()) {
+                const bool done = step.state == WorkflowStep::State::Done;
+                canvas.set_pen(Pen{done ? with_alpha(t.is_dark ? t.lime : t.positive, 150) : t.field_border, 1.5});
+                canvas.draw_line({x, cy}, {x + 16.0, cy});
+                x += 28.0;
+            }
+        }
+    }
+    return canvas.take();
+}
+
+//=============================================================================================================
+
+DisplayList WorkbenchShell::draw_rail(const Rect& r)
+{
+    HitRegions& regions = m_layerRegions["rail"];
+    regions.clear();
+    const Theme& t = m_theme;
+    Canvas canvas(std::max(1.0, r.width), std::max(1.0, r.height), t.chrome);
+    canvas.set_antialiasing(true);
+    canvas.translate(-r.x, -r.y);
+    const ChromePainter painter(canvas, t, *m_metrics);
+    canvas.set_pen(Pen{t.border, 1.0});
+    canvas.draw_line({r.right() - 0.5, r.y}, {r.right() - 0.5, r.bottom()});
+    double top = r.y + 10.0;
+    double bottom = r.bottom() - 10.0;
+    const Font caption = t.font(10.5, true);
+    for (const RailEntry& entry : m_rail) {
+        const double h = 56.0;
+        const Rect cell = entry.bottom ? Rect{r.x + 6.0, bottom - h, r.width - 12.0, h} : Rect{r.x + 6.0, top, r.width - 12.0, h};
+        const std::string id = "rail." + entry.id;
+        const bool active = entry.id == m_railActive && m_sideTarget > 0.0;
+        const ControlState s = control_state(id);
+        if (active || s.hovered) {
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(active ? t.accent_subtle : t.hover));
+            canvas.draw_rounded_rect(cell, t.radius_medium + 2.0, t.radius_medium + 2.0);
+        }
+        if (active) {
+            canvas.set_brush(Brush::solid(t.accent_foreground));
+            canvas.draw_rounded_rect(Rect{r.x + 1.0, cell.y + 14.0, 3.0, cell.height - 28.0}, 1.5, 1.5);
+        }
+        const Color ink = active ? t.accent_foreground : (s.hovered ? t.text : t.muted_text);
+        painter.icon(entry.icon, Rect{cell.center().x - 10.0, cell.y + 9.0, 20.0, 20.0}, ink);
+        painter.text(Rect{cell.x, cell.y + 32.0, cell.width, 16.0}, entry.label, caption, active ? t.accent_foreground : t.muted_text, Align::Center);
+        if (entry.badge > 0) {
+            const std::string count = entry.badge > 99 ? "99+" : std::to_string(entry.badge);
+            const double bw = std::max(16.0, painter.text_width(t.font(9.5, true), count) + 8.0);
+            const Rect badge{cell.center().x + 4.0, cell.y + 4.0, bw, 16.0};
+            canvas.set_pen(Pen{t.chrome, 2.0});
+            canvas.set_brush(Brush::solid(t.accent));
+            canvas.draw_rounded_rect(badge, 8.0, 8.0);
+            painter.text(badge, count, t.font(9.5, true), t.accent_text, Align::Center);
+        }
+        if (s.focused) {
+            painter.focus_ring(cell, t.radius_medium + 2.0);
+        }
+        regions.add(HitRegion{cell, id, entry.label, true});
+        if (entry.bottom) {
+            bottom -= h + 4.0;
+        } else {
+            top += h + 4.0;
+        }
+    }
+    return canvas.take();
+}
+
+//=============================================================================================================
+
+DisplayList WorkbenchShell::draw_side(const Rect& r)
+{
+    HitRegions& regions = m_layerRegions["side"];
+    regions.clear();
+    const Theme& t = m_theme;
+    Canvas canvas(std::max(1.0, r.width), std::max(1.0, r.height), t.surface);
+    canvas.set_antialiasing(true);
+    canvas.translate(-r.x, -r.y);
+    const ChromePainter painter(canvas, t, *m_metrics);
+    canvas.set_pen(Pen{t.border, 1.0});
+    canvas.draw_line({r.right() - 0.5, r.y}, {r.right() - 0.5, r.bottom()});
+    // The panel slides in at its full width
+    const double x0 = r.right() - kSideWidth;
+    const Rect header{x0, r.y, kSideWidth - 1.0, kPanelHeader};
+    painter.text(Rect{header.x + 18.0, header.y, header.width - 70.0, header.height}, m_sideTitle, t.font(t.title_font_size - 1.0, true), t.text);
+    const Rect close{header.right() - 40.0, header.center().y - 14.0, 28.0, 28.0};
+    painter.icon_button(close, Icon::Close, control_state("side.close"));
+    regions.add(HitRegion{close, "side.close", "Close panel", true});
+    canvas.set_pen(Pen{t.separator, 1.0});
+    canvas.draw_line({header.x, header.bottom() - 0.5}, {header.right(), header.bottom() - 0.5});
+    return canvas.take();
+}
+
+//=============================================================================================================
+
+DisplayList WorkbenchShell::draw_inspector(const Rect& r)
+{
+    HitRegions& regions = m_layerRegions["inspector"];
+    regions.clear();
+    const Theme& t = m_theme;
+    Canvas canvas(std::max(1.0, r.width), std::max(1.0, r.height), t.surface);
+    canvas.set_antialiasing(true);
+    canvas.translate(-r.x, -r.y);
+    const ChromePainter painter(canvas, t, *m_metrics);
+    canvas.set_pen(Pen{t.border, 1.0});
+    canvas.draw_line({r.x + 0.5, r.y}, {r.x + 0.5, r.bottom()});
+    const double x0 = r.x;
+    const double w = kInspectorWidth;
+    const Rect header{x0, r.y, w, kPanelHeader};
+    painter.text(Rect{header.x + 18.0, header.y, w - 70.0, header.height}, m_inspectorTitle, t.font(t.title_font_size - 1.0, true), t.text);
+    const Rect close{header.right() - 40.0, header.center().y - 14.0, 28.0, 28.0};
+    painter.icon_button(close, Icon::Close, control_state("inspector.close"));
+    regions.add(HitRegion{close, "inspector.close", "Close inspector", true});
+
+    canvas.save();
+    canvas.clip_rect(Rect{x0, header.bottom(), w, r.height - kPanelHeader});
+    double y = header.bottom() - m_inspectorScroll;
+    const Font titleFont = t.font(t.font_size, true);
+    const Font labelFont = t.font(t.font_size);
+    const Font monoFont = t.mono_font(t.font_size - 0.5);
+    for (const InspectorSection& section : m_sections) {
+        canvas.set_pen(Pen{t.separator, 1.0});
+        canvas.draw_line({x0 + 1.0, y + 0.5}, {x0 + w, y + 0.5});
+        const Rect head{x0 + 8.0, y + 4.0, w - 16.0, kSectionHeader - 8.0};
+        const std::string id = "inspector.toggle." + section.id;
+        const ControlState s = control_state(id);
+        if (s.hovered) {
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(t.hover));
+            canvas.draw_rounded_rect(head, t.radius_medium, t.radius_medium);
+        }
+        painter.icon(section.expanded ? Icon::ChevronDown : Icon::ChevronRight, Rect{head.x + 6.0, head.center().y - 7.0, 14.0, 14.0}, t.muted_text);
+        double chipWidth = 0.0;
+        if (!section.chip.empty()) {
+            chipWidth = painter.chip_width(section.chip);
+            painter.chip(Rect{head.right() - chipWidth - 4.0, head.center().y - 10.0, chipWidth, 20.0}, section.chip, section.chip_severity);
+        }
+        painter.text(Rect{head.x + 26.0, head.y, head.width - 36.0 - chipWidth, head.height}, section.title, titleFont, t.text);
+        if (s.focused) {
+            painter.focus_ring(head, t.radius_medium);
+        }
+        if (head.bottom() > header.bottom() && head.y < r.bottom()) {
+            regions.add(HitRegion{head, id, section.expanded ? "Collapse" : "Expand", true});
+        }
+        y += kSectionHeader;
+        if (!section.expanded) {
+            continue;
+        }
+        for (const InspectorRow& row : section.rows) {
+            const double h = row.level >= 0.0 ? kRowHeight + 8.0 : kRowHeight;
+            const Rect line{x0 + 20.0, y, w - 40.0, kRowHeight};
+            const Font& valueFont = row.mono ? monoFont : labelFont;
+            const double valueWidth = std::min(painter.text_width(valueFont, row.value) + 1.0, line.width * 0.6);
+            painter.text(Rect{line.x + 14.0, line.y, line.width - valueWidth - 30.0, line.height}, row.label, labelFont, t.muted_text);
+            const Color ink = row.severity == StatusSeverity::Neutral ? t.text
+                : (row.severity == StatusSeverity::AlarmMedium && !t.is_dark ? t.warning : severity_color(t, row.severity));
+            painter.text(Rect{line.right() - valueWidth, line.y, valueWidth, line.height}, row.value, valueFont, ink, Align::Right | Align::VCenter);
+            if (row.severity != StatusSeverity::Neutral) {
+                painter.status_mark({line.right() - valueWidth - 10.0, line.center().y}, 7.0, row.severity);
+            }
+            if (row.level >= 0.0) {
+                painter.level_bar(Rect{line.x + 14.0, line.bottom() - 1.0, line.width - 14.0, 4.0}, row.level,
+                                  row.severity == StatusSeverity::Neutral ? t.accent : severity_color(t, row.severity));
+            }
+            y += h;
+        }
+        y += (section.client ? section.client_height : 0.0) + 10.0;
+    }
+    canvas.restore();
+    canvas.set_pen(Pen{t.separator, 1.0});
+    canvas.draw_line({header.x, header.bottom() - 0.5}, {header.right(), header.bottom() - 0.5});
+    return canvas.take();
+}
+
+//=============================================================================================================
+
+DisplayList WorkbenchShell::draw_strip(const Rect& r)
+{
+    HitRegions& regions = m_layerRegions["strip"];
+    regions.clear();
+    const Theme& t = m_theme;
+    Canvas canvas(std::max(1.0, r.width), std::max(1.0, r.height), t.chrome);
+    if (!m_strip || r.height < 1.0) {
+        return canvas.take();
+    }
+    canvas.set_antialiasing(true);
+    canvas.translate(-r.x, -r.y);
+    const ChromePainter painter(canvas, t, *m_metrics);
+    canvas.set_pen(Pen{t.border, 1.0});
+    canvas.draw_line({r.x, r.y + 0.5}, {r.right(), r.y + 0.5});
+    const EventStripContent& strip = *m_strip;
+    const double cy = r.center().y;
+
+    // Marker keys
+    double x = r.x + 16.0;
+    painter.icon(Icon::Flag, Rect{x, cy - 8.0, 16.0, 16.0}, t.muted_text);
+    x += 24.0;
+    const Font keyFont = t.font(t.caption_font_size + 1.0);
+    for (const MarkerKey& key : strip.keys) {
+        const std::string id = "marker.add." + key.key;
+        const double lw = painter.text_width(keyFont, key.label) + 1.0;
+        const double kw = painter.keycap_width(key.key);
+        const Rect cell{x - 4.0, cy - 14.0, kw + lw + 26.0, 28.0};
+        const ControlState s = control_state(id);
+        if (s.hovered) {
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(t.hover));
+            canvas.draw_rounded_rect(cell, t.radius_medium, t.radius_medium);
+        }
+        painter.keycap(Rect{x, cy - 10.0, kw, 20.0}, key.key);
+        canvas.set_pen(Pen::none());
+        canvas.set_brush(Brush::solid(key.color));
+        canvas.draw_rounded_rect(Rect{x + kw + 6.0, cy - 5.0, 4.0, 10.0}, 2.0, 2.0);
+        painter.text(Rect{x + kw + 14.0, r.y, lw, r.height}, key.label, keyFont, t.text);
+        if (s.focused) {
+            painter.focus_ring(cell, t.radius_medium);
+        }
+        regions.add(HitRegion{cell, id, "Add a \"" + key.label + "\" event (" + key.key + ")", true});
+        x = cell.right() + 8.0;
+    }
+
+    // Timeline
+    const Font summaryFont = t.font(t.caption_font_size + 0.5);
+    const double summaryWidth = strip.summary.empty() ? 0.0 : painter.text_width(summaryFont, strip.summary) + 24.0;
+    const Rect axis{x + 12.0, r.y + 8.0, r.right() - x - 28.0 - summaryWidth, r.height - 16.0};
+    if (axis.width > 80.0 && strip.end > strip.start) {
+        canvas.set_pen(Pen::none());
+        canvas.set_brush(Brush::solid(t.surface_sunken));
+        canvas.draw_rounded_rect(axis, t.radius_medium, t.radius_medium);
+        const auto at = [&](double time) {
+            return axis.x + (time - strip.start) / (strip.end - strip.start) * axis.width;
+        };
+        const double span = strip.end - strip.start;
+        const double tick = span > 120.0 ? 30.0 : (span > 40.0 ? 10.0 : 5.0);
+        const Font tickFont = t.mono_font(9.5);
+        const double labelBand = 12.0;
+        canvas.save();
+        canvas.clip_rect(axis);
+        for (double time = std::ceil(strip.start / tick) * tick; time <= strip.end; time += tick) {
+            const double px = std::round(at(time)) + 0.5;
+            canvas.set_pen(Pen{t.border, 1.0});
+            canvas.draw_line({px, axis.y}, {px, axis.bottom()});
+            const double relative = time - strip.now;
+            std::array<char, 16> text{};
+            std::snprintf(text.data(), text.size(), "%+.0f s", relative);
+            if (relative != 0.0) {
+                painter.text(Rect{px + 4.0, axis.bottom() - labelBand - 1.0, 40.0, labelBand}, text.data(), tickFont, t.subtle_text);
+            }
+        }
+        // Events above the labels: triggers as ticks, operator markers as flags
+        const double top = axis.y + 5.0;
+        const double bottom = axis.bottom() - labelBand - 3.0;
+        for (const TimelineMarker& marker : strip.markers) {
+            if (marker.time < strip.start || marker.time > strip.end) {
+                continue;
+            }
+            const double px = std::round(at(marker.time));
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(with_alpha(marker.color, marker.manual ? 255 : 210)));
+            if (marker.manual) {
+                canvas.draw_rect(Rect{px - 0.75, top, 1.5, bottom - top + 3.0});
+                const std::array<Point, 4> flag = {Point{px, top}, Point{px + 10.0, top + 3.5}, Point{px, top + 7.0}, Point{px, top}};
+                canvas.draw_polygon(flag);
+            } else {
+                canvas.draw_rounded_rect(Rect{px - 1.0, top + 6.0, 2.0, bottom - top - 6.0}, 1.0, 1.0);
+            }
+        }
+        canvas.restore();
+        // The current time
+        const double now = std::round(at(std::clamp(strip.now, strip.start, strip.end))) - 1.0;
+        canvas.set_pen(Pen::none());
+        canvas.set_brush(Brush::solid(m_recording == RecordingState::Recording ? t.recording : t.accent_foreground));
+        canvas.draw_rounded_rect(Rect{now - 1.0, axis.y - 2.0, 2.5, axis.height + 4.0}, 1.0, 1.0);
+    }
+    if (!strip.summary.empty()) {
+        painter.text(Rect{r.right() - summaryWidth - 4.0, r.y, summaryWidth - 12.0, r.height}, strip.summary, summaryFont, t.muted_text,
+                     Align::Right | Align::VCenter);
+    }
+    return canvas.take();
+}
+
+//=============================================================================================================
+
+DisplayList WorkbenchShell::draw_status(const Rect& r)
+{
+    HitRegions& regions = m_layerRegions["status"];
+    regions.clear();
+    const Theme& t = m_theme;
+    Canvas canvas(std::max(1.0, r.width), std::max(1.0, r.height), t.chrome);
+    canvas.set_antialiasing(true);
+    canvas.translate(-r.x, -r.y);
+    const ChromePainter painter(canvas, t, *m_metrics);
+    canvas.set_pen(Pen{t.border, 1.0});
+    canvas.draw_line({r.x, r.y + 0.5}, {r.right(), r.y + 0.5});
+    const double cy = r.center().y + 0.5;
+
+    // Alert bell at the far right
+    double right = r.right() - 8.0;
+    {
+        int open = 0;
+        StatusSeverity worst = StatusSeverity::Neutral;
+        for (const AlertEntry& alert : m_alerts) {
+            if (!alert.acknowledged) {
+                ++open;
+                worst = static_cast<int>(alert.priority) > static_cast<int>(worst) ? alert.priority : worst;
+            }
+        }
+        const std::string label = open > 0 ? std::to_string(open) + (open == 1 ? " alert" : " alerts") : "No alerts";
+        const Font font = t.font(t.caption_font_size + 0.5, open > 0);
+        const double w = painter.text_width(font, label) + 38.0;
+        const Rect bell{right - w, r.y + 3.0, w, r.height - 5.0};
+        const ControlState s = control_state("alerts.toggle");
+        if (s.hovered || m_alertsOpen || open > 0) {
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(open > 0 ? with_alpha(severity_color(t, worst), t.is_dark ? 46 : 30) : t.hover));
+            canvas.draw_rounded_rect(bell, t.radius_small, t.radius_small);
+        }
+        const Color ink = open > 0 ? (worst == StatusSeverity::AlarmMedium && !t.is_dark ? t.warning : severity_color(t, worst)) : t.muted_text;
+        painter.icon(open > 0 ? severity_icon(worst) : Icon::Bell, Rect{bell.x + 8.0, cy - 7.0, 14.0, 14.0}, ink);
+        painter.text(Rect{bell.x + 28.0, bell.y, w - 32.0, bell.height}, label, font, ink);
+        if (s.focused) {
+            painter.focus_ring(bell, t.radius_small);
+        }
+        regions.add(HitRegion{bell, "alerts.toggle", "Alert centre", true});
+        right = bell.x - 10.0;
+    }
+    double left = r.x + 12.0;
+    const Font font = t.font(t.caption_font_size + 0.5);
+    const Font mono = t.mono_font(t.caption_font_size);
+    for (const StatusItem& item : m_status) {
+        const Font& f = item.mono ? mono : font;
+        const double tw = painter.text_width(f, item.text) + 1.0;
+        const double w = tw + (item.icon ? 20.0 : 0.0) + (item.severity != StatusSeverity::Neutral ? 14.0 : 0.0) + 12.0;
+        Rect cell = item.right ? Rect{right - w, r.y + 3.0, w, r.height - 5.0} : Rect{left, r.y + 3.0, w, r.height - 5.0};
+        if (item.right ? cell.x < left + 40.0 : cell.right() > right - 40.0) {
+            continue;
+        }
+        const std::string id = "status." + item.id;
+        if (control_state(id).hovered) {
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(t.hover));
+            canvas.draw_rounded_rect(cell, t.radius_small, t.radius_small);
+        }
+        double x = cell.x + 6.0;
+        if (item.severity != StatusSeverity::Neutral) {
+            painter.status_mark({x + 4.0, cy}, 7.0, item.severity);
+            x += 14.0;
+        }
+        if (item.icon) {
+            painter.icon(*item.icon, Rect{x, cy - 7.0, 14.0, 14.0}, t.muted_text);
+            x += 20.0;
+        }
+        painter.text(Rect{x, cell.y, tw, cell.height}, item.text, f, t.muted_text);
+        regions.add(HitRegion{cell, id, item.tooltip, false});
+        if (item.right) {
+            right = cell.x - 6.0;
+            canvas.set_pen(Pen{t.separator, 1.0});
+            canvas.draw_line({right + 2.5, cy - 7.0}, {right + 2.5, cy + 7.0});
+            right -= 4.0;
+        } else {
+            left = cell.right() + 6.0;
+        }
+    }
+    return canvas.take();
+}
+
+//=============================================================================================================
+
+DisplayList WorkbenchShell::draw_welcome(const Rect& r)
+{
+    HitRegions& regions = m_layerRegions["welcome"];
+    regions.clear();
+    const Theme& t = m_theme;
+    Canvas canvas(std::max(1.0, r.width), std::max(1.0, r.height), t.background);
+    if (!m_welcome) {
+        return canvas.take();
+    }
+    canvas.set_antialiasing(true);
+    canvas.translate(-r.x, -r.y);
+    const ChromePainter painter(canvas, t, *m_metrics);
+    const WelcomeContent& w = *m_welcome;
+
+    // Brand waves along the bottom of the hero
+    const double columnWidth = std::min(1120.0, r.width - 96.0);
+    const double x0 = std::round(r.x + (r.width - columnWidth) / 2.0);
+    const double cardHeight = 200.0;
+    const double cardGap = 16.0;
+    const double rows = std::ceil(static_cast<double>(w.presets.size()) / 2.0);
+    const double contentHeight = 142.0 + 28.0 + std::max(rows * (cardHeight + cardGap), static_cast<double>(w.recent.size()) * 68.0 + 8.0) + 60.0;
+    double y = r.y + std::max(36.0, std::round((r.height - contentHeight) * 0.42));
+    {
+        canvas.save();
+        canvas.clip_rect(r);
+        for (int k = 0; k < 3; ++k) {
+            Pen pen{with_alpha(k == 1 ? t.lime : t.ice, static_cast<std::uint8_t>(t.is_dark ? 40 - k * 8 : 110 - k * 30)), 1.6};
+            pen.cap = LineCap::Round;
+            canvas.set_pen(pen);
+            canvas.set_brush(Brush{});
+            std::vector<Point> curve;
+            const double amp = 9.0 + 4.0 * k;
+            const double base = y + 100.0 + 6.0 * k;
+            const double width = r.width + 200.0;
+            const int waves = 3;
+            const double seg = width / (2.0 * waves);
+            double cx = r.x - 100.0;
+            curve.push_back({cx, base});
+            for (int i = 0; i < 2 * waves; ++i) {
+                const double sign = (i + k) % 2 == 0 ? -1.0 : 1.0;
+                curve.push_back({cx + seg * 0.35, base + sign * amp});
+                curve.push_back({cx + seg * 0.65, base + sign * amp});
+                curve.push_back({cx + seg, base});
+                cx += seg;
+            }
+            canvas.draw_bezier(curve);
+        }
+        canvas.restore();
+    }
+    painter.text(Rect{x0, y, columnWidth, 36.0}, w.title, t.font(t.display_font_size + 4.0, true), t.text);
+    y += 40.0;
+    painter.text(Rect{x0, y, columnWidth, 22.0}, w.subtitle, t.font(t.font_size + 2.0), t.muted_text);
+    y += 100.0;
+
+    // Left: presets as cards; right: recent setups
+    const double gap = 24.0;
+    const double rightWidth = std::round(columnWidth * 0.38);
+    const double leftWidth = columnWidth - rightWidth - gap;
+    painter.text(Rect{x0, y, leftWidth, 20.0}, "Start", t.font(t.caption_font_size + 1.0, true), t.muted_text);
+    painter.text(Rect{x0 + leftWidth + gap, y, rightWidth, 20.0}, "Recent setups", t.font(t.caption_font_size + 1.0, true), t.muted_text);
+    y += 28.0;
+    const double cardWidth = (leftWidth - cardGap) / 2.0;
+    for (std::size_t i = 0; i < w.presets.size(); ++i) {
+        const PresetCard& preset = w.presets[i];
+        const double cx = x0 + static_cast<double>(i % 2) * (cardWidth + cardGap);
+        const double cyy = y + static_cast<double>(i / 2) * (cardHeight + cardGap);
+        const Rect card{cx, cyy, cardWidth, cardHeight};
+        const std::string id = "welcome.preset." + preset.id;
+        const ControlState s = control_state(id);
+        painter.surface(card, t.radius_large, t.surface, preset.primary ? with_alpha(t.accent_foreground, 150) : (s.hovered ? t.border_strong : t.border),
+                        s.hovered ? Theme::Elevation::Overlay : Theme::Elevation::Raised);
+        const Rect badge{card.x + 20.0, card.y + 22.0, 40.0, 40.0};
+        canvas.set_pen(Pen::none());
+        canvas.set_brush(Brush::solid(preset.primary ? t.accent : t.accent_subtle));
+        canvas.draw_rounded_rect(badge, 10.0, 10.0);
+        painter.icon(preset.icon, badge.adjusted(10.0, 10.0, -10.0, -10.0), preset.primary ? t.accent_text : t.accent_foreground);
+        painter.text(Rect{card.x + 20.0, card.y + 74.0, card.width - 40.0, 22.0}, preset.title, t.font(t.title_font_size, true), t.text);
+        painter.text_block(Rect{card.x + 20.0, card.y + 98.0, card.width - 40.0, 40.0}, preset.description, t.font(t.font_size), t.muted_text, 18.0, 2);
+        if (!preset.action_label.empty()) {
+            const std::string action = "welcome.preset." + preset.id;
+            const double bw = painter.button_width(preset.action_label, false);
+            const Rect button{card.x + 20.0, card.bottom() - 48.0, bw, 30.0};
+            ControlState bs = s;
+            bs.focused = false;
+            painter.button(button, preset.action_label, preset.primary ? ButtonKind::Primary : ButtonKind::Secondary, bs);
+            painter.icon(Icon::ChevronRight, Rect{card.right() - 34.0, card.bottom() - 41.0, 16.0, 16.0}, s.hovered ? t.accent_foreground : t.subtle_text);
+        }
+        if (s.focused) {
+            painter.focus_ring(card, t.radius_large);
+        }
+        regions.add(HitRegion{card, id, preset.description, true});
+    }
+
+    // Recent setups as one card of rows
+    const double rx = x0 + leftWidth + gap;
+    const double rowHeight = 68.0;
+    const double listHeight = std::max(1.0, static_cast<double>(w.recent.size())) * rowHeight + 8.0;
+    const Rect list{rx, y, rightWidth, listHeight};
+    painter.surface(list, t.radius_large, t.surface, t.border, Theme::Elevation::Raised);
+    if (w.recent.empty()) {
+        painter.text(list, "No recent setups yet", t.font(t.font_size), t.subtle_text, Align::Center);
+    }
+    double ry = list.y + 4.0;
+    for (std::size_t i = 0; i < w.recent.size(); ++i) {
+        const RecentSetup& recent = w.recent[i];
+        const Rect row{list.x + 4.0, ry, list.width - 8.0, rowHeight};
+        const std::string id = "welcome.recent." + recent.id;
+        const ControlState s = control_state(id);
+        if (s.hovered) {
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(t.hover));
+            canvas.draw_rounded_rect(row, t.radius_medium + 2.0, t.radius_medium + 2.0);
+        }
+        if (i > 0) {
+            canvas.set_pen(Pen{t.separator, 1.0});
+            canvas.draw_line({row.x + 60.0, row.y + 0.5}, {row.right() - 12.0, row.y + 0.5});
+        }
+        const Rect icon{row.x + 14.0, row.center().y - 18.0, 36.0, 36.0};
+        canvas.set_pen(Pen::none());
+        canvas.set_brush(Brush::solid(t.surface_sunken));
+        canvas.draw_rounded_rect(icon, 9.0, 9.0);
+        painter.icon(recent.icon, icon.adjusted(9.0, 9.0, -9.0, -9.0), t.muted_text);
+        const Font whenFont = t.font(t.caption_font_size + 0.5);
+        const double whenWidth = painter.text_width(whenFont, recent.when) + 1.0;
+        painter.text(Rect{row.right() - whenWidth - 14.0, row.y + 12.0, whenWidth, 18.0}, recent.when, whenFont, t.subtle_text);
+        painter.text(Rect{icon.right() + 14.0, row.y + 11.0, row.width - whenWidth - 100.0, 20.0}, recent.title, t.font(t.font_size + 0.5, true), t.text);
+        double tx = icon.right() + 14.0;
+        for (const std::string& tag : recent.tags) {
+            const Font tagFont = t.font(t.caption_font_size, true);
+            const double tw = painter.text_width(tagFont, tag) + 12.0;
+            const Rect tagRect{tx, row.y + 36.0, tw, 18.0};
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(t.accent_subtle));
+            canvas.draw_rounded_rect(tagRect, t.radius_small, t.radius_small);
+            painter.text(tagRect, tag, tagFont, t.accent_foreground, Align::Center);
+            tx += tw + 6.0;
+        }
+        painter.text(Rect{tx + 4.0, row.y + 35.0, row.right() - tx - 18.0, 20.0}, recent.subtitle, t.font(t.caption_font_size + 0.5), t.muted_text);
+        if (s.focused) {
+            painter.focus_ring(row, t.radius_medium + 2.0);
+        }
+        regions.add(HitRegion{row, id, recent.subtitle, true});
+        ry += rowHeight;
+    }
+
+    if (!w.footer.empty()) {
+        const double fy = std::max(y + rows * (cardHeight + cardGap) + 18.0, list.bottom() + 34.0);
+        const Font footerFont = t.font(t.font_size);
+        const double kw = 20.0;
+        const double tw = painter.text_width(footerFont, w.footer);
+        const double total = tw + 2.0 * kw + 16.0;
+        double fx = x0 + (columnWidth - total) / 2.0;
+        painter.text(Rect{fx, fy, tw + 1.0, 22.0}, w.footer, footerFont, t.muted_text);
+        fx += tw + 10.0;
+        const Rect k1{fx, fy + 1.0, kw, 20.0};
+        painter.keycap(k1, "");
+        painter.icon(Icon::Command, k1.adjusted(4.0, 4.0, -4.0, -4.0), t.muted_text);
+        painter.keycap(Rect{fx + kw + 4.0, fy + 1.0, kw, 20.0}, "K");
+    }
+    return canvas.take();
+}
+
+//=============================================================================================================
+
+Rect WorkbenchShell::toast_rect(std::size_t index) const
+{
+    const Areas a = areas();
+    double bottom = (m_strip ? a.strip.y : a.status.y) - 16.0;
+    for (std::size_t i = m_toasts.size(); i-- > index + 1;) {
+        const ToastMessage& toast = m_toasts[i].toast;
+        bottom -= (toast.action_label.empty() ? 76.0 : 100.0) + 10.0;
+    }
+    const ToastMessage& toast = m_toasts[index].toast;
+    const double h = toast.action_label.empty() ? 76.0 : 100.0;
+    return Rect{a.inspector.x - kToastWidth - 16.0, bottom - h, kToastWidth, h};
+}
+
+//=============================================================================================================
+
+DisplayList WorkbenchShell::draw_toast(const ShownToast& shown, const Rect& layer, const Rect& card)
+{
+    const Theme& t = m_theme;
+    Canvas canvas(layer.width, layer.height);
+    canvas.set_antialiasing(true);
+    canvas.translate(-layer.x, -layer.y);
+    canvas.set_opacity(std::clamp(ease_out(shown.appear), 0.0, 1.0));
+    const ChromePainter painter(canvas, t, *m_metrics);
+    const ToastMessage& toast = shown.toast;
+    const Color color = severity_color(t, toast.severity);
+    painter.surface(card, t.radius_large - 2.0, t.surface_raised, t.border, Theme::Elevation::Overlay);
+    canvas.set_pen(Pen::none());
+    canvas.set_brush(Brush::solid(color));
+    canvas.draw_rounded_rect(Rect{card.x + 6.0, card.y + 12.0, 3.0, card.height - 24.0}, 1.5, 1.5);
+    const Rect badge{card.x + 20.0, card.y + 16.0, 28.0, 28.0};
+    canvas.set_brush(Brush::solid(with_alpha(color, t.is_dark ? 46 : 30)));
+    canvas.draw_ellipse(badge.center(), 14.0, 14.0);
+    painter.icon(severity_icon(toast.severity), badge.adjusted(6.0, 6.0, -6.0, -6.0), toast.severity == StatusSeverity::AlarmMedium && !t.is_dark ? t.warning : color);
+    painter.text(Rect{card.x + 60.0, card.y + 14.0, card.width - 100.0, 20.0}, toast.title, t.font(t.font_size + 0.5, true), t.text);
+    painter.text_block(Rect{card.x + 60.0, card.y + 36.0, card.width - 84.0, 36.0}, toast.message, t.font(t.font_size - 0.5), t.muted_text, 17.0,
+                       toast.action_label.empty() ? 2 : 1);
+    const Rect close{card.right() - 34.0, card.y + 10.0, 24.0, 24.0};
+    painter.icon_button(close, Icon::Close, control_state("toast.close." + toast.id));
+    if (!toast.action_label.empty()) {
+        const double w = painter.button_width(toast.action_label);
+        const Rect action{card.x + 48.0, card.bottom() - 38.0, w, 26.0};
+        ControlState s = control_state("toast.action." + toast.id);
+        s.active = true;
+        painter.button(action, toast.action_label, ButtonKind::Ghost, s);
+    }
+    return canvas.take();
+}
+
+//=============================================================================================================
+
+Rect WorkbenchShell::alerts_rect() const
+{
+    const Areas a = areas();
+    double h = 64.0;
+    for (const AlertEntry& alert : m_alerts) {
+        h += alert.detail.empty() ? 64.0 : 96.0;
+    }
+    h = std::min(std::max(h, 140.0), a.status.y - kTopHeight - 32.0);
+    return Rect{m_width - 440.0 - 12.0, a.status.y - h - 8.0, 440.0, h};
+}
+
+//=============================================================================================================
+
+DisplayList WorkbenchShell::draw_alerts(const Rect& layer, const Rect& card)
+{
+    const Theme& t = m_theme;
+    Canvas canvas(layer.width, layer.height);
+    canvas.set_antialiasing(true);
+    canvas.translate(-layer.x, -layer.y);
+    const ChromePainter painter(canvas, t, *m_metrics);
+    m_alertRegions.clear();
+    painter.surface(card, t.radius_large, t.surface_raised, t.border, Theme::Elevation::Overlay);
+    painter.text(Rect{card.x + 20.0, card.y + 14.0, 200.0, 24.0}, "Alerts", t.font(t.title_font_size, true), t.text);
+    // Counts per priority, shape and colour
+    double cx = card.right() - 20.0;
+    for (const StatusSeverity level : {StatusSeverity::AlarmLow, StatusSeverity::AlarmMedium, StatusSeverity::AlarmHigh}) {
+        int count = 0;
+        for (const AlertEntry& alert : m_alerts) {
+            count += alert.priority == level && !alert.acknowledged ? 1 : 0;
+        }
+        const std::string label = std::to_string(count) + (level == StatusSeverity::AlarmHigh ? " high" : level == StatusSeverity::AlarmMedium ? " medium" : " low");
+        const double w = painter.chip_width(label);
+        painter.chip(Rect{cx - w, card.y + 16.0, w, 22.0}, label, count > 0 ? level : StatusSeverity::Neutral);
+        cx -= w + 6.0;
+    }
+    double y = card.y + 56.0;
+    canvas.set_pen(Pen{t.separator, 1.0});
+    canvas.draw_line({card.x, y - 0.5}, {card.right(), y - 0.5});
+    canvas.save();
+    canvas.clip_rect(Rect{card.x, y, card.width, card.bottom() - y - 4.0});
+    for (const AlertEntry& alert : m_alerts) {
+        const double h = alert.detail.empty() ? 64.0 : 96.0;
+        const Rect row{card.x + 8.0, y + 4.0, card.width - 16.0, h - 8.0};
+        canvas.save();
+        if (alert.acknowledged) {
+            canvas.set_opacity(0.6);
+        }
+        const Color color = severity_color(t, alert.priority);
+        if (!alert.acknowledged && (alert.priority == StatusSeverity::AlarmHigh || alert.priority == StatusSeverity::AlarmMedium)) {
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(with_alpha(color, t.is_dark ? 34 : 22)));
+            canvas.draw_rounded_rect(row, t.radius_medium + 2.0, t.radius_medium + 2.0);
+        }
+        // Priority badge: filled shape with its icon
+        const Rect badge{row.x + 10.0, row.y + 12.0, 28.0, 28.0};
+        canvas.set_pen(Pen::none());
+        canvas.set_brush(Brush::solid(color));
+        canvas.draw_rounded_rect(badge, 8.0, 8.0);
+        const Color ink = alert.priority == StatusSeverity::AlarmHigh ? t.alarm_high_text
+            : alert.priority == StatusSeverity::AlarmMedium           ? t.alarm_medium_text
+            : alert.priority == StatusSeverity::AlarmLow              ? t.alarm_low_text
+                                                                       : t.accent_text;
+        painter.icon(alert.acknowledged ? Icon::Check : severity_icon(alert.priority), badge.adjusted(6.0, 6.0, -6.0, -6.0), ink);
+        const Font timeFont = t.mono_font(t.caption_font_size);
+        const double tw = painter.text_width(timeFont, alert.time) + 1.0;
+        painter.text(Rect{row.right() - tw - 12.0, row.y + 12.0, tw, 18.0}, alert.time, timeFont, t.subtle_text);
+        painter.text(Rect{badge.right() + 12.0, row.y + 10.0, row.width - tw - 80.0, 20.0}, alert.title, t.font(t.font_size + 0.5, true), t.text);
+        if (!alert.detail.empty()) {
+            painter.text_block(Rect{badge.right() + 12.0, row.y + 32.0, row.width - 76.0, 36.0}, alert.detail, t.font(t.font_size - 0.5), t.muted_text, 17.0, 2);
+        }
+        canvas.restore();
+        if (!alert.acknowledged) {
+            const std::string id = "alert.acknowledge." + alert.id;
+            const double bw = painter.button_width("Acknowledge");
+            const Rect button{row.right() - bw - 8.0, row.bottom() - 34.0, bw, 26.0};
+            painter.button(button, "Acknowledge", ButtonKind::Ghost, control_state(id));
+            m_alertRegions.add(HitRegion{button, id, "Acknowledge", true});
+        }
+        y += h;
+    }
+    canvas.restore();
+    m_alertRegions.add(HitRegion{card, "alert.card", {}, false});
+    return canvas.take();
+}
+
+//=============================================================================================================
+
+Rect WorkbenchShell::dialog_rect() const
+{
+    if (!m_dialog) {
+        return Rect{};
+    }
+    double h = 172.0;
+    h += static_cast<double>(m_dialog->details.size()) * 28.0 + (m_dialog->details.empty() ? 0.0 : 20.0);
+    h += m_dialog->acknowledgement.empty() ? 0.0 : 52.0;
+    const double w = 500.0;
+    return Rect{std::round((m_width - w) / 2.0), std::round((m_height - h) / 2.0 - 30.0), w, h};
+}
+
+//=============================================================================================================
+
+DisplayList WorkbenchShell::draw_dialog(const Rect& layer, const Rect& card)
+{
+    const Theme& t = m_theme;
+    Canvas canvas(layer.width, layer.height);
+    canvas.set_antialiasing(true);
+    canvas.translate(-layer.x, -layer.y);
+    const ChromePainter painter(canvas, t, *m_metrics);
+    const ConfirmationDialog& d = *m_dialog;
+    m_dialogRegions.clear();
+    const Color color = severity_color(t, d.severity);
+    painter.surface(card, t.radius_large + 2.0, t.surface_raised, t.border, Theme::Elevation::Modal);
+    const Rect badge{card.x + 24.0, card.y + 24.0, 40.0, 40.0};
+    canvas.set_pen(Pen::none());
+    canvas.set_brush(Brush::solid(with_alpha(color, t.is_dark ? 46 : 30)));
+    canvas.draw_ellipse(badge.center(), 20.0, 20.0);
+    painter.icon(severity_icon(d.severity), badge.adjusted(10.0, 10.0, -10.0, -10.0), d.severity == StatusSeverity::AlarmMedium && !t.is_dark ? t.warning : color);
+    const double tx = badge.right() + 16.0;
+    painter.text(Rect{tx, card.y + 24.0, card.right() - tx - 24.0, 24.0}, d.title, t.font(t.title_font_size + 2.0, true), t.text);
+    double y = card.y + 52.0;
+    y += painter.text_block(Rect{tx, y, card.right() - tx - 24.0, 40.0}, d.message, t.font(t.font_size), t.muted_text, 19.0, 3) + 12.0;
+    if (!d.details.empty()) {
+        const Rect box{tx, y, card.right() - tx - 24.0, static_cast<double>(d.details.size()) * 28.0 + 8.0};
+        canvas.set_pen(Pen{t.separator, 1.0});
+        canvas.set_brush(Brush::solid(t.surface_sunken));
+        canvas.draw_rounded_rect(box.adjusted(0.5, 0.5, -0.5, -0.5), t.radius_medium, t.radius_medium);
+        double ry = box.y + 4.0;
+        for (const InspectorRow& row : d.details) {
+            painter.text(Rect{box.x + 12.0, ry, box.width / 2.0, 28.0}, row.label, t.font(t.font_size - 0.5), t.muted_text);
+            painter.text(Rect{box.x + box.width / 2.0, ry, box.width / 2.0 - 12.0, 28.0}, row.value, row.mono ? t.mono_font(t.font_size - 1.0) : t.font(t.font_size - 0.5),
+                         t.text, Align::Right | Align::VCenter);
+            ry += 28.0;
+        }
+        y = box.bottom() + 12.0;
+    }
+    if (!d.acknowledgement.empty()) {
+        const std::string id = "dialog.acknowledge." + d.id;
+        const Rect row{tx - 6.0, y, card.right() - tx - 18.0, 40.0};
+        const ControlState s = control_state(id);
+        if (s.hovered) {
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(t.hover));
+            canvas.draw_rounded_rect(row, t.radius_medium, t.radius_medium);
+        }
+        const Rect box{tx, row.center().y - 9.0, 18.0, 18.0};
+        if (m_dialogAcknowledged) {
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(t.accent));
+            canvas.draw_rounded_rect(box, t.radius_small, t.radius_small);
+            painter.icon(Icon::Check, box.adjusted(2.0, 2.0, -2.0, -2.0), t.accent_text);
+        } else {
+            canvas.set_pen(Pen{t.field_border, 1.5});
+            canvas.set_brush(Brush::solid(t.field));
+            canvas.draw_rounded_rect(box.adjusted(0.75, 0.75, -0.75, -0.75), t.radius_small, t.radius_small);
+        }
+        painter.text(Rect{box.right() + 10.0, row.y, row.right() - box.right() - 16.0, row.height}, d.acknowledgement, t.font(t.font_size), t.text);
+        if (s.focused) {
+            painter.focus_ring(row, t.radius_medium);
+        }
+        m_dialogRegions.add(HitRegion{row, id, {}, true});
+    }
+    const std::string cancel = "dialog.cancel." + d.id;
+    const std::string confirm = "dialog.confirm." + d.id;
+    const double cw = std::max(96.0, painter.button_width(d.confirm_label));
+    const double kw = std::max(88.0, painter.button_width(d.cancel_label));
+    const Rect confirmRect{card.right() - 24.0 - cw, card.bottom() - 24.0 - 34.0, cw, 34.0};
+    const Rect cancelRect{confirmRect.x - 10.0 - kw, confirmRect.y, kw, 34.0};
+    canvas.set_pen(Pen{t.separator, 1.0});
+    canvas.draw_line({card.x + 1.0, confirmRect.y - 16.5}, {card.right() - 1.0, confirmRect.y - 16.5});
+    const bool enabled = d.acknowledgement.empty() || m_dialogAcknowledged;
+    painter.button(cancelRect, d.cancel_label, ButtonKind::Secondary, control_state(cancel));
+    painter.button(confirmRect, d.confirm_label, d.destructive ? ButtonKind::Danger : ButtonKind::Primary, control_state(confirm, enabled),
+                   d.destructive ? std::optional<Icon>(Icon::Stop) : std::nullopt);
+    m_dialogRegions.add(HitRegion{cancelRect, cancel, {}, true});
+    if (enabled) {
+        m_dialogRegions.add(HitRegion{confirmRect, confirm, {}, true});
+    }
+    m_dialogRegions.add(HitRegion{card, "dialog.card", {}, false});
+    return canvas.take();
+}
+
+//=============================================================================================================
+
+DisplayList WorkbenchShell::draw_tooltip(const Rect& layer, const std::string& text) const
+{
+    const Theme& t = m_theme;
+    Canvas canvas(layer.width, layer.height);
+    canvas.set_antialiasing(true);
+    const ChromePainter painter(canvas, t, *m_metrics);
+    const Rect tip{12.0, 12.0, layer.width - 24.0, layer.height - 24.0};
+    const Color fill = t.is_dark ? Color{226, 232, 240} : Color{24, 36, 52};
+    painter.shadow(tip, t.radius_medium, t.shadow_raised);
+    canvas.set_pen(Pen::none());
+    canvas.set_brush(Brush::solid(fill));
+    canvas.draw_rounded_rect(tip, t.radius_medium, t.radius_medium);
+    painter.text(tip.adjusted(10.0, 0.0, -10.0, 0.0), text, t.font(t.caption_font_size + 0.5), t.is_dark ? Color{20, 26, 33} : Color{236, 242, 248});
+    return canvas.take();
+}

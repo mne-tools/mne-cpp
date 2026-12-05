@@ -1,0 +1,95 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     mockups.h
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    The screens of the new MNE Scan built from the workbench of mne_viz, for headless mockups and the SDL
+ *           window of ex_viz_workbench.
+ */
+
+#ifndef EX_VIZ_WORKBENCH_MOCKUPS_H
+#define EX_VIZ_WORKBENCH_MOCKUPS_H
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include <mne/viz/viz.h>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <string>
+
+namespace workbench_example
+{
+
+//=============================================================================================================
+/**
+ * The screens that can be built.
+ */
+enum class Screen
+{
+    Welcome, /**< Welcome screen with recent setups and presets. */
+    Devices, /**< Devices step: presets and a generated amplifier panel. */
+    Record,  /**< Record step of MEG/EEG: raw data, evoked responses, topography, head position. */
+    Palette, /**< The Record step with the command palette open. */
+    MRI,     /**< MRI layout: k-space, reconstructed frame, EEG and the closed loop. */
+    FNIRS    /**< fNIRS layout: optodes with signal quality and haemoglobin traces. */
+};
+
+//=============================================================================================================
+/**
+ * @param[in] screen    A screen.
+ *
+ * @return Its name in file names, e.g. "record".
+ */
+std::string screen_name(Screen screen);
+
+//=============================================================================================================
+/**
+ * A screen with everything it shows: the shell, its workspace and the child views. Built anew for each theme.
+ */
+class ScanScreen
+{
+public:
+    virtual ~ScanScreen() = default;
+
+    //=========================================================================================================
+    /**
+     * @return The shell, the client a host shows.
+     */
+    virtual mne::viz::WorkbenchShell& shell() = 0;
+
+    //=========================================================================================================
+    /**
+     * Advances the simulated session, e.g. the recording clock, for interactive runs.
+     *
+     * @param[in] now_ms    The host's clock.
+     */
+    virtual void advance(std::int64_t now_ms) = 0;
+};
+
+//=============================================================================================================
+/**
+ * Builds a screen.
+ *
+ * @param[in] screen    Which screen.
+ * @param[in] theme     Its theme.
+ * @param[in] data_dir  Directory of MNE-sample-data; synthetic data is used where files are missing.
+ *
+ * @return The screen.
+ */
+std::unique_ptr<ScanScreen> make_screen(Screen screen, const mne::viz::Theme& theme, const std::filesystem::path& data_dir);
+
+} // namespace workbench_example
+
+#endif // EX_VIZ_WORKBENCH_MOCKUPS_H

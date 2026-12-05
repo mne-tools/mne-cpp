@@ -211,6 +211,7 @@ private:
     struct Target;
 
     const Image* texture_image(GpuHandle handle, const GPUTexture& texture);
+    const Image* overlay_image(const GPUDraw& draw, const GPUPipeline& pipeline, const GPUResources& resources, const GPURect& viewport);
     void draw(Target& target, const GPUDraw& draw, const GPUResources& resources);
 
     std::map<std::string, SoftwareShader> m_shaders;

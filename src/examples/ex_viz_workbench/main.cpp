@@ -1,0 +1,306 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     main.cpp
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in
+ *           Clinic Light and Recording Dark.
+ *
+ * Without arguments the Record screen is drawn headless, its frame times are measured and the picture is published
+ * through FigureWriter (MNE_CPP_FIGURE_DIR). --mockups DIR renders every screen in both themes at 1600 x 1000 with a
+ * device pixel ratio of 2 into DIR. --window shows a screen in SDL windows (--screen welcome|devices|record|palette|
+ * mri|fnirs, --dark, --frames N); detaching a tile opens a second window and closing it docks the tile again.
+ * --data DIR names the MNE-sample-data directory (default resources/data/MNE-sample-data).
+ */
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "mockups.h"
+
+#include <mne/base/base.h>
+#include <mne/viz/viz.h>
+#ifdef MNE_WORKBENCH_SDL
+    #include <mne/viz/backends/sdl/viz_sdl.h>
+#endif
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <array>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <map>
+#include <memory>
+#include <string>
+#include <string_view>
+
+//=============================================================================================================
+// USED NAMESPACES
+//=============================================================================================================
+
+using namespace mne::viz;
+using namespace workbench_example;
+
+namespace
+{
+
+constexpr std::array kScreens = {Screen::Welcome, Screen::Devices, Screen::Record, Screen::Palette, Screen::MRI, Screen::FNIRS};
+
+/** A surface without a window, for headless frames. */
+class HeadlessSurface : public RenderSurface
+{
+public:
+    void request_update() override
+    {
+    }
+
+    std::int64_t now_ms() const override
+    {
+        return 0;
+    }
+};
+
+double milliseconds_since(std::chrono::steady_clock::time_point start)
+{
+    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+}
+
+mne::RasterImage to_rgb(const Image& image)
+{
+    mne::RasterImage rgb(image.width, image.height);
+    for (int y = 0; y < image.height; ++y) {
+        for (int x = 0; x < image.width; ++x) {
+            const Color c = image.pixel(x, y);
+            rgb.set_pixel(x, y, {c.r, c.g, c.b});
+        }
+    }
+    return rgb;
+}
+
+//! [workbench_usage]
+/** Draws a screen headless: the shell gets a size and font metrics, its frame goes through the software renderer. */
+Image render(ScanScreen& screen, int width, int height, double ratio, SoftwareRenderer& renderer, const TextMetrics& metrics)
+{
+    WorkbenchShell& shell = screen.shell();
+    shell.set_text_metrics(&metrics);
+    RenderSurfaceSize size;
+    size.width = width;
+    size.height = height;
+    size.pixel_width = static_cast<int>(width * ratio);
+    size.pixel_height = static_cast<int>(height * ratio);
+    size.device_pixel_ratio = ratio;
+    shell.resize(size);
+    GPUFrameTarget target;
+    target.pixel_width = size.pixel_width;
+    target.pixel_height = size.pixel_height;
+    target.device_pixel_ratio = ratio;
+    return renderer.render(shell.frame(target), shell.resources());
+}
+//! [workbench_usage]
+
+int render_mockups(const std::filesystem::path& out, const std::filesystem::path& data)
+{
+    std::filesystem::create_directories(out);
+    const FontTextMetrics metrics(FontLibrary::shared());
+    int written = 0;
+    for (const Theme& theme : {Theme::light(), Theme::dark()}) {
+        for (const Screen s : kScreens) {
+            const auto start = std::chrono::steady_clock::now();
+            std::unique_ptr<ScanScreen> screen = make_screen(s, theme, data);
+            // A renderer per client: its texture cache is keyed by the client's resource handles
+            SoftwareRenderer renderer;
+            renderer.set_fonts(FontLibrary::shared());
+            const Image image = render(*screen, 1600, 1000, 2.0, renderer, metrics);
+            const std::filesystem::path file = out / ("scan_" + screen_name(s) + (theme.is_dark ? "_dark" : "_light") + ".png");
+            if (to_rgb(image).save_png(file)) {
+                ++written;
+                std::printf("%s (%.0f ms)\n", file.string().c_str(), milliseconds_since(start));
+            }
+        }
+    }
+    return written == 2 * static_cast<int>(kScreens.size()) ? 0 : 1;
+}
+
+/** The Record screen headless, with frame times of a first frame, an unchanged frame and a frame after a hover. */
+int run_headless(const std::filesystem::path& data)
+{
+    SoftwareRenderer renderer;
+    renderer.set_fonts(FontLibrary::shared());
+    const FontTextMetrics metrics(FontLibrary::shared());
+    const Theme theme = Theme::light();
+    std::unique_ptr<ScanScreen> screen = make_screen(Screen::Record, theme, data);
+    HeadlessSurface surface;
+    WorkbenchShell& shell = screen->shell();
+    shell.attach(&surface);
+
+    auto start = std::chrono::steady_clock::now();
+    const Image first = render(*screen, 1600, 1000, 2.0, renderer, metrics);
+    const double firstMs = milliseconds_since(start);
+    start = std::chrono::steady_clock::now();
+    render(*screen, 1600, 1000, 2.0, renderer, metrics);
+    const double sameMs = milliseconds_since(start);
+    // Hover the palette button: only the top bar is drawn again
+    double hoverMs = 0.0;
+    if (const std::optional<Rect> button = shell.region_rect("palette.open")) {
+        PointerEvent move;
+        move.x = button->center().x;
+        move.y = button->center().y;
+        shell.handle_pointer(move);
+        start = std::chrono::steady_clock::now();
+        render(*screen, 1600, 1000, 2.0, renderer, metrics);
+        hoverMs = milliseconds_since(start);
+    }
+    std::printf("Record screen 1600 x 1000 at 2x: first frame %.1f ms, unchanged %.1f ms, after a hover %.1f ms\n", firstMs, sameMs, hoverMs);
+    FigureWriter::save(first, "workbench_record", "The Record screen of the new MNE Scan in Clinic Light, drawn by mne_viz's workbench.");
+    shell.attach(nullptr);
+    return first.width == 3200 && first.height == 2000 ? 0 : 1;
+}
+
+#ifdef MNE_WORKBENCH_SDL
+/** Shows a screen in SDL windows; detached tiles get windows of their own. */
+int run_window(Screen which, bool dark, int frames, const std::filesystem::path& data)
+{
+    const Theme theme = dark ? Theme::dark() : Theme::light();
+    std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data);
+    WorkbenchShell& shell = screen->shell();
+    TileWorkspace& workspace = shell.workspace();
+
+    sdl::SDLHost::Options options;
+    options.title = "MNE Scan";
+    options.width = 1600;
+    options.height = 1000;
+    options.frame_limit = frames;
+    sdl::SDLHost host(options);
+    if (!host.is_open()) {
+        std::fprintf(stderr, "No window: %s\n", host.error().c_str());
+        return frames < 0 ? 1 : 0;
+    }
+    const FontTextMetrics metrics(options.fonts);
+    shell.set_text_metrics(&metrics);
+
+    std::map<std::string, int> windows;
+    TileWorkspace::Callbacks callbacks;
+    callbacks.detach_requested = [&](const std::string& tile) {
+        if (RenderSurfaceClient* view = workspace.detached_view(tile)) {
+            view->set_text_metrics(&metrics);
+            windows[tile] = host.open_window(*view, workspace.tile(tile)->title, 900, 600);
+        }
+    };
+    callbacks.redock_requested = [&](const std::string& tile) {
+        if (const auto it = windows.find(tile); it != windows.end()) {
+            host.close_window(it->second);
+            windows.erase(it);
+        }
+        workspace.redock(tile);
+    };
+    workspace.set_callbacks(callbacks);
+    host.set_window_closed_handler([&](int id) {
+        for (auto it = windows.begin(); it != windows.end(); ++it) {
+            if (it->second == id) {
+                const std::string tile = it->first;
+                windows.erase(it);
+                workspace.redock(tile);
+                return;
+            }
+        }
+    });
+    WorkbenchShell::Callbacks commands;
+    commands.command = [&](const std::string& command) {
+        std::printf("command %s\n", command.c_str());
+        if (command == "record.stop") {
+            ConfirmationDialog dialog;
+            dialog.id = "stop";
+            dialog.title = "Stop the recording?";
+            dialog.message = "The file is closed and the averages are kept. A new run starts a new file.";
+            dialog.severity = StatusSeverity::Warning;
+            dialog.confirm_label = "Stop recording";
+            dialog.destructive = true;
+            dialog.acknowledgement = "The stimulus presentation has ended";
+            dialog.details = {InspectorRow{"File", "sub-07_run-02_meg.fif", StatusSeverity::Neutral, false, -1.0},
+                              InspectorRow{"Duration", "00:12:34", StatusSeverity::Neutral, true, -1.0}};
+            shell.show_dialog(dialog);
+        } else if (command == "dialog.confirm.stop") {
+            shell.set_recording(RecordingState::Idle);
+        } else if (command.rfind("marker.add.", 0) == 0) {
+            ToastMessage toast;
+            toast.id = "marker";
+            toast.title = "Event added";
+            toast.message = "Marker " + command.substr(11) + " at the current time.";
+            toast.severity = StatusSeverity::Positive;
+            toast.duration_ms = 2500;
+            shell.show_toast(toast);
+        }
+    };
+    shell.set_callbacks(commands);
+    // ex_viz_workbench --window ends with Escape when nothing else takes it
+    return host.run(shell, [&](std::int64_t now) {
+        screen->advance(now);
+    }) >= 0
+        ? 0
+        : 1;
+}
+#endif
+
+Screen screen_from(std::string_view name)
+{
+    for (const Screen s : kScreens) {
+        if (screen_name(s) == name) {
+            return s;
+        }
+    }
+    return Screen::Record;
+}
+
+} // namespace
+
+//=============================================================================================================
+// MAIN
+//=============================================================================================================
+
+int main(int argc, char* argv[])
+{
+    std::filesystem::path data = std::filesystem::path(MNE_SOURCE_DIR) / "resources" / "data" / "MNE-sample-data";
+    std::filesystem::path mockups;
+    bool window = false;
+    bool dark = false;
+    int frames = -1;
+    Screen screen = Screen::Record;
+    for (int i = 1; i < argc; ++i) {
+        const std::string_view arg = argv[i];
+        const bool hasValue = i + 1 < argc;
+        if (arg == "--mockups" && hasValue) {
+            mockups = argv[++i];
+        } else if (arg == "--data" && hasValue) {
+            data = argv[++i];
+        } else if (arg == "--window") {
+            window = true;
+        } else if (arg == "--dark") {
+            dark = true;
+        } else if (arg == "--frames" && hasValue) {
+            frames = std::atoi(argv[++i]);
+        } else if (arg == "--screen" && hasValue) {
+            screen = screen_from(argv[++i]);
+        }
+    }
+    if (!mockups.empty()) {
+        return render_mockups(mockups, data);
+    }
+    if (window) {
+#ifdef MNE_WORKBENCH_SDL
+        return run_window(screen, dark, frames, data);
+#else
+        std::fprintf(stderr, "Built without SDL\n");
+        return 1;
+#endif
+    }
+    return run_headless(data);
+}

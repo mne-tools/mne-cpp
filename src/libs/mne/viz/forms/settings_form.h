@@ -92,11 +92,14 @@ struct SettingField
         Negative  /**< Failure. */
     };
 
-    /** How a number is edited. */
+    /** How a field is edited. */
     enum class Style
     {
-        Default, /**< A spin box. */
-        Slider   /**< A slider. */
+        Default,   /**< A spin box, a check box or a cycling choice. */
+        Slider,    /**< Numbers: a slider with a numeric field and the unit. */
+        Switch,    /**< Bool: a switch (since 3.0.0). */
+        Segmented, /**< Choice: a segmented control of all options, for up to four (since 3.0.0). */
+        Select     /**< Choice: a select box that opens a list (since 3.0.0). */
     };
 
     /** When an editor hands a typed value to the form. */
@@ -128,6 +131,7 @@ struct SettingField
     bool hidden = false;                 /**< Never shown, e.g. a mode flag of the host that conditions refer to. */
     bool persistent = true;              /**< Whether hosts store the value with the other settings. */
     Tone tone = Tone::Normal;            /**< Emphasis of Info fields. */
+    bool enabled = true;                 /**< Whether the field takes input, on top of enabled_if (since 3.0.0). */
 };
 
 /**
@@ -410,6 +414,16 @@ public:
      * @since 3.0.0
      */
     void set_tone(const std::string& key, SettingField::Tone tone);
+
+    /**
+     * Enables or disables a field, e.g. a device control that is not available in the device's state.
+     *
+     * @param[in] key       Field key.
+     * @param[in] enabled   Whether the field takes input; enabled_if must hold as well.
+     *
+     * @since 3.0.0
+     */
+    void set_enabled(const std::string& key, bool enabled);
 
     //=========================================================================================================
     /**

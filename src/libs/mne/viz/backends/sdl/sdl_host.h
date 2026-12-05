@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    SDLHost shows any mne_viz view in an SDL3 window.
+ * @brief    SDLHost shows mne_viz views in SDL3 windows: one main window and further windows in the same loop.
  *
  * SDLHost opens an SDL3 window, translates SDL mouse, wheel and key events to the input events of mne_viz and
  * hands them to a SurfaceClient. Each frame the client describes is executed by the software renderer of mne_viz
@@ -35,6 +35,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 
 //=============================================================================================================
 // FORWARD DECLARATIONS
@@ -145,6 +146,51 @@ public:
 
     //=========================================================================================================
     /**
+     * Opens another window in the same event loop, e.g. for a tile detached from a workbench. It may be called
+     * before or during run(); the window is drawn and gets its input while run() runs.
+     *
+     * @param[in] client    The view to show; it outlives the window or the window is closed first.
+     * @param[in] title     Title of the window.
+     * @param[in] width     Width in logical units.
+     * @param[in] height    Height in logical units.
+     *
+     * @return An id of the window (greater than 0), or 0 if it could not be opened.
+     *
+     * @since 3.0.0
+     */
+    int open_window(RenderSurfaceClient& client, const std::string& title, int width, int height);
+
+    //=========================================================================================================
+    /**
+     * Closes a window opened by open_window(); its client is detached at once, the window goes after the current
+     * event. The closed handler is not called.
+     *
+     * @param[in] id    The window.
+     *
+     * @since 3.0.0
+     */
+    void close_window(int id);
+
+    //=========================================================================================================
+    /**
+     * Sets a handler called when the user closes a window opened by open_window(), e.g. to dock a tile again.
+     *
+     * @param[in] handler   Called with the window's id after it closed.
+     *
+     * @since 3.0.0
+     */
+    void set_window_closed_handler(std::function<void(int id)> handler);
+
+    //=========================================================================================================
+    /**
+     * @return The number of windows opened by open_window() and still open.
+     *
+     * @since 3.0.0
+     */
+    int window_count() const;
+
+    //=========================================================================================================
+    /**
      * Ends run() before its next frame, e.g. from @c before_frame when the application is done; the window stays
      * open until the host is destroyed.
      *
@@ -171,8 +217,13 @@ public:
     std::int64_t now_ms() const override;
 
 private:
+    struct ExtraWindow;
+
     bool dispatch(RenderSurfaceClient& client);
     void present(RenderSurfaceClient& client);
+    ExtraWindow* extra_window(std::uint32_t sdl_id);
+    void update_extra_windows(std::int64_t now);
+    void remove_closed_windows();
 
     Options m_options;
     std::string m_error;
@@ -187,6 +238,9 @@ private:
     std::function<bool(const KeyEvent&)> m_keyHandler;
     bool m_updateRequested = true;
     bool m_closeRequested = false;
+    std::vector<std::unique_ptr<ExtraWindow>> m_extraWindows;
+    std::function<void(int)> m_windowClosed;
+    int m_nextWindow = 1;
 };
 
 } // namespace mne::viz::sdl

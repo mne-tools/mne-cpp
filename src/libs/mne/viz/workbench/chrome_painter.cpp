@@ -182,6 +182,52 @@ void ChromePainter::text(const Rect& box, std::string_view text, const Font& fon
 
 //=============================================================================================================
 
+std::vector<std::string> ChromePainter::wrapped(std::string_view text, const Font& font, double width, int max_lines) const
+{
+    std::vector<std::string> lines;
+    std::string line;
+    std::size_t start = 0;
+    while (start <= text.size()) {
+        std::size_t end = text.find(' ', start);
+        if (end == std::string_view::npos) {
+            end = text.size();
+        }
+        const std::string_view word = text.substr(start, end - start);
+        const std::string candidate = line.empty() ? std::string(word) : line + " " + std::string(word);
+        if (!line.empty() && m_metrics.advance(font, candidate) > width) {
+            lines.push_back(line);
+            line = std::string(word);
+        } else {
+            line = candidate;
+        }
+        start = end + 1;
+    }
+    if (!line.empty()) {
+        lines.push_back(line);
+    }
+    if (max_lines > 0 && static_cast<int>(lines.size()) > max_lines) {
+        std::string last = lines[static_cast<std::size_t>(max_lines - 1)] + " " + lines[static_cast<std::size_t>(max_lines)];
+        lines.resize(static_cast<std::size_t>(max_lines));
+        lines.back() = elided(last + "\xE2\x80\xA6", font, width);
+    }
+    return lines;
+}
+
+//=============================================================================================================
+
+double ChromePainter::text_block(const Rect& box, std::string_view text, const Font& font, Color color, double line_height, int max_lines) const
+{
+    const std::vector<std::string> lines = wrapped(text, font, box.width, max_lines);
+    double y = box.y;
+    for (const std::string& l : lines) {
+        this->text(Rect{box.x, y, box.width, line_height}, l, font, color);
+        y += line_height;
+    }
+    return y - box.y;
+}
+
+//=============================================================================================================
+
 void ChromePainter::shadow(const Rect& rect, double radius, const ThemeShadow& shadow) const
 {
     if (shadow.blur <= 0.0 || shadow.color.a == 0) {

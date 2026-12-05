@@ -1,0 +1,837 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     workbench_shell.h
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    WorkbenchShell: the application chrome of MNE Scan and MNE Analyze around a TileWorkspace (top bar with
+ *           workflow stepper and record control, icon rail, side panel, inspector, event strip, status bar, toasts,
+ *           alert centre, dialogs, command palette and welcome screen), with the descriptions it shows.
+ */
+
+#ifndef VIZ_WORKBENCH_SHELL_H
+#define VIZ_WORKBENCH_SHELL_H
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "chrome_painter.h"
+#include "command_palette.h"
+#include "hit_regions.h"
+#include "icons.h"
+#include "surface_compositor.h"
+#include "tile_workspace.h"
+#include "../figures/text_metrics.h"
+#include "../figures/theme.h"
+#include "../host/render_surface.h"
+#include "../viz_global.h"
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+//=============================================================================================================
+// DEFINE NAMESPACE mne::viz
+//=============================================================================================================
+
+namespace mne::viz
+{
+
+class Canvas;
+
+//=============================================================================================================
+/**
+ * @brief One step of the workflow stepper in the top bar.
+ *
+ * @since 3.0.0
+ */
+struct WorkflowStep
+{
+    /** Progress of a step. */
+    enum class State
+    {
+        Done,     /**< Completed: a lime check. */
+        Current,  /**< The step being worked on. */
+        Upcoming, /**< Not reached yet. */
+        Blocked   /**< Cannot be reached until an earlier step is fixed. */
+    };
+
+    std::string id;                /**< Reported as command "step.<id>". */
+    std::string label;             /**< Shown name, e.g. "Devices". */
+    State state = State::Upcoming; /**< Progress. */
+};
+
+//=============================================================================================================
+/**
+ * @brief A global health chip of the top bar, e.g. acquisition rate, head position or disk space.
+ *
+ * @since 3.0.0
+ */
+struct HealthIndicator
+{
+    std::string id;                                  /**< Reported as command "health.<id>". */
+    std::string label;                               /**< Short name, e.g. "HPI". */
+    std::string value;                               /**< Value, e.g. "4/5 coils". */
+    StatusSeverity severity = StatusSeverity::Positive; /**< How healthy it is. */
+    std::string tooltip;                             /**< Longer explanation. */
+};
+
+//=============================================================================================================
+/**
+ * @brief State of the one Record control.
+ *
+ * @since 3.0.0
+ */
+enum class RecordingState
+{
+    Idle,      /**< Not recording: "Record". */
+    Armed,     /**< Waiting for a trigger or for checks to pass. */
+    Recording, /**< Writing data, with the elapsed time. */
+    Paused     /**< Writing suspended, with the elapsed time. */
+};
+
+//=============================================================================================================
+/**
+ * @brief An entry of the icon rail that switches the side panel.
+ *
+ * @since 3.0.0
+ */
+struct RailEntry
+{
+    std::string id;           /**< Reported as command "rail.<id>". */
+    Icon icon = Icon::Layers; /**< Icon. */
+    std::string label;        /**< Name shown as tooltip and under the icon. */
+    int badge = 0;            /**< A count shown on the icon, 0 for none. */
+    bool bottom = false;      /**< Placed at the bottom of the rail (settings, help). */
+};
+
+//=============================================================================================================
+/**
+ * @brief A row of an inspector section: a label and a value, optionally with a severity and a level bar.
+ *
+ * @since 3.0.0
+ */
+struct InspectorRow
+{
+    std::string label;                                  /**< Name, e.g. "Sampling rate". */
+    std::string value;                                  /**< Value, e.g. "1000 Hz". */
+    StatusSeverity severity = StatusSeverity::Neutral;  /**< Mark before the value; Neutral for none. */
+    bool mono = true;                                   /**< Whether the value is a number in tabular figures. */
+    double level = -1.0;                                /**< A level bar 0..1 under the value; negative for none. */
+};
+
+//=============================================================================================================
+/**
+ * @brief A collapsible section of the inspector: rows, or a child client such as a FormView of generated controls.
+ *
+ * @since 3.0.0
+ */
+struct InspectorSection
+{
+    std::string id;                                    /**< Reported as command "inspector.toggle.<id>". */
+    std::string title;                                 /**< Heading. */
+    bool expanded = true;                              /**< Whether its content is shown. */
+    std::string chip;                                  /**< Status chip in the heading; empty for none. */
+    StatusSeverity chip_severity = StatusSeverity::Neutral; /**< Severity of the chip. */
+    std::vector<InspectorRow> rows;                    /**< Rows. */
+    RenderSurfaceClient* client = nullptr;             /**< Content drawn by a child client below the rows; it outlives the shell. */
+    double client_height = 0.0;                        /**< Height of the child client. */
+};
+
+//=============================================================================================================
+/**
+ * @brief A marker key: the key that adds an event of one type, with its name and colour.
+ *
+ * @since 3.0.0
+ */
+struct MarkerKey
+{
+    std::string key;   /**< The key, e.g. "1". */
+    std::string label; /**< The event type, e.g. "Standard". */
+    Color color;       /**< Colour of its markers. */
+};
+
+//=============================================================================================================
+/**
+ * @brief An event on the event strip.
+ *
+ * @since 3.0.0
+ */
+struct TimelineMarker
+{
+    double time = 0.0;  /**< Time in seconds. */
+    std::string label;  /**< Short label, e.g. "1" or "Blink". */
+    Color color;        /**< Colour. */
+    bool manual = false; /**< Added by the operator (drawn as a flag) rather than by a trigger (a tick). */
+};
+
+//=============================================================================================================
+/**
+ * @brief Content of the event strip: a time window with the latest events and the marker keys.
+ *
+ * @since 3.0.0
+ */
+struct EventStripContent
+{
+    double start = 0.0;                   /**< Left edge in seconds. */
+    double end = 60.0;                    /**< Right edge in seconds. */
+    double now = 60.0;                    /**< Current time, drawn as a cursor. */
+    std::vector<MarkerKey> keys;          /**< Marker keys, shown on the left. */
+    std::vector<TimelineMarker> markers;  /**< Events in the window. */
+    std::string summary;                  /**< Text on the right, e.g. "214 events". */
+};
+
+//=============================================================================================================
+/**
+ * @brief A field of the status bar.
+ *
+ * @since 3.0.0
+ */
+struct StatusItem
+{
+    std::string id;                                    /**< Reported as command "status.<id>". */
+    std::string text;                                  /**< Text. */
+    std::optional<Icon> icon;                          /**< Icon before the text. */
+    StatusSeverity severity = StatusSeverity::Neutral; /**< Mark before the text; Neutral for none. */
+    bool mono = false;                                 /**< Whether the text is numeric. */
+    bool right = false;                                /**< Placed on the right side. */
+    std::string tooltip;                               /**< Longer explanation. */
+};
+
+//=============================================================================================================
+/**
+ * @brief A transient notification in the bottom-right corner.
+ *
+ * @since 3.0.0
+ */
+struct ToastMessage
+{
+    std::string id;                                 /**< Identifies the toast; "toast.action.<id>" reports its action. */
+    std::string title;                              /**< Headline. */
+    std::string message;                            /**< One or two lines. */
+    StatusSeverity severity = StatusSeverity::Info; /**< Severity. */
+    std::string action_label;                       /**< Text of an action button; empty for none. */
+    int duration_ms = 5000;                         /**< Time it stays; 0 until closed. */
+};
+
+//=============================================================================================================
+/**
+ * @brief An alarm or notice of the alert centre.
+ *
+ * @since 3.0.0
+ */
+struct AlertEntry
+{
+    std::string id;                                      /**< Identifies it; "alert.acknowledge.<id>" acknowledges it. */
+    StatusSeverity priority = StatusSeverity::AlarmLow;  /**< Priority (alarm levels or semantic levels). */
+    std::string title;                                   /**< Headline. */
+    std::string detail;                                  /**< Explanation and what to do. */
+    std::string time;                                    /**< When it happened, e.g. "12:04:31". */
+    bool acknowledged = false;                           /**< Whether the operator acknowledged it. */
+};
+
+//=============================================================================================================
+/**
+ * @brief A modal confirmation, e.g. before stopping a recording or turning off a stimulator.
+ *
+ * @since 3.0.0
+ */
+struct ConfirmationDialog
+{
+    std::string id;                                    /**< "dialog.confirm.<id>" or "dialog.cancel.<id>" is reported. */
+    std::string title;                                 /**< Headline. */
+    std::string message;                               /**< Explanation. */
+    StatusSeverity severity = StatusSeverity::Warning; /**< Severity: its icon and colour. */
+    std::string confirm_label = "Confirm";             /**< Text of the confirming button. */
+    std::string cancel_label = "Cancel";               /**< Text of the cancelling button. */
+    bool destructive = false;                          /**< Whether confirming destroys or stops something (red button). */
+    std::string acknowledgement;                       /**< A statement to tick before confirming; empty for none. */
+    std::vector<InspectorRow> details;                 /**< Facts shown in the dialog, e.g. file and duration. */
+};
+
+//=============================================================================================================
+/**
+ * @brief A recently used setup on the welcome screen.
+ *
+ * @since 3.0.0
+ */
+struct RecentSetup
+{
+    std::string id;                /**< Reported as command "welcome.recent.<id>". */
+    std::string title;             /**< Name. */
+    std::string subtitle;          /**< E.g. the device and protocol. */
+    std::vector<std::string> tags; /**< Modalities, e.g. "MEG", "EEG". */
+    std::string when;              /**< E.g. "Yesterday, 16:20". */
+    Icon icon = Icon::Folder;      /**< Icon. */
+};
+
+//=============================================================================================================
+/**
+ * @brief A preset card on the welcome screen, e.g. "Replay sample data".
+ *
+ * @since 3.0.0
+ */
+struct PresetCard
+{
+    std::string id;           /**< Reported as command "welcome.preset.<id>". */
+    std::string title;        /**< Name. */
+    std::string description;  /**< One or two lines. */
+    Icon icon = Icon::Play;   /**< Icon. */
+    bool primary = false;     /**< The suggested first action (accent). */
+    std::string action_label; /**< Text of the card's button. */
+};
+
+//=============================================================================================================
+/**
+ * @brief The welcome screen shown while no tile is open.
+ *
+ * @since 3.0.0
+ */
+struct WelcomeContent
+{
+    std::string title;                /**< Headline, e.g. "Welcome to MNE Scan". */
+    std::string subtitle;             /**< A line below it. */
+    std::vector<RecentSetup> recent;  /**< Recent setups. */
+    std::vector<PresetCard> presets;  /**< Preset cards. */
+    std::string footer;               /**< A hint at the bottom, e.g. about the palette. */
+};
+
+//=============================================================================================================
+/**
+ * @brief The application chrome of the workbench around a TileWorkspace, drawn entirely by mne_viz.
+ *
+ * Top bar (brand, session identity, workflow stepper, command search, health chips, the Record control), icon rail
+ * with a side panel, the workspace or a welcome screen, an inspector with collapsible sections, an event strip with
+ * marker keys, a status bar, toasts, an alert centre, modal confirmations and the command palette. Every user action
+ * is reported as a command id through Callbacks::command (also those of palette entries and shortcuts), so the
+ * same actions are available to menus, scripts and agents. Side panel, inspector sections and tiles are child
+ * render-surface clients composed into one frame.
+ *
+ * Keys: Ctrl+K (or Cmd+K) opens the palette; Tab and Shift+Tab move the focus through the chrome and Return or
+ * Space activate it; a click into a view gives that view the keys, Escape returns them to the chrome; the shortcuts
+ * of enabled palette entries run their commands; marker keys add events while the chrome has the keys.
+ *
+ * @since 3.0.0
+ */
+class VIZSHARED_EXPORT WorkbenchShell : public RenderSurfaceClient
+{
+public:
+    //=========================================================================================================
+    /**
+     * @brief Notifications; all are optional.
+     *
+     * @since 3.0.0
+     */
+    struct Callbacks
+    {
+        std::function<void(const std::string& command)> command; /**< A command was triggered. */
+    };
+
+    //=========================================================================================================
+    /**
+     * Makes a shell around a workspace.
+     *
+     * @param[in] workspace     The workspace; it outlives the shell.
+     * @param[in] theme         The design tokens; the workspace gets them too.
+     *
+     * @since 3.0.0
+     */
+    explicit WorkbenchShell(TileWorkspace& workspace, Theme theme = Theme::light());
+
+    //=========================================================================================================
+    /**
+     * Detaches the children.
+     *
+     * @since 3.0.0
+     */
+    ~WorkbenchShell() override;
+
+    WorkbenchShell(const WorkbenchShell&) = delete;
+    WorkbenchShell& operator=(const WorkbenchShell&) = delete;
+
+    //=========================================================================================================
+    /**
+     * @return The workspace.
+     *
+     * @since 3.0.0
+     */
+    TileWorkspace& workspace() const
+    {
+        return m_workspace;
+    }
+
+    //=========================================================================================================
+    /**
+     * Sets the design tokens of the shell and the workspace.
+     *
+     * @param[in] theme     The tokens.
+     *
+     * @since 3.0.0
+     */
+    void set_theme(Theme theme);
+
+    //=========================================================================================================
+    /**
+     * @return The design tokens.
+     *
+     * @since 3.0.0
+     */
+    const Theme& theme() const
+    {
+        return m_theme;
+    }
+
+    //=========================================================================================================
+    /**
+     * Sets the callbacks.
+     *
+     * @param[in] callbacks     The callbacks.
+     *
+     * @since 3.0.0
+     */
+    void set_callbacks(Callbacks callbacks);
+
+    //=========================================================================================================
+    /**
+     * Sets the application's name and the session identity in the top bar.
+     *
+     * @param[in] application   E.g. "MNE Scan".
+     * @param[in] subject       E.g. "sub-07 · M, 34 y".
+     * @param[in] protocol      E.g. "Auditory oddball · run 2".
+     *
+     * @since 3.0.0
+     */
+    void set_identity(std::string application, std::string subject, std::string protocol);
+
+    //=========================================================================================================
+    /**
+     * Sets the workflow steps.
+     *
+     * @param[in] steps     The steps in order.
+     *
+     * @since 3.0.0
+     */
+    void set_steps(std::vector<WorkflowStep> steps);
+
+    //=========================================================================================================
+    /**
+     * Sets the health chips.
+     *
+     * @param[in] indicators    The chips.
+     *
+     * @since 3.0.0
+     */
+    void set_health(std::vector<HealthIndicator> indicators);
+
+    //=========================================================================================================
+    /**
+     * Sets the state of the Record control.
+     *
+     * @param[in] state         The state.
+     * @param[in] elapsed_ms    Recorded time.
+     * @param[in] detail        A line under the time, e.g. the file name; empty for none.
+     *
+     * @since 3.0.0
+     */
+    void set_recording(RecordingState state, std::int64_t elapsed_ms = 0, std::string detail = {});
+
+    //=========================================================================================================
+    /**
+     * Enables or disables the Record control, e.g. before a setup and devices are chosen.
+     *
+     * @param[in] enabled   Whether the control can be used.
+     *
+     * @since 3.0.0
+     */
+    void set_record_enabled(bool enabled);
+
+    //=========================================================================================================
+    /**
+     * @return The state of the Record control.
+     *
+     * @since 3.0.0
+     */
+    RecordingState recording() const
+    {
+        return m_recording;
+    }
+
+    //=========================================================================================================
+    /**
+     * Sets the rail.
+     *
+     * @param[in] entries   The entries.
+     * @param[in] active    Id of the entry whose side panel is shown; empty for none.
+     *
+     * @since 3.0.0
+     */
+    void set_rail(std::vector<RailEntry> entries, std::string active = {});
+
+    //=========================================================================================================
+    /**
+     * Shows or hides the side panel.
+     *
+     * @param[in] title     Its heading.
+     * @param[in] client    Its content; it outlives the shell or is replaced first; nullptr closes the panel.
+     * @param[in] animate   Whether it slides in.
+     *
+     * @since 3.0.0
+     */
+    void set_side_panel(std::string title, RenderSurfaceClient* client, bool animate = true);
+
+    //=========================================================================================================
+    /**
+     * Shows or hides the inspector.
+     *
+     * @param[in] title     Its heading, e.g. the name of the selected node.
+     * @param[in] sections  Its sections.
+     * @param[in] open      Whether it is shown.
+     *
+     * @since 3.0.0
+     */
+    void set_inspector(std::string title, std::vector<InspectorSection> sections, bool open = true);
+
+    //=========================================================================================================
+    /**
+     * @return The inspector's sections, with their expanded state.
+     *
+     * @since 3.0.0
+     */
+    const std::vector<InspectorSection>& inspector_sections() const
+    {
+        return m_sections;
+    }
+
+    //=========================================================================================================
+    /**
+     * Sets the event strip; empty keys and markers hide it.
+     *
+     * @param[in] content   The content.
+     *
+     * @since 3.0.0
+     */
+    void set_event_strip(EventStripContent content);
+
+    //=========================================================================================================
+    /**
+     * Sets the status bar.
+     *
+     * @param[in] items     The fields.
+     *
+     * @since 3.0.0
+     */
+    void set_status(std::vector<StatusItem> items);
+
+    //=========================================================================================================
+    /**
+     * Shows a toast; one with the id of a shown toast replaces it.
+     *
+     * @param[in] toast     The toast.
+     *
+     * @since 3.0.0
+     */
+    void show_toast(ToastMessage toast);
+
+    //=========================================================================================================
+    /**
+     * Closes a toast.
+     *
+     * @param[in] id    The toast.
+     *
+     * @since 3.0.0
+     */
+    void dismiss_toast(const std::string& id);
+
+    //=========================================================================================================
+    /**
+     * @return Ids of the shown toasts, oldest first.
+     *
+     * @since 3.0.0
+     */
+    std::vector<std::string> toasts() const;
+
+    //=========================================================================================================
+    /**
+     * Sets the alerts of the alert centre.
+     *
+     * @param[in] alerts    The alerts.
+     *
+     * @since 3.0.0
+     */
+    void set_alerts(std::vector<AlertEntry> alerts);
+
+    //=========================================================================================================
+    /**
+     * Opens or closes the alert centre.
+     *
+     * @param[in] open  Whether it is shown.
+     *
+     * @since 3.0.0
+     */
+    void set_alert_centre_open(bool open);
+
+    //=========================================================================================================
+    /**
+     * @return Whether the alert centre is open.
+     *
+     * @since 3.0.0
+     */
+    bool alert_centre_open() const
+    {
+        return m_alertsOpen;
+    }
+
+    //=========================================================================================================
+    /**
+     * Shows a modal confirmation; it blocks all other input until confirmed or cancelled.
+     *
+     * @param[in] dialog    The dialog.
+     *
+     * @since 3.0.0
+     */
+    void show_dialog(ConfirmationDialog dialog);
+
+    //=========================================================================================================
+    /**
+     * Closes the modal dialog without reporting anything.
+     *
+     * @since 3.0.0
+     */
+    void close_dialog();
+
+    //=========================================================================================================
+    /**
+     * @return The shown dialog, or nullptr.
+     *
+     * @since 3.0.0
+     */
+    const ConfirmationDialog* dialog() const
+    {
+        return m_dialog ? &*m_dialog : nullptr;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The command palette; set its entries here.
+     *
+     * @since 3.0.0
+     */
+    CommandPalette& palette()
+    {
+        return m_palette;
+    }
+
+    //=========================================================================================================
+    /**
+     * Opens the command palette.
+     *
+     * @since 3.0.0
+     */
+    void open_palette();
+
+    //=========================================================================================================
+    /**
+     * Sets the welcome screen shown while the workspace has no tiles.
+     *
+     * @param[in] content   The content; nullopt shows the workspace's own empty state.
+     *
+     * @since 3.0.0
+     */
+    void set_welcome(std::optional<WelcomeContent> content);
+
+    //=========================================================================================================
+    /**
+     * Runs a command as a click on its control would: chrome commands (palette, inspector sections, alert centre)
+     * are handled by the shell, all are reported through Callbacks::command.
+     *
+     * @param[in] command   The command id.
+     *
+     * @since 3.0.0
+     */
+    void trigger(const std::string& command);
+
+    //=========================================================================================================
+    /**
+     * Sets the shell's size without a host, e.g. for headless rendering.
+     *
+     * @param[in] width     Width in logical units.
+     * @param[in] height    Height in logical units.
+     *
+     * @since 3.0.0
+     */
+    void set_view_size(double width, double height);
+
+    //=========================================================================================================
+    /**
+     * @param[in] id    A region id, e.g. "record.toggle".
+     *
+     * @return Where the control was drawn last, for tests and automation.
+     *
+     * @since 3.0.0
+     */
+    std::optional<Rect> region_rect(const std::string& id);
+
+    //=========================================================================================================
+    /**
+     * @return Id of the chrome control with the keyboard focus, empty for none.
+     *
+     * @since 3.0.0
+     */
+    const std::string& focused_control() const
+    {
+        return m_focus;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return Where the workspace is shown.
+     *
+     * @since 3.0.0
+     */
+    Rect workspace_rect() const;
+
+    void attach(RenderSurface* surface) override;
+    void resize(const RenderSurfaceSize& size) override;
+    bool handle_pointer(const PointerEvent& event) override;
+    bool handle_wheel(const WheelEvent& event) override;
+    bool handle_key(const KeyEvent& event) override;
+    bool tick(std::int64_t now_ms) override;
+    void set_text_metrics(const TextMetrics* metrics) override;
+    std::string tooltip(double x, double y) const override;
+    GPUFrame frame(const GPUFrameTarget& target) override;
+    const GPUResources& resources() const override;
+
+private:
+    struct Areas
+    {
+        Rect top;
+        Rect rail;
+        Rect side;
+        Rect center;
+        Rect inspector;
+        Rect strip;
+        Rect status;
+    };
+
+    struct ShownToast
+    {
+        ToastMessage toast;
+        std::int64_t shown_ms = -1;
+        double appear = 0.0;
+        bool leaving = false;
+        std::uint64_t revision = 0;
+    };
+
+    struct Child
+    {
+        RenderSurfaceClient* client = nullptr;
+        std::unique_ptr<EmbeddedSurface> surface;
+        Rect rect;
+        RenderSurfaceSize size;
+    };
+
+    Areas areas() const;
+    void invalidate(const std::string& layer);
+    void invalidate_all();
+    void request_update();
+    void refresh_regions();
+    DisplayList draw_layer(const std::string& layer, const Areas& areas);
+    void emit(const std::string& command);
+    void set_child(const std::string& key, RenderSurfaceClient* client);
+    Child* child_at(Point p);
+    void layout_children(double ratio);
+    ControlState control_state(const std::string& id, bool enabled = true) const;
+    std::string layer_of(const std::string& region) const;
+    const HitRegion* region_at(Point p) const;
+    bool match_shortcut(const KeyEvent& event);
+
+    DisplayList draw_top(const Rect& r);
+    DisplayList draw_rail(const Rect& r);
+    DisplayList draw_side(const Rect& r);
+    DisplayList draw_inspector(const Rect& r);
+    DisplayList draw_strip(const Rect& r);
+    DisplayList draw_status(const Rect& r);
+    DisplayList draw_welcome(const Rect& r);
+    DisplayList draw_toast(const ShownToast& toast, const Rect& layer, const Rect& card);
+    DisplayList draw_alerts(const Rect& layer, const Rect& card);
+    DisplayList draw_dialog(const Rect& layer, const Rect& card);
+    DisplayList draw_tooltip(const Rect& layer, const std::string& text) const;
+    Rect toast_rect(std::size_t index) const;
+    Rect alerts_rect() const;
+    Rect dialog_rect() const;
+    double inspector_content_height() const;
+
+    TileWorkspace& m_workspace;
+    Theme m_theme;
+    Callbacks m_callbacks;
+    ApproximateTextMetrics m_approximateMetrics;
+    const TextMetrics* m_metrics = &m_approximateMetrics;
+    SurfaceCompositor m_compositor;
+    std::map<std::string, HitRegions> m_layerRegions;
+    std::map<std::string, std::uint64_t> m_layerRevisions;
+    HitRegions m_overlayRegions;
+    HitRegions m_alertRegions;
+    HitRegions m_dialogRegions;
+    std::map<std::string, std::uint64_t> m_regionRevisions;
+    std::map<std::string, Child> m_children;
+    std::string m_pointerChild;
+    std::string m_keyChild;
+
+    std::string m_application = "MNE Scan";
+    std::string m_subject;
+    std::string m_protocol;
+    std::vector<WorkflowStep> m_steps;
+    std::vector<HealthIndicator> m_health;
+    RecordingState m_recording = RecordingState::Idle;
+    bool m_recordEnabled = true;
+    std::int64_t m_elapsedMs = 0;
+    std::string m_recordDetail;
+    std::vector<RailEntry> m_rail;
+    std::string m_railActive;
+    std::string m_sideTitle;
+    RenderSurfaceClient* m_sideClient = nullptr;
+    double m_sideOpen = 0.0;
+    double m_sideTarget = 0.0;
+    std::string m_inspectorTitle;
+    std::vector<InspectorSection> m_sections;
+    double m_inspectorOpen = 0.0;
+    double m_inspectorTarget = 0.0;
+    double m_inspectorScroll = 0.0;
+    std::optional<EventStripContent> m_strip;
+    std::vector<StatusItem> m_status;
+    std::vector<ShownToast> m_toasts;
+    std::vector<AlertEntry> m_alerts;
+    bool m_alertsOpen = false;
+    std::optional<ConfirmationDialog> m_dialog;
+    bool m_dialogAcknowledged = false;
+    CommandPalette m_palette;
+    std::optional<WelcomeContent> m_welcome;
+
+    std::string m_hovered;
+    std::string m_pressed;
+    std::string m_focus;
+    Point m_pointer;
+    std::int64_t m_hoverSince = 0;
+    std::string m_tooltip;
+    std::int64_t m_now = 0;
+    std::int64_t m_lastTick = -1;
+    double m_width = 0.0;
+    double m_height = 0.0;
+    double m_ratio = 1.0;
+    std::uint64_t m_overlayRevision = 1;
+};
+
+} // namespace mne::viz
+
+#endif // VIZ_WORKBENCH_SHELL_H

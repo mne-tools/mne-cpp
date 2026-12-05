@@ -32,6 +32,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne::viz
@@ -214,6 +215,38 @@ public:
      * @since 3.0.0
      */
     void text(const Rect& box, std::string_view text, const Font& font, Color color, Align align = Align::Left | Align::VCenter) const;
+
+    //=========================================================================================================
+    /**
+     * Breaks text into lines at spaces so that each fits a width.
+     *
+     * @param[in] text          UTF-8 text.
+     * @param[in] font          Its font.
+     * @param[in] width         The width of a line.
+     * @param[in] max_lines     Most lines; the last one is shortened with an ellipsis. 0 for no limit.
+     *
+     * @return The lines.
+     *
+     * @since 3.0.0
+     */
+    std::vector<std::string> wrapped(std::string_view text, const Font& font, double width, int max_lines = 0) const;
+
+    //=========================================================================================================
+    /**
+     * Draws text broken into lines.
+     *
+     * @param[in] box           Rectangle of the first line's top left and of the width; the height is not limiting.
+     * @param[in] text          UTF-8 text.
+     * @param[in] font          The font.
+     * @param[in] color         The colour.
+     * @param[in] line_height   Distance between baselines.
+     * @param[in] max_lines     Most lines, 0 for no limit.
+     *
+     * @return The height of the drawn lines.
+     *
+     * @since 3.0.0
+     */
+    double text_block(const Rect& box, std::string_view text, const Font& font, Color color, double line_height, int max_lines = 0) const;
 
     //=========================================================================================================
     /**

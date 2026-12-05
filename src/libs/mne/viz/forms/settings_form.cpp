@@ -481,6 +481,16 @@ void SettingsForm::set_tone(const std::string& key, SettingField::Tone tone)
 
 //=============================================================================================================
 
+void SettingsForm::set_enabled(const std::string& key, bool enabled)
+{
+    if (SettingField* f = find(key); f && f->enabled != enabled) {
+        f->enabled = enabled;
+        notify_structure(key);
+    }
+}
+
+//=============================================================================================================
+
 void SettingsForm::trigger(const std::string& key)
 {
     const SettingField* f = field(key);
@@ -510,7 +520,7 @@ bool SettingsForm::condition_holds(const std::string& condition) const
 bool SettingsForm::is_enabled(const std::string& key) const
 {
     const SettingField* f = field(key);
-    return f && condition_holds(f->enabled_if);
+    return f && f->enabled && condition_holds(f->enabled_if);
 }
 
 //=============================================================================================================

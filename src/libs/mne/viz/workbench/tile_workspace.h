@@ -1,0 +1,582 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     tile_workspace.h
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    TileWorkspace: a render-surface client that shows child clients as tiles in a TileLayout, with tile
+ *           chrome, quick-control groups, dragging, maximise and detach.
+ */
+
+#ifndef VIZ_TILE_WORKSPACE_H
+#define VIZ_TILE_WORKSPACE_H
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "chrome_painter.h"
+#include "hit_regions.h"
+#include "icons.h"
+#include "popup_menu.h"
+#include "surface_compositor.h"
+#include "tile_layout.h"
+#include "../figures/text_metrics.h"
+#include "../figures/theme.h"
+#include "../host/render_surface.h"
+#include "../viz_global.h"
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+//=============================================================================================================
+// DEFINE NAMESPACE mne::viz
+//=============================================================================================================
+
+namespace mne::viz
+{
+
+class Canvas;
+class DetachedTileView;
+
+//=============================================================================================================
+/**
+ * @brief A compact control floating over a tile's content: a toggle, a stepper with a value, a short choice or an
+ * action. Quick-control groups give the few settings a view needs at hand (scale, time window, filter on/off).
+ *
+ * @since 3.0.0
+ */
+struct QuickControl
+{
+    /** What the control is. */
+    enum class Kind
+    {
+        Toggle,  /**< On or off, e.g. "Filter". */
+        Stepper, /**< A value with − and + buttons, e.g. "10 s". */
+        Choice,  /**< Up to four short options as a segmented control. */
+        Action   /**< An icon button. */
+    };
+
+    std::string id;                   /**< Reported with every change. */
+    Kind kind = Kind::Toggle;         /**< What it is. */
+    std::string label;                /**< Short label, e.g. "Scale". */
+    std::optional<Icon> icon;         /**< Icon of toggles and actions. */
+    std::string value;                /**< Shown value of steppers, e.g. "50 fT". */
+    bool on = false;                  /**< State of toggles. */
+    std::vector<std::string> options; /**< Options of choices. */
+    int selected = 0;                 /**< Selected option of choices. */
+    bool enabled = true;              /**< Whether it reacts. */
+    std::string tooltip;              /**< Longer explanation. */
+};
+
+//=============================================================================================================
+/**
+ * @brief What a user did to a quick control.
+ *
+ * @since 3.0.0
+ */
+enum class QuickControlAction
+{
+    Toggle,    /**< Switched a toggle. */
+    Decrement, /**< Pressed − of a stepper. */
+    Increment, /**< Pressed + of a stepper. */
+    Select,    /**< Chose an option; the value is its index. */
+    Trigger    /**< Pressed an action. */
+};
+
+//=============================================================================================================
+/**
+ * @brief A view in the workspace: a child client with a title, a stream badge, view kinds and quick controls.
+ *
+ * @since 3.0.0
+ */
+struct WorkbenchTile
+{
+    std::string id;                           /**< Unique id, also used in the layout. */
+    std::string title;                        /**< Title in the header, e.g. "Raw data". */
+    std::string badge;                        /**< Stream badge, e.g. "MEG 306 · 1 kHz". */
+    Icon icon = Icon::Activity;               /**< Icon before the title. */
+    std::vector<std::string> view_kinds;      /**< Kinds of view the tile can switch between, e.g. "Traces", "Spectrum". */
+    int view_kind = 0;                        /**< The shown kind. */
+    RenderSurfaceClient* client = nullptr;    /**< The content; it outlives the tile. nullptr shows an empty state. */
+    std::vector<QuickControl> quick_controls; /**< Controls floating over the content. */
+    std::vector<MenuItemDescription> menu;    /**< Entries of the overflow menu before the standard ones. */
+    StatusSeverity status = StatusSeverity::Neutral; /**< Severity of the status chip. */
+    std::string status_text;                  /**< Status chip in the header, e.g. "Live"; empty for none. */
+    bool closable = true;                     /**< Whether the tile can be closed. */
+};
+
+//=============================================================================================================
+/**
+ * @brief Shows child render-surface clients as tiles of a TileLayout: splits with draggable dividers, tab stacks
+ * whose tabs are reordered and docked by dragging, maximise and restore, close, and detach into a window of the host.
+ *
+ * Every tile has a header (icon, title, stream badge, status chip, view-kind switcher, maximise and overflow menu)
+ * and optional quick-control groups floating over its content. The workspace composes the frames of its children
+ * with a SurfaceCompositor, routes input to the tile under the pointer (or the focused tile for keys) and gives each
+ * child an EmbeddedSurface. Detaching asks the host (Callbacks::detach_requested) to show detached_view() in a
+ * window of its own; docking asks it (Callbacks::redock_requested) to close that window.
+ *
+ * @since 3.0.0
+ */
+class VIZSHARED_EXPORT TileWorkspace : public RenderSurfaceClient
+{
+public:
+    //=========================================================================================================
+    /**
+     * @brief Notifications of user actions; all are optional.
+     *
+     * @since 3.0.0
+     */
+    struct Callbacks
+    {
+        std::function<void(const std::string& tile, int kind)> view_kind_changed;                                       /**< A view kind was chosen. */
+        std::function<void(const std::string& tile, const std::string& control, QuickControlAction action, int value)> quick_control; /**< A quick control was used. */
+        std::function<void(const std::string& tile)> tile_closed;                                                       /**< A tile was closed. */
+        std::function<void(const std::string& tile)> detach_requested;    /**< Show detached_view(tile) in a window of its own. */
+        std::function<void(const std::string& tile)> redock_requested;    /**< Close the tile's window; the tile is docked again. */
+        std::function<void(const std::string& tile, const std::string& item)> menu_item; /**< A custom overflow entry was chosen. */
+        std::function<void()> layout_changed;                             /**< Tiles were moved, resized, maximised or closed. */
+    };
+
+    //=========================================================================================================
+    /**
+     * Makes an empty workspace.
+     *
+     * @param[in] theme     The design tokens.
+     *
+     * @since 3.0.0
+     */
+    explicit TileWorkspace(Theme theme = Theme::light());
+
+    //=========================================================================================================
+    /**
+     * Detaches the children.
+     *
+     * @since 3.0.0
+     */
+    ~TileWorkspace() override;
+
+    TileWorkspace(const TileWorkspace&) = delete;
+    TileWorkspace& operator=(const TileWorkspace&) = delete;
+
+    //=========================================================================================================
+    /**
+     * Sets the design tokens.
+     *
+     * @param[in] theme     The tokens.
+     *
+     * @since 3.0.0
+     */
+    void set_theme(Theme theme);
+
+    //=========================================================================================================
+    /**
+     * @return The design tokens.
+     *
+     * @since 3.0.0
+     */
+    const Theme& theme() const
+    {
+        return m_theme;
+    }
+
+    //=========================================================================================================
+    /**
+     * Sets the callbacks.
+     *
+     * @param[in] callbacks     The callbacks.
+     *
+     * @since 3.0.0
+     */
+    void set_callbacks(Callbacks callbacks);
+
+    //=========================================================================================================
+    /**
+     * Adds a tile to the layout.
+     *
+     * @param[in] tile      The tile; its id is unique.
+     * @param[in] target    Tile it is placed relative to; empty for the whole layout.
+     * @param[in] side      Where it goes relative to @p target.
+     *
+     * @return Whether it was added.
+     *
+     * @since 3.0.0
+     */
+    bool add_tile(WorkbenchTile tile, const std::string& target = {}, DockSide side = DockSide::Center);
+
+    //=========================================================================================================
+    /**
+     * Removes a tile; its client is detached.
+     *
+     * @param[in] id    The tile.
+     *
+     * @return Whether it existed.
+     *
+     * @since 3.0.0
+     */
+    bool remove_tile(const std::string& id);
+
+    //=========================================================================================================
+    /**
+     * @param[in] id    A tile id.
+     *
+     * @return The tile, or nullptr.
+     *
+     * @since 3.0.0
+     */
+    const WorkbenchTile* tile(const std::string& id) const;
+
+    //=========================================================================================================
+    /**
+     * Changes a tile, e.g. its badge, status or quick controls, keeping its place in the layout.
+     *
+     * @param[in] tile  The tile with the id of an existing one.
+     *
+     * @return Whether the tile exists.
+     *
+     * @since 3.0.0
+     */
+    bool update_tile(WorkbenchTile tile);
+
+    //=========================================================================================================
+    /**
+     * @return The layout; change it through the workspace so that it redraws.
+     *
+     * @since 3.0.0
+     */
+    const TileLayout& layout() const
+    {
+        return m_layout;
+    }
+
+    //=========================================================================================================
+    /**
+     * Replaces the layout, e.g. one read from a project; tiles the layout names must have been added.
+     *
+     * @param[in] layout    The layout.
+     *
+     * @return Whether every tile of @p layout is known.
+     *
+     * @since 3.0.0
+     */
+    bool set_layout(TileLayout layout);
+
+    //=========================================================================================================
+    /**
+     * Moves a tile, as a drag would.
+     *
+     * @param[in] id        The tile.
+     * @param[in] target    The tile it is dropped on.
+     * @param[in] side      Where it goes.
+     * @param[in] index     Tab position for DockSide::Center, -1 for the end.
+     *
+     * @return Whether the layout changed.
+     *
+     * @since 3.0.0
+     */
+    bool move_tile(const std::string& id, const std::string& target, DockSide side, int index = -1);
+
+    //=========================================================================================================
+    /**
+     * Gives a tile the focus and shows it in its stack.
+     *
+     * @param[in] id    The tile.
+     *
+     * @return Whether it is in the layout.
+     *
+     * @since 3.0.0
+     */
+    bool focus_tile(const std::string& id);
+
+    //=========================================================================================================
+    /**
+     * Maximises a tile, or restores the layout if it is maximised.
+     *
+     * @param[in] id    The tile.
+     *
+     * @return Whether it is in the layout.
+     *
+     * @since 3.0.0
+     */
+    bool toggle_maximised(const std::string& id);
+
+    //=========================================================================================================
+    /**
+     * Takes a tile out of the layout and asks the host to show it in a window of its own.
+     *
+     * @param[in] id    The tile.
+     *
+     * @return Whether it was in the layout.
+     *
+     * @since 3.0.0
+     */
+    bool detach(const std::string& id);
+
+    //=========================================================================================================
+    /**
+     * Docks a detached tile again; hosts call it when the tile's window closes.
+     *
+     * @param[in] id    The tile.
+     *
+     * @return Whether it was detached.
+     *
+     * @since 3.0.0
+     */
+    bool redock(const std::string& id);
+
+    //=========================================================================================================
+    /**
+     * @param[in] id    A detached tile.
+     *
+     * @return The client that shows the tile with its header in a window of its own, or nullptr if it is not detached.
+     *
+     * @since 3.0.0
+     */
+    RenderSurfaceClient* detached_view(const std::string& id);
+
+    //=========================================================================================================
+    /**
+     * Closes a tile as its close button does.
+     *
+     * @param[in] id    The tile.
+     *
+     * @return Whether it was closed.
+     *
+     * @since 3.0.0
+     */
+    bool close_tile(const std::string& id);
+
+    //=========================================================================================================
+    /**
+     * @param[in] id    A tile.
+     *
+     * @return Where its content is shown in the workspace, if it is visible.
+     *
+     * @since 3.0.0
+     */
+    std::optional<Rect> content_rect(const std::string& id) const;
+
+    //=========================================================================================================
+    /**
+     * @param[in] id    A region id, e.g. "tile:raw:maximise".
+     *
+     * @return Where the region was drawn last, for tests and automation.
+     *
+     * @since 3.0.0
+     */
+    std::optional<Rect> region_rect(const std::string& id);
+
+    //=========================================================================================================
+    /**
+     * @return The layout's stacks and dividers in the current size.
+     *
+     * @since 3.0.0
+     */
+    TileArrangement arrangement() const;
+
+    //=========================================================================================================
+    /**
+     * Sets the workspace's size without a host, e.g. for headless rendering.
+     *
+     * @param[in] width     Width in logical units.
+     * @param[in] height    Height in logical units.
+     *
+     * @since 3.0.0
+     */
+    void set_view_size(double width, double height);
+
+    //=========================================================================================================
+    /**
+     * Sets the text shown when no tile is open.
+     *
+     * @param[in] title     Headline, e.g. "No views open".
+     * @param[in] hint      A line below it.
+     *
+     * @since 3.0.0
+     */
+    void set_empty_text(std::string title, std::string hint);
+
+    void attach(RenderSurface* surface) override;
+    void resize(const RenderSurfaceSize& size) override;
+    bool handle_pointer(const PointerEvent& event) override;
+    bool handle_wheel(const WheelEvent& event) override;
+    bool handle_key(const KeyEvent& event) override;
+    bool tick(std::int64_t now_ms) override;
+    void set_text_metrics(const TextMetrics* metrics) override;
+    std::string tooltip(double x, double y) const override;
+    GPUFrame frame(const GPUFrameTarget& target) override;
+    const GPUResources& resources() const override;
+
+private:
+    friend class DetachedTileView;
+
+    struct TileState
+    {
+        WorkbenchTile tile;
+        std::unique_ptr<EmbeddedSurface> surface;
+        Rect content;
+        RenderSurfaceSize size;
+        std::unique_ptr<DetachedTileView> detached;
+    };
+
+    struct Drag
+    {
+        enum class Kind
+        {
+            None,
+            Pending,
+            Tab,
+            Divider,
+            Child
+        };
+        Kind kind = Kind::None;
+        std::string tile;
+        Point start;
+        Point current;
+        TileDividerSlot divider;
+        std::string target;
+        DockSide side = DockSide::Center;
+        int index = -1;
+        Rect indicator;
+    };
+
+    void invalidate();
+    void attach_child(TileState& state);
+    void detach_child(TileState& state);
+    TileState* state(const std::string& id);
+    const TileState* state(const std::string& id) const;
+    void layout_children();
+    void draw_base(Canvas& canvas);
+    void draw_header(const ChromePainter& painter, const TileStackSlot& stack, bool focused);
+    DisplayList draw_quick_controls(const std::string& id, const Rect& layer) const;
+    Rect quick_controls_rect(const TileState& state) const;
+    void record_quick_controls(const TileState& state);
+    DisplayList draw_corners(const Rect& content) const;
+    DisplayList draw_drag_overlay(const Rect& layer) const;
+    ControlState control_state(const std::string& id, bool enabled = true) const;
+    void activate_region(const std::string& id);
+    void open_tile_menu(const std::string& tile, const Rect& anchor);
+    void update_drop_target(Point p);
+    void changed_layout();
+    std::string child_at(Point p) const;
+    void forward_pointer(const std::string& tile, const PointerEvent& event);
+
+    Theme m_theme;
+    Callbacks m_callbacks;
+    TileLayout m_layout;
+    std::map<std::string, TileState> m_tiles;
+    ApproximateTextMetrics m_approximateMetrics;
+    const TextMetrics* m_metrics = &m_approximateMetrics;
+    SurfaceCompositor m_compositor;
+    HitRegions m_regions;
+    HitRegions m_overlayRegions;
+    PopupMenu m_menu;
+    std::string m_menuTile;
+    Drag m_drag;
+    std::string m_hovered;
+    std::string m_pressed;
+    std::string m_focusRegion;
+    std::string m_pointerChild;
+    std::string m_emptyTitle = "No views open";
+    std::string m_emptyHint = "Open a view from the palette or drag one from the side panel.";
+    double m_width = 0.0;
+    double m_height = 0.0;
+    std::uint64_t m_revision = 1;
+    bool m_laidOut = false;
+};
+
+//=============================================================================================================
+/**
+ * @brief A detached tile in a window of its own: the tile's header with a Dock button over its content.
+ *
+ * Made and owned by TileWorkspace::detached_view(); hosts show it like any other client.
+ *
+ * @since 3.0.0
+ */
+class VIZSHARED_EXPORT DetachedTileView : public RenderSurfaceClient
+{
+public:
+    //=========================================================================================================
+    /**
+     * Shows a tile of a workspace.
+     *
+     * @param[in] workspace     The workspace; it outlives the view.
+     * @param[in] id            The detached tile.
+     *
+     * @since 3.0.0
+     */
+    DetachedTileView(TileWorkspace& workspace, std::string id);
+
+    //=========================================================================================================
+    /**
+     * Detaches the tile's client.
+     *
+     * @since 3.0.0
+     */
+    ~DetachedTileView() override;
+
+    DetachedTileView(const DetachedTileView&) = delete;
+    DetachedTileView& operator=(const DetachedTileView&) = delete;
+
+    //=========================================================================================================
+    /**
+     * @return The tile's id.
+     *
+     * @since 3.0.0
+     */
+    const std::string& id() const
+    {
+        return m_id;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return Where the Dock button was drawn last.
+     *
+     * @since 3.0.0
+     */
+    Rect dock_button() const
+    {
+        return m_dockButton;
+    }
+
+    void attach(RenderSurface* surface) override;
+    void resize(const RenderSurfaceSize& size) override;
+    bool handle_pointer(const PointerEvent& event) override;
+    bool handle_wheel(const WheelEvent& event) override;
+    bool handle_key(const KeyEvent& event) override;
+    bool tick(std::int64_t now_ms) override;
+    GPUFrame frame(const GPUFrameTarget& target) override;
+    const GPUResources& resources() const override;
+
+private:
+    RenderSurfaceClient* client() const;
+
+    TileWorkspace& m_workspace;
+    std::string m_id;
+    EmbeddedSurface m_surface;
+    SurfaceCompositor m_compositor;
+    RenderSurfaceSize m_size;
+    Rect m_content;
+    Rect m_dockButton;
+    bool m_dockHovered = false;
+    bool m_childPressed = false;
+    std::uint64_t m_revision = 1;
+};
+
+} // namespace mne::viz
+
+#endif // VIZ_TILE_WORKSPACE_H

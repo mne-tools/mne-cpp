@@ -19,6 +19,7 @@
 #include "../models/item_list.h"
 #include "../models/item_tree.h"
 #include "../figures/canvas.h"
+#include "../workbench/chrome_painter.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -28,6 +29,7 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <span>
 #include <utility>
 
@@ -94,6 +96,8 @@ void pop_code_point(std::string& text)
 }
 
 constexpr double kCheckBoxSize = 18.0;
+constexpr double kSwitchWidth = 36.0;
+constexpr double kSwitchHeight = 20.0;
 constexpr double kControlRadius = 4.0;
 constexpr double kRowInset = 16.0;
 constexpr double kTreeIndent = 16.0;
@@ -266,8 +270,23 @@ std::optional<Rect> FormView::editor_rect(const std::string& key, Part part) con
     if (!found) {
         return std::nullopt;
     }
-    const Rect rect = part == Part::Decrement ? found->decrement : part == Part::Increment ? found->increment
-                                                                                           : found->editor;
+    Rect rect = found->editor;
+    switch (part) {
+        case Part::Decrement:
+            rect = found->decrement;
+            break;
+        case Part::Increment:
+            rect = found->increment;
+            break;
+        case Part::Track:
+            rect = found->track;
+            break;
+        case Part::Field:
+            rect = found->field;
+            break;
+        case Part::Editor:
+            break;
+    }
     if (rect.empty()) {
         return std::nullopt;
     }
@@ -359,13 +378,43 @@ void FormView::layout() const
             const double top = y + (t.row_height - editorHeight) / 2.0;
             switch (f->kind) {
                 case SettingField::Kind::Bool: {
+                    if (f->style == SettingField::Style::Switch) {
+                        r.editor = Rect{right - kSwitchWidth, y + std::round((t.row_height - kSwitchHeight) / 2.0), kSwitchWidth, kSwitchHeight};
+                        break;
+                    }
                     const double h = kCheckBoxSize;
                     r.editor = Rect{right - h, y + std::round((t.row_height - h) / 2.0), h, h};
                     break;
                 }
                 case SettingField::Kind::Int:
                 case SettingField::Kind::Double:
+                    if (f->style == SettingField::Style::Slider) {
+                        // A slider with a numeric field and the unit
+                        const double w = std::min(t.editor_width + 70.0, std::round(inner * 0.64));
+                        r.editor = Rect{right - w, top, w, editorHeight};
+                        const double fieldWidth = std::clamp(m_metrics->advance(t.mono_font(t.font_size), value_text(*f)) + 22.0, 64.0, 104.0);
+                        r.field = Rect{right - fieldWidth, top, fieldWidth, editorHeight};
+                        r.track = Rect{r.editor.x, top, r.field.x - 10.0 - r.editor.x, editorHeight};
+                        break;
+                    }
+                    r.editor = Rect{right - editorWidth, top, editorWidth, editorHeight};
+                    r.decrement = Rect{r.editor.x, top, editorHeight, editorHeight};
+                    r.increment = Rect{r.editor.right() - editorHeight, top, editorHeight, editorHeight};
+                    break;
                 case SettingField::Kind::Choice:
+                    if (f->style == SettingField::Style::Segmented && !f->choices.empty()) {
+                        double cell = 0.0;
+                        for (const SettingChoice& choice : f->choices) {
+                            cell = std::max(cell, m_metrics->advance(t.font(t.font_size, true), choice.label) + 20.0);
+                        }
+                        const double w = std::min(std::round(inner * 0.64), std::max(editorWidth, cell * static_cast<double>(f->choices.size()) + 4.0));
+                        r.editor = Rect{right - w, top, w, editorHeight};
+                        break;
+                    }
+                    if (f->style == SettingField::Style::Select) {
+                        r.editor = Rect{right - editorWidth, top, editorWidth, editorHeight};
+                        break;
+                    }
                     r.editor = Rect{right - editorWidth, top, editorWidth, editorHeight};
                     r.decrement = Rect{r.editor.x, top, editorHeight, editorHeight};
                     r.increment = Rect{r.editor.right() - editorHeight, top, editorHeight, editorHeight};
@@ -430,6 +479,14 @@ const FormView::Row* FormView::hit(double x, double y, Part* part) const
             return nullptr;
         }
         *part = Part::Editor;
+        if (!r.track.empty() && r.track.adjusted(-4.0, -4.0, 4.0, 4.0).contains(p)) {
+            *part = Part::Track;
+            return &r;
+        }
+        if (!r.field.empty() && r.field.contains(p)) {
+            *part = Part::Field;
+            return &r;
+        }
         if (!r.decrement.empty() && r.decrement.contains(p)) {
             *part = Part::Decrement;
             return &r;
@@ -458,6 +515,29 @@ void FormView::resize(const RenderSurfaceSize& size)
 
 bool FormView::handle_pointer(const PointerEvent& event)
 {
+    // An open select list takes the pointer
+    if (m_select.is_open()) {
+        const std::string chosen = m_select.handle_pointer(event);
+        if (!chosen.empty()) {
+            m_form.set_value(m_selectKey, chosen);
+        }
+        if (!m_select.is_open()) {
+            m_selectKey.clear();
+        }
+        update();
+        return true;
+    }
+    // A slider follows the pointer while it is held
+    if (!m_sliderKey.empty()) {
+        if (const Row* r = row(m_sliderKey)) {
+            const Row target = *r;
+            set_from_track(target, event.x);
+        }
+        if (event.type == PointerEvent::Type::Release) {
+            m_sliderKey.clear();
+        }
+        return true;
+    }
     if (event.button != MouseButton::Left) {
         return false;
     }
@@ -494,9 +574,18 @@ bool FormView::handle_pointer(const PointerEvent& event)
             return true;
         }
         m_listFocus.clear();
-        if (is_text_kind(f->kind)) {
+        m_keyFocus.clear();
+        if (is_text_kind(f->kind) || part == Part::Field) {
             focus(f->key);
             m_pressedKey.clear();
+            return true;
+        }
+        if (part == Part::Track) {
+            commit();
+            m_pressedKey.clear();
+            m_sliderKey = f->key;
+            const Row target = *r;
+            set_from_track(target, event.x);
             return true;
         }
         commit();
@@ -516,7 +605,7 @@ bool FormView::handle_pointer(const PointerEvent& event)
         const std::string pressed = std::exchange(m_pressedKey, std::string());
         if (r && r->key == pressed && part == m_pressedPart && m_form.is_enabled(pressed)) {
             const Row target = *r;
-            click(target, part);
+            click(target, part, event.x);
         }
         return true;
     }
@@ -525,10 +614,20 @@ bool FormView::handle_pointer(const PointerEvent& event)
 
 //=============================================================================================================
 
-void FormView::click(const Row& r, Part part)
+void FormView::click(const Row& r, Part part, double x)
 {
     const SettingField* f = m_form.field(r.key);
     if (!f) {
+        return;
+    }
+    if (f->kind == SettingField::Kind::Choice && f->style == SettingField::Style::Segmented && !f->choices.empty()) {
+        const double cell = (r.editor.width - 4.0) / static_cast<double>(f->choices.size());
+        const auto index = static_cast<std::size_t>(std::clamp(static_cast<int>((x - r.editor.x - 2.0) / cell), 0, static_cast<int>(f->choices.size()) - 1));
+        m_form.set_value(f->key, f->choices[index].value);
+        return;
+    }
+    if (f->kind == SettingField::Kind::Choice && f->style == SettingField::Style::Select) {
+        open_select_list(r);
         return;
     }
     const int direction = part == Part::Decrement ? -1 : 1;
@@ -550,6 +649,151 @@ void FormView::click(const Row& r, Part part)
             break;
         default:
             break;
+    }
+}
+
+//=============================================================================================================
+
+void FormView::set_from_track(const Row& r, double x)
+{
+    const SettingField* f = m_form.field(r.key);
+    if (!f || r.track.empty() || f->maximum <= f->minimum) {
+        return;
+    }
+    // The thumb's centre travels between the ends of the track, inset by its radius
+    const double inset = 7.0;
+    const double fraction = std::clamp((x - r.track.x - inset) / std::max(1.0, r.track.width - 2.0 * inset), 0.0, 1.0);
+    double value = f->minimum + fraction * (f->maximum - f->minimum);
+    if (f->step > 0.0) {
+        value = f->minimum + std::round((value - f->minimum) / f->step) * f->step;
+    }
+    if (f->kind == SettingField::Kind::Int) {
+        m_form.set_value(f->key, static_cast<int>(std::lround(value)));
+    } else {
+        const double scale = std::pow(10.0, std::clamp(f->decimals, 0, 12));
+        m_form.set_value(f->key, std::round(value * scale) / scale);
+    }
+}
+
+//=============================================================================================================
+
+void FormView::open_select_list(const Row& r)
+{
+    const SettingField* f = m_form.field(r.key);
+    if (!f) {
+        return;
+    }
+    std::vector<MenuItemDescription> items;
+    items.reserve(f->choices.size());
+    const std::string current = m_form.get<std::string>(f->key);
+    for (const SettingChoice& choice : f->choices) {
+        MenuItemDescription item;
+        item.id = choice.value;
+        item.label = choice.label;
+        item.checkable = true;
+        item.checked = choice.value == current;
+        items.push_back(std::move(item));
+    }
+    const Rect anchor{r.editor.x, r.editor.y - m_scroll, r.editor.width, r.editor.height};
+    m_select.open(std::move(items), anchor, Rect{0.0, 0.0, m_width, m_height}, m_theme, *m_metrics, r.editor.width);
+    m_selectKey = f->key;
+    update();
+}
+
+//=============================================================================================================
+
+void FormView::move_key_focus(bool backward)
+{
+    layout();
+    std::vector<std::string> order;
+    for (const Row& r : m_rows) {
+        if (r.type != Row::Type::Field) {
+            continue;
+        }
+        const SettingField* f = m_form.field(r.key);
+        if (f && m_form.is_enabled(f->key) && f->kind != SettingField::Kind::Info && !(f->kind == SettingField::Kind::Custom && !is_list(f->key))) {
+            order.push_back(r.key);
+        }
+    }
+    if (order.empty()) {
+        m_keyFocus.clear();
+        return;
+    }
+    const auto it = std::ranges::find(order, m_keyFocus);
+    const auto n = static_cast<int>(order.size());
+    int index = backward ? n - 1 : 0;
+    if (it != order.end()) {
+        const auto at = static_cast<int>(it - order.begin());
+        index = ((backward ? at - 1 : at + 1) % n + n) % n;
+    }
+    m_keyFocus = order[static_cast<std::size_t>(index)];
+    if (is_list(m_keyFocus)) {
+        m_listFocus = m_keyFocus;
+    } else {
+        m_listFocus.clear();
+    }
+    // Keep the focused row in view
+    if (const Row* r = row(m_keyFocus)) {
+        if (r->rect.y < m_scroll) {
+            set_scroll_offset(r->rect.y - m_theme.spacing);
+        } else if (r->rect.bottom() > m_scroll + m_height) {
+            set_scroll_offset(r->rect.bottom() - m_height + m_theme.spacing);
+        }
+    }
+    update();
+}
+
+//=============================================================================================================
+
+bool FormView::activate_key_focus(const KeyEvent& event)
+{
+    const Row* found = row(m_keyFocus);
+    const SettingField* f = found ? m_form.field(m_keyFocus) : nullptr;
+    if (!f || !m_form.is_enabled(f->key)) {
+        return false;
+    }
+    const Row r = *found;
+    const bool activate = event.key == Key::Return || event.is_character(U' ');
+    const int direction = (event.key == Key::Left || event.key == Key::Down) ? -1 : (event.key == Key::Right || event.key == Key::Up) ? 1 : 0;
+    switch (f->kind) {
+        case SettingField::Kind::Bool:
+        case SettingField::Kind::Action:
+            if (activate) {
+                click(r, Part::Editor);
+                return true;
+            }
+            return false;
+        case SettingField::Kind::Int:
+        case SettingField::Kind::Double:
+            if (direction != 0) {
+                step(*f, direction);
+                return true;
+            }
+            if (activate) {
+                focus(f->key);
+                return true;
+            }
+            return false;
+        case SettingField::Kind::Choice:
+            if (direction != 0) {
+                step(*f, direction);
+                return true;
+            }
+            if (activate && f->style == SettingField::Style::Select) {
+                open_select_list(r);
+                return true;
+            }
+            return false;
+        case SettingField::Kind::Text:
+        case SettingField::Kind::Path:
+        case SettingField::Kind::Directory:
+            if (activate) {
+                focus(f->key);
+                return true;
+            }
+            return false;
+        default:
+            return false;
     }
 }
 
@@ -612,6 +856,32 @@ bool FormView::handle_wheel(const WheelEvent& event)
 
 bool FormView::handle_key(const KeyEvent& event)
 {
+    if (m_select.is_open()) {
+        const std::string chosen = m_select.handle_key(event);
+        if (!chosen.empty()) {
+            m_form.set_value(m_selectKey, chosen);
+        }
+        if (!m_select.is_open()) {
+            m_selectKey.clear();
+        }
+        update();
+        return true;
+    }
+    if (m_focus.empty() && event.key == Key::Tab && !has_flag(event.modifiers, Modifier::Ctrl)) {
+        move_key_focus(has_flag(event.modifiers, Modifier::Shift));
+        return true;
+    }
+    if (m_focus.empty() && !m_keyFocus.empty() && !is_list(m_keyFocus)) {
+        if (event.key == Key::Escape) {
+            m_keyFocus.clear();
+            update();
+            return true;
+        }
+        if (activate_key_focus(event)) {
+            update();
+            return true;
+        }
+    }
     if (ItemTree* tree = m_focus.empty() ? tree_of(m_listFocus) : nullptr) {
         bool handled = true;
         switch (event.key) {
@@ -672,8 +942,12 @@ bool FormView::handle_key(const KeyEvent& event)
                 break;
             }
             case Key::Return:
-            case Key::Tab:
                 commit();
+                break;
+            case Key::Tab:
+                m_keyFocus = m_focus;
+                commit();
+                move_key_focus(has_flag(event.modifiers, Modifier::Shift));
                 break;
             case Key::Escape:
                 cancel();
@@ -718,7 +992,16 @@ void FormView::focus(const std::string& key)
     }
     commit();
     m_focus = key;
-    m_editText = m_form.get<std::string>(key);
+    m_keyFocus = key;
+    const SettingField* f = m_form.field(key);
+    if (f && is_number_kind(f->kind)) {
+        // The number without prefix and unit
+        std::string text = value_text(*f);
+        text = text.substr(f->prefix.size(), text.size() - f->prefix.size() - f->unit.size());
+        m_editText = text;
+    } else {
+        m_editText = m_form.get<std::string>(key);
+    }
     m_editOriginal = m_editText;
     update();
 }
@@ -731,6 +1014,21 @@ void FormView::commit()
         return;
     }
     const std::string key = std::exchange(m_focus, std::string());
+    const SettingField* f = m_form.field(key);
+    if (f && is_number_kind(f->kind)) {
+        char* end = nullptr;
+        const double number = std::strtod(m_editText.c_str(), &end);
+        if (end != m_editText.c_str()) {
+            const double clamped = std::clamp(number, f->minimum, f->maximum);
+            if (f->kind == SettingField::Kind::Int) {
+                m_form.set_value(key, static_cast<int>(std::lround(clamped)));
+            } else {
+                m_form.set_value(key, clamped);
+            }
+        }
+        update();
+        return;
+    }
     m_form.set_value(key, m_editText);
     update();
 }
@@ -743,6 +1041,11 @@ void FormView::cancel()
         return;
     }
     const std::string key = std::exchange(m_focus, std::string());
+    const SettingField* f = m_form.field(key);
+    if (f && is_number_kind(f->kind)) {
+        update();
+        return;
+    }
     // Fields that commit immediately already hold the typed text
     m_form.set_value(key, m_editOriginal);
     update();
@@ -754,7 +1057,7 @@ void FormView::type_text(const std::string& text)
 {
     m_editText += text;
     const SettingField* f = m_form.field(m_focus);
-    if (f && f->commit == SettingField::Commit::Immediately) {
+    if (f && f->commit == SettingField::Commit::Immediately && !is_number_kind(f->kind)) {
         m_form.set_value(m_focus, m_editText);
     }
     update();
@@ -813,6 +1116,10 @@ DisplayList FormView::draw() const
             continue;
         }
         draw_row(canvas, r);
+    }
+    if (m_select.is_open()) {
+        canvas.translate(0.0, m_scroll);
+        m_select.paint(canvas, m_theme, *m_metrics);
     }
     return canvas.take();
 }
@@ -890,6 +1197,73 @@ void FormView::draw_editor(Canvas& canvas, const Row& r, const SettingField& f) 
     const Rect& e = r.editor;
     const Font font = t.font(t.font_size);
     canvas.set_font(font);
+
+    const ChromePainter painter(canvas, t, *m_metrics);
+    ControlState state;
+    state.focused = m_keyFocus == f.key && m_focus != f.key;
+    state.enabled = true;
+    if (f.kind == SettingField::Kind::Bool && f.style == SettingField::Style::Switch) {
+        painter.switch_control(e, m_form.get<bool>(f.key), state);
+        return;
+    }
+    if (is_number_kind(f.kind) && f.style == SettingField::Style::Slider && !r.track.empty()) {
+        const double value = m_form.get<double>(f.key);
+        const double fraction = f.maximum > f.minimum ? (value - f.minimum) / (f.maximum - f.minimum) : 0.0;
+        ControlState sliderState;
+        sliderState.pressed = m_sliderKey == f.key;
+        sliderState.focused = state.focused;
+        painter.slider(r.track, fraction, sliderState);
+        const bool editing = m_focus == f.key;
+        canvas.set_pen(Pen{editing ? t.accent_foreground : t.field_border, 1.0});
+        canvas.set_brush(Brush::solid(t.field));
+        canvas.draw_rounded_rect(r.field.adjusted(0.5, 0.5, -0.5, -0.5), t.radius_medium, t.radius_medium);
+        if (editing) {
+            painter.focus_ring(r.field, t.radius_medium);
+        }
+        const Font mono = t.mono_font(t.font_size - 0.5);
+        const std::string unit = f.unit.size() > 1 && f.unit.front() == ' ' ? f.unit.substr(1) : f.unit;
+        const Font unitFont = t.font(t.caption_font_size + 0.5);
+        const double unitWidth = unit.empty() ? 0.0 : m_metrics->advance(unitFont, unit) + 4.0;
+        std::string number = editing ? m_editText : value_text(f);
+        if (!editing) {
+            number = number.substr(f.prefix.size(), number.size() - f.prefix.size() - f.unit.size());
+            number = f.prefix + number;
+        }
+        const Rect numberBox{r.field.x + 8.0, r.field.y, r.field.width - 16.0 - unitWidth, r.field.height};
+        painter.text(numberBox, number, mono, t.text, Align::Right | Align::VCenter);
+        if (editing) {
+            const double caret = std::round(numberBox.right()) + 1.5;
+            canvas.set_pen(line_pen(t.accent_foreground, 1.5));
+            canvas.draw_line({caret, r.field.y + 7.0}, {caret, r.field.bottom() - 7.0});
+        }
+        if (!unit.empty()) {
+            painter.text(Rect{r.field.right() - 8.0 - unitWidth + 4.0, r.field.y, unitWidth, r.field.height}, unit, unitFont, t.muted_text);
+        }
+        return;
+    }
+    if (f.kind == SettingField::Kind::Choice && f.style == SettingField::Style::Segmented && !f.choices.empty()) {
+        std::vector<std::string> labels;
+        labels.reserve(f.choices.size());
+        int selected = -1;
+        const std::string current = m_form.get<std::string>(f.key);
+        for (std::size_t i = 0; i < f.choices.size(); ++i) {
+            labels.push_back(f.choices[i].label);
+            if (f.choices[i].value == current) {
+                selected = static_cast<int>(i);
+            }
+        }
+        painter.segmented(e, labels, selected, -1, state);
+        return;
+    }
+    if (f.kind == SettingField::Kind::Choice && f.style == SettingField::Style::Select) {
+        ControlState selectState = state;
+        selectState.active = m_selectKey == f.key;
+        painter.select_box(e, value_text(f), selectState);
+        return;
+    }
+    if (state.focused && !is_text_kind(f.kind) && f.kind != SettingField::Kind::Info && f.kind != SettingField::Kind::Custom) {
+        painter.focus_ring(e, kControlRadius);
+    }
 
     switch (f.kind) {
         case SettingField::Kind::Bool: {

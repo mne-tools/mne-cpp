@@ -22,6 +22,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <memory>
 #include <utility>
 #include <vector>
 
@@ -175,10 +177,97 @@ SDL_SystemCursor system_cursor_of(CursorShape shape)
     }
 }
 
+// Draws a client's frame with the software renderer and shows it in the window
+void present_frame(SDL_Renderer* renderer, SDL_Texture*& texture, int& textureWidth, int& textureHeight, SoftwareRenderer& software, RenderSurfaceClient& client,
+                   const RenderSurfaceSize& size)
+{
+    GPUFrameTarget target;
+    target.pixel_width = size.pixel_width;
+    target.pixel_height = size.pixel_height;
+    target.device_pixel_ratio = size.device_pixel_ratio;
+    const Image image = software.render(client.frame(target), client.resources());
+    if (image.width <= 0 || image.height <= 0) {
+        return;
+    }
+    if (!texture || textureWidth != image.width || textureHeight != image.height) {
+        SDL_DestroyTexture(texture);
+        texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING, image.width, image.height);
+        textureWidth = image.width;
+        textureHeight = image.height;
+    }
+    SDL_UpdateTexture(texture, nullptr, image.rgba.data(), image.width * 4);
+    SDL_RenderClear(renderer);
+    SDL_RenderTexture(renderer, texture, nullptr, nullptr);
+    SDL_RenderPresent(renderer);
+}
+
+// The size of a window in logical units and pixels
+RenderSurfaceSize size_of(SDL_Window* window)
+{
+    RenderSurfaceSize size;
+    SDL_GetWindowSize(window, &size.width, &size.height);
+    SDL_GetWindowSizeInPixels(window, &size.pixel_width, &size.pixel_height);
+    size.device_pixel_ratio = size.width > 0 ? static_cast<double>(size.pixel_width) / size.width : 1.0;
+    return size;
+}
+
 } // namespace
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
+//=============================================================================================================
+
+/** A window opened by open_window(): its own renderer, texture and software renderer, and its surface. */
+struct SDLHost::ExtraWindow : public RenderSurface
+{
+    ExtraWindow(SDLHost& owner, int window_id)
+    : host(owner)
+    , id(window_id)
+    {
+    }
+
+    ~ExtraWindow() override
+    {
+        if (client) {
+            client->attach(nullptr);
+        }
+        SDL_DestroyTexture(texture);
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+    }
+
+    ExtraWindow(const ExtraWindow&) = delete;
+    ExtraWindow& operator=(const ExtraWindow&) = delete;
+
+    void request_update() override
+    {
+        update = true;
+    }
+
+    void set_cursor(CursorShape shape) override
+    {
+        host.set_cursor(shape);
+    }
+
+    std::int64_t now_ms() const override
+    {
+        return host.now_ms();
+    }
+
+    SDLHost& host;
+    int id = 0;
+    SDL_Window* window = nullptr;
+    SDL_Renderer* renderer = nullptr;
+    SDL_Texture* texture = nullptr;
+    int textureWidth = 0;
+    int textureHeight = 0;
+    RenderSurfaceSize size;
+    RenderSurfaceClient* client = nullptr;
+    SoftwareRenderer software;
+    bool update = true;
+    bool closed = false;
+};
+
 //=============================================================================================================
 
 SDLHost::SDLHost(Options options)
@@ -204,6 +293,7 @@ SDLHost::SDLHost(Options options)
 
 SDLHost::~SDLHost()
 {
+    m_extraWindows.clear();
     for (SDL_Cursor* cursor : m_cursors) {
         SDL_DestroyCursor(cursor);
     }
@@ -248,10 +338,7 @@ int SDLHost::run(RenderSurfaceClient& client, const std::function<void(std::int6
             break;
         }
 
-        RenderSurfaceSize size;
-        SDL_GetWindowSize(m_window, &size.width, &size.height);
-        SDL_GetWindowSizeInPixels(m_window, &size.pixel_width, &size.pixel_height);
-        size.device_pixel_ratio = size.width > 0 ? static_cast<double>(size.pixel_width) / size.width : 1.0;
+        const RenderSurfaceSize size = size_of(m_window);
         if (size.width != m_size.width || size.height != m_size.height || size.pixel_width != m_size.pixel_width) {
             m_size = size;
             client.resize(m_size);
@@ -262,11 +349,15 @@ int SDLHost::run(RenderSurfaceClient& client, const std::function<void(std::int6
         }
         // Without a limit an idle window waits for input instead of redrawing unchanged frames
         if (!m_updateRequested && m_options.frame_limit < 0) {
+            update_extra_windows(now);
+            remove_closed_windows();
             SDL_WaitEventTimeout(nullptr, 16);
             continue;
         }
         m_updateRequested = false;
         present(client);
+        update_extra_windows(now);
+        remove_closed_windows();
         ++frames;
     }
 
@@ -305,11 +396,41 @@ std::int64_t SDLHost::now_ms() const
 
 //=============================================================================================================
 
-bool SDLHost::dispatch(RenderSurfaceClient& client)
+bool SDLHost::dispatch(RenderSurfaceClient& mainClient)
 {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
         const std::int64_t now = now_ms();
+        // Events of other windows go to their clients
+        const SDL_WindowID windowId = event.type >= SDL_EVENT_WINDOW_FIRST && event.type <= SDL_EVENT_WINDOW_LAST ? event.window.windowID
+            : (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP)                ? event.button.windowID
+            : event.type == SDL_EVENT_MOUSE_MOTION                                                                  ? event.motion.windowID
+            : event.type == SDL_EVENT_MOUSE_WHEEL                                                                   ? event.wheel.windowID
+            : (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP)                                  ? event.key.windowID
+            : event.type == SDL_EVENT_TEXT_INPUT                                                                    ? event.text.windowID
+                                                                                                                    : 0;
+        ExtraWindow* extra = windowId != 0 && windowId != SDL_GetWindowID(m_window) ? extra_window(windowId) : nullptr;
+        if (windowId != 0 && windowId != SDL_GetWindowID(m_window) && (!extra || !extra->client)) {
+            continue;
+        }
+        RenderSurfaceClient& client = extra ? *extra->client : mainClient;
+        if (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
+            if (!extra) {
+                return false;
+            }
+            const int id = extra->id;
+            extra->client->attach(nullptr);
+            extra->client = nullptr;
+            extra->closed = true;
+            if (m_windowClosed) {
+                m_windowClosed(id);
+            }
+            continue;
+        }
+        if (extra && (event.type == SDL_EVENT_WINDOW_EXPOSED || event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)) {
+            extra->update = true;
+            continue;
+        }
         switch (event.type) {
             case SDL_EVENT_QUIT:
                 return false;
@@ -358,8 +479,8 @@ bool SDLHost::dispatch(RenderSurfaceClient& client)
                 if (key.key == Key::Character && !shortcut && SDL_TextInputActive(m_window)) {
                     break;
                 }
-                const bool used = (m_keyHandler && m_keyHandler(key)) || client.handle_key(key);
-                if (!used && key.key == Key::Escape) {
+                const bool used = (!extra && m_keyHandler && m_keyHandler(key)) || client.handle_key(key);
+                if (!used && key.key == Key::Escape && !extra) {
                     return false;
                 }
                 break;
@@ -371,7 +492,7 @@ bool SDLHost::dispatch(RenderSurfaceClient& client)
                     key.character = c;
                     key.modifiers = modifiers_of(SDL_GetModState());
                     key.timestamp_ms = now;
-                    if (!(m_keyHandler && m_keyHandler(key))) {
+                    if (!(!extra && m_keyHandler && m_keyHandler(key))) {
                         client.handle_key(key);
                     }
                 }
@@ -390,23 +511,107 @@ bool SDLHost::dispatch(RenderSurfaceClient& client)
 
 void SDLHost::present(RenderSurfaceClient& client)
 {
-    GPUFrameTarget target;
-    target.pixel_width = m_size.pixel_width;
-    target.pixel_height = m_size.pixel_height;
-    target.device_pixel_ratio = m_size.device_pixel_ratio;
-    const Image image = m_software.render(client.frame(target), client.resources());
-    if (image.width <= 0 || image.height <= 0) {
-        return;
-    }
+    present_frame(m_renderer, m_texture, m_textureWidth, m_textureHeight, m_software, client, m_size);
+}
 
-    if (!m_texture || m_textureWidth != image.width || m_textureHeight != image.height) {
-        SDL_DestroyTexture(m_texture);
-        m_texture = SDL_CreateTexture(m_renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING, image.width, image.height);
-        m_textureWidth = image.width;
-        m_textureHeight = image.height;
+//=============================================================================================================
+
+int SDLHost::open_window(RenderSurfaceClient& client, const std::string& title, int width, int height)
+{
+    if (!is_open()) {
+        return 0;
     }
-    SDL_UpdateTexture(m_texture, nullptr, image.rgba.data(), image.width * 4);
-    SDL_RenderClear(m_renderer);
-    SDL_RenderTexture(m_renderer, m_texture, nullptr, nullptr);
-    SDL_RenderPresent(m_renderer);
+    auto extra = std::make_unique<ExtraWindow>(*this, m_nextWindow);
+    extra->window = SDL_CreateWindow(title.c_str(), width, height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    extra->renderer = extra->window ? SDL_CreateRenderer(extra->window, nullptr) : nullptr;
+    if (extra->window && !extra->renderer) {
+        extra->renderer = SDL_CreateRenderer(extra->window, SDL_SOFTWARE_RENDERER);
+    }
+    if (!extra->renderer) {
+        m_error = SDL_GetError();
+        return 0;
+    }
+    extra->software.set_fonts(m_options.fonts);
+    SDL_StartTextInput(extra->window);
+    extra->client = &client;
+    client.attach(extra.get());
+    m_extraWindows.push_back(std::move(extra));
+    return m_nextWindow++;
+}
+
+//=============================================================================================================
+
+void SDLHost::close_window(int id)
+{
+    for (const std::unique_ptr<ExtraWindow>& extra : m_extraWindows) {
+        if (extra->id == id && extra->client) {
+            extra->client->attach(nullptr);
+            extra->client = nullptr;
+            extra->closed = true;
+        }
+    }
+}
+
+//=============================================================================================================
+
+void SDLHost::set_window_closed_handler(std::function<void(int id)> handler)
+{
+    m_windowClosed = std::move(handler);
+}
+
+//=============================================================================================================
+
+int SDLHost::window_count() const
+{
+    int count = 0;
+    for (const std::unique_ptr<ExtraWindow>& extra : m_extraWindows) {
+        count += extra->closed ? 0 : 1;
+    }
+    return count;
+}
+
+//=============================================================================================================
+
+SDLHost::ExtraWindow* SDLHost::extra_window(std::uint32_t sdl_id)
+{
+    for (const std::unique_ptr<ExtraWindow>& extra : m_extraWindows) {
+        if (!extra->closed && SDL_GetWindowID(extra->window) == sdl_id) {
+            return extra.get();
+        }
+    }
+    return nullptr;
+}
+
+//=============================================================================================================
+
+void SDLHost::update_extra_windows(std::int64_t now)
+{
+    for (std::size_t i = 0; i < m_extraWindows.size(); ++i) {
+        ExtraWindow& extra = *m_extraWindows[i];
+        if (extra.closed || !extra.client) {
+            continue;
+        }
+        const RenderSurfaceSize size = size_of(extra.window);
+        if (size.width != extra.size.width || size.height != extra.size.height || size.pixel_width != extra.size.pixel_width) {
+            extra.size = size;
+            extra.client->resize(size);
+            extra.update = true;
+        }
+        if (extra.client->tick(now)) {
+            extra.update = true;
+        }
+        if (extra.update) {
+            extra.update = false;
+            present_frame(extra.renderer, extra.texture, extra.textureWidth, extra.textureHeight, extra.software, *extra.client, extra.size);
+        }
+    }
+}
+
+//=============================================================================================================
+
+void SDLHost::remove_closed_windows()
+{
+    std::erase_if(m_extraWindows, [](const std::unique_ptr<ExtraWindow>& extra) {
+        return extra->closed;
+    });
 }

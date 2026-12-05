@@ -67,6 +67,7 @@ set(SOURCES
   figures/topo_map_figure.cpp
   panels/form_view.cpp
   panels/figure_view.cpp
+  forms/control_description.cpp
   forms/settings_form.cpp
   panels/average_layout_panel.cpp
   panels/channel_selection_panel.cpp
@@ -131,6 +132,11 @@ set(SOURCES
   workbench/icons.cpp
   workbench/surface_compositor.cpp
   workbench/tile_layout.cpp
+  workbench/hit_regions.cpp
+  workbench/popup_menu.cpp
+  workbench/tile_workspace.cpp
+  workbench/command_palette.cpp
+  workbench/workbench_shell.cpp
 )
 
 set(HEADERS
@@ -200,6 +206,7 @@ set(HEADERS
   figures/theme.h
   panels/form_view.h
   panels/figure_view.h
+  forms/control_description.h
   forms/settings_form.h
   panels/average_layout_panel.h
   panels/channel_selection_panel.h
@@ -266,6 +273,11 @@ set(HEADERS
   workbench/icons.h
   workbench/surface_compositor.h
   workbench/tile_layout.h
+  workbench/hit_regions.h
+  workbench/popup_menu.h
+  workbench/tile_workspace.h
+  workbench/command_palette.h
+  workbench/workbench_shell.h
   viz.h
   viz_global.h
 )

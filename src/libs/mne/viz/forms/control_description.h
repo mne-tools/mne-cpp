@@ -1,0 +1,116 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     control_description.h
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    ControlDescription: a typed control described as data (device controls, node parameters), from which
+ *           a SettingsForm and so a panel is generated.
+ */
+
+#ifndef VIZ_CONTROL_DESCRIPTION_H
+#define VIZ_CONTROL_DESCRIPTION_H
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "settings_form.h"
+#include "../viz_global.h"
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <span>
+#include <string>
+#include <vector>
+
+//=============================================================================================================
+// DEFINE NAMESPACE mne::viz
+//=============================================================================================================
+
+namespace mne::viz
+{
+
+//=============================================================================================================
+/**
+ * @brief A control described as data: what it edits, its range, unit and options, and whether it is enabled.
+ *
+ * Device controls and node parameters are listed as descriptions; add_controls() turns them into the fields of a
+ * SettingsForm, which FormView shows as a panel: bool as a switch, numbers with a range as a slider with a numeric
+ * field and the unit, a choice as a segmented control (up to four options) or a select box, text as a text field,
+ * a command as a button and a status as a read-only value with a severity.
+ *
+ * @since 3.0.0
+ */
+struct ControlDescription
+{
+    /** What a control edits. */
+    enum class Kind
+    {
+        Bool,    /**< On or off. */
+        Int,     /**< A whole number in [minimum, maximum]. */
+        Double,  /**< A number in [minimum, maximum] with decimals. */
+        Choice,  /**< One of the choices. */
+        Text,    /**< Free text. */
+        Command, /**< A button that runs something. */
+        Status   /**< A read-only value with a severity. */
+    };
+
+    std::string id;                                   /**< Unique id; the key of the form field. */
+    Kind kind = Kind::Bool;                           /**< What it edits. */
+    std::string label;                                /**< Shown name. */
+    std::string group;                                /**< Group the control is shown in; empty for none. */
+    std::string description;                          /**< Longer explanation, shown as tooltip. */
+    SettingValue value;                               /**< Current value (for Status the shown text). */
+    double minimum = 0.0;                             /**< Lowest number. */
+    double maximum = 100.0;                           /**< Highest number. */
+    double step = 1.0;                                /**< Step of numbers. */
+    int decimals = 2;                                 /**< Decimals of Double controls. */
+    std::string unit;                                 /**< Unit of numbers, e.g. "Hz". */
+    std::vector<SettingChoice> choices;               /**< Options of Choice controls. */
+    SettingField::Tone severity = SettingField::Tone::Normal; /**< Severity of Status controls. */
+    bool enabled = true;                              /**< Whether it takes input now. */
+};
+
+//=============================================================================================================
+/**
+ * @param[in] control   A control description.
+ *
+ * @return The form field that shows it, with the editor style of its kind.
+ *
+ * @since 3.0.0
+ */
+VIZSHARED_EXPORT SettingField setting_field_of(const ControlDescription& control);
+
+//=============================================================================================================
+/**
+ * Adds fields for controls to a form and sets their values and enabled states.
+ *
+ * @param[in, out] form     The form.
+ * @param[in] controls      The controls; ids are unique within the form.
+ *
+ * @since 3.0.0
+ */
+VIZSHARED_EXPORT void add_controls(SettingsForm& form, std::span<const ControlDescription> controls);
+
+//=============================================================================================================
+/**
+ * Updates a control from outside, e.g. a value a device reports, its status or whether it is enabled.
+ *
+ * @param[in, out] form     The form the control was added to.
+ * @param[in] control       The control's new description; its id names the field.
+ *
+ * @return Whether the field exists.
+ *
+ * @since 3.0.0
+ */
+VIZSHARED_EXPORT bool update_control(SettingsForm& form, const ControlDescription& control);
+
+} // namespace mne::viz
+
+#endif // VIZ_CONTROL_DESCRIPTION_H

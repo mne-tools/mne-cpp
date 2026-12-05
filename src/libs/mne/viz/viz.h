@@ -90,6 +90,7 @@
 #include "figures/topo_map_figure.h"
 #include "figures/vector_plot.h"
 
+#include "forms/control_description.h"
 #include "forms/settings_form.h"
 
 #include "gpu/brain_frame.h"
@@ -160,5 +161,14 @@
 #include "views/trace_source.h"
 #include "views/trace_view.h"
 #include "views/view_animator.h"
+#include "workbench/chrome_painter.h"
+#include "workbench/command_palette.h"
+#include "workbench/hit_regions.h"
+#include "workbench/icons.h"
+#include "workbench/popup_menu.h"
+#include "workbench/surface_compositor.h"
+#include "workbench/tile_layout.h"
+#include "workbench/tile_workspace.h"
+#include "workbench/workbench_shell.h"
 
 #endif // VIZ_VIZ_H
