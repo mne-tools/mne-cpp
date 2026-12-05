@@ -56,6 +56,13 @@ using namespace mne;
 // DEFINE STATICS AND LOCAL METHODS
 //=============================================================================================================
 
+// A frame of its own keeps a function's name on the stack the RealtimeSanitizer suppressions match
+#if defined(__GNUC__)
+#define MNE_THREAD_POOL_NOINLINE __attribute__((noinline))
+#else
+#define MNE_THREAD_POOL_NOINLINE
+#endif
+
 namespace
 {
 
@@ -67,14 +74,19 @@ constexpr std::size_t kGuided = static_cast<std::size_t>(-1);
 /** The loop body behind a type-erased call, as in ThreadPool::RangeFunction. */
 using RangeFunction = void (*)(void* body, std::size_t partition, std::size_t first, std::size_t last) noexcept;
 
-/** Tells the core that the thread spins, so a sibling hyper-thread gets the pipeline. */
-inline void cpu_relax()
+/**
+ * Tells the core that the thread spins: pause on x86 hands the pipeline to a sibling hyper-thread and slows the loop
+ * down, isb on AArch64 does the same where yield is a no-op (Apple silicon). Neither enters the kernel.
+ */
+inline void cpu_relax() noexcept MNE_NONBLOCKING_CALLEE
 {
 #if defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86)
     _mm_pause();
 #elif defined(_M_ARM64)
-    __yield();
-#elif defined(__aarch64__) || defined(__arm__)
+    __isb(_ARM64_BARRIER_SY);
+#elif defined(__aarch64__)
+    asm volatile("isb" ::: "memory");
+#elif defined(__arm__)
     asm volatile("yield");
 #endif
 }
@@ -159,8 +171,32 @@ struct alignas(kCacheLine) LoopSlot
     alignas(kCacheLine) std::atomic<std::size_t> next{0};      // guided: offset from begin of the next index
     alignas(kCacheLine) std::atomic<std::size_t> completed{0}; // indices whose calls have returned
     std::atomic<std::uint32_t> finished{0};                    // 1 once completed == count
+    std::atomic<std::uint32_t> callerSleeps{0};                // 1 once the caller may sleep on finished
     std::unique_ptr<PartitionCounter[]> nextPartition;         // fixed: next partition of each participant's block
 };
+
+// The calls the effect analysis cannot see through; RealtimeSanitizer checks them at run time
+MNE_NONBLOCKING_UNCHECKED_BEGIN
+
+/** Calls the loop body of @p slot through its type-erased function. */
+inline void call_body(const LoopSlot& slot, std::size_t partition, std::size_t first, std::size_t last) noexcept MNE_NONBLOCKING_CALLEE
+{
+    slot.function(slot.body, partition, first, last);
+}
+
+/** The steady clock; a read costs tens of nanoseconds (vDSO, commpage), no system call. */
+std::chrono::steady_clock::time_point steady_now() noexcept MNE_NONBLOCKING_CALLEE
+{
+    return std::chrono::steady_clock::now();
+}
+
+/** Wakes a caller of parallel_for() that sleeps until its loop is finished. */
+void wake_caller(LoopSlot& slot) noexcept MNE_NONBLOCKING_CALLEE
+{
+    slot.finished.notify_one();
+}
+
+MNE_NONBLOCKING_UNCHECKED_END
 
 } // namespace
 
@@ -201,13 +237,39 @@ struct ThreadPool::State
         return std::chrono::microseconds(spinMicroseconds.load(std::memory_order_relaxed));
     }
 
-    /** Wakes the workers after new work was made visible. */
-    void announce()
+    /** Wakes the workers after new work was made visible; a system call only while a worker sleeps. */
+    void announce() noexcept MNE_NONBLOCKING_CALLEE
     {
         signal.fetch_add(1, std::memory_order_seq_cst);
         if (sleepers.load(std::memory_order_seq_cst) != 0) {
-            signal.notify_all();
+            wake_sleeping_workers();
         }
+    }
+
+    MNE_NONBLOCKING_UNCHECKED_BEGIN
+    /**
+     * Wakes the sleeping workers: one atomic notify, a futex wake on Linux (through syscall(), which
+     * RealtimeSanitizer reports, so the Realtime CI job suppresses it by this name), __ulock_wake on macOS and
+     * WakeByAddressAll on Windows. It takes no lock, never waits and allocates nothing.
+     */
+    MNE_THREAD_POOL_NOINLINE void wake_sleeping_workers() noexcept MNE_NONBLOCKING_CALLEE
+    {
+        signal.notify_all();
+    }
+    MNE_NONBLOCKING_UNCHECKED_END
+
+    /**
+     * Claims a free slot and publishes a loop in it; null if every slot is busy. A slot whose previous loop still
+     * has a user (a descheduled worker) is skipped rather than waited for.
+     */
+    LoopSlot* open_loop(std::size_t begin, std::size_t count, std::size_t partitions, std::size_t participants, RangeFunction function,
+                        void* body) noexcept MNE_NONBLOCKING_CALLEE;
+
+    /** Ends the loop of @p slot once it is finished and frees the slot. */
+    static void close_loop(LoopSlot& slot) noexcept MNE_NONBLOCKING_CALLEE
+    {
+        slot.sequence.store(slot.sequence.load(std::memory_order_relaxed) + 1, std::memory_order_seq_cst);
+        slot.owner.store(0, std::memory_order_release);
     }
 
     /** Spins, then sleeps, until the signal differs from @p seen. */
@@ -244,24 +306,24 @@ struct ThreadPool::State
 namespace
 {
 
-std::size_t partition_first(std::size_t begin, std::size_t count, std::size_t partitions, std::size_t partition)
+std::size_t partition_first(std::size_t begin, std::size_t count, std::size_t partitions, std::size_t partition) noexcept MNE_NONBLOCKING_CALLEE
 {
     return begin + partition * (count / partitions) + std::min(partition, count % partitions);
 }
 
-std::size_t partition_first(const LoopSlot& slot, std::size_t partition)
+std::size_t partition_first(const LoopSlot& slot, std::size_t partition) noexcept MNE_NONBLOCKING_CALLEE
 {
     return partition_first(slot.begin, slot.count, slot.partitions, partition);
 }
 
 /** The first partition of a participant's block; block p is [p * Q / P, (p + 1) * Q / P). */
-std::size_t block_first(const LoopSlot& slot, std::size_t participant)
+std::size_t block_first(const LoopSlot& slot, std::size_t participant) noexcept MNE_NONBLOCKING_CALLEE
 {
     return participant * slot.partitions / slot.participants;
 }
 
 // Guided scheduling: each grab takes a share of what is left, so cores of unequal speed finish together
-std::size_t run_guided(LoopSlot& slot)
+std::size_t run_guided(LoopSlot& slot) noexcept MNE_NONBLOCKING_CALLEE
 {
     std::size_t done = 0;
     for (;;) {
@@ -277,12 +339,12 @@ std::size_t run_guided(LoopSlot& slot)
             return done;
         }
         const std::size_t last = std::min(first + share, slot.count);
-        slot.function(slot.body, 0, slot.begin + first, slot.begin + last);
+        call_body(slot, 0, slot.begin + first, slot.begin + last);
         done += last - first;
     }
 }
 
-std::size_t run_block(LoopSlot& slot, std::size_t owner)
+std::size_t run_block(LoopSlot& slot, std::size_t owner) noexcept MNE_NONBLOCKING_CALLEE
 {
     std::size_t done = 0;
     const std::size_t last = block_first(slot, owner + 1);
@@ -294,7 +356,7 @@ std::size_t run_block(LoopSlot& slot, std::size_t owner)
         const std::size_t first = partition_first(slot, partition);
         const std::size_t stop = partition_first(slot, partition + 1);
         if (first < stop) {
-            slot.function(slot.body, partition, first, stop);
+            call_body(slot, partition, first, stop);
             done += stop - first;
         }
     }
@@ -302,7 +364,7 @@ std::size_t run_block(LoopSlot& slot, std::size_t owner)
 
 // Fixed partitions: a participant works through its own block, then helps with the blocks of the others, so a
 // loop finishes even if a worker is busy elsewhere
-std::size_t run_fixed(LoopSlot& slot, std::size_t participant)
+std::size_t run_fixed(LoopSlot& slot, std::size_t participant) noexcept MNE_NONBLOCKING_CALLEE
 {
     std::size_t done = 0;
     const std::size_t participants = slot.participants;
@@ -319,16 +381,20 @@ std::size_t run_fixed(LoopSlot& slot, std::size_t participant)
 }
 
 /** Works on the loop of @p slot until nothing is left to take; returns whether any index was done here. */
-bool take_part(LoopSlot& slot, std::size_t participant)
+bool take_part(LoopSlot& slot, std::size_t participant) noexcept MNE_NONBLOCKING_CALLEE
 {
     const std::size_t done = slot.partitions == kGuided ? run_guided(slot) : run_fixed(slot, participant);
     if (done == 0) {
         return false;
     }
-    // One count per participant and loop, not per chunk, keeps the shared counter off the hot path
+    // One count per participant and loop, not per chunk, keeps the shared counter off the hot path. Only a caller
+    // that announced its sleep is woken (both sides sequentially consistent: it sees finished, or it is seen), so a
+    // real-time caller, which spins, never makes the one that finishes the loop issue a system call.
     if (slot.completed.fetch_add(done, std::memory_order_acq_rel) + done == slot.count) {
-        slot.finished.store(1, std::memory_order_release);
-        slot.finished.notify_one();
+        slot.finished.store(1, std::memory_order_seq_cst);
+        if (slot.callerSleeps.load(std::memory_order_seq_cst) != 0) {
+            wake_caller(slot);
+        }
     }
     return true;
 }
@@ -349,8 +415,11 @@ bool join(LoopSlot& slot, std::size_t participant)
     return ran;
 }
 
+// Calls the loop body through its type-erased function, which the effect analysis cannot see through
+MNE_NONBLOCKING_UNCHECKED_BEGIN
+
 /** Runs a loop on the calling thread alone, in partition order. */
-void run_alone(std::size_t begin, std::size_t end, std::size_t partitions, RangeFunction function, void* body)
+void run_alone(std::size_t begin, std::size_t end, std::size_t partitions, RangeFunction function, void* body) noexcept MNE_NONBLOCKING_CALLEE
 {
     if (partitions == kGuided) {
         function(body, 0, begin, end);
@@ -365,7 +434,71 @@ void run_alone(std::size_t begin, std::size_t end, std::size_t partitions, Range
     }
 }
 
+MNE_NONBLOCKING_UNCHECKED_END
+
+/** The participants of a loop and its partitions (kGuided, or resolved from 0); 1 participant runs it alone. */
+struct LoopShape
+{
+    std::size_t partitions = 0;
+    std::size_t participants = 1;
+};
+
+LoopShape loop_shape(std::size_t count, std::size_t partitions, std::size_t threads) noexcept MNE_NONBLOCKING_CALLEE
+{
+    LoopShape shape;
+    if (partitions == kGuided) {
+        shape.partitions = kGuided;
+        shape.participants = std::min(threads, count);
+    } else {
+        shape.partitions = partitions == 0 ? std::min(threads, count) : partitions;
+        shape.participants = std::min(threads, shape.partitions);
+    }
+    return shape;
+}
+
 } // namespace
+
+//=============================================================================================================
+// DEFINE MEMBER METHODS STATE
+//=============================================================================================================
+
+LoopSlot* ThreadPool::State::open_loop(std::size_t begin, std::size_t count, std::size_t partitions, std::size_t participants, RangeFunction function,
+                                       void* body) noexcept MNE_NONBLOCKING_CALLEE
+{
+    LoopSlot* slot = nullptr;
+    for (std::size_t s = 0; s < slotCount && slot == nullptr; ++s) {
+        LoopSlot& candidate = slots[s];
+        std::uint32_t free = 0;
+        if (candidate.owner.load(std::memory_order_relaxed) == 0 && candidate.owner.compare_exchange_strong(free, 1, std::memory_order_acquire, std::memory_order_relaxed)) {
+            if (candidate.users.load(std::memory_order_seq_cst) == 0) {
+                slot = &candidate;
+            } else {
+                candidate.owner.store(0, std::memory_order_release);
+            }
+        }
+    }
+    if (slot == nullptr) {
+        return nullptr;
+    }
+    slot->function = function;
+    slot->body = body;
+    slot->begin = begin;
+    slot->count = count;
+    slot->partitions = partitions;
+    slot->participants = participants;
+    slot->next.store(0, std::memory_order_relaxed);
+    slot->completed.store(0, std::memory_order_relaxed);
+    slot->finished.store(0, std::memory_order_relaxed);
+    slot->callerSleeps.store(0, std::memory_order_relaxed);
+    if (partitions != kGuided) {
+        for (std::size_t p = 0; p < participants; ++p) {
+            slot->nextPartition[p].value.store(block_first(*slot, p), std::memory_order_relaxed);
+        }
+    }
+    slot->sequence.store(slot->sequence.load(std::memory_order_relaxed) + 1, std::memory_order_release);
+    announce();
+    return slot;
+}
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -497,68 +630,51 @@ void ThreadPool::run(std::size_t begin, std::size_t end, std::size_t partitions,
         return;
     }
     State& state = *m_state;
-    const std::size_t count = end - begin;
-    const std::size_t threads = state.workers.size() + 1;
-    std::size_t participants = 0;
-    if (partitions == kGuided) {
-        participants = std::min(threads, count);
-    } else {
-        if (partitions == 0) {
-            partitions = std::min(threads, count);
-        }
-        participants = std::min(threads, partitions);
-    }
-    if (participants <= 1) {
-        run_alone(begin, end, partitions, function, body);
-        return;
-    }
-
-    // A free slot that workers of its previous loop have left; one that a descheduled worker has not left yet is
-    // skipped rather than waited for
-    LoopSlot* slot = nullptr;
-    for (std::size_t s = 0; s < state.slotCount && slot == nullptr; ++s) {
-        LoopSlot& candidate = state.slots[s];
-        std::uint32_t free = 0;
-        if (candidate.owner.load(std::memory_order_relaxed) == 0 && candidate.owner.compare_exchange_strong(free, 1, std::memory_order_acquire, std::memory_order_relaxed)) {
-            if (candidate.users.load(std::memory_order_seq_cst) == 0) {
-                slot = &candidate;
-            } else {
-                candidate.owner.store(0, std::memory_order_release);
-            }
-        }
-    }
+    const LoopShape shape = loop_shape(end - begin, partitions, state.workers.size() + 1);
+    // More loops at once than slots, e.g. deep nesting on many threads: a loop without a slot runs on the caller alone
+    LoopSlot* slot = shape.participants > 1 ? state.open_loop(begin, end - begin, shape.partitions, shape.participants, function, body) : nullptr;
     if (slot == nullptr) {
-        // More loops at once than slots, e.g. deep nesting on many threads: this one runs on the caller alone
-        run_alone(begin, end, partitions, function, body);
+        run_alone(begin, end, shape.partitions, function, body);
         return;
     }
-    slot->function = function;
-    slot->body = body;
-    slot->begin = begin;
-    slot->count = count;
-    slot->partitions = partitions;
-    slot->participants = participants;
-    slot->next.store(0, std::memory_order_relaxed);
-    slot->completed.store(0, std::memory_order_relaxed);
-    slot->finished.store(0, std::memory_order_relaxed);
-    if (partitions != kGuided) {
-        for (std::size_t p = 0; p < participants; ++p) {
-            slot->nextPartition[p].value.store(block_first(*slot, p), std::memory_order_relaxed);
-        }
-    }
-    const std::uint64_t sequence = slot->sequence.load(std::memory_order_relaxed) + 1;
-    slot->sequence.store(sequence, std::memory_order_release);
-    state.announce();
 
     take_part(*slot, 0);
     if (!spin_until([&] { return slot->finished.load(std::memory_order_acquire) != 0; }, state.spin())) {
-        while (slot->finished.load(std::memory_order_acquire) == 0) {
+        slot->callerSleeps.store(1, std::memory_order_seq_cst);
+        while (slot->finished.load(std::memory_order_seq_cst) == 0) {
             slot->finished.wait(0, std::memory_order_acquire);
         }
     }
+    State::close_loop(*slot);
+}
 
-    slot->sequence.store(sequence + 1, std::memory_order_seq_cst);
-    slot->owner.store(0, std::memory_order_release);
+//=============================================================================================================
+
+bool ThreadPool::run_by(std::size_t begin, std::size_t end, std::size_t partitions, RangeFunction function, void* body,
+                        std::chrono::steady_clock::time_point deadline) noexcept MNE_NONBLOCKING
+{
+    const bool timed = deadline != std::chrono::steady_clock::time_point::max();
+    if (end <= begin) {
+        return !timed || steady_now() <= deadline;
+    }
+    State& state = *m_state;
+    const LoopShape shape = loop_shape(end - begin, partitions, state.workers.size() + 1);
+    LoopSlot* slot = shape.participants > 1 ? state.open_loop(begin, end - begin, shape.partitions, shape.participants, function, body) : nullptr;
+    if (slot == nullptr) {
+        run_alone(begin, end, shape.partitions, function, body);
+        return !timed || steady_now() <= deadline;
+    }
+
+    // The caller first works through its own partitions and then through every partition nobody has started; what
+    // is left runs on other threads, and the caller waits for it without leaving the core, however late it is: the
+    // partitions call the body, which the caller owns
+    take_part(*slot, 0);
+    while (slot->finished.load(std::memory_order_acquire) == 0) {
+        cpu_relax();
+    }
+    const bool onTime = !timed || steady_now() <= deadline;
+    State::close_loop(*slot);
+    return onTime;
 }
 
 //=============================================================================================================

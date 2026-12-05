@@ -14,10 +14,12 @@
  *
  * Overload: with a block budget, the executor times process() of every block; after overload_blocks blocks over
  * the budget in a row it degrades the graph one step (CompiledGraph::degrade()), after recovery_blocks blocks
- * under half the budget it recovers one step. A watchdog thread on the control side reports nodes that hang
- * (CompiledGraph::check_hangs()). For a graph compiled with CompileOptions::timing, the same thread reads the timing
- * rings (CompiledGraph::collect_timing()) every watchdog period, and run() reads them once more at its end, so
- * CompiledGraph::node_stats() and CompiledGraph::block_timing() give the percentiles of the run.
+ * under half the budget it recovers one step. The budget is also the deadline of each block: a node that returns
+ * after it puts the outputs to a person downstream in a deadline incident (CompiledGraph::process()). A watchdog
+ * thread on the control side reports nodes that hang (CompiledGraph::check_hangs()). For a graph compiled with
+ * CompileOptions::timing, the same thread reads the timing rings (CompiledGraph::collect_timing()) every watchdog
+ * period, and run() reads them once more at its end, so CompiledGraph::node_stats() and
+ * CompiledGraph::block_timing() give the percentiles of the run.
  */
 
 #ifndef ENGINE_BLOCK_EXECUTOR_H
@@ -63,7 +65,7 @@ struct RunOptions
 {
     std::chrono::nanoseconds timeout = std::chrono::seconds(1);                  /**< Longest wait for one block; a timeout is counted, the run goes on. */
     std::uint64_t max_blocks = 0;                                                /**< Blocks after which run() returns; 0 runs to the end of the stream or stop(). */
-    std::chrono::nanoseconds block_budget{0};                                    /**< Longest process() of a block, e.g. the block period with a margin; 0: no degradation. */
+    std::chrono::nanoseconds block_budget{0};                                    /**< Longest process() of a block, e.g. the block period with a margin, and the block's deadline (CompiledGraph::process()); 0: no degradation, no deadline. */
     std::uint32_t overload_blocks = 3;                                           /**< Blocks over the budget in a row that degrade the graph one step. */
     std::uint32_t recovery_blocks = 100;                                         /**< Blocks under half the budget in a row that recover one step. */
     std::chrono::microseconds watchdog_period = std::chrono::microseconds(1000); /**< How often the watchdog looks for hanging nodes, if a node has a hang timeout, and reads the timing rings, if the graph has timing. */

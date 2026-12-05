@@ -18,6 +18,7 @@
 //=============================================================================================================
 
 #include "base_global.h"
+#include "realtime.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -53,6 +54,16 @@ namespace mne
  * Idle workers spin for spin_duration() and then sleep on an atomic wait (a futex on Linux, a ulock on macOS,
  * WaitOnAddress on Windows); waking them costs one system call only if a worker sleeps. Workers can be pinned to
  * cores (pin_worker(), pin_workers()). submit() and parallel_map() allocate, so they are for offline work.
+ *
+ * <b>The real-time caller.</b> A thread that waits for the end of a loop with parallel_for() spins, yields its
+ * core and finally sleeps, which suits offline callers but not a real-time thread. A real-time thread runs its loops
+ * with the overload of parallel_for_partitions() that takes a deadline: the caller works through its own partitions
+ * and takes over every partition no other thread has started, then waits for those still running elsewhere by
+ * spinning on an atomic with the CPU's pause instruction (pause on x86, isb on AArch64). It never sleeps, yields or
+ * waits in the kernel, whatever the load; a loop not finished by the deadline is reported to the caller, which
+ * reports the missed deadline as an incident. Waking sleeping workers is the one system call on its path: an atomic
+ * notify (a futex wake on Linux, __ulock_wake on macOS, WakeByAddressAll on Windows) that takes no lock, never
+ * waits and is made only while a worker sleeps. Workers sleep between loops, off the real-time path.
  *
  * <b>Scheduling.</b> Schedule::Guided hands out shrinking chunks, so uneven work and cores of unequal speed finish
  * together; it suits offline analysis. Schedule::Fixed and parallel_for_partitions() split the range into
@@ -131,7 +142,8 @@ public:
     /**
      * Sets how long an idle worker, and a caller waiting for the end of a loop, spin before they sleep. Longer
      * spinning wakes faster for loops in quick succession (a real-time block every few milliseconds) at the cost of
-     * busy cores; 0 sleeps at once.
+     * busy cores; 0 sleeps at once. A caller of the overload of parallel_for_partitions() with a deadline never
+     * sleeps.
      *
      * @param[in] spin   The spin duration; 50 microseconds by default.
      *
@@ -219,6 +231,43 @@ public:
 
     //=========================================================================================================
     /**
+     * parallel_for_partitions() for a real-time thread, with the same partitions and the same order of work. The
+     * calling thread works through its own block of partitions and takes over every partition that no other thread
+     * has started; then it waits for the partitions still running on other threads by spinning on an atomic with the
+     * CPU's pause instruction. It never sleeps, yields its core or waits in the kernel, so the wait makes no
+     * blocking system call however loaded the machine is. A partition still running at @p deadline (a worker
+     * descheduled by the operating system, or a body that takes too long) makes the loop late: the caller goes on
+     * spinning until it returns, since it runs @p body, which the caller owns, and reports the lateness in its
+     * return value, so the caller can report the missed deadline. Allocates nothing and takes no lock; waking
+     * sleeping workers is an atomic notify, a system call that never waits, made only while a worker sleeps.
+     *
+     * @param[in] begin        First index.
+     * @param[in] end          One past the last index; an empty range does nothing.
+     * @param[in] partitions   Number of partitions; 0 for one per participating thread (thread_count() + 1).
+     * @param[in] body         Called as body(partition, first, last) with first < last, from any thread; must not
+     *                         throw, and must be real-time safe itself.
+     * @param[in] deadline     When every partition should have returned; std::chrono::steady_clock::time_point::max()
+     *                         for none, which spares the reading of the clock.
+     *
+     * @return Whether every partition had returned by @p deadline.
+     *
+     * @since 3.0.0
+     */
+    template<typename F>
+    bool parallel_for_partitions(std::size_t begin, std::size_t end, std::size_t partitions, F&& body, std::chrono::steady_clock::time_point deadline) noexcept
+        MNE_NONBLOCKING
+    {
+        using Body = std::remove_reference_t<F>;
+        if constexpr (std::is_function_v<Body>) {
+            Body* function = body;
+            return parallel_for_partitions(begin, end, partitions, function, deadline);
+        } else {
+            return run_by(begin, end, partitions, &call_ranges<Body>, erase(body), deadline);
+        }
+    }
+
+    //=========================================================================================================
+    /**
      * @param[in] input   The values.
      * @param[in] f       Called once per value, from any thread; must not throw.
      *
@@ -255,13 +304,18 @@ private:
     }
 
     template<typename Body>
-    static void* erase(Body& body)
+    static void* erase(Body& body) noexcept MNE_NONBLOCKING
     {
         return const_cast<void*>(static_cast<const void*>(std::addressof(body)));
     }
 
     /** Runs a loop; partitions is kGuided for guided scheduling, 0 for one partition per participating thread. */
     void run(std::size_t begin, std::size_t end, std::size_t partitions, RangeFunction function, void* body);
+
+    /** Runs a loop of fixed partitions (0: one per participating thread) for a real-time caller, see the overload of
+     * parallel_for_partitions() with a deadline; returns whether it finished by @p deadline. */
+    bool run_by(std::size_t begin, std::size_t end, std::size_t partitions, RangeFunction function, void* body,
+                std::chrono::steady_clock::time_point deadline) noexcept MNE_NONBLOCKING;
     void enqueue(std::function<void()> task);
 
     struct State;

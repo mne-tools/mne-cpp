@@ -120,7 +120,7 @@ EngineExpected<RunStats> BlockExecutor::run(const RunOptions& options)
             m_gaps.fetch_add(1, std::memory_order_relaxed);
         }
         const std::uint64_t start = budget > 0 ? CycleClock::now() : 0;
-        if (!graph->process()) {
+        if (!graph->process(options.block_budget)) {
             m_errors.fetch_add(1, std::memory_order_relaxed);
         }
         if (budget > 0) {

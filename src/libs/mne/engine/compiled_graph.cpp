@@ -13,8 +13,10 @@
  * parallel_for_partitions() of the thread pool) claim ready nodes with an atomic exchange, run them and release the
  * nodes that read from them. A lane leaves when no node is ready and none runs that could make one ready; the lane
  * that finishes a node always looks for the nodes it released, so no node is left behind. The pool's loop is the
- * barrier at the end of the block. Writes to a buffer happen before the release of its readers (acquire-release on
- * their counters), so every node sees complete inputs.
+ * barrier at the end of the block; its real-time form (with the block's deadline) lets the calling thread wait for
+ * the workers only by spinning. Writes to a buffer happen before the release of its readers (acquire-release on
+ * their counters), so every node sees complete inputs. A node that returns after the deadline of the block (the
+ * budget given to process()) reports a deadline incident before it releases its readers.
  *
  * Isolated nodes run on a thread of their own with copies of their inputs, handed over through an atomic mailbox
  * (idle, posted, exit); while the thread is busy, blocks are dropped for it. Its run-time state and the event ring
@@ -167,14 +169,16 @@ constexpr std::uint64_t pack_incident(ExecutionEventKind cause, std::size_t node
     return (static_cast<std::uint64_t>(node) << 8U) | static_cast<std::uint64_t>(cause);
 }
 
-/** Tells the core that the thread spins, so a sibling hyper-thread gets the pipeline. */
+/** Tells the core that the thread spins: pause on x86, isb on AArch64 (where yield is a no-op on Apple silicon). */
 inline void cpu_relax() noexcept
 {
 #if defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86)
     _mm_pause();
 #elif defined(_M_ARM64)
-    __yield();
-#elif defined(__aarch64__) || defined(__arm__)
+    __isb(_ARM64_BARRIER_SY);
+#elif defined(__aarch64__)
+    asm volatile("isb" ::: "memory");
+#elif defined(__arm__)
     asm volatile("yield");
 #endif
 }
@@ -182,20 +186,16 @@ inline void cpu_relax() noexcept
 // The calls the effect analysis cannot see through on the real-time path; RealtimeSanitizer checks them at run time
 MNE_NONBLOCKING_UNCHECKED_BEGIN
 
-/** The steady clock in nanoseconds; a read costs tens of nanoseconds (vDSO, commpage), no system call. */
-std::int64_t now_ns() noexcept MNE_NONBLOCKING
+/** The steady clock; a read costs tens of nanoseconds (vDSO, commpage), no system call. */
+std::chrono::steady_clock::time_point steady_now() noexcept MNE_NONBLOCKING
 {
-    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    return std::chrono::steady_clock::now();
 }
 
-/**
- * Runs @p body on @p partitions fixed partitions of [0, @p count) on the pool: after its first loop the pool
- * allocates nothing and takes no lock (T14.3); waking a sleeping worker is the one system call the standard allows.
- */
-template<class Body>
-void run_partitions(ThreadPool& pool, std::size_t count, std::size_t partitions, const Body& body) noexcept MNE_NONBLOCKING
+/** The steady clock in nanoseconds. */
+std::int64_t now_ns() noexcept MNE_NONBLOCKING
 {
-    pool.parallel_for_partitions(0, count, partitions, body);
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(steady_now().time_since_epoch()).count();
 }
 
 /** Wakes the thread of an isolated node: an atomic notify, one system call only if the thread sleeps. */
@@ -205,6 +205,20 @@ void wake(std::atomic<std::uint32_t>& mailbox) noexcept MNE_NONBLOCKING
 }
 
 MNE_NONBLOCKING_UNCHECKED_END
+
+/**
+ * Runs @p body on @p partitions fixed partitions of [0, @p count) on the pool, the calling thread included: after
+ * its first loop the pool allocates nothing and takes no lock (T14.3), and the calling thread waits for the other
+ * threads by spinning, never sleeping; waking a sleeping worker is the one system call the standard allows.
+ *
+ * @return Whether every partition had returned by @p deadline.
+ */
+template<class Body>
+bool run_partitions(ThreadPool& pool, std::size_t count, std::size_t partitions, const Body& body, std::chrono::steady_clock::time_point deadline) noexcept
+    MNE_NONBLOCKING
+{
+    return pool.parallel_for_partitions(0, count, partitions, body, deadline);
+}
 
 /** Block result of a node in one block: 0 for success, else 1 + the error code. */
 std::uint8_t result_code(const BlockResult& result) noexcept
@@ -707,6 +721,8 @@ struct CompiledGraph::Runtime
     mutable std::mutex timingMutex;                       /**< Serialises the control side's reading of the rings. */
     std::vector<DurationHistogram> nodeTimes;             /**< Per step, filled by collect_timing(). */
     DurationHistogram blockTimes;                         /**< Per block, filled by collect_timing(). */
+    /** Of the current block, from the budget of process(); max() for none. */
+    std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::time_point::max();
     alignas(64) std::atomic<std::size_t> completed{0};
     alignas(64) std::atomic<std::size_t> running{0};
 };
@@ -1282,10 +1298,11 @@ void CompiledGraph::follow(std::size_t index, std::uint64_t first, std::uint64_t
 
 //=============================================================================================================
 
-BlockResult CompiledGraph::process() noexcept MNE_NONBLOCKING
+BlockResult CompiledGraph::process(std::chrono::nanoseconds budget) noexcept MNE_NONBLOCKING
 {
     Runtime& runtime = *m_runtime;
     const std::uint64_t blockStart = runtime.timing ? CycleClock::now() : 0;
+    runtime.deadline = budget.count() > 0 ? steady_now() + budget : std::chrono::steady_clock::time_point::max();
     SourceState& reference = m_sources[0];
     reference.first = m_source->acquired_first_sample();
     reference.samples = std::min(m_source->acquired_samples(), m_blockSize);
@@ -1304,10 +1321,15 @@ BlockResult CompiledGraph::process() noexcept MNE_NONBLOCKING
         runtime.running.store(0, std::memory_order_relaxed);
         // The pool's threads work on the block in the denormal mode of the thread that runs the graph
         const bool flush = denormals_flushed();
-        run_partitions(*runtime.pool, runtime.lanes, runtime.lanes, [this, flush](std::size_t lane, std::size_t, std::size_t) noexcept {
-            const DenormalFlushScope denormals(flush);
-            run_lane(lane);
-        });
+        // A lane still running at the deadline is reported by the nodes it runs; one that was late only after its
+        // last node delayed no output, and the block's time tells the BlockExecutor
+        static_cast<void>(run_partitions(
+            *runtime.pool, runtime.lanes, runtime.lanes,
+            [this, flush](std::size_t lane, std::size_t, std::size_t) noexcept {
+                const DenormalFlushScope denormals(flush);
+                run_lane(lane);
+            },
+            runtime.deadline));
     } else {
         for (std::size_t k = 0; k < runtime.count; ++k) {
             run_step(k, 0);
@@ -1433,7 +1455,8 @@ void CompiledGraph::run_step(std::size_t k, std::size_t lane) noexcept MNE_NONBL
             if (hangWatch) {
                 rt.startedNs.store(now_ns(), std::memory_order_release);
             }
-            const BlockResult done = step.team > 1 ? run_team(k) : m_nodes[k]->process(step.inputViews, step.outputViews);
+            bool late = false;
+            const BlockResult done = step.team > 1 ? run_team(k, late) : m_nodes[k]->process(step.inputViews, step.outputViews);
             const std::uint64_t end = CycleClock::now();
             if (hangWatch) {
                 rt.startedNs.store(0, std::memory_order_release);
@@ -1453,9 +1476,11 @@ void CompiledGraph::run_step(std::size_t k, std::size_t lane) noexcept MNE_NONBL
             }
             // Before the readers are released, so the outputs to a person downstream react in this block
             if (!step.guards.empty()) {
+                const auto deadline = m_runtime->deadline;
+                late = late || (deadline != std::chrono::steady_clock::time_point::max() && steady_now() > deadline);
                 if (!done) {
                     report_incident(k, ExecutionEventKind::IncidentFault);
-                } else if (step.policy.budget.count() > 0 && spent > step.policy.budget.count()) {
+                } else if ((step.policy.budget.count() > 0 && spent > step.policy.budget.count()) || late) {
                     report_incident(k, ExecutionEventKind::IncidentDeadline);
                 } else if (confidence_low(k, samples)) {
                     report_incident(k, ExecutionEventKind::IncidentConfidence);
@@ -1649,21 +1674,22 @@ bool CompiledGraph::confidence_low(std::size_t k, Eigen::Index samples) const no
 
 //=============================================================================================================
 
-BlockResult CompiledGraph::run_team(std::size_t k) noexcept MNE_NONBLOCKING
+BlockResult CompiledGraph::run_team(std::size_t k, bool& late) noexcept MNE_NONBLOCKING
 {
     Step& step = m_steps[k];
     Node& node = *m_nodes[k];
     std::atomic<std::uint8_t> failure{0};
     const auto units = static_cast<std::size_t>(step.units);
     const bool flush = denormals_flushed();
-    run_partitions(*m_runtime->pool, units, step.team, [&](std::size_t, std::size_t first, std::size_t last) noexcept {
+    const auto partition = [&](std::size_t, std::size_t first, std::size_t last) noexcept {
         const DenormalFlushScope denormals(flush);
         const BlockResult done = node.process_partition(step.inputViews, step.outputViews, static_cast<Eigen::Index>(first), static_cast<Eigen::Index>(last));
         if (!done) {
             std::uint8_t none = 0;
             failure.compare_exchange_strong(none, result_code(done), std::memory_order_relaxed);
         }
-    });
+    };
+    late = !run_partitions(*m_runtime->pool, units, step.team, partition, m_runtime->deadline);
     const std::uint8_t code = failure.load(std::memory_order_relaxed);
     if (code != 0) {
         return std::unexpected(static_cast<EngineErrorCode>(code - 1));

@@ -33,6 +33,13 @@
  * blocking call made on a real-time thread. The same holds for the few other calls the analysis cannot see through (Eigen's FFT on
  * a plan made in prepare(), the wake-up of a waiting reader). Code that is known to allocate per block, in a
  * node whose NodeSpec says allocation_free = false, runs inside a RealtimeExemption.
+ *
+ * Parallel work. A real-time thread that splits a block across threads runs it with the overload of
+ * ThreadPool::parallel_for_partitions() that takes a deadline: it works on its own partitions and on every partition
+ * nobody has started, and waits for the rest by spinning with the CPU's pause instruction, never sleeping, yielding
+ * or waiting in the kernel. Work still running elsewhere at the deadline makes the block late, which the caller
+ * reports (the engine as a deadline incident at the outputs to a person downstream), rather than sleeping. The one
+ * system call on the path is waking sleeping workers, an atomic notify that never waits.
  */
 
 #ifndef BASE_REALTIME_H

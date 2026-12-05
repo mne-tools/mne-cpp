@@ -16,7 +16,10 @@
  * With a thread pool, nodes that do not depend on each other run at the same time on a fixed number of lanes,
  * scheduled by their dependencies with one barrier per block, and a node that declares partition_units() runs on
  * a team of threads with fixed partitions. Each node computes what it computes on one thread, so the results are
- * bit-identical to the sequential schedule.
+ * bit-identical to the sequential schedule. The thread that runs the graph takes part in the lanes and teams and
+ * waits for the other threads by spinning with the CPU's pause instruction (ThreadPool::parallel_for_partitions()
+ * with a deadline): it never sleeps or yields its core, however loaded the machine is; a node that returns after
+ * the block's deadline puts the outputs to a person downstream in a deadline incident instead.
  *
  * Several sources: the reference source (the first one added, or CompileOptions::reference) forms the blocks;
  * every other source delivers, per block, its samples in the time span of the reference's block: exactly by their
@@ -312,11 +315,19 @@ public:
 
     //=========================================================================================================
     /**
-     * Runs the block acquire() made ready through every node, in order or on lanes. Allocates nothing.
+     * Runs the block acquire() made ready through every node, in order or on lanes. Allocates nothing, and on a
+     * pool the calling thread waits for the lanes and teams on other threads by spinning, never by sleeping.
+     *
+     * @param[in] budget   How long the block may take, e.g. the block period with a margin (RunOptions::block_budget);
+     *                     a node that returns later, on any thread, is late, and the outputs to a person that read
+     *                     from it are in a deadline incident (ExecutionEventKind::IncidentDeadline) from this block on,
+     *                     as for a node over its own budget. 0 for no deadline.
      *
      * @return Nothing, or the code of the first node in order() that failed; every node ran.
+     *
+     * @since 3.0.0
      */
-    BlockResult process() noexcept MNE_NONBLOCKING;
+    BlockResult process(std::chrono::nanoseconds budget = std::chrono::nanoseconds::zero()) noexcept MNE_NONBLOCKING;
 
     /** @return The reference source. */
     [[nodiscard]] SourceNode& source() const noexcept;
@@ -532,7 +543,7 @@ private:
     void follow(std::size_t index, std::uint64_t first, std::uint64_t end, std::chrono::nanoseconds timeout) noexcept;
     void run_lane(std::size_t lane) noexcept MNE_NONBLOCKING;
     void run_step(std::size_t k, std::size_t lane) noexcept MNE_NONBLOCKING;
-    [[nodiscard]] BlockResult run_team(std::size_t k) noexcept MNE_NONBLOCKING;
+    [[nodiscard]] BlockResult run_team(std::size_t k, bool& late) noexcept MNE_NONBLOCKING;
     void post_isolated(std::size_t k, Eigen::Index samples, std::uint64_t first) noexcept MNE_NONBLOCKING;
     [[nodiscard]] bool degraded_now(std::size_t k) const noexcept MNE_NONBLOCKING;
     void report_incident(std::size_t k, ExecutionEventKind cause) noexcept MNE_NONBLOCKING;
