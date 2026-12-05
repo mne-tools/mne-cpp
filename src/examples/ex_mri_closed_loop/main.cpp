@@ -1679,7 +1679,7 @@ public:
         std::size_t count = 0;
         for (int j = 0; j < DigitalPhantom::size; ++j) {
             for (int i = 0; i < DigitalPhantom::size; ++i) {
-                count += phantom.at(i, j) == Tissue::None ? 0 : isochromats_per_voxel;
+                count += phantom.at(i, j) == Tissue::None ? 0 : static_cast<std::size_t>(isochromats_per_voxel);
             }
         }
         for (std::vector<double>* field : {&m_headX, &m_headY, &m_headZ, &m_mx, &m_my, &m_mz, &m_m0, &m_t1, &m_t2, &m_e1, &m_e2}) {
@@ -2238,8 +2238,8 @@ public:
     {
         for (std::size_t m = 0; m < n; ++m) {
             for (std::size_t p = 0; p < n; ++p) {
-                const double k = static_cast<double>(m) - 0.5 * n;
-                const double x = static_cast<double>(p) - 0.5 * n;
+                const double k = static_cast<double>(m) - 0.5 * static_cast<double>(n);
+                const double x = static_cast<double>(p) - 0.5 * static_cast<double>(n);
                 m_twiddle[m * n + p] = std::polar(1.0, 2.0 * std::numbers::pi * k * x / static_cast<double>(n));
             }
         }
@@ -2492,7 +2492,7 @@ public:
         int left = x;
         for (const char raw : text) {
             const char c = raw >= 'a' && raw <= 'z' ? static_cast<char>(raw - 'a' + 'A') : raw;
-            const auto* glyph = std::ranges::find(font, c, &Glyph::c);
+            const auto glyph = std::ranges::find(font, c, &Glyph::c);
             if (glyph != font.end()) {
                 for (int row = 0; row < 7; ++row) {
                     for (int col = 0; col < 5; ++col) {
