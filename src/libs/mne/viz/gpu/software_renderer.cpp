@@ -344,7 +344,12 @@ const Image* SoftwareRenderer::overlay_image(const GPUDraw& draw, const GPUPipel
         return nullptr;
     }
     const GPUBuffer* quad = resources.buffer(draw.vertex_buffers.front());
-    if (!quad || quad->data.size() != sizeof(kOverlayQuad) || std::memcmp(quad->data.data(), kOverlayQuad.data(), sizeof(kOverlayQuad)) != 0) {
+    if (!quad || quad->data.size() != sizeof(kOverlayQuad)) {
+        return nullptr;
+    }
+    std::array<float, 16> corners{};
+    std::memcpy(corners.data(), quad->data.data(), sizeof(corners));
+    if (corners != kOverlayQuad) {
         return nullptr;
     }
     const GPUTexture* texture = resources.texture(draw.textures.front().texture);

@@ -67,7 +67,7 @@ bool selectable(const MenuItemDescription& item)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-void PopupMenu::open(std::vector<MenuItemDescription> items, const Rect& anchor, const Rect& bounds, const Theme& theme, const TextMetrics& metrics,
+void PopupMenu::open(const std::vector<MenuItemDescription>& items, const Rect& anchor, const Rect& bounds, const Theme& theme, const TextMetrics& metrics,
                      double min_width)
 {
     m_items.clear();

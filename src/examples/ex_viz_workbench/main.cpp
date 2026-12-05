@@ -35,6 +35,7 @@
 //=============================================================================================================
 
 #include <array>
+#include <charconv>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -308,7 +309,10 @@ int main(int argc, char* argv[])
         } else if (arg == "--dark") {
             dark = true;
         } else if (arg == "--frames" && hasValue) {
-            frames = std::atoi(argv[++i]);
+            const std::string_view value = argv[++i];
+            if (std::from_chars(value.data(), value.data() + value.size(), frames).ec != std::errc{}) {
+                frames = -1;
+            }
         } else if (arg == "--detach" && hasValue) {
             detach = argv[++i];
         } else if (arg == "--screen" && hasValue) {

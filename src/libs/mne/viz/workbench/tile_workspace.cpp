@@ -1095,7 +1095,7 @@ void TileWorkspace::open_tile_menu(const std::string& id, const Rect& anchor)
         items.push_back(menu_item("@close", "Close view", Icon::Close, true));
     }
     m_menuTile = id;
-    m_menu.open(std::move(items), anchor, Rect{0.0, 0.0, m_width, m_height}, m_theme, *m_metrics);
+    m_menu.open(items, anchor, Rect{0.0, 0.0, m_width, m_height}, m_theme, *m_metrics);
     invalidate();
 }
 

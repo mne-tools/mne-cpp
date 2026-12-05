@@ -88,7 +88,7 @@ public:
      *
      * @since 3.0.0
      */
-    void open(std::vector<MenuItemDescription> items, const Rect& anchor, const Rect& bounds, const Theme& theme, const TextMetrics& metrics,
+    void open(const std::vector<MenuItemDescription>& items, const Rect& anchor, const Rect& bounds, const Theme& theme, const TextMetrics& metrics,
               double min_width = 0.0);
 
     //=========================================================================================================

@@ -987,10 +987,8 @@ bool WorkbenchShell::handle_key(const KeyEvent& event)
     const bool command = has_flag(event.modifiers, Modifier::Ctrl) || has_flag(event.modifiers, Modifier::Meta);
 
     if (m_dialog) {
-        const std::string confirm = "dialog.confirm." + m_dialog->id;
-        const std::string cancel = "dialog.cancel." + m_dialog->id;
         if (event.key == Key::Escape) {
-            trigger(cancel);
+            trigger("dialog.cancel." + m_dialog->id);
         } else if (event.key == Key::Tab) {
             m_focus = m_overlayRegions.next_focus(m_focus, has_flag(event.modifiers, Modifier::Shift));
             ++m_overlayRevision;
@@ -1861,7 +1859,10 @@ DisplayList WorkbenchShell::draw_strip(const Rect& r)
         const double labelBand = 12.0;
         canvas.save();
         canvas.clip_rect(axis);
-        for (double time = std::ceil(strip.start / tick) * tick; time <= strip.end; time += tick) {
+        const auto firstTick = static_cast<long long>(std::ceil(strip.start / tick));
+        const auto lastTick = static_cast<long long>(std::floor(strip.end / tick));
+        for (long long n = firstTick; n <= lastTick; ++n) {
+            const double time = static_cast<double>(n) * tick;
             const double px = std::round(at(time)) + 0.5;
             canvas.set_pen(Pen{t.border, 1.0});
             canvas.draw_line({px, axis.y}, {px, axis.bottom()});
@@ -2055,8 +2056,10 @@ DisplayList WorkbenchShell::draw_welcome(const Rect& r)
     const double cardWidth = (leftWidth - cardGap) / 2.0;
     for (std::size_t i = 0; i < w.presets.size(); ++i) {
         const PresetCard& preset = w.presets[i];
-        const double cx = x0 + static_cast<double>(i % 2) * (cardWidth + cardGap);
-        const double cyy = y + static_cast<double>(i / 2) * (cardHeight + cardGap);
+        const std::size_t column = i % 2;
+        const std::size_t row = i / 2;
+        const double cx = x0 + static_cast<double>(column) * (cardWidth + cardGap);
+        const double cyy = y + static_cast<double>(row) * (cardHeight + cardGap);
         const Rect card{cx, cyy, cardWidth, cardHeight};
         const std::string id = "welcome.preset." + preset.id;
         const ControlState s = control_state(id);
@@ -2070,7 +2073,6 @@ DisplayList WorkbenchShell::draw_welcome(const Rect& r)
         painter.text(Rect{card.x + 20.0, card.y + 74.0, card.width - 40.0, 22.0}, preset.title, t.font(t.title_font_size, true), t.text);
         painter.text_block(Rect{card.x + 20.0, card.y + 98.0, card.width - 40.0, 40.0}, preset.description, t.font(t.font_size), t.muted_text, 18.0, 2);
         if (!preset.action_label.empty()) {
-            const std::string action = "welcome.preset." + preset.id;
             const double bw = painter.button_width(preset.action_label, false);
             const Rect button{card.x + 20.0, card.bottom() - 48.0, bw, 30.0};
             ControlState bs = s;

@@ -462,7 +462,7 @@ bool TileLayout::redock(const std::string& tile)
     if (it == m_detached.end()) {
         return false;
     }
-    const DetachedTile record = *it;
+    const DetachedTile record = std::move(*it);
     m_detached.erase(it);
     if (!record.anchor.empty() && contains(record.anchor)) {
         return add_tile(tile, record.anchor, record.side);

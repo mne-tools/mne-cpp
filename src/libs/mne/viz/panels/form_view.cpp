@@ -695,7 +695,7 @@ void FormView::open_select_list(const Row& r)
         items.push_back(std::move(item));
     }
     const Rect anchor{r.editor.x, r.editor.y - m_scroll, r.editor.width, r.editor.height};
-    m_select.open(std::move(items), anchor, Rect{0.0, 0.0, m_width, m_height}, m_theme, *m_metrics, r.editor.width);
+    m_select.open(items, anchor, Rect{0.0, 0.0, m_width, m_height}, m_theme, *m_metrics, r.editor.width);
     m_selectKey = f->key;
     update();
 }

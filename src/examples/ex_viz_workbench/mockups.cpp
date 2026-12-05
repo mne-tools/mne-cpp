@@ -57,6 +57,12 @@ namespace workbench_example
 namespace
 {
 
+/** Index of (x, y) in a row-major grid of the given width. */
+std::size_t cell(int x, int y, int width)
+{
+    return static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x);
+}
+
 //=============================================================================================================
 // Data
 //=============================================================================================================
@@ -134,7 +140,8 @@ TraceSet synthetic_traces(const std::vector<std::pair<std::string, Theme::TraceT
         }
         set.channels.push_back(std::move(channel));
     }
-    for (double t = 0.35; t < seconds; t += 1.1) {
+    for (int stepIndex = 0; 0.35 + 1.1 * static_cast<double>(stepIndex) < seconds; ++stepIndex) {
+        const double t = 0.35 + 1.1 * static_cast<double>(stepIndex);
         set.events.emplace_back(t, static_cast<int>(t / 1.1) % 4 == 0 ? 2 : 1);
     }
     return set;
@@ -307,7 +314,7 @@ EvokedSet synthetic_evoked()
     for (int s = 0; s < 421; ++s) {
         set.times.push_back(-0.1 + s * 0.5 / 420.0);
     }
-    std::mt19937 rng(7);
+    std::mt19937 rng(7); // NOLINT(bugprone-random-generator-seed): a fixed seed keeps the mockups reproducible
     std::normal_distribution<double> noise(0.0, 1.0);
     for (int ring = 0; ring < 6; ++ring) {
         const int count = 6 + ring * 8;
@@ -346,7 +353,7 @@ void read_slice(const std::filesystem::path& file, ScreenData& data)
 {
     constexpr int kSize = 256;
     data.sliceSize = kSize;
-    data.slice.assign(static_cast<std::size_t>(kSize * kSize), 0.f);
+    data.slice.assign(static_cast<std::size_t>(kSize) * static_cast<std::size_t>(kSize), 0.f);
     mne::MRIVolume volume;
     if (std::filesystem::exists(file) && volume.read(file.string()) && volume.dimX() == kSize && volume.dimY() == kSize && volume.dimZ() == kSize) {
         const std::vector<float> voxels = volume.voxelDataAsFloat();
@@ -356,8 +363,8 @@ void read_slice(const std::filesystem::path& file, ScreenData& data)
         float maximum = 1.f;
         for (int z = 0; z < kSize; ++z) {
             for (int x = 0; x < kSize; ++x) {
-                const float v = voxels[static_cast<std::size_t>(x + kSize * (y + kSize * z))];
-                data.slice[static_cast<std::size_t>((kSize - 1 - z) * kSize + x)] = v;
+                const float v = voxels[cell(x, y + kSize * z, kSize)];
+                data.slice[cell(x, kSize - 1 - z, kSize)] = v;
                 maximum = std::max(maximum, v);
             }
         }
@@ -392,7 +399,7 @@ void read_slice(const std::filesystem::path& file, ScreenData& data)
                     v += e.value;
                 }
             }
-            data.slice[static_cast<std::size_t>(y * kSize + x)] = static_cast<float>(std::clamp(v, 0.0, 1.0));
+            data.slice[cell(x, y, kSize)] = static_cast<float>(std::clamp(v, 0.0, 1.0));
         }
     }
 }
@@ -799,7 +806,7 @@ void paint_topomap(Canvas& canvas, const Rect& area, const Theme& t, const TextM
             if (px * px + py * py > 1.0) {
                 continue;
             }
-            const double v = grid[static_cast<std::size_t>((kCells - 1 - y) * kCells + x)];
+            const double v = grid[cell(x, kCells - 1 - y, kCells)];
             if (!std::isfinite(v)) {
                 continue;
             }
@@ -955,16 +962,16 @@ std::shared_ptr<Image> kspace_image(const std::vector<float>& slice, int n, int 
     std::vector<std::complex<double>> table(static_cast<std::size_t>(n * n));
     for (int k = 0; k < n; ++k) {
         for (int x = 0; x < n; ++x) {
-            table[static_cast<std::size_t>(k * n + x)] = twiddle(k, x) * ((x % 2 == 0) ? 1.0 : -1.0);
+            table[cell(x, k, n)] = twiddle(k, x) * ((x % 2 == 0) ? 1.0 : -1.0);
         }
     }
     for (int y = 0; y < n; ++y) {
         for (int k = 0; k < n; ++k) {
             std::complex<double> sum = 0.0;
             for (int x = 0; x < n; ++x) {
-                sum += static_cast<double>(slice[static_cast<std::size_t>(y * n + x)]) * table[static_cast<std::size_t>(k * n + x)];
+                sum += static_cast<double>(slice[cell(x, y, n)]) * table[cell(x, k, n)];
             }
-            rows[static_cast<std::size_t>(y * n + k)] = sum;
+            rows[cell(k, y, n)] = sum;
         }
     }
     std::vector<double> magnitude(static_cast<std::size_t>(n * n));
@@ -973,10 +980,10 @@ std::shared_ptr<Image> kspace_image(const std::vector<float>& slice, int n, int 
         for (int l = 0; l < n; ++l) {
             std::complex<double> sum = 0.0;
             for (int y = 0; y < n; ++y) {
-                sum += rows[static_cast<std::size_t>(y * n + k)] * table[static_cast<std::size_t>(l * n + y)];
+                sum += rows[cell(k, y, n)] * table[cell(y, l, n)];
             }
             const double m = std::log1p(std::abs(sum));
-            magnitude[static_cast<std::size_t>(l * n + k)] = m;
+            magnitude[cell(k, l, n)] = m;
             maximum = std::max(maximum, m);
         }
     }
@@ -986,7 +993,7 @@ std::shared_ptr<Image> kspace_image(const std::vector<float>& slice, int n, int 
     auto image = std::make_shared<Image>(Image::transparent(n, n));
     for (int y = 0; y < n; ++y) {
         for (int x = 0; x < n; ++x) {
-            const double v = std::pow(std::clamp((magnitude[static_cast<std::size_t>(y * n + x)] - median) / (maximum - median), 0.0, 1.0), 0.8);
+            const double v = std::pow(std::clamp((magnitude[cell(x, y, n)] - median) / (maximum - median), 0.0, 1.0), 0.8);
             Color color{};
             if (y < acquired) {
                 const auto g = static_cast<std::uint8_t>(std::clamp(v * 255.0, 0.0, 255.0));
@@ -1007,7 +1014,7 @@ std::shared_ptr<Image> grey_image(const std::vector<float>& slice, int n)
     auto image = std::make_shared<Image>(Image::transparent(n, n));
     for (int y = 0; y < n; ++y) {
         for (int x = 0; x < n; ++x) {
-            const auto g = static_cast<std::uint8_t>(std::clamp(slice[static_cast<std::size_t>(y * n + x)] * 255.0f, 0.f, 255.f));
+            const auto g = static_cast<std::uint8_t>(std::clamp(slice[cell(x, y, n)] * 255.0f, 0.f, 255.f));
             image->set_pixel(x, y, Color{g, g, g, 255});
         }
     }
@@ -1209,7 +1216,8 @@ void paint_haemoglobin(Canvas& canvas, const Rect& area, const Theme& t, const T
     const Rect plot{area.x + 86.0, area.y + 54.0, area.width - 100.0, area.height - 84.0};
     const double seconds = 120.0;
     // Task blocks
-    for (double start = 10.0; start < seconds; start += 30.0) {
+    for (int stepIndex = 0; 10.0 + 30.0 * static_cast<double>(stepIndex) < seconds; ++stepIndex) {
+        const double start = 10.0 + 30.0 * static_cast<double>(stepIndex);
         const double x0 = plot.x + plot.width * start / seconds;
         const double x1 = plot.x + plot.width * (start + 15.0) / seconds;
         canvas.set_pen(Pen::none());
@@ -1243,7 +1251,8 @@ void paint_haemoglobin(Canvas& canvas, const Rect& area, const Theme& t, const T
             for (int i = 0; i < kPoints; ++i) {
                 const double time = seconds * i / kPoints;
                 double response = 0.0;
-                for (double start = 10.0; start < seconds; start += 30.0) {
+                for (int stepIndex = 0; 10.0 + 30.0 * static_cast<double>(stepIndex) < seconds; ++stepIndex) {
+                    const double start = 10.0 + 30.0 * static_cast<double>(stepIndex);
                     const double u = time - start;
                     if (u > 0.0) {
                         response += std::pow(u / 6.0, 2.0) * std::exp(-u / 6.0) * (u < 15.0 ? 1.0 : std::exp(-(u - 15.0) / 5.0));
@@ -1905,7 +1914,8 @@ private:
         strip.now = 754.0;
         strip.keys = {MarkerKey{"1", "Standard", m_theme.accent_foreground}, MarkerKey{"2", "Deviant", m_theme.trace_color(Theme::TraceType::EOG)},
                       MarkerKey{"M", "Note", m_theme.lime}};
-        for (double time = 694.6; time < 754.0; time += 1.1) {
+        for (int stepIndex = 0; 694.6 + 1.1 * static_cast<double>(stepIndex) < 754.0; ++stepIndex) {
+            const double time = 694.6 + 1.1 * static_cast<double>(stepIndex);
             const bool deviant2 = static_cast<int>(time * 3.0) % 5 == 0;
             strip.markers.push_back(TimelineMarker{time, deviant2 ? "2" : "1", deviant2 ? m_theme.trace_color(Theme::TraceType::EOG) : m_theme.accent_foreground, false});
         }
@@ -1940,7 +1950,7 @@ private:
         std::vector<float> small(static_cast<std::size_t>((n / 2) * (n / 2)));
         for (int y = 0; y < n / 2; ++y) {
             for (int x = 0; x < n / 2; ++x) {
-                small[static_cast<std::size_t>(y * (n / 2) + x)] = m_data.slice[static_cast<std::size_t>((2 * y) * n + 2 * x)];
+                small[cell(x, y, n / 2)] = m_data.slice[cell(2 * x, 2 * y, n)];
             }
         }
         m_kspace = kspace_image(small, n / 2, 86);
@@ -2010,10 +2020,12 @@ private:
         strip.end = 428.0;
         strip.now = 428.0;
         strip.keys = {MarkerKey{"V", "Volume", m_theme.accent_foreground}, MarkerKey{"1", "Feedback", m_theme.lime}};
-        for (double time = 368.4; time < 428.0; time += 2.0) {
+        for (int stepIndex = 0; 368.4 + 2.0 * static_cast<double>(stepIndex) < 428.0; ++stepIndex) {
+            const double time = 368.4 + 2.0 * static_cast<double>(stepIndex);
             strip.markers.push_back(TimelineMarker{time, "V", m_theme.accent_foreground, false});
         }
-        for (double time = 371.0; time < 428.0; time += 9.7) {
+        for (int stepIndex = 0; 371.0 + 9.7 * static_cast<double>(stepIndex) < 428.0; ++stepIndex) {
+            const double time = 371.0 + 9.7 * static_cast<double>(stepIndex);
             strip.markers.push_back(TimelineMarker{time, "1", m_theme.lime, true});
         }
         strip.summary = "214 volumes \xC2\xB7 22 feedback";
@@ -2073,7 +2085,8 @@ private:
         strip.end = 186.0;
         strip.now = 186.0;
         strip.keys = {MarkerKey{"1", "Tapping", m_theme.accent_foreground}, MarkerKey{"2", "Rest", m_theme.subtle_text}};
-        for (double time = 130.0; time < 186.0; time += 15.0) {
+        for (int stepIndex = 0; 130.0 + 15.0 * static_cast<double>(stepIndex) < 186.0; ++stepIndex) {
+            const double time = 130.0 + 15.0 * static_cast<double>(stepIndex);
             const bool task = static_cast<int>((time - 130.0) / 15.0) % 2 == 0;
             strip.markers.push_back(TimelineMarker{time, task ? "1" : "2", task ? m_theme.accent_foreground : m_theme.subtle_text, false});
         }
