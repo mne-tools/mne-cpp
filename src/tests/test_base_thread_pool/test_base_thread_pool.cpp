@@ -21,6 +21,8 @@
 #include <mne/base/thread_pool.h>
 #if defined(_WIN32)
 #include <malloc.h>
+#elif defined(__linux__)
+#include <sys/resource.h>
 #endif
 
 //=============================================================================================================
@@ -35,6 +37,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <bit>
 #include <chrono>
@@ -249,6 +252,54 @@ long long mutex_locks()
 #endif
 }
 
+/** @return The voluntary context switches of the calling thread so far (it slept or waited), or -1 where unknown. */
+long long voluntary_switches()
+{
+#if defined(__linux__)
+    rusage usage{};
+    if (getrusage(RUSAGE_THREAD, &usage) == 0) {
+        return usage.ru_nvcsw;
+    }
+#endif
+    return -1;
+}
+
+/** More busy threads than cores, until destroyed: an overloaded machine. */
+class ArtificialLoad
+{
+public:
+    ArtificialLoad()
+    {
+        const std::size_t threads = 2 * std::max(1u, std::thread::hardware_concurrency());
+        m_threads.reserve(threads);
+        for (std::size_t t = 0; t < threads; ++t) {
+            m_threads.emplace_back([this] {
+                double x = 1.0;
+                while (!m_stop.load(std::memory_order_relaxed)) {
+                    x = std::sqrt(x + 1.0);
+                }
+                m_sink.store(x, std::memory_order_relaxed);
+            });
+        }
+    }
+
+    ~ArtificialLoad()
+    {
+        m_stop.store(true);
+        for (std::thread& thread : m_threads) {
+            thread.join();
+        }
+    }
+
+    ArtificialLoad(const ArtificialLoad&) = delete;
+    ArtificialLoad& operator=(const ArtificialLoad&) = delete;
+
+private:
+    std::atomic<bool> m_stop{false};
+    std::atomic<double> m_sink{0.0};
+    std::vector<std::thread> m_threads;
+};
+
 /** The partition bounds parallel_for_partitions() documents. */
 std::size_t expected_first(std::size_t begin, std::size_t count, std::size_t partitions, std::size_t p)
 {
@@ -449,6 +500,8 @@ private slots:
     void partitionBoundsDependOnlyOnTheRange();
     void fixedReductionIsBitIdenticalAcrossThreadCounts();
     void loopsAllocateNothingAndTakeNoLock();
+    void realtimeCallerSpinsPastTheDeadline();
+    void realtimeCallerNeverSleepsUnderLoad();
     void throwingBodyTerminates();
     void parallelForNestsWithoutDeadlock();
     void concurrentCallersShareThePool();
@@ -563,23 +616,31 @@ void TestUtilsThreadPool::partitionBoundsDependOnlyOnTheRange()
     const auto first = static_cast<std::size_t>(begin);
     const auto n = static_cast<std::size_t>(count);
 
-    std::vector<std::atomic<int>> calls(q);
-    std::vector<std::size_t> starts(q, 0);
-    std::vector<std::size_t> stops(q, 0);
-    pool.parallel_for_partitions(first, first + n, static_cast<std::size_t>(partitions), [&](std::size_t p, std::size_t from, std::size_t to) {
-        calls[p].fetch_add(1);
-        starts[p] = from;
-        stops[p] = to;
-    });
-    for (std::size_t p = 0; p < q; ++p) {
-        const std::size_t from = expected_first(first, n, q, p);
-        const std::size_t to = expected_first(first, n, q, p + 1);
-        if (from == to) {
-            QCOMPARE(calls[p].load(), 0); // empty partitions are skipped
+    // The loop of a real-time caller, with a deadline, has the same partitions
+    for (const bool realtime : {false, true}) {
+        std::vector<std::atomic<int>> calls(q);
+        std::vector<std::size_t> starts(q, 0);
+        std::vector<std::size_t> stops(q, 0);
+        const auto body = [&](std::size_t p, std::size_t from, std::size_t to) {
+            calls[p].fetch_add(1);
+            starts[p] = from;
+            stops[p] = to;
+        };
+        if (realtime) {
+            QVERIFY(pool.parallel_for_partitions(first, first + n, static_cast<std::size_t>(partitions), body, std::chrono::steady_clock::time_point::max()));
         } else {
-            QCOMPARE(calls[p].load(), 1);
-            QCOMPARE(starts[p], from);
-            QCOMPARE(stops[p], to);
+            pool.parallel_for_partitions(first, first + n, static_cast<std::size_t>(partitions), body);
+        }
+        for (std::size_t p = 0; p < q; ++p) {
+            const std::size_t from = expected_first(first, n, q, p);
+            const std::size_t to = expected_first(first, n, q, p + 1);
+            if (from == to) {
+                QCOMPARE(calls[p].load(), 0); // empty partitions are skipped
+            } else {
+                QCOMPARE(calls[p].load(), 1);
+                QCOMPARE(starts[p], from);
+                QCOMPARE(stops[p], to);
+            }
         }
     }
 }
@@ -595,15 +656,20 @@ void TestUtilsThreadPool::fixedReductionIsBitIdenticalAcrossThreadCounts()
     for (std::size_t i = 0; i < kCount; ++i) {
         data[i] = std::sin(0.37 * static_cast<double>(i)) * std::exp(0.3 * static_cast<double>(i % 97));
     }
-    const auto reduce = [&](ThreadPool& pool) {
+    const auto reduce = [&](ThreadPool& pool, bool realtime) {
         std::vector<double> partial(kPartitions, 0.0);
-        pool.parallel_for_partitions(0, kCount, kPartitions, [&](std::size_t p, std::size_t first, std::size_t last) {
+        const auto body = [&](std::size_t p, std::size_t first, std::size_t last) {
             double sum = 0.0;
             for (std::size_t i = first; i < last; ++i) {
                 sum += data[i];
             }
             partial[p] = sum;
-        });
+        };
+        if (realtime) {
+            static_cast<void>(pool.parallel_for_partitions(0, kCount, kPartitions, body, std::chrono::steady_clock::time_point::max()));
+        } else {
+            pool.parallel_for_partitions(0, kCount, kPartitions, body);
+        }
         return std::accumulate(partial.begin(), partial.end(), 0.0);
     };
 
@@ -618,8 +684,9 @@ void TestUtilsThreadPool::fixedReductionIsBitIdenticalAcrossThreadCounts()
     }
     for (const std::size_t threads : {std::size_t{1}, std::size_t{2}, std::size_t{4}, std::size_t{8}}) {
         ThreadPool pool(threads);
-        for (int round = 0; round < 5; ++round) {
-            const double total = reduce(pool);
+        for (int round = 0; round < 6; ++round) {
+            // Offline and real-time callers alternate
+            const double total = reduce(pool, round % 2 == 1);
             QVERIFY2(std::bit_cast<std::uint64_t>(total) == std::bit_cast<std::uint64_t>(reference),
                      qPrintable(QString("%1 threads: %2 != %3").arg(threads).arg(total, 0, 'g', 17).arg(reference, 0, 'g', 17)));
         }
@@ -664,6 +731,14 @@ void TestUtilsThreadPool::loopsAllocateNothingAndTakeNoLock()
                 }
                 partial[p] = sum * 1.0e-300;
             });
+            static_cast<void>(pool.parallel_for_partitions(
+                0, out.size(), partial.size(),
+                [&](std::size_t p, std::size_t first, std::size_t last) {
+                    for (std::size_t i = first; i < last; ++i) {
+                        out[i] -= partial[p];
+                    }
+                },
+                std::chrono::steady_clock::now() + std::chrono::seconds(10)));
         }
     };
 
@@ -685,6 +760,96 @@ void TestUtilsThreadPool::loopsAllocateNothingAndTakeNoLock()
     }
     if (!locksCounted) {
         qInfo("Mutex locks are not counted on this platform; the loop path holds no mutex by construction.");
+    }
+}
+
+//=============================================================================================================
+
+void TestUtilsThreadPool::realtimeCallerSpinsPastTheDeadline()
+{
+    using Clock = std::chrono::steady_clock;
+    ThreadPool pool(1);
+    const std::thread::id caller = std::this_thread::get_id();
+
+    // Partition 0 is the caller's, partition 1 the worker's. The caller holds on to its own partition until the
+    // worker has started the other one, so the worker runs it, past the deadline, while the caller waits
+    std::atomic<bool> workerStarted{false};
+    std::array<std::thread::id, 2> where{};
+    const auto body = [&](std::size_t p, std::size_t, std::size_t) {
+        where[p] = std::this_thread::get_id();
+        const auto until = Clock::now() + (p == 0 ? std::chrono::milliseconds(5000) : std::chrono::milliseconds(30));
+        if (p == 1) {
+            workerStarted.store(true);
+        }
+        while (Clock::now() < until && (p == 1 || !workerStarted.load())) {
+        }
+    };
+    const long long switchesBefore = voluntary_switches();
+    const auto start = Clock::now();
+    const bool onTime = pool.parallel_for_partitions(0, 2, 2, body, start + std::chrono::milliseconds(2));
+    const auto took = Clock::now() - start;
+    const long long switchesAfter = voluntary_switches();
+    QVERIFY(workerStarted.load());
+    QVERIFY(where[0] == caller);
+    QVERIFY(where[1] != caller);
+    QVERIFY(!onTime);
+    QVERIFY(took >= std::chrono::milliseconds(30)); // it did not leave before the worker returned
+    if (switchesBefore >= 0) {
+        // Spinning, never sleeping: the scheduler may take the core away, but the caller never gives it up
+        QCOMPARE(switchesAfter - switchesBefore, 0LL);
+    }
+
+    // On time, and without a deadline, which needs no clock
+    std::atomic<int> calls{0};
+    const auto count = [&](std::size_t, std::size_t first, std::size_t last) {
+        calls.fetch_add(static_cast<int>(last - first));
+    };
+    QVERIFY(pool.parallel_for_partitions(0, 100, 4, count, Clock::now() + std::chrono::seconds(10)));
+    QVERIFY(pool.parallel_for_partitions(0, 100, 4, count, Clock::time_point::max()));
+    QCOMPARE(calls.load(), 200);
+    QVERIFY(!pool.parallel_for_partitions(0, 0, 4, count, Clock::now() - std::chrono::seconds(1))); // empty, but too late
+}
+
+//=============================================================================================================
+
+void TestUtilsThreadPool::realtimeCallerNeverSleepsUnderLoad()
+{
+    // Workers that sleep between loops at once (spin 0) are woken for every loop, on a machine with more busy
+    // threads than cores, where they are often descheduled in the middle of a partition. Under RealtimeSanitizer
+    // the caller's wait is checked for sleeping, yielding and every other blocking call.
+    ThreadPool pool(3);
+    pool.set_spin_duration(std::chrono::microseconds(0));
+    constexpr std::size_t kCount = 4096;
+    constexpr std::size_t kPartitions = 8;
+    std::vector<double> data(kCount);
+    for (std::size_t i = 0; i < kCount; ++i) {
+        data[i] = std::cos(0.1 * static_cast<double>(i)) * static_cast<double>(i % 13);
+    }
+    std::array<double, kPartitions> partial{};
+    const auto body = [&](std::size_t p, std::size_t first, std::size_t last) {
+        double sum = 0.0;
+        for (std::size_t i = first; i < last; ++i) {
+            sum += data[i];
+        }
+        partial[p] = sum;
+    };
+    pool.parallel_for_partitions(0, kCount, kPartitions, body);
+    const std::array<double, kPartitions> reference = partial;
+
+    const ArtificialLoad load;
+    const long long switchesBefore = voluntary_switches();
+    for (int loop = 0; loop < 500; ++loop) {
+        partial.fill(0.0);
+        static_cast<void>(pool.parallel_for_partitions(0, kCount, kPartitions, body, std::chrono::steady_clock::time_point::max()));
+        for (std::size_t p = 0; p < kPartitions; ++p) {
+            if (std::bit_cast<std::uint64_t>(partial[p]) != std::bit_cast<std::uint64_t>(reference[p])) {
+                QFAIL(qPrintable(QString("loop %1, partition %2 differs from the reference").arg(loop).arg(p)));
+            }
+        }
+    }
+    const long long switchesAfter = voluntary_switches();
+    if (switchesBefore >= 0) {
+        QCOMPARE(switchesAfter - switchesBefore, 0LL);
     }
 }
 

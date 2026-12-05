@@ -19,7 +19,6 @@
 #include <mne/acq/sample_convert.h>
 #include <mne/acq/sample_stream.h>
 #include <mne/acq/stream_reader.h>
-#include <mne/base/realtime.h>
 #include <mne/base/thread_pool.h>
 #include <mne/engine/block_executor.h>
 #include <mne/engine/compiled_graph.h>
@@ -208,18 +207,11 @@ void TestEngineLatency::timesNodesOnLanes()
     CompileOptions options;
     options.timing = true;
     options.pool = std::make_shared<ThreadPool>(3);
-    options.team_size = 1; // lanes only: a team would add the pool's barrier to the workers as well
     auto compiled = CompiledGraph::compile(graph, options);
     QVERIFY(compiled.has_value());
     QVERIFY((*compiled)->lanes() > 1);
     BlockExecutor executor(*compiled);
-    EngineExpected<RunStats> run;
-    {
-        // The pool's barrier at the end of each block spins, yields and may sleep on the calling thread (T14.3),
-        // which RealtimeSanitizer reports; the lanes on the pool's workers, and their timing rings, stay checked
-        const RealtimeExemption barrier;
-        run = executor.run();
-    }
+    const EngineExpected<RunStats> run = executor.run();
     QVERIFY(run.has_value());
     QCOMPARE(run->blocks, std::uint64_t{50});
     for (const char* id : {"source", "a", "b", "c"}) {

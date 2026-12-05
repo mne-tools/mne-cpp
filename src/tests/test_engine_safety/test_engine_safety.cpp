@@ -13,8 +13,9 @@
  * safety policy says so; outputs to a person underrun to zero unless a hold is declared; by default an output to a
  * person goes silent in the block in which a node it reads from fails, misses its budget or is a model whose
  * confidence falls below its threshold, or in which it would exceed its energy limit, and stays silent until it is
- * resumed by command; the other reactions, automatic resume and amplitude clamps work as declared, and every action
- * is reported as an ExecutionEvent. The faults are injected into a replay of the sample recording.
+ * resumed by command, also when a lane of a thread pool returns after the block's deadline; the other reactions,
+ * automatic resume and amplitude clamps work as declared, and every action is reported as an ExecutionEvent. The
+ * faults are injected into a replay of the sample recording.
  */
 
 //=============================================================================================================
@@ -339,6 +340,7 @@ private slots:
     void personOutputStreamsUnderrunToZero();
     void acceptance_faultSilencesWithinOneBlock();
     void acceptance_faultSilencesOnLanes();
+    void acceptance_lateLaneSilencesWithoutSleeping();
     void acceptance_missedDeadlineSilencesWithinOneBlock();
     void acceptance_lowConfidenceSilencesWithinOneBlock();
     void silenceReturnsWhileItsCausePersists();
@@ -659,10 +661,6 @@ void TestEngineSafety::acceptance_faultSilencesWithinOneBlock()
 
 void TestEngineSafety::acceptance_faultSilencesOnLanes()
 {
-#ifdef MNE_REALTIME_SANITIZER
-    // The pool's spin-then-sleep wake-up yields the core under load, which RealtimeSanitizer reports
-    QSKIP("lanes of a thread pool run outside the RealtimeSanitizer job (test_engine_scheduling)");
-#endif
     Replay r = replay(false);
     r.cause->fail_at = 2;
     CompileOptions options;
@@ -676,6 +674,43 @@ void TestEngineSafety::acceptance_faultSilencesOnLanes()
     QCOMPARE(r.output->peak(3), 0.0);
     QVERIFY(r.display->peak(3) > 0.0);
     QCOMPARE(events_of((*compiled)->take_events(), ExecutionEventKind::IncidentFault).size(), std::size_t(1));
+}
+
+//=============================================================================================================
+
+void TestEngineSafety::acceptance_lateLaneSilencesWithoutSleeping()
+{
+    // Two nodes side by side compute far past the block's deadline in block 2, so the thread that runs the graph
+    // waits for a lane on a worker (RealtimeSanitizer reports it if it sleeps or yields); the one that feeds the
+    // output to a person puts it in a deadline incident within the block, although neither has a budget of its own
+    Replay r = replay(false);
+    auto rival = node({});
+    r.graph.add("rival", rival).connect("chain", "rival");
+    for (const std::shared_ptr<TestNode>& slow : {r.cause, rival}) {
+        slow->slow_at = 2;
+        slow->slow = 300ms;
+    }
+    CompileOptions options;
+    options.pool = std::make_shared<ThreadPool>(2);
+    const auto compiled = CompiledGraph::compile(r.graph, options);
+    QVERIFY(compiled);
+    QCOMPARE((*compiled)->lanes(), std::size_t(2));
+    BlockExecutor executor(*compiled);
+    RunOptions run;
+    run.max_blocks = 4;
+    run.block_budget = 100ms;
+    const auto stats = executor.run(run);
+    QVERIFY(stats);
+    QCOMPARE(stats->blocks, std::uint64_t(4));
+    QVERIFY(stats->overloads >= 1);
+    QVERIFY(r.output->peak(1) > 0.0);
+    QCOMPARE(r.output->peak(2), 0.0);
+    QCOMPARE(r.output->peak(3), 0.0);
+    QVERIFY(r.display->peak(2) > 0.0);
+    const std::vector<ExecutionEvent> incidents = events_of((*compiled)->take_events(), ExecutionEventKind::IncidentDeadline);
+    QCOMPARE(incidents.size(), std::size_t(1));
+    QCOMPARE(incidents.front().block, std::uint64_t(2));
+    QCOMPARE(incidents.front().value, index_in(**compiled, "cause"));
 }
 
 //=============================================================================================================

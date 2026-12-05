@@ -22,6 +22,7 @@
 #include <mne/core/constants.h>
 #include <mne/core/info.h>
 #include <mne/dsp/filter/iir_filter.h>
+#include <mne/base/thread_pool.h>
 #include <mne/engine/block_executor.h>
 #include <mne/engine/compiled_graph.h>
 #include <mne/engine/node.h>
@@ -337,6 +338,42 @@ bool bit_identical(const EvokedSet& a, const EvokedSet& b)
     return true;
 }
 
+/** More busy threads than cores, until destroyed: an overloaded machine. */
+class ArtificialLoad
+{
+public:
+    ArtificialLoad()
+    {
+        const std::size_t threads = 2 * std::max(1u, std::thread::hardware_concurrency());
+        m_threads.reserve(threads);
+        for (std::size_t t = 0; t < threads; ++t) {
+            m_threads.emplace_back([this] {
+                double x = 1.0;
+                while (!m_stop.load(std::memory_order_relaxed)) {
+                    x = std::sqrt(x + 1.0);
+                }
+                m_sink.store(x, std::memory_order_relaxed);
+            });
+        }
+    }
+
+    ~ArtificialLoad()
+    {
+        m_stop.store(true);
+        for (std::thread& thread : m_threads) {
+            thread.join();
+        }
+    }
+
+    ArtificialLoad(const ArtificialLoad&) = delete;
+    ArtificialLoad& operator=(const ArtificialLoad&) = delete;
+
+private:
+    std::atomic<bool> m_stop{false};
+    std::atomic<double> m_sink{0.0};
+    std::vector<std::thread> m_threads;
+};
+
 /** A sink that records the first sample of every block in preallocated memory. */
 class BlockProbe : public Node
 {
@@ -532,6 +569,7 @@ private slots:
     void acceptance_swapDuringRealTimeLosesNoSample();
     void acceptance_processAllocatesNothing();
     void sourceEstimateNodeAllocatesNothing();
+    void acceptance_parallelGraphUnderLoadIsBitIdentical();
 
 private:
     std::string m_path;
@@ -1197,6 +1235,55 @@ void TestEngineExecutor::sourceEstimateNodeAllocatesNothing()
     }
     QCOMPARE(blocks, Index{12});
     QCOMPARE(allocations, std::uint64_t{0});
+}
+
+//=============================================================================================================
+
+void TestEngineExecutor::acceptance_parallelGraphUnderLoadIsBitIdentical()
+{
+    // Two filter -> average branches, side by side on lanes, each filter on a team, on a machine with more busy
+    // threads than cores: the pool's workers are descheduled in the middle of their partitions, and the thread
+    // that runs the graph waits for them without sleeping (RealtimeSanitizer reports a sleep, a yield or any other
+    // blocking call). The averages equal those of the sequential schedule bit for bit.
+    const auto branches = [](const std::shared_ptr<SourceNode>& source, std::shared_ptr<EvokedStream> broad, std::shared_ptr<EvokedStream> alpha) {
+        NodeGraph graph = replay_filter_average(source, band_pass(), std::move(broad));
+        graph.add("alpha_filter", std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 8.0, .h_freq = 12.0}));
+        graph.add("alpha_average", std::move(alpha)).connect("source", "alpha_filter").connect("alpha_filter", "alpha_average");
+        return graph;
+    };
+    auto recording = RecordingSource::open(m_path);
+    QVERIFY(recording);
+    auto broad = averaging(m_trigger, m_codes);
+    auto alpha = averaging(m_trigger, m_codes);
+    auto sequential = CompiledGraph::compile(branches(*recording, broad, alpha), {.block_size = 100});
+    QVERIFY(sequential);
+    QVERIFY(BlockExecutor(*sequential).run());
+
+    recording = RecordingSource::open(m_path);
+    QVERIFY(recording);
+    auto broadOnPool = averaging(m_trigger, m_codes);
+    auto alphaOnPool = averaging(m_trigger, m_codes);
+    auto pool = std::make_shared<ThreadPool>(3);
+    pool->set_spin_duration(std::chrono::microseconds(0)); // workers sleep between blocks and are woken for each
+    CompileOptions options;
+    options.block_size = 100;
+    options.pool = pool;
+    auto parallel = CompiledGraph::compile(branches(*recording, broadOnPool, alphaOnPool), options);
+    QVERIFY(parallel);
+    QVERIFY((*parallel)->lanes() > 1);
+    QVERIFY((*parallel)->team("filter") > 1);
+    RunOptions run;
+    run.block_budget = 1s; // a deadline for every block, which the spinning wait checks
+    EngineExpected<RunStats> stats;
+    {
+        const ArtificialLoad load;
+        stats = BlockExecutor(*parallel).run(run);
+    }
+    QVERIFY(stats);
+    QCOMPARE(stats->samples, m_samples);
+    QCOMPARE(stats->errors, std::uint64_t{0});
+    QVERIFY(bit_identical(broadOnPool->evoked(), broad->evoked()));
+    QVERIFY(bit_identical(alphaOnPool->evoked(), alpha->evoked()));
 }
 
 //=============================================================================================================
