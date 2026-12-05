@@ -14,10 +14,12 @@
 # allocation, lock or blocking call on a real-time path at run time. The
 # tests replay recordings through the engine and the acquisition rings, so
 # every MNE_NONBLOCKING entry point runs, including the per-node timing
-# rings and the trigger output of T14.1. Nodes that still allocate say so in
-# NodeSpec::allocation_free and run inside a RealtimeExemption; the calls the
-# standard allows (waking a waiting reader) are listed in
-# scripts/ci/realtime/rtsan_suppressions.txt.
+# rings and the trigger output of T14.1, and graphs on the thread pool (lanes
+# and teams), whose calling thread waits for the workers by spinning, never by
+# sleeping, also with more busy threads than cores. Nodes that still allocate
+# say so in NodeSpec::allocation_free and run inside a RealtimeExemption; the
+# calls the standard allows (waking a waiting reader or sleeping pool workers)
+# are listed in scripts/ci/realtime/rtsan_suppressions.txt.
 # ---------------------------------------------------------------------------
 name: Reusable Realtime
 
@@ -85,10 +87,10 @@ jobs:
           -DCMAKE_SHARED_LINKER_FLAGS="-fsanitize=realtime"
         cmake --build build-realtime -j "$(nproc)" --target \
           test_acq_fiff_replay test_acq_output_capture test_acq_sample_convert test_acq_sample_stream test_acq_stream_error \
-          test_acq_stream_timebase test_base_timing \
+          test_acq_stream_timebase test_base_thread_pool test_base_timing \
           test_dsp_iir_filter test_dsp_rt_extended test_dsp_streaming_kernels \
           test_engine_api test_engine_covariance_stream test_engine_evoked_stream test_engine_executor test_engine_inference_stream \
-          test_engine_latency test_engine_raw_display_buffer test_engine_safety test_engine_signal_output \
+          test_engine_latency test_engine_raw_display_buffer test_engine_safety test_engine_setup test_engine_signal_output \
           test_inv_rt_library \
           ex_engine ex_dsp_streaming
 
@@ -101,6 +103,6 @@ jobs:
         # llvm-symbolizer names the frames the suppressions match
         export PATH="/usr/lib/llvm-$LLVM_VERSION/bin:$PATH"
         ctest --test-dir build-realtime --output-on-failure --timeout 900 \
-          -R '^(test_acq_fiff_replay|test_acq_output_capture|test_acq_sample_convert|test_acq_sample_stream|test_acq_stream_error|test_acq_stream_timebase|test_base_timing|test_dsp_iir_filter|test_dsp_rt_extended|test_dsp_streaming_kernels|test_engine_api|test_engine_covariance_stream|test_engine_evoked_stream|test_engine_executor|test_engine_inference_stream|test_engine_latency|test_engine_raw_display_buffer|test_engine_safety|test_engine_signal_output|test_inv_rt_library)$'
+          -R '^(test_acq_fiff_replay|test_acq_output_capture|test_acq_sample_convert|test_acq_sample_stream|test_acq_stream_error|test_acq_stream_timebase|test_base_thread_pool|test_base_timing|test_dsp_iir_filter|test_dsp_rt_extended|test_dsp_streaming_kernels|test_engine_api|test_engine_covariance_stream|test_engine_evoked_stream|test_engine_executor|test_engine_inference_stream|test_engine_latency|test_engine_raw_display_buffer|test_engine_safety|test_engine_setup|test_engine_signal_output|test_inv_rt_library)$'
         ./out/RelWithDebInfo/examples/ex_engine
         ./out/RelWithDebInfo/examples/ex_dsp_streaming

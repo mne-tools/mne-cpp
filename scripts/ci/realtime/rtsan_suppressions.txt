@@ -10,3 +10,7 @@
 # nothing and returns at once.
 call-stack-contains:mne::detail::SampleStreamCore::notifyReaders
 call-stack-contains:mne::detail::SampleStreamCore::notifyWriter
+#
+# A real-time thread that starts a parallel loop on the thread pool wakes the workers that sleep between loops in
+# the same way: an atomic increment and, only while a worker sleeps, one notify of the atomic it waits on.
+call-stack-contains:mne::ThreadPool::State::wake_sleeping_workers
