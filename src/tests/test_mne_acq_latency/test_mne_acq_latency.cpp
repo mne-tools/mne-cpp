@@ -93,13 +93,14 @@ void TestMneAcqLatency::reportsTheAmplifierToOutputLatency()
     QVERIFY(report.value("violations").toArray().isEmpty());
     const qint64 triggers = report.value("triggers").toInteger();
     QVERIFY(triggers >= 20); // a trial every 50 ms
-    // A loaded machine misses a deadline now and then; the budget check in CI gates how often
+    // How often a deadline is missed depends on the machine and its load: the test only accounts for every trigger,
+    // scripts/quality/check_latency_budget.py gates the misses in AcqSoak
     const qint64 matched = report.value("matched").toInteger();
     const qint64 missed = report.value("missed").toInteger();
+    QVERIFY(matched > 0);
     QCOMPARE(matched + missed, triggers);
-    QVERIFY2(10 * missed <= triggers, qPrintable(run.out));
-    QVERIFY(report.value("spurious").toInteger() <= missed);
-    QVERIFY(report.value("missed_percent").toDouble() <= 10.0);
+    QVERIFY2(report.value("spurious").toInteger() <= missed, qPrintable(run.out));
+    QCOMPARE(report.value("missed_percent").toDouble(), 100.0 * static_cast<double>(missed) / static_cast<double>(triggers));
 
     // The block has to fill and the device's output FIFO holds one block: at least a block plus a sample
     const double blockUs = report.value("block_us").toDouble();
