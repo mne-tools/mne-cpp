@@ -28,6 +28,7 @@ if(NOT WASM)
   add_subdirectory(ex_network)
   add_subdirectory(ex_make_layout)
   add_subdirectory(ex_mna)
+  add_subdirectory(ex_mri_closed_loop)
   add_subdirectory(ex_viz_figures)
   # A trace view in an SDL3 window instead of Qt, through mne_viz_sdl
   if(TARGET mne_viz_sdl)
