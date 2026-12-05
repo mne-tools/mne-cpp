@@ -102,6 +102,14 @@ jobs:
         export LD_LIBRARY_PATH="$RUNNER_TEMP/qt/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
         # llvm-symbolizer names the frames the suppressions match
         export PATH="/usr/lib/llvm-$LLVM_VERSION/bin:$PATH"
+        # A runner that runs out of memory is shut down without a log: stop a test past 6 GB so it fails instead
+        (while sleep 2; do
+           read -r rss pid comm < <(ps -eo rss=,pid=,comm= --sort=-rss | head -1)
+           if [ "${rss:-0}" -gt 6000000 ] && [[ "$comm" == test_* || "$comm" == ex_* ]]; then
+             echo "[mem] $comm ($pid) uses $((rss / 1024)) MB, stopped"
+             kill -9 "$pid"
+           fi
+         done) &
         ctest --test-dir build-realtime --output-on-failure --timeout 900 \
           -R '^(test_acq_fiff_replay|test_acq_output_capture|test_acq_sample_convert|test_acq_sample_stream|test_acq_stream_error|test_acq_stream_timebase|test_base_thread_pool|test_base_timing|test_dsp_iir_filter|test_dsp_rt_extended|test_dsp_streaming_kernels|test_engine_api|test_engine_covariance_stream|test_engine_evoked_stream|test_engine_executor|test_engine_inference_stream|test_engine_latency|test_engine_raw_display_buffer|test_engine_safety|test_engine_setup|test_engine_signal_output|test_inv_rt_library)$'
         ./out/RelWithDebInfo/examples/ex_engine
