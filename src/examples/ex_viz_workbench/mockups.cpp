@@ -616,7 +616,8 @@ void paint_traces(Canvas& canvas, const Rect& area, const Theme& t, const TextMe
         canvas.restore();
     }
 
-    // Events: a line across the traces and a label at the top
+    // Events: a line across the traces and a label below them, unless it would cover the previous label
+    double labelsEnd = -1e9;
     for (const auto& [time, code] : set.events) {
         if (time < 0.0 || time > seconds) {
             continue;
@@ -628,6 +629,10 @@ void paint_traces(Canvas& canvas, const Rect& area, const Theme& t, const TextMe
         const std::string label = std::to_string(code);
         const Font font = t.mono_font(t.caption_font_size);
         const double w = std::max(16.0, painter.text_width(font, label) + 8.0);
+        if (x - w / 2.0 < labelsEnd + 2.0) {
+            continue;
+        }
+        labelsEnd = x + w / 2.0;
         canvas.set_pen(Pen::none());
         canvas.set_brush(Brush::solid(color));
         canvas.draw_rounded_rect(Rect{x - w / 2.0, plot.bottom() + 2.0, w, 14.0}, 4.0, 4.0);

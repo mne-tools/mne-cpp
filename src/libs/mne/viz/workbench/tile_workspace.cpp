@@ -662,10 +662,11 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
         }
     }
 
-    // Stream badge and status of the shown tile
-    if (!tile.badge.empty() && x < right - 40.0) {
-        const Font badgeFont = t.mono_font(t.caption_font_size);
-        const double w = std::min(painter.text_width(badgeFont, tile.badge) + 14.0, right - x);
+    // Stream badge and status of the shown tile, each only if it fits whole
+    const Font badgeFont = t.mono_font(t.caption_font_size);
+    const double badgeWidth = tile.badge.empty() ? 0.0 : painter.text_width(badgeFont, tile.badge) + 14.0;
+    if (!tile.badge.empty() && x + badgeWidth <= right) {
+        const double w = badgeWidth;
         const Rect badge{x, header.center().y - 10.0, w, 20.0};
         canvas.set_pen(Pen::none());
         canvas.set_brush(Brush::solid(t.surface_sunken));
