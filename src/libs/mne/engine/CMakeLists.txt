@@ -9,6 +9,8 @@ project(mne_engine
 
 set(SOURCES
   block_executor.cpp
+  command_registry.cpp
+  command_schema.cpp
   compiled_graph.cpp
   engine_api.cpp
   engine_error.cpp
@@ -41,6 +43,8 @@ set(SOURCES
 
 set(HEADERS
   block_executor.h
+  command_registry.h
+  command_schema.h
   compiled_graph.h
   engine.h
   engine_api.h

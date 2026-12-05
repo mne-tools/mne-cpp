@@ -24,6 +24,8 @@
 //=============================================================================================================
 
 #include "block_executor.h"
+#include "command_registry.h"
+#include "command_schema.h"
 #include "compiled_graph.h"
 #include "engine_api.h"
 #include "engine_error.h"
