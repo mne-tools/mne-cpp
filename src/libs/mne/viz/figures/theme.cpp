@@ -62,7 +62,7 @@ Theme Theme::dark()
     theme.muted_text = Color{150, 163, 178};
     theme.subtle_text = Color{105, 118, 133};
     theme.accent = Color{20, 94, 180};
-    theme.accent_hover = Color{44, 116, 200};
+    theme.accent_hover = Color{34, 104, 190};
     theme.accent_pressed = Color{14, 84, 168};
     theme.accent_text = Color{236, 242, 250};
     theme.accent_foreground = Color{110, 168, 236};

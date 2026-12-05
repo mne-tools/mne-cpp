@@ -709,6 +709,8 @@ void TileWorkspace::record_quick_controls(const TileState& s)
     if (group.empty()) {
         return;
     }
+    // The group lies below the controls and swallows clicks between them, so they do not reach the view
+    m_overlayRegions.add(HitRegion{group, "qcgroup:" + s.tile.id, {}, false});
     Canvas scratch(1.0, 1.0);
     const ChromePainter painter(scratch, m_theme, *m_metrics);
     double x = group.x + 4.0;
@@ -742,8 +744,6 @@ void TileWorkspace::record_quick_controls(const TileState& s)
         }
         x += w + 9.0;
     }
-    // The group itself swallows the pointer, so clicks between controls do not reach the view
-    m_overlayRegions.add(HitRegion{group, "qcgroup:" + s.tile.id, {}, false});
 }
 
 //=============================================================================================================

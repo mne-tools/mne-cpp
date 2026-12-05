@@ -759,7 +759,6 @@ void WorkbenchShell::trigger(const std::string& command)
         m_dialogAcknowledged = !m_dialogAcknowledged;
         ++m_overlayRevision;
         request_update();
-        return;
     } else if (starts_with(command, "dialog.confirm.")) {
         if (m_dialog && !m_dialog->acknowledgement.empty() && !m_dialogAcknowledged) {
             return;
@@ -2223,6 +2222,8 @@ DisplayList WorkbenchShell::draw_alerts(const Rect& layer, const Rect& card)
     canvas.translate(-layer.x, -layer.y);
     const ChromePainter painter(canvas, t, *m_metrics);
     m_alertRegions.clear();
+    // The card lies below its controls and swallows clicks on its body
+    m_alertRegions.add(HitRegion{card, "alert.card", {}, false});
     painter.surface(card, t.radius_large, t.surface_raised, t.border, Theme::Elevation::Overlay);
     painter.text(Rect{card.x + 20.0, card.y + 14.0, 200.0, 24.0}, "Alerts", t.font(t.title_font_size, true), t.text);
     // Counts per priority, shape and colour
@@ -2283,7 +2284,6 @@ DisplayList WorkbenchShell::draw_alerts(const Rect& layer, const Rect& card)
         y += h;
     }
     canvas.restore();
-    m_alertRegions.add(HitRegion{card, "alert.card", {}, false});
     return canvas.take();
 }
 
@@ -2312,6 +2312,8 @@ DisplayList WorkbenchShell::draw_dialog(const Rect& layer, const Rect& card)
     const ChromePainter painter(canvas, t, *m_metrics);
     const ConfirmationDialog& d = *m_dialog;
     m_dialogRegions.clear();
+    // The card lies below its controls and swallows clicks on its body
+    m_dialogRegions.add(HitRegion{card, "dialog.card", {}, false});
     const Color color = severity_color(t, d.severity);
     painter.surface(card, t.radius_large + 2.0, t.surface_raised, t.border, Theme::Elevation::Modal);
     const Rect badge{card.x + 24.0, card.y + 24.0, 40.0, 40.0};
@@ -2379,7 +2381,6 @@ DisplayList WorkbenchShell::draw_dialog(const Rect& layer, const Rect& card)
     if (enabled) {
         m_dialogRegions.add(HitRegion{confirmRect, confirm, {}, true});
     }
-    m_dialogRegions.add(HitRegion{card, "dialog.card", {}, false});
     return canvas.take();
 }
 
