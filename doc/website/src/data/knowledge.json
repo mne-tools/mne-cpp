@@ -1624,6 +1624,24 @@
       "topics": []
     },
     {
+      "name": "ex_mri_closed_loop",
+      "title": "Closed-loop MRI with a Bloch simulator",
+      "brief": "Closed-loop MRI: a reactive pulse-sequence engine, a Bloch simulator server and an MNE Scan style client",
+      "url": "/docs/examples/acq/ex_mri_closed_loop/",
+      "library": "acq",
+      "libraries": [],
+      "tasks": [
+        "real-time",
+        "infrastructure"
+      ],
+      "modalities": [
+        "mri",
+        "eeg"
+      ],
+      "level": "advanced",
+      "topics": []
+    },
+    {
       "name": "ex_network",
       "title": "Receive datagrams and talk to a TCP server with timeouts",
       "brief": "Network library: receive datagrams and talk to a TCP server with timeouts",

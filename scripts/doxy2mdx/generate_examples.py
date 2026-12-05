@@ -22,7 +22,8 @@ that quote it, related examples and the full source.
 The figures and console output are generated on the fly, never committed (G11):
 ``scripts/doxy2mdx/run_examples.py`` writes them to
 ``doc/website/static/img/examples/<name>/`` (git-ignored), ``*.png`` written by
-``mne::viz::FigureWriter`` or ``mne::viz::qt::FigureExporter`` (caption in the
+``mne::viz::FigureWriter``, ``mne::viz::qt::FigureExporter`` or an example's own
+``PNGFigureWriter`` (caption in the
 PNG's ``Description`` text chunk) and ``output.txt``. The committed pages only
 name the example; ``doc/website/src/data/example-results.json`` (git-ignored,
 written on every run, also with ``--results-only``) lists the figures, captions
@@ -339,7 +340,8 @@ def render(name: str, src: Path, refs: list[tuple[str, str]], know: kn.Knowledge
     ]
     if meta:
         lines += [f'<ExampleFacts name="{name}" />', ""]
-    lines += ["**Libraries:** " + ", ".join(_library_link(lib, root) for lib in libs), ""]
+    used = ", ".join(_library_link(lib, root) for lib in libs) if libs else "none, the C++ standard library only"
+    lines += ["**Libraries:** " + used, ""]
     if description:
         lines += ["## What it demonstrates", "", mdx_text(description), ""]
     lines += _results(name, root)
@@ -451,7 +453,9 @@ def generate(root: Path, out: Path, data: Path | None = None, redirects: Path | 
         (out / group / f"{src.name}.mdx").write_text(text + "\n", encoding="utf-8")
         groups.setdefault(group, []).append((src.name, brief))
         briefs[src.name] = brief
-        legacy = example_info(src)[0][0]
+        # An example on the standard library only has no include-derived directory to redirect from
+        libraries = example_info(src)[0]
+        legacy = libraries[0] if libraries else group
         if redirects is not None and legacy != group:
             stub = redirects / legacy / src.name / "index.html"
             stub.parent.mkdir(parents=True, exist_ok=True)

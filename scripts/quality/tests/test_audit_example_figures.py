@@ -35,9 +35,10 @@ class AuditExampleFiguresTest(unittest.TestCase):
             root = Path(tmp)
             _example(root, "ex_qt", 'FigureExporter::save(widget, "a", "A");\n')
             _example(root, "ex_viz", 'mne::viz::FigureWriter::save (image, "b", "B");\n')
+            _example(root, "ex_std", 'gallery::PNGFigureWriter::save(canvas, "c", "C");\n')
             _example(root, "ex_none", "// FigureWriter::save(x) in a comment does not count\nint main() {}\n")
             report = audit.build_report(root)
-            self.assertEqual((report["examples"], report["without_figure"]), (3, ["ex_none"]))
+            self.assertEqual((report["examples"], report["without_figure"]), (4, ["ex_none"]))
             self.assertEqual(audit.problems(report, {"without_figure": ["ex_none"]}, root), [])
             # A new example without a figure fails
             _example(root, "ex_new", "int main() {}\n")

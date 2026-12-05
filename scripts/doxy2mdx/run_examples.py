@@ -13,7 +13,8 @@
 
 Every example runs with its default options, ``MNE_CPP_FIGURE_DIR`` pointing at
 a scratch directory and ``QT_QPA_PLATFORM=offscreen``. The PNGs it writes
-through ``mne::viz::FigureWriter`` or ``mne::viz::qt::FigureExporter`` and its
+through ``mne::viz::FigureWriter``, ``mne::viz::qt::FigureExporter`` (or, in an
+example on the standard library only, its own ``PNGFigureWriter``) and its
 console output (``output.txt``, with the repository path made relative) replace
 the previous results in ``<out>/<name>/`` (default
 ``doc/website/static/img/examples``, which is not committed: the gallery is

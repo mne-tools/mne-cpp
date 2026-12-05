@@ -17,7 +17,8 @@ listed in ``scripts/quality/example_figures_policy.json`` and the list may only
 shrink:
 
 * an example writes a figure when one of its sources calls
-  ``FigureExporter::save`` (Qt) or ``FigureWriter::save`` (``mne_viz``);
+  ``FigureExporter::save`` (Qt), ``FigureWriter::save`` (``mne_viz``) or, in an
+  example on the standard library only, its own ``PNGFigureWriter::save``;
 * ``--check`` fails when an example without a figure call is not listed (a new
   example comes with a figure, T8.6), when a listed example has gained one (take
   it off the list) and when a listed example does not exist;
@@ -46,7 +47,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = Path("src/examples")
 POLICY = Path(__file__).resolve().parent / "example_figures_policy.json"
-FIGURE_CALL = re.compile(r"\bFigure(?:Exporter|Writer)::save\s*\(")
+FIGURE_CALL = re.compile(r"\b(?:PNG)?Figure(?:Exporter|Writer)::save\s*\(")
 LINE_COMMENT = re.compile(r"//.*$", re.M)
 SOURCES = ("*.cpp", "*.h")
 
@@ -81,7 +82,7 @@ def problems(report: dict[str, Any], policy: dict[str, Any], root: Path = REPO_R
     listed = set(policy.get("without_figure", []))
     found = set(report["without_figure"])
     existing = set(examples(root))
-    out = [f"{name}: writes no figure (FigureExporter::save or FigureWriter::save); every new example needs one (G11)"
+    out = [f"{name}: writes no figure (FigureExporter::save, FigureWriter::save or PNGFigureWriter::save); every new example needs one (G11)"
            for name in sorted(found - listed)]
     out += [f"{name}: writes a figure now; take it off without_figure in {POLICY.name} (the list only shrinks)"
             for name in sorted((listed - found) & existing)]

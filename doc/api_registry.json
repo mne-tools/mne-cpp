@@ -18954,6 +18954,19 @@
         ],
         "level": "start"
       },
+      "ex_mri_closed_loop": {
+        "title": "Closed-loop MRI with a Bloch simulator",
+        "tasks": [
+          "real-time",
+          "infrastructure"
+        ],
+        "modalities": [
+          "mri",
+          "eeg"
+        ],
+        "level": "advanced",
+        "library": "acq"
+      },
       "ex_read_bem": {
         "title": "Read and write a BEM model",
         "tasks": [

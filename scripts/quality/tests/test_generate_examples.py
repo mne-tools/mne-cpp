@@ -222,6 +222,23 @@ class GenerateExamplesTest(unittest.TestCase):
         self.assertIn("**Libraries:** Acquisition, [File I/O](../../api/io/index.mdx)", page)
         self.assertEqual(category["label"], "Acquisition")
 
+    def test_example_on_the_standard_library_only_is_filed_by_its_registry_entry(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ex = root / gen.EXAMPLES / "ex_std"
+            ex.mkdir(parents=True)
+            (ex / "main.cpp").write_text("/** @brief Standard library only. */\n#include <vector>\n")
+            registry = root / gen.kn.REGISTRY
+            registry.parent.mkdir(parents=True)
+            facets = {"tasks": {"real-time": "Real time"}, "modalities": {"mri": "MRI"}, "levels": {"advanced": "Advanced"}}
+            entry = {"title": "Std", "tasks": ["real-time"], "modalities": ["mri"], "level": "advanced", "library": "acq"}
+            registry.write_text(json.dumps({"examples": {"facets": facets, "entries": {"ex_std": entry}}}))
+            out = root / "out"
+            gen.generate(root, out, redirects=root / "redirects")
+            page = (out / "acq" / "ex_std.mdx").read_text()
+            self.assertIn("**Libraries:** none, the C++ standard library only", page)
+            self.assertFalse((root / "redirects").exists())
+
     def test_example_in_an_unknown_library_fails_and_keeps_the_gallery(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

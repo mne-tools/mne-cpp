@@ -1543,7 +1543,7 @@ public:
                 if (inside(x, y, -1.5, 0.5, 0.9, 2.6) || inside(x, y, 1.3, 1.0, 0.7, 1.7)) {
                     tissue = Tissue::CSF;
                 }
-                if (inside(x, y, -3.6, -3.0, 1.1, 1.1)) {
+                if (inside(x, y, -3.0, -2.2, 0.9, 0.9)) {
                     tissue = Tissue::CSF;
                 }
                 m_labels[static_cast<std::size_t>(j * size + i)] = tissue;
