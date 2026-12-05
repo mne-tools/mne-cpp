@@ -1,5 +1,5 @@
 {
-  "$comment": "Ceilings for scripts/quality/measure_access_headers.py (T11.3): per library, the MNE-CPP headers (mne_headers) and the non-blank preprocessed lines from them (mne_lines) that #include <mne/<lib>/<lib>.h> pulls in. Both are deterministic and nearly independent of the platform; measured on 3 Dec 2026 with 10 % headroom, rounded up (mne_acq again after lsl and acq_lsl joined it as acq/lsl, and mne_headers of mne_io after bids joined it as io/bids, D35; mne_engine again on 4 Dec 2026 after it gained its core API: Engine, Node, CompiledGraph, BlockExecutor, NodeRegistry and three nodes, T14.4a). They may only fall: lower them with --print-ceilings after an access header got lighter. Seconds and all preprocessed lines (standard library, Eigen, Qt) are in the report (doc/release/v<version>/access-header-cost.md), not ratcheted.",
+  "$comment": "Ceilings for scripts/quality/measure_access_headers.py (T11.3): per library, the MNE-CPP headers (mne_headers) and the non-blank preprocessed lines from them (mne_lines) that #include <mne/<lib>/<lib>.h> pulls in. Both are deterministic and nearly independent of the platform; measured on 3 Dec 2026 with 10 % headroom, rounded up (mne_acq again after lsl and acq_lsl joined it as acq/lsl, and mne_headers of mne_io after bids joined it as io/bids, D35; mne_engine again on 4 Dec 2026 after it gained its core API: Engine, Node, CompiledGraph, BlockExecutor, NodeRegistry and three nodes, T14.4a; on 5 Dec 2026 the mne_headers of mne_base for CycleClock, DurationHistogram, realtime.h and denormal_flush.h, mne_engine for the timing, trigger and output nodes, and mne_ml and mne_ml_onnx for BoundInference and stateful ONNX inference, T14.1, T14.2 and T14.5). They may only fall: lower them with --print-ceilings after an access header got lighter. Seconds and all preprocessed lines (standard library, Eigen, Qt) are in the report (doc/release/v<version>/access-header-cost.md), not ratcheted.",
   "ceilings": {
     "mne_acq": {
       "mne_headers": 27,
@@ -10,7 +10,7 @@
       "mne_lines": 2400
     },
     "mne_base": {
-      "mne_headers": 19,
+      "mne_headers": 24,
       "mne_lines": 1900
     },
     "mne_channels": {
@@ -30,8 +30,8 @@
       "mne_lines": 2700
     },
     "mne_engine": {
-      "mne_headers": 110,
-      "mne_lines": 6900
+      "mne_headers": 130,
+      "mne_lines": 7700
     },
     "mne_fs": {
       "mne_headers": 17,
@@ -55,11 +55,11 @@
     },
     "mne_ml": {
       "mne_headers": 18,
-      "mne_lines": 440
+      "mne_lines": 530
     },
     "mne_ml_onnx": {
-      "mne_headers": 9,
-      "mne_lines": 120
+      "mne_headers": 14,
+      "mne_lines": 280
     },
     "mne_mna": {
       "mne_headers": 24,
