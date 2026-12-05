@@ -17,21 +17,21 @@ set(SCAN_PLUGINS scan_averaging scan_covariance scan_hpi scan_neuronalconnectivi
 # processes, each below 1 GB: the forward and the inverse operator are large, and one process holding all would not be.
 enable_testing()
 mne_add_test(${PROJECT_NAME}
-    LABELS integration gui parity slow
+    LABELS integration gui parity
     TIMEOUT 600
     COMMAND ${PROJECT_NAME} capturesAveraging capturesCovariance capturesNoiseReduction capturesConnectivity capturesRecording
     REQUIRES_DATA
         mne-cpp-test-data/MEG/sample
     REQUIRES_TARGETS ${SCAN_PLUGINS})
 mne_add_test(${PROJECT_NAME}_head
-    LABELS integration gui parity slow
+    LABELS integration gui parity
     TIMEOUT 900
     COMMAND ${PROJECT_NAME} capturesHeadPosition capturesForward
     REQUIRES_DATA
         mne-cpp-test-data/MEG/sample
     REQUIRES_TARGETS ${SCAN_PLUGINS})
 mne_add_test(${PROJECT_NAME}_source
-    LABELS integration gui parity slow
+    LABELS integration gui parity
     TIMEOUT 600
     COMMAND ${PROJECT_NAME} capturesSourceEstimate
     REQUIRES_DATA
