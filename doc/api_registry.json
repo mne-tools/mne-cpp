@@ -4577,9 +4577,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_engine_api",
-      "example": "ex_dsp_rt",
+      "example": "ex_engine_streams",
       "example_snippet": [
-        "ex_dsp_rt/main.cpp#rt_hpi_usage"
+        "ex_engine_streams/main.cpp#rt_hpi_usage"
       ],
       "example_mode": "run",
       "status": "documented",

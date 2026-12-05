@@ -67,7 +67,7 @@ namespace mne
 /**
  * @brief A fit of the head position made on the fit thread of HeadPositionStream: the fit and its window.
  *
- * @snippet ex_dsp_rt/main.cpp rt_hpi_usage
+ * @snippet ex_engine_streams/main.cpp rt_hpi_usage
  *
  * @since 3.0.0
  */
