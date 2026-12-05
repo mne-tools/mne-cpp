@@ -22,6 +22,7 @@
 #include <mne/base/thread_pool.h>
 #include <mne/engine/block_executor.h>
 #include <mne/engine/compiled_graph.h>
+#include <mne/engine/node_parameter.h>
 #include <mne/engine/node_policy.h>
 #include <mne/engine/nodes/filter_stream.h>
 #include <mne/engine/nodes/recording_source.h>
@@ -48,6 +49,7 @@
 #include <cstdint>
 #include <memory>
 #include <thread>
+#include <variant>
 #include <vector>
 
 //=============================================================================================================
@@ -148,6 +150,7 @@ private slots:
     void timesAnIsolatedNode();
     void countsLostTimingRecords();
     void triggerAnswersEveryCrossingAtTheEarliestSample();
+    void triggerThresholdChangesLive();
     void triggerCountsPulsesWithoutSpace();
     void triggerRejectsWhatItCannotDrive();
     void endToEndLatencyOnTheSyntheticDevice();
@@ -309,6 +312,42 @@ void TestEngineLatency::triggerAnswersEveryCrossingAtTheEarliestSample()
     QCOMPARE(trigger->fired(), static_cast<std::uint64_t>(onsets.size()));
     QCOMPARE(trigger->missed(), std::uint64_t{0});
     QCOMPARE(line.stats().events, static_cast<std::uint64_t>(onsets.size()));
+}
+
+//=============================================================================================================
+
+void TestEngineLatency::triggerThresholdChangesLive()
+{
+    // The threshold rises above the pulses from sample 300 on: only the onsets before it fire
+    constexpr Index kBlock = 10;
+    OutputCapture line = trigger_line();
+    TriggerOutput::Settings settings;
+    settings.channel = 1;
+    auto trigger = std::make_shared<TriggerOutput>(line.output(), settings);
+    QVERIFY(trigger->stage_parameter("event_code", std::int64_t{7}).value() == nullptr); // not prepared: taken at once
+    QCOMPARE(trigger->settings().event_code, 7);
+    NodeGraph graph;
+    graph.add("source", stimulus(1000, {37, 150, 333, 501})).add("trigger", trigger).connect("source", "trigger");
+    CompileOptions options;
+    options.block_size = kBlock;
+    auto compiled = CompiledGraph::compile(graph, options);
+    QVERIFY(compiled.has_value());
+    QCOMPARE(trigger->parameters().size(), TriggerOutput::parameter_infos().size());
+    QVERIFY((*compiled)->set_parameter("trigger", "threshold", 2.0, 300).has_value());
+    QVERIFY((*compiled)->set_parameter("trigger", "event_code", std::int64_t{9}).has_value());
+    QCOMPARE((*compiled)->set_parameter("trigger", "pulse", 1.0).error().code, EngineErrorCode::InvalidParameter);
+    QCOMPARE(std::get<double>(*trigger->parameter("threshold")), 2.0);
+    QCOMPARE(std::get<std::int64_t>(*trigger->parameter("event_code")), std::int64_t{9});
+    QVERIFY(!trigger->parameter("pulse"));
+    for (Index k = 0; k < 100; ++k) {
+        QVERIFY(line.play(static_cast<std::size_t>((k + 2) * kBlock) - line.position()).ok());
+        QVERIFY((*compiled)->acquire(1s).has_value());
+        QVERIFY((*compiled)->process().has_value());
+    }
+    QCOMPARE(trigger->fired(), std::uint64_t{2});
+    const std::vector<ParameterCommit> commits = (*compiled)->retire_parameters();
+    QCOMPARE(commits.size(), std::size_t{2});
+    QCOMPARE(commits.front().sample, std::uint64_t{300});
 }
 
 //=============================================================================================================

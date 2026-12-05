@@ -38,6 +38,7 @@
 #include <mne/engine/nodes/display_output.h>
 #include <mne/engine/nodes/evoked_stream.h>
 #include <mne/engine/nodes/filter_stream.h>
+#include <mne/engine/nodes/noise_psd_stream.h>
 #include <mne/engine/nodes/stream_source.h>
 #include <mne/engine/operation_registry.h>
 #include <mne/mna/engine_setup.h>
@@ -349,6 +350,50 @@ void TestEngineLive::parameterValues()
     QVERIFY(!NodeRegistry::instance().parameters("evoked_stream").empty());
     QVERIFY(!NodeRegistry::instance().parameters("display_output").empty());
     QVERIFY(NodeRegistry::instance().parameters("stream_source").empty());
+    // The other types, ranges and conversions
+    const NodeParameterInfo flag{.id = "flag", .type = NodeParameterType::Bool};
+    QVERIFY(check_parameter_value(flag, true));
+    QVERIFY(!check_parameter_value(flag, 1.0));
+    QVERIFY(std::get<bool>(*parameter_from_json(flag, JSONValue(true))));
+    const NodeParameterInfo text{.id = "text", .type = NodeParameterType::Text};
+    QCOMPARE(std::get<std::string>(*parameter_from_json(text, JSONValue("abc"))), std::string("abc"));
+    QVERIFY(!check_parameter_value(text, true));
+    const NodeParameterInfo level{.id = "level", .type = NodeParameterType::Double, .minimum = 0.0, .maximum = 1.0};
+    QCOMPARE(std::get<double>(*check_parameter_value(level, std::int64_t{1})), 1.0);
+    QVERIFY(!check_parameter_value(level, 2.0));
+    QVERIFY(!check_parameter_value(level, std::string("x")));
+    const NodeParameterInfo bounded{.id = "bounded", .type = NodeParameterType::List, .minimum = 0.0, .maximum = 1.0};
+    QVERIFY(!check_parameter_value(bounded, std::vector<double>{0.5, 2.0}));
+    QVERIFY(!parameter_from_json(bounded, JSONValue(JSONArray{0.5, "x"})));
+    QVERIFY(parameter_to_json(NodeParameterValue{}).is_null());
+    QVERIFY(!check_parameter_value(level, NodeParameterValue{}));
+    for (const NodeParameterType kind : {NodeParameterType::Bool, NodeParameterType::Int, NodeParameterType::Double, NodeParameterType::Choice, NodeParameterType::Text}) {
+        QVERIFY(!to_string(kind).empty());
+    }
+    QCOMPARE(to_string(ParameterApply::Immediate), std::string_view("immediate"));
+    QCOMPARE(to_string(ParameterApply::BlockBoundary), std::string_view("block_boundary"));
+
+    // A filter that is not prepared takes a value at once
+    FilterStream unprepared(FilterStream::Settings{});
+    for (const char* name : {"lowpass", "highpass", "bandstop", "bandpass"}) {
+        QVERIFY(unprepared.stage_parameter("type", std::string(name)).value() == nullptr);
+        QCOMPARE(std::get<std::string>(*unprepared.parameter("type")), std::string(name));
+    }
+    QVERIFY(!unprepared.stage_parameter("nope", 1.0));
+    QVERIFY(!unprepared.parameter("nope"));
+
+    // The noise spectrum changes by restart
+    NoisePSDStream psd(128, 1000.0, 4);
+    QCOMPARE(psd.parameters().size(), std::size_t{2});
+    QCOMPARE(std::get<std::int64_t>(*psd.parameter("fft_length")), std::int64_t{128});
+    QVERIFY(!psd.parameter("nope"));
+    auto fewer = psd.replacement("blocks", std::int64_t{8});
+    QVERIFY(fewer);
+    QCOMPARE(std::get<std::int64_t>(*(*fewer)->parameter("blocks")), std::int64_t{8});
+    QVERIFY(psd.replacement("fft_length", std::int64_t{256}));
+    QVERIFY(!psd.replacement("nope", std::int64_t{1}));
+    QVERIFY(!psd.stage_parameter("blocks", std::int64_t{2}));
+
     // A node without parameters refuses every one
     Probe probe;
     QVERIFY(probe.parameters().empty());
@@ -367,7 +412,7 @@ void TestEngineLive::filterChangeAtSample()
     auto filter = std::make_shared<FilterStream>(before);
     auto probe = std::make_shared<Probe>();
     NodeGraph graph;
-    graph.add("source", std::make_shared<SyntheticSource>(20)).add("filter", filter).add("probe", probe);
+    graph.add("source", std::make_shared<SyntheticSource>(21)).add("filter", filter).add("probe", probe);
     graph.connect("source", "filter").connect("filter", "probe");
     auto compiled = CompiledGraph::compile(graph, {.block_size = 50});
     QVERIFY(compiled);
@@ -407,6 +452,15 @@ void TestEngineLive::filterChangeAtSample()
     QCOMPARE(g.set_parameter("filter", "h_freq", 600.0).error().code, EngineErrorCode::InvalidParameter);
     QCOMPARE(std::get<double>(*g.parameter("filter", "h_freq")), 40.0);
     QCOMPARE(g.parameter("nope", "h_freq").error().code, EngineErrorCode::UnknownData);
+    QCOMPARE(g.parameter("filter", "nope").error().code, EngineErrorCode::InvalidParameter);
+    QVERIFY(g.parameters("nope").empty());
+    // Another type with another number of sections starts the sections from zero
+    QVERIFY(g.set_parameter("filter", "type", std::string("bandstop")));
+    QVERIFY(g.set_parameter("filter", "order", std::int64_t{2}));
+    QVERIFY(run_blocks(g, 1));
+    QCOMPARE(filter->sections().size(), IIRFilter::designButterworth(2, IIRFilter::BandStop, 1.0, 40.0, kSfreq).size());
+    QCOMPARE(filter->settings().order, 2);
+    QVERIFY(probe->history.middleCols(1000, 50).allFinite());
     QCOMPARE(to_string(EngineErrorCode::Busy), std::string_view("Busy"));
 }
 
@@ -809,6 +863,9 @@ void TestEngineLive::publishedResults()
     // Covariance parameters: the interval at a block boundary, the half-life by restart
     QCOMPARE(std::get<double>(*covariance->parameter("publish_interval")), 0.1);
     QCOMPARE(std::get<double>(*covariance->parameter("half_life")), 0.0);
+    QCOMPARE(covariance->parameters().size(), std::size_t{2});
+    QVERIFY(!covariance->parameter("nope"));
+    QVERIFY(!covariance->stage_parameter("half_life", 1.0));
     QVERIFY(covariance->replacement("half_life", 2.0));
     QVERIFY(!covariance->replacement("publish_interval", 2.0));
 }
