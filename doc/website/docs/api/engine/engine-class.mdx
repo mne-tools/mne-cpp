@@ -277,7 +277,7 @@ Sets the application's `SafetyHandler`, which `load_setup()` gives to the setups
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 422"
+````cpp title="src/examples/ex_engine/main.cpp, line 423"
 Engine engine;
 auto fromDocument = engine.compile(document, {.block_size = 64});
 const std::shared_ptr<EvokedStream> documentAverage = fromDocument ? (*fromDocument)->node_as<EvokedStream>("average") : nullptr;

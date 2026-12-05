@@ -189,7 +189,7 @@ Creates the output stream, its device reader, and the capture stream: the same c
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 492"
+````cpp title="src/examples/ex_engine/main.cpp, line 493"
 lineChannel.name = "TRG OUT";
 lineChannel.kind = StreamChannelKind::TriggerOut;
 lineInfo.channels.push_back(lineChannel);

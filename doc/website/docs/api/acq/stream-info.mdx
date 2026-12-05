@@ -105,7 +105,7 @@ Trace(const StreamInfo& info, std::size_t extraRows)
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 484"
+````cpp title="src/examples/ex_engine/main.cpp, line 485"
 // An output stream recorded back: every sample the device emits, fill included, lands in "<name>_capture" at
 // the same sample index (a backend creates it with DeviceBackend::addCapturedOutputStream())
 StreamInfo lineInfo;

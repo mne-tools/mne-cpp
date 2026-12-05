@@ -90,7 +90,7 @@ for (const auto& [band, edges] : kBands) {
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 466"
+````cpp title="src/examples/ex_engine/main.cpp, line 467"
 NodeGraph neurofeedback;
 neurofeedback.add("source", *RecordingSource::open(path)).add("decoder", std::make_shared<TrackingDecoder>(20)).add("feedback", feedback);
 neurofeedback.connect("source", "decoder").connect("decoder", "out", "feedback", "in");

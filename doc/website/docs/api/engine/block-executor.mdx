@@ -167,7 +167,7 @@ Takes the events of the graphs (`CompiledGraph::take_events()`), including those
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 339"
+````cpp title="src/examples/ex_engine/main.cpp, line 340"
 const auto t0 = std::chrono::steady_clock::now();
 const auto offlineStats = BlockExecutor(*offline).run();
 const double offlineSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();

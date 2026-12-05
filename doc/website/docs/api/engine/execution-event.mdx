@@ -70,7 +70,7 @@ const std::vector<ExecutionEvent> events = parallel->take_events();
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 472"
+````cpp title="src/examples/ex_engine/main.cpp, line 473"
 neurofeedback.set_policy("feedback", feedbackPolicy);
 auto guarded = CompiledGraph::compile(neurofeedback, {.block_size = 64, .safety = noModelStimulation});
 const auto guardedStats = guarded ? BlockExecutor(*guarded).run({.max_blocks = 40}) : EngineExpected<RunStats>(std::unexpected(guarded.error()));

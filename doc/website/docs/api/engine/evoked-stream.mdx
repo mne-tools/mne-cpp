@@ -218,11 +218,11 @@ for (const std::string& name : {sequential.name, setup.name}) {
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 317"
+````cpp title="src/examples/ex_engine/main.cpp, line 318"
     return std::make_shared<EvokedStream>(EvokedStream::Settings{.pre_stim = static_cast<int>(std::lround(0.1 * sfreq)),
                                                                  .post_stim = static_cast<int>(std::lround(0.5 * sfreq)),
                                                                  .trigger_channel = trigger,
-                                                                 .averages = 1000,
+                                                                 .averages = 50,
                                                                  .baseline = std::pair(-0.1f, 0.0f),
                                                                  .event_codes = codes});
 };

@@ -30,7 +30,8 @@ Safety (T14.6, D36): the engine provides mechanisms with safe defaults, the appl
 A graph compiled into a fixed schedule with preallocated buffers; runs one block per `process()`.
 
 ```cpp title="src/examples/ex_engine/main.cpp"
-// replay -> causal band-pass 1-40 Hz -> moving average of every event code, 100 ms before to 500 ms after the onset
+// replay -> causal band-pass 1-40 Hz -> moving average of the newest 50 epochs of every event code (more than the
+// recording holds), 100 ms before to 500 ms after the onset; the average keeps that many epochs in memory
 const auto make_filter = [] {
     return std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0});
 };
@@ -38,7 +39,7 @@ const auto make_average = [&] {
     return std::make_shared<EvokedStream>(EvokedStream::Settings{.pre_stim = static_cast<int>(std::lround(0.1 * sfreq)),
                                                                  .post_stim = static_cast<int>(std::lround(0.5 * sfreq)),
                                                                  .trigger_channel = trigger,
-                                                                 .averages = 1000,
+                                                                 .averages = 50,
                                                                  .baseline = std::pair(-0.1f, 0.0f),
                                                                  .event_codes = codes});
 };
@@ -563,7 +564,7 @@ Validates, orders and prepares a graph and allocates its buffers, lanes, teams a
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 331"
+````cpp title="src/examples/ex_engine/main.cpp, line 332"
 // Offline: the file read block by block as fast as the nodes compute
 auto offlineAverage = make_average();
 auto offline = CompiledGraph::compile(make_graph(*RecordingSource::open(path), make_filter(), offlineAverage), {.block_size = 64});

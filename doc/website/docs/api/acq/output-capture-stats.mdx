@@ -60,7 +60,7 @@ const OutputCaptureStats lineStats = line->stats(); // 7 played (the pulse and t
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 503"
+````cpp title="src/examples/ex_engine/main.cpp, line 504"
 static_cast<void>(line->play(10)); // the device thread: emits samples 0-9, zero where nothing was committed
 std::array<float, 10> emitted{};
 const auto read = recorded->read(StridedMatrixRef<float>::columnMajor(emitted.data(), 1, emitted.size()), 1s);

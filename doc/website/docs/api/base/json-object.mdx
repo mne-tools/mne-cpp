@@ -350,7 +350,7 @@ PipelineNode stream_node(std::string id, std::string type, JSONObject attributes
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 390"
+````cpp title="src/examples/ex_engine/main.cpp, line 391"
 PipelineNode source;
 source.id = "source";
 source.op_type = "recording_source";

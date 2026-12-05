@@ -70,7 +70,7 @@ const std::vector<ExecutionEvent> events = parallel->take_events();
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 546"
+````cpp title="src/examples/ex_engine/main.cpp, line 547"
 const auto loopStats = BlockExecutor(*timed).run(oneSecond);
 std::this_thread::sleep_for(50ms); // the device emits the last pulses
 static_cast<void>(amplifier->stop());

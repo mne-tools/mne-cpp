@@ -226,7 +226,7 @@ if (!dac || !input || !device->start().ok()) {
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 519"
+````cpp title="src/examples/ex_engine/main.cpp, line 520"
 const SampleStream eeg = amplifier->stream(0); // two EEG channels and STI 014
 auto triggers = eeg.reader(StreamReader::ReadMode::Lossless);
 auto captured = amplifier->findStream("trigger_out_capture").reader(StreamReader::ReadMode::Lossless);

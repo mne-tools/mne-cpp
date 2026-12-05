@@ -267,7 +267,7 @@ Registers the fiff:// scheme; other schemes are registered by the caller.
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 347"
+````cpp title="src/examples/ex_engine/main.cpp, line 348"
 // Real time: the same nodes on an acquisition stream, here a fiff:// replay paced by mne_acq
 auto replay = StreamSource::open(std::format("fiff://{}?realtime=1&speed={}", path, speed));
 if (!replay) {

@@ -413,7 +413,8 @@ int main(int argc, char* argv[])
     std::println("{}: {} channels, {} samples at {:.1f} Hz, {} event codes", path, raw->info.chs.size(), data.cols(), sfreq, codes.size());
 
     //! [engine_graph]
-    // replay -> causal band-pass 1-40 Hz -> moving average of every event code, 100 ms before to 500 ms after the onset
+    // replay -> causal band-pass 1-40 Hz -> moving average of the newest 50 epochs of every event code (more than the
+    // recording holds), 100 ms before to 500 ms after the onset; the average keeps that many epochs in memory
     const auto make_filter = [] {
         return std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0});
     };
@@ -421,7 +422,7 @@ int main(int argc, char* argv[])
         return std::make_shared<EvokedStream>(EvokedStream::Settings{.pre_stim = static_cast<int>(std::lround(0.1 * sfreq)),
                                                                      .post_stim = static_cast<int>(std::lround(0.5 * sfreq)),
                                                                      .trigger_channel = trigger,
-                                                                     .averages = 1000,
+                                                                     .averages = 50,
                                                                      .baseline = std::pair(-0.1f, 0.0f),
                                                                      .event_codes = codes});
     };
@@ -515,7 +516,7 @@ int main(int argc, char* argv[])
     average.attributes = JSONObject{{"pre_stim", offlineAverage->settings().pre_stim},
                                     {"post_stim", offlineAverage->settings().post_stim},
                                     {"trigger_channel", trigger},
-                                    {"averages", 1000},
+                                    {"averages", 50},
                                     {"baseline", baseline},
                                     {"event_codes", eventCodes}};
     average.inputs.push_back(stream_port("in", PortDirection::Input, "filter", "filtered"));

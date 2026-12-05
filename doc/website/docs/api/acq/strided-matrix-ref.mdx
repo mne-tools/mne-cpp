@@ -152,7 +152,7 @@ Live multi-channel, multi-rate scope of a streaming source with a closed-loop st
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 497"
+````cpp title="src/examples/ex_engine/main.cpp, line 498"
 auto recorded = line->capture().reader(StreamReader::ReadMode::Lossless);
 if (auto pulse = lineWriter->beginWriteAt(5, 2, 0ns)) { // the application: a pulse of two samples at sample 5
     const std::array<float, 2> high{1.0F, 1.0F};

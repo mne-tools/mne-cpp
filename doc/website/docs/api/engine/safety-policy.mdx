@@ -81,7 +81,7 @@ const std::vector<ExecutionEvent> safety = guarded ? (*guarded)->take_events() :
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 456"
+````cpp title="src/examples/ex_engine/main.cpp, line 457"
     .add("tacs", std::make_shared<DeliveryMeter>(PersonOutput::Stimulation));
 stimulating.connect("source", "decoder").connect("decoder", "out", "tacs", "in");
 const auto listed = CompiledGraph::compile(stimulating, {.block_size = 64});

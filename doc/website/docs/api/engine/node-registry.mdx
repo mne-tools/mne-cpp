@@ -62,7 +62,7 @@ average.op_type = "evoked_stream";
 average.attributes = JSONObject{{"pre_stim", offlineAverage->settings().pre_stim},
                                 {"post_stim", offlineAverage->settings().post_stim},
                                 {"trigger_channel", trigger},
-                                {"averages", 1000},
+                                {"averages", 50},
                                 {"baseline", baseline},
                                 {"event_codes", eventCodes}};
 average.inputs.push_back(stream_port("in", PortDirection::Input, "filter", "filtered"));

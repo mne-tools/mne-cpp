@@ -56,7 +56,7 @@ ok &= expect(summary.count == 1000 && within(summary.p50, 500e3) && within(summa
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 578"
+````cpp title="src/examples/ex_engine/main.cpp, line 579"
 const DurationSummary endToEnd = latency.summary();
 // The block has to fill and the device's output FIFO holds one block: at least 5.5 ms; a loaded machine misses a few
 ok &= expect(loopStats && filterTime.timing.count == loopStats->blocks && 2 * endToEnd.count >= onsets.size() && endToEnd.min >= 5500us,

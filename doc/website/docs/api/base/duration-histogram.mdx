@@ -155,7 +155,7 @@ ok &= expect(summary.count == 1000 && within(summary.p50, 500e3) && within(summa
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 563"
+````cpp title="src/examples/ex_engine/main.cpp, line 564"
 DurationHistogram latency;
 bool high = false;
 while (auto view = captured->acquire(1, 0ns)) {
