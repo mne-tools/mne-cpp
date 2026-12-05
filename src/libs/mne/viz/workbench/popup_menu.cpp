@@ -16,8 +16,8 @@
 
 #include "popup_menu.h"
 #include "chrome_painter.h"
-#include "../figures/canvas.h"
-#include "../figures/text_metrics.h"
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/text_metrics.h>
 
 //=============================================================================================================
 // STL INCLUDES

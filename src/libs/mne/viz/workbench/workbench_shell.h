@@ -25,10 +25,10 @@
 #include "icons.h"
 #include "surface_compositor.h"
 #include "tile_workspace.h"
-#include "../figures/text_metrics.h"
-#include "../figures/theme.h"
-#include "../host/render_surface.h"
-#include "../viz_global.h"
+#include <mne/viz/figures/text_metrics.h>
+#include <mne/viz/figures/theme.h>
+#include <mne/viz/host/render_surface.h>
+#include <mne/viz/viz_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -80,11 +80,11 @@ struct WorkflowStep
  */
 struct HealthIndicator
 {
-    std::string id;                                  /**< Reported as command "health.<id>". */
-    std::string label;                               /**< Short name, e.g. "HPI". */
-    std::string value;                               /**< Value, e.g. "4/5 coils". */
+    std::string id;                                     /**< Reported as command "health.<id>". */
+    std::string label;                                  /**< Short name, e.g. "HPI". */
+    std::string value;                                  /**< Value, e.g. "4/5 coils". */
     StatusSeverity severity = StatusSeverity::Positive; /**< How healthy it is. */
-    std::string tooltip;                             /**< Longer explanation. */
+    std::string tooltip;                                /**< Longer explanation. */
 };
 
 //=============================================================================================================
@@ -124,11 +124,11 @@ struct RailEntry
  */
 struct InspectorRow
 {
-    std::string label;                                  /**< Name, e.g. "Sampling rate". */
-    std::string value;                                  /**< Value, e.g. "1000 Hz". */
-    StatusSeverity severity = StatusSeverity::Neutral;  /**< Mark before the value; Neutral for none. */
-    bool mono = true;                                   /**< Whether the value is a number in tabular figures. */
-    double level = -1.0;                                /**< A level bar 0..1 under the value; negative for none. */
+    std::string label;                                 /**< Name, e.g. "Sampling rate". */
+    std::string value;                                 /**< Value, e.g. "1000 Hz". */
+    StatusSeverity severity = StatusSeverity::Neutral; /**< Mark before the value; Neutral for none. */
+    bool mono = true;                                  /**< Whether the value is a number in tabular figures. */
+    double level = -1.0;                               /**< A level bar 0..1 under the value; negative for none. */
 };
 
 //=============================================================================================================
@@ -139,14 +139,14 @@ struct InspectorRow
  */
 struct InspectorSection
 {
-    std::string id;                                    /**< Reported as command "inspector.toggle.<id>". */
-    std::string title;                                 /**< Heading. */
-    bool expanded = true;                              /**< Whether its content is shown. */
-    std::string chip;                                  /**< Status chip in the heading; empty for none. */
+    std::string id;                                         /**< Reported as command "inspector.toggle.<id>". */
+    std::string title;                                      /**< Heading. */
+    bool expanded = true;                                   /**< Whether its content is shown. */
+    std::string chip;                                       /**< Status chip in the heading; empty for none. */
     StatusSeverity chip_severity = StatusSeverity::Neutral; /**< Severity of the chip. */
-    std::vector<InspectorRow> rows;                    /**< Rows. */
-    RenderSurfaceClient* client = nullptr;             /**< Content drawn by a child client below the rows; it outlives the shell. */
-    double client_height = 0.0;                        /**< Height of the child client. */
+    std::vector<InspectorRow> rows;                         /**< Rows. */
+    RenderSurfaceClient* client = nullptr;                  /**< Content drawn by a child client below the rows; it outlives the shell. */
+    double client_height = 0.0;                             /**< Height of the child client. */
 };
 
 //=============================================================================================================
@@ -170,9 +170,9 @@ struct MarkerKey
  */
 struct TimelineMarker
 {
-    double time = 0.0;  /**< Time in seconds. */
-    std::string label;  /**< Short label, e.g. "1" or "Blink". */
-    Color color;        /**< Colour. */
+    double time = 0.0;   /**< Time in seconds. */
+    std::string label;   /**< Short label, e.g. "1" or "Blink". */
+    Color color;         /**< Colour. */
     bool manual = false; /**< Added by the operator (drawn as a flag) rather than by a trigger (a tick). */
 };
 
@@ -184,12 +184,12 @@ struct TimelineMarker
  */
 struct EventStripContent
 {
-    double start = 0.0;                   /**< Left edge in seconds. */
-    double end = 60.0;                    /**< Right edge in seconds. */
-    double now = 60.0;                    /**< Current time, drawn as a cursor. */
-    std::vector<MarkerKey> keys;          /**< Marker keys, shown on the left. */
-    std::vector<TimelineMarker> markers;  /**< Events in the window. */
-    std::string summary;                  /**< Text on the right, e.g. "214 events". */
+    double start = 0.0;                  /**< Left edge in seconds. */
+    double end = 60.0;                   /**< Right edge in seconds. */
+    double now = 60.0;                   /**< Current time, drawn as a cursor. */
+    std::vector<MarkerKey> keys;         /**< Marker keys, shown on the left. */
+    std::vector<TimelineMarker> markers; /**< Events in the window. */
+    std::string summary;                 /**< Text on the right, e.g. "214 events". */
 };
 
 //=============================================================================================================
@@ -233,12 +233,12 @@ struct ToastMessage
  */
 struct AlertEntry
 {
-    std::string id;                                      /**< Identifies it; "alert.acknowledge.<id>" acknowledges it. */
-    StatusSeverity priority = StatusSeverity::AlarmLow;  /**< Priority (alarm levels or semantic levels). */
-    std::string title;                                   /**< Headline. */
-    std::string detail;                                  /**< Explanation and what to do. */
-    std::string time;                                    /**< When it happened, e.g. "12:04:31". */
-    bool acknowledged = false;                           /**< Whether the operator acknowledged it. */
+    std::string id;                                     /**< Identifies it; "alert.acknowledge.<id>" acknowledges it. */
+    StatusSeverity priority = StatusSeverity::AlarmLow; /**< Priority (alarm levels or semantic levels). */
+    std::string title;                                  /**< Headline. */
+    std::string detail;                                 /**< Explanation and what to do. */
+    std::string time;                                   /**< When it happened, e.g. "12:04:31". */
+    bool acknowledged = false;                          /**< Whether the operator acknowledged it. */
 };
 
 //=============================================================================================================
@@ -300,11 +300,11 @@ struct PresetCard
  */
 struct WelcomeContent
 {
-    std::string title;                /**< Headline, e.g. "Welcome to MNE Scan". */
-    std::string subtitle;             /**< A line below it. */
-    std::vector<RecentSetup> recent;  /**< Recent setups. */
-    std::vector<PresetCard> presets;  /**< Preset cards. */
-    std::string footer;               /**< A hint at the bottom, e.g. about the palette. */
+    std::string title;               /**< Headline, e.g. "Welcome to MNE Scan". */
+    std::string subtitle;            /**< A line below it. */
+    std::vector<RecentSetup> recent; /**< Recent setups. */
+    std::vector<PresetCard> presets; /**< Preset cards. */
+    std::string footer;              /**< A hint at the bottom, e.g. about the palette. */
 };
 
 //=============================================================================================================
@@ -321,6 +321,8 @@ struct WelcomeContent
  * Keys: Ctrl+K (or Cmd+K) opens the palette; Tab and Shift+Tab move the focus through the chrome and Return or
  * Space activate it; a click into a view gives that view the keys, Escape returns them to the chrome; the shortcuts
  * of enabled palette entries run their commands; marker keys add events while the chrome has the keys.
+ *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
  *
  * @since 3.0.0
  */

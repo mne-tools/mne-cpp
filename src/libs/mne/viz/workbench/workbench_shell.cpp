@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "workbench_shell.h"
-#include "../figures/canvas.h"
+#include <mne/viz/figures/canvas.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -1778,7 +1778,7 @@ DisplayList WorkbenchShell::draw_inspector(const Rect& r)
             const double valueWidth = std::min(painter.text_width(valueFont, row.value) + 1.0, line.width * 0.6);
             painter.text(Rect{line.x + 14.0, line.y, line.width - valueWidth - 30.0, line.height}, row.label, labelFont, t.muted_text);
             const Color ink = row.severity == StatusSeverity::Neutral ? t.text
-                : (row.severity == StatusSeverity::AlarmMedium && !t.is_dark ? t.warning : severity_color(t, row.severity));
+                                                                      : (row.severity == StatusSeverity::AlarmMedium && !t.is_dark ? t.warning : severity_color(t, row.severity));
             painter.text(Rect{line.right() - valueWidth, line.y, valueWidth, line.height}, row.value, valueFont, ink, Align::Right | Align::VCenter);
             if (row.severity != StatusSeverity::Neutral) {
                 painter.status_mark({line.right() - valueWidth - 10.0, line.center().y}, 7.0, row.severity);
@@ -2237,7 +2237,8 @@ DisplayList WorkbenchShell::draw_alerts(const Rect& layer, const Rect& card)
         for (const AlertEntry& alert : m_alerts) {
             count += alert.priority == level && !alert.acknowledged ? 1 : 0;
         }
-        const std::string label = std::to_string(count) + (level == StatusSeverity::AlarmHigh ? " high" : level == StatusSeverity::AlarmMedium ? " medium" : " low");
+        const std::string label = std::to_string(count) + (level == StatusSeverity::AlarmHigh ? " high" : level == StatusSeverity::AlarmMedium ? " medium"
+                                                                                                                                               : " low");
         const double w = painter.chip_width(label);
         painter.chip(Rect{cx - w, card.y + 16.0, w, 22.0}, label, count > 0 ? level : StatusSeverity::Neutral);
         cx -= w + 6.0;
@@ -2268,7 +2269,7 @@ DisplayList WorkbenchShell::draw_alerts(const Rect& layer, const Rect& card)
         const Color ink = alert.priority == StatusSeverity::AlarmHigh ? t.alarm_high_text
             : alert.priority == StatusSeverity::AlarmMedium           ? t.alarm_medium_text
             : alert.priority == StatusSeverity::AlarmLow              ? t.alarm_low_text
-                                                                       : t.accent_text;
+                                                                      : t.accent_text;
         painter.icon(alert.acknowledged ? Icon::Check : severity_icon(alert.priority), badge.adjusted(6.0, 6.0, -6.0, -6.0), ink);
         const Font timeFont = t.mono_font(t.caption_font_size);
         const double tw = painter.text_width(timeFont, alert.time) + 1.0;

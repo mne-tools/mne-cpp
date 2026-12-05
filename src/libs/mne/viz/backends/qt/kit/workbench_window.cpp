@@ -40,8 +40,8 @@ using namespace mne::viz::qt;
 //=============================================================================================================
 
 WorkbenchWindow::WorkbenchWindow(QWidget* parent)
-    : QMainWindow(parent)
-    , m_view(new RenderSurfaceView(this))
+: QMainWindow(parent)
+, m_view(new RenderSurfaceView(this))
 {
     setCentralWidget(m_view);
     m_view->setFocusPolicy(Qt::StrongFocus);

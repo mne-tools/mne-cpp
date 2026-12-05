@@ -151,14 +151,7 @@ bool read_sample_raw(const std::filesystem::path& file, ScreenData& data)
         return false;
     }
     const std::vector<std::pair<std::string, Theme::TraceType>> megNames = {
-        {"MEG 0113", Theme::TraceType::MEGGradiometer}, {"MEG 0112", Theme::TraceType::MEGGradiometer}, {"MEG 0122", Theme::TraceType::MEGGradiometer},
-        {"MEG 0123", Theme::TraceType::MEGGradiometer}, {"MEG 0132", Theme::TraceType::MEGGradiometer}, {"MEG 0133", Theme::TraceType::MEGGradiometer},
-        {"MEG 0143", Theme::TraceType::MEGGradiometer}, {"MEG 0142", Theme::TraceType::MEGGradiometer}, {"MEG 0213", Theme::TraceType::MEGGradiometer},
-        {"MEG 0212", Theme::TraceType::MEGGradiometer}, {"MEG 0111", Theme::TraceType::MEGMagnetometer}, {"MEG 0121", Theme::TraceType::MEGMagnetometer},
-        {"MEG 0131", Theme::TraceType::MEGMagnetometer}, {"MEG 0141", Theme::TraceType::MEGMagnetometer}, {"EEG 001", Theme::TraceType::EEG},
-        {"EEG 002", Theme::TraceType::EEG}, {"EEG 003", Theme::TraceType::EEG}, {"EEG 004", Theme::TraceType::EEG},
-        {"EEG 005", Theme::TraceType::EEG}, {"EEG 006", Theme::TraceType::EEG}, {"EEG 053", Theme::TraceType::EEG},
-        {"EOG 061", Theme::TraceType::EOG}, {"STI 014", Theme::TraceType::Stimulus}};
+        {"MEG 0113", Theme::TraceType::MEGGradiometer}, {"MEG 0112", Theme::TraceType::MEGGradiometer}, {"MEG 0122", Theme::TraceType::MEGGradiometer}, {"MEG 0123", Theme::TraceType::MEGGradiometer}, {"MEG 0132", Theme::TraceType::MEGGradiometer}, {"MEG 0133", Theme::TraceType::MEGGradiometer}, {"MEG 0143", Theme::TraceType::MEGGradiometer}, {"MEG 0142", Theme::TraceType::MEGGradiometer}, {"MEG 0213", Theme::TraceType::MEGGradiometer}, {"MEG 0212", Theme::TraceType::MEGGradiometer}, {"MEG 0111", Theme::TraceType::MEGMagnetometer}, {"MEG 0121", Theme::TraceType::MEGMagnetometer}, {"MEG 0131", Theme::TraceType::MEGMagnetometer}, {"MEG 0141", Theme::TraceType::MEGMagnetometer}, {"EEG 001", Theme::TraceType::EEG}, {"EEG 002", Theme::TraceType::EEG}, {"EEG 003", Theme::TraceType::EEG}, {"EEG 004", Theme::TraceType::EEG}, {"EEG 005", Theme::TraceType::EEG}, {"EEG 006", Theme::TraceType::EEG}, {"EEG 053", Theme::TraceType::EEG}, {"EOG 061", Theme::TraceType::EOG}, {"STI 014", Theme::TraceType::Stimulus}};
     std::vector<int> picks;
     std::vector<std::pair<std::string, Theme::TraceType>> found;
     for (const auto& [name, type] : megNames) {
@@ -379,9 +372,9 @@ void read_slice(const std::filesystem::path& file, ScreenData& data)
     {
         double cx, cy, a, b, angle, value;
     };
-    const std::array<Ellipse, 8> ellipses = {Ellipse{0.0, 0.0, 0.69, 0.92, 0.0, 1.0},       Ellipse{0.0, -0.0184, 0.6624, 0.874, 0.0, -0.8},
-                                             Ellipse{0.22, 0.0, 0.11, 0.31, -18.0, -0.2},    Ellipse{-0.22, 0.0, 0.16, 0.41, 18.0, -0.2},
-                                             Ellipse{0.0, 0.35, 0.21, 0.25, 0.0, 0.1},       Ellipse{0.0, 0.1, 0.046, 0.046, 0.0, 0.1},
+    const std::array<Ellipse, 8> ellipses = {Ellipse{0.0, 0.0, 0.69, 0.92, 0.0, 1.0}, Ellipse{0.0, -0.0184, 0.6624, 0.874, 0.0, -0.8},
+                                             Ellipse{0.22, 0.0, 0.11, 0.31, -18.0, -0.2}, Ellipse{-0.22, 0.0, 0.16, 0.41, 18.0, -0.2},
+                                             Ellipse{0.0, 0.35, 0.21, 0.25, 0.0, 0.1}, Ellipse{0.0, 0.1, 0.046, 0.046, 0.0, 0.1},
                                              Ellipse{-0.08, -0.605, 0.046, 0.023, 0.0, 0.1}, Ellipse{0.06, -0.605, 0.023, 0.046, 0.0, 0.1}};
     for (int y = 0; y < kSize; ++y) {
         for (int x = 0; x < kSize; ++x) {
@@ -415,17 +408,9 @@ const ScreenData& screen_data(const std::filesystem::path& data_dir)
     const std::filesystem::path meg = data_dir / "MEG" / "sample";
     data.realRaw = read_sample_raw(meg / "sample_audvis_raw.fif", data);
     if (!data.realRaw) {
-        data.meg = synthetic_traces({{"MEG 0113", Theme::TraceType::MEGGradiometer},  {"MEG 0112", Theme::TraceType::MEGGradiometer},
-                                     {"MEG 0122", Theme::TraceType::MEGGradiometer},  {"MEG 0123", Theme::TraceType::MEGGradiometer},
-                                     {"MEG 0132", Theme::TraceType::MEGGradiometer},  {"MEG 0133", Theme::TraceType::MEGGradiometer},
-                                     {"MEG 0111", Theme::TraceType::MEGMagnetometer}, {"MEG 0121", Theme::TraceType::MEGMagnetometer},
-                                     {"EEG 001", Theme::TraceType::EEG},              {"EEG 002", Theme::TraceType::EEG},
-                                     {"EEG 003", Theme::TraceType::EEG},              {"EEG 004", Theme::TraceType::EEG},
-                                     {"EOG 061", Theme::TraceType::EOG},              {"STI 014", Theme::TraceType::Stimulus}},
+        data.meg = synthetic_traces({{"MEG 0113", Theme::TraceType::MEGGradiometer}, {"MEG 0112", Theme::TraceType::MEGGradiometer}, {"MEG 0122", Theme::TraceType::MEGGradiometer}, {"MEG 0123", Theme::TraceType::MEGGradiometer}, {"MEG 0132", Theme::TraceType::MEGGradiometer}, {"MEG 0133", Theme::TraceType::MEGGradiometer}, {"MEG 0111", Theme::TraceType::MEGMagnetometer}, {"MEG 0121", Theme::TraceType::MEGMagnetometer}, {"EEG 001", Theme::TraceType::EEG}, {"EEG 002", Theme::TraceType::EEG}, {"EEG 003", Theme::TraceType::EEG}, {"EEG 004", Theme::TraceType::EEG}, {"EOG 061", Theme::TraceType::EOG}, {"STI 014", Theme::TraceType::Stimulus}},
                                     600.0, 10.0, 3);
-        data.eeg = synthetic_traces({{"Fp1", Theme::TraceType::EEG}, {"Fp2", Theme::TraceType::EEG}, {"F3", Theme::TraceType::EEG}, {"F4", Theme::TraceType::EEG},
-                                     {"C3", Theme::TraceType::EEG},  {"C4", Theme::TraceType::EEG},  {"P3", Theme::TraceType::EEG}, {"P4", Theme::TraceType::EEG},
-                                     {"O1", Theme::TraceType::EEG},  {"O2", Theme::TraceType::EEG}},
+        data.eeg = synthetic_traces({{"Fp1", Theme::TraceType::EEG}, {"Fp2", Theme::TraceType::EEG}, {"F3", Theme::TraceType::EEG}, {"F4", Theme::TraceType::EEG}, {"C3", Theme::TraceType::EEG}, {"C4", Theme::TraceType::EEG}, {"P3", Theme::TraceType::EEG}, {"P4", Theme::TraceType::EEG}, {"O1", Theme::TraceType::EEG}, {"O2", Theme::TraceType::EEG}},
                                     600.0, 10.0, 5);
     }
     data.realEvoked = read_sample_evoked(meg / "sample_audvis-ave.fif", data);
@@ -1089,6 +1074,7 @@ void paint_closed_loop(Canvas& canvas, const Rect& area, const Theme& t, const T
     for (std::size_t i = 0; i < stages.size(); ++i) {
         const Stage& s = stages[i];
         const Rect box{area.x + 20.0 + static_cast<double>(i) * (w + gap), y, w, h};
+        //! [chrome_painter_usage]
         painter.surface(box, 10.0, t.surface, t.border, Theme::Elevation::Raised);
         const Rect badge{box.x + 12.0, box.y + 14.0, 30.0, 30.0};
         canvas.set_pen(Pen::none());
@@ -1099,6 +1085,7 @@ void paint_closed_loop(Canvas& canvas, const Rect& area, const Theme& t, const T
         painter.chip(Rect{box.right() - cw - 12.0, box.y + 18.0, cw, 20.0}, s.latency, s.severity);
         painter.text(Rect{box.x + 12.0, box.y + 54.0, box.width - 24.0, 18.0}, s.name, t.font(t.font_size, true), t.text);
         painter.text(Rect{box.x + 12.0, box.y + 74.0, box.width - 24.0, 16.0}, s.detail, t.font(t.caption_font_size), t.muted_text);
+        //! [chrome_painter_usage]
         if (i + 1 < stages.size()) {
             const double ax = box.right() + 6.0;
             canvas.set_pen(round_pen(t.border_strong, 1.5));
@@ -1205,7 +1192,9 @@ void paint_optodes(Canvas& canvas, const Rect& area, const Theme& t, const TextM
     // Legend
     double x = area.x + 16.0;
     const double y = area.bottom() - 28.0;
-    for (const auto& [label, severity] : {std::pair{"SCI \xE2\x89\xA5 0.8", StatusSeverity::Positive}, std::pair{"0.5\xE2\x80\x93" "0.8", StatusSeverity::AlarmMedium},
+    for (const auto& [label, severity] : {std::pair{"SCI \xE2\x89\xA5 0.8", StatusSeverity::Positive}, std::pair{"0.5\xE2\x80\x93"
+                                                                                                                 "0.8",
+                                                                                                                 StatusSeverity::AlarmMedium},
                                           std::pair{"< 0.5", StatusSeverity::AlarmHigh}}) {
         const double w = painter.chip_width(label);
         painter.chip(Rect{x, y, w, 20.0}, label, severity);
@@ -1230,8 +1219,18 @@ void paint_haemoglobin(Canvas& canvas, const Rect& area, const Theme& t, const T
     }
     constexpr int kChannels = 6;
     const double row = plot.height / kChannels;
-    const std::array<const char*, kChannels> names = {"S1\xE2\x80\x93" "D1", "S1\xE2\x80\x93" "D2", "S2\xE2\x80\x93" "D2", "S5\xE2\x80\x93" "D4",
-                                                      "S6\xE2\x80\x93" "D5", "S6\xE2\x80\x93" "D6"};
+    const std::array<const char*, kChannels> names = {"S1\xE2\x80\x93"
+                                                      "D1",
+                                                      "S1\xE2\x80\x93"
+                                                      "D2",
+                                                      "S2\xE2\x80\x93"
+                                                      "D2",
+                                                      "S5\xE2\x80\x93"
+                                                      "D4",
+                                                      "S6\xE2\x80\x93"
+                                                      "D5",
+                                                      "S6\xE2\x80\x93"
+                                                      "D6"};
     for (int k = 0; k < kChannels; ++k) {
         const double cy = plot.y + row * (k + 0.5);
         painter.text(Rect{area.x + 14.0, cy - 8.0, 70.0, 16.0}, names[static_cast<std::size_t>(k)], t.mono_font(t.caption_font_size), t.muted_text);
@@ -1346,14 +1345,14 @@ void paint_impedances(Canvas& canvas, const Rect& area, const Theme& t, const Te
         double kohm;
     };
     const std::array<Electrode, 32> electrodes = {
-        Electrode{"Fp1", -0.3, -0.85, 4.2}, Electrode{"Fp2", 0.3, -0.85, 3.8},  Electrode{"F7", -0.72, -0.5, 6.1},  Electrode{"F3", -0.38, -0.46, 2.9},
-        Electrode{"Fz", 0.0, -0.44, 3.1},   Electrode{"F4", 0.38, -0.46, 3.4},  Electrode{"F8", 0.72, -0.5, 5.2},   Electrode{"FC5", -0.58, -0.22, 7.9},
-        Electrode{"FC1", -0.2, -0.22, 2.4}, Electrode{"FC2", 0.2, -0.22, 2.2},  Electrode{"FC6", 0.58, -0.22, 8.8}, Electrode{"T7", -0.88, 0.0, 14.6},
-        Electrode{"C3", -0.44, 0.0, 3.6},   Electrode{"Cz", 0.0, 0.0, 1.9},     Electrode{"C4", 0.44, 0.0, 4.1},    Electrode{"T8", 0.88, 0.0, 9.4},
-        Electrode{"TP9", -0.92, 0.3, 24.0}, Electrode{"CP5", -0.58, 0.22, 6.6}, Electrode{"CP1", -0.2, 0.22, 2.7},  Electrode{"CP2", 0.2, 0.22, 3.0},
-        Electrode{"CP6", 0.58, 0.22, 5.7},  Electrode{"TP10", 0.92, 0.3, 11.2}, Electrode{"P7", -0.72, 0.5, 5.9},   Electrode{"P3", -0.38, 0.46, 3.3},
-        Electrode{"Pz", 0.0, 0.44, 2.6},    Electrode{"P4", 0.38, 0.46, 3.9},   Electrode{"P8", 0.72, 0.5, 6.3},    Electrode{"PO9", -0.5, 0.74, 8.1},
-        Electrode{"O1", -0.3, 0.85, 4.4},   Electrode{"Oz", 0.0, 0.88, 4.0},    Electrode{"O2", 0.3, 0.85, 4.7},    Electrode{"PO10", 0.5, 0.74, 7.4}};
+        Electrode{"Fp1", -0.3, -0.85, 4.2}, Electrode{"Fp2", 0.3, -0.85, 3.8}, Electrode{"F7", -0.72, -0.5, 6.1}, Electrode{"F3", -0.38, -0.46, 2.9},
+        Electrode{"Fz", 0.0, -0.44, 3.1}, Electrode{"F4", 0.38, -0.46, 3.4}, Electrode{"F8", 0.72, -0.5, 5.2}, Electrode{"FC5", -0.58, -0.22, 7.9},
+        Electrode{"FC1", -0.2, -0.22, 2.4}, Electrode{"FC2", 0.2, -0.22, 2.2}, Electrode{"FC6", 0.58, -0.22, 8.8}, Electrode{"T7", -0.88, 0.0, 14.6},
+        Electrode{"C3", -0.44, 0.0, 3.6}, Electrode{"Cz", 0.0, 0.0, 1.9}, Electrode{"C4", 0.44, 0.0, 4.1}, Electrode{"T8", 0.88, 0.0, 9.4},
+        Electrode{"TP9", -0.92, 0.3, 24.0}, Electrode{"CP5", -0.58, 0.22, 6.6}, Electrode{"CP1", -0.2, 0.22, 2.7}, Electrode{"CP2", 0.2, 0.22, 3.0},
+        Electrode{"CP6", 0.58, 0.22, 5.7}, Electrode{"TP10", 0.92, 0.3, 11.2}, Electrode{"P7", -0.72, 0.5, 5.9}, Electrode{"P3", -0.38, 0.46, 3.3},
+        Electrode{"Pz", 0.0, 0.44, 2.6}, Electrode{"P4", 0.38, 0.46, 3.9}, Electrode{"P8", 0.72, 0.5, 6.3}, Electrode{"PO9", -0.5, 0.74, 8.1},
+        Electrode{"O1", -0.3, 0.85, 4.4}, Electrode{"Oz", 0.0, 0.88, 4.0}, Electrode{"O2", 0.3, 0.85, 4.7}, Electrode{"PO10", 0.5, 0.74, 7.4}};
     const Font font = t.font(9.5, true);
     const Font value = t.mono_font(8.5);
     for (const Electrode& e : electrodes) {
@@ -1369,7 +1368,9 @@ void paint_impedances(Canvas& canvas, const Rect& area, const Theme& t, const Te
     }
     double x = area.x + 16.0;
     const double y = area.bottom() - 30.0;
-    for (const auto& [label, severity] : {std::pair{"< 10 k\xCE\xA9", StatusSeverity::Positive}, std::pair{"10\xE2\x80\x93" "20 k\xCE\xA9", StatusSeverity::AlarmMedium},
+    for (const auto& [label, severity] : {std::pair{"< 10 k\xCE\xA9", StatusSeverity::Positive}, std::pair{"10\xE2\x80\x93"
+                                                                                                           "20 k\xCE\xA9",
+                                                                                                           StatusSeverity::AlarmMedium},
                                           std::pair{"> 20 k\xCE\xA9", StatusSeverity::AlarmHigh}}) {
         const double w = painter.chip_width(label);
         painter.chip(Rect{x, y, w, 20.0}, label, severity);
@@ -1395,9 +1396,7 @@ void paint_presets(Canvas& canvas, const Rect& area, const Theme& t, const TextM
                                       Preset{Icon::Plug, "g.USBamp", "g.tec \xC2\xB7 not connected", StatusSeverity::Neutral, false},
                                       Preset{Icon::Plug, "eego sports", "ANT Neuro \xC2\xB7 Wi-Fi", StatusSeverity::Neutral, false},
                                       Preset{Icon::Plug, "TMSi Refa", "TMSi \xC2\xB7 fibre", StatusSeverity::Neutral, false}}},
-        std::pair{"MEG", std::vector<Preset>{Preset{Icon::Head, "MEGIN TRIUX / Vectorview", "DACQ on sinuhe.local", StatusSeverity::Info, false},
-                                             Preset{Icon::Head, "BabyMEG", "Not reachable", StatusSeverity::Warning, false},
-                                             Preset{Icon::Monitor, "Remote mne_rt_server", "rtserver://", StatusSeverity::Neutral, false}}},
+        std::pair{"MEG", std::vector<Preset>{Preset{Icon::Head, "MEGIN TRIUX / Vectorview", "DACQ on sinuhe.local", StatusSeverity::Info, false}, Preset{Icon::Head, "BabyMEG", "Not reachable", StatusSeverity::Warning, false}, Preset{Icon::Monitor, "Remote mne_rt_server", "rtserver://", StatusSeverity::Neutral, false}}},
         std::pair{"Streams and files",
                   std::vector<Preset>{Preset{Icon::Play, "Replay FIFF file", "sample_audvis_raw.fif", StatusSeverity::Neutral, false},
                                       Preset{Icon::Activity, "Lab Streaming Layer", "3 streams found", StatusSeverity::Info, false},
@@ -1442,8 +1441,8 @@ void paint_presets(Canvas& canvas, const Rect& area, const Theme& t, const TextM
 
 std::vector<RailEntry> scan_rail()
 {
-    return {RailEntry{"sources", Icon::Plug, "Sources", 0, false},   RailEntry{"pipeline", Icon::Pipeline, "Pipeline", 0, false},
-            RailEntry{"events", Icon::Flag, "Events", 0, false},     RailEntry{"notes", Icon::Notes, "Notes", 0, false},
+    return {RailEntry{"sources", Icon::Plug, "Sources", 0, false}, RailEntry{"pipeline", Icon::Pipeline, "Pipeline", 0, false},
+            RailEntry{"events", Icon::Flag, "Events", 0, false}, RailEntry{"notes", Icon::Notes, "Notes", 0, false},
             RailEntry{"protocol", Icon::Protocol, "Protocol", 0, false}, RailEntry{"help", Icon::Help, "Help", 0, true},
             RailEntry{"settings", Icon::Sliders, "Settings", 0, true}};
 }
@@ -1487,7 +1486,9 @@ std::vector<PaletteEntry> scan_commands()
             entry("view.add_spectrum", "Add view: Spectrum", "Views", "", "", Icon::Wave),
             entry("hpi.fit", "Fit head position now", "Head position", "Ctrl+H", "Continuous HPI \xC2\xB7 5 coils", Icon::Head),
             entry("hpi.reference", "Use current head position as reference", "Head position", "", "", Icon::Target),
-            entry("filter.toggle", "Toggle display filter", "Display", "F", "1\xE2\x80\x93" "40 Hz", Icon::Filter),
+            entry("filter.toggle", "Toggle display filter", "Display", "F", "1\xE2\x80\x93"
+                                                                            "40 Hz",
+                  Icon::Filter),
             entry("theme.dark", "Switch to Recording Dark", "Display", "", "Low glare for dim rooms", Icon::Moon),
             entry("layout.reset", "Reset layout", "Display", "", "MEG/EEG layout", Icon::Grid),
             entry("device.impedance", "Measure impedances", "Devices", "", "Not available while recording", Icon::Plug, false),
@@ -1554,10 +1555,13 @@ public:
     {
         m_shell.set_identity("MNE Scan", "sub-07  \xC2\xB7  M, 34 y", "Auditory oddball  \xC2\xB7  run 2 of 4");
         m_shell.set_rail(scan_rail());
+        //! [command_palette_usage]
         m_shell.palette().set_entries(scan_commands());
+        // Recently used commands come first
         for (const char* id : {"hpi.fit", "record.start", "averaging.show"}) {
             m_shell.palette().note_used(id);
         }
+        //! [command_palette_usage]
         switch (screen) {
             case Screen::Welcome:
                 build_welcome();
@@ -1808,6 +1812,7 @@ private:
         PaintedView& raw = painted([this](Canvas& canvas, const Rect& area, const Theme& t, const TextMetrics& metrics) {
             paint_traces(canvas, area, t, metrics, m_data.meg, 0.86, true, {{std::tuple{6.1, 6.6, std::string("Blink")}}});
         });
+        //! [tile_workspace_usage]
         WorkbenchTile rawTile = tile("raw", "Raw data", "MEG 306 \xC2\xB7 EEG 60 \xC2\xB7 600 Hz", Icon::Wave, raw);
         rawTile.view_kinds = {"Traces", "Spectrum"};
         rawTile.status = StatusSeverity::Positive;
@@ -1816,7 +1821,9 @@ private:
         scale.value = "60 fT/cm";
         QuickControl window = quick("window", QuickControl::Kind::Stepper, "Window");
         window.value = "10 s";
-        QuickControl filter = quick("filter", QuickControl::Kind::Toggle, "1\xE2\x80\x93" "40 Hz", Icon::Filter);
+        QuickControl filter = quick("filter", QuickControl::Kind::Toggle, "1\xE2\x80\x93"
+                                                                          "40 Hz",
+                                    Icon::Filter);
         filter.on = true;
         QuickControl ssp = quick("ssp", QuickControl::Kind::Toggle, "SSP", Icon::Layers);
         ssp.on = true;
@@ -1834,6 +1841,7 @@ private:
         sensors.options = {"Grad", "Mag", "EEG"};
         evoked.quick_controls = {sensors};
         m_workspace.add_tile(evoked, "raw", DockSide::Right);
+        //! [tile_workspace_usage]
         PaintedView& spectrum = painted([](Canvas& canvas, const Rect& area, const Theme& t, const TextMetrics& metrics) {
             ChromePainter(canvas, t, metrics).text(area, "Spectrum", t.font(t.font_size), t.subtle_text, Align::Center);
         });
@@ -1885,7 +1893,9 @@ private:
         quality.chip_severity = StatusSeverity::Warning;
         quality.rows = {InspectorRow{"Bad channels", "MEG 2443, EEG 053", StatusSeverity::Warning, false, -1.0},
                         InspectorRow{"HPI goodness", "0.991", StatusSeverity::Positive, true, 0.91},
-                        InspectorRow{"Line noise", "\xE2\x88\x92" "38 dB", StatusSeverity::Neutral, true, -1.0}};
+                        InspectorRow{"Line noise", "\xE2\x88\x92"
+                                                   "38 dB",
+                                     StatusSeverity::Neutral, true, -1.0}};
         sections.push_back(quality);
         m_shell.set_inspector("Session", std::move(sections));
 
@@ -1904,7 +1914,9 @@ private:
         m_shell.set_event_strip(strip);
         common_status("Acquisition service \xC2\xB7 pid 41213");
         m_shell.set_alerts({AlertEntry{"coil4", StatusSeverity::AlarmMedium, "HPI coil 4 fits poorly", "Goodness 0.962. Check that the coil is attached.", "12:31:07", false},
-                            AlertEntry{"line", StatusSeverity::AlarmLow, "Line noise on EEG 012", "50 Hz at \xE2\x88\x92" "31 dB; the notch filter is on.", "12:18:44", false}});
+                            AlertEntry{"line", StatusSeverity::AlarmLow, "Line noise on EEG 012", "50 Hz at \xE2\x88\x92"
+                                                                                                  "31 dB; the notch filter is on.",
+                                       "12:18:44", false}});
         ToastMessage toast;
         toast.id = "average";
         toast.title = "Deviant average reached 60 trials";
@@ -2041,14 +2053,18 @@ private:
         quality.chip = "4 poor";
         quality.chip_severity = StatusSeverity::Warning;
         quality.rows = {InspectorRow{"Left motor", "0.93", StatusSeverity::Positive, true, 0.93}, InspectorRow{"Right motor", "0.91", StatusSeverity::Positive, true, 0.91},
-                        InspectorRow{"S6\xE2\x80\x93" "D5", "0.42", StatusSeverity::AlarmMedium, true, 0.42},
+                        InspectorRow{"S6\xE2\x80\x93"
+                                     "D5",
+                                     "0.42", StatusSeverity::AlarmMedium, true, 0.42},
                         InspectorRow{"Heart rate", "68 bpm", StatusSeverity::Neutral, true, -1.0}};
         sections.push_back(quality);
         InspectorSection processing;
         processing.id = "processing";
         processing.title = "Processing";
         processing.rows = {InspectorRow{"Beer\xE2\x80\x93Lambert", "PPF 6.0", StatusSeverity::Neutral, true, -1.0},
-                           InspectorRow{"Band-pass", "0.01\xE2\x80\x93" "0.5 Hz", StatusSeverity::Neutral, true, -1.0},
+                           InspectorRow{"Band-pass", "0.01\xE2\x80\x93"
+                                                     "0.5 Hz",
+                                        StatusSeverity::Neutral, true, -1.0},
                            InspectorRow{"Short channels", "8 regressed", StatusSeverity::Neutral, true, -1.0}};
         sections.push_back(processing);
         m_shell.set_inspector("fNIRS", std::move(sections));

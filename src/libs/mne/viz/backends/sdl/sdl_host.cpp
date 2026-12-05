@@ -403,12 +403,12 @@ bool SDLHost::dispatch(RenderSurfaceClient& mainClient)
         const std::int64_t now = now_ms();
         // Events of other windows go to their clients
         const SDL_WindowID windowId = event.type >= SDL_EVENT_WINDOW_FIRST && event.type <= SDL_EVENT_WINDOW_LAST ? event.window.windowID
-            : (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP)                ? event.button.windowID
-            : event.type == SDL_EVENT_MOUSE_MOTION                                                                  ? event.motion.windowID
-            : event.type == SDL_EVENT_MOUSE_WHEEL                                                                   ? event.wheel.windowID
-            : (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP)                                  ? event.key.windowID
-            : event.type == SDL_EVENT_TEXT_INPUT                                                                    ? event.text.windowID
-                                                                                                                    : 0;
+            : (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP)              ? event.button.windowID
+            : event.type == SDL_EVENT_MOUSE_MOTION                                                                ? event.motion.windowID
+            : event.type == SDL_EVENT_MOUSE_WHEEL                                                                 ? event.wheel.windowID
+            : (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP)                                ? event.key.windowID
+            : event.type == SDL_EVENT_TEXT_INPUT                                                                  ? event.text.windowID
+                                                                                                                  : 0;
         ExtraWindow* extra = windowId != 0 && windowId != SDL_GetWindowID(m_window) ? extra_window(windowId) : nullptr;
         if (windowId != 0 && windowId != SDL_GetWindowID(m_window) && (!extra || !extra->client)) {
             continue;

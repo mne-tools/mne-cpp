@@ -27,7 +27,7 @@
 #include <mne/base/base.h>
 #include <mne/viz/viz.h>
 #ifdef MNE_WORKBENCH_SDL
-    #include <mne/viz/backends/sdl/viz_sdl.h>
+#include <mne/viz/backends/sdl/viz_sdl.h>
 #endif
 
 //=============================================================================================================
@@ -166,6 +166,15 @@ int run_headless(const std::filesystem::path& data)
     start = std::chrono::steady_clock::now();
     render(*screen, 1600, 1000, 1.0, renderer, metrics);
     std::printf("Record screen 1600 x 1000 at 1x: unchanged %.1f ms\n", milliseconds_since(start));
+    //! [tile_layout_usage]
+    // The arrangement of the tiles is saved with the session and restored from its JSON
+    const std::string json = shell.workspace().layout().to_json();
+    const std::optional<TileLayout> restored = TileLayout::from_json(json);
+    //! [tile_layout_usage]
+    if (!restored || restored->to_json() != json) {
+        std::fprintf(stderr, "The layout did not survive its JSON\n");
+        return 1;
+    }
     FigureWriter::save(first, "workbench_record", "The Record screen of the new MNE Scan in Clinic Light, drawn by mne_viz's workbench.");
     shell.attach(nullptr);
     return first.width == 3200 && first.height == 2000 ? 0 : 1;
@@ -193,6 +202,7 @@ int run_window(Screen which, bool dark, int frames, const std::filesystem::path&
     const FontTextMetrics metrics(options.fonts);
     shell.set_text_metrics(&metrics);
 
+    //! [detached_tiles_usage]
     std::map<std::string, int> windows;
     TileWorkspace::Callbacks callbacks;
     callbacks.detach_requested = [&](const std::string& tile) {
@@ -223,6 +233,7 @@ int run_window(Screen which, bool dark, int frames, const std::filesystem::path&
             }
         }
     });
+    //! [detached_tiles_usage]
     WorkbenchShell::Callbacks commands;
     commands.command = [&](const std::string& command) {
         std::printf("command %s\n", command.c_str());

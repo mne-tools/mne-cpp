@@ -24,10 +24,10 @@
 #include "popup_menu.h"
 #include "surface_compositor.h"
 #include "tile_layout.h"
-#include "../figures/text_metrics.h"
-#include "../figures/theme.h"
-#include "../host/render_surface.h"
-#include "../viz_global.h"
+#include <mne/viz/figures/text_metrics.h>
+#include <mne/viz/figures/theme.h>
+#include <mne/viz/host/render_surface.h>
+#include <mne/viz/viz_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -104,18 +104,18 @@ enum class QuickControlAction
  */
 struct WorkbenchTile
 {
-    std::string id;                           /**< Unique id, also used in the layout. */
-    std::string title;                        /**< Title in the header, e.g. "Raw data". */
-    std::string badge;                        /**< Stream badge, e.g. "MEG 306 · 1 kHz". */
-    Icon icon = Icon::Activity;               /**< Icon before the title. */
-    std::vector<std::string> view_kinds;      /**< Kinds of view the tile can switch between, e.g. "Traces", "Spectrum". */
-    int view_kind = 0;                        /**< The shown kind. */
-    RenderSurfaceClient* client = nullptr;    /**< The content; it outlives the tile. nullptr shows an empty state. */
-    std::vector<QuickControl> quick_controls; /**< Controls floating over the content. */
-    std::vector<MenuItemDescription> menu;    /**< Entries of the overflow menu before the standard ones. */
+    std::string id;                                  /**< Unique id, also used in the layout. */
+    std::string title;                               /**< Title in the header, e.g. "Raw data". */
+    std::string badge;                               /**< Stream badge, e.g. "MEG 306 · 1 kHz". */
+    Icon icon = Icon::Activity;                      /**< Icon before the title. */
+    std::vector<std::string> view_kinds;             /**< Kinds of view the tile can switch between, e.g. "Traces", "Spectrum". */
+    int view_kind = 0;                               /**< The shown kind. */
+    RenderSurfaceClient* client = nullptr;           /**< The content; it outlives the tile. nullptr shows an empty state. */
+    std::vector<QuickControl> quick_controls;        /**< Controls floating over the content. */
+    std::vector<MenuItemDescription> menu;           /**< Entries of the overflow menu before the standard ones. */
     StatusSeverity status = StatusSeverity::Neutral; /**< Severity of the status chip. */
-    std::string status_text;                  /**< Status chip in the header, e.g. "Live"; empty for none. */
-    bool closable = true;                     /**< Whether the tile can be closed. */
+    std::string status_text;                         /**< Status chip in the header, e.g. "Live"; empty for none. */
+    bool closable = true;                            /**< Whether the tile can be closed. */
 };
 
 //=============================================================================================================
@@ -128,6 +128,8 @@ struct WorkbenchTile
  * with a SurfaceCompositor, routes input to the tile under the pointer (or the focused tile for keys) and gives each
  * child an EmbeddedSurface. Detaching asks the host (Callbacks::detach_requested) to show detached_view() in a
  * window of its own; docking asks it (Callbacks::redock_requested) to close that window.
+ *
+ * @snippet ex_viz_workbench/mockups.cpp tile_workspace_usage
  *
  * @since 3.0.0
  */
@@ -142,13 +144,13 @@ public:
      */
     struct Callbacks
     {
-        std::function<void(const std::string& tile, int kind)> view_kind_changed;                                       /**< A view kind was chosen. */
+        std::function<void(const std::string& tile, int kind)> view_kind_changed;                                                     /**< A view kind was chosen. */
         std::function<void(const std::string& tile, const std::string& control, QuickControlAction action, int value)> quick_control; /**< A quick control was used. */
-        std::function<void(const std::string& tile)> tile_closed;                                                       /**< A tile was closed. */
-        std::function<void(const std::string& tile)> detach_requested;    /**< Show detached_view(tile) in a window of its own. */
-        std::function<void(const std::string& tile)> redock_requested;    /**< Close the tile's window; the tile is docked again. */
-        std::function<void(const std::string& tile, const std::string& item)> menu_item; /**< A custom overflow entry was chosen. */
-        std::function<void()> layout_changed;                             /**< Tiles were moved, resized, maximised or closed. */
+        std::function<void(const std::string& tile)> tile_closed;                                                                     /**< A tile was closed. */
+        std::function<void(const std::string& tile)> detach_requested;                                                                /**< Show detached_view(tile) in a window of its own. */
+        std::function<void(const std::string& tile)> redock_requested;                                                                /**< Close the tile's window; the tile is docked again. */
+        std::function<void(const std::string& tile, const std::string& item)> menu_item;                                              /**< A custom overflow entry was chosen. */
+        std::function<void()> layout_changed;                                                                                         /**< Tiles were moved, resized, maximised or closed. */
     };
 
     //=========================================================================================================
@@ -514,6 +516,8 @@ private:
  * @brief A detached tile in a window of its own: the tile's header with a Dock button over its content.
  *
  * Made and owned by TileWorkspace::detached_view(); hosts show it like any other client.
+ *
+ * @snippet ex_viz_workbench/main.cpp detached_tiles_usage
  *
  * @since 3.0.0
  */

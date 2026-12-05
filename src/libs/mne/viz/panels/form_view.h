@@ -26,7 +26,7 @@
 #include "../figures/theme.h"
 #include "../forms/settings_form.h"
 #include "../host/render_surface.h"
-#include "../workbench/popup_menu.h"
+#include <mne/viz/workbench/popup_menu.h>
 #include "../viz_global.h"
 
 //=============================================================================================================

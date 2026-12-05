@@ -19,11 +19,11 @@
 //=============================================================================================================
 
 #include "icons.h"
-#include "../figures/display_list.h"
-#include "../figures/geometry.h"
-#include "../figures/theme.h"
-#include "../views/input_event.h"
-#include "../viz_global.h"
+#include <mne/viz/figures/display_list.h>
+#include <mne/viz/figures/geometry.h>
+#include <mne/viz/figures/theme.h>
+#include <mne/viz/views/input_event.h>
+#include <mne/viz/viz_global.h>
 
 //=============================================================================================================
 // STL INCLUDES

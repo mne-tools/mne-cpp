@@ -161,6 +161,7 @@
 #include "views/trace_source.h"
 #include "views/trace_view.h"
 #include "views/view_animator.h"
+
 #include "workbench/chrome_painter.h"
 #include "workbench/command_palette.h"
 #include "workbench/hit_regions.h"

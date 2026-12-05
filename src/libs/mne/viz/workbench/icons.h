@@ -17,9 +17,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../figures/geometry.h"
-#include "../figures/style.h"
-#include "../viz_global.h"
+#include <mne/viz/figures/geometry.h>
+#include <mne/viz/figures/style.h>
+#include <mne/viz/viz_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -46,71 +46,71 @@ class Canvas;
  */
 enum class Icon
 {
-    Record,         /**< A filled dot: start recording. */
-    Stop,           /**< A filled square. */
-    Pause,          /**< Two bars. */
-    Play,           /**< A triangle. */
-    Plus,           /**< Add. */
-    Minus,          /**< Remove, zoom out. */
-    Close,          /**< A cross. */
-    Check,          /**< A tick. */
-    ChevronDown,    /**< Opens a menu or section. */
-    ChevronUp,      /**< Closes a section. */
-    ChevronLeft,    /**< Back. */
-    ChevronRight,   /**< Forward, a collapsed section. */
-    Maximize,       /**< Enlarge a tile to the whole workspace. */
-    Restore,        /**< Shrink a maximised tile back. */
-    Detach,         /**< Move a tile into a window of its own. */
-    Dock,           /**< Bring a detached tile back. */
-    More,           /**< Three dots: the overflow menu. */
-    Search,         /**< A magnifier. */
-    Sliders,        /**< Settings and parameters. */
-    Activity,       /**< A pulse line: live signals. */
-    Wave,           /**< A sine: traces, signals. */
-    Plug,           /**< A device, a source. */
-    Layers,         /**< Stacked views. */
-    Pipeline,       /**< Connected processing steps. */
-    Bell,           /**< Alerts. */
-    AlertTriangle,  /**< A warning. */
-    AlertOctagon,   /**< A high-priority alarm. */
-    Info,           /**< Information. */
-    CheckCircle,    /**< Ready, passed. */
-    User,           /**< The subject. */
-    Folder,         /**< A project, a file. */
-    Clock,          /**< Time, history. */
-    Flag,           /**< An event marker. */
-    Magnet,         /**< MRI. */
-    Head,           /**< Head position, HPI. */
-    Grid,           /**< A layout of tiles. */
+    Record,          /**< A filled dot: start recording. */
+    Stop,            /**< A filled square. */
+    Pause,           /**< Two bars. */
+    Play,            /**< A triangle. */
+    Plus,            /**< Add. */
+    Minus,           /**< Remove, zoom out. */
+    Close,           /**< A cross. */
+    Check,           /**< A tick. */
+    ChevronDown,     /**< Opens a menu or section. */
+    ChevronUp,       /**< Closes a section. */
+    ChevronLeft,     /**< Back. */
+    ChevronRight,    /**< Forward, a collapsed section. */
+    Maximize,        /**< Enlarge a tile to the whole workspace. */
+    Restore,         /**< Shrink a maximised tile back. */
+    Detach,          /**< Move a tile into a window of its own. */
+    Dock,            /**< Bring a detached tile back. */
+    More,            /**< Three dots: the overflow menu. */
+    Search,          /**< A magnifier. */
+    Sliders,         /**< Settings and parameters. */
+    Activity,        /**< A pulse line: live signals. */
+    Wave,            /**< A sine: traces, signals. */
+    Plug,            /**< A device, a source. */
+    Layers,          /**< Stacked views. */
+    Pipeline,        /**< Connected processing steps. */
+    Bell,            /**< Alerts. */
+    AlertTriangle,   /**< A warning. */
+    AlertOctagon,    /**< A high-priority alarm. */
+    Info,            /**< Information. */
+    CheckCircle,     /**< Ready, passed. */
+    User,            /**< The subject. */
+    Folder,          /**< A project, a file. */
+    Clock,           /**< Time, history. */
+    Flag,            /**< An event marker. */
+    Magnet,          /**< MRI. */
+    Head,            /**< Head position, HPI. */
+    Grid,            /**< A layout of tiles. */
     SplitHorizontal, /**< Split side by side. */
-    SplitVertical,  /**< Split one above the other. */
-    Notes,          /**< Notes, a document. */
-    Protocol,       /**< A protocol checklist. */
-    Command,        /**< The command key: the palette. */
-    Sun,            /**< The light theme. */
-    Moon,           /**< The dark theme. */
-    Eye,            /**< Visible. */
-    Filter,         /**< A filter. */
-    Zap,            /**< Stimulation, a trigger. */
-    Signal,         /**< Signal quality bars. */
-    Target,         /**< A coil, an optode, a target. */
-    Refresh,        /**< Again, reconnect. */
-    Download,       /**< Save, export. */
-    Keyboard,       /**< Shortcuts. */
-    Home,           /**< The welcome screen. */
-    Cube,           /**< A volume. */
-    Image,          /**< An image frame. */
-    Droplet,        /**< Haemoglobin, fNIRS. */
-    Ultrasound,     /**< Functional ultrasound. */
-    Bookmark,       /**< A preset. */
-    Trash,          /**< Delete. */
-    Grip,           /**< A drag handle. */
-    Help,           /**< Help. */
-    Lock,           /**< A safety-critical, locked action. */
-    Topomap,        /**< A head seen from above: topographies. */
-    Database,       /**< Sources, recordings. */
-    Sparkle,        /**< Something new, an agent. */
-    Monitor         /**< A display, a window. */
+    SplitVertical,   /**< Split one above the other. */
+    Notes,           /**< Notes, a document. */
+    Protocol,        /**< A protocol checklist. */
+    Command,         /**< The command key: the palette. */
+    Sun,             /**< The light theme. */
+    Moon,            /**< The dark theme. */
+    Eye,             /**< Visible. */
+    Filter,          /**< A filter. */
+    Zap,             /**< Stimulation, a trigger. */
+    Signal,          /**< Signal quality bars. */
+    Target,          /**< A coil, an optode, a target. */
+    Refresh,         /**< Again, reconnect. */
+    Download,        /**< Save, export. */
+    Keyboard,        /**< Shortcuts. */
+    Home,            /**< The welcome screen. */
+    Cube,            /**< A volume. */
+    Image,           /**< An image frame. */
+    Droplet,         /**< Haemoglobin, fNIRS. */
+    Ultrasound,      /**< Functional ultrasound. */
+    Bookmark,        /**< A preset. */
+    Trash,           /**< Delete. */
+    Grip,            /**< A drag handle. */
+    Help,            /**< Help. */
+    Lock,            /**< A safety-critical, locked action. */
+    Topomap,         /**< A head seen from above: topographies. */
+    Database,        /**< Sources, recordings. */
+    Sparkle,         /**< Something new, an agent. */
+    Monitor          /**< A display, a window. */
 };
 
 //=============================================================================================================

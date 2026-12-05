@@ -19,10 +19,10 @@
 //=============================================================================================================
 
 #include "icons.h"
-#include "../figures/geometry.h"
-#include "../figures/style.h"
-#include "../figures/theme.h"
-#include "../viz_global.h"
+#include <mne/viz/figures/geometry.h>
+#include <mne/viz/figures/style.h>
+#include <mne/viz/figures/theme.h>
+#include <mne/viz/viz_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -128,6 +128,8 @@ enum class ButtonKind
  * @brief Draws the controls of the workbench from the theme's tokens, so every component looks alike: text with
  * elision, surfaces with elevation shadows, buttons, icon buttons, chips, key caps, switches, segmented controls,
  * sliders and focus halos.
+ *
+ * @snippet ex_viz_workbench/mockups.cpp chrome_painter_usage
  *
  * @since 3.0.0
  */

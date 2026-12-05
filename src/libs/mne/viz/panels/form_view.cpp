@@ -19,7 +19,7 @@
 #include "../models/item_list.h"
 #include "../models/item_tree.h"
 #include "../figures/canvas.h"
-#include "../workbench/chrome_painter.h"
+#include <mne/viz/workbench/chrome_painter.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -754,7 +754,8 @@ bool FormView::activate_key_focus(const KeyEvent& event)
     }
     const Row r = *found;
     const bool activate = event.key == Key::Return || event.is_character(U' ');
-    const int direction = (event.key == Key::Left || event.key == Key::Down) ? -1 : (event.key == Key::Right || event.key == Key::Up) ? 1 : 0;
+    const int direction = (event.key == Key::Left || event.key == Key::Down) ? -1 : (event.key == Key::Right || event.key == Key::Up) ? 1
+                                                                                                                                      : 0;
     switch (f->kind) {
         case SettingField::Kind::Bool:
         case SettingField::Kind::Action:

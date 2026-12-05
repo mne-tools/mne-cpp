@@ -18,11 +18,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../figures/display_list.h"
-#include "../figures/geometry.h"
-#include "../gpu/gpu_frame.h"
-#include "../host/render_surface.h"
-#include "../viz_global.h"
+#include <mne/viz/figures/display_list.h>
+#include <mne/viz/figures/geometry.h>
+#include <mne/viz/gpu/gpu_frame.h>
+#include <mne/viz/host/render_surface.h>
+#include <mne/viz/viz_global.h>
 
 //=============================================================================================================
 // STL INCLUDES

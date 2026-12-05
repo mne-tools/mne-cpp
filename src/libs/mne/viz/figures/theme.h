@@ -105,41 +105,41 @@ struct VIZSHARED_EXPORT Theme
     Color separator{232, 236, 241};     /**< Hairlines between rows. */
 
     // Text
-    Color text{20, 32, 46};          /**< Labels and values. */
-    Color muted_text{84, 97, 114};   /**< Section titles, units and secondary text. */
+    Color text{20, 32, 46};           /**< Labels and values. */
+    Color muted_text{84, 97, 114};    /**< Section titles, units and secondary text. */
     Color subtle_text{126, 138, 153}; /**< Hints, placeholders and disabled labels; not for essential text. */
 
     // Accent: MNE blue, the one interactive colour
-    Color accent{1, 76, 163};             /**< Fill of primary buttons, checked switches and the selection. */
-    Color accent_hover{40, 104, 177};     /**< Accent under the pointer. */
-    Color accent_pressed{14, 84, 168};    /**< Accent while pressed. */
-    Color accent_text{255, 255, 255};     /**< Text on the accent colour. */
-    Color accent_foreground{1, 76, 163};  /**< Accent-coloured text and icons on surfaces. */
-    Color accent_subtle{230, 238, 248};   /**< Tint behind selected rows, active tabs and chips. */
+    Color accent{1, 76, 163};            /**< Fill of primary buttons, checked switches and the selection. */
+    Color accent_hover{40, 104, 177};    /**< Accent under the pointer. */
+    Color accent_pressed{14, 84, 168};   /**< Accent while pressed. */
+    Color accent_text{255, 255, 255};    /**< Text on the accent colour. */
+    Color accent_foreground{1, 76, 163}; /**< Accent-coloured text and icons on surfaces. */
+    Color accent_subtle{230, 238, 248};  /**< Tint behind selected rows, active tabs and chips. */
 
     // Brand
-    Color ice{168, 227, 245};        /**< Brand waves, selection tint and the focus halo. */
-    Color lime{141, 198, 63};        /**< Ready, healthy, good signal quality. */
-    Color lime_light{160, 207, 90};  /**< Lighter lime, e.g. for fills behind lime outlines. */
+    Color ice{168, 227, 245};       /**< Brand waves, selection tint and the focus halo. */
+    Color lime{141, 198, 63};       /**< Ready, healthy, good signal quality. */
+    Color lime_light{160, 207, 90}; /**< Lighter lime, e.g. for fills behind lime outlines. */
 
     // Semantic colours, text-safe on surfaces
-    Color positive{46, 122, 22};  /**< Success, e.g. "Ready". */
-    Color warning{150, 86, 0};    /**< Needs attention. */
-    Color negative{194, 40, 29};  /**< Failure. */
-    Color info{11, 104, 153};     /**< Neutral information. */
+    Color positive{46, 122, 22}; /**< Success, e.g. "Ready". */
+    Color warning{150, 86, 0};   /**< Needs attention. */
+    Color negative{194, 40, 29}; /**< Failure. */
+    Color info{11, 104, 153};    /**< Neutral information. */
 
     // Alarms after IEC 60601-1-8; colour is never the only cue (shape and text)
-    Color alarm_high{212, 38, 28};          /**< High priority: red. */
-    Color alarm_medium{240, 165, 0};        /**< Medium priority: amber. */
-    Color alarm_low{15, 118, 128};          /**< Low priority: teal, distinct from ice. */
-    Color alarm_high_text{255, 255, 255};   /**< Text on alarm_high. */
-    Color alarm_medium_text{38, 26, 0};     /**< Text on alarm_medium. */
-    Color alarm_low_text{255, 255, 255};    /**< Text on alarm_low. */
+    Color alarm_high{212, 38, 28};        /**< High priority: red. */
+    Color alarm_medium{240, 165, 0};      /**< Medium priority: amber. */
+    Color alarm_low{15, 118, 128};        /**< Low priority: teal, distinct from ice. */
+    Color alarm_high_text{255, 255, 255}; /**< Text on alarm_high. */
+    Color alarm_medium_text{38, 26, 0};   /**< Text on alarm_medium. */
+    Color alarm_low_text{255, 255, 255};  /**< Text on alarm_low. */
 
     // Selection and focus
-    Color selection{221, 242, 250};   /**< Fill of selected rows and ranges (ice tint). */
-    Color focus_ring{120, 205, 235};  /**< Halo around the focused control (ice). */
-    Color recording{212, 38, 28};     /**< The record control while recording. */
+    Color selection{221, 242, 250};  /**< Fill of selected rows and ranges (ice tint). */
+    Color focus_ring{120, 205, 235}; /**< Halo around the focused control (ice). */
+    Color recording{212, 38, 28};    /**< The record control while recording. */
 
     // Shadows of the elevation levels
     ThemeShadow shadow_raised{{16, 32, 56, 26}, 1.0, 4.0};   /**< Shadow of Elevation::Raised. */
@@ -157,20 +157,20 @@ struct VIZSHARED_EXPORT Theme
     double small_font_size = 11.5;                    /**< Section titles and status chips. */
 
     // Metrics: 4 px grid
-    double grid = 4.0;            /**< Base unit of all spacing. */
-    double padding = 16.0;        /**< Margin around the content and inside cards. */
-    double spacing = 8.0;         /**< Gap between related elements. */
-    double corner_radius = 8.0;   /**< Corner radius of cards. */
-    double radius_small = 4.0;    /**< Corner radius of chips and small controls. */
-    double radius_medium = 6.0;   /**< Corner radius of controls and tiles. */
-    double radius_large = 12.0;   /**< Corner radius of dialogs, popovers and the palette. */
-    double row_height = 40.0;     /**< Height of one row of a card. */
-    double control_height = 28.0; /**< Height of controls in a row. */
-    double editor_width = 200.0;  /**< Preferred width of the editors on the right of rows. */
-    double icon_size = 16.0;      /**< Icons in buttons and rows. */
+    double grid = 4.0;             /**< Base unit of all spacing. */
+    double padding = 16.0;         /**< Margin around the content and inside cards. */
+    double spacing = 8.0;          /**< Gap between related elements. */
+    double corner_radius = 8.0;    /**< Corner radius of cards. */
+    double radius_small = 4.0;     /**< Corner radius of chips and small controls. */
+    double radius_medium = 6.0;    /**< Corner radius of controls and tiles. */
+    double radius_large = 12.0;    /**< Corner radius of dialogs, popovers and the palette. */
+    double row_height = 40.0;      /**< Height of one row of a card. */
+    double control_height = 28.0;  /**< Height of controls in a row. */
+    double editor_width = 200.0;   /**< Preferred width of the editors on the right of rows. */
+    double icon_size = 16.0;       /**< Icons in buttons and rows. */
     double icon_size_small = 14.0; /**< Icons in chips and dense rows. */
     double icon_size_large = 20.0; /**< Icons of the rail and empty states. */
-    double icon_stroke = 1.6;     /**< Stroke width of icons at icon_size. */
+    double icon_stroke = 1.6;      /**< Stroke width of icons at icon_size. */
 
     // Motion
     int motion_fast_ms = 120;   /**< Hover and press feedback. */

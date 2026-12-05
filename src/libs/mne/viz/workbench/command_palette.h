@@ -19,11 +19,11 @@
 //=============================================================================================================
 
 #include "icons.h"
-#include "../figures/display_list.h"
-#include "../figures/geometry.h"
-#include "../figures/theme.h"
-#include "../views/input_event.h"
-#include "../viz_global.h"
+#include <mne/viz/figures/display_list.h>
+#include <mne/viz/figures/geometry.h>
+#include <mne/viz/figures/theme.h>
+#include <mne/viz/views/input_event.h>
+#include <mne/viz/viz_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -83,6 +83,8 @@ VIZSHARED_EXPORT int fuzzy_match_score(std::string_view query, std::string_view 
  * Page Up, Page Down, Home and End move the selection, Return runs it, Escape closes.
  *
  * The palette is a model with drawing: WorkbenchShell shows it over the window; tests and agents drive it directly.
+ *
+ * @snippet ex_viz_workbench/mockups.cpp command_palette_usage
  *
  * @since 3.0.0
  */

@@ -18,8 +18,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../figures/geometry.h"
-#include "../viz_global.h"
+#include <mne/viz/figures/geometry.h>
+#include <mne/viz/viz_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -85,13 +85,13 @@ struct TileStackSlot
  */
 struct TileDividerSlot
 {
-    Rect rect;                                                /**< The gap between the two children; the drag handle. */
-    std::vector<int> path;                                    /**< Child indices from the root to the split. */
-    int index = 0;                                            /**< The divider lies between child index and index + 1. */
+    Rect rect;                                                   /**< The gap between the two children; the drag handle. */
+    std::vector<int> path;                                       /**< Child indices from the root to the split. */
+    int index = 0;                                               /**< The divider lies between child index and index + 1. */
     SplitOrientation orientation = SplitOrientation::Horizontal; /**< Direction of the split. */
-    double first_start = 0.0;                                 /**< Start of child index along the split. */
-    double pair_size = 0.0;                                   /**< Size of child index and index + 1 together, gap excluded. */
-    double extent = 0.0;                                      /**< Size of all children together, gaps excluded. */
+    double first_start = 0.0;                                    /**< Start of child index along the split. */
+    double pair_size = 0.0;                                      /**< Size of child index and index + 1 together, gap excluded. */
+    double extent = 0.0;                                         /**< Size of all children together, gaps excluded. */
 };
 
 //=============================================================================================================
@@ -121,6 +121,8 @@ struct TileArrangement
  *           "children": [{"tabs": ["raw"], "active": 0}, {"tabs": ["butterfly", "topo"], "active": 1}]},
  *  "detached": [{"tile": "hpi", "anchor": "raw", "side": "bottom"}]}
  * @endcode
+ *
+ * @snippet ex_viz_workbench/main.cpp tile_layout_usage
  *
  * @since 3.0.0
  */

@@ -19,7 +19,7 @@
 //=============================================================================================================
 
 #include "settings_form.h"
-#include "../viz_global.h"
+#include <mne/viz/viz_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -61,20 +61,20 @@ struct ControlDescription
         Status   /**< A read-only value with a severity. */
     };
 
-    std::string id;                                   /**< Unique id; the key of the form field. */
-    Kind kind = Kind::Bool;                           /**< What it edits. */
-    std::string label;                                /**< Shown name. */
-    std::string group;                                /**< Group the control is shown in; empty for none. */
-    std::string description;                          /**< Longer explanation, shown as tooltip. */
-    SettingValue value;                               /**< Current value (for Status the shown text). */
-    double minimum = 0.0;                             /**< Lowest number. */
-    double maximum = 100.0;                           /**< Highest number. */
-    double step = 1.0;                                /**< Step of numbers. */
-    int decimals = 2;                                 /**< Decimals of Double controls. */
-    std::string unit;                                 /**< Unit of numbers, e.g. "Hz". */
-    std::vector<SettingChoice> choices;               /**< Options of Choice controls. */
+    std::string id;                                           /**< Unique id; the key of the form field. */
+    Kind kind = Kind::Bool;                                   /**< What it edits. */
+    std::string label;                                        /**< Shown name. */
+    std::string group;                                        /**< Group the control is shown in; empty for none. */
+    std::string description;                                  /**< Longer explanation, shown as tooltip. */
+    SettingValue value;                                       /**< Current value (for Status the shown text). */
+    double minimum = 0.0;                                     /**< Lowest number. */
+    double maximum = 100.0;                                   /**< Highest number. */
+    double step = 1.0;                                        /**< Step of numbers. */
+    int decimals = 2;                                         /**< Decimals of Double controls. */
+    std::string unit;                                         /**< Unit of numbers, e.g. "Hz". */
+    std::vector<SettingChoice> choices;                       /**< Options of Choice controls. */
     SettingField::Tone severity = SettingField::Tone::Normal; /**< Severity of Status controls. */
-    bool enabled = true;                              /**< Whether it takes input now. */
+    bool enabled = true;                                      /**< Whether it takes input now. */
 };
 
 //=============================================================================================================

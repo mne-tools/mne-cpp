@@ -18,9 +18,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../figures/geometry.h"
-#include "../views/input_event.h"
-#include "../viz_global.h"
+#include <mne/viz/figures/geometry.h>
+#include <mne/viz/views/input_event.h>
+#include <mne/viz/viz_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -45,10 +45,10 @@ namespace mne::viz
  */
 struct HitRegion
 {
-    Rect rect;                                /**< Where it reacts. */
-    std::string id;                           /**< What it is, e.g. "tile:raw:close". */
-    std::string tooltip;                      /**< Text shown on hover, empty for none. */
-    bool focusable = false;                   /**< Whether Tab reaches it. */
+    Rect rect;                                 /**< Where it reacts. */
+    std::string id;                            /**< What it is, e.g. "tile:raw:close". */
+    std::string tooltip;                       /**< Text shown on hover, empty for none. */
+    bool focusable = false;                    /**< Whether Tab reaches it. */
     CursorShape cursor = CursorShape::Default; /**< Pointer shape over it. */
 };
 

@@ -673,8 +673,8 @@ void test_generated_controls()
 void test_theme_contrast()
 {
     const std::vector<Theme::TraceType> traces = {Theme::TraceType::MEGMagnetometer, Theme::TraceType::MEGGradiometer, Theme::TraceType::EEG,
-                                                  Theme::TraceType::EOG,             Theme::TraceType::ECG,            Theme::TraceType::EMG,
-                                                  Theme::TraceType::Stimulus,        Theme::TraceType::Misc,           Theme::TraceType::HbO,
+                                                  Theme::TraceType::EOG, Theme::TraceType::ECG, Theme::TraceType::EMG,
+                                                  Theme::TraceType::Stimulus, Theme::TraceType::Misc, Theme::TraceType::HbO,
                                                   Theme::TraceType::HbR};
     for (const Theme& t : {Theme::light(), Theme::dark()}) {
         // WCAG AA: 4.5:1 for text, 3:1 for graphics such as traces
