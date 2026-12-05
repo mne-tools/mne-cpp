@@ -1614,6 +1614,34 @@ The `Realtime` CI job also builds and runs `test_dsp_streaming_kernels`, `test_e
   includes `error.h` pulls in about 70 MNE-CPP lines less (mne_channels and mne_fs are back under their
   access-header ceilings).
 
+### Closed-loop MRI prototype (TASK 4, N9a/P8)
+
+New example `ex_mri_closed_loop`: a closed-loop MRI acquisition in one file, written against the C++23 standard
+library only (no MNE-CPP library, no Eigen, no Qt), as the blueprint of the MRI streams of MNE Scan 3.0. Three
+threads talk through lock-free SPSC rings:
+
+- a reactive sequence engine (namespaces `units`, `reactive`, `solver`, `seq`): physical quantities whose dimension
+  is part of the type (`10.0_us`, `15.0_deg`, `40.0_mT_per_m`, `150.0_T_per_m_per_s`), a graph of input and computed
+  signals with dirty flags that recomputes only what a feedback value changes, without allocation, and a solver that
+  fits every gradient lobe to the amplitude and slew-rate limits on the raster, derates the lobes that play at once on
+  rotated axes, and keeps TE at its minimum. It emits one hardware block per TR (RF, gradient and ADC events) with an
+  ISMRMRD-style trajectory header (k start and step, read/phase/slice directions, flags);
+- a Bloch simulator server (`bloch`): a 16 x 16 brain phantom (gray matter, white matter, CSF at 3 T) of
+  isochromats across the slice, RF nutation, gradient precession and relaxation on the 10 us raster, head motion,
+  noisy complex k-space lines and a gradient monitor;
+- an MNE Scan style client (`mnescan`): a sensor -> trajectory verification -> closed-loop feedback -> reconstruction
+  plugin pipeline per line and a simulated EEG and head-tracking stream. A 15 degree head turn at TR 8 is corrected
+  prospectively by rotating the gradient axes; an EEG trigger raises the flip angle from 15 to 30 degrees from TR 16 on.
+
+The example compares the closed loop with an open loop and still-head scans (signal of the moved head 1.000 of the
+still head, boost 1.41 after the trigger, fidelity 1.000 against 0.967 without correction), checks every trajectory
+and the gradient limits, and writes its figure as a PNG of its own. Its ctest checks the exit code and these facts;
+the Realtime CI job runs it under RealtimeSanitizer.
+
+Tooling: `audit_example_figures.py` also counts an example's own `PNGFigureWriter::save` as a figure, and
+`generate_examples.py` files an example that includes no MNE-CPP library under its registry `library`
+("Libraries: none, the C++ standard library only").
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
