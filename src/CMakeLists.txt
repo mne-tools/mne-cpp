@@ -145,6 +145,11 @@ if(MSVC)
   # and GCC side too), members and bases without dll-interface (C4251, C4275), assignment in a condition (C4706)
   # and forcing a value to bool (C4800). The Qt-free libraries keep compiling under the same rules.
   add_compile_options(/wd4244 /wd4251 /wd4275 /wd4706 /wd4800)
+  # C4324, a structure padded due to an alignment specifier, only reports what alignas asks for: the counters and
+  # rings of the thread pool, the compiled graphs and the acquisition streams sit on cache lines of their own, so
+  # threads do not share a line. MSVC reports it for every such type and for each template that holds one
+  # (std::make_shared's control block, std::optional), where no pragma at our code reaches.
+  add_compile_options(/wd4324)
 endif()
 
 # Warning policy. Enable a strict-but-reasonable warning set on our own sources
