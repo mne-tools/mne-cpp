@@ -133,6 +133,14 @@ jobs:
         QT_QPA_PLATFORM: offscreen
       run: python3 scripts/doxy2mdx/run_examples.py --check --out "$RUNNER_TEMP/example-figures"
 
+    # T15.1: the command registry, exported by an example that fills it from every source, validated like the API registry
+    - name: Validate the exported command registry
+      env:
+        QT_QPA_PLATFORM: offscreen
+      run: |
+        ./out/Release/examples/ex_engine_live --registry-json "$RUNNER_TEMP/command_registry.json"
+        python3 scripts/validate_command_registry.py "$RUNNER_TEMP/command_registry.json"
+
     - name: Upload example figures
       if: always()
       uses: actions/upload-artifact@v7
