@@ -22,13 +22,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "log.h"
+#include "base_global.h"
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <cstdlib>
 #include <expected>
 #include <format>
 #include <stdexcept>
@@ -69,6 +68,15 @@ public:
     , code(code)
     {
     }
+
+    // Defined in log.cpp, so this header does not include log.h
+    /**
+     * Logs the message as critical and aborts the program: what Expected::value() does on an error when built
+     * without exceptions.
+     *
+     * @since 3.0.0
+     */
+    [[noreturn]] BASESHARED_EXPORT void log_and_abort() const noexcept;
 
     ErrorCode code; /**< The kind of failure. */
 };
@@ -121,8 +129,7 @@ private:
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
             throw Error(self.error());
 #else
-            Log::write(Log::Level::Critical, self.error().what());
-            std::abort();
+            self.error().log_and_abort();
 #endif
         }
         if constexpr (!std::is_void_v<T>) {

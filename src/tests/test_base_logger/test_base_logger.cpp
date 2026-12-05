@@ -14,6 +14,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/error.h>
 #include <mne/base/log.h>
 #include <mne/base/process.h>
 #include <mne/base/string_utils.h>
@@ -31,6 +32,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <csignal>
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
@@ -65,6 +67,17 @@ int logAtExit()
     return 0;
 }
 
+constexpr const char* kAbortOnError = "--abort-on-error";
+constexpr int kAbortExitCode = 42;
+
+/** What this executable does when started with --abort-on-error: what Expected::value() does without exceptions. */
+int abortOnError()
+{
+    // The handler ends the program with a code of its own once abort() raised the signal: no crash report
+    static_cast<void>(std::signal(SIGABRT, [](int) { std::_Exit(kAbortExitCode); }));
+    Error(ErrorCode::Io, "cannot read missing_raw.fif").log_and_abort();
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -92,6 +105,7 @@ private slots:
     void testLogCaptureFromManyThreads();
     void testLogLevelSkipsFormatting();
     void testLogsAfterStaticDestruction();
+    void testErrorLogsAndAborts();
     void cleanupTestCase();
 
 private:
@@ -342,6 +356,16 @@ void TestUtilsLogger::testLogsAfterStaticDestruction()
 
 //=============================================================================================================
 
+void TestUtilsLogger::testErrorLogsAndAborts()
+{
+    const ProcessResult result = run_process(g_self, std::vector<std::string>{kAbortOnError});
+    QVERIFY2(result.started, result.error.c_str());
+    QVERIFY2(!result.crashed && result.exit_code == kAbortExitCode, result.std_err.c_str());
+    QVERIFY(result.std_err.find("cannot read missing_raw.fif") != std::string::npos);
+}
+
+//=============================================================================================================
+
 void TestUtilsLogger::cleanupTestCase()
 {
     Log::set_file({});
@@ -357,6 +381,9 @@ int main(int argc, char* argv[])
     g_self = std::filesystem::absolute(path_from_utf8(argv[0]));
     if (argc > 1 && std::string_view(argv[1]) == kLogAtExit) {
         return logAtExit();
+    }
+    if (argc > 1 && std::string_view(argv[1]) == kAbortOnError) {
+        return abortOnError();
     }
     TestUtilsLogger test;
     return QTest::qExec(&test, argc, argv);

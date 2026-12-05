@@ -12,7 +12,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
  * @date     July 2019
- * @brief    Definition of @ref mne::Log and @ref mne::LogCapture.
+ * @brief    Definition of @ref mne::Log, @ref mne::LogCapture and mne::Error::log_and_abort().
  *
  * The console writer serialises its writes through one mutex, so lines from different threads never
  * interleave inside one record.
@@ -24,6 +24,7 @@
 
 #include "log.h"
 
+#include "error.h"
 #include "string_utils.h"
 
 //=============================================================================================================
@@ -34,6 +35,7 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <cstdlib>
 #include <ctime>
 #include <fstream>
 #include <iostream>
@@ -290,4 +292,12 @@ void LogCapture::clear()
 {
     std::lock_guard<std::mutex> lock(m_state->mutex);
     m_state->entries.clear();
+}
+
+//=============================================================================================================
+
+void Error::log_and_abort() const noexcept
+{
+    Log::write(Log::Level::Critical, what());
+    std::abort();
 }
