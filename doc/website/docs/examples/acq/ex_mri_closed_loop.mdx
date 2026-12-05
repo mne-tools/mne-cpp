@@ -1582,7 +1582,7 @@ public:
                 if (inside(x, y, -3.0, -2.2, 0.9, 0.9)) {
                     tissue = Tissue::CSF;
                 }
-                m_labels[static_cast<std::size_t>(j * size + i)] = tissue;
+                m_labels[index(i, j)] = tissue;
             }
         }
     }
@@ -1590,11 +1590,18 @@ public:
     /** @return The tissue of voxel (@p i, @p j); i runs along x (left to right), j along y (posterior to anterior). */
     [[nodiscard]] Tissue at(int i, int j) const noexcept
     {
-        return m_labels[static_cast<std::size_t>(j * size + i)];
+        return m_labels[index(i, j)];
     }
 
 private:
-    std::array<Tissue, static_cast<std::size_t>(size* size)> m_labels{};
+    static constexpr std::size_t voxel_count = static_cast<std::size_t>(size) * static_cast<std::size_t>(size);
+
+    static std::size_t index(int i, int j) noexcept
+    {
+        return static_cast<std::size_t>(j) * static_cast<std::size_t>(size) + static_cast<std::size_t>(i);
+    }
+
+    std::array<Tissue, voxel_count> m_labels{};
 };
 
 //=============================================================================================================
@@ -2996,7 +3003,7 @@ void draw_image(gallery::RGBCanvas& canvas, int x0, int y0, int zoom, std::span<
     const int n = seq::matrix_size;
     for (int q = 0; q < n; ++q) {
         for (int p = 0; p < n; ++p) {
-            const double v = std::clamp(values[static_cast<std::size_t>(q * n + p)] / top, 0.0, 1.0);
+            const double v = std::clamp(values[static_cast<std::size_t>(q) * seq::matrix_size + static_cast<std::size_t>(p)] / top, 0.0, 1.0);
             const auto gray = static_cast<std::uint8_t>(std::lround(255.0 * v));
             canvas.fill_rect(x0 + p * zoom, y0 + (n - 1 - q) * zoom, zoom, zoom, {gray, gray, gray});
         }
@@ -3028,9 +3035,10 @@ void write_figure(const seq::Protocol& protocol,
     // The phantom: proton density on the pixels of the image
     std::array<double, pixels> density{};
     const int offset = (protocol.matrix - bloch::DigitalPhantom::size) / 2;
+    const auto pixels_per_row = static_cast<std::size_t>(protocol.matrix);
     for (int j = 0; j < bloch::DigitalPhantom::size; ++j) {
         for (int i = 0; i < bloch::DigitalPhantom::size; ++i) {
-            density[static_cast<std::size_t>((j + offset) * protocol.matrix + i + offset)] = bloch::properties_of(phantom.at(i, j)).proton_density;
+            density[static_cast<std::size_t>(j + offset) * pixels_per_row + static_cast<std::size_t>(i + offset)] = bloch::properties_of(phantom.at(i, j)).proton_density;
         }
     }
     std::array<double, pixels> kspace{};
