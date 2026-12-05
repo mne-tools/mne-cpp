@@ -450,7 +450,18 @@ checked by tools:
   persistent workers pinned to cores, no allocation or locking per parallel loop,
   spin-then-sleep wake-up, and fixed partitioning next to today's guided scheduling,
   which balances uneven offline work better. Offline code gains lower overhead for
-  fine-grained parallelism as well.
+  fine-grained parallelism as well. Built: the real-time thread never blocks on the
+  pool. It runs its parallel work (the engine's lanes and teams) with
+  `ThreadPool::parallel_for_partitions` and a deadline: it works through its own
+  partitions and every partition nobody has started, then waits for the rest by
+  spinning with the CPU's pause instruction (`pause` on x86, `isb` on AArch64),
+  without sleeping, yielding or a blocking system call, however loaded the machine is.
+  Work still running at the block's deadline (`RunOptions::block_budget`) makes the
+  block late: the node that returns late puts the outputs to a person downstream in a
+  deadline incident, as a node over its own budget does. Workers sleep between blocks,
+  off the real-time path; waking them is one atomic notify that never waits, made only
+  while a worker sleeps. RealtimeSanitizer checks this in the `Realtime` job, also with
+  more busy threads than cores.
 - **Shared kernels offline and online.** Analysis and real-time nodes use the same
   kernels; analysis may apply them non-causally (zero-phase filtering, whole-recording
   estimates), while anything that trains or validates a real-time model uses the
