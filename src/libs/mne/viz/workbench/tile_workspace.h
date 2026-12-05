@@ -205,6 +205,17 @@ public:
 
     //=========================================================================================================
     /**
+     * @return The callbacks, so a host can chain its own to them.
+     *
+     * @since 3.0.0
+     */
+    const Callbacks& callbacks() const
+    {
+        return m_callbacks;
+    }
+
+    //=========================================================================================================
+    /**
      * Adds a tile to the layout.
      *
      * @param[in] tile      The tile; its id is unique.

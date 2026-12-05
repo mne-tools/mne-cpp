@@ -8,7 +8,8 @@
  * @since    3.0.0
  * @date     November 2026
  * @brief    Tests RenderSurfaceView, the QRhiWidget host of any viz::RenderSurfaceClient, with the raw-data browser on the
- *           QRhi Null backend: size, mouse, wheel, key and tooltip forwarding, frames and their shaders.
+ *           QRhi Null backend: size, mouse, wheel, key and tooltip forwarding, frames and their shaders; and
+ *           WorkbenchWindow: native menus from menu descriptions and windows of detached tiles.
  */
 
 //=============================================================================================================
@@ -16,9 +17,11 @@
 //=============================================================================================================
 
 #include <mne/viz/backends/qt/kit/render_surface_view.h>
+#include <mne/viz/backends/qt/kit/workbench_window.h>
 #include <mne/viz/backends/qt/plots/helpers/rhiframerenderer.h>
 #include <mne/viz/host/trace_browser_client.h>
 #include <mne/viz/views/trace_buffer.h>
+#include <mne/viz/workbench/tile_workspace.h>
 
 #include <rhi/qrhi.h>
 
@@ -26,8 +29,11 @@
 // QT INCLUDES
 //=============================================================================================================
 
+#include <QAction>
 #include <QApplication>
 #include <QHelpEvent>
+#include <QMenu>
+#include <QMenuBar>
 #include <QToolTip>
 #include <QWheelEvent>
 #include <QtTest>
@@ -142,6 +148,8 @@ private slots:
     void initTestCase();
     void view_forwardsSizeAndInput();
     void view_rendersFrames();
+    void window_buildsNativeMenus();
+    void window_hostsDetachedTiles();
     void cleanupTestCase();
 
 private:
@@ -248,6 +256,125 @@ void TestVizQtSurfaceView::view_rendersFrames()
     view.setClient(nullptr);
     QVERIFY(target.frame(view));
     QCOMPARE(browser.frames, 2);
+}
+
+//=============================================================================================================
+
+void TestVizQtSurfaceView::window_buildsNativeMenus()
+{
+    MenuItemDescription open;
+    open.id = "file.open";
+    open.label = "Open\u2026";
+    open.shortcut = "Ctrl+O";
+    MenuItemDescription separator;
+    separator.separator = true;
+    MenuItemDescription recent;
+    recent.label = "Open recent";
+    MenuItemDescription first;
+    first.id = "recent.1";
+    first.label = "sample_audvis_raw.fif";
+    recent.children = {first};
+    MenuItemDescription file;
+    file.label = "File";
+    file.children = {open, separator, recent};
+    MenuItemDescription dark;
+    dark.id = "view.dark";
+    dark.label = "Recording Dark";
+    dark.checkable = true;
+    dark.checked = true;
+    MenuItemDescription inspector;
+    inspector.id = "view.inspector";
+    inspector.label = "Inspector";
+    inspector.enabled = false;
+    MenuItemDescription view;
+    view.label = "View";
+    view.children = {dark, inspector};
+
+    WorkbenchWindow window;
+    std::vector<std::string> commands;
+    window.setCommandHandler([&](const std::string& id) {
+        commands.push_back(id);
+    });
+    window.setMenus({file, view});
+
+    // One native menu per description, with separators, submenus, shortcuts, check marks and enabled states
+    const QList<QAction*> menus = window.menuBar()->actions();
+    QCOMPARE(menus.size(), 2);
+    QCOMPARE(menus[0]->text(), QStringLiteral("File"));
+    QCOMPARE(menus[0]->menu()->actions().size(), 3);
+    QVERIFY(menus[0]->menu()->actions()[1]->isSeparator());
+    QVERIFY(window.menuAction("recent.1") != nullptr);
+    QCOMPARE(window.menuAction("file.open")->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_O));
+    QVERIFY(window.menuAction("view.dark")->isCheckable() && window.menuAction("view.dark")->isChecked());
+    QVERIFY(!window.menuAction("view.inspector")->isEnabled());
+    QVERIFY(window.menuAction("missing") == nullptr);
+
+    // Choosing an entry runs its command
+    window.menuAction("file.open")->trigger();
+    window.menuAction("recent.1")->trigger();
+    QVERIFY((commands == std::vector<std::string>{"file.open", "recent.1"}));
+
+    // New descriptions replace the menus
+    window.setMenus({view});
+    QCOMPARE(window.menuBar()->actions().size(), 1);
+    QVERIFY(window.menuAction("file.open") == nullptr);
+}
+
+//=============================================================================================================
+
+void TestVizQtSurfaceView::window_hostsDetachedTiles()
+{
+    CountingBrowser browser;
+    browser.set_source(&m_buffer);
+    browser.set_sfreq(1000.0);
+    TileWorkspace workspace;
+    WorkbenchTile raw;
+    raw.id = "raw";
+    raw.title = "Raw data";
+    raw.client = &browser;
+    QVERIFY(workspace.add_tile(raw));
+    int detachRequests = 0;
+    TileWorkspace::Callbacks callbacks;
+    callbacks.detach_requested = [&](const std::string&) {
+        ++detachRequests;
+    };
+    workspace.set_callbacks(callbacks);
+
+    WorkbenchWindow window;
+    window.view()->setApi(QRhiWidget::Api::Null);
+    window.setClient(&workspace);
+    QCOMPARE(window.view()->client(), static_cast<RenderSurfaceClient*>(&workspace));
+    window.setWorkspace(&workspace);
+
+    // A detached tile gets a top-level window of its own showing the tile; the application's callback still runs
+    QVERIFY(workspace.detach("raw"));
+    QCOMPARE(window.detachedTileCount(), 1);
+    QCOMPARE(detachRequests, 1);
+    RenderSurfaceView* detached = window.detachedTileView("raw");
+    QVERIFY(detached != nullptr && detached->isWindow());
+    QCOMPARE(detached->windowTitle(), QStringLiteral("Raw data"));
+    QCOMPARE(detached->client(), workspace.detached_view("raw"));
+
+    // Closing the window docks the tile again
+    detached->close();
+    QCOMPARE(window.detachedTileCount(), 0);
+    QVERIFY(workspace.detached_view("raw") == nullptr);
+    QVERIFY(workspace.layout().contains("raw"));
+
+    // The Dock button of the detached tile closes its window, and the tile is docked once the event is handled
+    QVERIFY(workspace.detach("raw"));
+    QCOMPARE(window.detachedTileCount(), 1);
+    workspace.callbacks().redock_requested("raw");
+    QCOMPARE(window.detachedTileCount(), 0);
+    QTRY_VERIFY(workspace.detached_view("raw") == nullptr);
+
+    // Disconnecting gives the workspace its own callbacks back
+    window.setWorkspace(nullptr);
+    QVERIFY(workspace.detach("raw"));
+    QCOMPARE(window.detachedTileCount(), 0);
+    QCOMPARE(detachRequests, 3);
+    QVERIFY(workspace.redock("raw"));
+    window.setClient(nullptr);
 }
 
 //=============================================================================================================

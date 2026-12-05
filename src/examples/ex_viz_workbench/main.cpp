@@ -13,7 +13,8 @@
  * Without arguments the Record screen is drawn headless, its frame times are measured and the picture is published
  * through FigureWriter (MNE_CPP_FIGURE_DIR). --mockups DIR renders every screen in both themes at 1600 x 1000 with a
  * device pixel ratio of 2 into DIR. --window shows a screen in SDL windows (--screen welcome|devices|record|palette|
- * mri|fnirs, --dark, --frames N); detaching a tile opens a second window and closing it docks the tile again.
+ * mri|fnirs, --dark, --frames N); detaching a tile opens a second window and closing it docks the tile again
+ * (--detach TILE detaches one at the start, e.g. --detach hpi).
  * --data DIR names the MNE-sample-data directory (default resources/data/MNE-sample-data).
  */
 
@@ -167,7 +168,7 @@ int run_headless(const std::filesystem::path& data)
 
 #ifdef MNE_WORKBENCH_SDL
 /** Shows a screen in SDL windows; detached tiles get windows of their own. */
-int run_window(Screen which, bool dark, int frames, const std::filesystem::path& data)
+int run_window(Screen which, bool dark, int frames, const std::filesystem::path& data, const std::string& detach)
 {
     const Theme theme = dark ? Theme::dark() : Theme::light();
     std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data);
@@ -203,6 +204,10 @@ int run_window(Screen which, bool dark, int frames, const std::filesystem::path&
         workspace.redock(tile);
     };
     workspace.set_callbacks(callbacks);
+    if (!detach.empty() && (!workspace.detach(detach) || host.window_count() != 1)) {
+        std::fprintf(stderr, "Tile %s was not shown in a window of its own\n", detach.c_str());
+        return 1;
+    }
     host.set_window_closed_handler([&](int id) {
         for (auto it = windows.begin(); it != windows.end(); ++it) {
             if (it->second == id) {
@@ -273,6 +278,7 @@ int main(int argc, char* argv[])
     bool window = false;
     bool dark = false;
     int frames = -1;
+    std::string detach;
     Screen screen = Screen::Record;
     for (int i = 1; i < argc; ++i) {
         const std::string_view arg = argv[i];
@@ -287,6 +293,8 @@ int main(int argc, char* argv[])
             dark = true;
         } else if (arg == "--frames" && hasValue) {
             frames = std::atoi(argv[++i]);
+        } else if (arg == "--detach" && hasValue) {
+            detach = argv[++i];
         } else if (arg == "--screen" && hasValue) {
             screen = screen_from(argv[++i]);
         }
@@ -296,7 +304,7 @@ int main(int argc, char* argv[])
     }
     if (window) {
 #ifdef MNE_WORKBENCH_SDL
-        return run_window(screen, dark, frames, data);
+        return run_window(screen, dark, frames, data, detach);
 #else
         std::fprintf(stderr, "Built without SDL\n");
         return 1;

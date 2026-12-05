@@ -33,5 +33,7 @@ if(BUILD_TESTS)
     if(TARGET mne_viz_sdl)
         mne_add_test(${PROJECT_NAME}_window COMMAND $<TARGET_FILE:${PROJECT_NAME}> --window --frames 5 ENVIRONMENT SDL_VIDEODRIVER=dummy
                      LABELS example unit TIMEOUT 300)
+        mne_add_test(${PROJECT_NAME}_detach COMMAND $<TARGET_FILE:${PROJECT_NAME}> --window --detach hpi --frames 5
+                     ENVIRONMENT SDL_VIDEODRIVER=dummy LABELS example unit TIMEOUT 300)
     endif()
 endif()

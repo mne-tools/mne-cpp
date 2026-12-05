@@ -210,7 +210,7 @@ void WorkbenchShell::invalidate_all()
 
 //=============================================================================================================
 
-void WorkbenchShell::emit(const std::string& command)
+void WorkbenchShell::report_command(const std::string& command)
 {
     if (m_callbacks.command) {
         m_callbacks.command(command);
@@ -775,7 +775,7 @@ void WorkbenchShell::trigger(const std::string& command)
         }
         set_alerts(std::move(m_alerts));
     }
-    emit(command);
+    report_command(command);
 }
 
 //=============================================================================================================

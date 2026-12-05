@@ -1,0 +1,240 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     workbench_window.h
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    WorkbenchWindow hosts a whole toolkit-free workbench in a top-level Qt window.
+ *
+ * The workbench (viz::WorkbenchShell with its viz::TileWorkspace) is drawn entirely by mne_viz; the window only adds
+ * what belongs to the platform: a native menu bar built from viz::MenuItemDescription (the global menu on macOS),
+ * native file dialogs, and a top-level window per detached tile.
+ */
+
+#ifndef VIZ_QT_WORKBENCH_WINDOW_H
+#define VIZ_QT_WORKBENCH_WINDOW_H
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include <mne/viz/backends/qt/viz_qt_global.h>
+#include <mne/viz/workbench/popup_menu.h>
+
+//=============================================================================================================
+// QT INCLUDES
+//=============================================================================================================
+
+#include <QMainWindow>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <functional>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+//=============================================================================================================
+// FORWARD DECLARATIONS
+//=============================================================================================================
+
+class QAction;
+class QMenu;
+
+namespace mne::viz
+{
+class RenderSurfaceClient;
+class TileWorkspace;
+} // namespace mne::viz
+
+//=============================================================================================================
+// DEFINE NAMESPACE mne::viz::qt
+//=============================================================================================================
+
+namespace mne::viz::qt
+{
+
+class RenderSurfaceView;
+
+//=============================================================================================================
+/**
+ * @brief A top-level window showing a toolkit-free workbench: one RenderSurfaceView filling the window, a native
+ * menu bar built from menu descriptions, native file dialogs and a window of its own for each detached tile.
+ *
+ * @code
+ * WorkbenchWindow window;
+ * window.setClient(&shell);
+ * window.setMenus(menus);
+ * window.setCommandHandler([&](const std::string& id) { shell.trigger(id); });
+ * window.setWorkspace(&workspace);
+ * window.show();
+ * @endcode
+ *
+ * @since 3.0.0
+ */
+class VIZQTSHARED_EXPORT WorkbenchWindow : public QMainWindow
+{
+    Q_OBJECT
+
+public:
+    //=========================================================================================================
+    /**
+     * Creates the window with an empty view.
+     *
+     * @param[in] parent    Parent widget.
+     *
+     * @since 3.0.0
+     */
+    explicit WorkbenchWindow(QWidget* parent = nullptr);
+
+    //=========================================================================================================
+    /**
+     * Closes the windows of detached tiles and detaches the clients.
+     *
+     * @since 3.0.0
+     */
+    ~WorkbenchWindow() override;
+
+    //=========================================================================================================
+    /**
+     * Shows a client, usually a viz::WorkbenchShell, in the whole window.
+     *
+     * @param[in] client    The client, not owned; nullptr shows nothing.
+     *
+     * @since 3.0.0
+     */
+    void setClient(viz::RenderSurfaceClient* client);
+
+    //=========================================================================================================
+    /**
+     * @return The view filling the window.
+     *
+     * @since 3.0.0
+     */
+    RenderSurfaceView* view() const;
+
+    //=========================================================================================================
+    /**
+     * Builds the native menu bar: each top-level description is a menu, its children are the entries (separators,
+     * submenus, check marks, shortcuts in portable form such as "Ctrl+K", shown as Cmd+K on macOS).
+     *
+     * @param[in] menus     The menus; replaces the previous ones.
+     *
+     * @since 3.0.0
+     */
+    void setMenus(const std::vector<viz::MenuItemDescription>& menus);
+
+    //=========================================================================================================
+    /**
+     * Sets what runs when a menu entry is chosen.
+     *
+     * @param[in] handler   Receives the entry's command id.
+     *
+     * @since 3.0.0
+     */
+    void setCommandHandler(std::function<void(const std::string& id)> handler);
+
+    //=========================================================================================================
+    /**
+     * @param[in] id    A command id of the menus.
+     *
+     * @return The native action of the entry, e.g. to change its check mark or enabled state, or nullptr.
+     *
+     * @since 3.0.0
+     */
+    QAction* menuAction(const std::string& id) const;
+
+    //=========================================================================================================
+    /**
+     * Shows the tiles that @p workspace detaches in windows of their own and docks a tile again when its window
+     * closes. Chains to the workspace's detach and redock callbacks, so set them first.
+     *
+     * @param[in] workspace     The workspace, not owned; it outlives the window or is replaced first. nullptr
+     *                          disconnects it.
+     *
+     * @since 3.0.0
+     */
+    void setWorkspace(viz::TileWorkspace* workspace);
+
+    //=========================================================================================================
+    /**
+     * @return The number of windows of detached tiles.
+     *
+     * @since 3.0.0
+     */
+    int detachedTileCount() const;
+
+    //=========================================================================================================
+    /**
+     * @param[in] tile  A tile id.
+     *
+     * @return The view of the tile's window, or nullptr if it is docked.
+     *
+     * @since 3.0.0
+     */
+    RenderSurfaceView* detachedTileView(const std::string& tile) const;
+
+    //=========================================================================================================
+    /**
+     * Asks for a file to open with the native dialog.
+     *
+     * @param[in] title         Title of the dialog.
+     * @param[in] filter        Name filter, e.g. "FIFF files (*.fif)"; empty for all files.
+     * @param[in] directory     Directory shown first; empty for the current one.
+     *
+     * @return The chosen path, or nothing if the dialog was cancelled.
+     *
+     * @since 3.0.0
+     */
+    std::optional<std::string> openFile(const std::string& title, const std::string& filter = {}, const std::string& directory = {});
+
+    //=========================================================================================================
+    /**
+     * Asks for a file to save to with the native dialog.
+     *
+     * @param[in] title         Title of the dialog.
+     * @param[in] filter        Name filter; empty for all files.
+     * @param[in] path          Suggested path or directory; empty for the current directory.
+     *
+     * @return The chosen path, or nothing if the dialog was cancelled.
+     *
+     * @since 3.0.0
+     */
+    std::optional<std::string> saveFile(const std::string& title, const std::string& filter = {}, const std::string& path = {});
+
+protected:
+    //=========================================================================================================
+    /**
+     * Docks a tile again when its window is closed.
+     *
+     * @param[in] watched   The object the event is for.
+     * @param[in] event     The event.
+     *
+     * @return Whether the event was consumed.
+     */
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
+private:
+    void addEntries(QMenu* menu, const std::vector<viz::MenuItemDescription>& entries);
+    QAction* makeAction(const viz::MenuItemDescription& entry, QObject* parent);
+    void showDetachedTile(const std::string& tile);
+    void closeDetachedTile(const std::string& tile);
+
+    RenderSurfaceView* m_view = nullptr;
+    std::function<void(const std::string&)> m_handler;
+    std::map<std::string, QAction*> m_actions;
+    viz::TileWorkspace* m_workspace = nullptr;
+    std::function<void(const std::string&)> m_previousDetach;
+    std::function<void(const std::string&)> m_previousRedock;
+    std::map<std::string, RenderSurfaceView*> m_detached;
+};
+
+} // namespace mne::viz::qt
+
+#endif // VIZ_QT_WORKBENCH_WINDOW_H

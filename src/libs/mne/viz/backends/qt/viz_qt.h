@@ -59,6 +59,7 @@
 #include "kit/render_surface_view.h"
 #include "kit/sceneviewport.h"
 #include "kit/settingspanel.h"
+#include "kit/workbench_window.h"
 
 #include "plots/axes_widget.h"
 #include "plots/filterplot.h"

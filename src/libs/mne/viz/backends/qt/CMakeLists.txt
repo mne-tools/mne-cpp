@@ -57,6 +57,7 @@ set(SOURCES
     kit/sceneviewport.cpp
     kit/settingspanel.cpp
     kit/render_surface_view.cpp
+    kit/workbench_window.cpp
     viewers/helpers/channeldatamodel.cpp
     viewers/helpers/timerulerwidget.cpp
     viewers/helpers/evoked_set_model.cpp
@@ -111,6 +112,7 @@ set(HEADERS
     kit/sceneviewport.h
     kit/settingspanel.h
     kit/render_surface_view.h
+    kit/workbench_window.h
     viewers/helpers/channeldatamodel.h
     viewers/helpers/timerulerwidget.h
     viewers/helpers/evoked_set_model.h

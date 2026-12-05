@@ -747,7 +747,7 @@ private:
     void request_update();
     void refresh_regions();
     DisplayList draw_layer(const std::string& layer, const Areas& areas);
-    void emit(const std::string& command);
+    void report_command(const std::string& command);
     void set_child(const std::string& key, RenderSurfaceClient* client);
     Child* child_at(Point p);
     void layout_children(double ratio);
