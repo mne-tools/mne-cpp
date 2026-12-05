@@ -23,6 +23,8 @@ The workers are started once, in the constructor. A parallel loop (`parallel_for
 
 **Real time.** After the first loop, `parallel_for()` and `parallel_for_partitions()` allocate no memory and take no lock: the loop is described in one of a fixed number of pre-allocated slots and distributed through atomics. Idle workers spin for `spin_duration()` and then sleep on an atomic wait (a futex on Linux, a ulock on macOS, WaitOnAddress on Windows); waking them costs one system call only if a worker sleeps. Workers can be pinned to cores (`pin_worker()`, `pin_workers()`). `submit()` and `parallel_map()` allocate, so they are for offline work.
 
+**The real-time caller.** A thread that waits for the end of a loop with `parallel_for()` spins, yields its core and finally sleeps, which suits offline callers but not a real-time thread. A real-time thread runs its loops with the overload of `parallel_for_partitions()` that takes a deadline: the caller works through its own partitions and takes over every partition no other thread has started, then waits for those still running elsewhere by spinning on an atomic with the CPU's pause instruction (pause on x86, isb on AArch64). It never sleeps, yields or waits in the kernel, whatever the load; a loop not finished by the deadline is reported to the caller, which reports the missed deadline as an incident. Waking sleeping workers is the one system call on its path: an atomic notify (a futex wake on Linux, __ulock_wake on macOS, WakeByAddressAll on Windows) that takes no lock, never waits and is made only while a worker sleeps. Workers sleep between loops, off the real-time path.
+
 **Scheduling.** `Schedule::Guided` hands out shrinking chunks, so uneven work and cores of unequal speed finish together; it suits offline analysis. `Schedule::Fixed` and `parallel_for_partitions()` split the range into contiguous partitions whose bounds depend only on the range and the number of partitions; with a fixed number of partitions and partial results combined in partition order, a reduction is bit-identical for every number of threads.
 
 **Errors.** The pool uses no exceptions and builds with -fno-exceptions. A loop body must not throw: like the function of a std::thread, a body that throws calls std::terminate. A task given to `submit()` may throw when exceptions are enabled; the future rethrows it.
@@ -124,7 +126,7 @@ Pins worker i to core `first_core` + i, see `pin_worker()`.
 
 Sets how long an idle worker, and a caller waiting for the end of a loop, spin before they sleep.
 
-Longer spinning wakes faster for loops in quick succession (a real-time block every few milliseconds) at the cost of busy cores; 0 sleeps at once.
+Longer spinning wakes faster for loops in quick succession (a real-time block every few milliseconds) at the cost of busy cores; 0 sleeps at once. A caller of the overload of `parallel_for_partitions()` with a deadline never sleeps.
 
 **Parameters:**
 
@@ -201,6 +203,35 @@ For a reduction that is bit-identical for every number of threads, keep `partiti
 
 - **body** : *F &&*
   Called as body(partition, first, last) with first &lt; last, from any thread; must not throw.
+
+---
+
+### parallel_for_partitions(begin, end, partitions, body, deadline)
+
+`parallel_for_partitions()` for a real-time thread, with the same partitions and the same order of work.
+
+The calling thread works through its own block of partitions and takes over every partition that no other thread has started; then it waits for the partitions still running on other threads by spinning on an atomic with the CPU's pause instruction. It never sleeps, yields its core or waits in the kernel, so the wait makes no blocking system call however loaded the machine is. A partition still running at `deadline` (a worker descheduled by the operating system, or a body that takes too long) makes the loop late: the caller goes on spinning until it returns, since it runs `body`, which the caller owns, and reports the lateness in its return value, so the caller can report the missed deadline. Allocates nothing and takes no lock; waking sleeping workers is an atomic notify, a system call that never waits, made only while a worker sleeps.
+
+**Parameters:**
+
+- **begin** : *std::size_t*
+  First index.
+
+- **end** : *std::size_t*
+  One past the last index; an empty range does nothing.
+
+- **partitions** : *std::size_t*
+  Number of partitions; 0 for one per participating thread (`thread_count()` + 1).
+
+- **body** : *F &&*
+  Called as body(partition, first, last) with first &lt; last, from any thread; must not throw, and must be real-time safe itself.
+
+- **deadline** : *std::chrono::steady_clock::time_point*
+  When every partition should have returned; std::chrono::steady_clock::time_point::max() for none, which spares the reading of the clock.
+
+**Returns:**
+
+- *bool* — Whether every partition had returned by `deadline`.
 
 ---
 

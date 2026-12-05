@@ -116,11 +116,16 @@ Makes the next block ready: waits for the reference source's block (a stream) or
 
 ---
 
-### process()
+### process(budget)
 
 Runs the block `acquire()` made ready through every node, in order or on lanes.
 
-Allocates nothing.
+Allocates nothing, and on a pool the calling thread waits for the lanes and teams on other threads by spinning, never by sleeping.
+
+**Parameters:**
+
+- **budget** : *std::chrono::nanoseconds*
+  How long the block may take, e.g. the block period with a margin (`RunOptions::block_budget`); a node that returns later, on any thread, is late, and the outputs to a person that read from it are in a deadline incident (`ExecutionEventKind::IncidentDeadline`) from this block on, as for a node over its own budget. 0 for no deadline.
 
 **Returns:**
 
