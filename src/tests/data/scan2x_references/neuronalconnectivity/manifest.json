@@ -1,0 +1,172 @@
+{
+    "arrays": {
+        "coh/network_1": {
+            "cols": 1,
+            "description": "Normalized connectivity matrix after block 1: upper triangle with the diagonal, column by column",
+            "file": "coh_network_1.f64",
+            "rows": 5253,
+            "tolerance": "spectral"
+        },
+        "coh/network_12": {
+            "cols": 1,
+            "description": "Normalized connectivity matrix after block 12: upper triangle with the diagonal, column by column",
+            "file": "coh_network_12.f64",
+            "rows": 5253,
+            "tolerance": "spectral"
+        },
+        "coh/network_6": {
+            "cols": 1,
+            "description": "Normalized connectivity matrix after block 6: upper triangle with the diagonal, column by column",
+            "file": "coh_network_6.f64",
+            "rows": 5253,
+            "tolerance": "spectral"
+        },
+        "cor/network_1": {
+            "cols": 1,
+            "description": "Normalized connectivity matrix after block 1: upper triangle with the diagonal, column by column",
+            "file": "cor_network_1.f64",
+            "rows": 5253,
+            "tolerance": "correlation"
+        },
+        "cor/network_12": {
+            "cols": 1,
+            "description": "Normalized connectivity matrix after block 12: upper triangle with the diagonal, column by column",
+            "file": "cor_network_12.f64",
+            "rows": 5253,
+            "tolerance": "correlation"
+        },
+        "cor/network_6": {
+            "cols": 1,
+            "description": "Normalized connectivity matrix after block 6: upper triangle with the diagonal, column by column",
+            "file": "cor_network_6.f64",
+            "rows": 5253,
+            "tolerance": "correlation"
+        }
+    },
+    "captures": [
+        {
+            "attributes": {
+            },
+            "id": "cor",
+            "results": {
+                "networks": 12,
+                "nodes": 102,
+                "stored_networks": [
+                    1,
+                    6,
+                    12
+                ],
+                "used_freq_bins": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ]
+            },
+            "settings": {
+                "band_hz": [
+                    7,
+                    13
+                ],
+                "metric": "COR",
+                "nodes": "the first gradiometer of each pair, without bad channels",
+                "trials": 10,
+                "window": "Hanning"
+            }
+        },
+        {
+            "attributes": {
+            },
+            "id": "coh",
+            "results": {
+                "networks": 12,
+                "nodes": 102,
+                "stored_networks": [
+                    1,
+                    6,
+                    12
+                ],
+                "used_freq_bins": [
+                    100,
+                    100,
+                    100,
+                    100,
+                    100,
+                    100,
+                    100,
+                    100,
+                    100,
+                    100,
+                    100,
+                    100
+                ]
+            },
+            "settings": {
+                "band_hz": [
+                    7,
+                    13
+                ],
+                "metric": "COH",
+                "nodes": "the first gradiometer of each pair, without bad channels",
+                "trials": 10,
+                "window": "Hanning"
+            }
+        }
+    ],
+    "engine_node": "ConnectivityStream",
+    "files": {
+    },
+    "format": 1,
+    "input": {
+        "block_size": 600,
+        "blocks": 12,
+        "connector": "NeuronalConnectivityInSensor",
+        "file": "MNE-sample-data/MEG/sample/sample_audvis_raw.fif",
+        "first_sample": 25800,
+        "last_sample": 32999,
+        "measurement": "RealTimeMultiSampleArray"
+    },
+    "kernel": "mne::ConnectivityStream (engine/nodes/connectivity_stream.h): update(trial) over the newest connNrTrials trials, ConnectivityNetwork::normalize()",
+    "notes": [
+        "The default metric COR has no frequency bins; the band only applies to spectral metrics.",
+        "A changed trigger type, window type or number of bad channels rebuilds the stream and drops its trials.",
+        "Gradiometer pairs are assumed to be consecutive channels; only the first of a pair is checked for being bad.",
+        "m_connectivitySettings is written in the sensor thread without the mutex the processing thread holds."
+    ],
+    "output": {
+        "connector": "NeuronalConnectivityOut",
+        "emitted": "one normalized network per metric and block, over the newest trials",
+        "measurement": "RealTimeConnectivityEstimate"
+    },
+    "plugin": "neuronalconnectivity",
+    "plugin_class": "NEURONALCONNECTIVITYPLUGIN::NeuronalConnectivity",
+    "plugin_name": "Connectivity",
+    "reproduce": [
+        "Exactly: the nodes (the first gradiometer of each consecutive pair whose first channel is not bad), one network per block over the newest 10 one-second trials, normalized to the largest weight; spectral metrics averaged over 7-13 Hz.",
+        "Within tolerance: the matrices."
+    ],
+    "tolerances": {
+        "correlation": {
+            "abs": 0,
+            "compared": true,
+            "reason": "double precision correlation of the same trials",
+            "rel": 1e-10,
+            "scale": "all"
+        },
+        "spectral": {
+            "abs": 0,
+            "compared": true,
+            "reason": "FFT-based spectra of the same tapered trials",
+            "rel": 1e-08,
+            "scale": "all"
+        }
+    }
+}

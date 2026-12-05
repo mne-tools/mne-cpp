@@ -1,0 +1,193 @@
+{
+    "arrays": {
+        "filter/picks": {
+            "cols": 2000,
+            "description": "Output of every 50th channel (rows), every sample of the replay (columns)",
+            "file": "filter_picks.f64",
+            "rows": 8,
+            "tolerance": "filter"
+        },
+        "filter/stats": {
+            "cols": 3,
+            "description": "Per channel (rows): RMS, minimum and maximum of the output",
+            "file": "filter_stats.f64",
+            "rows": 376,
+            "tolerance": "filter"
+        },
+        "passthrough/stats": {
+            "cols": 3,
+            "description": "Per channel (rows): RMS, minimum and maximum of the output",
+            "file": "passthrough_stats.f64",
+            "rows": 376,
+            "tolerance": "double"
+        },
+        "sphara/picks": {
+            "cols": 2000,
+            "description": "Output of every 50th channel (rows), every sample of the replay (columns)",
+            "file": "sphara_picks.f64",
+            "rows": 8,
+            "tolerance": "double"
+        },
+        "sphara/stats": {
+            "cols": 3,
+            "description": "Per channel (rows): RMS, minimum and maximum of the output",
+            "file": "sphara_stats.f64",
+            "rows": 376,
+            "tolerance": "double"
+        },
+        "ssp/picks": {
+            "cols": 2000,
+            "description": "Output of every 50th channel (rows), every sample of the replay (columns)",
+            "file": "ssp_picks.f64",
+            "rows": 8,
+            "tolerance": "double"
+        },
+        "ssp/stats": {
+            "cols": 3,
+            "description": "Per channel (rows): RMS, minimum and maximum of the output",
+            "file": "ssp_stats.f64",
+            "rows": 376,
+            "tolerance": "double"
+        }
+    },
+    "captures": [
+        {
+            "attributes": {
+            },
+            "id": "passthrough",
+            "results": {
+                "blocks": 10,
+                "output_equals_input": true,
+                "picks": [
+                    0,
+                    50,
+                    100,
+                    150,
+                    200,
+                    250,
+                    300,
+                    350
+                ]
+            },
+            "settings": {
+                "description": "nothing switched on"
+            }
+        },
+        {
+            "attributes": {
+            },
+            "id": "ssp",
+            "results": {
+                "blocks": 10,
+                "output_equals_input": false,
+                "picks": [
+                    0,
+                    50,
+                    100,
+                    150,
+                    200,
+                    250,
+                    300,
+                    350
+                ]
+            },
+            "settings": {
+                "description": "every SSP projector of the file switched on"
+            }
+        },
+        {
+            "attributes": {
+            },
+            "id": "filter",
+            "results": {
+                "blocks": 10,
+                "output_equals_input": false,
+                "picks": [
+                    0,
+                    50,
+                    100,
+                    150,
+                    200,
+                    250,
+                    300,
+                    350
+                ]
+            },
+            "settings": {
+                "description": "the default filter switched on: band pass 1-40 Hz, 128 taps, cosine design, all channels"
+            }
+        },
+        {
+            "attributes": {
+            },
+            "id": "sphara",
+            "results": {
+                "blocks": 10,
+                "output_equals_input": false,
+                "picks": [
+                    0,
+                    50,
+                    100,
+                    150,
+                    200,
+                    250,
+                    300,
+                    350
+                ]
+            },
+            "settings": {
+                "description": "SPHARA for VectorView with 102 basis functions per sensor type"
+            }
+        }
+    ],
+    "engine_node": "NoiseReductionStream",
+    "files": {
+    },
+    "format": 1,
+    "input": {
+        "block_size": 200,
+        "blocks": 10,
+        "connector": "NoiseReductionIn",
+        "file": "MNE-sample-data/MEG/sample/sample_audvis_raw.fif",
+        "first_sample": 25800,
+        "last_sample": 27799,
+        "measurement": "RealTimeMultiSampleArray"
+    },
+    "kernel": "sparse projector and compensator products, mne::OverlapAddFilter with the FilterDesignPanel's FilterKernel, mne::make_sphara_projector",
+    "notes": [
+        "The processing thread starts with the first block, not in start().",
+        "The SPHARA panel defaults to the BabyMEG system, whose coil types a VectorView recording does not have.",
+        "m_vecIndicesSecondBabyMEG is never cleared, so every start appends the outer-layer channels again.",
+        "The filter channel type selects by a substring of the channel name ('MEG', 'EEG', ...), except 'All'.",
+        "Compensators: the sample data has none; the CompensatorPanel offers only the grades of the file."
+    ],
+    "output": {
+        "connector": "NoiseReductionOut",
+        "emitted": "one block per input block",
+        "measurement": "RealTimeMultiSampleArray"
+    },
+    "plugin": "noisereduction",
+    "plugin_class": "NOISEREDUCTIONPLUGIN::NoiseReduction",
+    "plugin_name": "Filter",
+    "reproduce": [
+        "Exactly: the passthrough; SSP as Projection::make_projector of the active projectors with the columns of bad channels zeroed, applied as P*x (with compensators P*C*x); SPHARA with the rows of bad channels zeroed before the operator.",
+        "Exactly for the same FIR: the filter is a causal overlap-add of the FilterKernel the panel designs (band pass 1-40 Hz, 128 taps, cosine, transition 0.1 Hz, at most the block length) over MEG, EEG, EOG, ECG and EMG channels, with the FIR's group delay.",
+        "May differ: a zero-phase or differently designed filter changes the filtered output entirely; then compare the passband only."
+    ],
+    "tolerances": {
+        "double": {
+            "abs": 0,
+            "compared": true,
+            "reason": "double precision, same matrix products",
+            "rel": 1e-10,
+            "scale": "row"
+        },
+        "filter": {
+            "abs": 0,
+            "compared": true,
+            "reason": "FFT overlap-add of the same FIR kernel",
+            "rel": 1e-09,
+            "scale": "row"
+        }
+    }
+}

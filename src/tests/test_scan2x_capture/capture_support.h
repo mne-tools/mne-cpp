@@ -118,9 +118,9 @@ public:
         return m_directory;
     }
 
-    void tolerance(const std::string& name, double abs, double rel, const std::string& reason, bool compared = true)
+    void tolerance(const std::string& name, double abs, double rel, const std::string& scale, const std::string& reason)
     {
-        m_tolerances.insert(name, mne::JSONObject{{"abs", abs}, {"rel", rel}, {"compared", compared}, {"reason", reason}});
+        m_tolerances.insert(name, mne::JSONObject{{"abs", abs}, {"rel", rel}, {"scale", scale}, {"compared", true}, {"reason", reason}});
     }
 
     bool array(const std::string& name, const Eigen::MatrixXd& values, const std::string& tolerance, const std::string& description)
@@ -128,11 +128,7 @@ public:
         std::string file = name;
         std::ranges::replace(file, '/', '_');
         file += ".f64";
-        m_arrays.insert(name, mne::JSONObject{{"file", file},
-                                              {"rows", static_cast<int>(values.rows())},
-                                              {"cols", static_cast<int>(values.cols())},
-                                              {"tolerance", tolerance},
-                                              {"description", description}});
+        m_arrays.insert(name, mne::JSONObject{{"file", file}, {"rows", static_cast<int>(values.rows())}, {"cols", static_cast<int>(values.cols())}, {"tolerance", tolerance}, {"description", description}});
         return scan2x::write_array(m_directory / file, values);
     }
 
@@ -259,8 +255,7 @@ P* find_panel(const QList<QWidget*>& widgets)
 /** Calls @p configure with the control widgets of @p plugin, right when it creates them, before it processes data. */
 inline void on_controls(AbstractPlugin& plugin, std::function<void(const QList<QWidget*>&)> configure)
 {
-    QObject::connect(&plugin, &AbstractPlugin::pluginControlWidgetsChanged, &plugin,
-                     [configure = std::move(configure)](QList<QWidget*>& widgets, const QString&) { configure(widgets); }, Qt::DirectConnection);
+    QObject::connect(&plugin, &AbstractPlugin::pluginControlWidgetsChanged, &plugin, [configure = std::move(configure)](QList<QWidget*>& widgets, const QString&) { configure(widgets); }, Qt::DirectConnection);
 }
 
 //=============================================================================================================

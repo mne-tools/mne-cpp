@@ -1,0 +1,195 @@
+{
+    "arrays": {
+        "default/errors": {
+            "cols": 29,
+            "description": "Distance in m between fitted and digitized coil, per coil (rows) and fit (columns)",
+            "file": "default_errors.f64",
+            "rows": 4,
+            "tolerance": "error"
+        },
+        "default/gof": {
+            "cols": 29,
+            "description": "Goodness of fit per coil (rows) and fit (columns)",
+            "file": "default_gof.f64",
+            "rows": 4,
+            "tolerance": "gof"
+        },
+        "default/movement": {
+            "cols": 29,
+            "description": "Movement (m) and rotation (degrees) to the reference position, per fit (columns)",
+            "file": "default_movement.f64",
+            "rows": 2,
+            "tolerance": "movement"
+        },
+        "default/transforms": {
+            "cols": 29,
+            "description": "Device-to-head transform of every emitted fit (columns): the 4x4 matrix column-major in 16 rows",
+            "file": "default_transforms.f64",
+            "rows": 16,
+            "tolerance": "position"
+        }
+    },
+    "captures": [
+        {
+            "attributes": {
+                "doContinuousHpi": true,
+                "doFreqOrder": false,
+                "filePathDigitizers": "",
+                "fittingWindowSize": 300,
+                "useComp": false,
+                "useSSP": false
+            },
+            "id": "default",
+            "results": {
+                "coils": 4,
+                "end_samples": [
+                    7000,
+                    7200,
+                    7400,
+                    7600,
+                    7800,
+                    8000,
+                    8200,
+                    8400,
+                    8600,
+                    8800,
+                    9000,
+                    9200,
+                    9400,
+                    9600,
+                    9800,
+                    10000,
+                    10200,
+                    10400,
+                    10600,
+                    10800,
+                    11000,
+                    11200,
+                    11400,
+                    11600,
+                    11800,
+                    12000,
+                    12200,
+                    12400,
+                    12600
+                ],
+                "fits": 29,
+                "hpi_frequencies": [
+                ],
+                "large_movement": [
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    true,
+                    false,
+                    true,
+                    false,
+                    false,
+                    false,
+                    false
+                ],
+                "matches_kernel": true
+            },
+            "settings": {
+                "coil_frequencies": [
+                    166,
+                    154,
+                    161,
+                    158
+                ],
+                "compensators": false,
+                "continuous": true,
+                "hop": 150,
+                "max_error_mm": 10,
+                "movement_threshold_mm": 3,
+                "order_frequencies": false,
+                "rotation_threshold_deg": 5,
+                "ssp": false,
+                "window": 300
+            }
+        }
+    ],
+    "engine_node": "HeadPositionStream",
+    "files": {
+    },
+    "format": 1,
+    "input": {
+        "block_size": 200,
+        "blocks": 30,
+        "connector": "HpiIn",
+        "file": "mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif",
+        "first_sample": 6600,
+        "last_sample": 12599,
+        "measurement": "RealTimeMultiSampleArray"
+    },
+    "kernel": "mne::HeadPositionStream (engine/nodes/head_position_stream.h): update() per block, window = fitting window, hop = window/2; HPIFit (inv/hpi) per due window",
+    "notes": [
+        "Movement is compared in m (Transform::translation_to) with the threshold the panel gives in mm (3 mm acts as 3 m): only the rotation (degrees) can flag a large head movement; in this replay the head moves 6 mm and fits 23 and 25 are flagged by rotations above 5 degrees.",
+        "The HPIPanel's default coil frequencies (VectorView 293, 307, 314, 321 Hz) replace those of the file as soon as digitizers are shown; the frequencies must be entered (here 166, 154, 161, 158 Hz).",
+        "Blocks are only buffered with continuous fitting on; a single fit or a frequency ordering together with continuous fitting buffers the block twice.",
+        "The plugin waits for its panel in blocking queued connections: a sensor thread that fills the 40-block buffer while the GUI thread waits for the plugin deadlocks, as does a sensor running in the GUI thread.",
+        "devHeadTransAvailable writes the accepted transform into the shared measurement info from the GUI thread while the processing thread reads it."
+    ],
+    "output": {
+        "connector": "HpiOut",
+        "emitted": "every fit whose mean coil error is below the error threshold",
+        "measurement": "RealTimeHpiResult"
+    },
+    "plugin": "hpi",
+    "plugin_class": "HPIPLUGIN::Hpi",
+    "plugin_name": "HPI Fitting",
+    "reproduce": [
+        "Exactly: which windows are fitted (at the end of a block, once 300 samples arrived and 150 new ones since the last fit; at most one fit per block), which fits are emitted (mean coil error below 10 mm), the coil order of the frequencies, every fit starting from the last accepted one.",
+        "Within tolerance: transforms, coil errors, goodness of fit, movement and rotation.",
+        "end_samples: the FIFF sample number after the last sample of each fitted window."
+    ],
+    "tolerances": {
+        "error": {
+            "abs": 1e-05,
+            "compared": true,
+            "reason": "coil errors in m of the same iterative fit",
+            "rel": 0,
+            "scale": "all"
+        },
+        "gof": {
+            "abs": 1e-04,
+            "compared": true,
+            "reason": "goodness of fit of the same iterative fit",
+            "rel": 0,
+            "scale": "all"
+        },
+        "movement": {
+            "abs": 1e-04,
+            "compared": true,
+            "reason": "movement in m and rotation in degrees, derived from the fitted transforms",
+            "rel": 0,
+            "scale": "all"
+        },
+        "position": {
+            "abs": 1e-05,
+            "compared": true,
+            "reason": "iterative nonlinear coil fit; 0.01 mm and 1e-5 of a rotation entry cover libm and BLAS differences",
+            "rel": 0,
+            "scale": "all"
+        }
+    }
+}

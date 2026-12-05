@@ -13,11 +13,27 @@ find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS}
 
 set(SCAN_PLUGINS scan_averaging scan_covariance scan_hpi scan_neuronalconnectivity scan_noisereduction scan_rtclustmne scan_rtfwd scan_writetofile)
 
-# MNE_SCAN2X_CAPTURE=<dir> writes the references instead of comparing with them
+# MNE_SCAN2X_CAPTURE=<dir> writes the references instead of comparing with them. In CTest the captures run in three
+# processes, each below 1 GB: the forward and the inverse operator are large, and one process holding all would not be.
 enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS integration gui parity slow
-    TIMEOUT 1800
+    TIMEOUT 600
+    COMMAND ${PROJECT_NAME} capturesAveraging capturesCovariance capturesNoiseReduction capturesConnectivity capturesRecording
+    REQUIRES_DATA
+        mne-cpp-test-data/MEG/sample
+    REQUIRES_TARGETS ${SCAN_PLUGINS})
+mne_add_test(${PROJECT_NAME}_head
+    LABELS integration gui parity slow
+    TIMEOUT 900
+    COMMAND ${PROJECT_NAME} capturesHeadPosition capturesForward
+    REQUIRES_DATA
+        mne-cpp-test-data/MEG/sample
+    REQUIRES_TARGETS ${SCAN_PLUGINS})
+mne_add_test(${PROJECT_NAME}_source
+    LABELS integration gui parity slow
+    TIMEOUT 600
+    COMMAND ${PROJECT_NAME} capturesSourceEstimate
     REQUIRES_DATA
         mne-cpp-test-data/MEG/sample
     REQUIRES_TARGETS ${SCAN_PLUGINS})
@@ -79,18 +95,19 @@ foreach(plugin IN LISTS SCAN_PLUGINS)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:${plugin}> $<TARGET_FILE_DIR:${PROJECT_NAME}>)
 endforeach()
 
+set(CAPTURE_TESTS ${PROJECT_NAME} ${PROJECT_NAME}_head ${PROJECT_NAME}_source)
 if(APPLE)
     set_target_properties(${PROJECT_NAME} PROPERTIES
         INSTALL_RPATH "@executable_path/../lib;@executable_path")
-    set_tests_properties(${PROJECT_NAME} PROPERTIES ENVIRONMENT
+    set_tests_properties(${CAPTURE_TESTS} PROPERTIES ENVIRONMENT
         "DYLD_LIBRARY_PATH=$<TARGET_FILE_DIR:scShared>:$<TARGET_FILE_DIR:${PROJECT_NAME}>;QT_QPA_PLATFORM=offscreen")
 elseif(UNIX)
     set_target_properties(${PROJECT_NAME} PROPERTIES
         INSTALL_RPATH "\$ORIGIN/../lib:\$ORIGIN")
-    set_tests_properties(${PROJECT_NAME} PROPERTIES ENVIRONMENT
+    set_tests_properties(${CAPTURE_TESTS} PROPERTIES ENVIRONMENT
         "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:scShared>:$<TARGET_FILE_DIR:${PROJECT_NAME}>;QT_QPA_PLATFORM=offscreen")
 else()
-    set_tests_properties(${PROJECT_NAME} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    set_tests_properties(${CAPTURE_TESTS} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
 
 if(NOT BUILD_SHARED_LIBS)

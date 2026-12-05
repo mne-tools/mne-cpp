@@ -1,0 +1,102 @@
+{
+    "arrays": {
+        "default/picks": {
+            "cols": 2000,
+            "description": "Recorded data of every 50th channel (rows), every sample (columns)",
+            "file": "default_picks.f64",
+            "rows": 8,
+            "tolerance": "float32"
+        },
+        "default/stats": {
+            "cols": 3,
+            "description": "Per channel of the recording (rows): RMS, minimum and maximum",
+            "file": "default_stats.f64",
+            "rows": 376,
+            "tolerance": "float32"
+        }
+    },
+    "captures": [
+        {
+            "attributes": {
+            },
+            "id": "default",
+            "results": {
+                "bads": [
+                    "MEG 2443",
+                    "EEG 053"
+                ],
+                "channels_equal_input": true,
+                "dev_head_t_equal_input": true,
+                "first_samp": 0,
+                "input_roundtrip_within_float32": true,
+                "last_samp": 1999,
+                "nchan": 376,
+                "picks": [
+                    0,
+                    50,
+                    100,
+                    150,
+                    200,
+                    250,
+                    300,
+                    350
+                ],
+                "projs_active": [
+                    false,
+                    false,
+                    false
+                ],
+                "samples": 2000,
+                "sfreq": 600.614990234375
+            },
+            "settings": {
+                "continuous": true,
+                "file_name": "capture_raw.fif (asked for at the end)",
+                "record_timer": false
+            }
+        }
+    ],
+    "engine_node": "RecordingOutput",
+    "files": {
+    },
+    "format": 1,
+    "input": {
+        "block_size": 200,
+        "blocks": 10,
+        "connector": "WriteToFileIn",
+        "file": "MNE-sample-data/MEG/sample/sample_audvis_raw.fif",
+        "first_sample": 25800,
+        "last_sample": 27799,
+        "measurement": "RealTimeMultiSampleArray"
+    },
+    "kernel": "mne::FIFFStream::start_writing_raw, write_raw_buffer, finish_writing_raw (io/fiff)",
+    "notes": [
+        "FIFF_FIRST_SAMPLE is always written as 0, so the recording loses the sample numbers of the source.",
+        "Every projector of the shared measurement info is set inactive before writing.",
+        "Without a fitted head position (identity dev_head_t) a modal question blocks the start; stopping asks for a file name and deletes the recording on cancel.",
+        "The split size counts samples * 4 bytes without the tag headers; the split files reference each other.",
+        "Blocks that arrive while not recording are dropped; starting from the toolbar races with the processing thread for the blocks already buffered."
+    ],
+    "output": {
+        "connector": "none",
+        "emitted": "one data buffer per block while recording",
+        "measurement": "FIFF raw file"
+    },
+    "plugin": "writetofile",
+    "plugin_class": "WRITETOFILEPLUGIN::WriteToFile",
+    "plugin_name": "Write To File",
+    "reproduce": [
+        "Exactly: the measurement info of the input (channels, bads, dev_head_t), every projector written inactive, first_samp written as 0, all samples of the replay.",
+        "Within tolerance: the data (float32 of data / cal).",
+        "May differ: file name and directory handling (project and subject folders, the rename dialog), splitting at 2 GB, the size of the data buffers."
+    ],
+    "tolerances": {
+        "float32": {
+            "abs": 0,
+            "compared": true,
+            "reason": "raw buffers are written as float32 after dividing by the calibration",
+            "rel": 1e-06,
+            "scale": "row"
+        }
+    }
+}

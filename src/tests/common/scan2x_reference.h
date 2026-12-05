@@ -25,12 +25,13 @@
  * | captures     | Runs, each with id, settings, attributes (the plugin's getAttributes()) and results.           |
  * | arrays       | name -> file, rows, cols, tolerance: little-endian float64, column-major (Eigen's order).     |
  * | files        | name -> file, kind ("evoked", "covariance" or "raw"), tolerance: FIFF files.                    |
- * | tolerances   | name -> abs, rel, compared, reason.                                                             |
+ * | tolerances   | name -> abs, rel, scale ("all" or "row"), compared, reason.                                     |
  * | notes        | What looks like a 2.x defect, what is not reachable, what is not deterministic.                 |
  * | reproduce    | What a replacement must reproduce exactly and what may differ.                                  |
  *
- * A result matches a reference when max |actual - expected| <= abs + rel * max |expected|; a tolerance with
- * compared = false only checks the shape (outputs that were not deterministic in 2.x).
+ * A result matches a reference when every |actual - expected| <= abs + rel * max |expected|, the maximum taken over
+ * the whole reference (scale "all") or over the element's row (scale "row", for rows of channels of different units);
+ * a tolerance with compared = false only checks the shape (outputs that were not deterministic in 2.x).
  *
  * @code
  * std::string error;
@@ -89,10 +90,11 @@ namespace scan2x
  */
 struct Tolerance
 {
-    double abs = 0.0;      /**< Absolute part of the bound. */
-    double rel = 0.0;      /**< Part of the bound relative to the largest reference magnitude. */
-    bool compared = true;  /**< Whether values are compared at all (false: only the shape). */
-    std::string reason;    /**< Why the bound is what it is. */
+    double abs = 0.0;     /**< Absolute part of the bound. */
+    double rel = 0.0;     /**< Part of the bound relative to the largest reference magnitude (of the row with per_row). */
+    bool compared = true; /**< Whether values are compared at all (false: only the shape). */
+    bool per_row = false; /**< Whether rel scales with each row's largest magnitude: rows of different units (channels). */
+    std::string reason;   /**< Why the bound is what it is. */
 };
 
 //=============================================================================================================
@@ -199,7 +201,7 @@ inline bool matches(const Eigen::MatrixXd& actual, const Eigen::MatrixXd& expect
 {
     if (actual.rows() != expected.rows() || actual.cols() != expected.cols()) {
         message = "shape " + std::to_string(actual.rows()) + "x" + std::to_string(actual.cols()) + " instead of " +
-                  std::to_string(expected.rows()) + "x" + std::to_string(expected.cols());
+            std::to_string(expected.rows()) + "x" + std::to_string(expected.cols());
         return false;
     }
     if (!tolerance.compared || expected.size() == 0) {
@@ -209,15 +211,18 @@ inline bool matches(const Eigen::MatrixXd& actual, const Eigen::MatrixXd& expect
         message = "the result is not finite";
         return false;
     }
+    // The bound of every row: with per_row, magnitudes of MEG (T, T/m) and EEG (V) rows do not hide each other
+    const Eigen::VectorXd scale = tolerance.per_row ? Eigen::VectorXd(expected.cwiseAbs().rowwise().maxCoeff())
+                                                    : Eigen::VectorXd::Constant(expected.rows(), expected.cwiseAbs().maxCoeff());
+    const Eigen::VectorXd bounds = Eigen::VectorXd::Constant(expected.rows(), tolerance.abs) + tolerance.rel * scale;
+    const Eigen::MatrixXd excess = (actual - expected).cwiseAbs().colwise() - bounds;
     Eigen::Index row = 0;
     Eigen::Index col = 0;
-    const double difference = (actual - expected).cwiseAbs().maxCoeff(&row, &col);
-    const double bound = tolerance.abs + tolerance.rel * expected.cwiseAbs().maxCoeff();
-    if (difference > bound) {
+    if (excess.maxCoeff(&row, &col) > 0.0) {
         std::ostringstream text;
         text.precision(17);
-        text << "max |difference| " << difference << " at (" << row << ", " << col << ") exceeds " << bound << " (actual "
-             << actual(row, col) << ", expected " << expected(row, col) << ")";
+        text << "|difference| " << std::abs(actual(row, col) - expected(row, col)) << " at (" << row << ", " << col << ") exceeds "
+             << bounds(row) << " (actual " << actual(row, col) << ", expected " << expected(row, col) << ")";
         message = text.str();
         return false;
     }
@@ -296,6 +301,7 @@ public:
         tolerance.abs = value["abs"].to_double();
         tolerance.rel = value["rel"].to_double();
         tolerance.compared = value["compared"].to_bool(true);
+        tolerance.per_row = value["scale"].to_string() == "row";
         tolerance.reason = value["reason"].to_std_string();
         return tolerance;
     }
@@ -389,7 +395,9 @@ public:
     std::string check() const
     {
         std::string problems;
-        const auto problem = [&problems, this](const std::string& text) { problems += m_directory.filename().string() + ": " + text + "\n"; };
+        const auto problem = [&problems, this](const std::string& text) {
+            problems += m_directory.filename().string() + ": " + text + "\n";
+        };
         if (m_manifest["format"].to_int() != 1) {
             problem("format is not 1");
         }
@@ -417,6 +425,9 @@ public:
         for (const auto& [name, tolerance] : m_manifest["tolerances"].to_object()) {
             if (tolerance["reason"].to_string().empty() || tolerance["abs"].to_double(-1.0) < 0.0 || tolerance["rel"].to_double(-1.0) < 0.0) {
                 problem("tolerance " + name + " without reason or with a negative bound");
+            }
+            if (tolerance["scale"].to_string() != "all" && tolerance["scale"].to_string() != "row") {
+                problem("tolerance " + name + " has a scale other than \"all\" or \"row\"");
             }
         }
         for (const char* section : {"arrays", "files"}) {
@@ -486,7 +497,9 @@ inline std::string compare_references(const ScanPluginReference& fresh, const Sc
 {
     std::string problems;
     const std::string plugin = reference.directory().filename().string();
-    const auto problem = [&problems, &plugin](const std::string& text) { problems += plugin + ": " + text + "\n"; };
+    const auto problem = [&problems, &plugin](const std::string& text) {
+        problems += plugin + ": " + text + "\n";
+    };
     for (const mne::JSONValue& run : reference.manifest()["captures"].to_array()) {
         const mne::JSONValue& other = fresh.capture(run["id"].to_string());
         if (!(other["results"] == run["results"])) {

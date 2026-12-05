@@ -1,0 +1,172 @@
+{
+    "arrays": {
+        "evoked/sources": {
+            "cols": 3,
+            "description": "Every 5th source (rows, the forward's vertices, left then right) of every estimate (columns)",
+            "file": "evoked_sources.f64",
+            "rows": 1500,
+            "tolerance": "inverse"
+        },
+        "evoked/stats": {
+            "cols": 3,
+            "description": "Per estimate (columns): L2 norm, max |value| and its source index",
+            "file": "evoked_stats.f64",
+            "rows": 3,
+            "tolerance": "inverse"
+        },
+        "raw/sources": {
+            "cols": 7,
+            "description": "Every 5th source (rows, the forward's vertices, left then right) of every estimate (columns)",
+            "file": "raw_sources.f64",
+            "rows": 1500,
+            "tolerance": "inverse"
+        },
+        "raw/stats": {
+            "cols": 7,
+            "description": "Per estimate (columns): L2 norm, max |value| and its source index",
+            "file": "raw_stats.f64",
+            "rows": 3,
+            "tolerance": "inverse"
+        }
+    },
+    "captures": [
+        {
+            "attributes": {
+                "atlasDir": "MNE-sample-data/subjects/sample/label",
+                "avrType": "3",
+                "downSample": 1,
+                "method": "dSPM",
+                "modelCheckpoint": "",
+                "mriHeadTrans": "MNE-sample-data/MEG/sample/all-trans.fif",
+                "numAverages": 1,
+                "surfaceDir": "MNE-sample-data/subjects/sample/surf"
+            },
+            "id": "raw",
+            "results": {
+                "columns_per_estimate": [
+                    1,
+                    1,
+                    1,
+                    1,
+                    1,
+                    1,
+                    1
+                ],
+                "estimates": 7,
+                "inputs": [
+                    0,
+                    2,
+                    3,
+                    4,
+                    5,
+                    8,
+                    9
+                ],
+                "sources": 7498,
+                "tmin": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ]
+            },
+            "settings": {
+                "downsample": 1,
+                "lambda2": 1,
+                "method": "dSPM",
+                "pick_normal": true,
+                "time_point_samples": 0,
+                "trigger_type": "3"
+            }
+        },
+        {
+            "attributes": {
+                "atlasDir": "MNE-sample-data/subjects/sample/label",
+                "avrType": "3",
+                "downSample": 1,
+                "method": "dSPM",
+                "modelCheckpoint": "",
+                "mriHeadTrans": "MNE-sample-data/MEG/sample/all-trans.fif",
+                "numAverages": 1,
+                "surfaceDir": "MNE-sample-data/subjects/sample/surf"
+            },
+            "id": "evoked",
+            "results": {
+                "columns_per_estimate": [
+                    1,
+                    1,
+                    1
+                ],
+                "estimates": 3,
+                "inputs": [
+                    2000,
+                    2300,
+                    2600
+                ],
+                "sources": 7498,
+                "tmin": [
+                    0,
+                    0,
+                    0
+                ]
+            },
+            "settings": {
+                "downsample": 1,
+                "lambda2": 0.1111111111111111,
+                "method": "dSPM",
+                "pick_normal": false,
+                "time_point_samples": 0,
+                "trigger_type": "3"
+            }
+        }
+    ],
+    "engine_node": "SourceEstimateStream",
+    "files": {
+    },
+    "format": 1,
+    "input": {
+        "block_size": 200,
+        "blocks": 10,
+        "connector": "MNE RTMSA In, MNE RTE In, MNE RTC In, MNE RTFS In",
+        "covariance": "MNE-sample-data/MEG/sample/sample_audvis-cov.fif",
+        "evoked": "capture 'evoked': three evoked sets of comment '3' and nave 4, data = 300 samples of the replay starting 2000, 2300 and 2600 samples after first_sample, times (0..299)/sfreq",
+        "file": "MNE-sample-data/MEG/sample/sample_audvis_raw.fif",
+        "first_sample": 25800,
+        "forward": "MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-fwd.fif",
+        "last_sample": 28699,
+        "measurement": "RealTimeMultiSampleArray, RealTimeEvokedSet, RealTimeCov, RealTimeFwdSolution"
+    },
+    "kernel": "mne::SourceEstimateStream (engine/nodes/source_estimate_stream.h) on fwd->pick_types(meg): update(noise covariance), apply(block) or apply(evoked, nave)",
+    "notes": [
+        "The MinimumNormPanel shows MNE as the method while the plugin computes dSPM until the method is changed.",
+        "The time point defaults to 0 samples (the panel's minimum is 1 ms), so of every block only its first sample is localized.",
+        "calcInfo() renames the forward's channels after the input's MEG/EEG channels by position, which is only right when both have the same order.",
+        "The forward is always reduced to MEG; a forward must arrive before data, covariances and evoked sets are accepted.",
+        "Raw blocks are checked for artifacts with a fixed EOG threshold of 150 uV."
+    ],
+    "output": {
+        "connector": "MNE Out",
+        "emitted": "one estimate per block that passes the EOG check (raw) or per evoked of the chosen trigger type; only the sample at the time point (default 0)",
+        "measurement": "RealTimeSourceEstimate"
+    },
+    "plugin": "rtclustmne",
+    "plugin_class": "RTCLUSTMNEPLUGIN::RtClustMne",
+    "plugin_name": "Source Localization",
+    "reproduce": [
+        "Exactly: MEG channels only (pick_types(meg) of the forward) that forward, input and covariance share, in the input's order; dSPM; lambda2 = 1 for single blocks (normal component) and 1/9 for averages (magnitude of free orientations); only the sample at the time point (default: the first) of each block or evoked; raw blocks with an EOG peak-to-peak above 150 uV dropped.",
+        "Within tolerance: the source values.",
+        "inputs: the indices of the blocks (raw) or the start offsets of the evoked data (evoked) that gave the estimates, in order."
+    ],
+    "tolerances": {
+        "inverse": {
+            "abs": 0,
+            "compared": true,
+            "reason": "double precision; the whitener and depth weighting use eigen decompositions whose rounding may differ",
+            "rel": 1e-08,
+            "scale": "all"
+        }
+    }
+}

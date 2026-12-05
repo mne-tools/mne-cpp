@@ -52,15 +52,9 @@ void capture_recording(const Replay& input, int blocks, const QString& directory
     root.insert("plugin_name", "Write To File");
     root.insert("engine_node", "RecordingOutput");
     root.insert("kernel", "mne::FIFFStream::start_writing_raw, write_raw_buffer, finish_writing_raw (io/fiff)");
-    root.insert("input", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray"},
-                                         {"connector", "WriteToFileIn"},
-                                         {"file", kSampleRaw},
-                                         {"first_sample", input.first},
-                                         {"last_sample", input.first + blocks * kBlockSize - 1},
-                                         {"block_size", kBlockSize},
-                                         {"blocks", blocks}});
+    root.insert("input", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray"}, {"connector", "WriteToFileIn"}, {"file", kSampleRaw}, {"first_sample", input.first}, {"last_sample", input.first + blocks * kBlockSize - 1}, {"block_size", kBlockSize}, {"blocks", blocks}});
     root.insert("output", mne::JSONObject{{"measurement", "FIFF raw file"}, {"connector", "none"}, {"emitted", "one data buffer per block while recording"}});
-    manifest.tolerance("float32", 0.0, 1e-6, "raw buffers are written as float32 after dividing by the calibration");
+    manifest.tolerance("float32", 0.0, 1e-6, "row", "raw buffers are written as float32 after dividing by the calibration");
 
     WRITETOFILEPLUGIN::WriteToFile plugin;
     plugin.init();
@@ -86,8 +80,8 @@ void capture_recording(const Replay& input, int blocks, const QString& directory
     Eigen::MatrixXd times;
     QVERIFY(raw->read_raw_segment(data, times, raw->first_samp, raw->last_samp));
     QCOMPARE(data.cols(), input.data.cols());
-    const std::vector<int> picks = every(input.info->nchan, 25);
-    QVERIFY(manifest.array("default/picks", rows_of(data, picks), "float32", "Recorded data of every 25th channel (rows), every sample (columns)"));
+    const std::vector<int> picks = every(input.info->nchan, 50);
+    QVERIFY(manifest.array("default/picks", rows_of(data, picks), "float32", "Recorded data of every 50th channel (rows), every sample (columns)"));
     QVERIFY(manifest.array("default/stats", row_statistics(data), "float32", "Per channel of the recording (rows): RMS, minimum and maximum"));
     mne::JSONArray projActive;
     for (const Projection& proj : raw->info.projs) {
@@ -97,17 +91,7 @@ void capture_recording(const Replay& input, int blocks, const QString& directory
     manifest.capture(mne::JSONObject{{"id", "default"},
                                      {"settings", mne::JSONObject{{"continuous", true}, {"record_timer", false}, {"file_name", "capture_raw.fif (asked for at the end)"}}},
                                      {"attributes", mne::JSONObject{}},
-                                     {"results", mne::JSONObject{{"nchan", raw->info.nchan},
-                                                                 {"samples", static_cast<int>(data.cols())},
-                                                                 {"first_samp", raw->first_samp},
-                                                                 {"last_samp", raw->last_samp},
-                                                                 {"sfreq", raw->info.sfreq},
-                                                                 {"channels_equal_input", raw->info.ch_names == input.info->ch_names},
-                                                                 {"bads", to_json(raw->info.bads)},
-                                                                 {"projs_active", projActive},
-                                                                 {"dev_head_t_equal_input", raw->info.dev_head_t.trans == input.info->dev_head_t.trans},
-                                                                 {"input_roundtrip_within_float32", difference < 1e-6},
-                                                                 {"picks", to_json(picks)}}}});
+                                     {"results", mne::JSONObject{{"nchan", raw->info.nchan}, {"samples", static_cast<int>(data.cols())}, {"first_samp", raw->first_samp}, {"last_samp", raw->last_samp}, {"sfreq", raw->info.sfreq}, {"channels_equal_input", raw->info.ch_names == input.info->ch_names}, {"bads", to_json(raw->info.bads)}, {"projs_active", projActive}, {"dev_head_t_equal_input", raw->info.dev_head_t.trans == input.info->dev_head_t.trans}, {"input_roundtrip_within_float32", difference < 1e-6}, {"picks", to_json(picks)}}}});
     manifest.strings("reproduce", {
                                       "Exactly: the measurement info of the input (channels, bads, dev_head_t), every projector written inactive, first_samp written as 0, all samples of the replay.",
                                       "Within tolerance: the data (float32 of data / cal).",

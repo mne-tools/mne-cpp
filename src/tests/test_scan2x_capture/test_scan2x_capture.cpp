@@ -46,6 +46,8 @@
 #include <mne/engine/nodes/covariance_stream.h>
 #include <mne/engine/nodes/evoked_stream.h>
 #include <mne/engine/nodes/head_position_stream.h>
+#include <mne/fwd/compute/forward_solver.h>
+#include <mne/fwd/compute/forward_solver_settings.h>
 #include <mne/fwd/forward.h>
 #include <mne/inv/source_estimate.h>
 #include <mne/io/fiff/fiff_raw_io.h>
@@ -84,6 +86,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <functional>
@@ -113,11 +116,11 @@ class TestScan2xCapture : public QObject
 
 private slots:
     void initTestCase();
+    void capturesHeadPosition();
+    void capturesForward();
     void capturesAveraging();
     void capturesCovariance();
-    void capturesHeadPosition();
     void capturesNoiseReduction();
-    void capturesForward();
     void capturesSourceEstimate();
     void capturesConnectivity();
     void capturesRecording();
@@ -236,26 +239,19 @@ void TestScan2xCapture::capturesAveraging()
     root.insert("plugin_name", "Averaging");
     root.insert("engine_node", "EvokedStream");
     root.insert("kernel", "mne::EvokedStream (engine/nodes/evoked_stream.h): update() per block, evoked() after every update that completed an epoch");
-    root.insert("input", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray"},
-                                         {"connector", "AveragingIn"},
-                                         {"file", kSampleRaw},
-                                         {"first_sample", input->first},
-                                         {"last_sample", input->first + blocks * kBlockSize - 1},
-                                         {"block_size", kBlockSize},
-                                         {"blocks", blocks}});
-    root.insert("output", mne::JSONObject{{"measurement", "RealTimeEvokedSet"},
-                                          {"connector", "AveragingOut"},
-                                          {"emitted", "after every block in which at least one epoch completed; the responsible trigger types are the codes of those epochs"}});
-    manifest.tolerance("evoked_fiff", 0.0, 1e-6, "FIFF evoked files store float32 (relative precision 6e-8); 2.x averaged in double");
-    manifest.tolerance("double", 0.0, 1e-10, "double precision, same arithmetic; only the order of summation may differ");
+    root.insert("input", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray"}, {"connector", "AveragingIn"}, {"file", kSampleRaw}, {"first_sample", input->first}, {"last_sample", input->first + blocks * kBlockSize - 1}, {"block_size", kBlockSize}, {"blocks", blocks}});
+    root.insert("output", mne::JSONObject{{"measurement", "RealTimeEvokedSet"}, {"connector", "AveragingOut"}, {"emitted", "after every block in which at least one epoch completed; the responsible trigger types are the codes of those epochs"}});
+    manifest.tolerance("evoked_fiff", 0.0, 1e-6, "row", "FIFF evoked files store float32 (relative precision 6e-8); 2.x averaged in double");
+    manifest.tolerance("double", 0.0, 1e-10, "row", "double precision, same arithmetic; only the order of summation may differ");
 
-    const std::vector<int> picks = every(input->info->nchan, 20);
+    const std::vector<int> picks = every(input->info->nchan, 30);
     StringList pickNames;
     pickNames.reserve(picks.size());
     for (const int pick : picks) {
         pickNames.push_back(input->info->ch_names[static_cast<std::size_t>(pick)]);
     }
-    const std::map<std::string, double> thresholds{{"grad", 4000e-13}, {"mag", 4e-12}, {"eeg", 40e-6}, {"eog", 150e-6}};
+    // Above the tutorial values (grad 4000e-13, eeg 40e-6), which reject every epoch of the unfiltered recording
+    const std::map<std::string, double> thresholds{{"grad", 1000e-12}, {"mag", 4e-12}, {"eeg", 100e-6}, {"eog", 150e-6}};
 
     struct Variant
     {
@@ -289,9 +285,8 @@ void TestScan2xCapture::capturesAveraging()
             averaging->form().set_value("baselineFromSeconds", -100);
             averaging->form().set_value("baselineToSeconds", 0);
             averaging->form().set_value("doBaselineCorrection", true);
-            // The thresholds of the MNE sample-data tutorials
             for (const auto& [type, mantissa, exponent] :
-                 {std::tuple{"grad", 4000.0, -13}, std::tuple{"mag", 4.0, -12}, std::tuple{"eeg", 40.0, -6}, std::tuple{"eog", 150.0, -6}}) {
+                 {std::tuple{"grad", 1000.0, -12}, std::tuple{"mag", 4.0, -12}, std::tuple{"eeg", 100.0, -6}, std::tuple{"eog", 150.0, -6}}) {
                 artifact->form().set_value(std::string("artifactThresholdsFirst/") + type, mantissa);
                 artifact->form().set_value(std::string("artifactThresholdsSecond/") + type, exponent);
             }
@@ -344,7 +339,7 @@ void TestScan2xCapture::capturesAveraging()
         const std::string fiff = id + "-ave.fif";
         QVERIFY(mne::write_evokeds(manifest.directory() / fiff, subset));
         manifest.file(id + "/evoked", fiff, "evoked", "evoked_fiff",
-                      "The evoked set of the last emission (every event code, in the order of EvokedSet), every 20th channel");
+                      "The evoked set of the last emission (every event code, in the order of EvokedSet), every 30th channel");
         QVERIFY(manifest.array(id + "/rms", rms, "double", "RMS over time of every channel (rows) of every evoked of the last emission (columns, EvokedSet order)"));
         mne::JSONObject reject;
         if (variant.reject) {
@@ -354,28 +349,17 @@ void TestScan2xCapture::capturesAveraging()
         }
         manifest.capture(mne::JSONObject{
             {"id", id},
-            {"settings", mne::JSONObject{{"stim_channel", "STI 014"},
-                                         {"num_averages", 10},
-                                         {"pre_stim_ms", 100},
-                                         {"post_stim_ms", 400},
-                                         {"pre_stim_samples", settings.pre_stim},
-                                         {"post_stim_samples", settings.post_stim},
-                                         {"baseline_ms", variant.baseline ? mne::JSONValue(mne::JSONArray{-100, 0}) : mne::JSONValue()},
-                                         {"reject", variant.reject ? mne::JSONValue(reject) : mne::JSONValue()},
-                                         {"trigger_threshold", settings.trigger_threshold}}},
+            {"settings", mne::JSONObject{{"stim_channel", "STI 014"}, {"num_averages", 10}, {"pre_stim_ms", 100}, {"post_stim_ms", 400}, {"pre_stim_samples", settings.pre_stim}, {"post_stim_samples", settings.post_stim}, {"baseline_ms", variant.baseline ? mne::JSONValue(mne::JSONArray{-100, 0}) : mne::JSONValue()}, {"reject", variant.reject ? mne::JSONValue(reject) : mne::JSONValue()}, {"trigger_threshold", settings.trigger_threshold}}},
             {"attributes", attributes_of(plugin)},
-            {"results", mne::JSONObject{{"emissions", static_cast<int>(emissions.size())},
-                                        {"changed_codes_per_emission", changed},
-                                        {"nave", nave},
-                                        {"picks", to_json(pickNames)},
-                                        {"matches_kernel", matchesKernel}}}});
+            {"results", mne::JSONObject{{"emissions", static_cast<int>(emissions.size())}, {"changed_codes_per_emission", changed}, {"nave", nave}, {"picks", to_json(pickNames)}, {"matches_kernel", matchesKernel}}}});
     }
     manifest.strings("reproduce", {
                                       "Exactly: the emission sequence (which codes complete after which block), nave per code, the moving mean of the newest 10 epochs per code, the epoch window (int(0.1*sfreq) samples before, int(0.4*sfreq) from the onset), onsets as rising edges of STI 014 reaching 0.5.",
-                                      "Exactly: with rejection, epochs whose peak-to-peak exceeds grad 4000e-13, mag 4e-12, eeg 40e-6 or eog 150e-6 are not averaged; the baseline -100..0 ms is subtracted per channel.",
+                                      "Exactly: with rejection, epochs whose peak-to-peak exceeds grad 1000e-12, mag 4e-12, eeg 100e-6 or eog 150e-6 are not averaged; the baseline -100..0 ms is subtracted per channel.",
                                       "May differ: float32 rounding of the stored FIFF; the summation order of the mean.",
                                   });
     manifest.strings("notes", {
+                                  "The MNE tutorial thresholds (grad 4000e-13, eeg 40e-6) reject every epoch of the unfiltered recording, so the capture uses grad 1000e-12 and eeg 100e-6.",
                                   "With rejection on, the ArtifactPanel also gives every other channel type present (ecg, emg) a threshold of 1e-1 unless set; the sample data has none.",
                                   "The settings come from the AveragingPanel and ArtifactPanel; Averaging has no getAttributes(), so 'attributes' is empty.",
                                   "update() busy-waits in the sensor's thread until the 40-block buffer takes a block.",
@@ -397,17 +381,9 @@ void TestScan2xCapture::capturesCovariance()
     root.insert("plugin_name", "Covariance");
     root.insert("engine_node", "CovarianceStream");
     root.insert("kernel", "mne::CovarianceStream (engine/nodes/covariance_stream.h) with half-life estimationSamples*ln2/(2*sfreq) s; covariance() every estimationSamples new samples");
-    root.insert("input", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray"},
-                                         {"connector", "CovarianceIn"},
-                                         {"file", kSampleRaw},
-                                         {"first_sample", input->first},
-                                         {"last_sample", input->first + blocks * kBlockSize - 1},
-                                         {"block_size", kBlockSize},
-                                         {"blocks", blocks}});
-    root.insert("output", mne::JSONObject{{"measurement", "RealTimeCov"},
-                                          {"connector", "CovarianceOut"},
-                                          {"emitted", "when at least estimationSamples samples arrived since the last emission (checked per block)"}});
-    manifest.tolerance("double", 0.0, 1e-10, "double precision, same recursive estimate; only the order of summation may differ");
+    root.insert("input", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray"}, {"connector", "CovarianceIn"}, {"file", kSampleRaw}, {"first_sample", input->first}, {"last_sample", input->first + blocks * kBlockSize - 1}, {"block_size", kBlockSize}, {"blocks", blocks}});
+    root.insert("output", mne::JSONObject{{"measurement", "RealTimeCov"}, {"connector", "CovarianceOut"}, {"emitted", "when at least estimationSamples samples arrived since the last emission (checked per block)"}});
+    manifest.tolerance("double", 0.0, 1e-10, "row", "double precision, same recursive estimate; only the order of summation may differ");
 
     COVARIANCEPLUGIN::Covariance plugin;
     plugin.init();
@@ -472,10 +448,7 @@ void TestScan2xCapture::capturesCovariance()
     manifest.capture(mne::JSONObject{{"id", "default"},
                                      {"settings", mne::JSONObject{{"estimation_samples", samples}, {"half_life_s", halfLife}}},
                                      {"attributes", attributes_of(plugin)},
-                                     {"results", mne::JSONObject{{"emissions", static_cast<int>(covariances.size())},
-                                                                 {"nfree", nfree},
-                                                                 {"names", to_json(covariances.front().names)},
-                                                                 {"matches_kernel", matchesKernel}}}});
+                                     {"results", mne::JSONObject{{"emissions", static_cast<int>(covariances.size())}, {"nfree", nfree}, {"names", to_json(covariances.front().names)}, {"matches_kernel", matchesKernel}}}});
     manifest.strings("reproduce", {
                                       "Exactly: MEG and EEG channels (bad ones included) in info order; an emission after every 5000 new samples (the QSettings default of MNESCAN/Covariance/estimationSamples), counted in whole blocks; the exponentially weighted estimate with half-life 5000*ln2/(2*sfreq) s.",
                                       "May differ: the order of summation.",
@@ -506,18 +479,12 @@ void TestScan2xCapture::capturesHeadPosition()
     root.insert("plugin_name", "HPI Fitting");
     root.insert("engine_node", "HeadPositionStream");
     root.insert("kernel", "mne::HeadPositionStream (engine/nodes/head_position_stream.h): update() per block, window = fitting window, hop = window/2; HPIFit (inv/hpi) per due window");
-    root.insert("input", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray"},
-                                         {"connector", "HpiIn"},
-                                         {"file", kHpiRaw},
-                                         {"first_sample", input->first},
-                                         {"last_sample", input->first + blocks * kBlockSize - 1},
-                                         {"block_size", kBlockSize},
-                                         {"blocks", blocks}});
+    root.insert("input", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray"}, {"connector", "HpiIn"}, {"file", kHpiRaw}, {"first_sample", input->first}, {"last_sample", input->first + blocks * kBlockSize - 1}, {"block_size", kBlockSize}, {"blocks", blocks}});
     root.insert("output", mne::JSONObject{{"measurement", "RealTimeHpiResult"}, {"connector", "HpiOut"}, {"emitted", "every fit whose mean coil error is below the error threshold"}});
-    manifest.tolerance("position", 1e-5, 0.0, "iterative nonlinear coil fit; 0.01 mm and 1e-5 of a rotation entry cover libm and BLAS differences");
-    manifest.tolerance("error", 1e-5, 0.0, "coil errors in m of the same iterative fit");
-    manifest.tolerance("gof", 1e-4, 0.0, "goodness of fit of the same iterative fit");
-    manifest.tolerance("movement", 1e-4, 0.0, "movement in m and rotation in degrees, derived from the fitted transforms");
+    manifest.tolerance("position", 1e-5, 0.0, "all", "iterative nonlinear coil fit; 0.01 mm and 1e-5 of a rotation entry cover libm and BLAS differences");
+    manifest.tolerance("error", 1e-5, 0.0, "all", "coil errors in m of the same iterative fit");
+    manifest.tolerance("gof", 1e-4, 0.0, "all", "goodness of fit of the same iterative fit");
+    manifest.tolerance("movement", 1e-4, 0.0, "all", "movement in m and rotation in degrees, derived from the fitted transforms");
 
     HPIPLUGIN::Hpi plugin;
     plugin.init();
@@ -590,30 +557,16 @@ void TestScan2xCapture::capturesHeadPosition()
     QVERIFY(manifest.array("default/movement", movement, "movement", "Movement (m) and rotation (degrees) to the reference position, per fit (columns)"));
     manifest.capture(mne::JSONObject{
         {"id", "default"},
-        {"settings", mne::JSONObject{{"coil_frequencies", to_json(frequencies)},
-                                     {"continuous", true},
-                                     {"window", 300},
-                                     {"hop", 150},
-                                     {"max_error_mm", 10.0},
-                                     {"movement_threshold_mm", 3.0},
-                                     {"rotation_threshold_deg", 5.0},
-                                     {"ssp", false},
-                                     {"compensators", false},
-                                     {"order_frequencies", false}}},
+        {"settings", mne::JSONObject{{"coil_frequencies", to_json(frequencies)}, {"continuous", true}, {"window", 300}, {"hop", 150}, {"max_error_mm", 10.0}, {"movement_threshold_mm", 3.0}, {"rotation_threshold_deg", 5.0}, {"ssp", false}, {"compensators", false}, {"order_frequencies", false}}},
         {"attributes", attributes_of(plugin)},
-        {"results", mne::JSONObject{{"fits", static_cast<int>(fits.size())},
-                                    {"coils", static_cast<int>(coils)},
-                                    {"end_samples", endSamples},
-                                    {"large_movement", large},
-                                    {"hpi_frequencies", to_json(fits.back().hpiFreqs)},
-                                    {"matches_kernel", matchesKernel}}}});
+        {"results", mne::JSONObject{{"fits", static_cast<int>(fits.size())}, {"coils", static_cast<int>(coils)}, {"end_samples", endSamples}, {"large_movement", large}, {"hpi_frequencies", to_json(fits.back().hpiFreqs)}, {"matches_kernel", matchesKernel}}}});
     manifest.strings("reproduce", {
                                       "Exactly: which windows are fitted (at the end of a block, once 300 samples arrived and 150 new ones since the last fit; at most one fit per block), which fits are emitted (mean coil error below 10 mm), the coil order of the frequencies, every fit starting from the last accepted one.",
                                       "Within tolerance: transforms, coil errors, goodness of fit, movement and rotation.",
                                       "end_samples: the FIFF sample number after the last sample of each fitted window.",
                                   });
     manifest.strings("notes", {
-                                  "Movement is compared in m (Transform::translation_to) with the threshold the panel gives in mm (3 mm acts as 3 m): a large head movement is practically never flagged, so rtfwd never recomputes in a real pipeline.",
+                                  "Movement is compared in m (Transform::translation_to) with the threshold the panel gives in mm (3 mm acts as 3 m): only the rotation (degrees) can flag a large head movement; in this replay the head moves 6 mm and fits 23 and 25 are flagged by rotations above 5 degrees.",
                                   "The HPIPanel's default coil frequencies (VectorView 293, 307, 314, 321 Hz) replace those of the file as soon as digitizers are shown; the frequencies must be entered (here 166, 154, 161, 158 Hz).",
                                   "Blocks are only buffered with continuous fitting on; a single fit or a frequency ordering together with continuous fitting buffers the block twice.",
                                   "The plugin waits for its panel in blocking queued connections: a sensor thread that fills the 40-block buffer while the GUI thread waits for the plugin deadlocks, as does a sensor running in the GUI thread.",
@@ -635,18 +588,12 @@ void TestScan2xCapture::capturesNoiseReduction()
     root.insert("plugin_name", "Filter");
     root.insert("engine_node", "NoiseReductionStream");
     root.insert("kernel", "sparse projector and compensator products, mne::OverlapAddFilter with the FilterDesignPanel's FilterKernel, mne::make_sphara_projector");
-    root.insert("input", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray"},
-                                         {"connector", "NoiseReductionIn"},
-                                         {"file", kSampleRaw},
-                                         {"first_sample", input->first},
-                                         {"last_sample", input->first + blocks * kBlockSize - 1},
-                                         {"block_size", kBlockSize},
-                                         {"blocks", blocks}});
+    root.insert("input", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray"}, {"connector", "NoiseReductionIn"}, {"file", kSampleRaw}, {"first_sample", input->first}, {"last_sample", input->first + blocks * kBlockSize - 1}, {"block_size", kBlockSize}, {"blocks", blocks}});
     root.insert("output", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray"}, {"connector", "NoiseReductionOut"}, {"emitted", "one block per input block"}});
-    manifest.tolerance("double", 0.0, 1e-10, "double precision, same matrix products");
-    manifest.tolerance("filter", 0.0, 1e-9, "FFT overlap-add of the same FIR kernel");
+    manifest.tolerance("double", 0.0, 1e-10, "row", "double precision, same matrix products");
+    manifest.tolerance("filter", 0.0, 1e-9, "row", "FFT overlap-add of the same FIR kernel");
 
-    const std::vector<int> picks = every(input->info->nchan, 25);
+    const std::vector<int> picks = every(input->info->nchan, 50);
     struct Variant
     {
         const char* id;
@@ -705,7 +652,7 @@ void TestScan2xCapture::capturesNoiseReduction()
         const std::string tolerance = id == "filter" ? "filter" : "double";
         QVERIFY(manifest.array(id + "/stats", row_statistics(output), tolerance, "Per channel (rows): RMS, minimum and maximum of the output"));
         if (id != "passthrough") {
-            QVERIFY(manifest.array(id + "/picks", rows_of(output, picks), tolerance, "Output of every 25th channel (rows), every sample of the replay (columns)"));
+            QVERIFY(manifest.array(id + "/picks", rows_of(output, picks), tolerance, "Output of every 50th channel (rows), every sample of the replay (columns)"));
         }
         manifest.capture(mne::JSONObject{{"id", id},
                                          {"settings", mne::JSONObject{{"description", variant.description}}},
@@ -734,7 +681,7 @@ void TestScan2xCapture::capturesForward()
     QVERIFY2(m_headPosition, "the hpi capture gives the head position");
     const auto input = replay(kHpiRaw, 0, kBlockSize);
     QVERIFY(input);
-    const QVariantMap files{{"bemname", path("MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif")},
+    const QVariantMap files{{"bemname", path("MNE-sample-data/subjects/sample/bem/sample-5120-bem.fif")},
                             {"srcname", path("MNE-sample-data/subjects/sample/bem/sample-oct-6-src.fif")},
                             {"mriname", path("MNE-sample-data/MEG/sample/all-trans.fif")},
                             {"measname", path(kHpiRaw)},
@@ -747,24 +694,10 @@ void TestScan2xCapture::capturesForward()
     root.insert("plugin_name", "Forward Solution");
     root.insert("engine_node", "ForwardStream");
     root.insert("kernel", "mne::ForwardSolver (fwd/compute): calculateFwd(), updateHeadPos(devHeadTrans, fwd); Forward::cluster_forward_solution(annotations, ncluster)");
-    root.insert("input", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray, RealTimeHpiResult"},
-                                         {"connector", "rtFwd RTMSA In, rtFwd RTHR In"},
-                                         {"file", kHpiRaw},
-                                         {"first_sample", input->first},
-                                         {"last_sample", input->first + kBlockSize - 1},
-                                         {"block_size", kBlockSize},
-                                         {"blocks", 1},
-                                         {"head_position", "array input/head_position (the last fit of the hpi capture), one RealTimeHpiResult with bIsLargeHeadMovement set, sent before the computation"},
-                                         {"bem", "MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif"},
-                                         {"src", "MNE-sample-data/subjects/sample/bem/sample-oct-6-src.fif"},
-                                         {"mri_head", "MNE-sample-data/MEG/sample/all-trans.fif"},
-                                         {"atlas", "MNE-sample-data/subjects/sample/label/?h.aparc.a2009s.annot"}});
-    root.insert("output", mne::JSONObject{{"measurement", "RealTimeFwdSolution"},
-                                          {"connector", "rtFwdOut"},
-                                          {"emitted", "after the computation (clustered if clustering is on) and after a recomputation at a new head position (only without clustering)"}});
-    manifest.tolerance("gain", 0.0, 1e-6, "the forward solver integrates the coils in float32 (MNE-C heritage); summation order and libm may differ");
-    manifest.tolerance("transform", 1e-6, 0.0, "the head position as given, stored as float32 in the Transform");
-    manifest.tolerance("random", 0.0, 0.0, "the clustering seeds its k-means from std::random_device: not deterministic, only the shape is compared", false);
+    root.insert("input", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray, RealTimeHpiResult"}, {"connector", "rtFwd RTMSA In, rtFwd RTHR In"}, {"file", kHpiRaw}, {"first_sample", input->first}, {"last_sample", input->first + kBlockSize - 1}, {"block_size", kBlockSize}, {"blocks", 1}, {"head_position", "array input/head_position (the last fit of the hpi capture), one RealTimeHpiResult with bIsLargeHeadMovement set, sent before the computation"}, {"bem", "MNE-sample-data/subjects/sample/bem/sample-5120-bem.fif"}, {"src", "MNE-sample-data/subjects/sample/bem/sample-oct-6-src.fif"}, {"mri_head", "MNE-sample-data/MEG/sample/all-trans.fif"}, {"atlas", "MNE-sample-data/subjects/sample/label/?h.aparc.a2009s.annot"}});
+    root.insert("output", mne::JSONObject{{"measurement", "RealTimeFwdSolution"}, {"connector", "rtFwdOut"}, {"emitted", "after the computation (clustered if clustering is on) and after a recomputation at a new head position (only without clustering)"}});
+    manifest.tolerance("gain", 0.0, 1e-6, "row", "the forward solver integrates the coils in float32 (MNE-C heritage); summation order and libm may differ");
+    manifest.tolerance("transform", 1e-6, 0.0, "all", "the head position as given, stored as float32 in the Transform");
     QVERIFY(manifest.array("input/head_position", matrix_of(m_headPosition->devHeadTrans), "transform", "The device-to-head transform sent as RealTimeHpiResult"));
 
     struct Variant
@@ -774,7 +707,9 @@ void TestScan2xCapture::capturesForward()
     };
     struct Emitted
     {
-        Eigen::MatrixXd gain;
+        Eigen::MatrixXd picks; /**< Every 10th channel, every 100th source column. */
+        Eigen::MatrixXd norms; /**< L2 norm of every channel's gain. */
+        int gain_cols = 0;
         int nsource = 0;
         int nchan = 0;
         int source_ori = 0;
@@ -783,53 +718,61 @@ void TestScan2xCapture::capturesForward()
         StringList channels;
         std::vector<int> vertices;
     };
-    for (const Variant variant : {Variant{"full", false}, Variant{"clustered", true}}) {
+    const auto summarize = [](const Eigen::MatrixXd& gain, Emitted& summary) {
+        summary.picks = gain(every(static_cast<int>(gain.rows()), 10), every(static_cast<int>(gain.cols()), 100));
+        summary.norms = gain.rowwise().norm();
+        summary.gain_cols = static_cast<int>(gain.cols());
+    };
+    // Clustering, the plugin's default, is not captured: it crashes on every computed forward (see notes)
+    for (const Variant variant : {Variant{"full", false}}) {
         reset_settings();
-        RTFWDPLUGIN::RtFwd plugin;
-        plugin.setAttributes(files);
-        plugin.init();
+        auto plugin = std::make_unique<RTFWDPLUGIN::RtFwd>();
+        plugin->setAttributes(files);
+        plugin->init();
         std::mutex mutex;
         std::vector<Emitted> emitted;
-        on_output<RealTimeFwdSolution>(plugin, 0, [&](RealTimeFwdSolution& rtfs) {
-            // The plugin recomputes the emitted Forward in place, so copy it now
+        on_output<RealTimeFwdSolution>(*plugin, 0, [&](RealTimeFwdSolution& rtfs) {
+            // The plugin recomputes the emitted Forward in place, so summarize it now
             const std::shared_ptr<Forward> fwd = rtfs.getValue();
-            Emitted copy;
-            copy.gain = fwd->sol.data;
-            copy.nsource = fwd->nsource;
-            copy.nchan = fwd->nchan;
-            copy.source_ori = fwd->source_ori;
-            copy.coord_frame = fwd->coord_frame;
-            copy.clustered = rtfs.isClustered();
-            copy.channels = fwd->sol.row_names;
+            Emitted summary;
+            summarize(fwd->sol.data, summary);
+            summary.nsource = fwd->nsource;
+            summary.nchan = fwd->nchan;
+            summary.source_ori = fwd->source_ori;
+            summary.coord_frame = fwd->coord_frame;
+            summary.clustered = rtfs.isClustered();
+            summary.channels = fwd->sol.row_names;
             for (std::int32_t space = 0; space < fwd->src.size(); ++space) {
-                copy.vertices.push_back(static_cast<int>(fwd->src[space].vertno.size()));
+                summary.vertices.push_back(static_cast<int>(fwd->src[space].vertno.size()));
             }
             const std::scoped_lock lock(mutex);
-            emitted.push_back(std::move(copy));
+            emitted.push_back(std::move(summary));
         });
         mne::viz::ForwardPanel* panel = nullptr;
-        on_controls(plugin, [&](const QList<QWidget*>& widgets) {
+        on_controls(*plugin, [&](const QList<QWidget*>& widgets) {
             panel = find_panel<mne::viz::ForwardPanel>(widgets);
             QVERIFY(panel);
             panel->form().set_value("cluster", variant.clustering);
-            panel->form().set_value("recompute", true);
+            panel->form().set_value("recompute", !variant.clustering);
         });
-        QVERIFY(plugin.start());
+        QVERIFY(plugin->start());
         auto rtmsa = QSharedPointer<RealTimeMultiSampleArray>::create();
         rtmsa->initFromInfo(input->info);
         rtmsa->setMultiArraySize(1);
-        PluginInputConnector* sensors = plugin.getInputConnectors().at(1).data();
+        PluginInputConnector* sensors = plugin->getInputConnectors().at(1).data();
         const QWeakPointer<RealTimeMultiSampleArray> weak = rtmsa;
         QObject::connect(rtmsa.data(), &Measurement::notify, sensors, [sensors, weak]() { emit sensors->notify(weak.toStrongRef()); }, Qt::DirectConnection);
         rtmsa->setValue(input->block(0));
         QVERIFY(panel);
         // The head position has to arrive before the computation: the plugin ignores HPI results while it is busy
-        HPIFit moved = *m_headPosition;
-        moved.bIsLargeHeadMovement = true;
-        auto rthr = QSharedPointer<RealTimeHpiResult>::create();
-        rthr->setInfo(input->info);
-        rthr->setValue(moved);
-        emit plugin.getInputConnectors().at(0)->notify(rthr);
+        if (!variant.clustering) {
+            HPIFit moved = *m_headPosition;
+            moved.bIsLargeHeadMovement = true;
+            auto rthr = QSharedPointer<RealTimeHpiResult>::create();
+            rthr->setInfo(input->info);
+            rthr->setValue(moved);
+            emit plugin->getInputConnectors().at(0)->notify(rthr);
+        }
         panel->form().trigger("compute");
         const std::size_t expected = variant.clustering ? 1 : 2;
         const bool done = QTest::qWaitFor(
@@ -839,51 +782,76 @@ void TestScan2xCapture::capturesForward()
             },
             900000);
         QTest::qWait(1000);
-        plugin.stop();
-        QVERIFY(plugin.wait(900000));
+        plugin->stop();
+        QVERIFY(plugin->wait(900000));
         QVERIFY2(done && emitted.size() == expected, qPrintable(QString("%1 of %2 forward solutions").arg(emitted.size()).arg(expected)));
+        const mne::JSONObject attributes = attributes_of(*plugin);
+        // The plugin keeps its solver with the BEM solution; free it before computing again
+        plugin.reset();
 
         const std::string id = variant.id;
         mne::JSONArray outputs;
+        mne::JSONArray equalsComputation;
         for (std::size_t i = 0; i < emitted.size(); ++i) {
             const Emitted& fwd = emitted[i];
             const std::string n = id + "/output_" + std::to_string(i + 1);
-            const std::vector<int> rows = every(static_cast<int>(fwd.gain.rows()), 10);
-            const std::vector<int> cols = every(static_cast<int>(fwd.gain.cols()), variant.clustering ? 10 : 100);
-            const std::string tolerance = variant.clustering ? "random" : "gain";
-            QVERIFY(manifest.array(n + "/gain_picks", fwd.gain(rows, cols), tolerance, "Gain of every 10th channel (rows) and every 100th (clustered: 10th) source column"));
-            QVERIFY(manifest.array(n + "/channel_norms", fwd.gain.rowwise().norm(), tolerance, "L2 norm of the gain row of every channel"));
+            QVERIFY(manifest.array(n + "/gain_picks", fwd.picks, "gain", "Gain of every 10th channel (rows) and every 100th source column"));
+            QVERIFY(manifest.array(n + "/channel_norms", fwd.norms, "gain", "L2 norm of the gain row of every channel"));
             outputs.append(mne::JSONObject{{"nsource", fwd.nsource},
                                            {"nchan", fwd.nchan},
-                                           {"gain_cols", static_cast<int>(fwd.gain.cols())},
+                                           {"gain_cols", fwd.gain_cols},
                                            {"source_ori", fwd.source_ori},
                                            {"coord_frame", fwd.coord_frame},
                                            {"clustered", fwd.clustered},
                                            {"source_space_vertices", to_json(fwd.vertices)},
                                            {"channels", to_json(fwd.channels)}});
+
+            // The solver from scratch at the same head position, for the record: does the update equal a new computation?
+            auto settings = std::make_shared<ForwardSolverSettings>();
+            settings->bemname = files["bemname"].toString().toStdString();
+            settings->srcname = files["srcname"].toString().toStdString();
+            settings->mriname = files["mriname"].toString().toStdString();
+            settings->measname = files["measname"].toString().toStdString();
+            settings->transname.clear();
+            settings->eeg_model_name = "Default";
+            settings->include_meg = true;
+            settings->include_eeg = true;
+            settings->accurate = true;
+            settings->mindist = 5.0f / 1000.0f;
+            settings->pInfo = std::make_shared<Info>(*input->info);
+            if (i > 0) {
+                settings->pInfo->dev_head_t = m_headPosition->devHeadTrans;
+            }
+            Emitted computed;
+            {
+                ForwardSolver solver(settings);
+                const std::unique_ptr<Forward> solution = solver.calculateFwd();
+                QVERIFY(solution);
+                summarize(solution->sol.data, computed);
+            }
+            std::string message;
+            const scan2x::Tolerance tolerance{.abs = 0.0, .rel = 1e-6, .compared = true, .per_row = true, .reason = "the same solver"};
+            equalsComputation.append(scan2x::matches(computed.picks, fwd.picks, tolerance, message) && scan2x::matches(computed.norms, fwd.norms, tolerance, message));
         }
         manifest.capture(mne::JSONObject{{"id", id},
-                                         {"settings", mne::JSONObject{{"clustering", variant.clustering},
-                                                                      {"recomputation", true},
-                                                                      {"ncluster", 200},
-                                                                      {"include_meg", true},
-                                                                      {"include_eeg", true},
-                                                                      {"accurate", true},
-                                                                      {"mindist_mm", 5.0},
-                                                                      {"eeg_model", "Default"}}},
-                                         {"attributes", attributes_of(plugin)},
-                                         {"results", mne::JSONObject{{"outputs", outputs}}}});
+                                         {"settings", mne::JSONObject{{"clustering", variant.clustering}, {"recomputation", true}, {"ncluster", 200}, {"include_meg", true}, {"include_eeg", true}, {"accurate", true}, {"mindist_mm", 5.0}, {"eeg_model", "Default"}}},
+                                         {"attributes", attributes},
+                                         {"results", mne::JSONObject{{"outputs", outputs}, {"output_equals_new_computation", equalsComputation}}}});
     }
     manifest.strings("reproduce", {
                                       "Exactly: the channel set and order, the source spaces (vertices in use), source orientation and coordinate frame; one output after the computation and a second one after the head position changed (clustering off).",
                                       "Within tolerance: the gain at the measurement's head position (output_1) and at the HPI head position (output_2, updateHeadPos).",
-                                      "Not comparable: the clustered gain (random k-means seeds); its shape is.",
+                                      "Not captured: the clustered forward (the plugin's default). Once clustering works, it is not deterministic either (random k-means seeds); compare its structure (clusters per label), not its gain.",
                                   });
     manifest.strings("notes", {
+                                  "Clustering, on by default, crashes on every forward the plugin computes: Forward::cluster_forward_solution() dereferences src.hemisphereAt(h), which is null because ForwardSolver's source spaces are plain SourceSpace objects, not SourceSpaceHemisphere (a library defect in mne_fwd; reproduced with and without a head position update).",
+                                  "Forward::cluster_forward_solution() seeds its k-means (mne::KMeans) from std::random_device, so a clustered forward is not reproducible.",
+                                  "With clustering on and a head position update pending, the first loop iteration emits the unclustered recomputed forward (the local bDoClustering is still false) before clustering.",
+                                  "The default BEM (sample-5120-5120-5120-bem.fif, three layers) takes about 2 GB for its linear collocation solution; the capture uses the single-layer sample-5120-bem.fif, enough for the MEG-only replay.",
                                   "m_bBusy is set for the initial computation and never cleared, so HPI results are ignored until a recomputation: only a result that arrived before the computation can trigger one.",
                                   "With clustering on, a recomputed forward is neither clustered again nor emitted (bNClusterChanged stays false).",
                                   "The recomputed Forward is the emitted shared object, changed in place while consumers may hold it.",
-                                  "Recomputation needs bIsLargeHeadMovement, which the hpi plugin practically never sets (mm threshold compared with m).",
+                                  "Recomputation needs bIsLargeHeadMovement, which the hpi plugin only sets for rotations (its movement threshold in mm is compared with m).",
                                   "By default the solution is written into MNE-sample-data (your-solution-fwd.fif); onRecompStatusChanged returns with the mutex locked when there is no HPI input.",
                                   "transMegHead starts as a default Transform member that is never set, so any HPI transform counts as different.",
                               });
@@ -897,7 +865,7 @@ void TestScan2xCapture::capturesSourceEstimate()
     const int blocks = 10;
     const auto input = replay(kSampleRaw, 0, blocks * kBlockSize + 900);
     QVERIFY(input);
-    const char* forwardFile = "MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif";
+    const char* forwardFile = "MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-fwd.fif";
     const char* covFile = "MNE-sample-data/MEG/sample/sample_audvis-cov.fif";
     auto fwd = std::make_shared<Forward>(path(forwardFile).toStdU16String());
     QVERIFY(fwd->nsource > 0);
@@ -910,20 +878,9 @@ void TestScan2xCapture::capturesSourceEstimate()
     root.insert("plugin_name", "Source Localization");
     root.insert("engine_node", "SourceEstimateStream");
     root.insert("kernel", "mne::SourceEstimateStream (engine/nodes/source_estimate_stream.h) on fwd->pick_types(meg): update(noise covariance), apply(block) or apply(evoked, nave)");
-    root.insert("input", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray, RealTimeEvokedSet, RealTimeCov, RealTimeFwdSolution"},
-                                         {"connector", "MNE RTMSA In, MNE RTE In, MNE RTC In, MNE RTFS In"},
-                                         {"file", kSampleRaw},
-                                         {"first_sample", input->first},
-                                         {"last_sample", input->first + blocks * kBlockSize + 900 - 1},
-                                         {"block_size", kBlockSize},
-                                         {"blocks", blocks},
-                                         {"forward", forwardFile},
-                                         {"covariance", covFile},
-                                         {"evoked", "capture 'evoked': three evoked sets of comment '3' and nave 4, data = 300 samples of the replay starting 2000, 2300 and 2600 samples after first_sample, times (0..299)/sfreq"}});
-    root.insert("output", mne::JSONObject{{"measurement", "RealTimeSourceEstimate"},
-                                          {"connector", "MNE Out"},
-                                          {"emitted", "one estimate per block that passes the EOG check (raw) or per evoked of the chosen trigger type; only the sample at the time point (default 0)"}});
-    manifest.tolerance("inverse", 0.0, 1e-8, "double precision; the whitener and depth weighting use eigen decompositions whose rounding may differ");
+    root.insert("input", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray, RealTimeEvokedSet, RealTimeCov, RealTimeFwdSolution"}, {"connector", "MNE RTMSA In, MNE RTE In, MNE RTC In, MNE RTFS In"}, {"file", kSampleRaw}, {"first_sample", input->first}, {"last_sample", input->first + blocks * kBlockSize + 900 - 1}, {"block_size", kBlockSize}, {"blocks", blocks}, {"forward", forwardFile}, {"covariance", covFile}, {"evoked", "capture 'evoked': three evoked sets of comment '3' and nave 4, data = 300 samples of the replay starting 2000, 2300 and 2600 samples after first_sample, times (0..299)/sfreq"}});
+    root.insert("output", mne::JSONObject{{"measurement", "RealTimeSourceEstimate"}, {"connector", "MNE Out"}, {"emitted", "one estimate per block that passes the EOG check (raw) or per evoked of the chosen trigger type; only the sample at the time point (default 0)"}});
+    manifest.tolerance("inverse", 0.0, 1e-8, "all", "double precision; the whitener and depth weighting use eigen decompositions whose rounding may differ");
 
     struct Variant
     {
@@ -1020,18 +977,9 @@ void TestScan2xCapture::capturesSourceEstimate()
         QVERIFY(manifest.array(id + "/sources", values, "inverse", "Every 5th source (rows, the forward's vertices, left then right) of every estimate (columns)"));
         QVERIFY(manifest.array(id + "/stats", stats, "inverse", "Per estimate (columns): L2 norm, max |value| and its source index"));
         manifest.capture(mne::JSONObject{{"id", id},
-                                         {"settings", mne::JSONObject{{"method", "dSPM"},
-                                                                      {"trigger_type", "3"},
-                                                                      {"time_point_samples", 0},
-                                                                      {"lambda2", variant.evoked ? 1.0 / 9.0 : 1.0},
-                                                                      {"pick_normal", !variant.evoked},
-                                                                      {"downsample", 1}}},
+                                         {"settings", mne::JSONObject{{"method", "dSPM"}, {"trigger_type", "3"}, {"time_point_samples", 0}, {"lambda2", variant.evoked ? 1.0 / 9.0 : 1.0}, {"pick_normal", !variant.evoked}, {"downsample", 1}}},
                                          {"attributes", attributes_of(plugin)},
-                                         {"results", mne::JSONObject{{"estimates", static_cast<int>(estimates.size())},
-                                                                     {"sources", static_cast<int>(sources)},
-                                                                     {"columns_per_estimate", columns},
-                                                                     {"tmin", tmin},
-                                                                     {"inputs", to_json(accepted)}}}});
+                                         {"results", mne::JSONObject{{"estimates", static_cast<int>(estimates.size())}, {"sources", static_cast<int>(sources)}, {"columns_per_estimate", columns}, {"tmin", tmin}, {"inputs", to_json(accepted)}}}});
     }
     manifest.strings("reproduce", {
                                       "Exactly: MEG channels only (pick_types(meg) of the forward) that forward, input and covariance share, in the input's order; dSPM; lambda2 = 1 for single blocks (normal component) and 1/9 for averages (magnitude of free orientations); only the sample at the time point (default: the first) of each block or evoked; raw blocks with an EOG peak-to-peak above 150 uV dropped.",
@@ -1064,18 +1012,10 @@ void TestScan2xCapture::capturesConnectivity()
     root.insert("plugin_name", "Connectivity");
     root.insert("engine_node", "ConnectivityStream");
     root.insert("kernel", "mne::ConnectivityStream (engine/nodes/connectivity_stream.h): update(trial) over the newest connNrTrials trials, ConnectivityNetwork::normalize()");
-    root.insert("input", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray"},
-                                         {"connector", "NeuronalConnectivityInSensor"},
-                                         {"file", kSampleRaw},
-                                         {"first_sample", input->first},
-                                         {"last_sample", input->first + blockSize * blocks - 1},
-                                         {"block_size", blockSize},
-                                         {"blocks", blocks}});
-    root.insert("output", mne::JSONObject{{"measurement", "RealTimeConnectivityEstimate"},
-                                          {"connector", "NeuronalConnectivityOut"},
-                                          {"emitted", "one normalized network per metric and block, over the newest trials"}});
-    manifest.tolerance("correlation", 0.0, 1e-10, "double precision correlation of the same trials");
-    manifest.tolerance("spectral", 0.0, 1e-8, "FFT-based spectra of the same tapered trials");
+    root.insert("input", mne::JSONObject{{"measurement", "RealTimeMultiSampleArray"}, {"connector", "NeuronalConnectivityInSensor"}, {"file", kSampleRaw}, {"first_sample", input->first}, {"last_sample", input->first + blockSize * blocks - 1}, {"block_size", blockSize}, {"blocks", blocks}});
+    root.insert("output", mne::JSONObject{{"measurement", "RealTimeConnectivityEstimate"}, {"connector", "NeuronalConnectivityOut"}, {"emitted", "one normalized network per metric and block, over the newest trials"}});
+    manifest.tolerance("correlation", 0.0, 1e-10, "all", "double precision correlation of the same trials");
+    manifest.tolerance("spectral", 0.0, 1e-8, "all", "FFT-based spectra of the same tapered trials");
     const std::vector<std::size_t> stored{0, 5, 11};
 
     struct Variant
@@ -1126,16 +1066,9 @@ void TestScan2xCapture::capturesConnectivity()
                                    "Normalized connectivity matrix after block " + std::to_string(index + 1) + ": upper triangle with the diagonal, column by column"));
         }
         manifest.capture(mne::JSONObject{{"id", id},
-                                         {"settings", mne::JSONObject{{"metric", metric},
-                                                                      {"trials", 10},
-                                                                      {"window", "Hanning"},
-                                                                      {"band_hz", mne::JSONArray{7.0, 13.0}},
-                                                                      {"nodes", "the first gradiometer of each pair, without bad channels"}}},
+                                         {"settings", mne::JSONObject{{"metric", metric}, {"trials", 10}, {"window", "Hanning"}, {"band_hz", mne::JSONArray{7.0, 13.0}}, {"nodes", "the first gradiometer of each pair, without bad channels"}}},
                                          {"attributes", attributes_of(plugin)},
-                                         {"results", mne::JSONObject{{"networks", static_cast<int>(matrices.size())},
-                                                                     {"nodes", static_cast<int>(matrices.front().rows())},
-                                                                     {"used_freq_bins", to_json(bins)},
-                                                                     {"stored_networks", mne::JSONArray{1, 6, 12}}}}});
+                                         {"results", mne::JSONObject{{"networks", static_cast<int>(matrices.size())}, {"nodes", static_cast<int>(matrices.front().rows())}, {"used_freq_bins", to_json(bins)}, {"stored_networks", mne::JSONArray{1, 6, 12}}}}});
     }
     manifest.strings("reproduce", {
                                       "Exactly: the nodes (the first gradiometer of each consecutive pair whose first channel is not bad), one network per block over the newest 10 one-second trials, normalized to the largest weight; spectral metrics averaged over 7-13 Hz.",
@@ -1175,9 +1108,15 @@ void TestScan2xCapture::cleanupTestCase()
     if (!m_writing || m_plugins.empty()) {
         return;
     }
+    // Every plugin, also when this run captured only some of them
+    constexpr std::array<const char*, 8> plugins{"averaging", "covariance", "hpi", "noisereduction", "rtfwd", "rtclustmne", "neuronalconnectivity", "writetofile"};
+    mne::JSONArray list;
+    for (const char* plugin : plugins) {
+        list.append(plugin);
+    }
     const mne::JSONObject index{{"format", 1},
                                 {"$comment", "Reference outputs of the MNE Scan 2.x processing plugins, written by test_scan2x_capture (MNE_SCAN2X_CAPTURE); layout in README.md."},
-                                {"plugins", mne::JSONArray::from_string_list(m_plugins)}};
+                                {"plugins", list}};
     std::ofstream stream(m_outputDir / "index.json", std::ios::trunc);
     stream << mne::JSONDocument(index).to_json();
 }

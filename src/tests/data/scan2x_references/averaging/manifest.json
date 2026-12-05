@@ -1,0 +1,581 @@
+{
+    "arrays": {
+        "baseline_reject/rms": {
+            "cols": 6,
+            "description": "RMS over time of every channel (rows) of every evoked of the last emission (columns, EvokedSet order)",
+            "file": "baseline_reject_rms.f64",
+            "rows": 376,
+            "tolerance": "double"
+        },
+        "default/rms": {
+            "cols": 6,
+            "description": "RMS over time of every channel (rows) of every evoked of the last emission (columns, EvokedSet order)",
+            "file": "default_rms.f64",
+            "rows": 376,
+            "tolerance": "double"
+        }
+    },
+    "captures": [
+        {
+            "attributes": {
+            },
+            "id": "default",
+            "results": {
+                "changed_codes_per_emission": [
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        5
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        32
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        5
+                    ],
+                    [
+                        2,
+                        32
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        5
+                    ],
+                    [
+                        1,
+                        32
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ]
+                ],
+                "emissions": 69,
+                "matches_kernel": true,
+                "nave": {
+                    "1": 10,
+                    "2": 10,
+                    "3": 10,
+                    "32": 3,
+                    "4": 10,
+                    "5": 3
+                },
+                "picks": [
+                    "MEG 0113",
+                    "MEG 0333",
+                    "MEG 0613",
+                    "MEG 0913",
+                    "MEG 1133",
+                    "MEG 1412",
+                    "MEG 1632",
+                    "MEG 1912",
+                    "MEG 2133",
+                    "MEG 2412",
+                    "MEG 2633",
+                    "EEG 016",
+                    "EEG 046"
+                ]
+            },
+            "settings": {
+                "baseline_ms": null,
+                "num_averages": 10,
+                "post_stim_ms": 400,
+                "post_stim_samples": 240,
+                "pre_stim_ms": 100,
+                "pre_stim_samples": 60,
+                "reject": null,
+                "stim_channel": "STI 014",
+                "trigger_threshold": 0.5
+            }
+        },
+        {
+            "attributes": {
+            },
+            "id": "baseline_reject",
+            "results": {
+                "changed_codes_per_emission": [
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        5
+                    ],
+                    [
+                        32
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        5
+                    ],
+                    [
+                        2,
+                        32
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        5
+                    ],
+                    [
+                        32
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        3
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        4
+                    ]
+                ],
+                "emissions": 64,
+                "matches_kernel": true,
+                "nave": {
+                    "1": 10,
+                    "2": 10,
+                    "3": 10,
+                    "32": 3,
+                    "4": 10,
+                    "5": 3
+                },
+                "picks": [
+                    "MEG 0113",
+                    "MEG 0333",
+                    "MEG 0613",
+                    "MEG 0913",
+                    "MEG 1133",
+                    "MEG 1412",
+                    "MEG 1632",
+                    "MEG 1912",
+                    "MEG 2133",
+                    "MEG 2412",
+                    "MEG 2633",
+                    "EEG 016",
+                    "EEG 046"
+                ]
+            },
+            "settings": {
+                "baseline_ms": [
+                    -100,
+                    0
+                ],
+                "num_averages": 10,
+                "post_stim_ms": 400,
+                "post_stim_samples": 240,
+                "pre_stim_ms": 100,
+                "pre_stim_samples": 60,
+                "reject": {
+                    "eeg": 1e-04,
+                    "eog": 0.00015,
+                    "grad": 1e-09,
+                    "mag": 4e-12
+                },
+                "stim_channel": "STI 014",
+                "trigger_threshold": 0.5
+            }
+        }
+    ],
+    "engine_node": "EvokedStream",
+    "files": {
+        "baseline_reject/evoked": {
+            "description": "The evoked set of the last emission (every event code, in the order of EvokedSet), every 30th channel",
+            "file": "baseline_reject-ave.fif",
+            "kind": "evoked",
+            "tolerance": "evoked_fiff"
+        },
+        "default/evoked": {
+            "description": "The evoked set of the last emission (every event code, in the order of EvokedSet), every 30th channel",
+            "file": "default-ave.fif",
+            "kind": "evoked",
+            "tolerance": "evoked_fiff"
+        }
+    },
+    "format": 1,
+    "input": {
+        "block_size": 200,
+        "blocks": 150,
+        "connector": "AveragingIn",
+        "file": "MNE-sample-data/MEG/sample/sample_audvis_raw.fif",
+        "first_sample": 25800,
+        "last_sample": 55799,
+        "measurement": "RealTimeMultiSampleArray"
+    },
+    "kernel": "mne::EvokedStream (engine/nodes/evoked_stream.h): update() per block, evoked() after every update that completed an epoch",
+    "notes": [
+        "The MNE tutorial thresholds (grad 4000e-13, eeg 40e-6) reject every epoch of the unfiltered recording, so the capture uses grad 1000e-12 and eeg 100e-6.",
+        "With rejection on, the ArtifactPanel also gives every other channel type present (ecg, emg) a threshold of 1e-1 unless set; the sample data has none.",
+        "The settings come from the AveragingPanel and ArtifactPanel; Averaging has no getAttributes(), so 'attributes' is empty.",
+        "update() busy-waits in the sensor's thread until the 40-block buffer takes a block."
+    ],
+    "output": {
+        "connector": "AveragingOut",
+        "emitted": "after every block in which at least one epoch completed; the responsible trigger types are the codes of those epochs",
+        "measurement": "RealTimeEvokedSet"
+    },
+    "plugin": "averaging",
+    "plugin_class": "AVERAGINGPLUGIN::Averaging",
+    "plugin_name": "Averaging",
+    "reproduce": [
+        "Exactly: the emission sequence (which codes complete after which block), nave per code, the moving mean of the newest 10 epochs per code, the epoch window (int(0.1*sfreq) samples before, int(0.4*sfreq) from the onset), onsets as rising edges of STI 014 reaching 0.5.",
+        "Exactly: with rejection, epochs whose peak-to-peak exceeds grad 1000e-12, mag 4e-12, eeg 100e-6 or eog 150e-6 are not averaged; the baseline -100..0 ms is subtracted per channel.",
+        "May differ: float32 rounding of the stored FIFF; the summation order of the mean."
+    ],
+    "tolerances": {
+        "double": {
+            "abs": 0,
+            "compared": true,
+            "reason": "double precision, same arithmetic; only the order of summation may differ",
+            "rel": 1e-10,
+            "scale": "row"
+        },
+        "evoked_fiff": {
+            "abs": 0,
+            "compared": true,
+            "reason": "FIFF evoked files store float32 (relative precision 6e-8); 2.x averaged in double",
+            "rel": 1e-06,
+            "scale": "row"
+        }
+    }
+}

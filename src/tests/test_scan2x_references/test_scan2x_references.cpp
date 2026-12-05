@@ -59,6 +59,7 @@ private slots:
     void matchesItself();
     void staysSmall();
     void comparesWithinTolerance();
+    void scalesByRow();
     void skipsValuesThatAreNotCompared();
     void roundTripsArrays();
     void reportsChangedReferences();
@@ -192,7 +193,7 @@ void TestScan2xReferences::staysSmall()
 void TestScan2xReferences::comparesWithinTolerance()
 {
     const Eigen::MatrixXd expected = (Eigen::MatrixXd(2, 2) << 1.0, -2.0, 0.5, 4.0).finished();
-    const scan2x::Tolerance tolerance{.abs = 0.0, .rel = 1e-6, .compared = true, .reason = "test"};
+    const scan2x::Tolerance tolerance{.abs = 0.0, .rel = 1e-6, .compared = true, .per_row = false, .reason = "test"};
     std::string message;
     QVERIFY(scan2x::matches(expected, expected, tolerance, message));
 
@@ -205,7 +206,7 @@ void TestScan2xReferences::comparesWithinTolerance()
     QVERIFY2(message.find("(1, 0)") != std::string::npos, message.c_str());
 
     // An absolute part covers values near zero
-    const scan2x::Tolerance absolute{.abs = 1e-3, .rel = 0.0, .compared = true, .reason = "test"};
+    const scan2x::Tolerance absolute{.abs = 1e-3, .rel = 0.0, .compared = true, .per_row = false, .reason = "test"};
     QVERIFY(scan2x::matches(Eigen::MatrixXd::Constant(2, 2, 5e-4), Eigen::MatrixXd::Zero(2, 2), absolute, message));
     QVERIFY(!scan2x::matches(Eigen::MatrixXd::Constant(2, 2, 2e-3), Eigen::MatrixXd::Zero(2, 2), absolute, message));
 
@@ -219,10 +220,26 @@ void TestScan2xReferences::comparesWithinTolerance()
 
 //=============================================================================================================
 
+void TestScan2xReferences::scalesByRow()
+{
+    // Gradiometer (T/m) and EEG (V) rows: scaled together, the EEG magnitude would hide a 1 % error of the gradiometer
+    const Eigen::MatrixXd expected = (Eigen::MatrixXd(2, 2) << 1e-12, 2e-12, 1e-5, 2e-5).finished();
+    Eigen::MatrixXd actual = expected;
+    actual(0, 1) *= 1.01;
+    std::string message;
+    QVERIFY(scan2x::matches(actual, expected, {.abs = 0.0, .rel = 1e-6, .compared = true, .per_row = false, .reason = "all"}, message));
+    QVERIFY(!scan2x::matches(actual, expected, {.abs = 0.0, .rel = 1e-6, .compared = true, .per_row = true, .reason = "row"}, message));
+    QVERIFY2(message.find("(0, 1)") != std::string::npos, message.c_str());
+    actual(0, 1) = expected(0, 1) * (1.0 + 1e-7);
+    QVERIFY(scan2x::matches(actual, expected, {.abs = 0.0, .rel = 1e-6, .compared = true, .per_row = true, .reason = "row"}, message));
+}
+
+//=============================================================================================================
+
 void TestScan2xReferences::skipsValuesThatAreNotCompared()
 {
     // A non-deterministic 2.x output only fixes the shape
-    const scan2x::Tolerance shapeOnly{.abs = 0.0, .rel = 0.0, .compared = false, .reason = "random"};
+    const scan2x::Tolerance shapeOnly{.abs = 0.0, .rel = 0.0, .compared = false, .per_row = false, .reason = "random"};
     std::string message;
     QVERIFY(scan2x::matches(Eigen::MatrixXd::Random(3, 4), Eigen::MatrixXd::Random(3, 4), shapeOnly, message));
     QVERIFY(!scan2x::matches(Eigen::MatrixXd::Random(4, 3), Eigen::MatrixXd::Random(3, 4), shapeOnly, message));

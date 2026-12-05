@@ -1,3 +1,6 @@
 scripts/build/build_and_test.sh text eol=lf
 # Golden files are compared byte for byte; no CRLF conversion on Windows checkouts
 src/tests/*/data/*.svg -text
+# Reference outputs of the MNE Scan 2.x plugins are read as stored
+src/tests/data/scan2x_references/**/*.f64 binary
+src/tests/data/scan2x_references/**/*.fif binary
