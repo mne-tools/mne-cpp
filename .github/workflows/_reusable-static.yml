@@ -38,6 +38,11 @@ jobs:
         echo "CC=gcc-14" >> "$GITHUB_ENV"
         echo "CXX=g++-14" >> "$GITHUB_ENV"
 
+    # ex_engine and ex_engine_setup replay a recording of the test data (REQUIRES_DATA): without it CTest reports
+    # them as not run
+    - name: Clone mne-cpp test data
+      run: git clone https://github.com/mne-tools/mne-cpp-test-data.git resources/data/mne-cpp-test-data
+
     - name: Load external dependency versions
       shell: bash
       run: ./scripts/ci/load_external_deps.sh max
