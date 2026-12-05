@@ -2366,12 +2366,12 @@ EngineExpected<std::uint64_t> CompiledGraph::post_parameter(std::size_t k, std::
     Runtime& runtime = *m_runtime;
     const std::uint64_t ticket = g_parameterTickets.fetch_add(1, std::memory_order_relaxed) + 1;
     runtime.pending.emplace(ticket, ParameterPending{.node = k, .parameter = std::string(parameter), .value = value, .restarted = restarted});
-    const bool posted = runtime.mailbox.push({.change = change.get(), .ticket = ticket, .at = at, .node = static_cast<std::uint32_t>(k)});
-    if (!posted) {
+    ParameterChange* posted = change.release(); // owned by the mailbox until it is retired
+    if (!runtime.mailbox.push({.change = posted, .ticket = ticket, .at = at, .node = static_cast<std::uint32_t>(k)})) {
+        const std::unique_ptr<ParameterChange> released(posted);
         runtime.pending.erase(ticket);
         return engine_error(EngineErrorCode::Busy, "the parameter mailbox is full");
     }
-    static_cast<void>(change.release()); // owned by the mailbox until it is retired
     const JSONValue json = parameter_to_json(value);
     m_changed[k].insert(parameter, json);
     m_attributes[k].insert(parameter, json);

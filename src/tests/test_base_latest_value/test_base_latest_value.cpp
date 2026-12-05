@@ -69,7 +69,7 @@ void TestBaseLatestValue::readsTheNewest()
     // Three publications without a reader: the reader gets the last one, with its tag
     for (int k = 1; k <= 3; ++k) {
         std::ranges::fill(slot.back(), k);
-        slot.publish(static_cast<std::uint64_t>(100 * k));
+        slot.publish(100U * static_cast<std::uint64_t>(k));
     }
     QCOMPARE(slot.version(), std::uint64_t{3});
     std::uint64_t tag = 0;

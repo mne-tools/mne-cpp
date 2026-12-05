@@ -420,8 +420,7 @@ CommandEntry parameter_entry(const std::string& prefix, const std::string& node,
         entry.examples.push_back(JSONObject{{"value", parameter_to_json(info.default_value)}});
     }
     entry.examples.push_back(JSONObject());
-    const NodeParameterInfo described = info;
-    entry.handler = [weak, node, described](const JSONObject& params) -> CommandOutcome {
+    entry.handler = [weak, node, described = info](const JSONObject& params) -> CommandOutcome {
         const std::shared_ptr<BlockExecutor> executor = weak.lock();
         if (!executor) {
             return std::unexpected(make_error("gone", "the pipeline no longer runs", "Load the setup again."));

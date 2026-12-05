@@ -123,7 +123,7 @@ void check(const JSONValue& value, const JSONObject& schema, const std::string& 
         }
         for (const std::string& key : object.keys()) {
             if (properties.contains(key)) {
-                check(object[key], properties[key].to_object(), path + "/" + key, problems);
+                check(object[key], properties[key].to_object(), std::format("{}/{}", path, key), problems);
             } else if (schema["additionalProperties"].is_bool() && !schema["additionalProperties"].to_bool()) {
                 problems.push_back(std::format("{}: the property '{}' is not allowed", where, key));
             }

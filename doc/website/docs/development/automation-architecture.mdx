@@ -197,8 +197,23 @@ const NodeRegistry& Engine::nodes() const;                                      
 The history is an MNA graph: it saves as a reproducible pipeline, and the
 `GraphExecutor` replays it, the inputs the engine was given becoming graph inputs.
 Commands run on the calling thread and return their result; jobs with progress and
-cancellation (`JobHandle`), setup patches (`plan`, `apply`), the event stream and the
-`at` argument follow with the command registry (TASK 15).
+cancellation (`JobHandle`), setup patches (`plan`, `apply`) and the event stream follow
+with TASK 15.
+
+Nodes publish typed live parameters (`NodeParameterInfo`, shaped like
+`DeviceControlInfo`), and a change never blocks the real-time thread: the node stages it
+on the caller's thread (`Node::stage_parameter`, which may allocate and compute new
+filter coefficients), a preallocated lock-free mailbox of the compiled graph carries it to
+the real-time thread, which commits it at a block boundary (a pointer or value swap), and
+the replaced state is released back on the control side
+(`CompiledGraph::retire_parameters`). The `at` argument (`now` or a sample index) sets the
+earliest sample a change applies to; the commit is reported with the sample it took effect
+at. A parameter that needs a new `prepare` (an epoch length) is applied by a rebuilt graph
+swapped in between two blocks (`BlockExecutor::set_parameter`), and the values in effect
+are saved into the setup's parameter tree. Results that are not block outputs (evoked
+responses, a covariance) are published into latest-value slots that any thread reads
+without blocking the node, and `DisplayOutput` feeds views through a lock-free ring whose
+memory can be shared with another process.
 
 Graphs run on the `BlockExecutor`. A graph is built in code (`NodeGraph`) or from an
 MNA document (`NodeRegistry::instantiate`, `GraphExecutor::compile_stream`) and
@@ -345,6 +360,15 @@ are all generated from the same C++ declaration, so they cannot disagree.
 Clients are notified when entries appear or disappear (a device is opened, a node is
 added), so a user interface panel, a command-line completion and an agent's tool list
 stay current without code for each device.
+
+The registry core is `CommandRegistry` in `mne_engine` (one `CommandEntry` per command,
+parameters and results as JSON Schema 2020-12, structured errors with a code, a message
+and a hint, a version counter with listeners). Adapters fill it from the
+`OperationRegistry` (`operations/<op_type>`), from the controls of an opened device
+(`devices/<device>/<control>`) and from the live parameters and published results of the
+nodes of a running graph (`pipeline/<node>/<parameter>`); invoking a node parameter goes
+through the graph's mailbox. The exported registry is validated in CI
+(`scripts/validate_command_registry.py`).
 
 ### Adding a device
 

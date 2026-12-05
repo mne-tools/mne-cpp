@@ -454,8 +454,9 @@ void TestEngineLive::concurrentChanges()
     QVERIFY(compiled);
     BlockExecutor executor(*compiled);
     std::atomic<bool> done{false};
+    bool ran = false;
     std::thread runner([&] {
-        static_cast<void>(executor.run());
+        ran = executor.run().has_value();
         done.store(true);
     });
     std::vector<ParameterCommit> commits;
@@ -470,6 +471,7 @@ void TestEngineLive::concurrentChanges()
         std::this_thread::sleep_for(100us);
     }
     runner.join();
+    QVERIFY(ran);
     std::vector<ParameterCommit> rest = executor.retire_parameters();
     commits.insert(commits.end(), rest.begin(), rest.end());
     QVERIFY(set > 0);
@@ -496,7 +498,8 @@ void TestEngineLive::restartLosesNoSample()
     auto compiled = CompiledGraph::compile(graph, {.block_size = 20});
     QVERIFY(compiled);
     BlockExecutor executor(*compiled);
-    std::thread runner([&executor] { static_cast<void>(executor.run()); });
+    bool ran = false;
+    std::thread runner([&executor, &ran] { ran = executor.run().has_value(); });
     while (executor.stats().blocks < 5) {
         std::this_thread::sleep_for(100us);
     }
@@ -509,6 +512,7 @@ void TestEngineLive::restartLosesNoSample()
         std::this_thread::sleep_for(100us);
     }
     runner.join();
+    QVERIFY(ran);
     if (commits.empty()) {
         commits = executor.retire_parameters();
     }
@@ -702,8 +706,9 @@ void TestEngineLive::displayOutputConcurrentReader()
     BlockExecutor executor(*compiled);
     const std::shared_ptr<DisplayRing> ring = display->ring();
     std::atomic<bool> done{false};
+    bool ran = false;
     std::thread runner([&] {
-        static_cast<void>(executor.run());
+        ran = executor.run().has_value();
         done.store(true);
     });
     std::uint64_t read = 0;
@@ -722,6 +727,7 @@ void TestEngineLive::displayOutputConcurrentReader()
         std::this_thread::sleep_for(200us);
     }
     runner.join();
+    QVERIFY(ran);
     QVERIFY(ordered);
     QCOMPARE(read + display->overruns(), std::uint64_t{500 * 20});
 }
@@ -749,8 +755,9 @@ void TestEngineLive::publishedResults()
     // Readers on this thread see complete publications with growing versions while the graph runs on another one
     BlockExecutor executor(*compiled);
     std::atomic<bool> done{false};
+    bool ran = false;
     std::thread runner([&] {
-        static_cast<void>(executor.run());
+        ran = executor.run().has_value();
         done.store(true);
     });
     std::uint64_t lastEvoked = 0;
@@ -771,6 +778,7 @@ void TestEngineLive::publishedResults()
         std::this_thread::sleep_for(100us);
     }
     runner.join();
+    QVERIFY(ran);
     QVERIFY(consistent);
 
     // After the run the published values are those the node's own accessors compute

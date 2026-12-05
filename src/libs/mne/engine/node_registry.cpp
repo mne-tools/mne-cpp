@@ -236,7 +236,10 @@ void register_builtin_nodes(NodeRegistry& registry)
                                    if (interval < 0.0) {
                                        return engine_error(EngineErrorCode::InvalidParameter, std::format("publish_interval {} is negative", interval));
                                    }
-                                   static_cast<void>(node->stage_parameter("publish_interval", interval));
+                                   auto staged = node->stage_parameter("publish_interval", interval);
+                                   if (!staged) {
+                                       return std::unexpected(staged.error());
+                                   }
                                }
                                return std::shared_ptr<Node>(std::move(node)); }, CovarianceStream::parameter_infos());
     registry.register_node("inference_stream", "A model (e.g. ONNX) per block, tensors bound once, state carried across blocks.",

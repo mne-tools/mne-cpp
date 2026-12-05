@@ -258,8 +258,9 @@ int main(int argc, char* argv[])
         //! [engine_live_view]
     });
 
+    bool ran = false;
     std::thread runner([&] {
-        static_cast<void>(executor->run());
+        ran = executor->run().has_value();
         running.store(false);
     });
 
@@ -299,7 +300,7 @@ int main(int argc, char* argv[])
     ok &= expect(lowered && fewer && longer && commits.size() == 3 && changed != commits.end(),
                  std::format("Three changes took effect at block boundaries; the cut-off from sample {} ({:.2f} s)", changed != commits.end() ? changed->sample : 0,
                              changed != commits.end() ? static_cast<double>(changed->sample) / sfreq : 0.0));
-    ok &= expect(stats.gaps == 0 && stats.swaps == 1 && stats.samples > 0,
+    ok &= expect(ran && stats.gaps == 0 && stats.swaps == 1 && stats.samples > 0,
                  std::format("{} samples in {} blocks, one graph swapped in for the new epoch length, no gap", stats.samples, stats.blocks));
     ok &= expect(viewFrames + display->overruns() == (stats.samples + 3) / 4,
                  std::format("The view read {} frames of every 4th sample, {} dropped", viewFrames, display->overruns()));
