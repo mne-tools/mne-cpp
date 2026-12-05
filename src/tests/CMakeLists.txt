@@ -447,6 +447,9 @@ add_subdirectory(test_mne_inspect_app)
 # + FiffSimulator SSP/bad-ch replay round trip
 add_subdirectory(test_writetofile_status)
 add_subdirectory(test_mne_scan_plugins)
+# Reference outputs of the 2.x processing plugins for the engine nodes (T4.2): the capture goes with the plugins, the check stays
+add_subdirectory(test_scan2x_capture)
+add_subdirectory(test_scan2x_references)
 add_subdirectory(test_project_resume_layout)
 add_subdirectory(test_fiffsimulator_ssp)
 
