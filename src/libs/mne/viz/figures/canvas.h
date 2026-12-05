@@ -204,6 +204,15 @@ public:
     void draw_polygon(std::span<const Point> points);
 
     /**
+     * Draws a closed shape of cubic Bézier segments: filled with the brush, outlined with the pen.
+     *
+     * @param[in] points   The start, then for each segment two control points and its end (3 n + 1 points).
+     *
+     * @since 3.0.0
+     */
+    void draw_closed_bezier(std::span<const Point> points);
+
+    /**
      * Draws a rectangle: filled with the brush, outlined with the pen.
      *
      * @param[in] rect   Rectangle in the current coordinates.

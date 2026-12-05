@@ -199,6 +199,15 @@ void Canvas::draw_polygon(std::span<const Point> points)
 
 //=============================================================================================================
 
+void Canvas::draw_closed_bezier(std::span<const Point> points)
+{
+    if (points.size() >= 4 && (points.size() - 1) % 3 == 0 && (m_state.pen.visible() || m_state.brush.visible())) {
+        add(PathShape{std::vector<Point>(points.begin(), points.end()), true, true, m_state.pen, m_state.brush});
+    }
+}
+
+//=============================================================================================================
+
 void Canvas::draw_rect(const Rect& rect)
 {
     draw_rounded_rect(rect, 0.0, 0.0);

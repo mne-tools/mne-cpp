@@ -127,6 +127,10 @@ set(SOURCES
   views/trace_markers.cpp
   views/trace_view.cpp
   views/view_animator.cpp
+  workbench/chrome_painter.cpp
+  workbench/icons.cpp
+  workbench/surface_compositor.cpp
+  workbench/tile_layout.cpp
 )
 
 set(HEADERS
@@ -258,6 +262,10 @@ set(HEADERS
   views/trace_source.h
   views/trace_view.h
   views/view_animator.h
+  workbench/chrome_painter.h
+  workbench/icons.h
+  workbench/surface_compositor.h
+  workbench/tile_layout.h
   viz.h
   viz_global.h
 )

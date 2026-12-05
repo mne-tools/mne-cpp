@@ -1,0 +1,282 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     surface_compositor.h
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    SurfaceCompositor and EmbeddedSurface: compose the frames of child render-surface clients and drawn layers
+ *           into one frame.
+ */
+
+#ifndef VIZ_SURFACE_COMPOSITOR_H
+#define VIZ_SURFACE_COMPOSITOR_H
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "../figures/display_list.h"
+#include "../figures/geometry.h"
+#include "../gpu/gpu_frame.h"
+#include "../host/render_surface.h"
+#include "../viz_global.h"
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+
+//=============================================================================================================
+// DEFINE NAMESPACE mne::viz
+//=============================================================================================================
+
+namespace mne::viz
+{
+
+//=============================================================================================================
+/**
+ * @brief The surface a composing client gives each child client: requests for frames and cursors go to the
+ * composing client's own surface, so a child does not know that it is embedded.
+ *
+ * @since 3.0.0
+ */
+class VIZSHARED_EXPORT EmbeddedSurface : public RenderSurface
+{
+public:
+    //=========================================================================================================
+    /**
+     * Forwards to the surface of a composing client.
+     *
+     * @param[in] owner     The composing client; it outlives this surface.
+     *
+     * @since 3.0.0
+     */
+    explicit EmbeddedSurface(const RenderSurfaceClient& owner);
+
+    //=========================================================================================================
+    /**
+     * Forwards the request to the owner's surface and remembers it until take_update().
+     *
+     * @since 3.0.0
+     */
+    void request_update() override;
+
+    //=========================================================================================================
+    /**
+     * Forwards the cursor to the owner's surface.
+     *
+     * @param[in] shape     The pointer shape.
+     *
+     * @since 3.0.0
+     */
+    void set_cursor(CursorShape shape) override;
+
+    //=========================================================================================================
+    /**
+     * @return The owner's surface clock, or 0 without a surface.
+     *
+     * @since 3.0.0
+     */
+    std::int64_t now_ms() const override;
+
+    //=========================================================================================================
+    /**
+     * @return Whether the child asked for a frame since the last call; clears the request.
+     *
+     * @since 3.0.0
+     */
+    bool take_update();
+
+    //=========================================================================================================
+    /**
+     * @return The cursor the child asked for last.
+     *
+     * @since 3.0.0
+     */
+    CursorShape cursor() const
+    {
+        return m_cursor;
+    }
+
+private:
+    const RenderSurfaceClient& m_owner;
+    bool m_update = true;
+    CursorShape m_cursor = CursorShape::Default;
+};
+
+//=============================================================================================================
+/**
+ * @brief Composes one frame from drawn layers and the frames of child clients, each in a rectangle of the target.
+ *
+ * Layers are display lists rasterised as textures; a layer is drawn again only when its revision or size changes.
+ * The buffers, textures and pipelines of child frames are copied into the compositor's resources when their
+ * revision changes; their draws get viewports and scissors inside the child's rectangle, and a child pass that
+ * clears is drawn as a fill of its rectangle, so children of any kind (2-D figures, trace views, 3-D views) share one
+ * target. Compositors nest: a composing client may itself be a child.
+ *
+ * @since 3.0.0
+ */
+class VIZSHARED_EXPORT SurfaceCompositor
+{
+public:
+    //=========================================================================================================
+    /**
+     * Creates the pipeline and quad of the layers.
+     *
+     * @since 3.0.0
+     */
+    SurfaceCompositor();
+
+    SurfaceCompositor(const SurfaceCompositor&) = delete;
+    SurfaceCompositor& operator=(const SurfaceCompositor&) = delete;
+
+    //=========================================================================================================
+    /**
+     * Starts a frame.
+     *
+     * @param[in] target    The render target.
+     * @param[in] clear     Colour the frame starts with, or none to keep the target.
+     *
+     * @since 3.0.0
+     */
+    void begin(const GPUFrameTarget& target, std::optional<Color> clear);
+
+    //=========================================================================================================
+    /**
+     * Adds a layer drawn by a function.
+     *
+     * @param[in] key           Identifies the layer across frames.
+     * @param[in] rect          Its rectangle in logical units; the display list has its size.
+     * @param[in] revision      Changes whenever the content changes; @p draw is called only then or when the size
+     *                          or the device pixel ratio changed.
+     * @param[in] draw          Draws the layer with its origin at the top left of @p rect.
+     *
+     * @since 3.0.0
+     */
+    void add_layer(std::string_view key, const Rect& rect, std::uint64_t revision, const std::function<DisplayList()>& draw);
+
+    //=========================================================================================================
+    /**
+     * Fills a rectangle with a colour, blended by its opacity.
+     *
+     * @param[in] rect      The rectangle in logical units.
+     * @param[in] color     The colour.
+     *
+     * @since 3.0.0
+     */
+    void add_fill(const Rect& rect, Color color);
+
+    //=========================================================================================================
+    /**
+     * Embeds the next frame of a child client.
+     *
+     * @param[in] client    The child; call forget() before it is destroyed.
+     * @param[in] rect      Its rectangle in logical units; the child was resized to it.
+     *
+     * @since 3.0.0
+     */
+    void add_client(RenderSurfaceClient& client, const Rect& rect);
+
+    //=========================================================================================================
+    /**
+     * @return The frame composed since begin().
+     *
+     * @since 3.0.0
+     */
+    GPUFrame finish();
+
+    //=========================================================================================================
+    /**
+     * @return The resources the composed frames refer to.
+     *
+     * @since 3.0.0
+     */
+    const GPUResources& resources() const
+    {
+        return m_resources;
+    }
+
+    //=========================================================================================================
+    /**
+     * Releases the copies of a child's resources.
+     *
+     * @param[in] client    The child.
+     *
+     * @since 3.0.0
+     */
+    void forget(const RenderSurfaceClient& client);
+
+    //=========================================================================================================
+    /**
+     * Releases a layer.
+     *
+     * @param[in] key   The layer's key.
+     *
+     * @since 3.0.0
+     */
+    void forget_layer(std::string_view key);
+
+    //=========================================================================================================
+    /**
+     * @return How many layers were drawn again since the compositor was made, for tests and measurements.
+     *
+     * @since 3.0.0
+     */
+    std::uint64_t layer_draws() const
+    {
+        return m_layerDraws;
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] rect      A rectangle in logical units.
+     * @param[in] ratio     Device pixels per logical unit.
+     *
+     * @return The device pixels the rectangle covers, rounded to whole pixels.
+     *
+     * @since 3.0.0
+     */
+    static GPURect pixel_rect(const Rect& rect, double ratio);
+
+private:
+    struct Layer
+    {
+        GpuHandle texture = 0;
+        std::uint64_t revision = 0;
+        int pixel_width = 0;
+        int pixel_height = 0;
+    };
+
+    struct Copy
+    {
+        GpuHandle handle = 0;
+        std::uint64_t revision = 0;
+    };
+
+    GpuHandle copy_of(const RenderSurfaceClient& client, const GPUResources& source, GpuHandle handle);
+    void quad(GpuHandle texture, const GPURect& viewport);
+
+    GPUResources m_resources;
+    GpuHandle m_pipeline = 0;
+    GpuHandle m_quad = 0;
+    GPUFrameTarget m_target;
+    GPUFrame m_frame;
+    std::map<std::string, Layer, std::less<>> m_layers;
+    std::map<std::pair<const RenderSurfaceClient*, GpuHandle>, Copy> m_copies;
+    std::map<std::uint32_t, GpuHandle> m_fills;
+    std::uint64_t m_layerDraws = 0;
+};
+
+} // namespace mne::viz
+
+#endif // VIZ_SURFACE_COMPOSITOR_H
