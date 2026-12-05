@@ -18,6 +18,7 @@
 //=============================================================================================================
 
 #include <mne/engine/engine_global.h>
+#include <mne/engine/node_parameter.h>
 #include "stream_output.h"
 
 //=============================================================================================================
@@ -26,6 +27,8 @@
 
 #include <cstdint>
 #include <memory>
+#include <string_view>
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -113,8 +116,41 @@ public:
     /** Forgets the last sample, so the next block starts a new stream. */
     void reset() noexcept override;
 
-    /** @return The settings. */
+    /** @return The settings, with the live parameters as set last. */
     [[nodiscard]] const Settings& settings() const;
+
+    //=========================================================================================================
+    /**
+     * @return The live parameters: threshold and event_code, at a block boundary; the descriptions NodeRegistry gives
+     *         for "trigger_output".
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static std::vector<NodeParameterInfo> parameter_infos();
+
+    /** @return parameter_infos(). @since 3.0.0 */
+    [[nodiscard]] std::vector<NodeParameterInfo> parameters() const override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] id   "threshold" or "event_code".
+     *
+     * @return The value set last, or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<NodeParameterValue> parameter(std::string_view id) const override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] id      "threshold" or "event_code".
+     * @param[in] value   The new value.
+     *
+     * @return The change, nullptr before prepare(), or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::unique_ptr<ParameterChange>> stage_parameter(std::string_view id, const NodeParameterValue& value) override;
 
     /** @return Pulses written; thread-safe. */
     [[nodiscard]] std::uint64_t fired() const noexcept;

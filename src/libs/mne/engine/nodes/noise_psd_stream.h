@@ -34,6 +34,7 @@
 
 #include <mne/engine/engine_global.h>
 #include <mne/engine/node.h>
+#include <mne/engine/node_parameter.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -46,7 +47,9 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <memory>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 //=============================================================================================================
@@ -124,6 +127,39 @@ public:
 
     /** Starts a new estimate. @since 3.0.0 */
     void reset() noexcept override;
+
+    //=========================================================================================================
+    /**
+     * @return The live parameters fft_length and blocks, both applied by restart; the descriptions NodeRegistry gives
+     *         for "noise_psd_stream".
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static std::vector<NodeParameterInfo> parameter_infos();
+
+    /** @return parameter_infos(). @since 3.0.0 */
+    [[nodiscard]] std::vector<NodeParameterInfo> parameters() const override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] id   "fft_length" or "blocks".
+     *
+     * @return Its value, or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<NodeParameterValue> parameter(std::string_view id) const override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] id      "fft_length" or "blocks".
+     * @param[in] value   The new value.
+     *
+     * @return A new node with the sampling rate of this one, or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::shared_ptr<Node>> replacement(std::string_view id, const NodeParameterValue& value) const override;
 
 private:
     //=========================================================================================================

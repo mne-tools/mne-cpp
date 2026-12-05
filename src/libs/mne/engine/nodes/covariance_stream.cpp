@@ -28,9 +28,11 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cmath>
 #include <format>
 #include <numeric>
+#include <variant>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -106,6 +108,10 @@ EngineExpected<std::vector<SignalInfo>> CovarianceStream::prepare(std::span<cons
         return engine_error(EngineErrorCode::ShapeMismatch, std::format("the input has {} channels, the measurement info {}", inputs.front().channels, m_info.chs.size()));
     }
     m_estimate = RecursiveCovariance(std::ssize(m_picks), max_samples, m_decay);
+    m_publishSamples = static_cast<std::uint64_t>(std::llround(std::max(0.0, m_publishInterval) * m_info.sfreq));
+    m_sinceLast = 0;
+    const auto used = std::ssize(m_picks);
+    m_published = std::make_unique<LatestValue<Published>>(Published{.lower = MatrixXd::Zero(used, used), .weight = 0.0, .weight_sq = 0.0});
     m_prepared = true;
     return std::vector<SignalInfo>{};
 }
@@ -122,6 +128,12 @@ BlockResult CovarianceStream::process(std::span<const BlockView> inputs, std::sp
     }
     if (!accumulate(inputs.front())) {
         return std::unexpected(EngineErrorCode::ShapeMismatch);
+    }
+    const auto samples = static_cast<std::uint64_t>(inputs.front().samples());
+    m_sinceLast += samples;
+    if (m_sinceLast >= m_publishSamples && m_estimate.degrees_of_freedom() > 0.0) {
+        m_sinceLast = 0;
+        publish_latest(inputs.front().first_sample() + samples);
     }
     return {};
 }
@@ -197,4 +209,157 @@ std::optional<Covariance> CovarianceStream::covariance() const
 void CovarianceStream::reset() noexcept
 {
     m_estimate.reset();
+    m_sinceLast = 0;
+}
+
+//=============================================================================================================
+
+MNE_NONBLOCKING_UNCHECKED_BEGIN
+void CovarianceStream::publish_latest(std::uint64_t sample) noexcept MNE_NONBLOCKING
+{
+    // Column segments of the lower triangle into the matrix prepare() allocated
+    Published& back = m_published->back();
+    const double dof = m_estimate.degrees_of_freedom();
+    const MatrixXd& scatter = m_estimate.scatter();
+    const Index n = std::min(scatter.rows(), back.lower.rows());
+    for (Index j = 0; j < n; ++j) {
+        back.lower.col(j).tail(n - j) = scatter.col(j).segment(j, n - j) / dof;
+    }
+    back.weight = m_estimate.weight();
+    back.weight_sq = m_estimate.weight_squared();
+    m_published->publish(sample);
+}
+MNE_NONBLOCKING_UNCHECKED_END
+
+//=============================================================================================================
+
+std::vector<NodeParameterInfo> CovarianceStream::parameter_infos()
+{
+    std::vector<NodeParameterInfo> infos;
+    infos.reserve(2);
+    infos.push_back({.id = "publish_interval",
+                     .label = "Publish interval",
+                     .group = "Covariance",
+                     .description = "Seconds between publications of the running covariance; 0 after every block.",
+                     .type = NodeParameterType::Double,
+                     .unit = "s",
+                     .minimum = 0.0,
+                     .step = 0.1,
+                     .default_value = 1.0,
+                     .apply = ParameterApply::Immediate});
+    infos.push_back({.id = "half_life",
+                     .label = "Half-life",
+                     .group = "Covariance",
+                     .description = "Age at which a sample counts half as much as the newest one; 0 weighs every sample the same.",
+                     .type = NodeParameterType::Double,
+                     .unit = "s",
+                     .minimum = 0.0,
+                     .step = 1.0,
+                     .default_value = 0.0,
+                     .apply = ParameterApply::Restart});
+    return infos;
+}
+
+//=============================================================================================================
+
+std::vector<NodeParameterInfo> CovarianceStream::parameters() const
+{
+    return parameter_infos();
+}
+
+//=============================================================================================================
+
+EngineExpected<NodeParameterValue> CovarianceStream::parameter(std::string_view id) const
+{
+    if (id == "publish_interval") {
+        return NodeParameterValue(m_publishInterval);
+    }
+    if (id == "half_life") {
+        return NodeParameterValue(std::isfinite(m_halfLife) ? m_halfLife : 0.0);
+    }
+    return engine_error(EngineErrorCode::InvalidParameter, std::format("a covariance has no parameter '{}'", id));
+}
+
+//=============================================================================================================
+
+EngineExpected<std::unique_ptr<ParameterChange>> CovarianceStream::stage_parameter(std::string_view id, const NodeParameterValue& value)
+{
+    if (id != "publish_interval") {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("a covariance has no parameter '{}' that changes at a block boundary", id));
+    }
+    m_publishInterval = std::get<double>(value);
+    if (!m_prepared) {
+        return std::unique_ptr<ParameterChange>();
+    }
+    const auto samples = static_cast<std::uint64_t>(std::llround(m_publishInterval * m_info.sfreq));
+    return std::unique_ptr<ParameterChange>(std::make_unique<ParameterSwap<std::uint64_t>>(m_publishSamples, samples));
+}
+
+//=============================================================================================================
+
+EngineExpected<std::shared_ptr<Node>> CovarianceStream::replacement(std::string_view id, const NodeParameterValue& value) const
+{
+    if (id != "half_life") {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("a covariance has no parameter '{}' that needs a restart", id));
+    }
+    const double halfLife = std::get<double>(value);
+    auto node = m_info.chs.empty() ? std::make_shared<CovarianceStream>(halfLife > 0.0 ? halfLife : std::numeric_limits<double>::infinity())
+                                   : std::make_shared<CovarianceStream>(m_info, halfLife > 0.0 ? halfLife : std::numeric_limits<double>::infinity());
+    node->m_publishInterval = m_publishInterval;
+    return std::shared_ptr<Node>(std::move(node));
+}
+
+//=============================================================================================================
+
+std::vector<PublishedResultInfo> CovarianceStream::published_results() const
+{
+    return {{.name = "covariance", .kind = ResultKind::Covariance, .description = "Running covariance of the MEG and EEG channels."}};
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> CovarianceStream::result_summary(std::string_view name) const
+{
+    if (name != "covariance") {
+        return engine_error(EngineErrorCode::UnknownData, std::format("a covariance publishes no result '{}'", name));
+    }
+    JSONObject summary{{"name", "covariance"}, {"kind", std::string(to_string(ResultKind::Covariance))}, {"version", 0}, {"sample", 0}};
+    if (!m_published) {
+        return summary;
+    }
+    m_published->visit([&summary](const Published& published, std::uint64_t version, std::uint64_t sample) {
+        summary.insert("version", static_cast<std::int64_t>(version));
+        summary.insert("sample", static_cast<std::int64_t>(sample));
+        summary.insert("channels", static_cast<std::int64_t>(published.lower.rows()));
+        summary.insert("nfree", published.weight_sq > 0.0 ? static_cast<std::int64_t>(std::llround(published.weight * published.weight / published.weight_sq)) : std::int64_t{0});
+    });
+    return summary;
+}
+
+//=============================================================================================================
+
+std::uint64_t CovarianceStream::latest(Covariance& cov) const
+{
+    if (!m_published) {
+        return 0;
+    }
+    Published published;
+    const std::uint64_t version = m_published->read(published);
+    if (version == 0) {
+        return 0;
+    }
+    Covariance estimate;
+    estimate.data = published.lower.selfadjointView<Lower>();
+    estimate.kind = FIFFV_MNE_NOISE_COV;
+    estimate.diag = false;
+    estimate.dim = static_cast<int>(estimate.data.rows());
+    estimate.names.reserve(m_picks.size());
+    for (const int pick : m_picks) {
+        estimate.names.push_back(m_info.ch_names[static_cast<std::size_t>(pick)]);
+    }
+    estimate.projs = m_info.projs;
+    estimate.bads = m_info.bads;
+    estimate.nfree = static_cast<int>(std::lround(published.weight * published.weight / published.weight_sq));
+    cov = estimate.regularize(m_info, 0.05, 0.05, 0.1, true, {});
+    return version;
 }

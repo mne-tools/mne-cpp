@@ -33,6 +33,7 @@
 #include <complex>
 #include <format>
 #include <numbers>
+#include <variant>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -216,4 +217,68 @@ void NoisePSDStream::reset() noexcept
 {
     m_received = 0;
     m_filled = 0;
+}
+
+//=============================================================================================================
+
+std::vector<NodeParameterInfo> NoisePSDStream::parameter_infos()
+{
+    std::vector<NodeParameterInfo> infos;
+    infos.reserve(2);
+    infos.push_back({.id = "fft_length",
+                     .label = "FFT length",
+                     .group = "Spectrum",
+                     .description = "Samples per FFT segment.",
+                     .type = NodeParameterType::Int,
+                     .unit = "samples",
+                     .minimum = 2.0,
+                     .maximum = 65536.0,
+                     .step = 1.0,
+                     .default_value = std::int64_t{256},
+                     .apply = ParameterApply::Restart});
+    infos.push_back({.id = "blocks",
+                     .label = "Blocks",
+                     .group = "Spectrum",
+                     .description = "Blocks accumulated per spectrum.",
+                     .type = NodeParameterType::Int,
+                     .minimum = 1.0,
+                     .maximum = 10000.0,
+                     .step = 1.0,
+                     .default_value = std::int64_t{10},
+                     .apply = ParameterApply::Restart});
+    return infos;
+}
+
+//=============================================================================================================
+
+std::vector<NodeParameterInfo> NoisePSDStream::parameters() const
+{
+    return parameter_infos();
+}
+
+//=============================================================================================================
+
+EngineExpected<NodeParameterValue> NoisePSDStream::parameter(std::string_view id) const
+{
+    if (id == "fft_length") {
+        return NodeParameterValue(std::int64_t{m_fftLength});
+    }
+    if (id == "blocks") {
+        return NodeParameterValue(std::int64_t{m_blocks});
+    }
+    return engine_error(EngineErrorCode::InvalidParameter, std::format("a noise spectrum has no parameter '{}'", id));
+}
+
+//=============================================================================================================
+
+EngineExpected<std::shared_ptr<Node>> NoisePSDStream::replacement(std::string_view id, const NodeParameterValue& value) const
+{
+    const auto number = static_cast<int>(std::get<std::int64_t>(value));
+    if (id == "fft_length") {
+        return std::shared_ptr<Node>(std::make_shared<NoisePSDStream>(number, m_sfreq, m_blocks));
+    }
+    if (id == "blocks") {
+        return std::shared_ptr<Node>(std::make_shared<NoisePSDStream>(m_fftLength, m_sfreq, number));
+    }
+    return engine_error(EngineErrorCode::InvalidParameter, std::format("a noise spectrum has no parameter '{}'", id));
 }

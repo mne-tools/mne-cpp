@@ -30,11 +30,13 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/latest_value.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/info.h>
 #include <mne/engine/engine_global.h>
 #include <mne/engine/node.h>
+#include <mne/engine/node_parameter.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -46,10 +48,12 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <cstdint>
 #include <map>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -72,6 +76,12 @@ namespace mne
  * a graph, prepare() allocates the storage of the declared event codes (Settings::event_codes) and
  * process() averages without allocating; onsets of other codes are ignored, and without declared codes
  * they are dropped and counted (dropped()). The evoked responses are computed when evoked() is read.
+ *
+ * Live (T14, D40): trigger_threshold, averages, baseline and the peak-to-peak limits reject_grad, reject_mag,
+ * reject_eeg and reject_eog change at a block boundary; a new number of averages keeps the newest epochs. The epoch
+ * definition (pre_stim, post_stim, trigger_channel, event_codes) needs a restart: a replacement node starts anew. As
+ * a node, it publishes the evoked responses ("evoked") into a latest-value slot whenever an epoch is added, so
+ * latest() reads them on any thread while the graph runs.
  *
  * @brief Moving mean of the newest epochs of every event code, updated with each block.
  *
@@ -183,7 +193,92 @@ public:
     /** @return Epochs rejected by the peak-to-peak limits. @since 3.0.0 */
     [[nodiscard]] std::uint64_t rejected() const noexcept;
 
+    //=========================================================================================================
+    /**
+     * @return The live parameters: trigger_threshold, averages, baseline, reject_grad, reject_mag, reject_eeg and
+     *         reject_eog at a block boundary; pre_stim, post_stim, trigger_channel and event_codes by restart. The
+     *         descriptions NodeRegistry gives for "evoked_stream".
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static std::vector<NodeParameterInfo> parameter_infos();
+
+    /** @return parameter_infos(). @since 3.0.0 */
+    [[nodiscard]] std::vector<NodeParameterInfo> parameters() const override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] id   A parameter of parameter_infos().
+     *
+     * @return The value set last, or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<NodeParameterValue> parameter(std::string_view id) const override;
+
+    //=========================================================================================================
+    /**
+     * Stages a change applied at a block boundary: a threshold, a baseline or limits are swapped in; another number of
+     * averages gets new rings, into which the commit moves the newest epochs.
+     *
+     * @param[in] id      A block-boundary parameter of parameter_infos().
+     * @param[in] value   The new value.
+     *
+     * @return The change; nullptr when the node is not prepared (set_settings() applies it); InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::unique_ptr<ParameterChange>> stage_parameter(std::string_view id, const NodeParameterValue& value) override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] id      pre_stim, post_stim, trigger_channel or event_codes.
+     * @param[in] value   The new value.
+     *
+     * @return A new node with the same measurement info and the new epoch definition, or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::shared_ptr<Node>> replacement(std::string_view id, const NodeParameterValue& value) const override;
+
+    /** @return One result, "evoked" (ResultKind::Evoked). @since 3.0.0 */
+    [[nodiscard]] std::vector<PublishedResultInfo> published_results() const override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] name   "evoked".
+     *
+     * @return name, kind, version, sample (of the newest epoch's end), codes, nave per code, channels and samples per
+     *         epoch; or UnknownData.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<JSONObject> result_summary(std::string_view name) const override;
+
+    //=========================================================================================================
+    /**
+     * Reads the evoked responses the node published last, on any thread, while the graph runs; baseline-corrected
+     * like evoked(). Only event codes with at least one epoch are included.
+     *
+     * @param[out] evoked   Receives the evoked responses, their comments the event codes.
+     *
+     * @return The version of the publication (1 for the first), or 0 before the first epoch or before prepare().
+     *
+     * @since 3.0.0
+     */
+    std::uint64_t latest(EvokedSet& evoked) const;
+
+    /** @brief The evoked responses as published on the real-time thread: per declared code its average and count. */
+    struct Published
+    {
+        std::vector<int> codes;            /**< The declared event codes, in order. */
+        std::vector<int> nave;             /**< Epochs averaged per code. */
+        std::vector<Eigen::MatrixXd> data; /**< Baseline-corrected average per code, channels by epoch samples. */
+    };
+
 private:
+    class AveragesChange;
+    struct Run;
     /** The epochs of one event code: a ring of the newest ones and their sum. */
     struct Average
     {
@@ -207,6 +302,9 @@ private:
     static Settings normalized(Settings settings);
     void allocate(bool everything);
     void select_reject_rows();
+    [[nodiscard]] std::vector<std::pair<Eigen::Index, double>> reject_rows(const std::map<std::string, double>& reject) const;
+    [[nodiscard]] std::array<Eigen::Index, 2> baseline_columns(const Evoked::Baseline& baseline) const;
+    void publish_latest() noexcept MNE_NONBLOCKING;
     std::size_t add_average(int code, bool everything);
     void consume(const Eigen::Ref<const Eigen::MatrixXd>& block);
     void consume(const BlockView& block) noexcept MNE_NONBLOCKING;
@@ -235,6 +333,20 @@ private:
     bool m_allocated = false; /**< The ring and the declared codes are allocated. */
     bool m_prepared = false;  /**< prepare() allocated everything process() needs. */
     bool m_growing = false;   /**< update() runs: codes and epochs may be allocated. */
+
+    /** What the real-time path reads of the settings; changed only by prepare(), set_settings() and commits. */
+    struct Run
+    {
+        Eigen::Index pre = 0;                   /**< Samples before the onset. */
+        int trigger = -1;                       /**< Row of the stim channel. */
+        double threshold = 0.5;                 /**< Value at an onset. */
+        Eigen::Index averages = 1;              /**< Newest epochs per code. */
+        bool declared = false;                  /**< Event codes are declared. */
+        std::array<Eigen::Index, 2> baseline{}; /**< Columns [first, end) of the baseline of published averages; empty for none. */
+    };
+    Run m_run;
+    bool m_fresh = false;                                /**< An epoch was added since the last publication. */
+    std::unique_ptr<LatestValue<Published>> m_published; /**< The latest-value slot; allocated by prepare(). */
 };
 
 } // namespace mne

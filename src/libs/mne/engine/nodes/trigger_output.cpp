@@ -29,8 +29,10 @@
 #include <atomic>
 #include <chrono>
 #include <format>
+#include <limits>
 #include <optional>
 #include <utility>
+#include <variant>
 #include <vector>
 
 //=============================================================================================================
@@ -46,7 +48,8 @@ using namespace Eigen;
 
 struct TriggerOutput::Impl
 {
-    Settings settings;
+    Settings settings;         /**< Read by process(); its live parameters change by commits. */
+    Settings control;          /**< The settings with the live parameters as set last, for the control side. */
     Index row = 0;             /**< Row that is watched. */
     std::vector<double> pulse; /**< Stream channels x pulse_samples, column-major, all settings.value. */
     double previous = 0.0;     /**< Last sample of the watched row. */
@@ -63,6 +66,7 @@ TriggerOutput::TriggerOutput(const SampleStream& output, Settings settings)
 , m_impl(std::make_unique<Impl>())
 {
     m_impl->settings = settings;
+    m_impl->control = settings;
 }
 
 //=============================================================================================================
@@ -168,7 +172,78 @@ void TriggerOutput::reset() noexcept
 
 const TriggerOutput::Settings& TriggerOutput::settings() const
 {
-    return m_impl->settings;
+    return m_impl->control;
+}
+
+//=============================================================================================================
+
+std::vector<NodeParameterInfo> TriggerOutput::parameter_infos()
+{
+    std::vector<NodeParameterInfo> infos;
+    infos.reserve(2);
+    infos.push_back({.id = "threshold",
+                     .label = "Threshold",
+                     .group = "Trigger",
+                     .description = "A pulse fires when the channel rises from below this to at or above it.",
+                     .type = NodeParameterType::Double,
+                     .step = 0.1,
+                     .default_value = 0.5,
+                     .apply = ParameterApply::BlockBoundary});
+    infos.push_back({.id = "event_code",
+                     .label = "Event code",
+                     .group = "Trigger",
+                     .description = "Code of the event written with each pulse.",
+                     .type = NodeParameterType::Int,
+                     .minimum = static_cast<double>(std::numeric_limits<std::int32_t>::min()),
+                     .maximum = static_cast<double>(std::numeric_limits<std::int32_t>::max()),
+                     .step = 1.0,
+                     .default_value = std::int64_t{1},
+                     .apply = ParameterApply::BlockBoundary});
+    return infos;
+}
+
+//=============================================================================================================
+
+std::vector<NodeParameterInfo> TriggerOutput::parameters() const
+{
+    return parameter_infos();
+}
+
+//=============================================================================================================
+
+EngineExpected<NodeParameterValue> TriggerOutput::parameter(std::string_view id) const
+{
+    if (id == "threshold") {
+        return NodeParameterValue(m_impl->control.threshold);
+    }
+    if (id == "event_code") {
+        return NodeParameterValue(std::int64_t{m_impl->control.event_code});
+    }
+    return engine_error(EngineErrorCode::InvalidParameter, std::format("trigger_output has no parameter '{}'", id));
+}
+
+//=============================================================================================================
+
+EngineExpected<std::unique_ptr<ParameterChange>> TriggerOutput::stage_parameter(std::string_view id, const NodeParameterValue& value)
+{
+    Impl& d = *m_impl;
+    if (id == "threshold") {
+        d.control.threshold = std::get<double>(value);
+        if (!d.prepared) {
+            d.settings.threshold = d.control.threshold;
+            return std::unique_ptr<ParameterChange>();
+        }
+        return std::unique_ptr<ParameterChange>(std::make_unique<ParameterSwap<double>>(d.settings.threshold, d.control.threshold));
+    }
+    if (id == "event_code") {
+        d.control.event_code = static_cast<std::int32_t>(std::get<std::int64_t>(value));
+        if (!d.prepared) {
+            d.settings.event_code = d.control.event_code;
+            return std::unique_ptr<ParameterChange>();
+        }
+        return std::unique_ptr<ParameterChange>(std::make_unique<ParameterSwap<std::int32_t>>(d.settings.event_code, d.control.event_code));
+    }
+    return engine_error(EngineErrorCode::InvalidParameter, std::format("trigger_output has no parameter '{}'", id));
 }
 
 //=============================================================================================================

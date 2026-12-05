@@ -24,6 +24,7 @@ set(SOURCES
   nodes/connectivity_stream.cpp
   nodes/covariance_stream.cpp
   nodes/display_correction.cpp
+  nodes/display_output.cpp
   nodes/evoked_stream.cpp
   nodes/filter_stream.cpp
   nodes/head_position_stream.cpp
@@ -57,6 +58,7 @@ set(HEADERS
   nodes/connectivity_stream.h
   nodes/covariance_stream.h
   nodes/display_correction.h
+  nodes/display_output.h
   nodes/evoked_stream.h
   nodes/filter_stream.h
   nodes/head_position_stream.h

@@ -41,6 +41,7 @@
 #include "nodes/connectivity_stream.h"
 #include "nodes/covariance_stream.h"
 #include "nodes/display_correction.h"
+#include "nodes/display_output.h"
 #include "nodes/evoked_stream.h"
 #include "nodes/filter_stream.h"
 #include "nodes/head_position_stream.h"

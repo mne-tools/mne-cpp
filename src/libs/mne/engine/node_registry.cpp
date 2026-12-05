@@ -17,6 +17,7 @@
 #include "node_registry.h"
 
 #include "nodes/covariance_stream.h"
+#include "nodes/display_output.h"
 #include "nodes/evoked_stream.h"
 #include "nodes/filter_stream.h"
 #include "nodes/inference_stream.h"
@@ -199,8 +200,7 @@ void register_builtin_nodes(NodeRegistry& registry)
                                settings.l_freq = attributes["l_freq"].to_double(0.0);
                                settings.h_freq = attributes["h_freq"].to_double(0.0);
                                return std::make_shared<FilterStream>(std::move(settings)); }, FilterStream::parameter_infos());
-    registry.register_node("evoked_stream", "Moving average of the newest epochs per event code.",
-                           [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+    registry.register_node("evoked_stream", "Moving average of the newest epochs per event code.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
                                EvokedStream::Settings settings;
                                settings.pre_stim = attributes["pre_stim"].to_int(settings.pre_stim);
                                settings.post_stim = attributes["post_stim"].to_int(settings.post_stim);
@@ -216,12 +216,29 @@ void register_builtin_nodes(NodeRegistry& registry)
                                for (const std::string& key : reject.keys()) {
                                    settings.reject[key] = reject[key].to_double();
                                }
-                               return std::make_shared<EvokedStream>(std::move(settings));
-                           });
-    registry.register_node("covariance_stream", "Running (optionally exponentially weighted) covariance.",
-                           [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
-                               return std::make_shared<CovarianceStream>(attributes["half_life"].to_double(std::numeric_limits<double>::infinity()));
-                           });
+                               // The live parameters reject_<type> (0: no limit), as a ParameterTree saves them
+                               for (const char* key : {"grad", "mag", "eeg", "eog"}) {
+                                   const JSONValue& limit = attributes[std::string("reject_") + key];
+                                   if (limit.is_number()) {
+                                       if (limit.to_double() > 0.0) {
+                                           settings.reject[key] = limit.to_double();
+                                       } else {
+                                           settings.reject.erase(key);
+                                       }
+                                   }
+                               }
+                               return std::make_shared<EvokedStream>(std::move(settings)); }, EvokedStream::parameter_infos());
+    registry.register_node("covariance_stream", "Running (optionally exponentially weighted) covariance.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+                               const double halfLife = attributes["half_life"].to_double(0.0);
+                               auto node = std::make_shared<CovarianceStream>(halfLife > 0.0 ? halfLife : std::numeric_limits<double>::infinity());
+                               if (attributes["publish_interval"].is_number()) {
+                                   const double interval = attributes["publish_interval"].to_double();
+                                   if (interval < 0.0) {
+                                       return engine_error(EngineErrorCode::InvalidParameter, std::format("publish_interval {} is negative", interval));
+                                   }
+                                   static_cast<void>(node->stage_parameter("publish_interval", interval));
+                               }
+                               return std::shared_ptr<Node>(std::move(node)); }, CovarianceStream::parameter_infos());
     registry.register_node("inference_stream", "A model (e.g. ONNX) per block, tensors bound once, state carried across blocks.",
                            [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
                                const std::string path = attributes["model"].to_std_string();
@@ -277,8 +294,7 @@ void register_builtin_nodes(NodeRegistry& registry)
                                node->own_device(std::move(opened->first));
                                return std::shared_ptr<Node>(std::move(node));
                            });
-    registry.register_node("trigger_output", "A pulse on a trigger output of a device opened by URI when a channel crosses a threshold.",
-                           [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+    registry.register_node("trigger_output", "A pulse on a trigger output of a device opened by URI when a channel crosses a threshold.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
                                auto opened = open_output(attributes, "trigger_output");
                                if (!opened) {
                                    return std::unexpected(opened.error());
@@ -292,15 +308,20 @@ void register_builtin_nodes(NodeRegistry& registry)
                                settings.output = output_settings(attributes);
                                auto node = std::make_shared<TriggerOutput>(opened->second, settings);
                                node->own_device(std::move(opened->first));
-                               return std::shared_ptr<Node>(std::move(node));
-                           });
+                               return std::shared_ptr<Node>(std::move(node)); }, TriggerOutput::parameter_infos());
+    registry.register_node("display_output", "Hands its input, decimated and picked, to a view on another thread through a lock-free ring.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+                               DisplayOutput::Settings settings;
+                               settings.decimation = attributes["decimation"].to_int(1);
+                               settings.picks = int_list(attributes["picks"]);
+                               settings.seconds = attributes["seconds"].to_double(settings.seconds);
+                               settings.name = attributes["name"].to_std_string();
+                               return std::make_shared<DisplayOutput>(std::move(settings)); }, DisplayOutput::parameter_infos());
     registry.register_node("noise_psd_stream", "Welch noise spectrum of every channel.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
         const int fftLength = attributes["fft_length"].to_int(256);
         if (fftLength < 1) {
             return engine_error(EngineErrorCode::InvalidParameter, std::format("fft_length {} is below one", fftLength));
         }
-        return std::make_shared<NoisePSDStream>(fftLength, 0.0, attributes["blocks"].to_int(10));
-    });
+        return std::make_shared<NoisePSDStream>(fftLength, 0.0, attributes["blocks"].to_int(10)); }, NoisePSDStream::parameter_infos());
 }
 
 } // namespace

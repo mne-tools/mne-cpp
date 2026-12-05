@@ -29,11 +29,13 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/latest_value.h>
 #include <mne/core/covariance.h>
 #include <mne/core/info.h>
 #include <mne/dsp/recursive_covariance.h>
 #include <mne/engine/engine_global.h>
 #include <mne/engine/node.h>
+#include <mne/engine/node_parameter.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -45,8 +47,11 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstdint>
 #include <limits>
+#include <memory>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 //=============================================================================================================
@@ -58,6 +63,11 @@ namespace mne
 
 //=============================================================================================================
 /**
+ * Accumulates the weighted covariance of the MEG and EEG channels block by block. As a node it publishes the running
+ * covariance ("covariance") into a latest-value slot every publish_interval seconds, so latest() reads it on any
+ * thread while the graph runs. Live parameters: publish_interval (immediate) and half_life (by restart: the estimate
+ * starts anew).
+ *
  * @brief Estimates the noise covariance of the MEG and EEG channels from streaming data.
  *
  * @snippet ex_engine_streams/main.cpp rt_cov_usage
@@ -138,7 +148,86 @@ public:
      */
     BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING override;
 
+    //=========================================================================================================
+    /**
+     * @return The live parameters: publish_interval (immediate) and half_life (restart; 0 weighs every sample the
+     *         same); the descriptions NodeRegistry gives for "covariance_stream".
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static std::vector<NodeParameterInfo> parameter_infos();
+
+    /** @return parameter_infos(). @since 3.0.0 */
+    [[nodiscard]] std::vector<NodeParameterInfo> parameters() const override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] id   "half_life" or "publish_interval".
+     *
+     * @return The value set last, or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<NodeParameterValue> parameter(std::string_view id) const override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] id      "publish_interval".
+     * @param[in] value   Seconds between publications; 0 publishes after every block.
+     *
+     * @return The change, nullptr before prepare(), or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::unique_ptr<ParameterChange>> stage_parameter(std::string_view id, const NodeParameterValue& value) override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] id      "half_life".
+     * @param[in] value   The half-life in seconds; 0 weighs every sample the same.
+     *
+     * @return A new node with the same measurement info, or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::shared_ptr<Node>> replacement(std::string_view id, const NodeParameterValue& value) const override;
+
+    /** @return One result, "covariance" (ResultKind::Covariance). @since 3.0.0 */
+    [[nodiscard]] std::vector<PublishedResultInfo> published_results() const override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] name   "covariance".
+     *
+     * @return name, kind, version, sample, channels and nfree of the newest publication, or UnknownData.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<JSONObject> result_summary(std::string_view name) const override;
+
+    //=========================================================================================================
+    /**
+     * Reads the covariance the node published last, on any thread while the graph runs, regularized like
+     * covariance().
+     *
+     * @param[out] cov   Receives the covariance.
+     *
+     * @return The version of the publication, or 0 before the first.
+     *
+     * @since 3.0.0
+     */
+    std::uint64_t latest(Covariance& cov) const;
+
+    /** @brief The covariance as published on the real-time thread. */
+    struct Published
+    {
+        Eigen::MatrixXd lower;  /**< Covariance of the used channels; its lower triangle holds the values. */
+        double weight = 0.0;    /**< Sum of the sample weights. */
+        double weight_sq = 0.0; /**< Sum of the squared sample weights. */
+    };
+
 private:
+    void publish_latest(std::uint64_t sample) noexcept MNE_NONBLOCKING;
     void select_channels();
 
     //=========================================================================================================
@@ -167,6 +256,10 @@ private:
     std::vector<int> m_picks;                                    /**< Used channels. */
     double m_decay = 1.0;                                        /**< Weight factor per sample of age. */
     RecursiveCovariance m_estimate;                              /**< Weighted mean and scatter of the used channels (mne_dsp). */
+    double m_publishInterval = 1.0;                              /**< Control side: seconds between publications. */
+    std::uint64_t m_publishSamples = 0;                          /**< Real-time side: samples between publications. */
+    std::uint64_t m_sinceLast = 0;                               /**< Samples since the last publication. */
+    std::unique_ptr<LatestValue<Published>> m_published;         /**< The latest-value slot; allocated by prepare(). */
 };
 
 } // namespace mne
