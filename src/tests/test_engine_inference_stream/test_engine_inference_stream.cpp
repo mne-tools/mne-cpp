@@ -584,9 +584,11 @@ void TestEngineInferenceStream::modelDrivingStimulationIsListedAndSilencedOnFaul
     model->runs_until_failure.store(3);
     for (int block = 0; block < 6; ++block) {
         QVERIFY((*compiled)->acquire(std::chrono::nanoseconds(0)));
-        static_cast<void>((*compiled)->process());
+        const bool processed = (*compiled)->process().has_value();
+        QVERIFY(processed || block >= 3);
         QVERIFY(line->play(20).ok());
     }
+    QVERIFY((*compiled)->errors("decoder") >= 1);
     QVERIFY((*compiled)->in_incident("stimulator"));
     std::vector<float> emitted(120, -1.0F);
     std::size_t done = 0;
