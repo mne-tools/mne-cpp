@@ -60,7 +60,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 115,
+      "files": 116,
       "modules": []
     },
     "acq/fiff": {
@@ -76,7 +76,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 35,
+      "files": 36,
       "modules": []
     },
     "channels": {
@@ -108,7 +108,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 72,
+      "files": 78,
       "modules": []
     },
     "engine": {
@@ -116,7 +116,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 50,
+      "files": 56,
       "modules": []
     },
     "fs": {
@@ -164,7 +164,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 18,
+      "files": 20,
       "modules": []
     },
     "ml/backends/onnx": {

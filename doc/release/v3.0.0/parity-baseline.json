@@ -25,17 +25,17 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 370,
+    "claims": 373,
     "by_evidence": {
       "cross-validated-static": 189,
       "cross-validated-live": 1,
-      "tested": 178,
+      "tested": 181,
       "unverified": 2
     },
     "by_claim": {
       "equivalent": 135,
       "exceeds": 0,
-      "implemented": 140,
+      "implemented": 143,
       "partial": 95
     },
     "equivalence_without_static_evidence": [],
@@ -43,7 +43,7 @@
       "classes": {
         "cross-validated-static": 37,
         "cross-validated-live": 0,
-        "tested": 68,
+        "tested": 71,
         "unverified": 2
       },
       "parity": {
@@ -841,6 +841,15 @@
     },
     {
       "source": "classes",
+      "mne_cpp": "BoundInference",
+      "python": "onnxruntime.InferenceSession.io_binding()",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_engine_inference_stream",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
       "mne_cpp": "CovarianceEstimator",
       "python": "mne.cov (compute_covariance methods)",
       "claimed": "implemented",
@@ -994,6 +1003,24 @@
       "claimed": "implemented",
       "equivalence": null,
       "test": "test_connectivity_network",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FIRStreamFilter",
+      "python": "scipy.signal.lfilter with zi (causal FIR); scipy.signal.minimum_phase",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_streaming_kernels",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "RecursiveCovariance",
+      "python": "numpy.cov(data, aweights=decay ** age)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_streaming_kernels",
       "evidence": "tested"
     },
     {

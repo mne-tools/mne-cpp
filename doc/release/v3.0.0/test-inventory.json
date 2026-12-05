@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 324,
+    "directories": 327,
     "registration": {
-      "unconditional": 311,
+      "unconditional": 314,
       "conditional": 10,
       "unregistered": 3
     },
@@ -23,7 +23,7 @@
       "test-data": 131
     },
     "gui": 50,
-    "with_qskip": 112,
+    "with_qskip": 115,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -74,16 +74,19 @@
           "test_dsp_maxwell_filter",
           "test_dsp_movement_compensation",
           "test_dsp_spectrum",
+          "test_dsp_streaming_kernels",
           "test_engine_api",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
+          "test_engine_inference_stream",
           "test_engine_latency",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
+          "test_engine_signal_output",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -294,16 +297,19 @@
           "test_dsp_maxwell_filter",
           "test_dsp_movement_compensation",
           "test_dsp_spectrum",
+          "test_dsp_streaming_kernels",
           "test_engine_api",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
+          "test_engine_inference_stream",
           "test_engine_latency",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
+          "test_engine_signal_output",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -514,16 +520,19 @@
           "test_dsp_maxwell_filter",
           "test_dsp_movement_compensation",
           "test_dsp_spectrum",
+          "test_dsp_streaming_kernels",
           "test_engine_api",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
+          "test_engine_inference_stream",
           "test_engine_latency",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
+          "test_engine_signal_output",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -734,16 +743,19 @@
           "test_dsp_maxwell_filter",
           "test_dsp_movement_compensation",
           "test_dsp_spectrum",
+          "test_dsp_streaming_kernels",
           "test_engine_api",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
+          "test_engine_inference_stream",
           "test_engine_latency",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
+          "test_engine_signal_output",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -954,16 +966,19 @@
           "test_dsp_maxwell_filter",
           "test_dsp_movement_compensation",
           "test_dsp_spectrum",
+          "test_dsp_streaming_kernels",
           "test_engine_api",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
+          "test_engine_inference_stream",
           "test_engine_latency",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
+          "test_engine_signal_output",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -1174,16 +1189,19 @@
           "test_dsp_maxwell_filter",
           "test_dsp_movement_compensation",
           "test_dsp_spectrum",
+          "test_dsp_streaming_kernels",
           "test_engine_api",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
+          "test_engine_inference_stream",
           "test_engine_latency",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
+          "test_engine_signal_output",
           "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
           "test_fwd_forward",
@@ -5026,6 +5044,42 @@
       ]
     },
     {
+      "name": "test_dsp_streaming_kernels",
+      "cmake": "src/tests/test_dsp_streaming_kernels/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_dsp_streaming_kernels"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 1,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "DenormalFlushScope",
+        "FIRStreamFilter",
+        "RecursiveCovariance"
+      ]
+    },
+    {
       "name": "test_dsp_xdawn",
       "cmake": "src/tests/test_dsp_xdawn/CMakeLists.txt",
       "registration": {
@@ -5197,6 +5251,7 @@
         "CommandResult",
         "DataHandle",
         "Engine",
+        "HeadPositionFit",
         "NodeRegistry",
         "RealtimeExemption"
       ]
@@ -5322,6 +5377,44 @@
         "SignalInfo",
         "SourceNode",
         "StreamSource"
+      ]
+    },
+    {
+      "name": "test_engine_inference_stream",
+      "cmake": "src/tests/test_engine_inference_stream/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_engine_inference_stream"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 4,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "BoundInference",
+        "InferencePlacement",
+        "InferenceStream",
+        "TensorBinding",
+        "TensorPort"
       ]
     },
     {
@@ -5490,7 +5583,7 @@
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 0,
+      "qskip_sites": 1,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
@@ -5548,6 +5641,42 @@
         "SetupExecution",
         "SetupOutput",
         "SetupSource"
+      ]
+    },
+    {
+      "name": "test_engine_signal_output",
+      "cmake": "src/tests/test_engine_signal_output/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_engine_signal_output"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "SignalOutput",
+        "StreamOutput",
+        "StreamOutputSettings"
       ]
     },
     {

@@ -3,27 +3,27 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 501,
-    "exported_free_functions": 290,
-    "registered_classes": 683,
+    "exported_classes": 507,
+    "exported_free_functions": 299,
+    "registered_classes": 695,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
-    "registered_header_only": 174,
+    "registered_header_only": 180,
     "registered_stale": 0,
-    "registered_with_test": 574,
+    "registered_with_test": 586,
     "registered_test_unresolved": 0,
-    "registered_with_example": 476,
+    "registered_with_example": 488,
     "registered_example_not_built": 0,
-    "registered_with_python_equiv": 107,
+    "registered_with_python_equiv": 110,
     "registered_without_api_page": 0,
-    "with_snippet": 508,
-    "public_api_units": 688,
-    "example_eligible": 480,
-    "example_exempt": 208,
-    "eligible_backed_by_registry_example": 475,
+    "with_snippet": 520,
+    "public_api_units": 700,
+    "example_eligible": 491,
+    "example_exempt": 209,
+    "eligible_backed_by_registry_example": 486,
     "eligible_used_by_some_example": 3,
-    "examples_on_disk": 84,
-    "examples_built": 84
+    "examples_on_disk": 87,
+    "examples_built": 87
   },
   "by_library": {
     "acq": {
@@ -36,13 +36,13 @@
       "with_snippet": 57
     },
     "base": {
-      "public": 34,
-      "registered": 34,
-      "with_test": 34,
-      "eligible": 33,
-      "eligible_with_registry_example": 33,
+      "public": 35,
+      "registered": 35,
+      "with_test": 35,
+      "eligible": 34,
+      "eligible_with_registry_example": 34,
       "eligible_used_by_example": 0,
-      "with_snippet": 33
+      "with_snippet": 34
     },
     "channels": {
       "public": 14,
@@ -72,22 +72,22 @@
       "with_snippet": 29
     },
     "dsp": {
-      "public": 54,
-      "registered": 54,
-      "with_test": 52,
-      "eligible": 54,
-      "eligible_with_registry_example": 54,
+      "public": 56,
+      "registered": 56,
+      "with_test": 54,
+      "eligible": 56,
+      "eligible_with_registry_example": 56,
       "eligible_used_by_example": 0,
-      "with_snippet": 54
+      "with_snippet": 56
     },
     "engine": {
-      "public": 46,
-      "registered": 46,
-      "with_test": 46,
-      "eligible": 44,
-      "eligible_with_registry_example": 44,
+      "public": 51,
+      "registered": 51,
+      "with_test": 51,
+      "eligible": 48,
+      "eligible_with_registry_example": 48,
       "eligible_used_by_example": 0,
-      "with_snippet": 44
+      "with_snippet": 49
     },
     "fs": {
       "public": 8,
@@ -135,13 +135,13 @@
       "with_snippet": 10
     },
     "ml": {
-      "public": 9,
-      "registered": 9,
-      "with_test": 9,
-      "eligible": 9,
-      "eligible_with_registry_example": 9,
+      "public": 13,
+      "registered": 13,
+      "with_test": 13,
+      "eligible": 13,
+      "eligible_with_registry_example": 13,
       "eligible_used_by_example": 0,
-      "with_snippet": 9
+      "with_snippet": 13
     },
     "mna": {
       "public": 20,
@@ -326,6 +326,11 @@
     },
     {
       "name": "register_brainflow_file_scheme",
+      "header": "acq/devices/device_schemes.h",
+      "library": "acq"
+    },
+    {
+      "name": "register_simulated_audio_scheme",
       "header": "acq/devices/device_schemes.h",
       "library": "acq"
     },
@@ -1020,6 +1025,16 @@
       "library": "dsp"
     },
     {
+      "name": "minimum_phase_fir",
+      "header": "dsp/filter/fir_stream_filter.h",
+      "library": "dsp"
+    },
+    {
+      "name": "fir_filter_causal",
+      "header": "dsp/filter/fir_stream_filter.h",
+      "library": "dsp"
+    },
+    {
       "name": "filter_file",
       "header": "dsp/filter/overlap_add_filter.h",
       "library": "dsp"
@@ -1062,6 +1077,31 @@
     {
       "name": "peak_finder_mne",
       "header": "dsp/peak_finder.h",
+      "library": "dsp"
+    },
+    {
+      "name": "symmetric_rank_update",
+      "header": "dsp/rank_one_update.h",
+      "library": "dsp"
+    },
+    {
+      "name": "symmetric_rank_one_update",
+      "header": "dsp/rank_one_update.h",
+      "library": "dsp"
+    },
+    {
+      "name": "cholesky_rank_one_update",
+      "header": "dsp/rank_one_update.h",
+      "library": "dsp"
+    },
+    {
+      "name": "inverse_rank_one_update",
+      "header": "dsp/rank_one_update.h",
+      "library": "dsp"
+    },
+    {
+      "name": "exponentially_weighted_covariance",
+      "header": "dsp/recursive_covariance.h",
       "library": "dsp"
     },
     {
@@ -1167,6 +1207,11 @@
     {
       "name": "to_string",
       "header": "engine/node_policy.h",
+      "library": "engine"
+    },
+    {
+      "name": "person_output_of",
+      "header": "engine/nodes/signal_output.h",
       "library": "engine"
     },
     {
@@ -3343,6 +3388,28 @@
         "ex_base/main.cpp#cycle_clock_usage"
       ],
       "api_page": "doc/website/docs/api/base/cycle-clock.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DenormalFlushScope",
+      "header": "base/denormal_flush.h",
+      "library": "base",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_streaming_kernels",
+      "test_resolves": true,
+      "example": "ex_dsp_streaming",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_dsp_streaming/main.cpp#denormal_flush_usage",
+        "ex_dsp_streaming/main.cpp#denormal_flush_usage"
+      ],
+      "api_page": "doc/website/docs/api/base/denormal-flush-scope.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -5789,6 +5856,29 @@
       "exempt_reason": null
     },
     {
+      "name": "FIRStreamFilter",
+      "header": "dsp/filter/fir_stream_filter.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_streaming_kernels",
+      "test_resolves": true,
+      "example": "ex_dsp_streaming",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_dsp_streaming/main.cpp#fir_stream_usage",
+        "ex_dsp_streaming/main.cpp#fir_stream_usage",
+        "ex_dsp_streaming/main.cpp#fir_stream_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/fir-stream-filter.mdx",
+      "python_equiv": "scipy.signal.lfilter with zi (causal FIR); scipy.signal.minimum_phase",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "IIRBiquad",
       "header": "dsp/filter/iir_filter.h",
       "library": "dsp",
@@ -6024,6 +6114,28 @@
       ],
       "api_page": "doc/website/docs/api/dsp/peak-finder-params.mdx",
       "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "RecursiveCovariance",
+      "header": "dsp/recursive_covariance.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_streaming_kernels",
+      "test_resolves": true,
+      "example": "ex_dsp_streaming",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_dsp_streaming/main.cpp#recursive_covariance_usage",
+        "ex_dsp_streaming/main.cpp#recursive_covariance_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/recursive-covariance.mdx",
+      "python_equiv": "numpy.cov(data, aweights=decay ** age)",
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -7299,6 +7411,28 @@
       "exempt_reason": null
     },
     {
+      "name": "HeadPositionFit",
+      "header": "engine/nodes/head_position_stream.h",
+      "library": "engine",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_api",
+      "test_resolves": true,
+      "example": "ex_engine_streams",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_streams/main.cpp#rt_hpi_usage",
+        "ex_engine_streams/main.cpp#rt_hpi_usage"
+      ],
+      "api_page": "doc/website/docs/api/engine/head-position-fit.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "HeadPositionStream",
       "header": "engine/nodes/head_position_stream.h",
       "library": "engine",
@@ -7312,10 +7446,32 @@
       "example_state": "built",
       "including_examples": [],
       "snippets": [
+        "ex_engine_streams/main.cpp#rt_hpi_usage",
         "ex_engine_streams/main.cpp#rt_hpi_usage"
       ],
       "api_page": "doc/website/docs/api/engine/head-position-stream.mdx",
       "python_equiv": "mne.chpi.compute_head_pos",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InferenceStream",
+      "header": "engine/nodes/inference_stream.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_inference_stream",
+      "test_resolves": true,
+      "example": "ex_engine_inference",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_inference/main.cpp#engine_inference_usage"
+      ],
+      "api_page": "doc/website/docs/api/engine/inference-stream.mdx",
+      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -7381,6 +7537,27 @@
       "exempt_reason": null
     },
     {
+      "name": "SignalOutput",
+      "header": "engine/nodes/signal_output.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_signal_output",
+      "test_resolves": true,
+      "example": "ex_engine_audio_output",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_audio_output/main.cpp#engine_signal_output"
+      ],
+      "api_page": "doc/website/docs/api/engine/signal-output.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "SourceEstimateStream",
       "header": "engine/nodes/source_estimate_stream.h",
       "library": "engine",
@@ -7400,6 +7577,50 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
+    },
+    {
+      "name": "StreamOutput",
+      "header": "engine/nodes/stream_output.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_signal_output",
+      "test_resolves": true,
+      "example": "ex_engine_audio_output",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_audio_output/main.cpp#engine_signal_output",
+        "ex_engine_audio_output/main.cpp#engine_signal_output"
+      ],
+      "api_page": "doc/website/docs/api/engine/stream-output.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "StreamOutputSettings",
+      "header": "engine/nodes/stream_output.h",
+      "library": "engine",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_signal_output",
+      "test_resolves": true,
+      "example": "ex_engine_audio_output",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_audio_output/main.cpp#engine_signal_output",
+        "ex_engine_audio_output/main.cpp#engine_signal_output"
+      ],
+      "api_page": "doc/website/docs/api/engine/stream-output-settings.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
     },
     {
       "name": "StreamSource",
@@ -10114,6 +10335,102 @@
         "ex_ml/main.cpp#onnx_model_usage"
       ],
       "api_page": "doc/website/docs/api/ml-onnx/onnx-model.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "BoundInference",
+      "header": "ml/bound_inference.h",
+      "library": "ml",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_inference_stream",
+      "test_resolves": true,
+      "example": "ex_engine_inference",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_inference/main.cpp#engine_inference_usage",
+        "ex_engine_inference/main.cpp#engine_inference_usage",
+        "ex_engine_inference/main.cpp#engine_inference_usage",
+        "ex_engine_inference/main.cpp#engine_inference_usage"
+      ],
+      "api_page": "doc/website/docs/api/ml/bound-inference.mdx",
+      "python_equiv": "onnxruntime.InferenceSession.io_binding()",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InferencePlacement",
+      "header": "ml/bound_inference.h",
+      "library": "ml",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_inference_stream",
+      "test_resolves": true,
+      "example": "ex_engine_inference",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_inference/main.cpp#engine_inference_usage",
+        "ex_engine_inference/main.cpp#engine_inference_usage",
+        "ex_engine_inference/main.cpp#engine_inference_usage",
+        "ex_engine_inference/main.cpp#engine_inference_usage"
+      ],
+      "api_page": "doc/website/docs/api/ml/inference-placement.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "TensorBinding",
+      "header": "ml/bound_inference.h",
+      "library": "ml",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_inference_stream",
+      "test_resolves": true,
+      "example": "ex_engine_inference",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_inference/main.cpp#engine_inference_usage",
+        "ex_engine_inference/main.cpp#engine_inference_usage",
+        "ex_engine_inference/main.cpp#engine_inference_usage",
+        "ex_engine_inference/main.cpp#engine_inference_usage"
+      ],
+      "api_page": "doc/website/docs/api/ml/tensor-binding.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "TensorPort",
+      "header": "ml/bound_inference.h",
+      "library": "ml",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_inference_stream",
+      "test_resolves": true,
+      "example": "ex_engine_inference",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_inference/main.cpp#engine_inference_usage",
+        "ex_engine_inference/main.cpp#engine_inference_usage",
+        "ex_engine_inference/main.cpp#engine_inference_usage",
+        "ex_engine_inference/main.cpp#engine_inference_usage"
+      ],
+      "api_page": "doc/website/docs/api/ml/tensor-port.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
