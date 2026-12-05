@@ -22,8 +22,8 @@
     "example_exempt": 209,
     "eligible_backed_by_registry_example": 486,
     "eligible_used_by_some_example": 3,
-    "examples_on_disk": 87,
-    "examples_built": 87
+    "examples_on_disk": 88,
+    "examples_built": 88
   },
   "by_library": {
     "acq": {

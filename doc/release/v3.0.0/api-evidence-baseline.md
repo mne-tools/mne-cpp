@@ -25,7 +25,7 @@ Public API units (exported classes, registered function namespaces and header-on
 
 - Eligible with a built registry example: 486 / 491 (99.0%)
 - Eligible whose header is included by any example: 3 / 491 (0.6%)
-- Examples on disk / built: 87 / 87
+- Examples on disk / built: 88 / 88
 
 ## By library
 
