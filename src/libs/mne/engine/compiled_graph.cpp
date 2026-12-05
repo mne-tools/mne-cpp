@@ -851,12 +851,12 @@ CompiledGraph::~CompiledGraph()
     // Changes never committed, or committed and never retired, are released here on the control side
     ParameterPost post;
     while (m_runtime->mailbox.peek(post)) {
-        delete post.change; // NOLINT(cppcoreguidelines-owning-memory): the mailbox carries the change as a raw pointer
+        const std::unique_ptr<ParameterChange> released(post.change);
         m_runtime->mailbox.pop();
     }
     ParameterDone done;
     while (m_runtime->committed.peek(done)) {
-        delete done.change; // NOLINT(cppcoreguidelines-owning-memory): as above
+        const std::unique_ptr<ParameterChange> released(done.change);
         m_runtime->committed.pop();
     }
     if (!m_steps) {
@@ -2388,7 +2388,7 @@ void CompiledGraph::retire_committed()
     ParameterDone done;
     while (runtime.committed.peek(done)) {
         runtime.committed.pop();
-        delete done.change; // NOLINT(cppcoreguidelines-owning-memory): the rings carry the change as a raw pointer
+        const std::unique_ptr<ParameterChange> released(done.change); // the rings carry the change as a raw pointer
         const auto it = runtime.pending.find(done.ticket);
         if (it == runtime.pending.end()) {
             continue;

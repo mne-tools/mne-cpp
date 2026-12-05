@@ -32,7 +32,6 @@
 #include <format>
 #include <limits>
 #include <memory>
-#include <new>
 #include <utility>
 #include <variant>
 
@@ -56,26 +55,18 @@ constexpr std::size_t kAlignment = 64;
 
 static_assert(std::atomic<std::uint64_t>::is_always_lock_free, "the display ring needs lock-free 64-bit atomics to work across processes");
 
-/** Heap memory of one ring, aligned to a cache line. */
+/** Heap memory of one ring, zero-filled and aligned to a cache line. */
 class HeapDisplayMemory final : public DisplayMemory
 {
 public:
     explicit HeapDisplayMemory(std::size_t bytes)
-    : m_bytes(static_cast<std::byte*>(::operator new(bytes, std::align_val_t{kAlignment})))
+    : m_storage(std::make_unique<std::byte[]>(bytes + kAlignment))
     , m_size(bytes)
     {
-        std::memset(m_bytes, 0, bytes);
+        void* start = m_storage.get();
+        std::size_t space = bytes + kAlignment;
+        m_bytes = static_cast<std::byte*>(std::align(kAlignment, bytes, start, space));
     }
-
-    ~HeapDisplayMemory() override
-    {
-        ::operator delete(m_bytes, std::align_val_t{kAlignment});
-    }
-
-    HeapDisplayMemory(const HeapDisplayMemory&) = delete;
-    HeapDisplayMemory& operator=(const HeapDisplayMemory&) = delete;
-    HeapDisplayMemory(HeapDisplayMemory&&) = delete;
-    HeapDisplayMemory& operator=(HeapDisplayMemory&&) = delete;
 
     std::span<std::byte> bytes() noexcept override
     {
@@ -88,7 +79,8 @@ public:
     }
 
 private:
-    std::byte* m_bytes;
+    std::unique_ptr<std::byte[]> m_storage;
+    std::byte* m_bytes = nullptr;
     std::size_t m_size;
 };
 

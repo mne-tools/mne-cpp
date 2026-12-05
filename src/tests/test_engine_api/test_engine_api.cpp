@@ -352,12 +352,12 @@ void TestEngineApi::registryCreatesTheBuiltInNodes()
 {
     const NodeRegistry& registry = NodeRegistry::instance();
     for (const char* type : {"stream_source", "recording_source", "filter_stream", "filter_bandpass", "evoked_stream", "covariance_stream", "noise_psd_stream",
-                             "inference_stream", "signal_output", "trigger_output"}) {
+                             "inference_stream", "signal_output", "trigger_output", "display_output"}) {
         QVERIFY2(registry.has_node(type), type);
         QVERIFY(!registry.description(type).empty());
     }
     QVERIFY(registry.description("none").empty());
-    QCOMPARE(registry.registered_nodes().size(), std::size_t{10});
+    QCOMPARE(registry.registered_nodes().size(), std::size_t{11});
 
     const auto code = [&registry](const char* type, const JSONObject& attributes) {
         auto node = registry.create(type, attributes);
@@ -375,6 +375,11 @@ void TestEngineApi::registryCreatesTheBuiltInNodes()
     QCOMPARE(code("noise_psd_stream", JSONObject{{"fft_length", 0}}), EngineErrorCode::InvalidParameter);
     QVERIFY(!code("noise_psd_stream", JSONObject{{"fft_length", 128}, {"blocks", 4}}));
     QVERIFY(!code("covariance_stream", JSONObject{{"half_life", 2.0}}));
+    QVERIFY(!code("covariance_stream", JSONObject{{"half_life", 0.0}, {"publish_interval", 0.5}}));
+    QCOMPARE(code("covariance_stream", JSONObject{{"publish_interval", -1.0}}), std::optional(EngineErrorCode::InvalidParameter));
+    QVERIFY(!code("display_output", JSONObject{{"decimation", 2}, {"picks", JSONArray{0}}, {"seconds", 1.0}}));
+    QVERIFY(!code("evoked_stream", JSONObject{{"reject", JSONObject{{"mag", 1e-11}}}, {"reject_grad", 4e-10}, {"reject_mag", 0.0}}));
+    QCOMPARE(registry.parameters("evoked_stream").size(), EvokedStream::parameter_infos().size());
     QCOMPARE(code("inference_stream", {}), EngineErrorCode::InvalidParameter);
     QCOMPARE(code("inference_stream", JSONObject{{"model", "/no/such/model.onnx"}}), EngineErrorCode::InvalidParameter);
 

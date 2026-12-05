@@ -15602,6 +15602,366 @@
       "example_snippet": [
         "ex_viz_workbench/main.cpp#workbench_usage"
       ]
+    },
+    {
+      "name": "NodeParameterInfo",
+      "module": "engine",
+      "header": "engine/node_parameter.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_live",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_parameters"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 98,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "ParameterChange",
+      "module": "engine",
+      "header": "engine/node_parameter.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_live",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_parameters"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 99,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "ParameterSwap",
+      "module": "engine",
+      "header": "engine/node_parameter.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_live",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_parameters"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 100,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "ParameterCommit",
+      "module": "engine",
+      "header": "engine/compiled_graph.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_live",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_commits"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 101,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "PublishedResultInfo",
+      "module": "engine",
+      "header": "engine/node.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_live",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_results"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 102,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "SignalGeometry",
+      "module": "engine",
+      "header": "engine/node.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_live",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_geometry"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 103,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "DisplayOutput",
+      "module": "engine",
+      "header": "engine/nodes/display_output.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_live",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_display"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 104,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "DisplayRing",
+      "module": "engine",
+      "header": "engine/nodes/display_output.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_live",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_view"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 105,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "DisplayMemory",
+      "module": "engine",
+      "header": "engine/nodes/display_output.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_live",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_display"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 106,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "DisplayMemoryProvider",
+      "module": "engine",
+      "header": "engine/nodes/display_output.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_live",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_display"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 107,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "CommandRegistry",
+      "module": "engine",
+      "header": "engine/command_registry.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_command_registry",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_registry"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 108,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "CommandEntry",
+      "module": "engine",
+      "header": "engine/command_registry.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_command_registry",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_registry"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 109,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "CommandError",
+      "module": "engine",
+      "header": "engine/command_registry.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_command_registry",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_registry"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 110,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "LatestValue",
+      "module": "base",
+      "header": "base/latest_value.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_base_latest_value",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_results"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 101,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "StreamGeometry",
+      "module": "acq",
+      "header": "acq/stream_info.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_live",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_geometry"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 65,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
     }
   ],
   "parity": {
@@ -19986,6 +20346,19 @@
         ],
         "level": "intermediate",
         "library": "viz"
+      },
+      "ex_engine_live": {
+        "title": "Change a running graph, feed a view and publish it in the command registry",
+        "tasks": [
+          "real-time",
+          "infrastructure"
+        ],
+        "modalities": [
+          "meg",
+          "eeg"
+        ],
+        "level": "advanced",
+        "library": "engine"
       }
     }
   }

@@ -146,7 +146,7 @@ protected:
  *
  * @brief Lock-free ring of display frames with their sample indices, in memory that may be shared between processes.
  *
- * @snippet ex_engine_live/main.cpp engine_live_display
+ * @snippet ex_engine_live/main.cpp engine_live_view
  *
  * @since 3.0.0
  */

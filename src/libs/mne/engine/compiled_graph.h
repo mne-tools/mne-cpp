@@ -256,7 +256,7 @@ struct SourceStats
  *
  * @brief One committed parameter change: which node and parameter, the value, and the sample it applies from.
  *
- * @snippet ex_engine_live/main.cpp engine_live_parameters
+ * @snippet ex_engine_live/main.cpp engine_live_commits
  *
  * @since 3.0.0
  */
