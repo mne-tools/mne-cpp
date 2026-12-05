@@ -64,10 +64,10 @@
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <new>
 #include <optional>
-#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -267,16 +267,16 @@ int trigger_row(const Info& info)
     return -1;
 }
 
-/** The event codes of the onsets on @p row, as EvokedStream finds them. */
-std::vector<int> event_codes(const MatrixXd& data, int row)
+/** The number of onsets per event code on @p row, as EvokedStream finds them. */
+std::map<int, int> event_counts(const MatrixXd& data, int row)
 {
-    std::set<int> codes;
+    std::map<int, int> counts;
     for (Index t = 1; t < data.cols(); ++t) {
         if (data(row, t - 1) < 0.5 && data(row, t) >= 0.5) {
-            codes.insert(static_cast<int>(std::lround(data(row, t))));
+            ++counts[static_cast<int>(std::lround(data(row, t)))];
         }
     }
-    return {codes.begin(), codes.end()};
+    return counts;
 }
 
 /** The acceptance graph: source -> causal band-pass -> averaging per event code. */
@@ -293,12 +293,16 @@ std::shared_ptr<FilterStream> band_pass()
     return std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0});
 }
 
-std::shared_ptr<EvokedStream> averaging(int trigger, std::vector<int> codes)
+/**
+ * Averages every epoch of @p codes: @p averages is the most onsets of one code. The node keeps that many epochs per
+ * code allocated, so a larger number only costs memory (376 channels x 240 samples are 0.7 MB per epoch).
+ */
+std::shared_ptr<EvokedStream> averaging(int trigger, std::vector<int> codes, int averages)
 {
     return std::make_shared<EvokedStream>(EvokedStream::Settings{.pre_stim = 60,
                                                                  .post_stim = 180,
                                                                  .trigger_channel = trigger,
-                                                                 .averages = 1000,
+                                                                 .averages = averages,
                                                                  .baseline = std::pair(-0.1f, 0.0f),
                                                                  .event_codes = std::move(codes)});
 }
@@ -575,6 +579,7 @@ private:
     std::string m_path;
     std::shared_ptr<const Info> m_info;
     std::vector<int> m_codes;
+    int m_averages = 1; /**< The most onsets of one event code: every epoch is averaged. */
     int m_trigger = -1;
     std::uint64_t m_samples = 0;             /**< Samples of the recording. */
     std::shared_ptr<EvokedStream> m_offline; /**< The offline result of the acceptance graph. */
@@ -594,7 +599,10 @@ void TestEngineExecutor::initTestCase()
     m_info = std::make_shared<const Info>(raw->info);
     m_trigger = trigger_row(*m_info);
     QVERIFY(m_trigger >= 0);
-    m_codes = event_codes(data, m_trigger);
+    for (const auto& [code, count] : event_counts(data, m_trigger)) {
+        m_codes.push_back(code);
+        m_averages = std::max(m_averages, count);
+    }
     m_samples = static_cast<std::uint64_t>(data.cols());
     QVERIFY(m_codes.size() >= 2);
 }
@@ -1048,7 +1056,7 @@ void TestEngineExecutor::acceptance_offlineAndRealTimeAreBitIdentical()
     // Offline: the recording read as fast as the nodes run
     auto recording = RecordingSource::open(m_path);
     QVERIFY(recording);
-    m_offline = averaging(m_trigger, m_codes);
+    m_offline = averaging(m_trigger, m_codes, m_averages);
     auto offline = CompiledGraph::compile(replay_filter_average(*recording, band_pass(), m_offline), {.block_size = 100});
     QVERIFY2(offline, offline ? "" : offline.error().message.c_str());
     QVERIFY((*offline)->allocation_free());
@@ -1065,7 +1073,7 @@ void TestEngineExecutor::acceptance_offlineAndRealTimeAreBitIdentical()
         const bool paced = std::string(uri) == "realtime=1&speed=8";
         auto replay = StreamSource::open("fiff://" + m_path + "?" + uri, {.gating = !paced});
         QVERIFY2(replay, replay ? "" : replay.error().message.c_str());
-        auto average = averaging(m_trigger, m_codes);
+        auto average = averaging(m_trigger, m_codes, m_averages);
         auto live = CompiledGraph::compile(replay_filter_average(*replay, band_pass(), average), {.block_size = 100});
         QVERIFY2(live, live ? "" : live.error().message.c_str());
         const auto start = std::chrono::steady_clock::now();
@@ -1093,7 +1101,7 @@ void TestEngineExecutor::acceptance_swapDuringRealTimeLosesNoSample()
     auto replay = StreamSource::open("fiff://" + m_path + "?realtime=1&speed=8");
     QVERIFY(replay);
     auto filter = band_pass();
-    auto average = averaging(m_trigger, m_codes);
+    auto average = averaging(m_trigger, m_codes, m_averages);
     auto first = CompiledGraph::compile(replay_filter_average(*replay, filter, average), {.block_size = 100});
     QVERIFY(first);
     BlockExecutor executor(*first);
@@ -1159,7 +1167,7 @@ void TestEngineExecutor::acceptance_processAllocatesNothing()
     // The acceptance graph on the recording, with a running covariance and noise spectrum of the filtered data
     auto recording = RecordingSource::open(m_path);
     QVERIFY(recording);
-    NodeGraph graph = replay_filter_average(*recording, band_pass(), averaging(m_trigger, m_codes));
+    NodeGraph graph = replay_filter_average(*recording, band_pass(), averaging(m_trigger, m_codes, m_averages));
     graph.add("cov", std::make_shared<CovarianceStream>(1.0)).connect("filter", "cov");
     graph.add("psd", std::make_shared<NoisePSDStream>(256, 0.0, 10)).connect("filter", "psd");
     auto compiled = CompiledGraph::compile(graph, {.block_size = 100});
@@ -1180,7 +1188,7 @@ void TestEngineExecutor::acceptance_processAllocatesNothing()
     // The same nodes on a stream: acquire() and process() of the stream source allocate nothing either
     auto replay = StreamSource::open("fiff://" + m_path + "?realtime=0", {.gating = true});
     QVERIFY(replay);
-    auto live = CompiledGraph::compile(replay_filter_average(*replay, band_pass(), averaging(m_trigger, m_codes)), {.block_size = 100});
+    auto live = CompiledGraph::compile(replay_filter_average(*replay, band_pass(), averaging(m_trigger, m_codes, m_averages)), {.block_size = 100});
     QVERIFY(live);
     QVERIFY((*live)->acquire(2s)); // the first acquire() starts the device
     QVERIFY((*live)->process());
@@ -1253,16 +1261,16 @@ void TestEngineExecutor::acceptance_parallelGraphUnderLoadIsBitIdentical()
     };
     auto recording = RecordingSource::open(m_path);
     QVERIFY(recording);
-    auto broad = averaging(m_trigger, m_codes);
-    auto alpha = averaging(m_trigger, m_codes);
+    auto broad = averaging(m_trigger, m_codes, m_averages);
+    auto alpha = averaging(m_trigger, m_codes, m_averages);
     auto sequential = CompiledGraph::compile(branches(*recording, broad, alpha), {.block_size = 100});
     QVERIFY(sequential);
     QVERIFY(BlockExecutor(*sequential).run());
 
     recording = RecordingSource::open(m_path);
     QVERIFY(recording);
-    auto broadOnPool = averaging(m_trigger, m_codes);
-    auto alphaOnPool = averaging(m_trigger, m_codes);
+    auto broadOnPool = averaging(m_trigger, m_codes, m_averages);
+    auto alphaOnPool = averaging(m_trigger, m_codes, m_averages);
     auto pool = std::make_shared<ThreadPool>(3);
     pool->set_spin_duration(std::chrono::microseconds(0)); // workers sleep between blocks and are woken for each
     CompileOptions options;
