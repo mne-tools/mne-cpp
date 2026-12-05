@@ -1509,6 +1509,80 @@ Tests: `test_base_timing`, `test_acq_output_capture`, `test_engine_latency`, `te
 `scripts/quality/tests/test_check_latency_budget.py`; `ex_base` shows `CycleClock` and `DurationHistogram`, `ex_engine`
 the `OutputCapture` and the closed loop with its timing and latency.
 
+### Streaming kernels and models (T14.5, and the rest of T14.2)
+
+Causal streaming kernels in `mne_dsp`, each equal to its block-free reference and allocation-free per block (counted
+in `test_dsp_streaming_kernels`): `minimum_phase_fir()` (`<mne/dsp/filter/fir_stream_filter.h>`) turns a linear-phase FIR design into the minimum-phase filter
+of the same magnitude by the homomorphic method of `scipy.signal.minimum_phase` (equal to scipy within 3e-13; MNE-Python's
+default 1-40 Hz band-pass at 1 kHz then peaks after 22 ms instead of 1650 ms). `FIRStreamFilter` filters blocks
+causally with a history per channel, directly (bit-identical to the new block-free `fir_filter_causal()`) or, for
+kernels longer than 64 taps, by FFT overlap-add on a plan made in the constructor (within 1e-12 of the output's
+largest magnitude; 2e-15 measured for 3301 taps). `RecursiveCovariance` keeps a weighted mean and scatter with
+exponential forgetting, updated block by block (equal to the new `exponentially_weighted_covariance()`, i.e.
+`numpy.cov` with `aweights`, within 1e-12 for any split into blocks), on the rank-one kernels
+`symmetric_rank_update()`, `symmetric_rank_one_update()`, `cholesky_rank_one_update()` (LINPACK update and downdate
+of a Cholesky factor) and `inverse_rank_one_update()` (Sherman-Morrison). `CovarianceStream` is built on
+`RecursiveCovariance` (results unchanged). `ex_dsp_streaming` shows them.
+
+Denormals are flushed to zero on real-time threads: `DenormalFlushScope`, `denormals_flushed()` and
+`flush_denormals()` in `<mne/base/denormal_flush.h>` set FTZ and DAZ in MXCSR on x86 and FZ in FPCR on arm64 (no-op
+elsewhere), and `BlockExecutor::run()` holds a scope on its thread, the pool's workers while they run a block (lanes
+and worker teams) and the threads of isolated nodes (`RunOptions::flush_denormals`, on by default; checked per thread
+in `test_engine_scheduling`). A decaying IIR tail produces denormals without it and none with it; Apple silicon
+computes with denormals at full speed, x86 does not.
+
+`HeadPositionStream` fits asynchronously in engine graphs (`Settings::asynchronous`, on by default): `process()` writes
+the block into the window and posts a due window to a fit thread of the node without allocating or waiting, so the
+node is allocation-free; a fit due while one runs moves to a later block (`skipped_fits()`), fits come from
+`take_fits()` (`HeadPositionFit`: the fit, its window's end sample, whether it was accepted), and waiting for each fit
+(`wait_for_fits()`) gives exactly the fits of `update()`. `head_transform()` returns a copy. With
+`asynchronous = false` the node fits on the engine's thread as before, for reproducible offline runs.
+`ConnectivityStream` stays `allocation_free = false`: its metrics need every trial in order, and an allocation-free
+version needs preallocated streaming spectra for every metric of `mne_connectivity`.
+
+Stateful models with bound buffers: `InferenceModel::bind()` binds caller-owned buffers to the inputs and outputs
+of a model once (`TensorBinding`, `TensorPort`, `InferencePlacement`) and returns a `BoundInference` whose `run()`
+reads and writes them in place; `ONNXModel` does it with a session of its own and an ONNX Runtime IoBinding
+(`input_ports()`, `output_ports()` describe the model). The engine node `InferenceStream` (`inference_stream` in the
+node registry) copies each block into the data input, runs the model, writes the data output and carries state
+outputs into state inputs, so a recurrent model continues across blocks (equal to the whole recording: exactly for a
+model in memory, within 4e-15 for a float64 ONNX model, 1.2e-7 for float32); `prepare()` times each candidate
+placement (operator threads, spinning) and keeps the fastest. The node's own work allocates nothing per block; ONNX
+Runtime allocates inside `Run` (18 allocations per block for a small recurrent model, arena and memory pattern on),
+so with an ONNX model the node reports `allocation_free = false` and runs the model in a `RealtimeExemption`.
+`ex_engine_inference` runs a stateful ONNX model in a compiled graph.
+
+Audio output as a clocked `mne_acq` output stream, on one output path with the trigger output of T14.1:
+`simulated-audio://` (standard C++, registered by the new `register_simulated_audio_scheme()` or
+`register_device_schemes()`, so a static program without it stays as small as before) plays one output stream,
+"audio", period by period on a device clock through an `OutputCapture`, as `synthetic://?trigger_out=1` does: what the
+application committed in time, zeros for the rest, recorded back in "audio_capture" and, given a target, written into a
+file. It reports the jitter of its clock (p50, p99, p99.9, maximum) and the underrun frames as status controls.
+`OutputCapture::setClock()` now publishes the device's clock to the output stream as well (as an output clock), the
+one way a backend clocks an output stream, whose writer belongs to the application; `SampleStream` compares by
+identity (`operator==`).
+
+The engine's output sinks are one family: `StreamOutput` holds the stream's writer, never waits (a block without space
+is dropped, `dropped_samples()`; a gap the device played as fill is counted, `underrun_samples()`), writes
+`StreamOutputSettings::lead_samples` of silence before the first block and after a gap (for triggers: the delay of a
+pulse after the earliest writable sample), and copies `StreamOutputSettings::hold_on_underrun`, set like the node's
+`NodePolicy::output.hold_on_underrun`, into `StreamInfo::holdLastDeclared`. Nodes that write one stream share its
+writer, so a graph swap may replace the node without ending the stream; the stream ends with the last of them (before,
+destroying a `TriggerOutput` ended its stream for good, and a second node for the stream was refused). `SignalOutput`
+plays rows of its input, scaled, continuously, and declares what it delivers to a person from its settings or from
+the stream's channel kinds (`person_output_of()`: stimulation, else sensory for sound and light, else none);
+`TriggerOutput` (T14.1) is built on the same base and declares `PersonOutput::None`. Both are in the node registry
+(`signal_output`, `trigger_output`) and open their device by URI. `InferenceStream` is a model node
+(`NodeSpec::model`), so a path from it to a stimulation output is listed by `model_stimulation_paths()` and its
+fault silences the outputs to a person it feeds (tested with a `SignalOutput` on a stimulation stream).
+`test_engine_signal_output` checks that the device plays exactly what the graph wrote and zeros elsewhere, that a
+swap keeps the stream, and measures the output jitter of a real-time graph (synthetic:// to simulated-audio://,
+periods of 8 ms, time-constraint thread on an Apple M-series machine: p50 11-15 us, p99 17-42 us, p99.9 34-120 us;
+normal priority: p99 about 4 ms); `ex_engine_audio_output` plays EEG.
+
+The `Realtime` CI job also builds and runs `test_dsp_streaming_kernels`, `test_engine_inference_stream`,
+`test_engine_signal_output` and `ex_dsp_streaming` with `-Werror=function-effects` and under RealtimeSanitizer.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
