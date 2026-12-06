@@ -1,0 +1,1762 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     scan_session.cpp
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    Definition of ScanSession.
+ */
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "scan_session.h"
+#include <mne/acq/acq.h>
+#include <mne/acq/fiff/acq_fiff.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <algorithm>
+#include <cstring>
+#include <format>
+#include <iterator>
+#include <utility>
+#include <variant>
+
+//=============================================================================================================
+// USED NAMESPACES
+//=============================================================================================================
+
+using namespace mne;
+
+//=============================================================================================================
+// DEFINE STATICS AND LOCAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+constexpr int kIdle = 0;
+constexpr int kReady = 1;
+constexpr int kRunning = 2;
+constexpr int kStopped = 3;
+
+constexpr std::array<const char*, 4> kStateNames{"idle", "ready", "running", "stopped"};
+
+/** @return The schema of an object with these properties. */
+JSONObject object_schema(JSONObject properties, const std::vector<std::string>& required = {})
+{
+    JSONObject schema{{"type", "object"}, {"properties", std::move(properties)}, {"additionalProperties", false}};
+    if (!required.empty()) {
+        schema.insert("required", JSONArray::from_string_list(required));
+    }
+    return schema;
+}
+
+/** @return The schema of a result object, described but not constrained. */
+JSONObject result_schema(std::string_view description)
+{
+    return JSONObject{{"type", "object"}, {"description", description}};
+}
+
+/** @return The schema of a string. */
+JSONObject string_schema(std::string_view description)
+{
+    return JSONObject{{"type", "string"}, {"description", description}};
+}
+
+/** @return The schema of an integer from @p minimum on. */
+JSONObject integer_schema(std::string_view description, std::int64_t minimum)
+{
+    return JSONObject{{"type", "integer"}, {"minimum", minimum}, {"description", description}};
+}
+
+/** @return The structured error of an engine error, as a command outcome. */
+CommandOutcome outcome_of(const EngineExpected<JSONObject>& result)
+{
+    if (!result) {
+        return std::unexpected(command_error(result.error()));
+    }
+    return JSONValue(*result);
+}
+
+/** @return The severity of an executor event, after the alarm priorities of IEC 60601-1-8. */
+std::string_view severity_of(ExecutionEventKind kind)
+{
+    switch (kind) {
+        case ExecutionEventKind::Hang:
+        case ExecutionEventKind::Stopped:
+        case ExecutionEventKind::IncidentFault:
+        case ExecutionEventKind::IncidentDeadline:
+        case ExecutionEventKind::IncidentConfidence:
+        case ExecutionEventKind::IncidentLimit:
+            return "high";
+        case ExecutionEventKind::Overrun:
+        case ExecutionEventKind::Bypassed:
+        case ExecutionEventKind::Dropped:
+        case ExecutionEventKind::Degraded:
+        case ExecutionEventKind::Clamped:
+        case ExecutionEventKind::ReactionTaken:
+            return "medium";
+        case ExecutionEventKind::Recovered:
+        case ExecutionEventKind::Resumed:
+            return "low";
+        case ExecutionEventKind::HoldDeclared:
+        case ExecutionEventKind::ParameterCommitted:
+            break;
+    }
+    return "info";
+}
+
+/** @return A parameter value as text for the event log. */
+std::string value_text(const NodeParameterValue& value)
+{
+    return JSONDocument(JSONObject{{"v", parameter_to_json(value)}}).to_json(JSONDocument::Compact).substr(5);
+}
+
+/** @return Nanoseconds as microseconds. */
+double microseconds(std::chrono::nanoseconds duration)
+{
+    return static_cast<double>(duration.count()) / 1000.0;
+}
+
+/** @return A duration summary in microseconds. */
+JSONObject timing_json(const DurationSummary& summary)
+{
+    return JSONObject{{"count", static_cast<std::int64_t>(summary.count)},
+                      {"min_us", microseconds(summary.min)},
+                      {"p50_us", microseconds(summary.p50)},
+                      {"p99_us", microseconds(summary.p99)},
+                      {"p999_us", microseconds(summary.p999)},
+                      {"max_us", microseconds(summary.max)},
+                      {"mean_us", microseconds(summary.mean)}};
+}
+
+/** @return The bytes of a matrix, float64 little-endian, column major. */
+CborByteArray matrix_bytes(const Eigen::MatrixXd& matrix)
+{
+    CborByteArray bytes(static_cast<std::size_t>(matrix.size()) * sizeof(double));
+    if (!bytes.empty()) {
+        std::memcpy(bytes.data(), matrix.data(), bytes.size());
+    }
+    return bytes;
+}
+
+/** @return Whether a device name is letters, digits and "_". */
+bool valid_device_name(std::string_view name)
+{
+    return !name.empty() && name.size() <= 64 && std::ranges::all_of(name, [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+    });
+}
+
+/** @return The text of a device state. */
+std::string_view device_state_text(DeviceState state)
+{
+    switch (state) {
+        case DeviceState::Opened:
+            return "opened";
+        case DeviceState::Running:
+            return "running";
+        case DeviceState::Stopped:
+            return "stopped";
+        case DeviceState::Failed:
+            return "failed";
+        case DeviceState::Closed:
+            break;
+    }
+    return "closed";
+}
+
+} // namespace
+
+//=============================================================================================================
+// DEFINE MEMBER METHODS
+//=============================================================================================================
+
+ScanSession::ScanSession(Options options)
+: m_options(std::move(options))
+, m_nodes(NodeRegistry::instance())
+, m_engine(OperationRegistry::instance(), m_nodes)
+{
+    static_cast<void>(register_fiff_scheme());
+    static_cast<void>(register_device_schemes());
+    static_cast<void>(register_lsl_scheme());
+    if (m_options.shared_displays) {
+        m_displayMemory = std::make_shared<SharedDisplayMemoryProvider>();
+    }
+    if (auto presets = ScanPresetTable::read(m_options.presets_file)) {
+        m_presets = std::move(*presets);
+    } else {
+        log("session", "medium", std::format("No presets: {}", presets.error().message));
+    }
+    m_events.set_listener([this](const ScanEvent& event) {
+        annotate(event);
+        if (const std::shared_ptr<ControlServer> channel = control_server()) {
+            channel->publish("events.appended", event.to_json());
+        }
+    });
+    register_node_types();
+    register_commands();
+}
+
+//=============================================================================================================
+
+ScanSession::~ScanSession()
+{
+    close_control_channel();
+    {
+        const std::lock_guard lock(m_mutex);
+        if (m_state.load() == kRunning) {
+            static_cast<void>(stop_locked("the session closes"));
+        }
+        if (m_runThread.joinable()) {
+            m_runThread.join();
+        }
+    }
+    m_events.set_listener(nullptr);
+    {
+        const std::lock_guard lock(m_listenerMutex);
+        m_recorder.reset();
+    }
+    m_registry.remove_prefix("pipeline/");
+    m_registry.remove_prefix("devices/");
+    const std::lock_guard lock(m_mutex);
+    m_executor.reset();
+    m_compiled.reset();
+    for (auto& [name, slot] : m_devices) {
+        slot.device->close();
+    }
+    m_devices.clear();
+}
+
+//=============================================================================================================
+
+CommandRegistry& ScanSession::registry() noexcept
+{
+    return m_registry;
+}
+
+//=============================================================================================================
+
+ScanEventLog& ScanSession::events() noexcept
+{
+    return m_events;
+}
+
+//=============================================================================================================
+
+const ScanPresetTable& ScanSession::presets() const noexcept
+{
+    return m_presets;
+}
+
+//=============================================================================================================
+
+void ScanSession::register_node_types()
+{
+    // Sources read the session's devices, so their controls stay with the session; display rings are shared
+    m_nodes.register_node(
+        "stream_source", m_nodes.description("stream_source"),
+        [this](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+            const std::string uri = attributes["uri"].to_std_string();
+            StreamSource::Settings settings;
+            // A replay that is not paced must wait for the graph, or it would overwrite what the graph has not read
+            settings.gating = attributes.contains("gating") ? attributes["gating"].to_bool(false) : uri.find("realtime=0") != std::string::npos;
+            settings.low_latency = attributes["low_latency"].to_bool(false);
+            const std::string name = attributes.contains("device") ? attributes["device"].to_std_string() : device_of_uri(uri);
+            if (const auto it = m_devices.find(name); !name.empty() && it != m_devices.end()) {
+                if (it->second.device->streams().empty()) {
+                    return engine_error(EngineErrorCode::Source, std::format("the device '{}' has no stream", name));
+                }
+                return std::shared_ptr<Node>(std::make_shared<StreamSource>(it->second.device->stream(0), nullptr, settings));
+            }
+            if (uri.empty()) {
+                return engine_error(EngineErrorCode::InvalidParameter, "stream_source needs a uri or a device");
+            }
+            auto source = StreamSource::open(resolve_uri(uri), settings);
+            if (!source) {
+                return std::unexpected(source.error());
+            }
+            return std::shared_ptr<Node>(std::move(*source));
+        },
+        NodeRegistry::instance().parameters("stream_source"));
+    m_nodes.register_node(
+        "display_output", m_nodes.description("display_output"),
+        [this](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+            DisplayOutput::Settings settings;
+            settings.decimation = attributes["decimation"].to_int(1);
+            for (const JSONValue& pick : attributes["picks"].to_array()) {
+                settings.picks.push_back(pick.to_int());
+            }
+            settings.seconds = attributes["seconds"].to_double(settings.seconds);
+            settings.name = attributes["name"].to_std_string();
+            settings.memory = m_displayMemory;
+            return std::shared_ptr<Node>(std::make_shared<DisplayOutput>(std::move(settings)));
+        },
+        DisplayOutput::parameter_infos());
+}
+
+//=============================================================================================================
+
+void ScanSession::register_commands()
+{
+    const auto state_is = [this](std::initializer_list<int> states) {
+        return [this, states = std::vector<int>(states)]() {
+            return std::ranges::find(states, m_state.load()) != states.end();
+        };
+    };
+    const auto add = [this](CommandEntry entry) {
+        entry.source = "application";
+        const std::string id = entry.id;
+        if (auto added = m_registry.add(std::move(entry)); !added) {
+            log("session", "high", std::format("Command {} not registered: {}", id, added.error().message));
+        }
+    };
+    const JSONObject noParams = object_schema(JSONObject());
+
+    add({.id = "scan.status",
+         .label = "Status",
+         .group = "Acquisition",
+         .description = "State of the session: setup, devices, run counters, recording and clients.",
+         .kind = CommandKind::Status,
+         .params = noParams,
+         .result = result_schema("The status (ScanSession::status())."),
+         .handler = [this](const JSONObject&) -> CommandOutcome { return JSONValue(status()); }});
+    add({.id = "scan.start",
+         .label = "Start acquisition",
+         .group = "Acquisition",
+         .menu_path = "Acquisition/Start",
+         .default_shortcut = "F5",
+         .description = "Starts the devices and the processing of the loaded setup.",
+         .kind = CommandKind::Instant,
+         .params = noParams,
+         .result = result_schema("The status after the start."),
+         .when = "ready|stopped",
+         .enabled = state_is({kReady, kStopped}),
+         .effects = EffectAcquire,
+         .handler = [this](const JSONObject&) -> CommandOutcome { return outcome_of(start()); }});
+    add({.id = "scan.stop",
+         .label = "Stop acquisition",
+         .group = "Acquisition",
+         .menu_path = "Acquisition/Stop",
+         .default_shortcut = "Shift+F5",
+         .description = "Stops a recording, the processing and the devices.",
+         .kind = CommandKind::Instant,
+         .params = noParams,
+         .result = result_schema("The status after the stop."),
+         .when = "running",
+         .enabled = state_is({kRunning}),
+         .effects = EffectAcquire | EffectRecord,
+         .handler = [this](const JSONObject&) -> CommandOutcome { return outcome_of(stop()); }});
+    add({.id = "scan.quit",
+         .label = "Quit the service",
+         .group = "Acquisition",
+         .description = "Stops everything and ends the acquisition service process (mne_scan --headless --control).",
+         .kind = CommandKind::Instant,
+         .params = noParams,
+         .result = result_schema("{\"quitting\": true}."),
+         .effects = EffectAcquire | EffectRecord,
+         .handler = [this](const JSONObject&) -> CommandOutcome {
+             m_quit.store(true);
+             return JSONValue(JSONObject{{"quitting", true}});
+         }});
+
+    add({.id = "setup.list",
+         .label = "List setups",
+         .group = "Setup",
+         .description = "The setups of a project file, or of the loaded project.",
+         .kind = CommandKind::Command,
+         .params = object_schema(JSONObject{{"file", string_schema("A project (.mna or .mnx); empty for the loaded one.")}}),
+         .result = result_schema("{\"file\", \"loaded\", \"setups\": [{\"name\", \"description\", \"sources\", \"nodes\"}]}."),
+         .examples = {JSONObject{{"file", "resources/mne_scan/setups/mna_scan_auditory.mna"}}},
+         .handler = [this](const JSONObject& params) -> CommandOutcome {
+             Project project;
+             std::string file = params["file"].to_std_string();
+             std::string loaded;
+             if (file.empty()) {
+                 const std::lock_guard lock(m_mutex);
+                 project = m_project;
+                 file = m_projectFile.string();
+                 loaded = m_loaded ? m_setup.name : std::string();
+             } else {
+                 auto read = Project::read(file);
+                 if (!read) {
+                     return std::unexpected(CommandError{"failed", read.error().what(), "Name an .mna or .mnx file."});
+                 }
+                 project = std::move(*read);
+             }
+             JSONArray list;
+             for (const EngineSetup& setup : project.setups) {
+                 JSONArray sources;
+                 for (const SetupSource& source : setup.sources) {
+                     sources.append(source.to_json());
+                 }
+                 list.append(JSONObject{{"name", setup.name},
+                                        {"description", setup.description},
+                                        {"sources", sources},
+                                        {"nodes", static_cast<std::int64_t>(setup.graph.nodes().size())}});
+             }
+             return JSONValue(JSONObject{{"file", file}, {"loaded", loaded}, {"setups", list}});
+         }});
+    add({.id = "setup.load",
+         .label = "Load setup",
+         .group = "Setup",
+         .menu_path = "File/Open Setup",
+         .default_shortcut = "Ctrl+O",
+         .description = "Reads a project and compiles one of its setups; opens the devices its sources name.",
+         .kind = CommandKind::Dialog,
+         .params = object_schema(JSONObject{{"file", string_schema("The project (.mna or .mnx).")},
+                                            {"setup", string_schema("Name of the setup; empty for the first one.")},
+                                            {"uri", string_schema("Replaces the URI of the reference source, e.g. another file to replay.")}},
+                                 {"file"}),
+         .result = result_schema("{\"setup\", \"nodes\", \"sources\"}."),
+         .when = "idle|ready|stopped",
+         .enabled = state_is({kIdle, kReady, kStopped}),
+         .effects = EffectConfigure,
+         .examples = {JSONObject{{"file", "resources/mne_scan/setups/mna_scan_auditory.mna"}, {"setup", "mna_scan_auditory"}}},
+         .handler = [this](const JSONObject& params) -> CommandOutcome {
+             return outcome_of(load(params["file"].to_std_string(), params["setup"].to_string(), params["uri"].to_string()));
+         }});
+    add({.id = "setup.save",
+         .label = "Save setup",
+         .group = "Setup",
+         .menu_path = "File/Save Setup",
+         .default_shortcut = "Ctrl+S",
+         .description = "Saves the project with the parameter values in effect now; .mnx writes CBOR.",
+         .kind = CommandKind::Command,
+         .params = object_schema(JSONObject{{"file", string_schema("Where; empty for the file the project was read from.")}}),
+         .result = result_schema("{\"file\"}."),
+         .effects = EffectWriteFile,
+         .handler = [this](const JSONObject& params) -> CommandOutcome {
+             auto saved = save(params["file"].to_std_string());
+             if (!saved) {
+                 return std::unexpected(command_error(saved.error()));
+             }
+             return JSONValue(JSONObject{{"file", saved->string()}});
+         }});
+    add({.id = "setup.get",
+         .label = "Setup document",
+         .group = "Setup",
+         .description = "The loaded setup as its MNA document, with the parameter values in effect now.",
+         .kind = CommandKind::Status,
+         .params = noParams,
+         .result = result_schema("{\"setup\": EngineSetup as JSON, \"file\"}."),
+         .handler = [this](const JSONObject&) -> CommandOutcome {
+             const EngineSetup current = setup();
+             const std::lock_guard lock(m_mutex);
+             return JSONValue(JSONObject{{"setup", current.to_json()}, {"file", m_projectFile.string()}});
+         }});
+    add({.id = "workspace.get",
+         .label = "Workspace",
+         .group = "Setup",
+         .description = "The window's workspace (tiles, views, theme), stored in the project as applications.mne_scan.workspace.",
+         .kind = CommandKind::Status,
+         .params = noParams,
+         .result = result_schema("{\"workspace\"}."),
+         .handler = [this](const JSONObject&) -> CommandOutcome { return JSONValue(JSONObject{{"workspace", workspace()}}); }});
+    add({.id = "workspace.set",
+         .label = "Set workspace",
+         .group = "Setup",
+         .description = "Replaces the window's workspace; saved with the project.",
+         .kind = CommandKind::Command,
+         .params = object_schema(JSONObject{{"workspace", result_schema("The workspace.")}}, {"workspace"}),
+         .result = result_schema("{\"workspace\"}."),
+         .effects = EffectConfigure,
+         .examples = {JSONObject{{"workspace", JSONObject{{"layout", "meg"}}}}},
+         .handler = [this](const JSONObject& params) -> CommandOutcome {
+             set_workspace(params["workspace"].to_object());
+             return JSONValue(JSONObject{{"workspace", workspace()}});
+         }});
+
+    add({.id = "preset.list",
+         .label = "Presets",
+         .group = "Devices",
+         .description = "The kinds of sources MNE Scan offers (D41): URI template, parameters, panels, default setup and layout.",
+         .kind = CommandKind::Status,
+         .params = noParams,
+         .result = result_schema("{\"schema\", \"presets\": [...]} as resources/mne_scan/presets.json."),
+         .handler = [this](const JSONObject&) -> CommandOutcome { return JSONValue(m_presets.to_json()); }});
+    add({.id = "device.list",
+         .label = "Devices",
+         .group = "Devices",
+         .description = "The opened devices: name, URI, preset, state, streams and counters.",
+         .kind = CommandKind::Status,
+         .params = noParams,
+         .result = result_schema("{\"devices\": [...]}."),
+         .handler = [this](const JSONObject&) -> CommandOutcome { return JSONValue(JSONObject{{"devices", devices()}}); }});
+    add({.id = "device.open",
+         .label = "Open device",
+         .group = "Devices",
+         .menu_path = "Devices/Open",
+         .description = "Opens a device by URI or by preset; its controls appear as devices/<name>/<control>.",
+         .kind = CommandKind::Dialog,
+         .params = object_schema(JSONObject{{"name", string_schema("Name of the device; letters, digits and _. Empty: the preset id or \"device\".")},
+                                            {"uri", string_schema("Its URI, e.g. synthetic://?eeg=32.")},
+                                            {"preset", string_schema("A preset id (preset.list) instead of a URI.")},
+                                            {"values", result_schema("Values of the preset's parameters.")}}),
+         .result = result_schema("The device: {\"name\", \"uri\", \"preset\", \"state\", \"streams\"}."),
+         .when = "idle|ready|stopped",
+         .enabled = state_is({kIdle, kReady, kStopped}),
+         .effects = EffectConfigure,
+         .examples = {JSONObject{{"name", "eeg"}, {"uri", "synthetic://?eeg=8"}},
+                      JSONObject{{"preset", "synthetic"}, {"values", JSONObject{{"eeg", 16}}}}},
+         .handler = [this](const JSONObject& params) -> CommandOutcome {
+             const std::string name = params["name"].to_std_string();
+             if (params.contains("preset")) {
+                 return outcome_of(open_preset(params["preset"].to_string(), params["values"].to_object(JSONObject()), name));
+             }
+             if (!params.contains("uri")) {
+                 return std::unexpected(CommandError{"invalid_params", "device.open needs a uri or a preset", "preset.list lists the presets."});
+             }
+             return outcome_of(open_device(name.empty() ? std::string("device") : name, params["uri"].to_std_string()));
+         }});
+    add({.id = "device.close",
+         .label = "Close device",
+         .group = "Devices",
+         .description = "Closes a device that the loaded setup does not read from.",
+         .kind = CommandKind::Command,
+         .params = object_schema(JSONObject{{"name", string_schema("The device.")}}, {"name"}),
+         .result = result_schema("{\"closed\"}."),
+         .when = "idle|ready|stopped",
+         .enabled = state_is({kIdle, kReady, kStopped}),
+         .effects = EffectConfigure,
+         .examples = {JSONObject{{"name", "eeg"}}},
+         .handler = [this](const JSONObject& params) -> CommandOutcome {
+             const std::string name = params["name"].to_std_string();
+             if (auto closed = close_device(name); !closed) {
+                 return std::unexpected(command_error(closed.error()));
+             }
+             return JSONValue(JSONObject{{"closed", name}});
+         }});
+
+    add({.id = "recording.start",
+         .label = "Start recording",
+         .group = "Recording",
+         .menu_path = "Acquisition/Record",
+         .default_shortcut = "Ctrl+R",
+         .description = "Records the setup's recording_output to FIFF; every marker and client change goes into the file as an annotation.",
+         .kind = CommandKind::Instant,
+         .params = object_schema(JSONObject{{"file", string_schema("FIFF file, relative to the output folder; empty for <setup>_<time>_raw.fif.")}}),
+         .result = result_schema("The recording status (RecordingStatus)."),
+         .when = "running",
+         .enabled = state_is({kRunning}),
+         .effects = EffectRecord | EffectWriteFile,
+         .examples = {JSONObject{{"file", "sub-01_task-auditory_raw.fif"}}},
+         .handler = [this](const JSONObject& params) -> CommandOutcome { return outcome_of(start_recording(params["file"].to_std_string())); }});
+    add({.id = "recording.pause",
+         .label = "Pause recording",
+         .group = "Recording",
+         .description = "Stops writing the input; the file continues where the recording resumes, both annotated.",
+         .kind = CommandKind::Instant,
+         .params = noParams,
+         .result = result_schema("The recording status."),
+         .when = "recording",
+         .effects = EffectRecord,
+         .handler = [this](const JSONObject&) -> CommandOutcome { return outcome_of(pause_recording()); }});
+    add({.id = "recording.resume",
+         .label = "Resume recording",
+         .group = "Recording",
+         .description = "Writes the input again.",
+         .kind = CommandKind::Instant,
+         .params = noParams,
+         .result = result_schema("The recording status."),
+         .when = "paused",
+         .effects = EffectRecord,
+         .handler = [this](const JSONObject&) -> CommandOutcome { return outcome_of(resume_recording()); }});
+    add({.id = "recording.stop",
+         .label = "Stop recording",
+         .group = "Recording",
+         .default_shortcut = "Ctrl+Shift+R",
+         .description = "Writes everything recorded and the annotations, and closes the files.",
+         .kind = CommandKind::Instant,
+         .params = noParams,
+         .result = result_schema("The status of the finished recording."),
+         .when = "recording|paused",
+         .effects = EffectRecord,
+         .handler = [this](const JSONObject&) -> CommandOutcome { return outcome_of(stop_recording()); }});
+    add({.id = "recording.status",
+         .label = "Recording status",
+         .group = "Recording",
+         .description = "State, file, samples, elapsed time and free disk space of the recording.",
+         .kind = CommandKind::Status,
+         .params = noParams,
+         .result = result_schema("The recording status."),
+         .handler = [this](const JSONObject&) -> CommandOutcome { return JSONValue(recording_status()); }});
+    add({.id = "marker.add",
+         .label = "Add marker",
+         .group = "Events",
+         .default_shortcut = "M",
+         .description = "Adds a marker to the event log and, while recording, to the recording.",
+         .kind = CommandKind::Instant,
+         .params = object_schema(JSONObject{{"label", string_schema("Its text.")}, {"code", integer_schema("Its code; 0 for none.", 0)}}, {"label"}),
+         .result = result_schema("The event."),
+         .effects = EffectRecord,
+         .examples = {JSONObject{{"label", "eyes closed"}, {"code", 1}}},
+         .handler = [this](const JSONObject& params) -> CommandOutcome {
+             return outcome_of(add_marker(params["label"].to_std_string(), params["code"].to_integer(0)));
+         }});
+
+    add({.id = "observe.status",
+         .label = "Observe status",
+         .group = "Observe",
+         .description = "Everything an operator watches: state, run counters, dropped samples, latency, buffers, recording, alerts.",
+         .kind = CommandKind::Status,
+         .params = noParams,
+         .result = result_schema("The status; also pushed as the notification observe.status about once a second."),
+         .handler = [this](const JSONObject&) -> CommandOutcome { return JSONValue(status()); }});
+    const JSONObject eventParams = object_schema(JSONObject{{"after", integer_schema("Sequence number of the last event the client has; 0 for all.", 0)},
+                                                            {"limit", integer_schema("Most events; 0 for no limit.", 0)},
+                                                            {"kind", string_schema("Only events of this kind.")}});
+    add({.id = "observe.events",
+         .label = "Events",
+         .group = "Observe",
+         .description = "The event log from a cursor: markers, alerts, parameter changes, client changes, devices, recording.",
+         .kind = CommandKind::Status,
+         .params = eventParams,
+         .result = result_schema("{\"events\": [...], \"last\"}."),
+         .examples = {JSONObject{{"after", 0}, {"limit", 100}}},
+         .handler = [this](const JSONObject& params) -> CommandOutcome {
+             JSONArray list;
+             for (const ScanEvent& event : m_events.since(static_cast<std::uint64_t>(params["after"].to_integer(0)),
+                                                          static_cast<std::size_t>(params["limit"].to_integer(0)), params["kind"].to_string())) {
+                 list.append(event.to_json());
+             }
+             return JSONValue(JSONObject{{"events", list}, {"last", static_cast<std::int64_t>(m_events.last())}});
+         }});
+    add({.id = "observe.alerts",
+         .label = "Alerts",
+         .group = "Observe",
+         .description = "The alerts of the event log from a cursor, with their severity.",
+         .kind = CommandKind::Status,
+         .params = object_schema(JSONObject{{"after", integer_schema("Sequence number of the last alert the client has.", 0)},
+                                            {"limit", integer_schema("Most alerts; 0 for no limit.", 0)}}),
+         .result = result_schema("{\"alerts\": [...], \"last\"}."),
+         .handler = [this](const JSONObject& params) -> CommandOutcome {
+             JSONArray list;
+             for (const ScanEvent& event :
+                  m_events.since(static_cast<std::uint64_t>(params["after"].to_integer(0)), static_cast<std::size_t>(params["limit"].to_integer(0)), "alert")) {
+                 list.append(event.to_json());
+             }
+             return JSONValue(JSONObject{{"alerts", list}, {"last", static_cast<std::int64_t>(m_events.last())}});
+         }});
+    add({.id = "observe.latency",
+         .label = "Latency",
+         .group = "Observe",
+         .description = "Processing time per block and per node (cycle counter), as percentiles in microseconds.",
+         .kind = CommandKind::Status,
+         .params = noParams,
+         .result = result_schema("{\"block\": {...}, \"nodes\": {...}}."),
+         .handler = [this](const JSONObject&) -> CommandOutcome {
+             const std::lock_guard lock(m_mutex);
+             return JSONValue(latency_locked());
+         }});
+    add({.id = "observe.buffers",
+         .label = "Buffers",
+         .group = "Observe",
+         .description = "Fill and drops of the display rings, samples lost by the sources, and the recording's backlog.",
+         .kind = CommandKind::Status,
+         .params = noParams,
+         .result = result_schema("{\"displays\", \"sources\", \"recording\"}."),
+         .handler = [this](const JSONObject&) -> CommandOutcome {
+             const std::lock_guard lock(m_mutex);
+             return JSONValue(buffers_locked());
+         }});
+    add({.id = "observe.results",
+         .label = "Results",
+         .group = "Observe",
+         .description = "Summaries of the results the nodes publish (evoked responses, covariance, ...).",
+         .kind = CommandKind::Status,
+         .params = object_schema(JSONObject{{"node", string_schema("Only this node; empty for all.")}}),
+         .result = result_schema("{\"<node>\": {\"<result>\": summary}}."),
+         .handler = [this](const JSONObject& params) -> CommandOutcome { return JSONValue(results(params["node"].to_string())); }});
+    add({.id = "observe.result",
+         .label = "Result data",
+         .group = "Observe",
+         .description = "One published result with its data: evoked responses or a covariance as CBOR (float64 little-endian, column major) in base64.",
+         .kind = CommandKind::Status,
+         .params = object_schema(JSONObject{{"node", string_schema("The node.")},
+                                            {"name", string_schema("Its result, e.g. evoked.")},
+                                            {"encoding", JSONObject{{"type", "string"}, {"enum", JSONArray{"json", "cbor"}}, {"default", "json"}}}},
+                                 {"node", "name"}),
+         .result = result_schema("{\"node\", \"name\", \"encoding\", \"summary\" or \"data\" (base64 CBOR)}."),
+         .examples = {JSONObject{{"node", "average"}, {"name", "evoked"}, {"encoding", "cbor"}}},
+         .handler = [this](const JSONObject& params) -> CommandOutcome {
+             return outcome_of(result(params["node"].to_string(), params["name"].to_string(), params["encoding"].to_string("json")));
+         }});
+    add({.id = "stream.list",
+         .label = "Live streams",
+         .group = "Observe",
+         .description = "The display rings of the setup in named shared memory: a view in another process maps the segment and attaches read-only.",
+         .kind = CommandKind::Status,
+         .params = noParams,
+         .result = result_schema("{\"streams\": [{\"node\", \"segment\", \"channels\", \"names\", \"capacity\", \"sfreq\", ...}]}."),
+         .handler = [this](const JSONObject&) -> CommandOutcome { return JSONValue(JSONObject{{"streams", streams()}}); }});
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::load(const std::filesystem::path& file, std::string_view setup, std::string_view source_uri)
+{
+    auto project = Project::read(file);
+    if (!project) {
+        return engine_error(EngineErrorCode::Source, std::format("cannot read {}: {}", file.string(), project.error().what()));
+    }
+    const auto it = setup.empty() ? project->setups.begin() : std::ranges::find(project->setups, setup, &EngineSetup::name);
+    if (it == project->setups.end()) {
+        return engine_error(EngineErrorCode::UnknownData, setup.empty() ? std::format("{} has no setup", file.string()) : std::format("{} has no setup '{}'", file.string(), setup));
+    }
+    EngineSetup chosen = *it;
+    if (!source_uri.empty() && !chosen.sources.empty()) {
+        const auto reference = std::ranges::find_if(chosen.sources, &SetupSource::reference);
+        SetupSource& source = reference != chosen.sources.end() ? *reference : chosen.sources.front();
+        source.type = "stream_source";
+        source.attributes["uri"] = std::string(source_uri);
+    }
+    const std::lock_guard lock(m_mutex);
+    if (m_state.load() == kRunning) {
+        return engine_error(EngineErrorCode::Busy, "stop the acquisition before loading a setup");
+    }
+    const std::filesystem::path previousFile = m_projectFile;
+    m_projectFile = std::filesystem::absolute(file);
+    auto loaded = load_setup_locked(std::move(chosen));
+    if (!loaded) {
+        m_projectFile = previousFile;
+        return loaded;
+    }
+    m_project = std::move(*project);
+    update_instance();
+    return loaded;
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::load_setup(EngineSetup setup)
+{
+    const std::lock_guard lock(m_mutex);
+    if (m_state.load() == kRunning) {
+        return engine_error(EngineErrorCode::Busy, "stop the acquisition before loading a setup");
+    }
+    auto loaded = load_setup_locked(std::move(setup));
+    if (loaded && m_projectFile.empty()) {
+        m_project = Project();
+        m_project.name = m_setup.name;
+        m_project.setups = {m_setup};
+    }
+    update_instance();
+    return loaded;
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::load_setup_locked(EngineSetup setup)
+{
+    if (m_runThread.joinable()) {
+        m_runThread.join();
+    }
+    // Open the devices the sources name, so their controls belong to the session
+    for (const SetupSource& source : setup.sources) {
+        if (source.type != "stream_source" || source.attributes.contains("device")) {
+            continue;
+        }
+        const std::string uri = source.attributes["uri"].to_std_string();
+        if (uri.empty() || !device_of_uri(uri).empty()) {
+            continue;
+        }
+        std::string name = valid_device_name(source.id) ? source.id : std::string("source");
+        for (int n = 2; m_devices.contains(name); ++n) {
+            name = std::format("{}_{}", valid_device_name(source.id) ? source.id : std::string("source"), n);
+        }
+        auto opened = open_device_locked(name, resolve_uri(uri), {});
+        if (!opened) {
+            return std::unexpected(opened.error());
+        }
+        m_devices[name].setup_uri = uri;
+    }
+    EngineSetup compiled = setup;
+    compiled.execution.timing = compiled.execution.timing || m_options.timing;
+    auto result = m_engine.load_setup(compiled);
+    if (!result) {
+        log("session", "medium", std::format("The setup '{}' does not compile: {}", setup.name, result.error().message));
+        return std::unexpected(result.error());
+    }
+    m_registry.remove_prefix("pipeline/");
+    {
+        const std::lock_guard lock(m_listenerMutex);
+        m_recorder.reset();
+    }
+    m_executor.reset();
+    m_compiled = std::move(*result);
+    m_executor = std::make_shared<BlockExecutor>(m_compiled->graph);
+    m_setup = std::move(setup);
+    m_loaded = true;
+    m_finished.store(false);
+    m_reportedLost = 0;
+    m_state.store(kReady);
+    for (const std::string& id : m_compiled->graph->order()) {
+        if (auto recorder = m_compiled->graph->node_as<RecordingOutput>(id)) {
+            const std::lock_guard lock(m_listenerMutex);
+            m_recorder = std::move(recorder);
+            break;
+        }
+    }
+    publish_pipeline();
+    JSONArray nodes;
+    for (const std::string& id : m_compiled->graph->order()) {
+        nodes.append(JSONObject{{"id", id}, {"type", m_compiled->graph->type(id)}});
+    }
+    JSONArray sources = JSONArray::from_string_list(m_compiled->graph->source_ids());
+    log("session", "info", std::format("Setup '{}' loaded: {} nodes", m_setup.name, nodes.size()), JSONObject{{"setup", m_setup.name}});
+    return JSONObject{{"setup", m_setup.name}, {"nodes", nodes}, {"sources", sources}};
+}
+
+//=============================================================================================================
+
+EngineExpected<std::filesystem::path> ScanSession::save(const std::filesystem::path& file)
+{
+    const std::lock_guard lock(m_mutex);
+    if (!m_loaded) {
+        return engine_error(EngineErrorCode::InvalidParameter, "no setup is loaded");
+    }
+    const std::filesystem::path target = file.empty() ? m_projectFile : file;
+    if (target.empty()) {
+        return engine_error(EngineErrorCode::InvalidParameter, "the setup has no file yet; name one");
+    }
+    if (m_executor) {
+        m_executor->graph()->store_parameters(m_setup.graph.param_tree);
+    }
+    Project project = m_project;
+    const auto it = std::ranges::find(project.setups, m_setup.name, &EngineSetup::name);
+    if (it == project.setups.end()) {
+        project.setups.push_back(m_setup);
+    } else {
+        *it = m_setup;
+    }
+    project.modified = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now());
+    if (auto written = project.write(target); !written) {
+        return engine_error(EngineErrorCode::Failed, std::format("cannot write {}: {}", target.string(), written.error().what()));
+    }
+    m_project = std::move(project);
+    m_projectFile = std::filesystem::absolute(target);
+    log("session", "info", std::format("Setup '{}' saved to {}", m_setup.name, target.string()), JSONObject{{"file", target.string()}});
+    return target;
+}
+
+//=============================================================================================================
+
+EngineSetup ScanSession::setup() const
+{
+    const std::lock_guard lock(m_mutex);
+    EngineSetup current = m_setup;
+    if (m_executor) {
+        m_executor->graph()->store_parameters(current.graph.param_tree);
+    }
+    return current;
+}
+
+//=============================================================================================================
+
+JSONObject ScanSession::workspace() const
+{
+    const std::lock_guard lock(m_mutex);
+    return m_project.extras["applications"]["mne_scan"]["workspace"].to_object(JSONObject());
+}
+
+//=============================================================================================================
+
+void ScanSession::set_workspace(JSONObject workspace)
+{
+    const std::lock_guard lock(m_mutex);
+    JSONObject applications = m_project.extras["applications"].to_object(JSONObject());
+    JSONObject scan = applications["mne_scan"].to_object(JSONObject());
+    scan["workspace"] = std::move(workspace);
+    applications["mne_scan"] = std::move(scan);
+    m_project.extras["applications"] = std::move(applications);
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::open_device(const std::string& name, const std::string& uri)
+{
+    const std::lock_guard lock(m_mutex);
+    auto opened = open_device_locked(name, uri, {});
+    update_instance();
+    return opened;
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::open_preset(std::string_view preset, const JSONObject& values, const std::string& name)
+{
+    const ScanPreset* found = m_presets.find(preset);
+    if (found == nullptr) {
+        return engine_error(EngineErrorCode::UnknownType, std::format("no preset '{}'; preset.list lists them", preset));
+    }
+    auto uri = found->expand(values);
+    if (!uri) {
+        return std::unexpected(uri.error());
+    }
+    const std::lock_guard lock(m_mutex);
+    auto opened = open_device_locked(name.empty() ? found->id : name, *uri, found->id);
+    update_instance();
+    return opened;
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::open_device_locked(const std::string& name, const std::string& uri, const std::string& preset)
+{
+    if (!valid_device_name(name)) {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("'{}' is no device name: letters, digits and _", name));
+    }
+    if (m_devices.contains(name)) {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("a device '{}' is open already", name));
+    }
+    if (m_state.load() == kRunning) {
+        return engine_error(EngineErrorCode::Busy, "stop the acquisition before opening a device");
+    }
+    auto opened = DeviceRegistry::instance().open(uri);
+    if (!opened) {
+        log("device", "medium", std::format("Cannot open {}: {}", uri, opened.error().text()), JSONObject{{"name", name}, {"uri", uri}});
+        return engine_error(EngineErrorCode::Source, std::format("cannot open {}: {}", uri, opened.error().text()));
+    }
+    DeviceSlot slot;
+    slot.uri = uri;
+    slot.preset = preset;
+    slot.device = std::make_shared<AcquisitionDevice>(std::move(*opened));
+    if (auto controls = add_device_controls(m_registry, name, slot.device); !controls) {
+        log("device", "low", std::format("The controls of '{}' are not published: {}", name, controls.error().message));
+    }
+    m_devices.emplace(name, std::move(slot));
+    log("device", "info", std::format("Device '{}' opened: {}", name, uri), JSONObject{{"name", name}, {"uri", uri}, {"preset", preset}});
+    const JSONArray list = devices_locked();
+    for (const JSONValue& device : list) {
+        if (device["name"].to_string() == name) {
+            return device.to_object();
+        }
+    }
+    return JSONObject{{"name", name}};
+}
+
+//=============================================================================================================
+
+EngineExpected<void> ScanSession::close_device(std::string_view name)
+{
+    const std::lock_guard lock(m_mutex);
+    const auto it = m_devices.find(name);
+    if (it == m_devices.end()) {
+        return engine_error(EngineErrorCode::UnknownData, std::format("no device '{}' is open", name));
+    }
+    if (m_state.load() == kRunning) {
+        return engine_error(EngineErrorCode::Busy, "stop the acquisition before closing a device");
+    }
+    if (m_loaded && std::ranges::any_of(m_setup.sources, [&](const SetupSource& source) {
+            return source.attributes["device"].to_string() == name || source.attributes["uri"].to_string() == it->second.setup_uri ||
+                resolve_uri(source.attributes["uri"].to_std_string()) == it->second.uri;
+        })) {
+        return engine_error(EngineErrorCode::Busy, std::format("the loaded setup reads from '{}'", name));
+    }
+    m_registry.remove_prefix(std::format("devices/{}/", name));
+    it->second.device->close();
+    m_devices.erase(it);
+    log("device", "info", std::format("Device '{}' closed", name), JSONObject{{"name", std::string(name)}});
+    update_instance();
+    return {};
+}
+
+//=============================================================================================================
+
+JSONArray ScanSession::devices() const
+{
+    const std::lock_guard lock(m_mutex);
+    return devices_locked();
+}
+
+//=============================================================================================================
+
+JSONArray ScanSession::devices_locked() const
+{
+    JSONArray list;
+    for (const auto& [name, slot] : m_devices) {
+        JSONArray streams;
+        for (const SampleStream& stream : slot.device->streams()) {
+            if (const auto info = stream.info()) {
+                streams.append(JSONObject{{"name", info->name},
+                                          {"channels", static_cast<std::int64_t>(info->channels.size())},
+                                          {"sfreq", info->sfreq},
+                                          {"direction", info->direction == StreamDirection::Input ? "input" : "output"}});
+            }
+        }
+        list.append(JSONObject{{"name", name},
+                               {"uri", slot.uri},
+                               {"preset", slot.preset},
+                               {"state", device_state_text(slot.device->state())},
+                               {"streams", streams},
+                               {"controls", static_cast<std::int64_t>(slot.device->controls().size())},
+                               {"description", slot.device->description().device}});
+    }
+    return list;
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::start()
+{
+    const std::lock_guard lock(m_mutex);
+    const int state = m_state.load();
+    if (state == kIdle) {
+        return engine_error(EngineErrorCode::NotReady, "load a setup first (setup.load)");
+    }
+    if (state == kRunning) {
+        return engine_error(EngineErrorCode::Busy, "the acquisition runs already");
+    }
+    if (state == kStopped) {
+        // A finished run starts the setup again from its beginning
+        if (auto reloaded = load_setup_locked(m_setup); !reloaded) {
+            return std::unexpected(reloaded.error());
+        }
+    }
+    for (auto& [name, slot] : m_devices) {
+        if (slot.started || slot.device->state() == DeviceState::Running) {
+            continue;
+        }
+        if (const StreamError error = slot.device->start(); !error.ok()) {
+            log("device", "high", std::format("Device '{}' does not start: {}", name, error.text()), JSONObject{{"name", name}});
+            return engine_error(EngineErrorCode::Source, std::format("the device '{}' does not start: {}", name, error.text()));
+        }
+        slot.started = true;
+    }
+    {
+        const std::lock_guard runLock(m_runMutex);
+        m_runError.clear();
+    }
+    m_runEnded.store(false);
+    m_finished.store(false);
+    m_state.store(kRunning);
+    m_startedAt = std::chrono::steady_clock::now();
+    const std::shared_ptr<BlockExecutor> executor = m_executor;
+    const RunOptions options = m_compiled->run_options;
+    m_runThread = std::thread([this, executor, options] {
+        const auto ran = executor->run(options);
+        if (!ran) {
+            const std::lock_guard runLock(m_runMutex);
+            m_runError = ran.error().message;
+        }
+        m_runEnded.store(true);
+    });
+    log("session", "info", std::format("Acquisition started: {}", m_setup.name), JSONObject{{"setup", m_setup.name}});
+    return status_locked();
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::stop()
+{
+    const std::lock_guard lock(m_mutex);
+    return stop_locked("stopped by a command");
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::stop_locked(const std::string& why)
+{
+    if (m_state.load() != kRunning) {
+        return engine_error(EngineErrorCode::InvalidParameter, "the acquisition does not run");
+    }
+    m_executor->stop();
+    finish_run_locked(why);
+    return status_locked();
+}
+
+//=============================================================================================================
+
+void ScanSession::finish_run_locked(const std::string& why)
+{
+    if (m_runThread.joinable()) {
+        m_runThread.join();
+    }
+    if (const std::shared_ptr<RecordingOutput> active = recorder(); active && active->status().state != RecordingState::Idle) {
+        auto finished = active->stop();
+        log("recording", finished ? "info" : "high",
+            finished ? std::format("Recording stopped with the acquisition: {}", finished->file) : std::format("Recording failed: {}", finished.error().message),
+            finished ? finished->to_json() : JSONObject());
+    }
+    for (auto& [name, slot] : m_devices) {
+        if (slot.started) {
+            static_cast<void>(slot.device->stop());
+            slot.started = false;
+        }
+    }
+    std::string error;
+    {
+        const std::lock_guard runLock(m_runMutex);
+        error = m_runError;
+    }
+    m_state.store(kStopped);
+    m_finished.store(true);
+    const RunStats stats = m_executor ? m_executor->stats() : RunStats{};
+    log("session", error.empty() ? "info" : "high", error.empty() ? std::format("Acquisition ended: {}", why) : std::format("Acquisition failed: {}", error),
+        JSONObject{{"blocks", static_cast<std::int64_t>(stats.blocks)}, {"samples", static_cast<std::int64_t>(stats.samples)}},
+        static_cast<std::int64_t>(stats.next_sample));
+}
+
+//=============================================================================================================
+
+std::string ScanSession::state() const
+{
+    return kStateNames.at(static_cast<std::size_t>(m_state.load()));
+}
+
+//=============================================================================================================
+
+std::shared_ptr<RecordingOutput> ScanSession::recorder() const
+{
+    const std::lock_guard lock(m_listenerMutex);
+    return m_recorder;
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::start_recording(const std::string& file)
+{
+    const std::lock_guard lock(m_mutex);
+    const std::shared_ptr<RecordingOutput> active = recorder();
+    if (!active) {
+        return engine_error(EngineErrorCode::NotReady, "the setup has no recording_output node");
+    }
+    if (m_state.load() != kRunning) {
+        return engine_error(EngineErrorCode::NotReady, "start the acquisition first (scan.start)");
+    }
+    std::filesystem::path path = file;
+    if (path.empty()) {
+        const std::string stamp = format_iso8601(std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now()));
+        std::string compact;
+        std::ranges::copy_if(stamp, std::back_inserter(compact), [](char c) { return c != ':' && c != '-'; });
+        path = std::format("{}_{}_raw.fif", m_setup.name.empty() ? std::string("scan") : m_setup.name, compact);
+    }
+    if (path.is_relative()) {
+        path = (m_options.output_dir.empty() ? std::filesystem::current_path() : m_options.output_dir) / path;
+    }
+    if (auto started = active->start(path.string()); !started) {
+        return std::unexpected(started.error());
+    }
+    const RecordingStatus status = active->status();
+    log("recording", "info", std::format("Recording started: {}", path.string()), status.to_json(),
+        m_executor ? static_cast<std::int64_t>(m_executor->stats().next_sample) : -1);
+    return status.to_json();
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::pause_recording()
+{
+    const std::shared_ptr<RecordingOutput> active = recorder();
+    if (!active) {
+        return engine_error(EngineErrorCode::NotReady, "the setup has no recording_output node");
+    }
+    if (auto paused = active->pause(); !paused) {
+        return std::unexpected(paused.error());
+    }
+    log("recording", "info", "Recording paused");
+    return active->status().to_json();
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::resume_recording()
+{
+    const std::shared_ptr<RecordingOutput> active = recorder();
+    if (!active) {
+        return engine_error(EngineErrorCode::NotReady, "the setup has no recording_output node");
+    }
+    if (auto resumed = active->resume(); !resumed) {
+        return std::unexpected(resumed.error());
+    }
+    log("recording", "info", "Recording resumed");
+    return active->status().to_json();
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::stop_recording()
+{
+    const std::shared_ptr<RecordingOutput> active = recorder();
+    if (!active) {
+        return engine_error(EngineErrorCode::NotReady, "the setup has no recording_output node");
+    }
+    auto finished = active->stop();
+    if (!finished) {
+        return std::unexpected(finished.error());
+    }
+    log("recording", "info", std::format("Recording stopped: {} ({} samples)", finished->file, finished->samples), finished->to_json());
+    return finished->to_json();
+}
+
+//=============================================================================================================
+
+JSONObject ScanSession::recording_status() const
+{
+    const std::shared_ptr<RecordingOutput> active = recorder();
+    return active ? active->status().to_json() : JSONObject{{"state", "idle"}};
+}
+
+//=============================================================================================================
+
+JSONObject ScanSession::recording_status_locked() const
+{
+    return recording_status();
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::add_marker(const std::string& label, std::int64_t code)
+{
+    if (label.empty()) {
+        return engine_error(EngineErrorCode::InvalidParameter, "a marker needs a label");
+    }
+    std::int64_t sample = -1;
+    {
+        const std::lock_guard lock(m_mutex);
+        if (m_executor && m_state.load() == kRunning) {
+            sample = static_cast<std::int64_t>(m_executor->stats().next_sample);
+        }
+    }
+    const std::uint64_t sequence = m_events.append(
+        ScanEvent{.sequence = 0, .time = {}, .kind = "marker", .severity = "info", .text = label, .sample = sample, .data = JSONObject{{"code", code}}});
+    const std::vector<ScanEvent> appended = m_events.since(sequence - 1, 1);
+    return appended.empty() ? JSONObject{{"sequence", static_cast<std::int64_t>(sequence)}} : appended.front().to_json();
+}
+
+//=============================================================================================================
+
+void ScanSession::annotate(const ScanEvent& event)
+{
+    if (event.kind != "marker" && event.kind != "change") {
+        return;
+    }
+    const std::shared_ptr<RecordingOutput> active = recorder();
+    if (active && active->status().state != RecordingState::Idle) {
+        const std::string text = event.kind == "marker" && event.data["code"].to_integer(0) != 0
+            ? std::format("{} ({})", event.text, event.data["code"].to_integer(0))
+            : event.text;
+        static_cast<void>(active->annotate(text));
+    }
+}
+
+//=============================================================================================================
+
+void ScanSession::log(std::string kind, std::string severity, std::string text, JSONObject data, std::int64_t sample)
+{
+    m_events.append(ScanEvent{.sequence = 0,
+                              .time = {},
+                              .kind = std::move(kind),
+                              .severity = std::move(severity),
+                              .text = std::move(text),
+                              .sample = sample,
+                              .data = std::move(data)});
+}
+
+//=============================================================================================================
+
+JSONObject ScanSession::status() const
+{
+    const std::lock_guard lock(m_mutex);
+    return status_locked();
+}
+
+//=============================================================================================================
+
+JSONObject ScanSession::status_locked() const
+{
+    JSONObject json;
+    json["state"] = kStateNames.at(static_cast<std::size_t>(m_state.load()));
+    json["setup"] = m_loaded ? m_setup.name : std::string();
+    json["project"] = m_projectFile.string();
+    json["devices"] = devices_locked();
+    if (m_executor) {
+        const RunStats stats = m_executor->stats();
+        const double sfreq = m_compiled && !m_compiled->graph->source_ids().empty()
+            ? m_compiled->graph->signal(m_compiled->graph->source_ids().front()).sfreq
+            : 0.0;
+        json["run"] = JSONObject{{"blocks", static_cast<std::int64_t>(stats.blocks)},
+                                 {"samples", static_cast<std::int64_t>(stats.samples)},
+                                 {"next_sample", static_cast<std::int64_t>(stats.next_sample)},
+                                 {"seconds", sfreq > 0.0 ? static_cast<double>(stats.samples) / sfreq : 0.0},
+                                 {"lost", static_cast<std::int64_t>(stats.lost)},
+                                 {"gaps", static_cast<std::int64_t>(stats.gaps)},
+                                 {"errors", static_cast<std::int64_t>(stats.errors)},
+                                 {"timeouts", static_cast<std::int64_t>(stats.timeouts)},
+                                 {"overloads", static_cast<std::int64_t>(stats.overloads)},
+                                 {"degradation", stats.degradation},
+                                 {"sfreq", sfreq}};
+        json["latency"] = latency_locked()["block"];
+        json["buffers"] = buffers_locked();
+    }
+    json["recording"] = recording_status_locked();
+    const std::shared_ptr<ControlServer> channel = control_server();
+    JSONArray clients;
+    if (channel) {
+        for (const ControlClientInfo& client : channel->clients()) {
+            clients.append(client.to_json());
+        }
+    }
+    json["clients"] = clients;
+    json["agents_may_act"] = channel ? channel->agents_may_act() : false;
+    const std::vector<ScanEvent> alerts = m_events.since(0, 0, "alert");
+    json["alerts"] = static_cast<std::int64_t>(alerts.size());
+    json["last_alert"] = alerts.empty() ? JSONObject() : alerts.back().to_json();
+    json["last_event"] = static_cast<std::int64_t>(m_events.last());
+    return json;
+}
+
+//=============================================================================================================
+
+JSONObject ScanSession::latency_locked() const
+{
+    if (!m_executor) {
+        return JSONObject{{"block", timing_json({})}, {"nodes", JSONObject()}};
+    }
+    const std::shared_ptr<CompiledGraph> graph = m_executor->graph();
+    JSONObject nodes;
+    for (const std::string& id : graph->order()) {
+        const NodeStats stats = graph->node_stats(id);
+        JSONObject node = timing_json(stats.timing);
+        node["calls"] = static_cast<std::int64_t>(stats.calls);
+        node["longest_us"] = microseconds(stats.longest);
+        node["overruns"] = static_cast<std::int64_t>(stats.overruns);
+        nodes[id] = node;
+    }
+    JSONObject block = timing_json(graph->block_timing());
+    block["block_size"] = static_cast<std::int64_t>(graph->block_size());
+    return JSONObject{{"block", block}, {"nodes", nodes}};
+}
+
+//=============================================================================================================
+
+JSONObject ScanSession::buffers_locked() const
+{
+    JSONObject sources;
+    if (m_executor) {
+        const std::shared_ptr<CompiledGraph> graph = m_executor->graph();
+        for (const std::string& id : graph->source_ids()) {
+            const SourceStats stats = graph->source_stats(id);
+            sources[id] = JSONObject{{"samples", static_cast<std::int64_t>(stats.samples)},
+                                     {"empty_blocks", static_cast<std::int64_t>(stats.empty)},
+                                     {"errors", static_cast<std::int64_t>(stats.errors)}};
+        }
+    }
+    JSONArray displays;
+    for (const JSONValue& stream : streams_locked()) {
+        const JSONObject& s = stream.to_object();
+        const double capacity = s["capacity"].to_double();
+        displays.append(JSONObject{{"node", s["node"]},
+                                   {"fill", capacity > 0.0 ? s["available"].to_double() / capacity : 0.0},
+                                   {"overruns", s["overruns"]}});
+    }
+    const JSONObject recording = recording_status_locked();
+    const std::int64_t lost = m_executor ? static_cast<std::int64_t>(m_executor->stats().lost) : 0;
+    return JSONObject{{"sources", sources}, {"lost", lost}, {"displays", displays}, {"recording_lost", recording["lost"].to_integer(0)}};
+}
+
+//=============================================================================================================
+
+JSONArray ScanSession::streams() const
+{
+    const std::lock_guard lock(m_mutex);
+    return streams_locked();
+}
+
+//=============================================================================================================
+
+JSONArray ScanSession::streams_locked() const
+{
+    JSONArray list;
+    if (!m_executor) {
+        return list;
+    }
+    const std::shared_ptr<CompiledGraph> graph = m_executor->graph();
+    for (const std::string& id : graph->order()) {
+        const std::shared_ptr<DisplayOutput> display = graph->node_as<DisplayOutput>(id);
+        if (!display || !display->ring()) {
+            continue;
+        }
+        const std::shared_ptr<DisplayRing> ring = display->ring();
+        std::vector<std::string> names;
+        const std::vector<SignalInfo>& inputs = display->prepared_inputs();
+        if (!inputs.empty() && inputs.front().info) {
+            const auto& channelNames = inputs.front().info->ch_names;
+            if (display->settings().picks.empty()) {
+                names.assign(channelNames.begin(), channelNames.end());
+            } else {
+                for (const int pick : display->settings().picks) {
+                    names.push_back(pick >= 0 && pick < std::ssize(channelNames) ? channelNames[static_cast<std::size_t>(pick)] : std::string());
+                }
+            }
+        }
+        const std::string segment(ring->memory()->name());
+        list.append(JSONObject{{"node", id},
+                               {"segment", segment},
+                               {"shared", !segment.empty()},
+                               {"channels", static_cast<std::int64_t>(ring->channels())},
+                               {"names", JSONArray::from_string_list(names)},
+                               {"capacity", static_cast<std::int64_t>(ring->capacity())},
+                               {"sfreq", ring->sfreq()},
+                               {"decimation", static_cast<std::int64_t>(display->settings().decimation)},
+                               {"written", static_cast<std::int64_t>(ring->written())},
+                               {"available", static_cast<std::int64_t>(ring->available())},
+                               {"overruns", static_cast<std::int64_t>(ring->overruns())}});
+    }
+    return list;
+}
+
+//=============================================================================================================
+
+JSONObject ScanSession::results(std::string_view node) const
+{
+    const std::lock_guard lock(m_mutex);
+    JSONObject all;
+    if (!m_executor) {
+        return all;
+    }
+    const std::shared_ptr<CompiledGraph> graph = m_executor->graph();
+    for (const std::string& id : graph->order()) {
+        if (!node.empty() && id != node) {
+            continue;
+        }
+        const std::shared_ptr<Node> instance = graph->node(id);
+        JSONObject published;
+        for (const PublishedResultInfo& info : instance->published_results()) {
+            auto summary = instance->result_summary(info.name);
+            published[info.name] = summary ? *summary : JSONObject{{"error", summary.error().message}};
+        }
+        if (!published.empty()) {
+            all[id] = published;
+        }
+    }
+    return all;
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::result(std::string_view node, std::string_view name, std::string_view encoding) const
+{
+    std::shared_ptr<Node> instance;
+    {
+        const std::lock_guard lock(m_mutex);
+        if (m_executor) {
+            instance = m_executor->graph()->node(node);
+        }
+    }
+    if (!instance) {
+        return engine_error(EngineErrorCode::UnknownData, std::format("no node '{}' runs", node));
+    }
+    if (encoding != "cbor") {
+        auto summary = instance->result_summary(name);
+        if (!summary) {
+            return std::unexpected(summary.error());
+        }
+        return JSONObject{{"node", std::string(node)}, {"name", std::string(name)}, {"encoding", "json"}, {"summary", *summary}};
+    }
+    CBORMap data;
+    if (const auto evoked = std::dynamic_pointer_cast<EvokedStream>(instance); evoked && name == "evoked") {
+        EvokedSet set;
+        evoked->latest(set);
+        CBORArray list;
+        for (const Evoked& response : set.evoked) {
+            list.append(CBORMap{{"comment", response.comment},
+                                {"nave", static_cast<std::int64_t>(response.nave)},
+                                {"tmin", response.times.size() > 0 ? static_cast<double>(response.times(0)) : 0.0},
+                                {"sfreq", static_cast<double>(response.info.sfreq)},
+                                {"rows", static_cast<std::int64_t>(response.data.rows())},
+                                {"cols", static_cast<std::int64_t>(response.data.cols())},
+                                {"data", matrix_bytes(response.data)}});
+        }
+        data = CBORMap{{"kind", "evoked"}, {"channels", CBORArray::from_string_list(set.info.ch_names)}, {"evoked", list}};
+    } else if (const auto covariance = std::dynamic_pointer_cast<CovarianceStream>(instance); covariance && name == "covariance") {
+        Covariance cov;
+        covariance->latest(cov);
+        data = CBORMap{{"kind", "covariance"},
+                       {"channels", CBORArray::from_string_list(cov.names)},
+                       {"nfree", static_cast<std::int64_t>(cov.nfree)},
+                       {"rows", static_cast<std::int64_t>(cov.data.rows())},
+                       {"cols", static_cast<std::int64_t>(cov.data.cols())},
+                       {"data", matrix_bytes(cov.data)}};
+    } else {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("'{}' of '{}' has no binary form; ask for the json encoding", name, node));
+    }
+    const CborByteArray bytes = CBORValue(data).to_cbor();
+    return JSONObject{{"node", std::string(node)},
+                      {"name", std::string(name)},
+                      {"encoding", "cbor"},
+                      {"bytes", static_cast<std::int64_t>(bytes.size())},
+                      {"data", to_base64(bytes)}};
+}
+
+//=============================================================================================================
+
+EngineExpected<std::vector<std::filesystem::path>> ScanSession::write_results(const std::filesystem::path& dir) const
+{
+    std::shared_ptr<CompiledGraph> graph;
+    {
+        const std::lock_guard lock(m_mutex);
+        if (m_executor) {
+            graph = m_executor->graph();
+        }
+    }
+    std::vector<std::filesystem::path> files;
+    if (!graph) {
+        return files;
+    }
+    std::error_code error;
+    std::filesystem::create_directories(dir, error);
+    for (const std::string& id : graph->order()) {
+        if (const auto evoked = graph->node_as<EvokedStream>(id)) {
+            EvokedSet set;
+            if (evoked->latest(set) == 0 || set.evoked.empty()) {
+                continue;
+            }
+            const std::filesystem::path file = dir / std::format("{}-ave.fif", id);
+            if (auto written = write_evokeds(file, set); !written) {
+                return engine_error(EngineErrorCode::Failed, std::format("cannot write {}: {}", file.string(), written.error().what()));
+            }
+            files.push_back(file);
+        } else if (const auto covariance = graph->node_as<CovarianceStream>(id)) {
+            Covariance cov;
+            if (covariance->latest(cov) == 0) {
+                continue;
+            }
+            const std::filesystem::path file = dir / std::format("{}-cov.fif", id);
+            if (auto written = write_cov(file, cov); !written) {
+                return engine_error(EngineErrorCode::Failed, std::format("cannot write {}: {}", file.string(), written.error().what()));
+            }
+            files.push_back(file);
+        }
+    }
+    return files;
+}
+
+//=============================================================================================================
+
+void ScanSession::poll()
+{
+    const std::lock_guard lock(m_mutex);
+    if (m_executor) {
+        const std::shared_ptr<CompiledGraph> graph = m_executor->graph();
+        for (const ParameterCommit& commit : m_executor->retire_parameters()) {
+            log("parameter", "info", std::format("{}/{} = {}", commit.node, commit.parameter, value_text(commit.value)),
+                JSONObject{{"node", commit.node},
+                           {"parameter", commit.parameter},
+                           {"value", parameter_to_json(commit.value)},
+                           {"restarted", commit.restarted}},
+                static_cast<std::int64_t>(commit.sample));
+        }
+        for (const ExecutionEvent& event : m_executor->take_events()) {
+            if (event.kind == ExecutionEventKind::ParameterCommitted) {
+                continue;
+            }
+            const StringList& order = graph->order();
+            const std::string node = event.node < order.size() ? order[event.node] : std::string("graph");
+            log("alert", std::string(severity_of(event.kind)), std::format("{}: {}", node, to_string(event.kind)),
+                JSONObject{{"event", to_string(event.kind)}, {"node", node}, {"block", static_cast<std::int64_t>(event.block)}, {"value", event.value}});
+        }
+        const RunStats stats = m_executor->stats();
+        if (stats.lost > m_reportedLost) {
+            log("alert", "medium", std::format("{} samples lost by the sources", stats.lost - m_reportedLost),
+                JSONObject{{"lost", static_cast<std::int64_t>(stats.lost)}}, static_cast<std::int64_t>(stats.next_sample));
+            m_reportedLost = stats.lost;
+        }
+    }
+    if (m_state.load() == kRunning && m_runEnded.load()) {
+        finish_run_locked("the sources ended");
+    }
+    const std::shared_ptr<ControlServer> channel = control_server();
+    const auto now = std::chrono::steady_clock::now();
+    if (channel && now - m_lastPublished >= std::chrono::seconds(1)) {
+        m_lastPublished = now;
+        channel->publish("observe.status", status_locked());
+    }
+}
+
+//=============================================================================================================
+
+void ScanSession::publish_pipeline()
+{
+    m_registry.remove_prefix("pipeline/");
+    if (m_executor) {
+        if (auto added = add_node_parameters(m_registry, m_executor); !added) {
+            log("session", "low", std::format("The node parameters are not published: {}", added.error().message));
+        }
+    }
+}
+
+//=============================================================================================================
+
+std::string ScanSession::device_of_uri(std::string_view uri) const
+{
+    if (uri.empty()) {
+        return {};
+    }
+    for (const auto& [name, slot] : m_devices) {
+        if (slot.uri == uri || slot.setup_uri == uri) {
+            return name;
+        }
+    }
+    const std::string resolved = resolve_uri(std::string(uri));
+    for (const auto& [name, slot] : m_devices) {
+        if (slot.uri == resolved) {
+            return name;
+        }
+    }
+    return {};
+}
+
+//=============================================================================================================
+
+std::string ScanSession::resolve_uri(const std::string& uri) const
+{
+    auto parsed = DeviceURI::parse(uri);
+    if (!parsed || parsed->scheme != "fiff" || parsed->target.empty() || std::filesystem::path(parsed->target).is_absolute()) {
+        return uri;
+    }
+    std::vector<std::filesystem::path> candidates;
+    if (!m_projectFile.empty()) {
+        candidates.push_back(m_projectFile.parent_path() / parsed->target);
+    }
+    candidates.push_back(resource_path("data") / parsed->target);
+    candidates.push_back(std::filesystem::path(parsed->target));
+    std::error_code error;
+    for (const std::filesystem::path& candidate : candidates) {
+        if (std::filesystem::exists(candidate, error)) {
+            parsed->target = std::filesystem::absolute(candidate, error).lexically_normal().generic_string();
+            return parsed->toString();
+        }
+    }
+    return uri;
+}
+
+//=============================================================================================================
+
+void ScanSession::update_instance()
+{
+    const std::shared_ptr<ControlServer> channel = control_server();
+    if (!channel) {
+        return;
+    }
+    m_instance.devices.clear();
+    for (const auto& [name, slot] : m_devices) {
+        m_instance.devices.push_back(name);
+    }
+    m_instance.setup = m_loaded ? m_setup.name : std::string();
+    static_cast<void>(write_instance_file(m_instance));
+}
+
+//=============================================================================================================
+
+EngineExpected<ApplicationInstance> ScanSession::open_control_channel(std::uint16_t port)
+{
+    const std::lock_guard lock(m_mutex);
+    if (const std::shared_ptr<ControlServer> channel = control_server()) {
+        return m_instance;
+    }
+    ControlServer::Options options;
+    options.application = m_options.application;
+    options.version = m_options.version;
+    options.port = port;
+    auto started = ControlServer::start(m_registry, std::move(options));
+    if (!started) {
+        return std::unexpected(started.error());
+    }
+    std::shared_ptr<ControlServer> channel(std::move(*started));
+    channel->set_change_listener([this](const ControlChange& change) {
+        const std::string params = JSONDocument(change.params).to_json(JSONDocument::Compact);
+        log("change", "info", std::format("{} '{}': {} {}", to_string(change.client.kind), change.client.name, change.method, params),
+            JSONObject{{"client", change.client.to_json()}, {"method", change.method}, {"params", change.params}});
+    });
+    channel->set_client_listener([this](const ControlClientInfo& client, bool connected) {
+        log("client", "info", std::format("{} '{}' {}", to_string(client.kind), client.name, connected ? "connected" : "disconnected"),
+            JSONObject{{"client", client.to_json()}, {"connected", connected}});
+    });
+    m_instance = ApplicationInstance{};
+    m_instance.application = m_options.application;
+    m_instance.version = m_options.version;
+    m_instance.pid = current_process_id();
+    m_instance.host = channel->address();
+    m_instance.port = channel->port();
+    m_instance.token = channel->token();
+    m_instance.started = format_iso8601(std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now()), true);
+    {
+        const std::lock_guard listenerLock(m_listenerMutex);
+        m_server = channel;
+    }
+    update_instance();
+    if (m_instance.file.empty()) {
+        {
+            const std::lock_guard listenerLock(m_listenerMutex);
+            m_server.reset();
+        }
+        channel->stop();
+        return engine_error(EngineErrorCode::Failed, std::format("cannot write the instance file in {}", instances_dir().string()));
+    }
+    log("session", "info", std::format("Control channel open on {}:{}", m_instance.host, m_instance.port),
+        JSONObject{{"port", static_cast<std::int64_t>(m_instance.port)}, {"file", m_instance.file.string()}});
+    return m_instance;
+}
+
+//=============================================================================================================
+
+void ScanSession::close_control_channel()
+{
+    std::shared_ptr<ControlServer> channel;
+    {
+        const std::lock_guard listenerLock(m_listenerMutex);
+        channel = std::move(m_server);
+        m_server.reset();
+    }
+    if (!channel) {
+        return;
+    }
+    {
+        const std::lock_guard lock(m_mutex);
+        remove_instance_file(m_instance);
+        m_instance.file.clear();
+    }
+    channel->stop();
+}
+
+//=============================================================================================================
+
+std::shared_ptr<ControlServer> ScanSession::control_server() const
+{
+    const std::lock_guard lock(m_listenerMutex);
+    return m_server;
+}
+
+//=============================================================================================================
+
+bool ScanSession::finished() const noexcept
+{
+    return m_finished.load();
+}
+
+//=============================================================================================================
+
+bool ScanSession::quit_requested() const noexcept
+{
+    return m_quit.load();
+}
+
+//=============================================================================================================
+
+std::string ScanSession::run_error() const
+{
+    const std::lock_guard lock(m_runMutex);
+    return m_runError;
+}

@@ -448,9 +448,10 @@ endif()
 
 add_subdirectory(libs)
 
-# The applications (with their plugins) are Qt programs. The CLI tools are not: a tool uses Qt only for a window it
-# opens, and without Qt it is built without that window.
-if(MNE_BUILD_QT AND BUILD_APPLICATIONS)
+# The applications (with their plugins) are Qt programs, but for MNE Scan 3.0's acquisition service, which builds
+# without Qt (apps/CMakeLists.txt). The CLI tools are not: a tool uses Qt only for a window it opens, and without Qt
+# it is built without that window.
+if(BUILD_APPLICATIONS)
   add_subdirectory(apps)
 endif()
 

@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+# The Qt-free core of the new MNE Scan (D37): the session, presets, the event log and the client of the service.
+cmake_minimum_required(VERSION 3.14)
+project(mne_scan_core LANGUAGES CXX)
+
+set(SOURCES
+    scan_client.cpp
+    scan_event_log.cpp
+    scan_preset.cpp
+    scan_session.cpp
+)
+
+set(HEADERS
+    scan_client.h
+    scan_event_log.h
+    scan_preset.h
+    scan_session.h
+)
+
+add_library(${PROJECT_NAME} STATIC ${SOURCES} ${HEADERS})
+target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(${PROJECT_NAME} PUBLIC
+    mne_engine
+    mne_acq
+    mne_acq_fiff
+    mne_mna
+    mne_io
+    mne_core
+    mne_base
+    Eigen3::Eigen)
+set_target_properties(${PROJECT_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+if(NOT BUILD_SHARED_LIBS)
+    target_compile_definitions(${PROJECT_NAME} PUBLIC STATICBUILD)
+endif()

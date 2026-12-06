@@ -126,6 +126,9 @@ JSONObject SetupExecution::to_json() const
     json.insert("recovery_blocks", recovery_blocks);
     json.insert("timeout_ms", timeout_ms);
     json.insert("max_blocks", max_blocks);
+    if (timing) {
+        json.insert("timing", timing);
+    }
     return json;
 }
 
@@ -144,6 +147,7 @@ SetupExecution SetupExecution::from_json(const JSONObject& json)
     execution.recovery_blocks = json["recovery_blocks"].to_int(execution.recovery_blocks);
     execution.timeout_ms = json["timeout_ms"].to_double(execution.timeout_ms);
     execution.max_blocks = json["max_blocks"].to_integer(execution.max_blocks);
+    execution.timing = json["timing"].to_bool(execution.timing);
     return execution;
 }
 

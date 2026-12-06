@@ -5,7 +5,8 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 cmake_minimum_required(VERSION 3.14)
-project(mne_scan LANGUAGES CXX)
+# MNE Scan 2.x, renamed mne_scan2 for MNE Scan 3.0 (src/apps/mne_scan/app); retired with T4.6
+project(mne_scan2 LANGUAGES CXX)
 
 #Handle qt uic, moc, rrc automatically
 set(CMAKE_AUTOUIC ON)

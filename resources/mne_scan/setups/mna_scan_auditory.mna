@@ -1,0 +1,170 @@
+{
+    "mna_version": "1.0",
+    "name": "Auditory Pipeline",
+    "description": "MNE Scan example: replay of the auditory/visual sample recording into averages per stimulus and a running covariance.",
+    "created": "2026-12-06T00:00:00Z",
+    "modified": "2026-12-06T00:00:00Z",
+    "subjects": [],
+    "pipeline": [],
+    "setups": [
+        {
+            "name": "mna_scan_auditory",
+            "description": "The auditory example of MNE Scan, recreated for 3.0 (D42): the sample recording replayed (fiff://, FiffSimulator of 2.x), low-pass filtered at 40 Hz, averaged per stimulus (-0.2 to 0.5 s, baseline -0.2 to 0 s, rejection as audvis.ave) and its running covariance; a live view and a recorder.",
+            "sources": [
+                {
+                    "id": "meg",
+                    "type": "stream_source",
+                    "attributes": {
+                        "uri": "fiff://MNE-sample-data/MEG/sample/sample_audvis_raw.fif?realtime=1"
+                    },
+                    "reference": true
+                }
+            ],
+            "graph": {
+                "nodes": [
+                    {
+                        "id": "filter",
+                        "op_type": "filter_stream",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "type": "lowpass",
+                            "order": 4,
+                            "h_freq": 40.0
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "meg",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    },
+                    {
+                        "id": "average",
+                        "op_type": "evoked_stream",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "pre_stim": 120,
+                            "post_stim": 301,
+                            "trigger_channel": 312,
+                            "trigger_threshold": 0.5,
+                            "averages": 80,
+                            "baseline": [
+                                -0.2,
+                                0.0
+                            ],
+                            "reject_grad": 2e-10,
+                            "reject_mag": 4e-12,
+                            "reject_eog": 0.00015,
+                            "event_codes": [
+                                1,
+                                2,
+                                3,
+                                4
+                            ]
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "filter",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    },
+                    {
+                        "id": "covariance",
+                        "op_type": "covariance_stream",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "half_life": 0.0,
+                            "publish_interval": 1.0
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "meg",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    },
+                    {
+                        "id": "raw_view",
+                        "op_type": "display_output",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "decimation": 2,
+                            "seconds": 10.0
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "filter",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    },
+                    {
+                        "id": "record",
+                        "op_type": "recording_output",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "file": "",
+                            "split_size": 2048.0,
+                            "recording": false
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "meg",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    }
+                ]
+            },
+            "policies": {},
+            "outputs": [],
+            "execution": {
+                "block_size": 100,
+                "parallel": false,
+                "threads": 0,
+                "lanes": 0,
+                "team_size": 0,
+                "block_budget_us": 0.0,
+                "overload_blocks": 3,
+                "recovery_blocks": 100,
+                "timeout_ms": 1000.0,
+                "max_blocks": 0
+            }
+        }
+    ],
+    "applications": {
+        "mne_scan": {
+            "workspace": {
+                "layout": "meg",
+                "theme": "clinic_light",
+                "tiles": []
+            }
+        }
+    }
+}

@@ -1,0 +1,540 @@
+{
+    "schema": "mne-cpp.scan-presets/1",
+    "description": "Presets of MNE Scan (D41): one per kind of source, opened by URI through mne_acq.",
+    "presets": [
+        {
+            "id": "synthetic",
+            "name": "Synthetic signals",
+            "modality": "eeg+meg",
+            "scheme": "synthetic",
+            "hardware": false,
+            "description": "Synthetic EEG and MEG with a background rhythm and triggers, generated in the service; every device control works.",
+            "uri": "synthetic://?eeg={eeg}&meg={meg}&sfreq={sfreq}&realtime={realtime}&duration={duration}&seed={seed}",
+            "parameters": [
+                {
+                    "name": "eeg",
+                    "label": "EEG channels",
+                    "type": "int",
+                    "default": "32",
+                    "description": "EEG channels."
+                },
+                {
+                    "name": "meg",
+                    "label": "MEG channels",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Magnetometer channels."
+                },
+                {
+                    "name": "sfreq",
+                    "label": "Sampling rate",
+                    "type": "double",
+                    "default": "1000",
+                    "description": "Samples per second (Hz)."
+                },
+                {
+                    "name": "realtime",
+                    "label": "Real time",
+                    "type": "bool",
+                    "default": "1",
+                    "description": "Deliver at the acquisition's pace; 0 as fast as the pipeline reads."
+                },
+                {
+                    "name": "duration",
+                    "label": "Duration",
+                    "type": "double",
+                    "default": "0",
+                    "description": "Seconds until the stream ends; 0 runs until stopped."
+                },
+                {
+                    "name": "seed",
+                    "label": "Seed",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Equal seeds give equal data."
+                }
+            ],
+            "panels": [
+                "device_controls"
+            ],
+            "setup": "default",
+            "layout": "eeg"
+        },
+        {
+            "id": "fiff_replay",
+            "name": "FIFF replay",
+            "modality": "meg+eeg",
+            "scheme": "fiff",
+            "hardware": false,
+            "description": "Replays a raw FIFF recording as if it were acquired (the in-process successor of FiffSimulator).",
+            "uri": "fiff://{file}?realtime={realtime}&speed={speed}&loop={loop}",
+            "parameters": [
+                {
+                    "name": "file",
+                    "label": "Raw file",
+                    "type": "file",
+                    "default": "",
+                    "description": "Raw FIFF file to replay."
+                },
+                {
+                    "name": "realtime",
+                    "label": "Real time",
+                    "type": "bool",
+                    "default": "1",
+                    "description": "Replay at the recording's pace; 0 as fast as the pipeline reads."
+                },
+                {
+                    "name": "speed",
+                    "label": "Speed",
+                    "type": "double",
+                    "default": "1",
+                    "description": "Pacing factor of real time."
+                },
+                {
+                    "name": "loop",
+                    "label": "Loop",
+                    "type": "bool",
+                    "default": "0",
+                    "description": "Start again at the end of the file."
+                }
+            ],
+            "panels": [
+                "device_controls"
+            ],
+            "setup": "mna_scan_auditory",
+            "layout": "meg"
+        },
+        {
+            "id": "lsl",
+            "name": "Lab Streaming Layer",
+            "modality": "eeg",
+            "scheme": "lsl",
+            "hardware": false,
+            "description": "Reads a Lab Streaming Layer stream from the network, by name or type.",
+            "uri": "lsl://{name}?type={type}&timeout={timeout}&simulate={simulate}",
+            "parameters": [
+                {
+                    "name": "name",
+                    "label": "Stream name",
+                    "type": "string",
+                    "default": "",
+                    "description": "Name of the stream; empty to resolve by type."
+                },
+                {
+                    "name": "type",
+                    "label": "Stream type",
+                    "type": "string",
+                    "default": "EEG",
+                    "description": "Type of the stream, e.g. EEG."
+                },
+                {
+                    "name": "timeout",
+                    "label": "Timeout",
+                    "type": "double",
+                    "default": "5",
+                    "description": "Seconds to wait for the stream."
+                },
+                {
+                    "name": "simulate",
+                    "label": "Simulate",
+                    "type": "bool",
+                    "default": "0",
+                    "description": "Publish a synthetic stream and read it."
+                }
+            ],
+            "panels": [
+                "device_controls",
+                "lsl_streams"
+            ],
+            "setup": "default",
+            "layout": "eeg"
+        },
+        {
+            "id": "ftbuffer",
+            "name": "FieldTrip buffer",
+            "modality": "meg+eeg",
+            "scheme": "ftbuffer",
+            "hardware": false,
+            "description": "Reads a FieldTrip buffer server, e.g. the one neuromag2ft fills on a Neuromag acquisition computer.",
+            "uri": "ftbuffer://{host}:{port}?simulate={simulate}",
+            "parameters": [
+                {
+                    "name": "host",
+                    "label": "Host",
+                    "type": "string",
+                    "default": "localhost",
+                    "description": "Host of the buffer server."
+                },
+                {
+                    "name": "port",
+                    "label": "Port",
+                    "type": "int",
+                    "default": "1972",
+                    "description": "Port of the buffer server."
+                },
+                {
+                    "name": "simulate",
+                    "label": "Simulate",
+                    "type": "bool",
+                    "default": "0",
+                    "description": "Use the built-in simulator of the device instead of the hardware."
+                }
+            ],
+            "panels": [
+                "device_controls"
+            ],
+            "setup": "default",
+            "layout": "meg"
+        },
+        {
+            "id": "brainflow",
+            "name": "BrainFlow board",
+            "modality": "eeg",
+            "scheme": "brainflow",
+            "hardware": true,
+            "description": "Any board BrainFlow supports (OpenBCI, Muse, ...), through BrainFlow's BoardController library loaded at run time.",
+            "uri": "brainflow://{board}?serial_port={serial_port}&ip_address={ip_address}&ip_port={ip_port}",
+            "parameters": [
+                {
+                    "name": "board",
+                    "label": "Board",
+                    "type": "string",
+                    "default": "synthetic",
+                    "description": "BrainFlow board id or name."
+                },
+                {
+                    "name": "serial_port",
+                    "label": "Serial port",
+                    "type": "string",
+                    "default": "",
+                    "description": "e.g. /dev/ttyUSB0 or COM3."
+                },
+                {
+                    "name": "ip_address",
+                    "label": "IP address",
+                    "type": "string",
+                    "default": "",
+                    "description": "Address of a network board."
+                },
+                {
+                    "name": "ip_port",
+                    "label": "IP port",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Port of a network board."
+                }
+            ],
+            "panels": [
+                "device_controls"
+            ],
+            "setup": "default",
+            "layout": "eeg"
+        },
+        {
+            "id": "brainamp",
+            "name": "Brain Products BrainAmp",
+            "modality": "eeg",
+            "scheme": "brainamp",
+            "hardware": true,
+            "description": "BrainAmp amplifiers through the BrainAmp driver.",
+            "uri": "brainamp://?channels={channels}&resolution={resolution}&lowpass={lowpass}&simulate={simulate}",
+            "parameters": [
+                {
+                    "name": "channels",
+                    "label": "Channels",
+                    "type": "int",
+                    "default": "32",
+                    "description": "EEG channels, 1 to 128."
+                },
+                {
+                    "name": "resolution",
+                    "label": "Resolution",
+                    "type": "choice",
+                    "default": "100nV",
+                    "description": "Step of one bit.",
+                    "options": [
+                        "100nV",
+                        "500nV",
+                        "10uV",
+                        "152.6uV"
+                    ]
+                },
+                {
+                    "name": "lowpass",
+                    "label": "Hardware low-pass",
+                    "type": "choice",
+                    "default": "1000",
+                    "description": "Hardware low-pass filter in Hz.",
+                    "options": [
+                        "1000",
+                        "250"
+                    ]
+                },
+                {
+                    "name": "simulate",
+                    "label": "Simulate",
+                    "type": "bool",
+                    "default": "0",
+                    "description": "Use the built-in simulator of the device instead of the hardware."
+                }
+            ],
+            "panels": [
+                "device_controls",
+                "impedance"
+            ],
+            "setup": "default",
+            "layout": "eeg"
+        },
+        {
+            "id": "gusbamp",
+            "name": "g.tec g.USBamp",
+            "modality": "eeg",
+            "scheme": "gusbamp",
+            "hardware": true,
+            "description": "g.USBamp amplifiers through the g.USBamp API, up to four synchronised.",
+            "uri": "gusbamp://?simulate={simulate}",
+            "parameters": [
+                {
+                    "name": "simulate",
+                    "label": "Simulate",
+                    "type": "bool",
+                    "default": "0",
+                    "description": "Use the built-in simulator of the device instead of the hardware."
+                }
+            ],
+            "panels": [
+                "device_controls",
+                "impedance"
+            ],
+            "setup": "default",
+            "layout": "eeg"
+        },
+        {
+            "id": "tmsi",
+            "name": "TMSi Refa / Porti",
+            "modality": "eeg",
+            "scheme": "tmsi",
+            "hardware": true,
+            "description": "TMSi Refa and Porti amplifiers through the TMSi SDK.",
+            "uri": "tmsi://?simulate={simulate}",
+            "parameters": [
+                {
+                    "name": "simulate",
+                    "label": "Simulate",
+                    "type": "bool",
+                    "default": "0",
+                    "description": "Use the built-in simulator of the device instead of the hardware."
+                }
+            ],
+            "panels": [
+                "device_controls",
+                "impedance"
+            ],
+            "setup": "default",
+            "layout": "eeg"
+        },
+        {
+            "id": "eego",
+            "name": "ANT Neuro eego",
+            "modality": "eeg",
+            "scheme": "eego",
+            "hardware": true,
+            "description": "eego amplifiers through the eego SDK; the serial number selects the amplifier.",
+            "uri": "eego://{serial}?simulate={simulate}",
+            "parameters": [
+                {
+                    "name": "serial",
+                    "label": "Serial number",
+                    "type": "string",
+                    "default": "",
+                    "description": "Serial number of the amplifier; empty for the first one."
+                },
+                {
+                    "name": "simulate",
+                    "label": "Simulate",
+                    "type": "bool",
+                    "default": "0",
+                    "description": "Use the built-in simulator of the device instead of the hardware."
+                }
+            ],
+            "panels": [
+                "device_controls",
+                "impedance"
+            ],
+            "setup": "default",
+            "layout": "eeg"
+        },
+        {
+            "id": "babymeg",
+            "name": "BabyMEG",
+            "modality": "meg",
+            "scheme": "babymeg",
+            "hardware": true,
+            "description": "The acquisition server of a BabyMEG system: channels, sensor positions and gains from its command port, data from its data port.",
+            "uri": "babymeg://{host}?port={port}&command_port={command_port}&simulate={simulate}",
+            "parameters": [
+                {
+                    "name": "host",
+                    "label": "Host",
+                    "type": "string",
+                    "default": "localhost",
+                    "description": "Host of the acquisition server."
+                },
+                {
+                    "name": "port",
+                    "label": "Data port",
+                    "type": "int",
+                    "default": "6340",
+                    "description": "Data port of the server."
+                },
+                {
+                    "name": "command_port",
+                    "label": "Command port",
+                    "type": "int",
+                    "default": "6341",
+                    "description": "Command port of the server."
+                },
+                {
+                    "name": "simulate",
+                    "label": "Simulate",
+                    "type": "bool",
+                    "default": "0",
+                    "description": "Use the built-in simulator of the device instead of the hardware."
+                }
+            ],
+            "panels": [
+                "device_controls",
+                "babymeg_settings",
+                "hpi"
+            ],
+            "setup": "default",
+            "layout": "meg"
+        },
+        {
+            "id": "natus",
+            "name": "Natus",
+            "modality": "eeg",
+            "scheme": "natus",
+            "hardware": true,
+            "description": "The datagrams of a Natus streaming machine.",
+            "uri": "natus://?port={port}&channels={channels}&rate={rate}&simulate={simulate}",
+            "parameters": [
+                {
+                    "name": "port",
+                    "label": "UDP port",
+                    "type": "int",
+                    "default": "50000",
+                    "description": "Port the streaming machine sends to."
+                },
+                {
+                    "name": "channels",
+                    "label": "Channels",
+                    "type": "int",
+                    "default": "46",
+                    "description": "Channels it sends."
+                },
+                {
+                    "name": "rate",
+                    "label": "Sampling rate",
+                    "type": "double",
+                    "default": "2048",
+                    "description": "Sampling rate in Hz set on the amplifier."
+                },
+                {
+                    "name": "simulate",
+                    "label": "Simulate",
+                    "type": "bool",
+                    "default": "0",
+                    "description": "Use the built-in simulator of the device instead of the hardware."
+                }
+            ],
+            "panels": [
+                "device_controls"
+            ],
+            "setup": "default",
+            "layout": "eeg"
+        },
+        {
+            "id": "neuromag",
+            "name": "MEGIN TRIUX / Vectorview (DACQ)",
+            "modality": "meg+eeg",
+            "scheme": "neuromag",
+            "hardware": true,
+            "description": "The data acquisition of a MEGIN (Neuromag) TRIUX or Vectorview system, read as a client of its data server on the acquisition workstation.",
+            "uri": "neuromag://?host={host}&port={port}&root={root}&simulate={simulate}",
+            "parameters": [
+                {
+                    "name": "host",
+                    "label": "Collector host",
+                    "type": "string",
+                    "default": "127.0.0.1",
+                    "description": "Host of the acquisition's collector."
+                },
+                {
+                    "name": "port",
+                    "label": "Collector port",
+                    "type": "int",
+                    "default": "11122",
+                    "description": "Port of the collector."
+                },
+                {
+                    "name": "root",
+                    "label": "DACQ root",
+                    "type": "string",
+                    "default": "/neuro/dacq",
+                    "description": "Directory with the acquisition's sockets, shared memory and raw files."
+                },
+                {
+                    "name": "simulate",
+                    "label": "Simulate",
+                    "type": "bool",
+                    "default": "0",
+                    "description": "Use the built-in simulator of the device instead of the hardware."
+                }
+            ],
+            "panels": [
+                "device_controls",
+                "hpi"
+            ],
+            "setup": "default",
+            "layout": "meg"
+        },
+        {
+            "id": "rtserver",
+            "name": "Remote mne_rt_server",
+            "modality": "meg+eeg",
+            "scheme": "rtserver",
+            "hardware": false,
+            "description": "The active connector of an mne_rt_server on another computer.",
+            "uri": "rtserver://{host}:{port}?simulate={simulate}",
+            "parameters": [
+                {
+                    "name": "host",
+                    "label": "Host",
+                    "type": "string",
+                    "default": "localhost",
+                    "description": "Host of the server."
+                },
+                {
+                    "name": "port",
+                    "label": "Command port",
+                    "type": "int",
+                    "default": "4217",
+                    "description": "Command port; the data port is the next one."
+                },
+                {
+                    "name": "simulate",
+                    "label": "Simulate",
+                    "type": "bool",
+                    "default": "0",
+                    "description": "Use the built-in simulator of the device instead of the hardware."
+                }
+            ],
+            "panels": [
+                "device_controls"
+            ],
+            "setup": "default",
+            "layout": "meg"
+        }
+    ]
+}

@@ -119,6 +119,7 @@ struct MNASHARED_EXPORT SetupExecution
     int recovery_blocks = 100;     /**< Blocks under half the budget in a row that recover one step. */
     double timeout_ms = 1000.0;    /**< Longest wait for a block. */
     std::int64_t max_blocks = 0;   /**< Blocks after which a run ends; 0 runs to the end of the sources. */
+    bool timing = false;           /**< Times every block and node on the cycle counter (CompileOptions::timing), for latency reports; stored only when set. @since 3.0.0 */
 
     /** @return The execution settings as a JSON object. */
     JSONObject to_json() const;

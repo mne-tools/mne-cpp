@@ -429,6 +429,7 @@ EngineExpected<CompiledSetup> Engine::load_setup(const EngineSetup& setup, const
     options.running = running;
     options.reference = reference;
     options.safety = *safety;
+    options.timing = execution.timing;
     options.safety.handler = m_safetyHandler;
     options.safety.handler_context = m_safetyContext;
     if (execution.parallel) {
