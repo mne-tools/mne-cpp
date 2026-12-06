@@ -267,7 +267,8 @@ class TestPolicy(unittest.TestCase):
 
     def test_unit_minimums_are_the_v3_g2_floors(self) -> None:
         scopes = gate.scope_minimums(gate.load_policy(gate.POLICY_FILE))
-        self.assertEqual({"src/libs/": 80.0, "src/apps/": 60.0, "src/apps/mne_scan/plugins/": 50.0, "src/tools/": 80.0},
+        self.assertEqual({"src/libs/": 80.0, "src/apps/": 60.0, "src/apps/mne_scan/plugins/": 50.0, "src/apps/mne_scan/core/": 60.0,
+                          "src/apps/mne_scan/app/": 60.0, "src/tools/": 80.0},
                          {prefix: scope["unit_line_percent"] for prefix, scope in scopes.items()})
 
     def test_every_unit_floor_names_a_unit_directory(self) -> None:
