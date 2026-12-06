@@ -794,7 +794,7 @@ std::string ScanWindow::condition_name(const std::string& comment) const
 
 std::string ScanWindow::marker_label(int code) const
 {
-    const std::string name = condition_name(std::to_string(code));
+    std::string name = condition_name(std::to_string(code));
     if (name != std::to_string(code)) {
         return name;
     }

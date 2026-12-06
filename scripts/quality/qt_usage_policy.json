@@ -459,7 +459,10 @@
       "mne_scan/plugins"
     ],
     "kept": {
-      "$comment": "Unit -> { use: reason } for a Qt use that raises a ceiling (G13)."
+      "$comment": "Unit -> { use: reason } for a Qt use that raises a ceiling (G13).",
+      "mne_scan": {
+        "Qt host of the MNE Scan 3.0 window": "app/qt_host.cpp hosts the toolkit-free ScanWindow (mne_scan_ui) in a viz::qt::WorkbenchWindow with native menus, file dialogs and a 16 ms update timer; the window itself, its views and the service are Qt-free. It raises the mne_scan ceilings once (tokens 1764 -> 1774); removing the 2.x application and its plugins (P6b) lowers them."
+      }
     },
     "ceilings": {
       "mne_align": {
@@ -599,7 +602,7 @@
         }
       },
       "mne_scan": {
-        "tokens": 1764,
+        "tokens": 1774,
         "non_ui_tokens": 278,
         "non_ui_files": 31,
         "modules": [
@@ -611,14 +614,14 @@
           "containers": 101,
           "files": 46,
           "global": 245,
-          "gui": 212,
+          "gui": 213,
           "json": 4,
-          "objects_signals": 215,
-          "other": 418,
+          "objects_signals": 216,
+          "other": 423,
           "smart_pointers": 150,
-          "strings": 262,
+          "strings": 263,
           "threads": 85,
-          "time": 26
+          "time": 28
         }
       },
       "mne_scan/plugins/averaging": {

@@ -706,6 +706,7 @@ void ScanOptodeView::paint(Canvas& canvas, const Rect& area, const ChromePainter
     const double r = size / 2.0;
     scan_draw_head(canvas, c, r, t.is_dark ? t.muted_text : t.border_strong, t.surface_sunken);
     std::vector<std::string> names;
+    names.reserve(pairs.size());
     for (const auto& [name, hbo, hbr] : pairs) {
         names.push_back(name);
     }
@@ -743,7 +744,7 @@ void ScanOptodeView::paint(Canvas& canvas, const Rect& area, const ChromePainter
         const double offset = std::clamp(r * 0.06, 8.0, 16.0);
         for (std::size_t i = 0; i < names.size(); ++i) {
             const auto col = static_cast<double>(static_cast<int>(i) % columns);
-            const auto row = static_cast<double>(static_cast<int>(i) / columns);
+            const double row = std::floor(static_cast<double>(i) / columns);
             const Point at{c.x + (col - (columns - 1) / 2.0) * r * 1.2 / columns, c.y + (row - (columns - 1) / 2.0) * r * 1.2 / columns};
             const auto [source, detector] = optode_names(names[i]);
             sourcePoints.try_emplace(source, Point{at.x - offset, at.y});
@@ -1060,7 +1061,8 @@ void ScanBlockAverageView::paint(Canvas& canvas, const Rect& area, const ChromeP
         canvas.draw_polyline(line);
     }
     const Font tickFont = t.mono_font(t.caption_font_size - 0.5);
-    for (double time = 0.0; time <= after + 1e-9; time += 5.0) {
+    for (int k = 0; k * 5.0 <= after + 1e-9; ++k) {
+        const double time = k * 5.0;
         painter.text(Rect{x_of(time) - 30.0, plot.bottom() + 8.0, 60.0, 14.0}, std::format("{:.0f} s", time), tickFont, t.subtle_text, Align::Center);
     }
     painter.text(Rect{area.x + 12.0, area.y + 12.0, 60.0, 14.0}, "\xC2\xB5M", tickFont, t.subtle_text);
@@ -1414,7 +1416,7 @@ void ScanImpedanceView::paint(Canvas& canvas, const Rect& area, const ChromePain
     }
     const Point c{content.center().x, content.center().y + 6.0};
     const double r = size / 2.0;
-    scan_draw_head(canvas, c, r, t.is_dark ? t.border_strong : t.border_strong, t.surface_sunken);
+    scan_draw_head(canvas, c, r, t.border_strong, t.surface_sunken);
     std::vector<Point> plane;
     if (positions.size() >= 3) {
         plane = scan_head_plane(positions);

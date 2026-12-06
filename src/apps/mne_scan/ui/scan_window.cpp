@@ -548,6 +548,7 @@ void ScanWindow::update(std::int64_t now_ms)
 
 void ScanWindow::call(const std::string& method, JSONObject params, std::function<void(const JSONValue&)> done, bool quiet)
 {
+    // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks): the link owns the callback until it ran
     m_link.call(method, std::move(params), [this, method, done = std::move(done), quiet](const CommandOutcome& outcome) {
         if (!outcome) {
             if (!quiet) {
@@ -626,7 +627,7 @@ void ScanWindow::refresh_presets()
             row.group = !hardware ? "Streams, files and simulators" : (modality.find("meg") == 0 ? "MEG" : "Amplifiers");
             row.icon = !hardware ? (scheme == "fiff" ? Icon::Play : (scheme == "lsl" ? Icon::Activity : (scheme == "blochsim" ? Icon::Magnet : Icon::Sparkle)))
                                  : (modality.find("meg") == 0 ? Icon::Head : Icon::Plug);
-            row.detail = scheme + "://  \xC2\xB7  " + modality;
+            row.detail = std::format("{}://  \xC2\xB7  {}", scheme, modality);
             row.selected = row.id == m_selectedPreset;
             rows.push_back(std::move(row));
         }

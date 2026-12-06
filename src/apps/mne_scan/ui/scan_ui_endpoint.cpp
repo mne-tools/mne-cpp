@@ -23,6 +23,7 @@
 //=============================================================================================================
 
 #include <chrono>
+#include <cstdio>
 #include <format>
 #include <future>
 #include <utility>
@@ -159,6 +160,7 @@ CommandOutcome ScanUIEndpoint::on_window(const std::function<CommandOutcome()>& 
 {
     auto promise = std::make_shared<std::promise<CommandOutcome>>();
     std::future<CommandOutcome> future = promise->get_future();
+    // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks): the window owns the task until it ran
     m_window.post([promise, task]() { promise->set_value(task()); });
     if (future.wait_for(timeout) != std::future_status::ready) {
         return std::unexpected(CommandError{"timeout", "the window did not answer in time", "the window updates while its host runs; is it frozen or closed?"});
@@ -290,5 +292,7 @@ void ScanUIEndpoint::register_commands()
     for (CommandEntry& entry : entries) {
         entry.source = "application";
     }
-    m_registry.add_all(std::move(entries));
+    if (const EngineExpected<void> added = m_registry.add_all(std::move(entries)); !added) {
+        std::fprintf(stderr, "mne_scan: the window's commands clash with the registry: %s\n", added.error().message.c_str());
+    }
 }

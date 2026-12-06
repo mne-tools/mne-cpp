@@ -379,7 +379,7 @@ void TestScanWindow::drawsTheViewsInBothThemes()
         for (int c = 0; c < 8; ++c) {
             channels.append(JSONObject{{"name", std::format("S{}_D{} {}", c / 2 + 1, c / 2 + 1, c % 2 == 0 ? "hbo" : "hbr")},
                                        {"type", c % 2 == 0 ? "hbo" : "hbr"},
-                                       {"loc", JSONArray{0.03 * (c / 2), 0.02, 0.09}}});
+                                       {"loc", JSONArray{0.03 * std::floor(c / 2.0), 0.02, 0.09}}});
         }
         channels.append(JSONObject{{"name", "STI 014"}, {"type", "stim"}});
         stream.configure("nirs", JSONObject{{"sfreq", 10.0}, {"channels", channels}}, 120.0);
@@ -755,7 +755,9 @@ void TestScanWindow::showsEveryModality()
 void TestScanWindow::cleanupTestCase()
 {
     if (m_window) {
-        static_cast<void>(m_window->link().call_now("scan.quit"));
+        if (!m_window->link().call_now("scan.quit")) {
+            qWarning("the service did not answer scan.quit");
+        }
         m_window.reset();
     }
 }

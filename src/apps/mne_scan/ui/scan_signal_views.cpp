@@ -302,7 +302,7 @@ std::string ScanTraceView::tooltip(double x, double y) const
     if (row < 0 || row >= shown) {
         return {};
     }
-    const ScanChannel& channel = m_stream.channels().at(static_cast<std::size_t>(rows.at(static_cast<std::size_t>(m_first + row))));
+    const ScanChannel& channel = m_stream.channels().at(static_cast<std::size_t>(rows.at(static_cast<std::size_t>(m_first) + static_cast<std::size_t>(row))));
     return channel.name + (channel.bad ? "\nMarked bad" : "");
 }
 
@@ -353,7 +353,7 @@ void ScanTraceView::paint(Canvas& canvas, const Rect& area, const ChromePainter&
     left.reserve(static_cast<std::size_t>(columns) * 2);
     right.reserve(static_cast<std::size_t>(columns) * 2);
     for (int r = 0; r < shown; ++r) {
-        const int index = m_rows.at(static_cast<std::size_t>(m_first + r));
+        const int index = m_rows.at(static_cast<std::size_t>(m_first) + static_cast<std::size_t>(r));
         const ScanChannel& channel = m_stream.channels().at(static_cast<std::size_t>(index));
         const double cy = plot.y + rowHeight * (r + 0.5);
         const Color color = t.trace_color(scan_trace_type(channel.type));
@@ -661,13 +661,16 @@ void ScanSpectrumView::paint(Canvas& canvas, const Rect& area, const ChromePaint
     };
     const Font tickFont = t.mono_font(t.caption_font_size - 0.5);
     const double fstep = nice_step(fmax, 6);
-    for (double f = 0.0; f <= fmax + 1e-9; f += fstep) {
+    for (int k = 0; k * fstep <= fmax + 1e-9; ++k) {
+        const double f = k * fstep;
         const double x = std::round(x_of(f)) + 0.5;
         canvas.set_pen(Pen{t.separator, 1.0});
         canvas.draw_line({x, plot.y}, {x, plot.bottom()});
         painter.text(Rect{x - 30.0, plot.bottom() + 6.0, 60.0, 14.0}, std::format("{:.0f}", f) + (f + fstep > fmax ? " Hz" : ""), tickFont, t.subtle_text, Align::Center);
     }
-    for (double db = lo; db <= hi + 1e-9; db += nice_step(hi - lo, 5)) {
+    const double dbstep = nice_step(hi - lo, 5);
+    for (int k = 0; lo + k * dbstep <= hi + 1e-9; ++k) {
+        const double db = lo + k * dbstep;
         const double y = std::round(y_of(db)) + 0.5;
         canvas.set_pen(Pen{t.separator, 1.0});
         canvas.draw_line({plot.x, y}, {plot.right(), y});
@@ -865,7 +868,9 @@ void ScanEvokedView::paint_butterfly(Canvas& canvas, const Rect& area, const Chr
     canvas.draw_rect(Rect{plot.x, plot.y, std::max(0.0, x_of(0.0) - plot.x), plot.height});
     const Font tickFont = t.mono_font(t.caption_font_size - 0.5);
     const double tstep = nice_step((t1 - t0) * 1000.0, 6);
-    for (double ms = std::ceil(t0 * 1000.0 / tstep) * tstep; ms <= t1 * 1000.0 + 1e-6; ms += tstep) {
+    const double firstTick = std::ceil(t0 * 1000.0 / tstep) * tstep;
+    for (int k = 0; firstTick + k * tstep <= t1 * 1000.0 + 1e-6; ++k) {
+        const double ms = firstTick + k * tstep;
         const double x = std::round(x_of(ms / 1000.0)) + 0.5;
         canvas.set_pen(Pen{t.separator, 1.0});
         canvas.draw_line({x, plot.y}, {x, plot.bottom()});

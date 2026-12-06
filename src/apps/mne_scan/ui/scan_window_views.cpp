@@ -245,7 +245,7 @@ void ScanWindow::fetch_results(std::int64_t now_ms)
                 for (const std::string& name : published.keys()) {
                     const JSONObject& summary = published[name].to_object();
                     const std::string kind(summary["kind"].to_string());
-                    const std::string key = node + "/" + name;
+                    const std::string key = std::format("{}/{}", node, name);
                     const std::int64_t version = summary["version"].to_integer(0);
                     if (!binary_result(kind) || version <= 0 || m_resultVersions[key] == version || m_pendingResults.contains(key)) {
                         continue;
@@ -403,6 +403,7 @@ ScanView* ScanWindow::view(const std::string& tile) const
 void ScanWindow::clear_tiles()
 {
     std::vector<std::string> ids;
+    ids.reserve(m_tileKinds.size());
     for (const auto& [id, kind] : m_tileKinds) {
         ids.push_back(id);
     }
