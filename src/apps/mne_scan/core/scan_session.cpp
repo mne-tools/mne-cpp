@@ -948,6 +948,25 @@ EngineExpected<JSONObject> ScanSession::open_device_locked(const std::string& na
 
 //=============================================================================================================
 
+EngineExpected<void> ScanSession::reopen_devices_locked()
+{
+    for (auto& [name, slot] : m_devices) {
+        m_registry.remove_prefix(std::format("devices/{}/", name));
+        slot.device->close();
+        auto opened = DeviceRegistry::instance().open(slot.uri);
+        if (!opened) {
+            log("device", "high", std::format("Device '{}' does not open again: {}", name, opened.error().text()), JSONObject{{"name", name}});
+            return engine_error(EngineErrorCode::Source, std::format("the device '{}' does not open again: {}", name, opened.error().text()));
+        }
+        slot.device = std::make_shared<AcquisitionDevice>(std::move(*opened));
+        slot.started = false;
+        static_cast<void>(add_device_controls(m_registry, name, slot.device));
+    }
+    return {};
+}
+
+//=============================================================================================================
+
 EngineExpected<void> ScanSession::close_device(std::string_view name)
 {
     const std::lock_guard lock(m_mutex);
@@ -1019,7 +1038,18 @@ EngineExpected<JSONObject> ScanSession::start()
         return engine_error(EngineErrorCode::Busy, "the acquisition runs already");
     }
     if (state == kStopped) {
-        // A finished run starts the setup again from its beginning
+        // A finished run starts the setup again from its beginning, on its devices opened anew: a stream that ended
+        // cannot be read again
+        m_registry.remove_prefix("pipeline/");
+        {
+            const std::lock_guard listenerLock(m_listenerMutex);
+            m_recorder.reset();
+        }
+        m_executor.reset();
+        m_compiled.reset();
+        if (auto reopened = reopen_devices_locked(); !reopened) {
+            return std::unexpected(reopened.error());
+        }
         if (auto reloaded = load_setup_locked(m_setup); !reloaded) {
             return std::unexpected(reloaded.error());
         }

@@ -69,6 +69,12 @@ constexpr int kForbidden = -32003;
 /** @return The JSON-RPC code of a structured error. */
 int rpc_code(const CommandError& error)
 {
+    if (error.code == "parse_error") {
+        return kParseError;
+    }
+    if (error.code == "invalid_request") {
+        return kInvalidRequest;
+    }
     if (error.code == "unknown_command") {
         return kMethodNotFound;
     }
@@ -179,7 +185,8 @@ struct Connection
     std::mutex writeMutex;                     /**< Replies and notifications come from different threads. */
     std::thread thread;                        /**< Serves the connection. */
     std::atomic<bool> done{false};             /**< The thread has finished. */
-    std::atomic<bool> closing{false};          /**< Close after the current message. */
+    std::atomic<bool> closing{false};          /**< Closed: nothing is sent any more. */
+    std::atomic<bool> closeAfterReply{false};  /**< Close once the current reply is sent, e.g. after a wrong token. */
     ControlClientInfo info;                    /**< Guarded by the server's mutex. */
     bool hello = false;                        /**< Guarded by the server's mutex. */
     std::set<std::string, std::less<>> topics; /**< Guarded by the server's mutex. */
@@ -306,6 +313,9 @@ void ControlServer::Impl::serve(const std::shared_ptr<Connection>& connection)
             if (auto reply = handle(*connection, line)) {
                 connection->send(*reply, kReplyTimeout);
             }
+            if (connection->closeAfterReply.load()) {
+                connection->closing.store(true);
+            }
         });
         if (!fits) {
             break;
@@ -409,7 +419,7 @@ std::optional<JSONObject> ControlServer::Impl::handle(Connection& connection, st
 JSONObject ControlServer::Impl::hello(Connection& connection, const JSONValue& id, const JSONObject& params)
 {
     if (params["token"].to_string() != options.token) {
-        connection.closing.store(true);
+        connection.closeAfterReply.store(true);
         return error_message(id, {"unauthorized", "wrong token", "read the token from the application's instance file"});
     }
     const JSONObject client = params["client"].to_object(JSONObject());

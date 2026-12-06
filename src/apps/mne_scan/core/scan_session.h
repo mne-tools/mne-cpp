@@ -354,6 +354,7 @@ private:
     [[nodiscard]] JSONObject recording_status_locked() const;
     EngineExpected<JSONObject> open_device_locked(const std::string& name, const std::string& uri, const std::string& preset);
     EngineExpected<JSONObject> load_setup_locked(EngineSetup setup);
+    EngineExpected<void> reopen_devices_locked();
     EngineExpected<JSONObject> stop_locked(const std::string& why);
     void finish_run_locked(const std::string& why);
 

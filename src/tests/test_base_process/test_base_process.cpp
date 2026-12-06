@@ -7,7 +7,8 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Tests run_process() by running this executable as the child, and the host description against QSysInfo.
+ * @brief    Tests run_process() and start_detached_process() by running this executable as the child, the process id,
+ *           the settings folder, and the host description against QSysInfo.
  */
 
 //=============================================================================================================
@@ -26,7 +27,9 @@
 //=============================================================================================================
 
 #include <QOperatingSystemVersion>
+#include <QFile>
 #include <QSysInfo>
+#include <QTemporaryDir>
 #include <QtTest>
 
 //=============================================================================================================
@@ -34,6 +37,7 @@
 //=============================================================================================================
 
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -102,6 +106,14 @@ int child(int argc, char* argv[])
         std::this_thread::sleep_for(10s);
     } else if (mode == "crash") {
         std::abort();
+    } else if (mode == "touch") {
+        put(stdout, "touched\n");
+        std::fflush(stdout);
+        std::FILE* file = std::fopen(argv[3], "wb"); // NOLINT(cppcoreguidelines-owning-memory): closed below
+        if (file != nullptr) {
+            put(file, std::to_string(current_process_id()));
+            std::fclose(file);
+        }
     }
     return 0;
 }
@@ -124,6 +136,10 @@ private slots:
     void killsAProgramThatTimesOut();
     void reportsAMissingProgram();
     void reportsACrash();
+    void startsADetachedProgram();
+    void reportsAMissingDetachedProgram();
+    void knowsWhichProcessesRun();
+    void findsTheSettingsFolder();
     void describesTheHostLikeQSysInfo();
     void listsTheHardwareAddressesTheSystemReports();
 };
@@ -234,6 +250,68 @@ void TestBaseProcess::reportsACrash()
     QVERIFY(result.crashed);
     QVERIFY(!result.ok());
 #endif
+}
+
+//=============================================================================================================
+
+void TestBaseProcess::startsADetachedProgram()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const std::filesystem::path marker = path_from_utf8(dir.filePath("pid").toStdString());
+    const std::filesystem::path log = path_from_utf8(dir.filePath("child.log").toStdString());
+    const auto pid = start_detached_process(self(), std::vector<std::string>{std::string(kChild), "touch", utf8_from_path(marker)}, log);
+    QVERIFY2(pid, pid ? "" : pid.error().what());
+    QVERIFY(*pid > 0);
+    // The call returns at once; the program writes its id and ends on its own
+    QTRY_VERIFY_WITH_TIMEOUT(std::filesystem::exists(marker) && std::filesystem::file_size(marker) > 0, 20000);
+    QTRY_VERIFY_WITH_TIMEOUT(!process_running(*pid), 20000);
+    QFile written(QString::fromStdString(utf8_from_path(marker)));
+    QVERIFY(written.open(QIODevice::ReadOnly));
+    QCOMPARE(written.readAll().toLongLong(), static_cast<qint64>(*pid));
+    QFile output(QString::fromStdString(utf8_from_path(log)));
+    QVERIFY(output.open(QIODevice::ReadOnly));
+    QVERIFY(output.readAll().contains("touched"));
+}
+
+//=============================================================================================================
+
+void TestBaseProcess::reportsAMissingDetachedProgram()
+{
+#ifdef __EMSCRIPTEN__
+    QSKIP("No processes in WebAssembly");
+#else
+    const auto pid = start_detached_process("mne-cpp-no-such-program", {});
+    QVERIFY(!pid);
+    QCOMPARE(pid.error().code, ErrorCode::Io);
+#endif
+}
+
+//=============================================================================================================
+
+void TestBaseProcess::knowsWhichProcessesRun()
+{
+    QCOMPARE(current_process_id(), static_cast<std::int64_t>(QCoreApplication::applicationPid()));
+    QVERIFY(process_running(current_process_id()));
+    QVERIFY(!process_running(0));
+    QVERIFY(!process_running(-5));
+}
+
+//=============================================================================================================
+
+void TestBaseProcess::findsTheSettingsFolder()
+{
+    const QByteArray previous = qgetenv("MNE_CPP_SETTINGS_DIR");
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    qputenv("MNE_CPP_SETTINGS_DIR", dir.path().toUtf8());
+    QCOMPARE(user_settings_dir(), path_from_utf8(dir.path().toStdString()));
+    qunsetenv("MNE_CPP_SETTINGS_DIR");
+    const std::filesystem::path folder = user_settings_dir();
+    QVERIFY(folder.filename() == "MNE-CPP" || folder.filename() == "mne-cpp");
+    if (!previous.isEmpty()) {
+        qputenv("MNE_CPP_SETTINGS_DIR", previous);
+    }
 }
 
 //=============================================================================================================

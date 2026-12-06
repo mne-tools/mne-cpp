@@ -112,7 +112,8 @@ private:
 //=============================================================================================================
 /**
  * Hands out display-ring memory in named shared-memory segments, so readers in other processes can attach. Segment
- * names are "<prefix>-<n>", unique within the process; the prefix defaults to "mne<process id>" and is short, as
+ * names are "<prefix>-<n>" with a number unique within the process (a name a crashed process left behind is skipped);
+ * the prefix defaults to "mne<process id>" and is short, as
  * segment names must be (SharedMemorySegment::kMaxNameLength). A ring's segment name is
  * DisplayRing::memory()->name().
  *
@@ -133,7 +134,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Creates a segment "<prefix>-<n>" for a ring.
+     * Creates a segment "<prefix>-<n>" for a ring, with the next free number.
      *
      * @param[in] name    Name of the ring, e.g. "<setup>/<node>"; not part of the segment name.
      * @param[in] bytes   Size of the block.
@@ -145,7 +146,7 @@ public:
     /** @return The first part of the segment names. */
     [[nodiscard]] const std::string& prefix() const noexcept;
 
-    /** @return Segments created so far. */
+    /** @return Segments this provider created so far. */
     [[nodiscard]] std::size_t allocated() const noexcept;
 
 private:

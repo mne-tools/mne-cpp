@@ -1,0 +1,280 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     test_scan_headless.cpp
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    Acceptance of T4.5: `mne_scan --headless` runs the auditory setup (replay -> filter -> averaging) on the
+ *           sample recording and its averages match the evoked responses of the same recording in
+ *           sample_audvis-ave.fif; and the command line's usage errors and exit codes.
+ *
+ * Tolerance and why. sample_audvis-ave.fif was averaged by mne_process_raw with a zero-phase 40 Hz low-pass, SSP
+ * projections applied and without baseline correction; the setup filters causally (a 4th-order Butterworth low-pass at
+ * 40 Hz, as the real-time engine must), without projections, and corrects the baseline. So the file's averages are
+ * baseline-corrected (-0.2 to 0 s) before the comparison, and the averages are compared per condition on the good
+ * gradiometers (the file's SSP projectors act on the magnetometers only) after shifting them by the delay that
+ * maximises their correlation, which must be the filter's group delay (4 to 10 samples at 600 Hz, measured 6 to 7).
+ * Measured on macOS arm64: correlation 0.988 to 0.996 at that delay, 0.84 to 0.88 without it; the epochs averaged
+ * differ by at most 2 per condition (rejection on causally filtered data). Limits: correlation >= 0.98, delay 4 to
+ * 10 samples, averaged epochs within 3 of the file's, peak amplitude within 15 %.
+ */
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include <mne/base/json.h>
+#include <mne/base/process.h>
+#include <mne/base/string_utils.h>
+#include <mne/core/channel_info.h>
+#include <mne/core/covariance.h>
+#include <mne/core/evoked_set.h>
+#include <mne/core/constants.h>
+#include <mne/io/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
+
+//=============================================================================================================
+// QT INCLUDES
+//=============================================================================================================
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QTemporaryDir>
+#include <QtTest>
+
+//=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/Core>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <format>
+#include <map>
+#include <sstream>
+#include <string>
+#include <vector>
+
+//=============================================================================================================
+// USED NAMESPACES
+//=============================================================================================================
+
+using namespace mne;
+using namespace std::chrono_literals;
+
+//=============================================================================================================
+// DEFINE STATICS AND LOCAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+constexpr double kMinCorrelation = 0.98;
+constexpr int kMinDelay = 4;
+constexpr int kMaxDelay = 10;
+constexpr int kMaxEpochDifference = 3;
+constexpr double kMaxPeakDifference = 0.15;
+
+/** @return The correlation of two matrices of the same shape, as vectors. */
+double correlation(const Eigen::MatrixXd& a, const Eigen::MatrixXd& b)
+{
+    const Eigen::ArrayXd x = Eigen::Map<const Eigen::ArrayXd>(a.data(), a.size()) - a.mean();
+    const Eigen::ArrayXd y = Eigen::Map<const Eigen::ArrayXd>(b.data(), b.size()) - b.mean();
+    return (x * y).sum() / std::sqrt((x * x).sum() * (y * y).sum());
+}
+
+/** @return The MNE-sample-data folder, or an empty path. */
+std::filesystem::path sample_data()
+{
+    std::vector<std::filesystem::path> candidates;
+    if (const char* env = std::getenv("MNE_DATA"); env != nullptr && *env != '\0') { // NOLINT(concurrency-mt-unsafe): read-only
+        candidates.emplace_back(std::filesystem::path(env) / "MNE-sample-data");
+    }
+    candidates.emplace_back(path_from_utf8(QDir::homePath().toStdString()) / "mne_data" / "MNE-sample-data");
+    candidates.emplace_back(path_from_utf8(QCoreApplication::applicationDirPath().toStdString()) / ".." / "resources" / "data" / "MNE-sample-data");
+    for (const auto& candidate : candidates) {
+        if (std::filesystem::exists(candidate / "MEG" / "sample" / "sample_audvis_raw.fif") &&
+            std::filesystem::exists(candidate / "MEG" / "sample" / "sample_audvis-ave.fif")) {
+            return candidate;
+        }
+    }
+    return {};
+}
+
+/** @return The mne_scan executable next to this test, or in ../bin. */
+std::filesystem::path mne_scan()
+{
+    const std::filesystem::path here = path_from_utf8(QCoreApplication::applicationDirPath().toStdString());
+#if defined(_WIN32)
+    return here / "mne_scan.exe";
+#else
+    return here / ".." / "bin" / "mne_scan";
+#endif
+}
+
+/** @return The JSON lines of a run, by type. */
+std::multimap<std::string, JSONObject> json_lines(const std::string& text)
+{
+    std::multimap<std::string, JSONObject> lines;
+    std::istringstream in(text);
+    for (std::string line; std::getline(in, line);) {
+        const JSONDocument document = JSONDocument::from_json(line);
+        if (document.is_object()) {
+            lines.emplace(document.object()["type"].to_std_string(), document.object());
+        }
+    }
+    return lines;
+}
+
+} // namespace
+
+//=============================================================================================================
+/**
+ * @brief Acceptance of `mne_scan --headless` (T4.5).
+ */
+class TestScanHeadless : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void reportsUsageErrors();
+    void averagesTheSampleRecordingLikeTheFile();
+
+private:
+    QTemporaryDir m_dir;
+};
+
+//=============================================================================================================
+
+void TestScanHeadless::initTestCase()
+{
+    QVERIFY(m_dir.isValid());
+    qputenv("MNE_CPP_SETTINGS_DIR", m_dir.filePath("settings").toUtf8());
+    if (!std::filesystem::exists(mne_scan())) {
+        QSKIP("mne_scan is not built");
+    }
+}
+
+//=============================================================================================================
+
+void TestScanHeadless::reportsUsageErrors()
+{
+    const auto run = [](std::vector<std::string> args) {
+        return run_process(mne_scan(), args, ProcessOptions{.working_dir = {}, .environment = {}, .timeout = 60s, .on_output = {}});
+    };
+    QCOMPARE(run({}).exit_code, 2);                                            // no window yet
+    QCOMPARE(run({"--headless"}).exit_code, 2);                                // neither a project nor --control
+    QCOMPARE(run({"--headless", "--duration", "soon", "x.mna"}).exit_code, 2); // not a number
+    QCOMPARE(run({"--headless", "--unknown"}).exit_code, 2);
+    QCOMPARE(run({"--version"}).exit_code, 0);
+    QVERIFY(run({"--help"}).std_out.find("--control") != std::string::npos);
+    const ProcessResult missing = run({"--headless", "--json", m_dir.filePath("none.mna").toStdString()});
+    QCOMPARE(missing.exit_code, 1);
+    const auto lines = json_lines(missing.std_out);
+    QVERIFY(lines.contains("error"));
+    QCOMPARE(lines.find("error")->second["code"].to_std_string(), std::string("setup"));
+}
+
+//=============================================================================================================
+
+void TestScanHeadless::averagesTheSampleRecordingLikeTheFile()
+{
+    const std::filesystem::path data = sample_data();
+    if (data.empty()) {
+        QSKIP("MNE-sample-data not found (MNE_DATA, ~/mne_data or resources/data)");
+    }
+    const std::filesystem::path raw = data / "MEG" / "sample" / "sample_audvis_raw.fif";
+    const std::filesystem::path output = path_from_utf8(m_dir.filePath("output").toStdString());
+    const std::filesystem::path setup =
+        path_from_utf8(QCoreApplication::applicationDirPath().toStdString()) / ".." / "resources" / "mne_scan" / "setups" / "mna_scan_auditory.mna";
+    const std::string uri = "fiff://" + std::filesystem::absolute(raw).lexically_normal().generic_string() + "?realtime=0";
+
+    // The whole recording replayed as fast as the setup computes, headless
+    const ProcessResult run = run_process(mne_scan(), std::vector<std::string>{"--headless", setup.string(), "--uri", uri, "--output", output.string(), "--json"},
+                                          ProcessOptions{.working_dir = {}, .environment = {}, .timeout = 600s, .on_output = {}});
+    QVERIFY2(run.ok(), (run.std_out + run.std_err).c_str());
+    const auto lines = json_lines(run.std_out);
+    QVERIFY(lines.contains("loaded"));
+    QVERIFY(!lines.contains("error"));
+    const auto result = lines.find("result");
+    QVERIFY(result != lines.end());
+    QCOMPARE(result->second["files"].to_array().size(), std::size_t{2});
+    QVERIFY(result->second["status"]["run"]["samples"].to_integer() > 166000);
+    QCOMPARE(result->second["status"]["run"]["lost"].to_integer(), std::int64_t{0});
+
+    const auto ours = read_evokeds(output / "average-ave.fif");
+    QVERIFY2(ours, ours ? "" : ours.error().what());
+    const auto file = read_evokeds(data / "MEG" / "sample" / "sample_audvis-ave.fif");
+    QVERIFY(file);
+    QCOMPARE(ours->evoked.size(), std::size_t{4});
+    const std::map<std::string, std::string> codes{{"Left Auditory", "1"}, {"Right Auditory", "2"}, {"Left visual", "3"}, {"Right visual", "4"}};
+    for (const Evoked& expected : file->evoked) {
+        const auto found = std::ranges::find(ours->evoked, codes.at(expected.comment), &Evoked::comment);
+        QVERIFY2(found != ours->evoked.end(), expected.comment.c_str());
+        const Evoked& average = *found;
+        QVERIFY2(std::abs(average.nave - expected.nave) <= kMaxEpochDifference, std::format("{}: {} epochs, the file {}", expected.comment, average.nave, expected.nave).c_str());
+        QCOMPARE(average.data.cols(), expected.data.cols());
+        QCOMPARE(average.first, expected.first);
+
+        // The good gradiometers of both, the file's baseline-corrected; the magnetometers of the file carry its SSP
+        // projections (PCA-v1 to v3 act on them only), which the setup does not apply
+        std::vector<Eigen::Index> rows;
+        std::vector<Eigen::Index> fileRows;
+        for (Eigen::Index c = 0; c < static_cast<Eigen::Index>(expected.info.chs.size()); ++c) {
+            const ChannelInfo& channel = expected.info.chs[static_cast<std::size_t>(c)];
+            if (channel.kind != FIFFV_MEG_CH || channel.unit != FIFF_UNIT_T_M || std::ranges::find(expected.info.bads, channel.ch_name) != expected.info.bads.end()) {
+                continue;
+            }
+            const auto at = std::ranges::find(average.info.ch_names, expected.info.ch_names[static_cast<std::size_t>(c)]);
+            QVERIFY(at != average.info.ch_names.end());
+            rows.push_back(std::distance(average.info.ch_names.begin(), at));
+            fileRows.push_back(c);
+        }
+        QCOMPARE(rows.size(), std::size_t{203}); // MEG 2443 is bad
+        const Eigen::Index cols = expected.data.cols();
+        Eigen::MatrixXd a(static_cast<Eigen::Index>(rows.size()), cols);
+        Eigen::MatrixXd b(static_cast<Eigen::Index>(rows.size()), cols);
+        const Eigen::Index baseline = -expected.first; // samples before the onset
+        for (std::size_t i = 0; i < rows.size(); ++i) {
+            const auto r = static_cast<Eigen::Index>(i);
+            a.row(r) = average.data.row(rows[i]);
+            b.row(r) = expected.data.row(fileRows[i]).array() - expected.data.row(fileRows[i]).head(baseline).mean();
+        }
+        double best = -1.0;
+        int delay = 0;
+        for (int lag = 0; lag <= 2 * kMaxDelay; ++lag) {
+            const double r = correlation(a.rightCols(cols - lag), b.leftCols(cols - lag));
+            if (r > best) {
+                best = r;
+                delay = lag;
+            }
+        }
+        const double peak = a.cwiseAbs().maxCoeff();
+        const double filePeak = b.cwiseAbs().maxCoeff();
+        qInfo("%s: %d epochs (file %d), correlation %.4f at a delay of %d samples (%.4f without), peak %.3g T/m (file %.3g T/m)", expected.comment.c_str(),
+              average.nave, expected.nave, best, delay, correlation(a, b), peak, filePeak);
+        QVERIFY2(best >= kMinCorrelation, std::format("{}: correlation {:.4f}", expected.comment, best).c_str());
+        QVERIFY2(delay >= kMinDelay && delay <= kMaxDelay, std::format("{}: delay {} samples", expected.comment, delay).c_str());
+        QVERIFY2(std::abs(peak - filePeak) <= kMaxPeakDifference * filePeak, std::format("{}: peak {:.3g}, file {:.3g}", expected.comment, peak, filePeak).c_str());
+    }
+
+    // The running covariance of the whole recording
+    const auto covariance = read_cov(output / "covariance-cov.fif");
+    QVERIFY2(covariance, covariance ? "" : covariance.error().what());
+    QCOMPARE(covariance->dim, 366); // the MEG and EEG channels CovarianceStream selects
+    QVERIFY(covariance->nfree > 166000);
+}
+
+QTEST_GUILESS_MAIN(TestScanHeadless)
+
+#include "test_scan_headless.moc"

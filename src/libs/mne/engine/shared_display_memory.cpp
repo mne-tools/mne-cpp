@@ -40,6 +40,12 @@ namespace
 /** Longest prefix: room for "-" and a counter of up to ten digits within SharedMemorySegment::kMaxNameLength. */
 constexpr std::size_t kMaxPrefixLength = SharedMemorySegment::kMaxNameLength - 11;
 
+/** Attempts at a free name; a name may be taken by a segment a crashed process of the same id left behind. */
+constexpr int kAttempts = 16;
+
+/** Numbers the segments of every provider of the process, so two providers of one prefix never collide. */
+std::atomic<std::size_t> g_segments{0}; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): process-wide counter
+
 } // namespace
 
 //=============================================================================================================
@@ -105,12 +111,15 @@ SharedDisplayMemoryProvider::SharedDisplayMemoryProvider(std::string prefix)
 
 EngineExpected<std::shared_ptr<DisplayMemory>> SharedDisplayMemoryProvider::allocate(std::string_view name, std::size_t bytes)
 {
-    const std::string segment = std::format("{}-{}", m_prefix, m_next.fetch_add(1));
-    auto memory = SharedDisplayMemory::create(segment, bytes);
-    if (!memory) {
-        return engine_error(memory.error().code, std::format("display ring '{}': {}", name, memory.error().message));
+    EngineExpected<std::shared_ptr<SharedDisplayMemory>> memory = engine_error(EngineErrorCode::Failed, "no attempt");
+    for (int attempt = 0; attempt < kAttempts; ++attempt) {
+        memory = SharedDisplayMemory::create(std::format("{}-{}", m_prefix, g_segments.fetch_add(1)), bytes);
+        if (memory) {
+            m_next.fetch_add(1);
+            return std::shared_ptr<DisplayMemory>(std::move(*memory));
+        }
     }
-    return std::shared_ptr<DisplayMemory>(std::move(*memory));
+    return engine_error(memory.error().code, std::format("display ring '{}': {}", name, memory.error().message));
 }
 
 //=============================================================================================================
