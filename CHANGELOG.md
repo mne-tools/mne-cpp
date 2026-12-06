@@ -1642,6 +1642,153 @@ Tooling: `audit_example_figures.py` also counts an example's own `PNGFigureWrite
 `generate_examples.py` files an example that includes no MNE-CPP library under its registry `library`
 ("Libraries: none, the C++ standard library only").
 
+### Workbench of the new MNE Scan, Clinical Calm design system (TASK 4, N9a/P2; T18.5, D37)
+
+**Clinical Calm design tokens.** `viz::Theme` now holds the whole token set of the 3.0 applications: surfaces
+(background, surface, raised, sunken, chrome, field), text levels, the MNE-blue accent with hover/pressed/subtle
+variants, brand ice and lime, text-safe semantic colours (positive, warning, negative, info), the three IEC 60601-1-8
+alarm priorities with their text colours, trace colours per channel type (`TraceType`, `trace_color()`), a spacing
+scale (`space()`), radii, type sizes and elevations (`Elevation`, `ThemeShadow`, `shadow()`). The default theme is
+**Clinic Light** (previously a neutral light theme); `Theme::dark()` is **Recording Dark** for dim rooms. Every text
+token reaches WCAG AA (4.5:1) and every trace colour 3:1 on every surface of both themes, checked by
+`test_viz_workbench` with the new free functions `relative_luminance()`, `contrast_ratio()`, `blend_over()` and
+`with_alpha()`. FormView, SettingsForm panels and FigureView selection colours follow the new tokens (their goldens were
+regenerated). `Canvas::draw_closed_bezier()` draws smooth closed outlines.
+
+**Toolkit-free workbench (new `viz/workbench/`).** The Scan UI is drawn entirely by mne_viz; Qt and SDL only host it:
+- `TileLayout`: the tile tree (split, tabbed stacks) with add, move, remove, maximise, detach/redock, arrange, divider
+  drag and a versioned JSON form (`to_json()`/`from_json()`).
+- `TileWorkspace`: a `RenderSurfaceClient` of tiles with header, tabs, view-kind switch, status chip and stream badge,
+  floating quick controls (`QuickControl`: toggle, stepper, choice, action), tab drag and drop with dock targets,
+  dividers, overflow menu (maximise, detach, split, close and custom entries), keyboard focus, and
+  `DetachedTileView` for a tile in a window of its own (Dock button asks the host to dock it again).
+- `WorkbenchShell`: application chrome around a workspace: identity, workflow steps, health chips, one Record control
+  (idle/armed/recording/paused with elapsed time), icon rail with animated side panels, inspector with collapsible
+  sections, event strip with markers, status bar, toasts, alert centre with the alarm priorities, modal confirmation
+  dialogs with an acknowledgement for safety-critical actions, welcome screen with preset cards and recent setups,
+  tooltips, shortcuts and Ctrl/Cmd+K.
+- `CommandPalette`: fuzzy search (`fuzzy_match_score()`) over `PaletteEntry` (id, label, group, shortcut, enabled,
+  description, icon), recently used first, keyboard navigation.
+- Building blocks: `ChromePainter` (surfaces, buttons, chips, keycaps, focus rings, icons), an own SVG-path icon set
+  (`Icon`, `draw_icon()`), `PopupMenu` with `MenuItemDescription` (also the source of native menus),
+  `HitRegions`, `SurfaceCompositor` + `EmbeddedSurface` (composes child clients and cached layers into one frame).
+
+**Controls generated from descriptions.** `ControlDescription` (new `<mne/viz/forms/control_description.h>`; bool,
+int/double with range and unit, choice, text, command, status with severity) becomes SettingsForm fields with
+`add_controls()`, is updated live with `update_control()`; `setting_field_of()` gives the field of one description. SettingsForm gains
+the styles `Switch`, `Segmented` and `Select` and per-field `enabled`/`set_enabled()`; FormView draws them as switch,
+slider with numeric field and unit, segmented control and select popup, with Tab focus traversal.
+
+**Hosts.** `SDLHost` runs several windows in one event loop (`open_window()`, `close_window()`,
+`set_window_closed_handler()`, `window_count()`), for detached tiles. New `viz::qt::WorkbenchWindow`
+(`<mne/viz/backends/qt/kit/workbench_window.h>`): one RenderSurfaceView filling a QMainWindow, the native menu bar
+(macOS global menu) built from `MenuItemDescription`, native file dialogs (`openFile()`, `saveFile()`) and a top-level
+window per detached tile (`setWorkspace()`). `TileWorkspace::callbacks()` lets hosts chain their callbacks.
+
+**Software renderer.** Full-viewport overlay quads are copied without the rasterizer (pixel-for-pixel textures and
+single-texel fills), the depth buffer is made on first use and the final conversion writes bytes directly; opaque
+display lists are rasterized in one pass. An unchanged 1600 x 1000 workbench frame drops from 3.8 s to about 90 ms at
+a device pixel ratio of 2 and 21 ms at 1.
+
+**Example and tests.** New `ex_viz_workbench`: the Record screen headless with frame times, `--mockups DIR` (the six
+review screens in both themes at 1600 x 1000 @2x from the MNE sample data), `--window` in SDL windows and
+`--detach TILE`. New `test_viz_workbench` (layout tree and JSON, divider and tab drag, maximise, detach/redock,
+palette search and keys, generated controls, contrast, chrome goldens in both themes); `test_viz_qt_render_surface_view`
+covers WorkbenchWindow.
+
+**T18.5.** `ScaleControl` was already gone; `TimeRulerWidget` stays (used by mne_analyze_studio), as do MultiView,
+MultiViewWindow, ProgressView and AbstractView (mne_analyze) and QuickControlView (2.x MNE Scan, until P7).
+
+### Live engine: parameters, views, results, command registry, stream geometry (TASK 4, N9a/P1; T15.1, D38, D40)
+
+**Typed live node parameters.** A node describes what may change while it runs as `NodeParameterInfo` (new
+`<mne/engine/node_parameter.h>`, shaped like `DeviceControlInfo`: id, label, group, description, type `Bool`, `Int`,
+`Double`, `Choice`, `Text` or `List`, unit, range, step, options, default, and `ParameterApply`: `Immediate`,
+`BlockBoundary` or `Restart`). `Node` gains `parameters()`, `parameter()`, `stage_parameter()`, `replacement()`,
+`published_results()` and `result_summary()` (defaults: none). A change never blocks the real-time thread: it is staged
+on the caller's thread into a `ParameterChange` (which may allocate and compute, e.g. new filter sections), carried by
+a preallocated lock-free mailbox of the `CompiledGraph` (`set_parameter(node, parameter, value, at)`, `at` = `kNow` or
+a sample index), committed at the start of the first block at or after `at` (noexcept, `MNE_NONBLOCKING`, a swap),
+reported as `ExecutionEventKind::ParameterCommitted` with its first sample and by `retire_parameters()` as a
+`ParameterCommit`, and the replaced state is released on the control side. At most `kParameterCapacity` (64) changes
+wait per graph; beyond, `set_parameter()` returns the new `EngineErrorCode::Busy`. A `Restart` parameter is applied by
+`BlockExecutor::set_parameter()`: `CompiledGraph::rebuild()` compiles the graph again with a replacement node, every
+other node taken over with its state, and swaps it in between two blocks without losing a sample. A swap commits the
+pending changes of the graph it replaces. Changed values are kept in the node's attributes, so a graph compiled against
+the running one takes the node over, and `CompiledGraph::store_parameters(ParameterTree&)` saves them into the setup,
+which reloads with them. `NodeGraph::replace()` swaps a node of a graph. `NodeRegistry::register_node()` takes the
+parameter descriptions of a type (`NodeRegistry::parameters(type)`), known before a node exists.
+
+Adopted by `FilterStream` (type, order, cut-offs; the filter keeps its state when the number of sections stays),
+`EvokedStream` (trigger threshold, averages (keeping the newest epochs), baseline and `reject_grad`, `reject_mag`,
+`reject_eeg`, `reject_eog` at a block boundary; pre/post-stimulus, trigger channel and event codes by restart),
+`CovarianceStream` (`publish_interval`, `half_life` by restart; the factory takes `half_life` 0 as unweighted),
+`NoisePSDStream` (FFT length and blocks by restart) and `TriggerOutput` (threshold, event code). The `evoked_stream`
+factory also reads `reject_<type>` attributes.
+
+**Results without blocking.** `LatestValue<T>` (new `<mne/base/latest_value.h>`): a triple buffer with one real-time
+writer and readers on any thread, preallocated, versioned and tagged. `EvokedStream` publishes its evoked responses
+whenever an epoch is added (`latest(EvokedSet&)`), `CovarianceStream` its running covariance every
+`publish_interval` seconds (`latest(Covariance&)`), each declared as a `PublishedResultInfo` (`ResultKind`) with a JSON
+`result_summary()`.
+
+**Views without blocking.** `DisplayOutput` (new node type `display_output`): a sink that copies its input, decimated
+and reduced to a channel subset, into a `DisplayRing`, a single-producer single-consumer ring of frames with their
+sample indices that a view reads on another thread; it never waits and counts overruns. The ring lives in a
+`DisplayMemory` block from a `DisplayMemoryProvider` (heap by default); its header uses lock-free 64-bit atomics, so a
+provider of named shared memory lets a reader in another process attach (`DisplayRing::attach()`).
+
+**Command registry (T15.1, D40).** `CommandRegistry`, `CommandEntry`, `CommandError` (new
+`<mne/engine/command_registry.h>`): one entry shape (id, label, group, menu path, default shortcut, description, kind,
+parameters and result as JSON Schema 2020-12, user-interface hints, `when`, `enabled`, effects, apply, examples,
+version, binding, handler); add, find, list by prefix or group, invoke with validated parameters and defaults,
+structured errors (code, message, hint), a version counter with listeners, and `to_json()`. Adapters:
+`add_operations()` (the `OperationRegistry`, run through an `Engine`), `add_device_controls()` (an opened
+`AcquisitionDevice`, `devices/<device>/<control>`) and `add_node_parameters()` (the live parameters and published
+results of a `BlockExecutor`'s graph, `pipeline/<node>/<parameter>`, through the mailbox). JSON Schema helpers in
+`<mne/engine/command_schema.h>`: `node_parameter_schema()`, `check_json_schema()`, `apply_schema_defaults()`. CI
+exports the registry (`ex_engine_live --registry-json`) and validates it with the new
+`scripts/validate_command_registry.py`.
+
+**Stream geometry (D38).** `StreamInfo::geometry` (`StreamGeometry`, `StreamGeometryKind`: none, image frame, volume,
+k-space; frame shape, voxel size, voxel-to-millimetre affine, frame, k-space trajectory hook; channels are voxels, x
+fastest) and `SignalInfo::geometry` (`SignalGeometry`); `StreamSource` carries it into the engine, and
+`StreamWriter::create()` and `updateInfo()` refuse a geometry that does not fit the channels (`geometry_fits()`). FIFF
+has no geometry: converted streams have none. `SignalInfo` has a fourth member: aggregate initialisations list
+`.geometry = {}`.
+
+New example `ex_engine_live`; new tests `test_engine_live`, `test_engine_command_registry`, `test_base_latest_value`
+(also in the Realtime job under RealtimeSanitizer).
+
+### For developers
+
+**Tests**
+
+The outputs of the MNE Scan 2.x processing plugins (averaging, covariance, hpi,
+noisereduction, rtfwd, rtclustmne, neuronalconnectivity, writetofile) on a fixed
+FIFF replay are kept as reference outputs in
+`src/tests/test_scan2x_references/data` (1.4 MB; FIFF evoked/covariance files,
+little-endian float64 arrays, one `manifest.json` per plugin with input range,
+block size, settings, tolerances and what a replacement must reproduce). The
+engine nodes that replace the plugins (`EvokedStream`, `CovarianceStream`,
+`HeadPositionStream`, `NoiseReductionStream`, `ForwardStream`,
+`SourceEstimateStream`, `ConnectivityStream`, `RecordingOutput`) are checked
+against them (T4.2).
+
+- `test_scan2x_capture` runs the 2.x plugins and compares with the references
+  (label `parity`); with `MNE_SCAN2X_CAPTURE=<dir>` it writes them again. It is
+  removed together with the plugins.
+- `test_scan2x_references` checks every manifest and array without the plugins.
+- `src/tests/common/scan2x_reference.h` loads the references and compares
+  results with them, per row (`abs + rel * max|row|`) or over the whole array.
+- The reference files are checksummed in `scripts/parity/fixtures.json`.
+
+### MNE Scan icon (TASK 4)
+
+- The macOS bundle icon of MNE Scan showed "Mx" (MNE-X, the application's name before 2014). It now shows the "Sc" icon
+  of Windows and Linux, rendered from the original vector artwork and laid out on the rounded macOS tile with its blue
+  frame (`mne_scan.icns`, `icon_mne_scan_1024x1024.png`).
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
