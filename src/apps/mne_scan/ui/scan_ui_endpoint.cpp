@@ -293,6 +293,6 @@ void ScanUIEndpoint::register_commands()
         entry.source = "application";
     }
     if (const EngineExpected<void> added = m_registry.add_all(std::move(entries)); !added) {
-        std::fprintf(stderr, "mne_scan: the window's commands clash with the registry: %s\n", added.error().message.c_str());
+        std::fputs(std::format("mne_scan: the window's commands clash with the registry: {}\n", added.error().message).c_str(), stderr);
     }
 }

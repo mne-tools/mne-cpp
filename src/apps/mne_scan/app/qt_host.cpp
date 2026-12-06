@@ -38,6 +38,7 @@
 
 #include <chrono>
 #include <cstdio>
+#include <format>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -94,7 +95,7 @@ int mne::run_qt_window(int argc, char* argv[])
     ScanWindowArguments arguments = parse_scan_window_arguments(argc, argv, "qt");
     if (arguments.help || !arguments.error.empty()) {
         if (!arguments.error.empty()) {
-            std::fprintf(stderr, "mne_scan: %s\n", arguments.error.c_str());
+            std::fputs(std::format("mne_scan: {}\n", arguments.error).c_str(), stderr);
         }
         std::fputs(scan_window_usage("mne_scan").c_str(), arguments.help ? stdout : stderr);
         if (arguments.help) {

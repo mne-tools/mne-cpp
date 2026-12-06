@@ -31,6 +31,7 @@
 #include <scan_window.h>
 
 #include <mne/base/cbor.h>
+#include <mne/base/process.h>
 #include <mne/base/raster_image.h>
 #include <mne/base/string_utils.h>
 #include <mne/engine/application_instance.h>
@@ -179,6 +180,7 @@ private slots:
     void parsesTheCommandLine();
     void drawsTheViewsInBothThemes();
     void startsTheServiceAndShowsTheWelcome();
+    void opensInItsHosts();
     void walksTheWorkflowOnTheSampleReplay();
     void changesANodeParameterFromItsPanel();
     void answersOnItsControlEndpoint();
@@ -491,6 +493,35 @@ void TestScanWindow::startsTheServiceAndShowsTheWelcome()
     m_window->trigger("step.devices");
     QVERIFY(pump(*m_window, [&]() { return m_window->inspect()["side_panel"].to_string() == "sources"; }, 10s));
     m_window->trigger("step.session");
+}
+
+//=============================================================================================================
+
+void TestScanWindow::opensInItsHosts()
+{
+    if (!m_window) {
+        QSKIP("no service");
+    }
+    // The hosts attach to the running service, draw a few frames and quit; the service keeps running
+    const ProcessOptions offscreen{.working_dir = {}, .environment = {{"QT_QPA_PLATFORM", "offscreen"}, {"SDL_VIDEODRIVER", "dummy"}}, .timeout = 120s, .on_output = {}};
+    const std::vector<std::string> args = {"--frames", "60", "--size", "800x500", "--no-control"};
+    const ProcessResult usage = run_process(mne_scan(), std::vector<std::string>{"--size", "1x1"}, offscreen);
+    QCOMPARE(usage.exit_code, 2);
+    const ProcessResult help = run_process(mne_scan(), std::vector<std::string>{"--help"}, offscreen);
+    QVERIFY(help.ok() && help.std_out.find("--frames") != std::string::npos && help.std_out.find("--control") != std::string::npos);
+#if defined(_WIN32)
+    const std::vector<std::filesystem::path> hosts = {mne_scan(), here() / "mne_scan_sdl.exe"};
+#else
+    const std::vector<std::filesystem::path> hosts = {mne_scan(), here() / ".." / "bin" / "mne_scan_sdl"};
+#endif
+    for (const std::filesystem::path& host : hosts) {
+        if (!std::filesystem::exists(host)) {
+            continue;
+        }
+        const ProcessResult run = run_process(host, args, offscreen);
+        QVERIFY2(run.ok(), (host.filename().string() + ": " + run.std_out + run.std_err).c_str());
+    }
+    QCOMPARE(m_window->link().state(), ScanServiceLink::State::Connected);
 }
 
 //=============================================================================================================

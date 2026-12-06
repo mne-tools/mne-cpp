@@ -24,6 +24,7 @@
 //=============================================================================================================
 
 #include <cstdio>
+#include <format>
 #include <map>
 #include <string>
 
@@ -43,7 +44,7 @@ int main(int argc, char* argv[])
     ScanWindowArguments arguments = parse_scan_window_arguments(argc, argv, "sdl");
     if (arguments.help || !arguments.error.empty()) {
         if (!arguments.error.empty()) {
-            std::fprintf(stderr, "mne_scan_sdl: %s\n", arguments.error.c_str());
+            std::fputs(std::format("mne_scan_sdl: {}\n", arguments.error).c_str(), stderr);
         }
         std::fputs(scan_window_usage("mne_scan_sdl").c_str(), arguments.help ? stdout : stderr);
         return arguments.help ? 0 : 2;
@@ -63,7 +64,7 @@ int main(int argc, char* argv[])
     hostOptions.frame_limit = arguments.frames;
     sdl::SDLHost host(hostOptions);
     if (!host.is_open()) {
-        std::fprintf(stderr, "mne_scan_sdl: no window: %s\n", host.error().c_str());
+        std::fputs(std::format("mne_scan_sdl: no window: {}\n", host.error()).c_str(), stderr);
         return 1;
     }
 
