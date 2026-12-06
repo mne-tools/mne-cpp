@@ -63,7 +63,7 @@ Every third-party component that MNE-CPP builds, ships, loads at run time or is 
 
 ### SDL3
 
-- **Used by:** mne_viz_sdl (the SDL3 backend of mne_viz) only; programs (mne_scan_sdl, mne_acq view, ex_viz_sdl) use SDL through it, and check_headers.py (rule toolkit) fails on SDL includes or links elsewhere (its white-box test test_viz_sdl excepted)
+- **Used by:** mne_viz_sdl (the SDL3 backend of mne_viz) only; programs (mne_scan --backend sdl, mne_acq view, ex_viz_sdl) use SDL through it, and check_headers.py (rule toolkit) fails on SDL includes or links elsewhere (its white-box test test_viz_sdl excepted)
 - **Purpose:** Windows and input for the SDL3 backend of mne_viz.
 - **If it fails:** Wrong or frozen display in the SDL backend. Acquired data, processing results and files do not pass through SDL.
 - **Mitigation:** Frames are drawn by mne_viz's software renderer, which the golden-image tests cover without SDL; ex_viz_sdl runs on SDL's dummy video driver in the Qt-free CI job.
