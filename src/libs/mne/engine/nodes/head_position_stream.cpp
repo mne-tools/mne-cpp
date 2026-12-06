@@ -25,6 +25,7 @@
 
 #include <mne/base/log.h>
 #include <mne/base/realtime.h>
+#include <mne/core/compensation.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/inv/hpi/hpi_model_parameters.h>
 
@@ -33,6 +34,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <cmath>
 #include <deque>
 #include <exception>
 #include <format>
@@ -40,6 +42,7 @@
 #include <numeric>
 #include <thread>
 #include <utility>
+#include <variant>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -83,18 +86,89 @@ struct HeadPositionStream::FitThread
 HeadPositionStream::HeadPositionStream(std::shared_ptr<Info> info, Settings settings)
 : m_info(std::move(info))
 , m_settings(std::move(settings))
-, m_updater(m_info)
-, m_projectors(MatrixXd::Identity(m_info->nchan, m_info->nchan))
-, m_last(m_updater.getSensors())
-, m_initial(m_info->dev_head_t)
 , m_fitThread(std::make_unique<FitThread>())
 {
+    m_mode.continuous = m_settings.continuous;
+    m_continuous = m_settings.continuous;
+    initialize();
+    m_hop = m_settings.hop;
+}
+
+//=============================================================================================================
+
+HeadPositionStream::HeadPositionStream(Settings settings)
+: m_settings(std::move(settings))
+, m_fitThread(std::make_unique<FitThread>())
+{
+    m_mode.continuous = m_settings.continuous;
+    m_continuous = m_settings.continuous;
+    set_window(m_settings.window, m_settings.hop);
+    m_hop = m_settings.hop;
+}
+
+//=============================================================================================================
+
+void HeadPositionStream::initialize()
+{
+    if (m_digitizers) {
+        m_info->dig = *m_digitizers;
+    }
+    m_updater.emplace(m_info);
+    m_projectors = make_projectors();
+    m_initial = m_info->dev_head_t;
     m_initial.from = FIFFV_COORD_DEVICE;
     m_initial.to = FIFFV_COORD_HEAD;
+    m_reference = m_initial;
     set_window(m_settings.window, m_settings.hop);
     // The first fit starts from the head position of the measurement info
+    m_last = HPIFit(m_updater->getSensors());
     m_last.devHeadTrans = m_initial;
     m_last.errorDistances.assign(m_settings.coil_frequencies.size(), 0.0);
+}
+
+//=============================================================================================================
+
+MatrixXd HeadPositionStream::make_projectors() const
+{
+    // As the 2.x hpi plugin: every SSP projector on, the columns of bad channels zeroed, times the compensator
+    const Index n = m_info->nchan;
+    MatrixXd projectors = MatrixXd::Identity(n, n);
+    if (m_ssp) {
+        Info all = *m_info;
+        for (Projection& projection : all.projs) {
+            projection.active = true;
+        }
+        MatrixXd ssp;
+        all.make_projector(ssp);
+        if (ssp.rows() == n && ssp.cols() == n) {
+            for (const std::string& bad : all.bads) {
+                if (const int index = index_of(all.ch_names, bad); index >= 0) {
+                    ssp.col(index).setZero();
+                }
+            }
+            projectors = ssp;
+        }
+    }
+    if (m_compensator != 0) {
+        Compensation compensation;
+        if (m_info->make_compensator(0, m_compensator, compensation) && compensation.data.data.rows() == n) {
+            projectors = projectors * compensation.data.data;
+        }
+    }
+    return projectors;
+}
+
+//=============================================================================================================
+
+void HeadPositionStream::set_digitizers(DigPointSet points)
+{
+    const std::scoped_lock lock(m_fitThread->lock);
+    m_digitizers = std::move(points);
+    if (m_info) {
+        // The info may be shared with the caller: the node changes its own copy
+        m_info = std::make_shared<Info>(*m_info);
+        initialize();
+    }
 }
 
 //=============================================================================================================
@@ -125,7 +199,7 @@ bool HeadPositionStream::add_samples(const Ref<const MatrixXd>& data) noexcept M
     m_filled = std::min(window, m_filled + n);
     m_sinceFit += n;
     m_received += static_cast<std::uint64_t>(n);
-    return m_filled >= window && m_sinceFit >= m_settings.hop;
+    return m_filled >= window && m_sinceFit >= m_settings.hop && (m_mode.continuous || !m_mode.fitted);
 }
 
 //=============================================================================================================
@@ -149,35 +223,71 @@ MNE_NONBLOCKING_UNCHECKED_END
 
 //=============================================================================================================
 
-std::optional<HPIFit> HeadPositionStream::fit_window(const MatrixXd& window)
+std::optional<HPIFit> HeadPositionStream::fit_window(const MatrixXd& window, std::uint64_t end)
 {
     if (m_settings.coil_frequencies.size() < 3) {
         Log::warning("[HeadPositionStream::update] At least three coil frequencies are needed to fit the head position.");
         return std::nullopt;
     }
     if (m_fitReset.exchange(false)) {
-        m_last = HPIFit(m_updater.getSensors());
+        m_last = HPIFit(m_updater->getSensors());
     }
-    m_updater.prepareDataAndProjectors(window, m_projectors);
+    m_updater->prepareDataAndProjectors(window, m_projectors);
 
     const HPIModelParameters model(m_settings.coil_frequencies, m_info->sfreq, m_info->linefreq, false);
     // The last accepted fit is the start of this one
     HPIFit result = m_last;
-    result.fit(m_updater.getProjectedData(), m_updater.getProjectors(), model, m_updater.getHpiDigitizer(), std::exchange(m_order, false));
+    result.fit(m_updater->getProjectedData(), m_updater->getProjectors(), model, m_updater->getHpiDigitizer(), std::exchange(m_order, false));
     if (!result.hpiFreqs.empty()) {
         m_settings.coil_frequencies = result.hpiFreqs;
     }
     if (accepted(result)) {
+        track_movement(result);
         m_last = result;
+        publish_fit(result, end);
     }
     return result;
 }
 
 //=============================================================================================================
 
+void HeadPositionStream::track_movement(HPIFit& fit)
+{
+    // Movement in m and rotation in degrees, each against its threshold in the same unit (2.x compared the movement in
+    // m with a threshold given in mm, so 3 mm acted as 3 m)
+    const double movement = m_reference.translation_to(fit.devHeadTrans.trans);
+    const double rotation = m_reference.angle_to(fit.devHeadTrans.trans);
+    fit.fHeadMovementDistance = static_cast<float>(movement);
+    fit.fHeadMovementAngle = static_cast<float>(rotation);
+    fit.bIsLargeHeadMovement = movement > m_settings.movement_threshold || rotation > m_settings.rotation_threshold;
+    if (fit.bIsLargeHeadMovement) {
+        m_reference = fit.devHeadTrans;
+    }
+}
+
+//=============================================================================================================
+
+void HeadPositionStream::publish_fit(const HPIFit& fit, std::uint64_t end)
+{
+    if (!m_published) {
+        return;
+    }
+    Published& back = m_published->back();
+    back.dev_head_t = fit.devHeadTrans.trans.cast<double>();
+    back.errors = fit.errorDistances;
+    back.gof = fit.GoF;
+    back.movement = fit.fHeadMovementDistance;
+    back.rotation = fit.fHeadMovementAngle;
+    back.large_movement = fit.bIsLargeHeadMovement;
+    back.end_sample = end;
+    m_published->publish(end);
+}
+
+//=============================================================================================================
+
 std::optional<HPIFit> HeadPositionStream::update(const MatrixXd& data)
 {
-    if (data.rows() != m_ring.rows()) {
+    if (!m_info || data.rows() != m_ring.rows()) {
         Log::warning("[HeadPositionStream::update] Ignoring a block of {} channels; the measurement info has {}.", data.rows(), m_ring.rows());
         return std::nullopt;
     }
@@ -190,9 +300,10 @@ std::optional<HPIFit> HeadPositionStream::update(const MatrixXd& data)
         return std::nullopt;
     }
     m_sinceFit = 0;
+    m_mode.fitted = !m_mode.continuous;
     MatrixXd samples(m_ring.rows(), m_ring.cols());
     copy_window(samples);
-    return fit_window(samples);
+    return fit_window(samples, m_received);
 }
 
 //=============================================================================================================
@@ -259,8 +370,12 @@ void HeadPositionStream::set_info(std::shared_ptr<Info> info)
 {
     const std::scoped_lock lock(m_fitThread->lock);
     m_info = std::move(info);
-    m_updater.checkForUpdate(m_info);
-    m_last.checkForUpdate(m_updater.getSensors());
+    if (!m_updater) {
+        initialize();
+        return;
+    }
+    m_updater->checkForUpdate(m_info);
+    m_last.checkForUpdate(m_updater->getSensors());
 }
 
 //=============================================================================================================
@@ -269,6 +384,9 @@ void HeadPositionStream::set_window(int window, int hop)
 {
     m_settings.window = std::max(1, window);
     m_settings.hop = std::clamp(hop, 1, m_settings.window);
+    if (!m_info) {
+        return;
+    }
     m_ring = MatrixXd::Zero(m_info->nchan, m_settings.window);
     m_next = 0;
     m_filled = 0;
@@ -286,6 +404,7 @@ void HeadPositionStream::reset() noexcept
     m_sinceFit = 0;
     m_received = 0;
     m_waiting = false;
+    m_mode.fitted = false;
     m_fitReset.store(true);
 }
 
@@ -301,15 +420,38 @@ NodeSpec HeadPositionStream::spec() const
 
 EngineExpected<std::vector<SignalInfo>> HeadPositionStream::prepare(std::span<const SignalInfo> inputs, Index /*max_samples*/)
 {
-    if (inputs.size() != 1 || inputs.front().channels != m_ring.rows()) {
-        return engine_error(EngineErrorCode::ShapeMismatch, std::format("head positions need one input of {} channels", m_ring.rows()));
-    }
-    if (!m_settings.asynchronous) {
-        return std::vector<SignalInfo>{};
+    if (inputs.size() != 1) {
+        return engine_error(EngineErrorCode::ShapeMismatch, std::format("head positions need one input, not {}", inputs.size()));
     }
     FitThread& worker = *m_fitThread;
     if (!wait_for_fits(std::chrono::seconds(10))) {
         return engine_error(EngineErrorCode::Failed, "the fit thread of the head position is still fitting");
+    }
+    if (!m_info) {
+        if (!inputs.front().info) {
+            return engine_error(EngineErrorCode::ShapeMismatch, "head positions need the measurement info of their input");
+        }
+        const std::scoped_lock lock(worker.lock);
+        m_info = std::make_shared<Info>(*inputs.front().info);
+        initialize();
+    }
+    if (inputs.front().channels != m_ring.rows()) {
+        return engine_error(EngineErrorCode::ShapeMismatch, std::format("head positions need one input of {} channels", m_ring.rows()));
+    }
+    {
+        // The slot of the accepted fits; the fit thread is idle, the real-time thread not yet running
+        const std::scoped_lock lock(worker.lock);
+        const std::size_t coils = m_last.errorDistances.size();
+        m_published = std::make_unique<LatestValue<Published>>(Published{.dev_head_t = Matrix4d::Identity(),
+                                                                         .errors = std::vector<double>(coils, 0.0),
+                                                                         .gof = VectorXd::Zero(static_cast<Index>(coils)),
+                                                                         .movement = 0.0,
+                                                                         .rotation = 0.0,
+                                                                         .large_movement = false,
+                                                                         .end_sample = 0});
+    }
+    if (!m_settings.asynchronous) {
+        return std::vector<SignalInfo>{};
     }
     worker.window.resize(m_ring.rows(), m_ring.cols());
     if (!worker.thread.joinable()) {
@@ -323,7 +465,7 @@ EngineExpected<std::vector<SignalInfo>> HeadPositionStream::prepare(std::span<co
                 {
                     const std::scoped_lock lock(worker.lock);
                     try {
-                        if (std::optional<HPIFit> fit = fit_window(worker.window)) {
+                        if (std::optional<HPIFit> fit = fit_window(worker.window, worker.windowEnd)) {
                             const bool kept = accepted(*fit);
                             if (worker.results.size() == FitThread::kKeptFits) {
                                 worker.results.pop_front();
@@ -347,6 +489,9 @@ EngineExpected<std::vector<SignalInfo>> HeadPositionStream::prepare(std::span<co
 
 BlockResult HeadPositionStream::process(std::span<const BlockView> inputs, std::span<const BlockWriteView> /*outputs*/) noexcept MNE_NONBLOCKING
 {
+    if (!m_published) {
+        return std::unexpected(EngineErrorCode::NotPrepared);
+    }
     if (inputs.size() != 1 || inputs.front().channels() != m_ring.rows()) {
         return std::unexpected(EngineErrorCode::ShapeMismatch);
     }
@@ -377,6 +522,7 @@ void HeadPositionStream::post_fit() noexcept MNE_NONBLOCKING
     }
     m_waiting = false;
     m_sinceFit = 0;
+    m_mode.fitted = !m_mode.continuous;
     copy_window(worker.window);
     worker.windowEnd = m_received;
     worker.mailbox.store(FitThread::kPosted, std::memory_order_release);
@@ -437,3 +583,264 @@ BlockResult HeadPositionStream::add_block(const BlockView& block) noexcept MNE_N
     return {};
 }
 MNE_NONBLOCKING_UNCHECKED_END
+
+//=============================================================================================================
+
+std::vector<NodeParameterInfo> HeadPositionStream::parameter_infos()
+{
+    std::vector<NodeParameterInfo> infos;
+    infos.reserve(9);
+    infos.push_back({.id = "coil_frequencies",
+                     .label = "Coil frequencies",
+                     .group = "HPI",
+                     .description = "Frequencies of the HPI coils in the order of the digitized coils; the 2.x default is VectorView's.",
+                     .type = NodeParameterType::List,
+                     .unit = "Hz",
+                     .minimum = 1.0,
+                     .default_value = std::vector<double>{293.0, 307.0, 314.0, 321.0},
+                     .apply = ParameterApply::Immediate});
+    infos.push_back({.id = "window",
+                     .label = "Fitting window",
+                     .group = "HPI",
+                     .description = "Samples per fit.",
+                     .type = NodeParameterType::Int,
+                     .unit = "samples",
+                     .minimum = 10.0,
+                     .maximum = 100000.0,
+                     .step = 50.0,
+                     .default_value = std::int64_t{300},
+                     .apply = ParameterApply::Restart});
+    infos.push_back({.id = "hop",
+                     .label = "Hop",
+                     .group = "HPI",
+                     .description = "New samples between fits, at most the window; 2.x fitted every half window.",
+                     .type = NodeParameterType::Int,
+                     .unit = "samples",
+                     .minimum = 1.0,
+                     .maximum = 100000.0,
+                     .step = 50.0,
+                     .default_value = std::int64_t{150},
+                     .apply = ParameterApply::BlockBoundary});
+    infos.push_back({.id = "continuous",
+                     .label = "Continuous",
+                     .group = "HPI",
+                     .description = "Fit every hop; off fits one window and keeps that head position.",
+                     .type = NodeParameterType::Bool,
+                     .default_value = true,
+                     .apply = ParameterApply::BlockBoundary});
+    infos.push_back({.id = "max_error",
+                     .label = "Maximum error",
+                     .group = "HPI",
+                     .description = "Mean coil error up to which a fit is accepted.",
+                     .type = NodeParameterType::Double,
+                     .unit = "mm",
+                     .minimum = 0.0,
+                     .step = 1.0,
+                     .default_value = 10.0,
+                     .apply = ParameterApply::Immediate});
+    infos.push_back({.id = "movement_threshold",
+                     .label = "Movement threshold",
+                     .group = "Head movement",
+                     .description = "Movement since the reference position above which a fit is a large head movement.",
+                     .type = NodeParameterType::Double,
+                     .unit = "mm",
+                     .minimum = 0.0,
+                     .step = 0.5,
+                     .default_value = 3.0,
+                     .apply = ParameterApply::Immediate});
+    infos.push_back({.id = "rotation_threshold",
+                     .label = "Rotation threshold",
+                     .group = "Head movement",
+                     .description = "Rotation since the reference position above which a fit is a large head movement.",
+                     .type = NodeParameterType::Double,
+                     .unit = "deg",
+                     .minimum = 0.0,
+                     .maximum = 180.0,
+                     .step = 1.0,
+                     .default_value = 5.0,
+                     .apply = ParameterApply::Immediate});
+    infos.push_back({.id = "ssp",
+                     .label = "SSP",
+                     .group = "HPI",
+                     .description = "Fit after every SSP projector of the measurement info.",
+                     .type = NodeParameterType::Bool,
+                     .default_value = false,
+                     .apply = ParameterApply::Immediate});
+    infos.push_back({.id = "compensator",
+                     .label = "Compensator",
+                     .group = "HPI",
+                     .description = "Compensation grade the fit applies (CTF 1-3, BabyMEG 101); 0 for none.",
+                     .type = NodeParameterType::Int,
+                     .minimum = 0.0,
+                     .maximum = 1000.0,
+                     .default_value = std::int64_t{0},
+                     .apply = ParameterApply::Immediate});
+    return infos;
+}
+
+//=============================================================================================================
+
+std::vector<NodeParameterInfo> HeadPositionStream::parameters() const
+{
+    return parameter_infos();
+}
+
+//=============================================================================================================
+
+EngineExpected<NodeParameterValue> HeadPositionStream::parameter(std::string_view id) const
+{
+    const std::scoped_lock lock(m_fitThread->lock);
+    if (id == "coil_frequencies") {
+        return NodeParameterValue(std::vector<double>(m_settings.coil_frequencies.begin(), m_settings.coil_frequencies.end()));
+    }
+    if (id == "window") {
+        return NodeParameterValue(std::int64_t{m_settings.window});
+    }
+    if (id == "hop") {
+        return NodeParameterValue(std::int64_t{m_hop});
+    }
+    if (id == "continuous") {
+        return NodeParameterValue(m_continuous);
+    }
+    if (id == "max_error") {
+        return NodeParameterValue(m_settings.max_error * 1000.0);
+    }
+    if (id == "movement_threshold") {
+        return NodeParameterValue(m_settings.movement_threshold * 1000.0);
+    }
+    if (id == "rotation_threshold") {
+        return NodeParameterValue(m_settings.rotation_threshold);
+    }
+    if (id == "ssp") {
+        return NodeParameterValue(m_ssp);
+    }
+    if (id == "compensator") {
+        return NodeParameterValue(std::int64_t{m_compensator});
+    }
+    return engine_error(EngineErrorCode::InvalidParameter, std::format("a head position has no parameter '{}'", id));
+}
+
+//=============================================================================================================
+
+EngineExpected<std::unique_ptr<ParameterChange>> HeadPositionStream::stage_parameter(std::string_view id, const NodeParameterValue& value)
+{
+    const bool running = m_published != nullptr;
+    if (id == "hop") {
+        const int hop = static_cast<int>(std::get<std::int64_t>(value));
+        if (hop > m_settings.window) {
+            return engine_error(EngineErrorCode::InvalidParameter, std::format("the hop {} is longer than the window {}", hop, m_settings.window));
+        }
+        m_hop = hop;
+        if (!running) {
+            m_settings.hop = hop;
+            return std::unique_ptr<ParameterChange>();
+        }
+        return std::unique_ptr<ParameterChange>(std::make_unique<ParameterSwap<int>>(m_settings.hop, hop));
+    }
+    if (id == "continuous") {
+        m_continuous = std::get<bool>(value);
+        if (!running) {
+            m_mode = FitMode{.continuous = m_continuous, .fitted = false};
+            return std::unique_ptr<ParameterChange>();
+        }
+        return std::unique_ptr<ParameterChange>(std::make_unique<ParameterSwap<FitMode>>(m_mode, FitMode{.continuous = m_continuous, .fitted = false}));
+    }
+    // The others are read by the fit only: set under the fit lock, they apply from the next fit on
+    const std::scoped_lock lock(m_fitThread->lock);
+    if (id == "coil_frequencies") {
+        const auto& frequencies = std::get<std::vector<double>>(value);
+        m_settings.coil_frequencies.assign(frequencies.size(), 0);
+        std::ranges::transform(frequencies, m_settings.coil_frequencies.begin(), [](double hz) { return static_cast<int>(std::lround(hz)); });
+    } else if (id == "max_error") {
+        m_settings.max_error = std::get<double>(value) / 1000.0;
+    } else if (id == "movement_threshold") {
+        m_settings.movement_threshold = std::get<double>(value) / 1000.0;
+    } else if (id == "rotation_threshold") {
+        m_settings.rotation_threshold = std::get<double>(value);
+    } else if (id == "ssp" || id == "compensator") {
+        if (id == "ssp") {
+            m_ssp = std::get<bool>(value);
+        } else {
+            m_compensator = static_cast<int>(std::get<std::int64_t>(value));
+        }
+        if (m_info) {
+            m_projectors = make_projectors();
+        }
+    } else {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("a head position has no parameter '{}' that changes while it runs", id));
+    }
+    return std::unique_ptr<ParameterChange>();
+}
+
+//=============================================================================================================
+
+EngineExpected<std::shared_ptr<Node>> HeadPositionStream::replacement(std::string_view id, const NodeParameterValue& value) const
+{
+    if (id != "window") {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("a head position has no parameter '{}' that needs a restart", id));
+    }
+    const std::scoped_lock lock(m_fitThread->lock);
+    Settings settings = m_settings;
+    settings.window = static_cast<int>(std::get<std::int64_t>(value));
+    settings.hop = std::min(m_hop, settings.window);
+    settings.continuous = m_continuous;
+    auto node = std::make_shared<HeadPositionStream>(settings);
+    node->m_digitizers = m_digitizers;
+    node->m_ssp = m_ssp;
+    node->m_compensator = m_compensator;
+    node->m_hop = settings.hop;
+    node->m_continuous = m_continuous;
+    if (m_info) {
+        node->m_info = std::make_shared<Info>(*m_info);
+        node->initialize();
+    }
+    return std::shared_ptr<Node>(std::move(node));
+}
+
+//=============================================================================================================
+
+std::vector<PublishedResultInfo> HeadPositionStream::published_results() const
+{
+    return {{.name = "head_position",
+             .kind = ResultKind::HeadPosition,
+             .description = "The newest accepted fit: device to head transformation, coil errors, movement and rotation since the reference position."}};
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> HeadPositionStream::result_summary(std::string_view name) const
+{
+    if (name != "head_position") {
+        return engine_error(EngineErrorCode::UnknownData, std::format("a head position publishes no result '{}'", name));
+    }
+    JSONObject summary{{"name", "head_position"}, {"kind", std::string(to_string(ResultKind::HeadPosition))}, {"version", 0}, {"sample", 0}};
+    if (!m_published) {
+        return summary;
+    }
+    m_published->visit([&summary](const Published& published, std::uint64_t version, std::uint64_t sample) {
+        summary.insert("version", static_cast<std::int64_t>(version));
+        summary.insert("sample", static_cast<std::int64_t>(sample));
+        JSONArray transform;
+        transform.reserve(16);
+        for (Index row = 0; row < 4; ++row) {
+            for (Index col = 0; col < 4; ++col) {
+                transform.append(published.dev_head_t(row, col));
+            }
+        }
+        summary.insert("dev_head_t", transform);
+        const double mean = published.errors.empty() ? 0.0 : std::accumulate(published.errors.begin(), published.errors.end(), 0.0) / static_cast<double>(published.errors.size());
+        summary.insert("mean_error", 1000.0 * mean);
+        summary.insert("movement", 1000.0 * published.movement);
+        summary.insert("rotation", published.rotation);
+        summary.insert("large_movement", published.large_movement);
+        summary.insert("coils", static_cast<std::int64_t>(published.errors.size()));
+    });
+    return summary;
+}
+
+//=============================================================================================================
+
+std::uint64_t HeadPositionStream::latest(Published& position) const
+{
+    return m_published ? m_published->read(position) : 0;
+}

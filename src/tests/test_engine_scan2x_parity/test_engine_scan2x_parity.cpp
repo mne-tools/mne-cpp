@@ -28,8 +28,10 @@
 #include <mne/core/raw.h>
 #include <mne/engine/node.h>
 #include <mne/engine/node_registry.h>
+#include <mne/engine/nodes/connectivity_stream.h>
 #include <mne/engine/nodes/covariance_stream.h>
 #include <mne/engine/nodes/evoked_stream.h>
+#include <mne/engine/nodes/head_position_stream.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
@@ -43,6 +45,7 @@
 //=============================================================================================================
 
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -381,6 +384,190 @@ void covariance_stream_equals_covariance()
     }
 }
 
+
+//=============================================================================================================
+// hpi -> HeadPositionStream
+//=============================================================================================================
+
+/** The accepted fits a head position node publishes on the replay, fitted on its fit thread one block at a time. */
+std::vector<HeadPositionStream::Published> head_positions(const Replay& data, const JSONObject& attributes, int blockSize, int blocks)
+{
+    std::vector<HeadPositionStream::Published> fits;
+    auto node = make_node<HeadPositionStream>("head_position_stream", attributes, data.info, blockSize);
+    if (!node) {
+        return fits;
+    }
+    std::uint64_t version = 0;
+    bool processed = true;
+    for (int index = 0; index < blocks; ++index) {
+        processed = feed(*node, data.block(index, blockSize), static_cast<std::uint64_t>(index) * blockSize) && processed;
+        // Fitted one block at a time, as 2.x did: a fit that is due waits for nothing else
+        processed = node->wait_for_fits(std::chrono::seconds(60)) && processed;
+        HeadPositionStream::Published fit;
+        if (const std::uint64_t now = node->latest(fit); now != version) {
+            version = now;
+            fits.push_back(std::move(fit));
+        }
+    }
+    check(processed, "every block is processed and fitted");
+    return fits;
+}
+
+void head_position_stream_equals_hpi()
+{
+    std::println("hpi -> head_position_stream");
+    const auto ref = reference("hpi");
+    if (!ref) {
+        return;
+    }
+    const JSONValue& input = ref->manifest()["input"];
+    const int blockSize = input["block_size"].to_int();
+    const int blocks = input["blocks"].to_int();
+    const auto data = replay(kHpiRaw, static_cast<Eigen::Index>(blockSize) * blocks);
+    if (!check(data.has_value(), "the hpi replay is read")) {
+        return;
+    }
+    const JSONValue& capture = ref->capture("default");
+    const JSONValue& settings = capture["settings"];
+    JSONArray frequencies;
+    for (const int hz : int_list(settings["coil_frequencies"])) {
+        frequencies.append(hz);
+    }
+    JSONObject attributes{{"coil_frequencies", frequencies},
+                          {"window", settings["window"].to_int()},
+                          {"hop", settings["hop"].to_int()},
+                          {"continuous", settings["continuous"].to_bool()},
+                          {"max_error", settings["max_error_mm"].to_double()},
+                          {"rotation_threshold", settings["rotation_threshold_deg"].to_double()},
+                          {"ssp", settings["ssp"].to_bool()}};
+
+    // 2.x compared the movement in m with the threshold in mm: a threshold of 3 mm acted as 3 m. Given as 3000 mm,
+    // the node reproduces 2.x, reference positions included
+    JSONObject as2x = attributes;
+    as2x.insert("movement_threshold", 1000.0 * settings["movement_threshold_mm"].to_double());
+    const std::vector<HeadPositionStream::Published> fits = head_positions(*data, as2x, blockSize, blocks);
+    const JSONValue& results = capture["results"];
+    if (!check(std::ssize(fits) == results["fits"].to_int(), std::format("{} fits are accepted and published, as 2.x emitted {}", fits.size(), results["fits"].to_int()))) {
+        return;
+    }
+    const auto count = std::ssize(fits);
+    const auto coils = static_cast<Eigen::Index>(fits.front().errors.size());
+    Eigen::MatrixXd transforms(16, count);
+    Eigen::MatrixXd errors(coils, count);
+    Eigen::MatrixXd gof(coils, count);
+    Eigen::MatrixXd movement(2, count);
+    std::vector<int> ends;
+    bool sameFlags = true;
+    for (Eigen::Index i = 0; i < count; ++i) {
+        const HeadPositionStream::Published& fit = fits[static_cast<std::size_t>(i)];
+        transforms.col(i) = fit.dev_head_t.reshaped();
+        errors.col(i) = Eigen::Map<const Eigen::VectorXd>(fit.errors.data(), coils);
+        gof.col(i) = fit.gof;
+        movement(0, i) = fit.movement;
+        movement(1, i) = fit.rotation;
+        ends.push_back(static_cast<int>(data->first + static_cast<std::int64_t>(fit.end_sample)));
+        sameFlags = sameFlags && fit.large_movement == results["large_movement"][static_cast<std::size_t>(i)].to_bool();
+    }
+    check(ends == int_list(results["end_samples"]), "the fitted windows end where those of 2.x ended");
+    check(sameFlags, "large head movements are flagged where 2.x flagged them (2.x thresholds)");
+    matches_array(*ref, "default/transforms", transforms);
+    matches_array(*ref, "default/errors", errors);
+    matches_array(*ref, "default/gof", gof);
+    matches_array(*ref, "default/movement", movement);
+
+    // 3.0: the threshold in mm. The head moves 6 mm in the replay, so movements now flag fits that 2.x did not
+    JSONObject fixed = attributes;
+    fixed.insert("movement_threshold", settings["movement_threshold_mm"].to_double());
+    const std::vector<HeadPositionStream::Published> tracked = head_positions(*data, fixed, blockSize, blocks);
+    const double threshold = settings["movement_threshold_mm"].to_double() / 1000.0;
+    const double rotation = settings["rotation_threshold_deg"].to_double();
+    bool consistent = tracked.size() == fits.size();
+    int byMovement = 0;
+    for (const HeadPositionStream::Published& fit : tracked) {
+        consistent = consistent && fit.large_movement == (fit.movement > threshold || fit.rotation > rotation);
+        byMovement += fit.large_movement && fit.movement > threshold ? 1 : 0;
+    }
+    check(consistent && byMovement > 0, std::format("with the movement threshold in mm, {} fit(s) are flagged by their movement (2.x: none)", byMovement));
+}
+
+
+//=============================================================================================================
+// neuronalconnectivity -> ConnectivityStream
+//=============================================================================================================
+
+Eigen::MatrixXd upper_triangle(const Eigen::MatrixXd& matrix)
+{
+    const Eigen::Index n = matrix.rows();
+    Eigen::MatrixXd values(n * (n + 1) / 2, 1);
+    Eigen::Index k = 0;
+    for (Eigen::Index col = 0; col < n; ++col) {
+        for (Eigen::Index row = 0; row <= col; ++row) {
+            values(k++, 0) = matrix(row, col);
+        }
+    }
+    return values;
+}
+
+void connectivity_stream_equals_neuronalconnectivity()
+{
+    std::println("neuronalconnectivity -> connectivity_stream");
+    const auto ref = reference("neuronalconnectivity");
+    if (!ref) {
+        return;
+    }
+    const JSONValue& input = ref->manifest()["input"];
+    const int trialSize = input["block_size"].to_int();
+    const int trials = input["blocks"].to_int();
+    const auto data = replay(kSampleRaw, static_cast<Eigen::Index>(trialSize) * trials);
+    if (!check(data.has_value(), "the connectivity replay is read")) {
+        return;
+    }
+    // 2.x took every incoming block as a trial (one second, int(sfreq) samples); the node cuts trials of trial_length
+    // seconds from blocks of any size, here a third of a trial
+    const int blockSize = trialSize / 3;
+    for (const char* id : {"cor", "coh"}) {
+        const JSONValue& capture = ref->capture(id);
+        const JSONValue& settings = capture["settings"];
+        const JSONObject attributes{{"metric", settings["metric"].to_std_string()},
+                                    {"trials", settings["trials"].to_int()},
+                                    {"window", settings["window"].to_std_string()},
+                                    {"l_freq", settings["band_hz"][0].to_double()},
+                                    {"h_freq", settings["band_hz"][1].to_double()},
+                                    {"trial_length", 1.0},
+                                    {"channels", "grad"}};
+        auto node = make_node<ConnectivityStream>("connectivity_stream", attributes, data->info, blockSize);
+        if (!node) {
+            return;
+        }
+        std::vector<ConnectivityStream::Published> networks;
+        std::uint64_t version = 0;
+        bool processed = true;
+        for (int index = 0; index < 3 * trials; ++index) {
+            processed = feed(*node, data->block(index, blockSize), static_cast<std::uint64_t>(index) * blockSize) && processed;
+            processed = node->wait_for_trials(std::chrono::seconds(60)) && processed;
+            ConnectivityStream::Published network;
+            if (const std::uint64_t now = node->latest(network); now != version) {
+                version = now;
+                networks.push_back(std::move(network));
+            }
+        }
+        check(processed && node->dropped_trials() == 0, std::format("{}: every block is processed, no trial dropped", id));
+        const JSONValue& results = capture["results"];
+        if (!check(std::ssize(networks) == results["networks"].to_int() && networks.front().matrix.rows() == results["nodes"].to_int(),
+                   std::format("{}: {} networks of {} nodes, as 2.x", id, networks.size(), networks.front().matrix.rows()))) {
+            continue;
+        }
+        bool sameBins = true;
+        for (std::size_t i = 0; i < networks.size(); ++i) {
+            sameBins = sameBins && networks[i].used_freq_bins == results["used_freq_bins"][i].to_int();
+        }
+        check(sameBins, std::format("{}: the frequency bins of every network equal 2.x", id));
+        for (const int stored : int_list(results["stored_networks"])) {
+            matches_array(*ref, std::format("{}/network_{}", id, stored), upper_triangle(networks[static_cast<std::size_t>(stored - 1)].matrix));
+        }
+    }
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -395,6 +582,8 @@ int main()
     }
     evoked_stream_equals_averaging();
     covariance_stream_equals_covariance();
+    head_position_stream_equals_hpi();
+    connectivity_stream_equals_neuronalconnectivity();
     std::println("{} failure(s)", g_failures);
     return g_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

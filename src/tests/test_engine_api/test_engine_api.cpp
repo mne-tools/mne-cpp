@@ -352,13 +352,12 @@ void TestEngineApi::registryCreatesTheBuiltInNodes()
 {
     const NodeRegistry& registry = NodeRegistry::instance();
     for (const char* type : {"stream_source", "recording_source", "filter_stream", "filter_bandpass", "evoked_stream", "covariance_stream", "noise_psd_stream",
-                             "inference_stream", "signal_output", "trigger_output", "display_output", "recording_output", "mri_reconstruction_stream",
-                             "sequence_feedback_output", "volume_folder_source"}) {
+                             "inference_stream", "signal_output", "trigger_output", "display_output", "recording_output", "mri_reconstruction_stream", "sequence_feedback_output", "volume_folder_source", "head_position_stream", "connectivity_stream"}) {
         QVERIFY2(registry.has_node(type), type);
         QVERIFY(!registry.description(type).empty());
     }
     QVERIFY(registry.description("none").empty());
-    QCOMPARE(registry.registered_nodes().size(), std::size_t{15});
+    QCOMPARE(registry.registered_nodes().size(), std::size_t{17});
 
     const auto code = [&registry](const char* type, const JSONObject& attributes) {
         auto node = registry.create(type, attributes);
@@ -530,14 +529,17 @@ void TestEngineApi::connectivityNode()
         expected = reference.update(trials.middleCols(256 * k, 256));
     }
     auto node = std::make_shared<ConnectivityStream>(settings, 4);
-    QVERIFY(!node->spec().allocation_free);
+    QVERIFY(node->spec().allocation_free); // the networks are estimated on the node's worker thread
+
     NodeGraph graph;
     graph.add("s", std::make_shared<RecordingSource>(trials, nullptr, 256.0)).add("coh", node).connect("s", "coh");
     QVERIFY(BlockExecutor(*CompiledGraph::compile(graph, {.block_size = 256})).run()); // one block is one trial
+    QVERIFY(node->wait_for_trials(std::chrono::seconds(30)));
     const std::vector<ConnectivityNetwork> networks = node->networks();
     QVERIFY(!networks.empty() && !expected.empty());
     QVERIFY(networks.front().connectivity_matrix() == expected.front().connectivity_matrix());
     node->reset();
+    QVERIFY(node->wait_for_trials(std::chrono::seconds(30)));
     QVERIFY(node->networks().empty());
     const std::array<SignalInfo, 2> two{};
     QCOMPARE(node->prepare(two, 10).error().code, EngineErrorCode::ShapeMismatch);

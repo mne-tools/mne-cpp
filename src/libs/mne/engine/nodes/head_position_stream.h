@@ -32,10 +32,13 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/latest_value.h>
+#include <mne/core/dig_point_set.h>
+#include <mne/core/info.h>
+#include <mne/core/transform.h>
 #include <mne/engine/engine_global.h>
 #include <mne/engine/node.h>
-#include <mne/core/transform.h>
-#include <mne/core/info.h>
+#include <mne/engine/node_parameter.h>
 #include <mne/inv/hpi/hpi_data_updater.h>
 #include <mne/inv/hpi/hpi_fit.h>
 
@@ -54,6 +57,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 //=============================================================================================================
@@ -93,6 +97,13 @@ struct HeadPositionFit
  * on the engine's thread like update() (and, the fit allocating, makes the node not allocation-free). The engine's
  * event ring (CompiledGraph::take_events()) is the graph's; results come from the node.
  *
+ * As a node (since 3.0.0) it replaces the MNE Scan 2.x hpi plugin: every accepted fit is published as "head_position"
+ * into a latest-value slot (latest(), result_summary()), with the movement and rotation since the reference position
+ * and whether they exceed their thresholds, after which the fit becomes the new reference. The live parameters are
+ * the 2.x settings: coil_frequencies, window, hop, continuous, max_error, movement_threshold, rotation_threshold, ssp
+ * and compensator. Unlike 2.x, the movement threshold is compared in the unit it is given in (mm): 2.x compared the
+ * movement in m with the threshold in mm, so only rotations could flag a large head movement.
+ *
  * @brief Head position of a streaming MEG recording, fitted from its HPI coils over a sliding window.
  *
  * @snippet ex_engine_streams/main.cpp rt_hpi_usage
@@ -108,6 +119,21 @@ public:
         int hop = 200;                     /**< New samples between fits; at most the window. */
         double max_error = 0.01;           /**< Mean coil error in m up to which a fit is accepted. */
         bool asynchronous = true;          /**< In a graph, fit on the node's fit thread; false fits in process(). @since 3.0.0 */
+        double movement_threshold = 0.003; /**< Movement in m since the reference above which a fit is a large movement. @since 3.0.0 */
+        double rotation_threshold = 5.0;   /**< Rotation in degrees since the reference above which a fit is a large movement. @since 3.0.0 */
+        bool continuous = true;            /**< Fit every hop; false fits one window and keeps that head position. @since 3.0.0 */
+    };
+
+    /** @brief An accepted fit as the node publishes it ("head_position"). @since 3.0.0 */
+    struct Published
+    {
+        Eigen::Matrix4d dev_head_t = Eigen::Matrix4d::Identity(); /**< Device to head transformation of the fit. */
+        std::vector<double> errors;                               /**< Distance in m between each fitted and digitized coil. */
+        Eigen::VectorXd gof;                                      /**< Goodness of fit per coil. */
+        double movement = 0.0;                                    /**< Movement in m since the reference position. */
+        double rotation = 0.0;                                    /**< Rotation in degrees since the reference position. */
+        bool large_movement = false;                              /**< Movement or rotation above its threshold; the fit became the reference. */
+        std::uint64_t end_sample = 0;                             /**< First sample after the fitted window, counted from the node's first sample. */
     };
 
     //=========================================================================================================
@@ -117,6 +143,16 @@ public:
      * @param[in] settings   Coil frequencies and the sliding window.
      */
     HeadPositionStream(std::shared_ptr<Info> info, Settings settings);
+
+    //=========================================================================================================
+    /**
+     * A head position node that takes the measurement info from its input in prepare(), as NodeRegistry creates it.
+     *
+     * @param[in] settings   Coil frequencies, the sliding window and the thresholds.
+     *
+     * @since 3.0.0
+     */
+    explicit HeadPositionStream(Settings settings);
 
     /** Stops and joins the fit thread. */
     ~HeadPositionStream() override;
@@ -260,8 +296,112 @@ public:
     /** @return Blocks at which a fit was due while the fit thread was busy. @since 3.0.0 */
     [[nodiscard]] std::uint64_t skipped_fits() const noexcept;
 
+    //=========================================================================================================
+    /**
+     * Replaces the digitized points (HPI coils, fiducials) of the measurement info, e.g. from a digitizer file; before
+     * prepare() they are applied to the info the node takes from its input.
+     *
+     * @param[in] points   The digitized points.
+     *
+     * @since 3.0.0
+     */
+    void set_digitizers(DigPointSet points);
+
+    //=========================================================================================================
+    /**
+     * @return The live parameters: coil_frequencies, max_error (mm), movement_threshold (mm), rotation_threshold
+     *         (degrees), ssp and compensator take effect with the next fit; hop and continuous at a block boundary;
+     *         window by restart. The descriptions NodeRegistry gives for "head_position_stream".
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static std::vector<NodeParameterInfo> parameter_infos();
+
+    /** @return parameter_infos(). @since 3.0.0 */
+    [[nodiscard]] std::vector<NodeParameterInfo> parameters() const override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] id   A parameter of parameter_infos().
+     *
+     * @return The value set last, in the parameter's unit, or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<NodeParameterValue> parameter(std::string_view id) const override;
+
+    //=========================================================================================================
+    /**
+     * Applies a parameter of the next fit at once (on the fit thread's side, under its lock) or stages hop or
+     * continuous for a block boundary.
+     *
+     * @param[in] id      A parameter of parameter_infos() other than window.
+     * @param[in] value   The new value.
+     *
+     * @return The change, nullptr for one already applied, or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::unique_ptr<ParameterChange>> stage_parameter(std::string_view id, const NodeParameterValue& value) override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] id      "window".
+     * @param[in] value   Samples per fit.
+     *
+     * @return A new node with the other settings of this one and a new window, or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::shared_ptr<Node>> replacement(std::string_view id, const NodeParameterValue& value) const override;
+
+    /** @return One result, "head_position" (ResultKind::HeadPosition). @since 3.0.0 */
+    [[nodiscard]] std::vector<PublishedResultInfo> published_results() const override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] name   "head_position".
+     *
+     * @return name, kind, version, sample, dev_head_t (16 numbers, row major), mean_error (mm), movement (mm), rotation
+     *         (degrees) and large_movement of the newest accepted fit, or UnknownData.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<JSONObject> result_summary(std::string_view name) const override;
+
+    //=========================================================================================================
+    /**
+     * Reads the accepted fit the node published last, on any thread while the graph runs.
+     *
+     * @param[out] position   Receives the fit.
+     *
+     * @return The version of the publication (1 for the first), or 0 before the first accepted fit or prepare().
+     *
+     * @since 3.0.0
+     */
+    std::uint64_t latest(Published& position) const;
+
 private:
     struct FitThread;
+
+    /** @brief Whether the node fits every hop or one window: the real-time side's state, swapped at a block boundary. */
+    struct FitMode
+    {
+        bool continuous = true; /**< Fit every hop. */
+        bool fitted = false;    /**< Without continuous: the one window was fitted. */
+    };
+
+    /** Takes over m_info: the channel selection, the projectors, the window and the start of the first fit. */
+    void initialize();
+
+    /** @return The SSP and compensation projectors of m_info as the ssp and compensator settings ask; identity else. */
+    [[nodiscard]] Eigen::MatrixXd make_projectors() const;
+
+    /** Movement, rotation and the large-movement flag of an accepted fit; moves the reference. Fit lock held. */
+    void track_movement(HPIFit& fit);
+
+    /** Publishes an accepted fit into the slot of prepare(); on the thread that fitted. */
+    void publish_fit(const HPIFit& fit, std::uint64_t end);
 
     //=========================================================================================================
     /**
@@ -281,14 +421,15 @@ private:
 
     //=========================================================================================================
     /**
-     * Fits a window, starting from the last accepted fit, and takes the fit over if it is accepted; allocates.
-     * The caller holds the fit lock.
+     * Fits a window, starting from the last accepted fit, and takes the fit over and publishes it if it is accepted;
+     * allocates. The caller holds the fit lock.
      *
      * @param[in] window   All channels by the samples of one window, oldest first.
+     * @param[in] end      First sample after the window, counted from the node's first sample.
      *
      * @return The fit, or none if fewer than three coil frequencies are set.
      */
-    std::optional<HPIFit> fit_window(const Eigen::MatrixXd& window);
+    std::optional<HPIFit> fit_window(const Eigen::MatrixXd& window, std::uint64_t end);
 
     /** Hands the window to the fit thread if it is idle; allocates nothing. */
     void post_fit() noexcept MNE_NONBLOCKING;
@@ -303,21 +444,29 @@ private:
      */
     BlockResult add_block(const BlockView& block) noexcept MNE_NONBLOCKING;
 
-    std::shared_ptr<Info> m_info;           /**< Measurement info of the data. */
-    Settings m_settings;                    /**< Coil frequencies and the sliding window. */
-    HPIDataUpdater m_updater;               /**< Channel selection, projectors and digitized coils. */
-    Eigen::MatrixXd m_projectors;           /**< SSP and compensation projectors. */
-    Eigen::MatrixXd m_ring;                 /**< The newest samples, written cyclically. */
-    Eigen::Index m_next = 0;                /**< Column of the ring the next sample goes to. */
-    Eigen::Index m_filled = 0;              /**< Samples in the ring. */
-    Eigen::Index m_sinceFit = 0;            /**< Samples since the last fit. */
-    bool m_order = false;                   /**< Whether the next fit orders the coil frequencies. */
-    HPIFit m_last;                          /**< Last accepted fit, the start of the next one. */
-    Transform m_initial;                    /**< Device to head transformation of the measurement info. */
-    std::atomic<bool> m_fitReset{false};    /**< reset() ran: the next fit starts from the sensors alone. */
-    std::uint64_t m_received = 0;           /**< Samples received since the start or reset(). */
-    bool m_waiting = false;                 /**< A due fit waits for the fit thread. */
-    std::unique_ptr<FitThread> m_fitThread; /**< Asynchronous fitting: thread, window, results, lock. */
+    std::shared_ptr<Info> m_info;                        /**< Measurement info of the data; null until prepare() for a node created without it. */
+    Settings m_settings;                                 /**< Coil frequencies and the sliding window. */
+    std::optional<HPIDataUpdater> m_updater;             /**< Channel selection, projectors and digitized coils. */
+    Eigen::MatrixXd m_projectors;                        /**< SSP and compensation projectors. */
+    Eigen::MatrixXd m_ring;                              /**< The newest samples, written cyclically. */
+    Eigen::Index m_next = 0;                             /**< Column of the ring the next sample goes to. */
+    Eigen::Index m_filled = 0;                           /**< Samples in the ring. */
+    Eigen::Index m_sinceFit = 0;                         /**< Samples since the last fit. */
+    bool m_order = false;                                /**< Whether the next fit orders the coil frequencies. */
+    HPIFit m_last;                                       /**< Last accepted fit, the start of the next one. */
+    Transform m_initial;                                 /**< Device to head transformation of the measurement info. */
+    std::atomic<bool> m_fitReset{false};                 /**< reset() ran: the next fit starts from the sensors alone. */
+    std::uint64_t m_received = 0;                        /**< Samples received since the start or reset(). */
+    bool m_waiting = false;                              /**< A due fit waits for the fit thread. */
+    std::unique_ptr<FitThread> m_fitThread;              /**< Asynchronous fitting: thread, window, results, lock. */
+    std::optional<DigPointSet> m_digitizers;             /**< Digitized points replacing those of the info. */
+    bool m_ssp = false;                                  /**< Apply the SSP projectors of the info (all of them on) in the fit. */
+    int m_compensator = 0;                               /**< CTF/BabyMEG compensation grade applied in the fit; 0 for none. */
+    Transform m_reference;                               /**< Head position movements are measured from. */
+    FitMode m_mode;                                      /**< Real-time side: every hop or one window. */
+    int m_hop = 0;                                       /**< Control side: the hop set last. */
+    bool m_continuous = true;                            /**< Control side: continuous as set last. */
+    std::unique_ptr<LatestValue<Published>> m_published; /**< The latest-value slot of "head_position"; allocated by prepare(). */
 };
 
 } // namespace mne

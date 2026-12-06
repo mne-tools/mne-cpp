@@ -16,10 +16,12 @@
 
 #include "node_registry.h"
 
+#include "nodes/connectivity_stream.h"
 #include "nodes/covariance_stream.h"
 #include "nodes/display_output.h"
 #include "nodes/evoked_stream.h"
 #include "nodes/filter_stream.h"
+#include "nodes/head_position_stream.h"
 #include "nodes/inference_stream.h"
 #include "nodes/mri_reconstruction_stream.h"
 #include "nodes/noise_psd_stream.h"
@@ -32,6 +34,7 @@
 #include "nodes/volume_folder_source.h"
 #include <mne/acq/acquisition_device.h>
 #include <mne/acq/sample_stream.h>
+#include <mne/io/fiff/fiff_dig_io.h>
 #include <mne/ml/inference_backend_registry.h>
 #include <mne/ml/inference_model.h>
 #include <mne/mna/pipeline_graph.h>
@@ -148,6 +151,116 @@ std::optional<std::string> port_name(const std::vector<std::string>& ports, cons
         return std::string();
     }
     return std::nullopt;
+}
+
+/** The value of a parameter from the attribute of its id, checked, or its default; InvalidParameter for a bad attribute. */
+EngineExpected<NodeParameterValue> attribute_value(const JSONObject& attributes, const NodeParameterInfo& info)
+{
+    if (!attributes.contains(info.id) || attributes[info.id].is_null()) {
+        return info.default_value;
+    }
+    auto value = parameter_from_json(info, attributes[info.id]);
+    if (!value) {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("attribute {}: {}", info.id, value.error().message));
+    }
+    return value;
+}
+
+/** attribute_value() of the parameter @p id of @p infos, in its type. */
+template<class T>
+EngineExpected<T> attribute_value(const JSONObject& attributes, const std::vector<NodeParameterInfo>& infos, std::string_view id)
+{
+    const auto info = std::ranges::find(infos, id, &NodeParameterInfo::id);
+    if (info == infos.end()) {
+        return engine_error(EngineErrorCode::Failed, std::format("no parameter '{}' is described", id));
+    }
+    auto value = attribute_value(attributes, *info);
+    if (!value) {
+        return std::unexpected(value.error());
+    }
+    return std::get<T>(*value);
+}
+
+/**
+ * Sets every parameter of a node that is not applied by restart from its attribute, or to its default, before the
+ * node is prepared: the attributes of a setup and the live parameters are one set of names (D40). The restart
+ * parameters are the factory's, which builds the node with them.
+ */
+EngineExpected<void> apply_attributes(Node& node, const JSONObject& attributes)
+{
+    for (const NodeParameterInfo& info : node.parameters()) {
+        if (info.apply == ParameterApply::Restart) {
+            continue;
+        }
+        auto value = attribute_value(attributes, info);
+        if (!value) {
+            return std::unexpected(value.error());
+        }
+        if (std::holds_alternative<std::monostate>(*value)) {
+            continue;
+        }
+        auto staged = node.stage_parameter(info.id, *value);
+        if (!staged) {
+            return std::unexpected(staged.error());
+        }
+        if (*staged) {
+            // Not running yet: the change takes effect here, on the thread that creates the node
+            (*staged)->commit();
+        }
+    }
+    return {};
+}
+
+/** The nodes that replace the processing plugins of MNE Scan 2.x, each with the descriptions of its live parameters. */
+void register_scan_nodes(NodeRegistry& registry)
+{
+    registry.register_node(
+        "head_position_stream", "Head position from the HPI coils over a sliding window, fitted on a side thread (2.x hpi).",
+        [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+            const auto infos = HeadPositionStream::parameter_infos();
+            auto window = attribute_value<std::int64_t>(attributes, infos, "window");
+            if (!window) {
+                return std::unexpected(window.error());
+            }
+            HeadPositionStream::Settings settings;
+            settings.window = static_cast<int>(*window);
+            settings.hop = settings.window;
+            settings.asynchronous = attributes["asynchronous"].to_bool(true);
+            auto node = std::make_shared<HeadPositionStream>(settings);
+            if (const std::string digitizer = attributes["digitizer"].to_std_string(); !digitizer.empty()) {
+                auto points = read_dig_fif(digitizer);
+                if (!points) {
+                    return engine_error(EngineErrorCode::InvalidParameter, std::format("cannot read the digitizer {}: {}", digitizer, points.error().what()));
+                }
+                node->set_digitizers(std::move(*points));
+            }
+            if (auto applied = apply_attributes(*node, attributes); !applied) {
+                return std::unexpected(applied.error());
+            }
+            return std::shared_ptr<Node>(std::move(node));
+        },
+        HeadPositionStream::parameter_infos());
+    registry.register_node(
+        "connectivity_stream", "Connectivity network of the newest trials, estimated on a worker thread (2.x neuronalconnectivity).",
+        [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+            const auto infos = ConnectivityStream::parameter_infos();
+            auto window = attribute_value<std::string>(attributes, infos, "window");
+            auto length = attribute_value<double>(attributes, infos, "trial_length");
+            auto channels = attribute_value<std::string>(attributes, infos, "channels");
+            if (!window || !length || !channels) {
+                return std::unexpected(!window ? window.error() : (!length ? length.error() : channels.error()));
+            }
+            ConnectivityStream::Settings settings;
+            settings.window = *window;
+            settings.trial_length = *length;
+            settings.channels = *channels;
+            auto node = std::make_shared<ConnectivityStream>(std::move(settings));
+            if (auto applied = apply_attributes(*node, attributes); !applied) {
+                return std::unexpected(applied.error());
+            }
+            return std::shared_ptr<Node>(std::move(node));
+        },
+        ConnectivityStream::parameter_infos());
 }
 
 void register_builtin_nodes(NodeRegistry& registry)
@@ -388,6 +501,9 @@ void register_builtin_nodes(NodeRegistry& registry)
                                }
                                return std::shared_ptr<Node>(std::move(*source));
                            });
+    // The nodes of MNE Scan (T4.2, D39); attributes that name files (forward, covariance, digitizer, ...) are paths,
+    // "<data>_from" attributes name the node of the graph whose published result the node observes
+    register_scan_nodes(registry);
 }
 
 } // namespace
