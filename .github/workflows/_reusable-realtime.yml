@@ -90,7 +90,7 @@ jobs:
           test_acq_stream_timebase test_base_latest_value test_base_thread_pool test_base_timing \
           test_dsp_iir_filter test_dsp_rt_extended test_dsp_streaming_kernels \
           test_engine_api test_engine_command_registry test_engine_covariance_stream test_engine_evoked_stream test_engine_executor test_engine_inference_stream test_engine_mri \
-          test_engine_latency test_engine_live test_engine_raw_display_buffer test_engine_safety test_engine_setup test_engine_signal_output \
+          test_engine_latency test_engine_live test_engine_raw_display_buffer test_engine_safety test_engine_scan_nodes test_engine_setup test_engine_signal_output \
           test_inv_rt_library \
           ex_engine ex_dsp_streaming ex_mri_closed_loop ex_acq_mri
 
@@ -111,7 +111,7 @@ jobs:
            fi
          done) &
         ctest --test-dir build-realtime --output-on-failure --timeout 900 \
-          -R '^(test_acq_blochsim|test_acq_fiff_replay|test_acq_output_capture|test_acq_sample_convert|test_acq_sample_stream|test_acq_stream_error|test_acq_stream_timebase|test_base_latest_value|test_base_thread_pool|test_base_timing|test_dsp_iir_filter|test_dsp_rt_extended|test_dsp_streaming_kernels|test_engine_api|test_engine_command_registry|test_engine_covariance_stream|test_engine_evoked_stream|test_engine_executor|test_engine_inference_stream|test_engine_latency|test_engine_mri|test_engine_live|test_engine_raw_display_buffer|test_engine_safety|test_engine_setup|test_engine_signal_output|test_inv_rt_library)$'
+          -R '^(test_acq_blochsim|test_acq_fiff_replay|test_acq_output_capture|test_acq_sample_convert|test_acq_sample_stream|test_acq_stream_error|test_acq_stream_timebase|test_base_latest_value|test_base_thread_pool|test_base_timing|test_dsp_iir_filter|test_dsp_rt_extended|test_dsp_streaming_kernels|test_engine_api|test_engine_command_registry|test_engine_covariance_stream|test_engine_evoked_stream|test_engine_executor|test_engine_inference_stream|test_engine_latency|test_engine_mri|test_engine_live|test_engine_raw_display_buffer|test_engine_safety|test_engine_scan_nodes|test_engine_setup|test_engine_signal_output|test_inv_rt_library)$'
         ./out/RelWithDebInfo/examples/ex_engine
         ./out/RelWithDebInfo/examples/ex_dsp_streaming
         ./out/RelWithDebInfo/examples/ex_mri_closed_loop
