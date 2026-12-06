@@ -17,6 +17,7 @@ set(SOURCES
 set(HEADERS
     scan_client.h
     scan_event_log.h
+    scan_exit_code.h
     scan_preset.h
     scan_session.h
     scan_simulated_export.h

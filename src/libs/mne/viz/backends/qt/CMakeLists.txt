@@ -55,6 +55,7 @@ set(SOURCES
     kit/qttheme.cpp
     kit/sceneviewport.cpp
     kit/settingspanel.cpp
+    kit/qt_workbench_host.cpp
     kit/render_surface_view.cpp
     kit/workbench_window.cpp
     viewers/helpers/channeldatamodel.cpp
@@ -108,6 +109,7 @@ set(HEADERS
     kit/qttheme.h
     kit/sceneviewport.h
     kit/settingspanel.h
+    kit/qt_workbench_host.h
     kit/render_surface_view.h
     kit/workbench_window.h
     viewers/helpers/channeldatamodel.h

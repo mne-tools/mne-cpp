@@ -55,6 +55,7 @@
 #include "kit/itemlistview.h"
 #include "kit/itemtreeview.h"
 #include "kit/panelwidget.h"
+#include "kit/qt_workbench_host.h"
 #include "kit/qttheme.h"
 #include "kit/render_surface_view.h"
 #include "kit/sceneviewport.h"

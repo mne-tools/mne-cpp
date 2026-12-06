@@ -30,6 +30,7 @@
 #include <scan_ui_endpoint.h>
 #include <scan_view.h>
 #include <scan_window.h>
+#include <scan_window_host.h>
 
 #include <mne/base/cbor.h>
 #include <mne/core/constants.h>
@@ -39,6 +40,7 @@
 #include <mne/engine/application_instance.h>
 #include <mne/engine/control_channel.h>
 #include <mne/viz/panels/form_view.h>
+#include <mne/viz/workbench/workbench_host.h>
 #include <mne/viz/workbench/workbench_shell.h>
 
 //=============================================================================================================
@@ -53,6 +55,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
@@ -60,6 +63,8 @@
 #include <format>
 #include <functional>
 #include <future>
+#include <memory>
+#include <span>
 #include <string>
 #include <thread>
 #include <vector>
@@ -198,6 +203,99 @@ public:
     Rect text_caret;
 };
 
+/** A WorkbenchHost without a toolkit: ticks on its own clock, asks to close after @c ask_close_after frames. */
+class FakeScanHost : public WorkbenchHost
+{
+public:
+    explicit FakeScanHost(bool native)
+    : m_native(native)
+    {
+    }
+
+    bool is_open() const override
+    {
+        return true;
+    }
+
+    const std::string& error() const override
+    {
+        return m_error;
+    }
+
+    std::string renderer_name() const override
+    {
+        return "fake renderer";
+    }
+
+    bool native_menus() const override
+    {
+        return m_native;
+    }
+
+    void set_menus(const std::vector<MenuItemDescription>& items) override
+    {
+        menus = items;
+    }
+
+    int run(RenderSurfaceClient& root, const std::function<void(std::int64_t)>& tick) override
+    {
+        root.attach(&surface);
+        root.resize(RenderSurfaceSize{1280, 800, 1280, 800, 1.0});
+        int drawn = 0;
+        while (!m_closed && drawn < 2000) {
+            tick(::now_ms());
+            ++drawn;
+            ++frames;
+            if (drawn == ask_close_after && may_close()) {
+                break;
+            }
+        }
+        m_closed = false;
+        root.attach(nullptr);
+        return drawn;
+    }
+
+    void close() override
+    {
+        m_closed = true;
+    }
+
+    int open_window(RenderSurfaceClient& /*client*/, const std::string& /*title*/, int /*width*/, int /*height*/) override
+    {
+        return ++windows;
+    }
+
+    void close_window(int /*id*/) override
+    {
+    }
+
+    void post(std::function<void()> task) override
+    {
+        task();
+    }
+
+    double last_frame_ms() const override
+    {
+        return 2.0;
+    }
+
+    std::int64_t frame_count() const override
+    {
+        return frames;
+    }
+
+    ServiceSurface surface;
+    std::vector<MenuItemDescription> menus;
+    int ask_close_after = -1;
+    int windows = 0;
+    std::int64_t frames = 0;
+
+private:
+    bool m_native;
+    bool m_closed = false;
+    std::string m_error;
+};
+
 JSONObject tile_of(const JSONObject& inspected, const std::string& id)
 {
     for (const JSONValue& tile : inspected["tiles"].to_array()) {
@@ -237,6 +335,7 @@ private slots:
     void sweepsTheLiveTracesInTheirDamage();
     void startsTheServiceAndShowsTheWelcome();
     void opensInItsHosts();
+    void runsInAWorkbenchHost();
     void walksTheWorkflowOnTheSampleReplay();
     void changesANodeParameterFromItsPanel();
     void usesTheServicesOfItsHost();
@@ -400,32 +499,44 @@ void TestScanWindow::readsStreamsAndResults()
 
 void TestScanWindow::parsesTheCommandLine()
 {
-    std::vector<std::string> words{"mne_scan_sdl", "project.mna", "--dark", "--attach", "--no-control", "--size", "1280x800", "--frames", "5"};
-    std::vector<char*> argv;
-    argv.reserve(words.size());
-    for (std::string& word : words) {
-        argv.push_back(word.data());
-    }
-    const ScanWindowArguments arguments = parse_scan_window_arguments(static_cast<int>(argv.size()), argv.data(), "sdl");
+    const auto parse = [](std::vector<std::string> words) {
+        std::vector<char*> argv;
+        argv.reserve(words.size());
+        for (std::string& word : words) {
+            argv.push_back(word.data());
+        }
+        return parse_scan_window_arguments(static_cast<int>(argv.size()), argv.data());
+    };
+    const ScanWindowArguments arguments = parse({"mne_scan", "project.mna", "--backend", "sdl", "--dark", "--attach", "--no-control", "--size", "1280x800", "--frames", "5"});
     QVERIFY(arguments.error.empty());
     QCOMPARE(arguments.options.project, std::string("project.mna"));
+    QCOMPARE(arguments.backend, std::string("sdl"));
     QVERIFY(arguments.options.dark);
     QVERIFY(!arguments.options.service.start_service);
     QVERIFY(!arguments.options.control);
-    QVERIFY(arguments.options.drawn_menus);
     QCOMPARE(arguments.width, 1280);
     QCOMPARE(arguments.height, 800);
     QCOMPARE(arguments.frames, 5);
-    std::vector<std::string> bad{"mne_scan", "--size", "10x10", "--bogus"};
-    std::vector<char*> badArgv;
-    badArgv.reserve(bad.size());
-    for (std::string& word : bad) {
-        badArgv.push_back(word.data());
-    }
-    const ScanWindowArguments wrong = parse_scan_window_arguments(static_cast<int>(badArgv.size()), badArgv.data(), "qt");
-    QVERIFY(!wrong.error.empty());
-    QVERIFY(!wrong.options.drawn_menus);
-    QVERIFY(scan_window_usage("mne_scan").find("--attach") != std::string::npos);
+    QVERIFY(!parse({"mne_scan", "--size", "10x10", "--bogus"}).error.empty());
+    QVERIFY(parse({"mne_scan", "--help"}).help);
+
+    // The backend: the first one built by default; an unknown one or one not built is a wrong command line
+    static bool made = false;
+    const std::array<ScanWindowBackend, 1> backends{ScanWindowBackend{"sdl", [](const WorkbenchHostOptions& options) -> std::unique_ptr<WorkbenchHost> {
+                                                                          made = options.title == "MNE Scan";
+                                                                          return nullptr;
+                                                                      }}};
+    QVERIFY(scan_window_usage("mne_scan", backends).find("--backend") != std::string::npos);
+    QVERIFY(scan_window_usage("mne_scan", backends).find("built: sdl; default sdl") != std::string::npos);
+    QCOMPARE(run_scan_window(parse({"mne_scan", "--help"}), backends), int(ScanExitSuccess));
+    QCOMPARE(run_scan_window(parse({"mne_scan", "--backend", "gtk"}), backends), int(ScanExitUsage));
+    QCOMPARE(run_scan_window(parse({"mne_scan", "--backend", "qt"}), backends), int(ScanExitUsage));
+    QCOMPARE(run_scan_window(parse({"mne_scan", "--bogus"}), backends), int(ScanExitUsage));
+    QCOMPARE(run_scan_window(parse({"mne_scan"}), std::span<const ScanWindowBackend>()), int(ScanExitUsage));
+    QVERIFY(!made);
+    // A host that does not open fails
+    QCOMPARE(run_scan_window(parse({"mne_scan", "--size", "800x500"}), backends), int(ScanExitFailure));
+    QVERIFY(made);
 }
 
 //=============================================================================================================
@@ -647,29 +758,57 @@ void TestScanWindow::opensInItsHosts()
     if (!m_window) {
         QSKIP("no service");
     }
-    // The hosts attach to the running service, draw a few frames and quit; the service keeps running
+    // The window attaches to the running service in each backend built, draws a few frames and quits; the service
+    // keeps running
     const ProcessOptions offscreen{.working_dir = {}, .environment = {{"QT_QPA_PLATFORM", "offscreen"}, {"SDL_VIDEODRIVER", "dummy"}}, .timeout = 120s, .on_output = {}};
-    // --stats draws every frame and reports the frame times at the end
-    const std::vector<std::string> args = {"--frames", "60", "--size", "800x500", "--no-control", "--stats"};
     const ProcessResult usage = run_process(mne_scan(), std::vector<std::string>{"--size", "1x1"}, offscreen);
-    QCOMPARE(usage.exit_code, 2);
+    QCOMPARE(usage.exit_code, int(ScanExitUsage));
+    QCOMPARE(run_process(mne_scan(), std::vector<std::string>{"--backend", "gtk"}, offscreen).exit_code, int(ScanExitUsage));
     const ProcessResult help = run_process(mne_scan(), std::vector<std::string>{"--help"}, offscreen);
-    QVERIFY(help.ok() && help.std_out.find("--frames") != std::string::npos && help.std_out.find("--control") != std::string::npos);
-#if defined(_WIN32)
-    const std::vector<std::filesystem::path> hosts = {mne_scan(), here() / "mne_scan_sdl.exe"};
-#else
-    const std::vector<std::filesystem::path> hosts = {mne_scan(), here() / ".." / "bin" / "mne_scan_sdl"};
-#endif
-    for (const std::filesystem::path& host : hosts) {
-        if (!std::filesystem::exists(host)) {
+    QVERIFY(help.ok() && help.std_out.find("--frames") != std::string::npos && help.std_out.find("--backend") != std::string::npos &&
+            help.std_out.find("--control") != std::string::npos);
+    int opened = 0;
+    for (const std::string backend : {"qt", "sdl"}) {
+        // --stats draws every frame and reports the frame times and the renderer at the end
+        const std::vector<std::string> args = {"--backend", backend, "--frames", "60", "--size", "800x500", "--no-control", "--stats"};
+        const ProcessResult run = run_process(mne_scan(), args, offscreen);
+        if (run.exit_code == int(ScanExitUsage) && run.std_err.find("built without the " + backend + " backend") != std::string::npos) {
             continue;
         }
-        const ProcessResult run = run_process(host, args, offscreen);
-        QVERIFY2(run.ok(), (host.filename().string() + ": " + run.std_out + run.std_err).c_str());
-        QVERIFY2(run.std_out.find("MNE Scan frame times") != std::string::npos && run.std_out.find("unchanged") != std::string::npos, run.std_out.c_str());
-        QCOMPARE(run_process(host, std::vector<std::string>{"--size", "1x1"}, offscreen).exit_code, 2);
-        QVERIFY(run_process(host, std::vector<std::string>{"--help"}, offscreen).std_out.find("--stats") != std::string::npos);
+        QVERIFY2(run.ok(), (backend + ": " + run.std_out + run.std_err).c_str());
+        QVERIFY2(run.std_out.find("MNE Scan frame times, " + backend + " host, ") != std::string::npos && run.std_out.find("unchanged") != std::string::npos,
+                 run.std_out.c_str());
+        ++opened;
     }
+    QVERIFY(opened > 0);
+    QCOMPARE(m_window->link().state(), ScanServiceLink::State::Connected);
+}
+
+//=============================================================================================================
+
+void TestScanWindow::runsInAWorkbenchHost()
+{
+    if (!m_window) {
+        QSKIP("no service");
+    }
+    // The window logic of mne_scan in a host without a toolkit: menus, the close request and --frames
+    ScanWindowArguments arguments;
+    arguments.options = options();
+    arguments.options.service.start_service = false;
+    arguments.options.control = false;
+    arguments.options.host = "fake";
+    arguments.stats = true;
+    FakeScanHost native(true);
+    native.ask_close_after = 5;
+    // Not recording: the window agrees to close when the user asks
+    QCOMPARE(run_scan_window(native, arguments), int(ScanExitSuccess));
+    QCOMPARE(native.frames, std::int64_t{5});
+    QVERIFY(std::ranges::any_of(native.menus, [](const MenuItemDescription& m) { return m.label == "File"; }));
+    // Without native menus the window draws its own; --frames ends the loop
+    FakeScanHost drawn(false);
+    arguments.frames = 8;
+    QCOMPARE(run_scan_window(drawn, arguments), int(ScanExitSuccess));
+    QCOMPARE(drawn.frames, std::int64_t{8});
     QCOMPARE(m_window->link().state(), ScanServiceLink::State::Connected);
 }
 

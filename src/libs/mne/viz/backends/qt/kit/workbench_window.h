@@ -11,7 +11,8 @@
  *
  * The workbench (viz::WorkbenchShell with its viz::TileWorkspace) is drawn entirely by mne_viz; the window only adds
  * what belongs to the platform: a native menu bar built from viz::MenuItemDescription (the global menu on macOS),
- * native file dialogs, and a top-level window per detached tile.
+ * native file dialogs, a top-level window per detached tile or other view, and a close request the application may
+ * refuse. qt::QtWorkbenchHost runs it as a viz::WorkbenchHost.
  */
 
 #ifndef VIZ_QT_WORKBENCH_WINDOW_H
@@ -45,6 +46,7 @@
 //=============================================================================================================
 
 class QAction;
+class QCloseEvent;
 class QMenu;
 
 namespace mne::viz
@@ -210,7 +212,60 @@ public:
      */
     std::optional<std::string> saveFile(const std::string& title, const std::string& filter = {}, const std::string& path = {});
 
+    //=========================================================================================================
+    /**
+     * Opens a top-level window showing @p client, e.g. a detached tile or a second view.
+     *
+     * @param[in] client    The view to show, not owned; it outlives the window or the window is closed first.
+     * @param[in] title     Title of the window.
+     * @param[in] width     Width in logical units.
+     * @param[in] height    Height in logical units.
+     *
+     * @return An id of the window, greater than 0.
+     *
+     * @since 3.0.0
+     */
+    int openWindow(viz::RenderSurfaceClient& client, const std::string& title, int width, int height);
+
+    //=========================================================================================================
+    /**
+     * Closes a window of openWindow(); its client is detached at once. The window closed handler is not called.
+     *
+     * @param[in] id    The window.
+     *
+     * @since 3.0.0
+     */
+    void closeWindow(int id);
+
+    //=========================================================================================================
+    /**
+     * Sets a handler called when the user closes a window of openWindow() that does not show a detached tile.
+     *
+     * @param[in] handler   Called with the window's id after it closed.
+     *
+     * @since 3.0.0
+     */
+    void setWindowClosedHandler(std::function<void(int id)> handler);
+
+    //=========================================================================================================
+    /**
+     * Sets who decides when the window is asked to close, e.g. to ask before a recording would end.
+     *
+     * @param[in] handler   Returns whether the window may close; without a handler it closes.
+     *
+     * @since 3.0.0
+     */
+    void setCloseHandler(std::function<bool()> handler);
+
 protected:
+    //=========================================================================================================
+    /**
+     * Asks the close handler whether the window may close.
+     *
+     * @param[in] event     The close event; ignored when the handler refuses.
+     */
+    void closeEvent(QCloseEvent* event) override;
+
     //=========================================================================================================
     /**
      * Docks a tile again when its window is closed.
@@ -227,6 +282,7 @@ private:
     QAction* makeAction(const viz::MenuItemDescription& entry, QObject* parent);
     void showDetachedTile(const std::string& tile);
     void closeDetachedTile(const std::string& tile);
+    RenderSurfaceView* windowView(int id) const;
 
     RenderSurfaceView* m_view = nullptr;
     std::function<void(const std::string&)> m_handler;
@@ -234,7 +290,11 @@ private:
     viz::TileWorkspace* m_workspace = nullptr;
     std::function<void(const std::string&)> m_previousDetach;
     std::function<void(const std::string&)> m_previousRedock;
-    std::map<std::string, RenderSurfaceView*> m_detached;
+    std::map<std::string, int> m_detached;
+    std::map<int, RenderSurfaceView*> m_windows;
+    int m_nextWindow = 1;
+    std::function<void(int)> m_windowClosed;
+    std::function<bool()> m_closeHandler;
 };
 
 } // namespace mne::viz::qt

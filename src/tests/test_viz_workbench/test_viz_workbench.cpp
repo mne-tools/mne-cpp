@@ -9,7 +9,7 @@
  * @date     December 2026
  * @brief    Tests the workbench of mne_viz: layout tree and its JSON, dividers, tab dragging, maximise, detach and
  *           re-dock, the command palette, controls generated from descriptions, the theme's contrast, the shell and
- *           golden images of the chrome in both themes.
+ *           golden images of the chrome in both themes; the windows, menus and close request of a WorkbenchHost.
  */
 
 //=============================================================================================================
@@ -33,6 +33,7 @@
 #include <mne/viz/workbench/surface_compositor.h>
 #include <mne/viz/workbench/tile_layout.h>
 #include <mne/viz/workbench/tile_workspace.h>
+#include <mne/viz/workbench/workbench_host.h>
 #include <mne/viz/workbench/workbench_shell.h>
 
 //=============================================================================================================
@@ -43,6 +44,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <utility>
@@ -533,6 +536,217 @@ void test_detach_and_redock()
     CHECK(workspace.layout().contains("b") && workspace.detached_view("b") == nullptr);
     CHECK(b.surface() != nullptr);
     CHECK(workspace.arrangement().dividers.size() == 1 && workspace.arrangement().dividers[0].orientation == SplitOrientation::Vertical);
+    workspace.attach(nullptr);
+}
+
+//=============================================================================================================
+
+/** A WorkbenchHost without a toolkit: its windows are surfaces, its event loop a few ticks. */
+class FakeWorkbenchHost : public WorkbenchHost
+{
+public:
+    bool is_open() const override
+    {
+        return true;
+    }
+
+    const std::string& error() const override
+    {
+        return m_error;
+    }
+
+    std::string renderer_name() const override
+    {
+        return "fake";
+    }
+
+    bool native_menus() const override
+    {
+        return true;
+    }
+
+    void set_menus(const std::vector<MenuItemDescription>& items) override
+    {
+        menus = items;
+    }
+
+    int run(RenderSurfaceClient& root, const std::function<void(std::int64_t)>& tick) override
+    {
+        root.attach(&main);
+        int drawn = 0;
+        // The user asks to close after the third frame; the close handler decides
+        for (std::int64_t now = 0; !m_closed && drawn < 100; now += 16) {
+            run_posted();
+            tick(now);
+            ++drawn;
+            ++frames;
+            if (drawn >= 3 && may_close()) {
+                break;
+            }
+        }
+        m_closed = false;
+        root.attach(nullptr);
+        return drawn;
+    }
+
+    void close() override
+    {
+        m_closed = true;
+    }
+
+    int open_window(RenderSurfaceClient& client, const std::string& title, int /*width*/, int /*height*/) override
+    {
+        const int id = m_next++;
+        client.attach(&main);
+        windows[id] = {&client, title};
+        return id;
+    }
+
+    void close_window(int id) override
+    {
+        if (const auto it = windows.find(id); it != windows.end()) {
+            it->second.first->attach(nullptr);
+            windows.erase(it);
+        }
+    }
+
+    void post(std::function<void()> task) override
+    {
+        posted.push_back(std::move(task));
+    }
+
+    double last_frame_ms() const override
+    {
+        return 1.0;
+    }
+
+    std::int64_t frame_count() const override
+    {
+        return frames;
+    }
+
+    /** The user closes a window. */
+    void user_closes(int id)
+    {
+        if (const auto it = windows.find(id); it != windows.end()) {
+            it->second.first->attach(nullptr);
+            windows.erase(it);
+            window_closed(id);
+        }
+    }
+
+    /** The user chooses a native menu entry. */
+    void user_chooses(const std::string& id)
+    {
+        run_command(id);
+    }
+
+    /** Runs the posted tasks. */
+    void run_posted()
+    {
+        std::vector<std::function<void()>> tasks;
+        tasks.swap(posted);
+        for (const std::function<void()>& task : tasks) {
+            task();
+        }
+    }
+
+    CountingSurface main;
+    std::vector<MenuItemDescription> menus;
+    std::map<int, std::pair<RenderSurfaceClient*, std::string>> windows;
+    std::vector<std::function<void()>> posted;
+    std::int64_t frames = 0;
+
+private:
+    std::string m_error;
+    bool m_closed = false;
+    int m_next = 1;
+};
+
+//=============================================================================================================
+
+void test_workbench_host()
+{
+    SolidView a(Color{10, 20, 30});
+    SolidView b(Color{40, 50, 60});
+    SolidView c(Color{70, 80, 90});
+    TileWorkspace workspace;
+    CountingSurface surface;
+    workspace.attach(&surface);
+    workspace.set_view_size(1000.0, 600.0);
+    std::vector<std::string> detached;
+    std::vector<std::string> docked;
+    TileWorkspace::Callbacks callbacks;
+    callbacks.detach_requested = [&](const std::string& id) {
+        detached.push_back(id);
+    };
+    callbacks.redock_requested = [&](const std::string& id) {
+        docked.push_back(id);
+    };
+    workspace.set_callbacks(callbacks);
+    workspace.add_tile(tile("a", a));
+    workspace.add_tile(tile("b", b), "a", DockSide::Bottom);
+    workspace.add_tile(tile("c", c), "a", DockSide::Right);
+
+    FakeWorkbenchHost host;
+    const FontTextMetrics metrics(FontLibrary::shared());
+    host.show_detached_tiles(&workspace, &metrics);
+
+    // A detached tile opens a window with the tile's title; the application's own callback still runs
+    CHECK(workspace.detach("b"));
+    CHECK(detached == std::vector<std::string>{"b"});
+    const int window = host.detached_tile_window("b");
+    CHECK(window > 0 && host.windows.size() == 1 && host.windows[window].second == "Tile b");
+    CHECK(host.windows[window].first == workspace.detached_view("b"));
+    // Its Dock button closes the window at once and docks the tile after the event
+    auto* view = static_cast<DetachedTileView*>(workspace.detached_view("b"));
+    CHECK(view != nullptr);
+    if (view) {
+        view->resize(RenderSurfaceSize{600, 400, 600, 400, 1.0});
+        static_cast<void>(view->frame(target_of(600, 400)));
+        click(*view, view->dock_button().center());
+    }
+    CHECK(docked == std::vector<std::string>{"b"});
+    CHECK(host.windows.empty() && host.detached_tile_window("b") == 0 && !workspace.layout().contains("b"));
+    host.run_posted();
+    CHECK(workspace.layout().contains("b") && workspace.detached_view("b") == nullptr);
+
+    // Closing the window docks the tile; other windows go to the window closed handler
+    CHECK(workspace.detach("c"));
+    std::vector<int> closed;
+    host.set_window_closed_handler([&](int id) {
+        closed.push_back(id);
+    });
+    SolidView other(Color{1, 2, 3});
+    const int extra = host.open_window(other, "Other", 300, 200);
+    host.user_closes(host.detached_tile_window("c"));
+    CHECK(workspace.layout().contains("c") && closed.empty());
+    host.user_closes(extra);
+    CHECK(closed == std::vector<int>{extra});
+
+    // Menus go to the command handler; the close handler may keep the window open
+    std::vector<std::string> commands;
+    host.set_command_handler([&](const std::string& id) {
+        commands.push_back(id);
+    });
+    host.user_chooses("palette.open");
+    CHECK(commands == std::vector<std::string>{"palette.open"});
+    int asked = 0;
+    host.set_close_handler([&]() {
+        return ++asked >= 2;
+    });
+    int ticks = 0;
+    CHECK(host.run(a, [&](std::int64_t) { ++ticks; }) == 4 && asked == 2 && ticks == 4);
+    host.set_close_handler({});
+    CHECK(host.run(a, [&](std::int64_t) { host.close(); }) == 1);
+
+    // Disconnecting closes the windows, docks their tiles and gives the workspace its callbacks back
+    CHECK(workspace.detach("b"));
+    CHECK(host.windows.size() == 1);
+    host.show_detached_tiles(nullptr);
+    CHECK(host.windows.empty() && workspace.layout().contains("b"));
+    CHECK(workspace.detach("c") && host.windows.empty() && detached.back() == "c");
+    CHECK(workspace.redock("c"));
     workspace.attach(nullptr);
 }
 
@@ -1220,6 +1434,7 @@ int main()
     test_tab_drag_and_chrome();
     test_quick_controls();
     test_detach_and_redock();
+    test_workbench_host();
     test_palette();
     test_generated_controls();
     test_theme_contrast();

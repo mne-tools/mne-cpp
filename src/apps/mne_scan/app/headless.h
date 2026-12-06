@@ -14,25 +14,17 @@
 #define MNE_SCAN_HEADLESS_H
 
 //=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include <scan_exit_code.h>
+
+//=============================================================================================================
 // DEFINE NAMESPACE mne
 //=============================================================================================================
 
 namespace mne
 {
-
-//=============================================================================================================
-/**
- * Exit codes of `mne_scan --headless`.
- *
- * @since 3.0.0
- */
-enum ScanExitCode : int
-{
-    ScanExitSuccess = 0, /**< The setup ran to its end, its duration or a stop, and the results were written. */
-    ScanExitFailure = 1, /**< The setup does not load or compile, a device does not start, the run failed, or results could not be written. */
-    ScanExitUsage = 2,   /**< Wrong command line. */
-    ScanExitControl = 3  /**< The control channel or its instance file cannot be opened. */
-};
 
 //=============================================================================================================
 /**

@@ -35,6 +35,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -143,6 +144,22 @@ public:
      * @since 3.0.0
      */
     double lastFrameMs() const;
+
+    //=========================================================================================================
+    /**
+     * @return The number of frames renderFrame() has drawn since the view was made.
+     *
+     * @since 3.0.0
+     */
+    std::int64_t frameCount() const;
+
+    //=========================================================================================================
+    /**
+     * @return What draws the frames: "QRhi" and its graphics API once the view drew, e.g. "QRhi Metal".
+     *
+     * @since 3.0.0
+     */
+    std::string rendererName() const;
 
     //=========================================================================================================
     /**

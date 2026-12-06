@@ -198,6 +198,7 @@ struct RenderSurfaceView::Impl : public viz::RenderSurface
     viz::RenderSurfaceClient* client = nullptr;
     RhiFrameRenderer renderer;
     double lastFrameMs = 0.0;
+    std::int64_t frameCount = 0;
     std::unique_ptr<QtTextMetrics> metrics;
 };
 
@@ -306,6 +307,7 @@ void RenderSurfaceView::renderFrame(QRhi* rhi, QRhiRenderTarget* target, QRhiCom
     const viz::GPUFrame frame = client->frame(RhiFrameRenderer::frameTarget(rhi, target, ratio));
     m_impl->renderer.render(rhi, target, cb, frame, client->resources());
     m_impl->lastFrameMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    ++m_impl->frameCount;
     if (animating) {
         update();
     }
@@ -316,6 +318,21 @@ void RenderSurfaceView::renderFrame(QRhi* rhi, QRhiRenderTarget* target, QRhiCom
 double RenderSurfaceView::lastFrameMs() const
 {
     return m_impl->lastFrameMs;
+}
+
+//=============================================================================================================
+
+std::int64_t RenderSurfaceView::frameCount() const
+{
+    return m_impl->frameCount;
+}
+
+//=============================================================================================================
+
+std::string RenderSurfaceView::rendererName() const
+{
+    const QRhi* graphics = rhi();
+    return graphics ? std::string("QRhi ") + graphics->backendName() : std::string("QRhi");
 }
 
 //=============================================================================================================

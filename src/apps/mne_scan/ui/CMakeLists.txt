@@ -3,7 +3,7 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # The window of the new MNE Scan (D37): drawn entirely by mne_viz's workbench, a client of the acquisition service.
-# No Qt and no SDL: the hosts mne_scan (Qt) and mne_scan_sdl (SDL) show it.
+# No Qt and no SDL: mne_scan shows it in a viz::WorkbenchHost of the backend chosen with --backend (qt or sdl).
 cmake_minimum_required(VERSION 3.14)
 project(mne_scan_ui LANGUAGES CXX)
 
@@ -18,6 +18,7 @@ set(SOURCES
     scan_ui_endpoint.cpp
     scan_view.cpp
     scan_window.cpp
+    scan_window_host.cpp
     scan_window_panels.cpp
     scan_window_views.cpp
 )
@@ -33,6 +34,7 @@ set(HEADERS
     scan_ui_endpoint.h
     scan_view.h
     scan_window.h
+    scan_window_host.h
     scan_window_private.h
 )
 

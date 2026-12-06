@@ -561,14 +561,15 @@ int SDLHost::run(RenderSurfaceClient& client, const std::function<void(std::int6
     SDL_StartTextInput(m_native->window);
     m_size = RenderSurfaceSize{};
     m_updateRequested = true;
-    m_closeRequested = false;
 
     int frames = 0;
-    while (m_options.frame_limit < 0 || frames < m_options.frame_limit) {
-        if (!dispatch(client)) {
+    while (!m_closeRequested && (m_options.frame_limit < 0 || frames < m_options.frame_limit)) {
+        // The user closed the main window or pressed Escape: the close handler may keep it open
+        if (!dispatch(client) && may_close()) {
             break;
         }
         finish_dialogs();
+        run_posted();
         const std::int64_t now = now_ms();
         if (before_frame) {
             before_frame(now);
@@ -599,6 +600,7 @@ int SDLHost::run(RenderSurfaceClient& client, const std::function<void(std::int6
         const std::uint64_t start = SDL_GetTicksNS();
         present(*m_main, client);
         m_lastFrameMs = static_cast<double>(SDL_GetTicksNS() - start) / 1.0e6;
+        ++m_frameCount;
         update_extra_windows(now);
         remove_closed_windows();
         ++frames;
@@ -606,6 +608,7 @@ int SDLHost::run(RenderSurfaceClient& client, const std::function<void(std::int6
 
     SDL_StopTextInput(m_native->window);
     client.attach(nullptr);
+    m_closeRequested = false;
     return frames;
 }
 
@@ -778,9 +781,7 @@ bool SDLHost::dispatch(RenderSurfaceClient& mainClient)
             extra->client->attach(nullptr);
             extra->client = nullptr;
             extra->closed = true;
-            if (m_windowClosed) {
-                m_windowClosed(id);
-            }
+            window_closed(id);
             continue;
         }
         if (extra && (event.type == SDL_EVENT_WINDOW_EXPOSED || event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED || event.type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED)) {
@@ -911,9 +912,30 @@ void SDLHost::close_window(int id)
 
 //=============================================================================================================
 
-void SDLHost::set_window_closed_handler(std::function<void(int id)> handler)
+void SDLHost::post(std::function<void()> task)
 {
-    m_windowClosed = std::move(handler);
+    const std::lock_guard<std::mutex> lock(m_postMutex);
+    m_posted.push_back(std::move(task));
+}
+
+//=============================================================================================================
+
+void SDLHost::run_posted()
+{
+    std::vector<std::function<void()>> tasks;
+    {
+        const std::lock_guard<std::mutex> lock(m_postMutex);
+        tasks.swap(m_posted);
+    }
+    for (const std::function<void()>& task : tasks) {
+        task();
+    }
+}
+
+//=============================================================================================================
+
+void SDLHost::set_menus(const std::vector<MenuItemDescription>& /*menus*/)
+{
 }
 
 //=============================================================================================================

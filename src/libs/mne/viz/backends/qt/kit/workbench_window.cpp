@@ -23,6 +23,7 @@
 //=============================================================================================================
 
 #include <QAction>
+#include <QCloseEvent>
 #include <QEvent>
 #include <QFileDialog>
 #include <QKeySequence>
@@ -53,6 +54,9 @@ WorkbenchWindow::WorkbenchWindow(QWidget* parent)
 WorkbenchWindow::~WorkbenchWindow()
 {
     setWorkspace(nullptr);
+    while (!m_windows.empty()) {
+        closeWindow(m_windows.begin()->first);
+    }
     m_view->setClient(nullptr);
 }
 
@@ -169,7 +173,73 @@ int WorkbenchWindow::detachedTileCount() const
 RenderSurfaceView* WorkbenchWindow::detachedTileView(const std::string& tile) const
 {
     const auto it = m_detached.find(tile);
-    return it == m_detached.end() ? nullptr : it->second;
+    return it == m_detached.end() ? nullptr : windowView(it->second);
+}
+
+//=============================================================================================================
+
+RenderSurfaceView* WorkbenchWindow::windowView(int id) const
+{
+    const auto it = m_windows.find(id);
+    return it == m_windows.end() ? nullptr : it->second;
+}
+
+//=============================================================================================================
+
+int WorkbenchWindow::openWindow(viz::RenderSurfaceClient& client, const std::string& title, int width, int height)
+{
+    auto* view = new RenderSurfaceView(this);
+    view->setWindowFlag(Qt::Window);
+    view->setApi(m_view->api());
+    view->setWindowTitle(QString::fromStdString(title));
+    view->resize(width, height);
+    view->setClient(&client);
+    view->installEventFilter(this);
+    const int id = m_nextWindow++;
+    m_windows[id] = view;
+    view->show();
+    return id;
+}
+
+//=============================================================================================================
+
+void WorkbenchWindow::closeWindow(int id)
+{
+    const auto it = m_windows.find(id);
+    if (it == m_windows.end()) {
+        return;
+    }
+    RenderSurfaceView* view = it->second;
+    m_windows.erase(it);
+    view->removeEventFilter(this);
+    view->setClient(nullptr);
+    view->hide();
+    view->deleteLater();
+}
+
+//=============================================================================================================
+
+void WorkbenchWindow::setWindowClosedHandler(std::function<void(int id)> handler)
+{
+    m_windowClosed = std::move(handler);
+}
+
+//=============================================================================================================
+
+void WorkbenchWindow::setCloseHandler(std::function<bool()> handler)
+{
+    m_closeHandler = std::move(handler);
+}
+
+//=============================================================================================================
+
+void WorkbenchWindow::closeEvent(QCloseEvent* event)
+{
+    if (m_closeHandler && !m_closeHandler()) {
+        event->ignore();
+        return;
+    }
+    QMainWindow::closeEvent(event);
 }
 
 //=============================================================================================================
@@ -193,15 +263,26 @@ std::optional<std::string> WorkbenchWindow::saveFile(const std::string& title, c
 bool WorkbenchWindow::eventFilter(QObject* watched, QEvent* event)
 {
     if (event->type() == QEvent::Close) {
-        for (const auto& [tile, view] : m_detached) {
-            if (view == watched) {
-                const std::string id = tile;
-                closeDetachedTile(id);
-                if (m_workspace) {
-                    m_workspace->redock(id);
-                }
-                break;
+        for (const auto& [id, view] : m_windows) {
+            if (view != watched) {
+                continue;
             }
+            const int window = id;
+            for (const auto& [tile, tileWindow] : m_detached) {
+                if (tileWindow == window) {
+                    const std::string name = tile;
+                    closeDetachedTile(name);
+                    if (m_workspace) {
+                        m_workspace->redock(name);
+                    }
+                    return QMainWindow::eventFilter(watched, event);
+                }
+            }
+            closeWindow(window);
+            if (m_windowClosed) {
+                m_windowClosed(window);
+            }
+            break;
         }
     }
     return QMainWindow::eventFilter(watched, event);
@@ -257,16 +338,8 @@ void WorkbenchWindow::showDetachedTile(const std::string& tile)
     if (!client || m_detached.contains(tile)) {
         return;
     }
-    auto* view = new RenderSurfaceView(this);
-    view->setWindowFlag(Qt::Window);
-    view->setApi(m_view->api());
     const viz::WorkbenchTile* description = m_workspace->tile(tile);
-    view->setWindowTitle(QString::fromStdString(description ? description->title : tile));
-    view->resize(900, 600);
-    view->setClient(client);
-    view->installEventFilter(this);
-    m_detached[tile] = view;
-    view->show();
+    m_detached[tile] = openWindow(*client, description ? description->title : tile, 900, 600);
 }
 
 //=============================================================================================================
@@ -277,10 +350,7 @@ void WorkbenchWindow::closeDetachedTile(const std::string& tile)
     if (it == m_detached.end()) {
         return;
     }
-    RenderSurfaceView* view = it->second;
+    const int id = it->second;
     m_detached.erase(it);
-    view->removeEventFilter(this);
-    view->setClient(nullptr);
-    view->hide();
-    view->deleteLater();
+    closeWindow(id);
 }

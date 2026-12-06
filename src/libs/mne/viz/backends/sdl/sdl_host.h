@@ -13,7 +13,9 @@
  * mne_viz and hands them to a SurfaceClient. Each frame the client describes is executed on the GPU by
  * SDLGPURenderer (Metal, Vulkan) or, without a GPU device, by the software renderer of mne_viz and shown as an SDL
  * texture; both draw only the damage of a frame. The host gives views the native file dialogs, the clipboard,
- * the system's pointer shapes and HiDPI per window; SDL's dummy video driver runs it headless.
+ * the system's pointer shapes and HiDPI per window; SDL's dummy video driver runs it headless. As a WorkbenchHost it
+ * runs whole applications such as MNE Scan (`mne_scan --backend sdl`): their menu is drawn by the application, the
+ * close request of the main window may be vetoed, and further windows show detached tiles.
  */
 
 #ifndef VIZ_SDL_SDL_HOST_H
@@ -27,6 +29,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/host/render_surface.h>
+#include <mne/viz/workbench/workbench_host.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -54,7 +57,7 @@ namespace mne::viz::sdl
  *
  * @since 3.0.0
  */
-class VIZSDLSHARED_EXPORT SDLHost : public RenderSurface
+class VIZSDLSHARED_EXPORT SDLHost : public RenderSurface, public WorkbenchHost
 {
 public:
     //=========================================================================================================
@@ -101,6 +104,8 @@ public:
 
     SDLHost(const SDLHost&) = delete;
     SDLHost& operator=(const SDLHost&) = delete;
+    SDLHost(SDLHost&&) = delete;
+    SDLHost& operator=(SDLHost&&) = delete;
 
     //=========================================================================================================
     /**
@@ -108,7 +113,7 @@ public:
      *
      * @since 3.0.0
      */
-    bool is_open() const;
+    [[nodiscard]] bool is_open() const override;
 
     //=========================================================================================================
     /**
@@ -124,7 +129,7 @@ public:
      *
      * @since 3.0.0
      */
-    std::string renderer_name() const;
+    [[nodiscard]] std::string renderer_name() const override;
 
     //=========================================================================================================
     /**
@@ -140,10 +145,31 @@ public:
      *
      * @since 3.0.0
      */
-    const std::string& error() const
+    [[nodiscard]] const std::string& error() const override
     {
         return m_error;
     }
+
+    //=========================================================================================================
+    /**
+     * @return false: the application draws its menu itself (e.g. WorkbenchShell's application menu).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] bool native_menus() const override
+    {
+        return false;
+    }
+
+    //=========================================================================================================
+    /**
+     * Ignores the menus: SDL has no native menu bar.
+     *
+     * @param[in] menus     The menus.
+     *
+     * @since 3.0.0
+     */
+    void set_menus(const std::vector<MenuItemDescription>& menus) override;
 
     //=========================================================================================================
     /**
@@ -158,7 +184,8 @@ public:
     //=========================================================================================================
     /**
      * Shows @p client and runs the event loop until the window closes, Escape is pressed or the frame limit
-     * is reached.
+     * is reached. Closing the window or Escape ask the close handler (set_close_handler()) first; while it
+     * refuses, the loop runs on.
      *
      * @param[in] client        The view to show; attached for the duration of the call.
      * @param[in] before_frame  Called with the clock before each frame, e.g. to stream new data in.
@@ -167,7 +194,7 @@ public:
      *
      * @since 3.0.0
      */
-    int run(RenderSurfaceClient& client, const std::function<void(std::int64_t)>& before_frame = {});
+    int run(RenderSurfaceClient& client, const std::function<void(std::int64_t)>& before_frame = {}) override;
 
     //=========================================================================================================
     /**
@@ -183,7 +210,7 @@ public:
      *
      * @since 3.0.0
      */
-    int open_window(RenderSurfaceClient& client, const std::string& title, int width, int height);
+    int open_window(RenderSurfaceClient& client, const std::string& title, int width, int height) override;
 
     //=========================================================================================================
     /**
@@ -194,17 +221,17 @@ public:
      *
      * @since 3.0.0
      */
-    void close_window(int id);
+    void close_window(int id) override;
 
     //=========================================================================================================
     /**
-     * Sets a handler called when the user closes a window opened by open_window(), e.g. to dock a tile again.
+     * Runs @p task in the event loop of run() before the next frame; safe to call from any thread.
      *
-     * @param[in] handler   Called with the window's id after it closed.
+     * @param[in] task  What to run.
      *
      * @since 3.0.0
      */
-    void set_window_closed_handler(std::function<void(int id)> handler);
+    void post(std::function<void()> task) override;
 
     //=========================================================================================================
     /**
@@ -216,12 +243,13 @@ public:
 
     //=========================================================================================================
     /**
-     * Ends run() before its next frame, e.g. from @c before_frame when the application is done; the window stays
-     * open until the host is destroyed.
+     * Ends run() before its next frame without asking the close handler, e.g. from @c before_frame when the
+     * application is done; before run() it makes the next run() return at once. The window stays open until the
+     * host is destroyed.
      *
      * @since 3.0.0
      */
-    void close()
+    void close() override
     {
         m_closeRequested = true;
     }
@@ -243,9 +271,20 @@ public:
      *
      * @since 3.0.0
      */
-    double last_frame_ms() const
+    [[nodiscard]] double last_frame_ms() const override
     {
         return m_lastFrameMs;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The number of frames the main window has drawn since the host was made.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::int64_t frame_count() const override
+    {
+        return m_frameCount;
     }
 
     void request_update() override;
@@ -309,6 +348,7 @@ private:
     void update_extra_windows(std::int64_t now);
     void remove_closed_windows();
     void finish_dialogs();
+    void run_posted();
     bool set_text_input_of(Output& output, bool active, const Rect& caret);
 
     Options m_options;
@@ -320,9 +360,11 @@ private:
     bool m_updateRequested = true;
     bool m_closeRequested = false;
     std::vector<std::unique_ptr<ExtraWindow>> m_extraWindows;
-    std::function<void(int)> m_windowClosed;
     int m_nextWindow = 1;
     double m_lastFrameMs = 0.0;
+    std::int64_t m_frameCount = 0;
+    std::mutex m_postMutex;
+    std::vector<std::function<void()>> m_posted;
     std::mutex m_dialogMutex;
     std::vector<std::unique_ptr<PendingDialog>> m_dialogs;
 };

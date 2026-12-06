@@ -7,8 +7,8 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    mne_scan 3.0: chooses the host. --headless runs the acquisition service; otherwise the window opens in Qt
- *           (mne_scan_sdl is the SDL host of the same window).
+ * @brief    mne_scan 3.0: --headless runs the acquisition service; otherwise the window opens in the backend chosen
+ *           with --backend (qt or sdl; the first one built by default).
  */
 
 //=============================================================================================================
@@ -16,9 +16,7 @@
 //=============================================================================================================
 
 #include "headless.h"
-#ifdef MNE_SCAN_QT
-#include "qt_host.h"
-#endif
+#include "scan_backends.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -41,19 +39,12 @@ int main(int argc, char* argv[])
             return mne::run_headless(argc, argv);
         }
     }
-#ifdef MNE_SCAN_QT
-    return mne::run_qt_window(argc, argv);
-#else
-    for (const char* arg : args.subspan(1)) {
-        const std::string_view option(arg);
-        if (option == "--help" || option == "-h") {
-            return mne::run_headless(argc, argv);
-        }
+    const mne::ScanWindowArguments arguments = mne::parse_scan_window_arguments(argc, argv);
+    const int result = mne::run_scan_window(arguments, mne::scan_window_backends());
+    if (arguments.help) {
+        // The service's options follow the window's
+        std::fputs("\n", stdout);
+        return mne::run_headless(argc, argv);
     }
-    // Built without Qt: the window has the SDL host
-    std::fputs("mne_scan: built without Qt; open the window with mne_scan_sdl, or run the acquisition service with\n"
-               "  mne_scan --headless [<setup.mna>] [--control] ...   (mne_scan --help lists the options)\n",
-               stderr);
-    return mne::ScanExitUsage;
-#endif
+    return result;
 }

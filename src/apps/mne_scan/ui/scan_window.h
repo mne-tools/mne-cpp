@@ -15,8 +15,8 @@
  * the service's display rings in shared memory and the published results, walks the operator through the workflow
  * (Session, Devices, Check, Record, Review) with layouts per modality, stores its workspace in the project and offers
  * itself to agents through its own control endpoint (ui.inspect, ui.screenshot, ui.invoke). Closing the window
- * never stops a recording. Toolkit-free: the hosts mne_scan (Qt) and mne_scan_sdl (SDL) show root() and call
- * update() once per frame.
+ * never stops a recording. Toolkit-free: run_scan_window() (scan_window_host.h) shows root() in a viz::WorkbenchHost,
+ * Qt or SDL as `mne_scan --backend` chooses, and calls update() once per frame.
  */
 
 #ifndef MNE_SCAN_WINDOW_H
@@ -440,85 +440,6 @@ private:
     std::deque<std::function<void()>> m_posted;
     bool m_agentsMayAct = false;
     std::string m_grantText;
-};
-
-//=============================================================================================================
-/**
- * @brief The command line of the window hosts mne_scan and mne_scan_sdl.
- *
- * @since 3.0.0
- */
-struct ScanWindowArguments
-{
-    ScanWindow::Options options{}; /**< The window's options. */
-    int width = 1600;              /**< Initial width. */
-    int height = 1000;             /**< Initial height. */
-    int frames = -1;               /**< Frames to run before quitting, for tests; -1 until the window closes. */
-    bool stats = false;            /**< --stats: draw continuously and print the frame times when the window closes. */
-    bool help = false;             /**< --help was given. */
-    std::string error{};           /**< What is wrong with the command line; empty if nothing. */
-};
-
-//=============================================================================================================
-/**
- * Reads the window's command line:
- *     [<project.mna>] [--dark] [--service PATH] [--attach] [--no-control] [--size WxH] [--frames N] [--stats] [--help]
- *
- * @param[in] argc  Argument count.
- * @param[in] argv  Arguments.
- * @param[in] host  "qt" or "sdl".
- *
- * @return The arguments; ScanWindowArguments::error says what is wrong.
- *
- * @since 3.0.0
- */
-ScanWindowArguments parse_scan_window_arguments(int argc, char* argv[], const std::string& host);
-
-//=============================================================================================================
-/**
- * @param[in] program   The executable's name.
- *
- * @return The window's usage text.
- *
- * @since 3.0.0
- */
-std::string scan_window_usage(const std::string& program);
-
-//=============================================================================================================
-/**
- * @brief Frame times of a window host (--stats), by what the frames showed: nothing new, live data of the Record
- * step, anything else.
- *
- * @since 3.0.0
- */
-class ScanFrameStatistics
-{
-public:
-    //=========================================================================================================
-    /**
-     * Counts a frame.
-     *
-     * @param[in] milliseconds  What the host spent on it.
-     * @param[in] window        The window, for the step, the state of the acquisition and the frame's damage.
-     *
-     * @since 3.0.0
-     */
-    void add(double milliseconds, const ScanWindow& window);
-
-    //=========================================================================================================
-    /**
-     * @param[in] host  The host and its renderer, e.g. "SDL GPU (metal)".
-     *
-     * @return The median and the 99th percentile of each kind of frame, one line each.
-     *
-     * @since 3.0.0
-     */
-    [[nodiscard]] std::string summary(const std::string& host) const;
-
-private:
-    std::vector<double> m_unchanged;
-    std::vector<double> m_live;
-    std::vector<double> m_other;
 };
 
 } // namespace mne

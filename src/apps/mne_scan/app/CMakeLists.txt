@@ -2,29 +2,40 @@
 # Copyright (c) 2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
-# mne_scan 3.0: the acquisition service (--headless) and, with Qt, the window's Qt host (the default without --headless).
-# Without Qt the executable is the service only; mne_scan_sdl hosts the window then.
+# mne_scan 3.0: the acquisition service (--headless) and the window, in the backend chosen at runtime (--backend qt|sdl,
+# D43). Each backend built adds one source file that makes its host; the table of the backends is generated, so the
+# code has no conditional on them. Without any backend the executable is the service only.
 cmake_minimum_required(VERSION 3.14)
 project(mne_scan LANGUAGES CXX)
 
-add_executable(${PROJECT_NAME} main.cpp headless.cpp headless.h)
+add_executable(${PROJECT_NAME} main.cpp headless.cpp headless.h scan_backends.h)
+target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_scan_ui)
 
+# The default backend comes first: qt when built with Qt, else sdl
+set(MNE_SCAN_BACKENDS)
 if(MNE_BUILD_QT AND TARGET mne_viz_qt)
-    set(CMAKE_AUTOMOC ON)
-    find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Gui Widgets)
-    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Widgets)
-    target_sources(${PROJECT_NAME} PRIVATE qt_host.cpp qt_host.h)
-    target_link_libraries(${PROJECT_NAME} PRIVATE mne_scan_ui mne_viz_qt Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui Qt${QT_VERSION_MAJOR}::Widgets)
-    target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_SCAN_QT)
-else()
-    # With the window, mne_scan_core comes through mne_scan_ui; linking it again made the linker see it twice
-    target_link_libraries(${PROJECT_NAME} PRIVATE mne_scan_core)
+    list(APPEND MNE_SCAN_BACKENDS qt)
+    target_link_libraries(${PROJECT_NAME} PRIVATE mne_viz_qt)
 endif()
+if(TARGET mne_viz_sdl)
+    list(APPEND MNE_SCAN_BACKENDS sdl)
+    target_link_libraries(${PROJECT_NAME} PRIVATE mne_viz_sdl)
+endif()
+set(MNE_SCAN_BACKEND_ENTRIES "")
+foreach(_backend IN LISTS MNE_SCAN_BACKENDS)
+    target_sources(${PROJECT_NAME} PRIVATE scan_backend_${_backend}.cpp)
+    string(APPEND MNE_SCAN_BACKEND_ENTRIES "mne::ScanWindowBackend{\"${_backend}\", &mne::make_scan_${_backend}_host}, ")
+endforeach()
+list(LENGTH MNE_SCAN_BACKENDS MNE_SCAN_BACKEND_COUNT)
+configure_file(scan_backends.cpp.in ${CMAKE_CURRENT_BINARY_DIR}/scan_backends.cpp @ONLY)
+target_sources(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/scan_backends.cpp)
+message(STATUS "mne_scan window backends: ${MNE_SCAN_BACKENDS}")
 
 # The "Sc" icon of MNE Scan
 set(MNE_SCAN_ICON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons)
 
-# A console program, also on Windows: the service runs headless and the window host writes its usage to the console
+# A console program, also on Windows: the service runs headless and the window writes its usage to the console
 set_target_properties(${PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE FALSE)
 if(WIN32)
     # The icon of the executable
@@ -33,9 +44,9 @@ if(WIN32)
     target_sources(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/mne_scan_icon.rc)
 endif()
 
-# With the window (Qt host) mne_scan is the app bundle mne_scan.app on macOS. Its executable
-# mne_scan.app/Contents/MacOS/mne_scan also runs the service (--headless), and the window starts the service from
-# there; bin/mne_scan links to it, so the command line, mne_scan_sdl and the tests find mne_scan beside them.
+# With Qt mne_scan is the app bundle mne_scan.app on macOS. Its executable mne_scan.app/Contents/MacOS/mne_scan
+# runs the window in either backend and the service (--headless), and the window starts the service from there;
+# bin/mne_scan links to it, so the command line and the tests find mne_scan beside them.
 set(MNE_SCAN_BUNDLE OFF)
 if(APPLE AND BUILD_MAC_APP_BUNDLE AND MNE_BUILD_QT AND TARGET mne_viz_qt)
     set(MNE_SCAN_BUNDLE ON)

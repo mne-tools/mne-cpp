@@ -163,6 +163,7 @@
 #include "workbench/surface_compositor.h"
 #include "workbench/tile_layout.h"
 #include "workbench/tile_workspace.h"
+#include "workbench/workbench_host.h"
 #include "workbench/workbench_shell.h"
 
 #endif // VIZ_VIZ_H
