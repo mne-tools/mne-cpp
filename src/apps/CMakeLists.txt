@@ -42,7 +42,7 @@ option(BUILD_MNE_INSPECT "Build MNE Inspect" ON)
 option(BUILD_MNE_ALIGN "Build MNE Align" ON)
 option(BUILD_MNE_ANONYMIZE_GUI "Build the GUI of MNE Anonymize" ON)
 
-# MNE Scan 3.0 builds without Qt (its 2.x predecessor mne_scan2 only with Qt); every other application needs Qt
+# MNE Scan builds without Qt; every other application needs Qt
 if(NOT WASM AND BUILD_MNE_SCAN)
   add_subdirectory(mne_scan)
 endif()

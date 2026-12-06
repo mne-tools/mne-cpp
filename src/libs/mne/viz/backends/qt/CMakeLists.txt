@@ -47,7 +47,6 @@ set(SOURCES
     detail/scoped_flag.h
     viewers/abstractview.cpp
     viewers/progressview.cpp
-    viewers/quickcontrolview.cpp
     viewers/multiviewwindow.cpp
     viewers/multiview.cpp
     kit/itemlistview.cpp
@@ -63,7 +62,6 @@ set(SOURCES
     viewers/helpers/evoked_set_model.cpp
     viewers/helpers/channel_info_model.cpp
     viewers/helpers/preprocessing_operator.cpp
-    viewers/helpers/draggableframelesswidget.cpp
     viewers/helpers/bids_view_model.cpp
     3d/input/raypicker.cpp
     3d/model/braintreemodel.cpp
@@ -102,7 +100,6 @@ set(HEADERS
     plots/helpers/rhiframerenderer.h
     viewers/abstractview.h
     viewers/progressview.h
-    viewers/quickcontrolview.h
     viewers/multiviewwindow.h
     viewers/multiview.h
     kit/itemlistview.h
@@ -119,7 +116,6 @@ set(HEADERS
     viewers/helpers/selectionitem.h
     viewers/helpers/channel_info_model.h
     viewers/helpers/preprocessing_operator.h
-    viewers/helpers/draggableframelesswidget.h
     viewers/helpers/bids_view_model.h
     3d/input/raypicker.h
     3d/model/braintreemodel.h
@@ -148,7 +144,6 @@ set(HEADERS
 
 set(UI
     viewers/formfiles/progressview.ui
-    viewers/formfiles/quickcontrolview.ui
 )
 
 set(CMAKE_AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/viewers/formfiles")

@@ -21,8 +21,8 @@ libraries such as ``acq/fiff`` count separately) it reports:
 The policy keeps a ceiling per library and metric; CI fails when one is exceeded, so Qt use may only fall and a
 library that has become Qt-free stays Qt-free. Uses Qt keeps by design (D16) are listed with their reason.
 
-Command-line tools (``src/tools/<group>/<tool>``) and applications (``src/apps/<app>``, each MNE Scan plugin under
-``src/apps/mne_scan/plugins/<plugin>`` on its own) are reported as units (T10.8) with the same token categories and
+Command-line tools (``src/tools/<group>/<tool>``) and applications (``src/apps/<app>``, and each plugin of a ``split``
+plugin directory on its own) are reported as units (T10.8) with the same token categories and
 the Qt modules of their CMakeLists.txt files, plus the source files that use Qt split into
 
 * ``ui_files``      files that include a Qt Widgets, Gui, OpenGL or Svg header, use such a class, have a Qt Designer
@@ -228,7 +228,7 @@ def _cmake_modules(texts: list[str]) -> list[str]:
 
 def unit_roots(repo_root: Path, scope: dict[str, Any]) -> list[str]:
     """Unit directories relative to the scope root: every directory ``depth`` levels down that has a CMakeLists.txt,
-    and every such child of a ``split`` directory (MNE Scan plugins), deepest first so nested units win."""
+    and every such child of a ``split`` directory (application plugins), deepest first so nested units win."""
     base = repo_root / scope["scan_root"]
     if not base.is_dir():
         return []

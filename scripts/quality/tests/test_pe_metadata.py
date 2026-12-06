@@ -66,8 +66,8 @@ class GlobTest(unittest.TestCase):
         cases = {
             "**/mne_*.exe": (["mne_scan.exe", "mne-cpp/bin/mne_scan.exe", "a/b/MNE_X.EXE"],
                              ["mne-cpp/bin/Qt6Core.dll", "mne-cpp/bin/mne_scan.exe.bak"]),
-            "**/mne_*_plugins/*.dll": (["bin/mne_scan_plugins/scan_fiffsimulator.dll"],
-                                       ["bin/mne_scan_plugins/sub/x.dll", "bin/plugins/x.dll"]),
+            "**/mne_*_plugins/*.dll": (["bin/mne_analyze_plugins/averaging.dll"],
+                                       ["bin/mne_analyze_plugins/sub/x.dll", "bin/plugins/x.dll"]),
             "th?s[!0-9].exe": (["thisa.exe"], ["thsa.exe", "this1.exe"]),
         }
         for pattern, (hits, misses) in cases.items():
@@ -85,7 +85,7 @@ class CheckTest(unittest.TestCase):
         self.archive = self.root / "mne-cpp-windows-dynamic-x86_64.zip"
         with zipfile.ZipFile(self.archive, "w") as z:
             for name in ("mne-cpp/bin/mne_scan.exe", "mne-cpp/bin/mne_fiff.dll", "mne-cpp/bin/Qt6Core.dll",
-                         "mne-cpp/bin/mne_scan_plugins/scan_babymeg.dll"):
+                         "mne-cpp/bin/mne_analyze_plugins/averaging.dll"):
                 z.writestr(name, name)
 
     def tearDown(self):
@@ -104,13 +104,13 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(errors, ["mne-cpp/bin/mne_fiff.dll: ProductName is 'Qt', expected 'MNE-CPP'"])
 
     def test_mismatched_or_missing_version_is_rejected(self):
-        errors = self._check({"mne-cpp/bin/mne_scan_plugins/scan_babymeg.dll": {"ProductName": "MNE-CPP",
+        errors = self._check({"mne-cpp/bin/mne_analyze_plugins/averaging.dll": {"ProductName": "MNE-CPP",
                                                                                 "ProductVersion": "2.3.0"},
                               "mne-cpp/bin/mne_scan.exe": {}})
         self.assertEqual(sorted(errors), [
+            "mne-cpp/bin/mne_analyze_plugins/averaging.dll: ProductVersion is '2.3.0', expected '2.4.0'",
             "mne-cpp/bin/mne_scan.exe: ProductName is missing, expected 'MNE-CPP'",
             "mne-cpp/bin/mne_scan.exe: ProductVersion is missing, expected '2.4.0'",
-            "mne-cpp/bin/mne_scan_plugins/scan_babymeg.dll: ProductVersion is '2.3.0', expected '2.4.0'",
         ])
 
     def test_archive_without_an_executable_fails(self):

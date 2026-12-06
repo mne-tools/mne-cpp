@@ -9,7 +9,7 @@
  * @date     April, 2026
  * @brief    Real-data integration test for the dSPM inverse pipeline as an MNA project.
  *
- *           Loads resources/examples/mna_inverse_dspm.mna, reconstructs the
+ *           Loads mna_inverse_dspm.mna next to this test, reconstructs the
  *           six-node DAG, registers real operator functions that use the
  *           MNE sample dataset, executes the graph, and verifies every
  *           intermediate result (Info, Evoked, Covariance,
@@ -161,7 +161,7 @@ void TestMnaInversePipeline::initTestCase()
 
     m_mnaFilePath = findMnaFile();
     QVERIFY2(!m_mnaFilePath.isEmpty(),
-             "Could not find resources/examples/mna_inverse_dspm.mna");
+             "Could not find mna_inverse_dspm.mna next to the test sources");
 
     registerRealOps();
 }
@@ -180,17 +180,8 @@ QString TestMnaInversePipeline::findTestDataPath() const
 
 QString TestMnaInversePipeline::findMnaFile() const
 {
-    const QString relPath = QStringLiteral("resources/examples/mna_inverse_dspm.mna");
-    QDir dir(QCoreApplication::applicationDirPath());
-    for (int i = 0; i < 5; ++i) {
-        QString candidate = dir.absoluteFilePath(relPath);
-        if (QFile::exists(candidate))
-            return candidate;
-        dir.cdUp();
-    }
-    if (QFile::exists(relPath))
-        return QDir::currentPath() + QStringLiteral("/") + relPath;
-    return {};
+    const QString path = QStringLiteral(MNA_INVERSE_DSPM_FILE);
+    return QFile::exists(path) ? path : QString();
 }
 
 //=============================================================================================================

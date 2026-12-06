@@ -113,8 +113,8 @@ class Signing(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         root = Path(self._tmp.name)
-        app = root / "bin" / "mne_scan.app" / "Contents"
-        for rel in ("MacOS/mne_scan", "MacOS/mne_scan_plugins/scan_fiffsimulator.dylib",
+        app = root / "bin" / "mne_analyze.app" / "Contents"
+        for rel in ("MacOS/mne_analyze", "MacOS/mne_analyze_plugins/averaging.dylib",
                     "Frameworks/libmne_fiff.dylib", "Frameworks/QtCore.framework/Versions/A/QtCore",
                     "Frameworks/QtCore.framework/Versions/A/Helpers/helper", "PlugIns/platforms/libqcocoa.dylib"):
             (app / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -132,14 +132,14 @@ class Signing(unittest.TestCase):
         return [p.relative_to(self.root).as_posix() for p in paths]
 
     def test_nested_code_is_signed_before_its_container(self):
-        order = self.rel(ms.signing_order(self.root / "bin" / "mne_scan.app"))
-        app = "bin/mne_scan.app"
+        order = self.rel(ms.signing_order(self.root / "bin" / "mne_analyze.app"))
+        app = "bin/mne_analyze.app"
         self.assertEqual(order[-1], app)
         for inner, outer in ((f"{app}/Contents/Frameworks/QtCore.framework/Versions/A/Helpers/helper",
                               f"{app}/Contents/Frameworks/QtCore.framework"),
-                             (f"{app}/Contents/MacOS/mne_scan_plugins/scan_fiffsimulator.dylib", app)):
+                             (f"{app}/Contents/MacOS/mne_analyze_plugins/averaging.dylib", app)):
             self.assertLess(order.index(inner), order.index(outer))
-        self.assertNotIn(f"{app}/Contents/MacOS/mne_scan", order)
+        self.assertNotIn(f"{app}/Contents/MacOS/mne_analyze", order)
         self.assertNotIn(f"{app}/Contents/Frameworks/QtCore.framework/Versions/A/QtCore", order)
         self.assertFalse(any("Resources" in p or "Current" in p for p in order))
 

@@ -21,8 +21,8 @@
  * sample-at-a-time: @ref mne::LSLStreamInlet::samples_available "samples_available" drains pending bytes off
  * the socket in a non-blocking pass and @ref mne::LSLStreamInlet::pull_chunk "pull_chunk" returns
  * every fully-received multichannel sample in one call, which is the
- * pattern that real-time acquisition pipelines in mne-cpp (sensor
- * plug-ins under @c src/apps/mne_scan/plugins) consume most
+ * pattern that real-time acquisition pipelines in mne-cpp (the
+ * @c lsl:// source of mne_acq that MNE Scan opens) consume most
  * efficiently. The templated @ref mne::LSLStreamInlet::pull_chunk "pull_chunk" mirrors liblsl's; samples
  * are decoded as double, which holds every float32, double64, int32, int16 and int8 value exactly, so
  * @ref mne::LSLStreamInlet::pull_chunk_double "pull_chunk_double" delivers the native values without loss

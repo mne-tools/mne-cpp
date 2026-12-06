@@ -35,14 +35,9 @@ checks every manifest.
 
 ## Capturing again
 
-While the 2.x plugins exist, `test_scan2x_capture` runs them, captures into a temporary directory and compares with
-these files (CTest: `test_scan2x_capture`, `test_scan2x_capture_head`, `test_scan2x_capture_source`). To write the
-references instead:
-
-```bash
-MNE_SCAN2X_CAPTURE=$PWD/src/tests/test_scan2x_references/data out/Release/tests/test_scan2x_capture
-```
-
-The capture needs `mne-cpp-test-data` and `MNE-sample-data`; run in one process it peaks at about 1.1 GB. The files
+The plugins and `test_scan2x_capture`, which ran them and wrote these files (`MNE_SCAN2X_CAPTURE=<dir>
+out/Release/tests/test_scan2x_capture`), were removed with MNE Scan 2.x (T4.6); the references are no longer
+captured. To capture again, build the last release with MNE Scan 2.x (v2.4.0) or the commit before the removal and run
+the capture there; it needs `mne-cpp-test-data` and `MNE-sample-data` and peaks at about 1.1 GB. The files
 are checksummed in `scripts/parity/fixtures.json`; after capturing again run
 `python3 scripts/parity/check_fixtures.py --update`.

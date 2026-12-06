@@ -214,7 +214,7 @@
     "test_scan2x_references": {
       "generators": [],
       "fixtures": {
-        "src/tests/test_scan2x_references/data/README.md": "d5d85ba02c7b58a61a43850af9120f01588d837612d473d131df64ba7a058175",
+        "src/tests/test_scan2x_references/data/README.md": "ab4b0e09229551f01ceb891c996b291a10cd68b392de03ad4e9a966901019cdf",
         "src/tests/test_scan2x_references/data/averaging/baseline_reject-ave.fif": "13d024087f744983faf3f7d25a78dd56e016584877bdee852231f8eddef094e5",
         "src/tests/test_scan2x_references/data/averaging/baseline_reject_rms.f64": "43d1c92cedebedee319aea35128bd6412da4c132b8858391e07fed0aa3328a9c",
         "src/tests/test_scan2x_references/data/averaging/default-ave.fif": "058105da10bd37223ccf9d7e5d83c4845e0230780cfc73d5e1980b85b36778fc",
@@ -230,7 +230,7 @@
         "src/tests/test_scan2x_references/data/hpi/default_movement.f64": "948f571dd4572e1a60f5d694a02da5cc74cc312489a3f34f7f5476bed67e52ae",
         "src/tests/test_scan2x_references/data/hpi/default_transforms.f64": "66eff084a6200577e51c2ab73d4f39d4aa5d54e9207e9eb85f44e525eacf5f7a",
         "src/tests/test_scan2x_references/data/hpi/manifest.json": "e9661c40b5cc492d62dbeb4ecfde08e9b5788902cd49d63c613f91fbb36cf70f",
-        "src/tests/test_scan2x_references/data/index.json": "edf486231c4c793e082819a7c495d7cf6618668b3b6c4c02ae9f2a60f40b49e9",
+        "src/tests/test_scan2x_references/data/index.json": "e6734a41f7bef27665827b041ffe4d128e6bb135dee8aa679b8f5334d66c9e1e",
         "src/tests/test_scan2x_references/data/neuronalconnectivity/coh_network_1.f64": "ad7e02abef1b0fcb6e6adc74387adb2fe335579359aec4fa9a2282c5b366cf31",
         "src/tests/test_scan2x_references/data/neuronalconnectivity/coh_network_12.f64": "28861780190539b3dfbb8c085f7344c328fab7527348f978d748b10d5d5c68b2",
         "src/tests/test_scan2x_references/data/neuronalconnectivity/coh_network_6.f64": "6bdd2c73b7bfa092cd17a60bdb4adad1a5c6475764586d1a1d77586f19c1ae8a",

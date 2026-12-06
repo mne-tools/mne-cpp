@@ -41,6 +41,10 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Eigen3::Eigen
 )
 
+# The offline dSPM pipeline as an MNA project (a batch graph, not an MNE Scan setup)
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    MNA_INVERSE_DSPM_FILE="${CMAKE_CURRENT_SOURCE_DIR}/mna_inverse_dspm.mna")
+
 set_target_properties(${PROJECT_NAME} PROPERTIES
     WIN32_EXECUTABLE FALSE
     MACOSX_BUNDLE FALSE

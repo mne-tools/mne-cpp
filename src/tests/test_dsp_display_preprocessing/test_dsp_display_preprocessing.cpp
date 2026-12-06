@@ -212,7 +212,7 @@ void forWrapped(int start, int length, int size, Fn fn)
 }
 
 //=============================================================================================================
-// Display ring as written by viz::SweepBuffer
+// Display ring: raw and filtered columns written in a sweep, as the real-time raw viewer of 2.x did
 //=============================================================================================================
 
 struct Ring
@@ -631,7 +631,7 @@ private:
 } // namespace legacy
 
 //=============================================================================================================
-// current: SweepTraceSource::add_data on top of RawDisplayBuffer
+// current: the sweep of the real-time raw viewer on top of RawDisplayBuffer
 //=============================================================================================================
 
 class CurrentRawModel

@@ -21,13 +21,13 @@ library on the signal path cannot hide behind the global figure.
 
 ``scope_minimums`` and ``unit_floors`` extend this to every unit (v3.0.0 T1.12,
 gate G2).  Each scope is a path prefix (``src/libs/``, ``src/apps/``,
-``src/apps/mne_scan/plugins/``, ``src/tools/``) with
+``src/apps/mne_scan/core/``, ``src/tools/``) with
 
 * ``line_percent``       the floor of the whole scope (ratchet, may only rise),
 * ``unit_depth``         directory levels below the prefix that name a unit
                          (library ``src/libs/mne/<lib>/``, application
-                         ``src/apps/<app>/``, MNE Scan plugin
-                         ``src/apps/mne_scan/plugins/<plugin>/``, tool
+                         ``src/apps/<app>/``, or 0 for a scope that is one
+                         unit such as ``src/apps/mne_scan/core/``, tool
                          ``src/tools/<group>/<tool>/``); a file belongs to the
                          unit of the longest matching scope,
 * ``unit_line_percent``  the floor of a unit that has no ``unit_floors`` entry.

@@ -35,9 +35,7 @@
 #include <mne/viz/panels/dipole_fit_panel.h>
 #include <mne/viz/panels/bids_panel.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/panels/artifact_panel.h>
 #include <mne/viz/panels/control_3d_panel.h>
-#include <mne/viz/panels/project_panel.h>
 #include <mne/viz/backends/qt/viewers/helpers/timerulerwidget.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/info.h>
@@ -89,8 +87,6 @@ private slots:
     void construct_dipoleFitPanel();
     void construct_bidsPanel();
     void construct_control3DPanel();
-    void construct_artifactPanel();
-    void construct_projectPanel();
     void construct_timeRulerWidget();
     void timeRuler_mapSamplesAndPaint();
     void cleanupTestCase();
@@ -149,39 +145,6 @@ void TestVizQtViewers3::construct_bidsPanel()
 void TestVizQtViewers3::construct_control3DPanel()
 {
     auto* pView = new PanelWidget(std::make_shared<Control3DPanel>(), settingsPath(), m_pHolder.data());
-    QVERIFY(pView != nullptr);
-
-    pView->resize(320, 240);
-    pView->show();
-    pView->saveSettings();
-
-    delete pView;
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers3::construct_artifactPanel()
-{
-    // An empty channel list is the interesting case: it is what the view gets
-    // before any data is loaded, and it is where an unguarded index would fault.
-    auto* pView = new PanelWidget(std::make_shared<ArtifactPanel>(std::vector<mne::ChannelInfo>()), settingsPath(),
-                                  m_pHolder.data());
-    QVERIFY(pView != nullptr);
-
-    pView->resize(320, 240);
-    pView->show();
-    pView->saveSettings();
-
-    delete pView;
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers3::construct_projectPanel()
-{
-    PanelWidget* pView = new PanelWidget(std::make_shared<ProjectPanel>("/TestData", "TestProject", "TestSubject", "UnknownParadigm"),
-                                         settingsPath(),
-                                         m_pHolder.data());
     QVERIFY(pView != nullptr);
 
     pView->resize(320, 240);

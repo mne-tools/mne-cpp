@@ -8,10 +8,10 @@
  * @since    2.0.0
  * @date     March, 2026
  * @brief    Tests for additional disp viewer widget classes and helper models.
- *           Covers: PanelWidget (HPI, co-registration, forward solution, project, dipole fit, averaging,
- *           artifact rejection, trigger detection, raw view, average selection, apply to, BIDS), ItemTreeView,
+ *           Covers: PanelWidget (co-registration, dipole fit, averaging,
+ *           trigger detection, raw view, average selection, apply to, BIDS), ItemTreeView,
  *           ChannelSelectionView, AverageLayoutPanel,
- *           ButterflyPanel, SpectrumPanel, EvokedSetModel, ChannelInfoModel, and RawStreamBrowser in a RenderSurfaceView.
+ *           ButterflyPanel, SpectrumPanel, EvokedSetModel and ChannelInfoModel.
  */
 
 //=============================================================================================================
@@ -22,15 +22,11 @@
 #include <mne/viz/backends/qt/detail/map_value.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/log.h>
-#include <mne/viz/panels/hpi_panel.h>
 #include <mne/viz/panels/coregistration_panel.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/panels/artifact_panel.h>
 #include <mne/viz/panels/averaging_panel.h>
-#include <mne/viz/panels/forward_panel.h>
 #include <mne/viz/panels/trigger_detection_panel.h>
 #include <mne/viz/panels/raw_view_panel.h>
-#include <mne/viz/panels/project_panel.h>
 #include <mne/viz/panels/filter_design_panel.h>
 #include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
 #include <mne/viz/backends/qt/kit/settingspanel.h>
@@ -54,7 +50,6 @@
 #include <mne/viz/panels/butterfly_panel.h>
 #include <mne/viz/panels/spectrum_panel.h>
 #include <mne/viz/backends/qt/kit/render_surface_view.h>
-#include <mne/viz/host/raw_stream_browser.h>
 #include <mne/viz/backends/qt/viewers/helpers/evoked_set_model.h>
 #include <mne/viz/backends/qt/viewers/helpers/channel_info_model.h>
 #include <mne/viz/panels/dipole_fit_panel.h>
@@ -312,12 +307,6 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies HPIPanel in a PanelWidget: digitizers, coil frequencies and presets, fit results and reports.
-     */
-    void hpiPanel_inPanelWidget();
-
-    //=========================================================================================================
-    /**
      * Verifies CoregistrationPanel in a PanelWidget: fiducial picking, transformation, scaling modes, BEMs and files.
      */
     void coregistrationPanel_inPanelWidget();
@@ -341,19 +330,6 @@ private slots:
      * Verifies TriggerDetectionPanel channel list, threshold composition, detected types, colours, reset and the offline detect button, also after a re-init.
      */
     void triggerDetectionPanel_settingsAndSignals();
-
-    //=======================================================================================================
-    /**
-     * Verifies ArtifactPanel rows per channel type, threshold composition, activation and new channel sets.
-     */
-    void artifactPanel_thresholds();
-
-    //=========================================================================================================
-    /**
-     * Verifies the forward solution panel in its Qt host: status, solution summary, switches, the atlas directory
-     * (clustering needs both a2009s annotations) and the compute button.
-     */
-    void forwardPanel_inPanelWidget();
 
     //=========================================================================================================
     /**
@@ -518,22 +494,10 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies ProjectPanel in a PanelWidget: project and subject scanning, adding, file naming and timer.
-     */
-    void projectPanel_inPanelWidget();
-
-    //=========================================================================================================
-    /**
      * Verifies that PreprocessingOperator constructs via default, copy, and type constructors.
      */
     void mneOperator_basics();
 
-    //=========================================================================================================
-    /**
-     * Verifies RawStreamBrowser hosted in a RenderSurfaceView as mne_scan shows it: streamed data move the sweep cursor, a
-     * label click marks a channel, a double click freezes, and the screenshot figure paints with QPainter.
-     */
-    void rtRawBrowser_inSurfaceView();
 };
 
 //=============================================================================================================
@@ -547,163 +511,6 @@ void TestVizQtViewers2::initTestCase()
 
 void TestVizQtViewers2::cleanupTestCase()
 {
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers2::hpiPanel_inPanelWidget()
-{
-    // An empty settings path keeps the user's stored coil frequencies out of the test
-    auto panel = std::make_shared<HPIPanel>();
-    PanelWidget view(panel, QString());
-    std::vector<std::vector<int>> frequencies;
-    std::vector<bool> ssp;
-    std::vector<bool> continuous;
-    std::vector<int> windows;
-    std::vector<std::filesystem::path> digitizerFiles;
-    int singleFits = 0;
-    HPIPanel::Callbacks callbacks;
-    callbacks.coil_frequencies_changed = [&frequencies](const std::vector<int>& coils) {
-        frequencies.push_back(coils);
-    };
-    callbacks.ssp_changed = [&ssp](bool on) {
-        ssp.push_back(on);
-    };
-    callbacks.continuous_fitting_changed = [&continuous](bool on) {
-        continuous.push_back(on);
-    };
-    callbacks.fitting_window_size_changed = [&windows](int samples) {
-        windows.push_back(samples);
-    };
-    callbacks.digitizers_changed = [&digitizerFiles](const DigPointSet&, const std::filesystem::path& file) {
-        digitizerFiles.push_back(file);
-    };
-    callbacks.single_fit = [&singleFits] {
-        ++singleFits;
-    };
-    panel->set_callbacks(std::move(callbacks));
-    const auto text = [&view](const char* key) {
-        return qobject_cast<QLabel*>(view.formPanel()->editor(key))->text();
-    };
-
-    // 4 HPI coils, 3 fiducials, 2 EEG and 1 extra point
-    DigPointSet points;
-    const QVector<int> kinds = {FIFFV_POINT_CARDINAL, FIFFV_POINT_CARDINAL, FIFFV_POINT_CARDINAL, FIFFV_POINT_HPI,
-                                FIFFV_POINT_HPI, FIFFV_POINT_HPI, FIFFV_POINT_HPI, FIFFV_POINT_EEG,
-                                FIFFV_POINT_EEG, FIFFV_POINT_EXTRA};
-    for (int i = 0; i < kinds.size(); ++i) {
-        DigPoint p;
-        p.kind = kinds[i];
-        p.ident = i + 1;
-        points.push_back(p);
-    }
-    panel->set_digitizers(points);
-    QCOMPARE(text("loadedCoils"), QStringLiteral("4"));
-    QCOMPARE(text("loadedFiducials"), QStringLiteral("3"));
-    QCOMPARE(text("loadedEeg"), QStringLiteral("2"));
-    QCOMPARE(text("loadedAdditional"), QStringLiteral("1"));
-    QCOMPARE(panel->coil_frequencies(), (std::vector<int>{293, 307, 314, 321}));
-    QCOMPARE(panel->list("coilResults")->count(), 4);
-    QVERIFY(frequencies.empty());
-
-    // The VectorView presets are built in; a file that cannot be read keeps them
-    auto* preset = qobject_cast<QComboBox*>(view.formPanel()->editor("coilPreset"));
-    QVERIFY(preset);
-    QCOMPARE(preset->count(), 4);
-    QCOMPARE(preset->itemText(2), QStringLiteral("VV 293-321Hz"));
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    QVERIFY(!panel->load_coil_presets(dir.filePath(QStringLiteral("missing.json")).toStdU16String()));
-    QFile presets(dir.filePath(QStringLiteral("presets.json")));
-    QVERIFY(presets.open(QIODevice::WriteOnly));
-    presets.write("{\"4\": [");
-    presets.close();
-    QVERIFY(!panel->load_coil_presets(presets.fileName().toStdU16String()));
-    QCOMPARE(preset->count(), 4);
-
-    // A preset file replaces them for the loaded number of coils; choosing a preset sets the frequencies
-    QVERIFY(presets.open(QIODevice::WriteOnly | QIODevice::Truncate));
-    presets.write(R"({"4": [{"name": "VectorView", "coils": [154, 158, 162, 166]}]})");
-    presets.close();
-    QVERIFY(panel->load_coil_presets(presets.fileName().toStdU16String()));
-    QCOMPARE(preset->count(), 2);
-    preset->setCurrentIndex(1);
-    QCOMPARE(frequencies.back(), (std::vector<int>{154, 158, 162, 166}));
-    auto* coils = qobject_cast<QLineEdit*>(view.formPanel()->editor("coilFreqs"));
-    QVERIFY(coils);
-    QCOMPARE(coils->text(), QStringLiteral("154, 158, 162, 166"));
-
-    // Typed frequencies, "none" for an unused coil; the list sets the number of coils
-    coils->setText(QStringLiteral("300, 158, none, 166"));
-    emit coils->editingFinished();
-    QCOMPARE(frequencies.back(), (std::vector<int>{300, 158, -1, 166}));
-    coils->setText(QStringLiteral("300 -1 166 x 170"));
-    emit coils->editingFinished();
-    QCOMPARE(frequencies.back(), (std::vector<int>{300, -1, 166, -1, 170}));
-    QCOMPARE(coils->text(), QStringLiteral("300, none, 166, none, 170"));
-    QCOMPARE(panel->list("coilResults")->count(), 5);
-
-    // Fit results: errors in mm, GoF in %, good/bad against the allowed mean error
-    qobject_cast<QDoubleSpinBox*>(view.formPanel()->editor("maxError"))->setValue(3.0);
-    QCOMPARE(panel->allowed_error(), 3.0);
-    panel->set_errors({0.0011, 0.0024, 0.0005, 0.0039, 0.001}, 0.002);
-    QCOMPARE(panel->list("coilResults")->items().at(1), std::string("Coil 2: 2.40 mm, 00.00%"));
-    QCOMPARE(text("averageError"), QStringLiteral("2.00 mm"));
-    QCOMPARE(text("fitFeedback"), QStringLiteral("Good"));
-    panel->set_errors({0.004}, 0.0045);
-    QCOMPARE(text("fitFeedback"), QStringLiteral("Bad"));
-    Eigen::VectorXd gof(4);
-    gof << 0.991, 0.95, 0.9, 0.875;
-    panel->set_goodness_of_fit(gof, 0.929);
-    QCOMPARE(panel->list("coilResults")->items().at(3), std::string("Coil 4: 3.90 mm, 87.50 %"));
-    QCOMPARE(text("averageGof"), QStringLiteral("92.90 %"));
-
-    QCOMPARE(panel->allowed_movement(), 3.0);
-    QCOMPARE(panel->allowed_rotation(), 5.0);
-    panel->set_movement(0.002, 4.0);
-    QCOMPARE(text("moveResult"), QStringLiteral("2.00 mm"));
-    QCOMPARE(text("movementFeedback"), QStringLiteral("Small"));
-    panel->set_movement(0.002, 6.0);
-    QCOMPARE(text("movementFeedback"), QStringLiteral("Big"));
-    panel->set_movement(0.0031, 1.0);
-    QCOMPARE(text("movementFeedback"), QStringLiteral("Big"));
-
-    // Check boxes, spin boxes and buttons report
-    view.findChild<QCheckBox*>(QStringLiteral("useSSP"))->click();
-    view.findChild<QCheckBox*>(QStringLiteral("continousHPI"))->click();
-    qobject_cast<QSpinBox*>(view.formPanel()->editor("fittingWindowSize"))->setValue(450);
-    view.findChild<QPushButton*>(QStringLiteral("doSingleFit"))->click();
-    QCOMPARE(ssp, std::vector<bool>({true}));
-    QVERIFY(panel->use_ssp() && panel->continuous_fitting());
-    QCOMPARE(continuous, std::vector<bool>({true}));
-    QCOMPARE(windows.back(), 450);
-    QCOMPARE(panel->fitting_window_size(), 450);
-    QCOMPARE(singleFits, 1);
-
-    // Loading digitizers from a file stops continuous fitting; a FIFF file without any is refused
-    const QString sampleDir = QCoreApplication::applicationDirPath() + QStringLiteral("/../resources/data/mne-cpp-test-data/MEG/sample/");
-    auto* file = view.formPanel()->editor("digitizerFile")->findChild<QLineEdit*>();
-    QVERIFY(file);
-    file->setText(sampleDir + QStringLiteral("sample_audvis_trunc_raw.fif"));
-    emit file->editingFinished();
-    QCOMPARE(digitizerFiles.size(), 1);
-    QCOMPARE(text("loadedCoils"), QStringLiteral("4"));
-    QCOMPARE(text("loadedEeg"), QStringLiteral("61"));
-    QVERIFY(!panel->continuous_fitting());
-    QCOMPARE(continuous.back(), false);
-    QCOMPARE(panel->coil_frequencies().size(), 4);
-    file->setText(sampleDir + QStringLiteral("sample_audvis-cov.fif"));
-    emit file->editingFinished();
-    QCOMPARE(digitizerFiles.size(), 1);
-    QCOMPARE(text("loadedEeg"), QStringLiteral("61"));
-    QCOMPARE(text("digitizerStatus"), QStringLiteral("File could not be loaded!"));
-
-    view.setGuiMode(AbstractView::GuiMode::Clinical);
-    view.setProcessingMode(AbstractView::ProcessingMode::Offline);
-    view.saveSettings();
-    view.loadSettings();
-    view.clearView();
-    QApplication::processEvents();
 }
 
 //=============================================================================================================
@@ -1328,190 +1135,6 @@ void TestVizQtViewers2::triggerDetectionPanel_settingsAndSignals()
     QVERIFY(qAbs(detections.back().second - 2.5e-3) < 1e-15);
     view.setProcessingMode(AbstractView::ProcessingMode::RealTime);
     QVERIFY(pDetect->isHidden());
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers2::artifactPanel_thresholds()
-{
-    auto channel = [](int kind, int unit) {
-        ChannelInfo ch;
-        ch.kind = kind;
-        ch.unit = unit;
-        return ch;
-    };
-    const std::vector<ChannelInfo> megEeg = {channel(FIFFV_MEG_CH, FIFF_UNIT_T_M), channel(FIFFV_MEG_CH, FIFF_UNIT_T),
-                                             channel(FIFFV_MEG_CH, FIFF_UNIT_T_M), channel(FIFFV_EEG_CH, FIFF_UNIT_V),
-                                             channel(FIFFV_STIM_CH, FIFF_UNIT_NONE)};
-
-    auto artifact = std::make_shared<ArtifactPanel>();
-    std::vector<std::map<std::string, double>> reports;
-    artifact->set_thresholds_callback([&reports](const std::map<std::string, double>& thresholds) {
-        reports.push_back(thresholds);
-    });
-    PanelWidget view(artifact);
-    view.show();
-    auto shown = [&view]() {
-        QList<QDoubleSpinBox*> boxes;
-        for (QDoubleSpinBox* pBox : view.findChildren<QDoubleSpinBox*>()) {
-            if (!pBox->isHidden()) {
-                boxes << pBox;
-            }
-        }
-        return boxes;
-    };
-    QVERIFY(shown().isEmpty());
-    QVERIFY(!artifact->rejection_active());
-
-    // One row per present type; mantissa and exponent compose the threshold
-    artifact->set_channels(megEeg);
-    auto visible = [&view]() {
-        QApplication::processEvents();
-        QStringList labels;
-        for (QLabel* pLabel : view.findChildren<QLabel*>()) {
-            if (!pLabel->isHidden() && !pLabel->text().isEmpty()) {
-                labels << pLabel->text();
-            }
-        }
-        labels.sort();
-        return labels;
-    };
-    QCOMPARE(visible(), QStringList({"eeg", "grad", "mag"}));
-    QCOMPARE(shown().size(), 3);
-    QCOMPARE(reports.size(), std::size_t{1});
-    std::map<std::string, double> map = artifact->thresholds();
-    QCOMPARE(mne::viz::qt::detail::valueOr(map, "Active"), 0.0);
-    QCOMPARE(std::vector<std::string>(std::views::keys(map).begin(), std::views::keys(map).end()), (std::vector<std::string>{"Active", "eeg", "grad", "mag"}));
-    QCOMPARE(mne::viz::qt::detail::valueOr(map, "grad"), 0.1);
-
-    SettingsPanel* pPanel = view.formPanel();
-    qobject_cast<QDoubleSpinBox*>(pPanel->editor("artifactThresholdsFirst/grad"))->setValue(4.0);
-    qobject_cast<QSpinBox*>(pPanel->editor("artifactThresholdsSecond/grad"))->setValue(-11);
-    QVERIFY(qAbs(mne::viz::qt::detail::valueOr(artifact->thresholds(), "grad") - 4e-11) < 1e-20);
-    QVERIFY(qAbs(mne::viz::qt::detail::valueOr(reports.back(), "grad") - 4e-11) < 1e-20);
-
-    // Activation is reported in the map
-    auto* pActive = qobject_cast<QCheckBox*>(pPanel->editor("doArtifactThresholdReduction"));
-    QVERIFY(pActive);
-    QTest::mouseClick(pActive, Qt::LeftButton);
-    QVERIFY(artifact->rejection_active());
-    QCOMPARE(mne::viz::qt::detail::valueOr(artifact->thresholds(), "Active"), 1.0);
-
-    // A new channel set replaces the rows and keeps the active state and the edited threshold
-    artifact->set_channels({channel(FIFFV_MEG_CH, FIFF_UNIT_T_M), channel(FIFFV_EOG_CH, FIFF_UNIT_V)});
-    QCOMPARE(visible(), QStringList({"eog", "grad"}));
-    QCOMPARE(view.findChildren<QCheckBox*>().size(), 1);
-    QVERIFY(artifact->rejection_active());
-    map = artifact->thresholds();
-    QCOMPARE(std::vector<std::string>(std::views::keys(map).begin(), std::views::keys(map).end()), (std::vector<std::string>{"Active", "eog", "grad"}));
-    QVERIFY(qAbs(mne::viz::qt::detail::valueOr(map, "grad") - 4e-11) < 1e-20);
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers2::forwardPanel_inPanelWidget()
-{
-    auto panel = std::make_shared<ForwardPanel>();
-    PanelWidget view(panel, QStringLiteral("test_viz_qt_viewers2"));
-    view.setGuiMode(AbstractView::GuiMode::Clinical);
-    view.setProcessingMode(AbstractView::ProcessingMode::Offline);
-    QCOMPARE(panel->processing_mode(), Panel::ProcessingMode::Offline);
-
-    std::vector<bool> recomputations;
-    std::vector<bool> clusterings;
-    std::vector<int> clusterSources;
-    std::vector<std::filesystem::path> atlases;
-    int computations = 0;
-    ForwardPanel::Callbacks callbacks;
-    callbacks.compute = [&computations] {
-        ++computations;
-    };
-    callbacks.recomputation_changed = [&recomputations](bool on) {
-        recomputations.push_back(on);
-    };
-    callbacks.clustering_changed = [&clusterings](bool on) {
-        clusterings.push_back(on);
-    };
-    callbacks.cluster_sources_changed = [&clusterSources](int sources) {
-        clusterSources.push_back(sources);
-    };
-    callbacks.atlas_changed = [&atlases](const std::filesystem::path& directory, const std::shared_ptr<FreeSurferAnnotationSet>&) {
-        atlases.push_back(directory);
-    };
-    panel->set_callbacks(std::move(callbacks));
-
-    // Status feedback for each computation state
-    auto* feedback = qobject_cast<QLabel*>(view.formPanel()->editor("status"));
-    QVERIFY(feedback);
-    const QStringList states = {QStringLiteral("Initializing"), QStringLiteral("Computing"),
-                                QStringLiteral("Recomputing"), QStringLiteral("Clustering"),
-                                QStringLiteral("Not Computed"), QStringLiteral("Not Clustered"),
-                                QStringLiteral("Finished")};
-    for (int status = 0; status < states.size(); ++status) {
-        panel->set_status(status);
-        QCOMPARE(feedback->text(), states.at(status));
-    }
-
-    // Solution information
-    const auto text = [&view](const char* key) {
-        return qobject_cast<QLabel*>(view.formPanel()->editor(key))->text();
-    };
-    for (const auto& [frame, frameName] : {std::pair{FIFFV_COORD_HEAD, "Head Space"},
-                                           std::pair{FIFFV_COORD_MRI, "MRI Space"},
-                                           std::pair{FIFFV_COORD_DEVICE, "Unknown"}}) {
-        panel->set_solution_information(frame == FIFFV_COORD_MRI ? 1 : 0, frame, 7498, 306, 2);
-        QCOMPARE(text("coordinateFrame"), QLatin1String(frameName));
-    }
-    QCOMPARE(text("sourceOrientation"), QStringLiteral("fixed"));
-    QCOMPARE(text("sources"), QStringLiteral("7498"));
-    QCOMPARE(text("channels"), QStringLiteral("306"));
-    QCOMPARE(text("sourceSpaces"), QStringLiteral("2"));
-    panel->set_clustered_information(200);
-    QCOMPARE(text("clusteredSources"), QStringLiteral("200"));
-
-    // Recomputation and cluster number
-    view.findChild<QCheckBox*>(QStringLiteral("recompute"))->click();
-    QVERIFY(panel->recomputation());
-    QCOMPARE(recomputations, std::vector<bool>({true}));
-    auto* sources = view.findChild<QSpinBox*>(QStringLiteral("clusterSources"));
-    sources->setValue(150);
-    emit sources->editingFinished();
-    QCOMPARE(panel->cluster_sources(), 150);
-    QCOMPARE(clusterSources, std::vector<int>({150}));
-
-    // Atlas directory: a directory without the a2009s annotations is not loaded
-    auto* atlasDirectory = view.formPanel()->editor("atlasDirectory")->findChild<QLineEdit*>();
-    QTemporaryDir atlasDir;
-    QVERIFY(atlasDir.isValid());
-    atlasDirectory->setText(atlasDir.path());
-    emit atlasDirectory->textEdited(atlasDirectory->text());
-    QCOMPARE(text("atlasStatus"), QStringLiteral("not loaded"));
-    QVERIFY(atlases.empty());
-
-    // Clustering needs an annotation set: without one the box turns off again and the status asks for one
-    auto* clustering = view.findChild<QCheckBox*>(QStringLiteral("cluster"));
-    clustering->click();
-    clustering->click();
-    QVERIFY(!panel->clustering() && !clustering->isChecked());
-    QVERIFY(clusterings.size() == 1 && !clusterings.front());
-    QVERIFY(text("atlasStatus").startsWith(QStringLiteral("not loaded")));
-
-    // With both hemispheres' a2009s annotations the atlas loads and clustering is allowed
-    const QString label = QCoreApplication::applicationDirPath() + QStringLiteral("/../resources/data/mne-cpp-test-data/subjects/sample/label/");
-    for (const QString& hemi : {QStringLiteral("lh"), QStringLiteral("rh")}) {
-        QVERIFY(QFile::copy(label + hemi + QStringLiteral(".aparc.annot"),
-                            atlasDir.filePath(hemi + QStringLiteral(".aparc.a2009s.annot"))));
-    }
-    atlasDirectory->setText(atlasDir.path() + QLatin1Char('/'));
-    emit atlasDirectory->textEdited(atlasDirectory->text());
-    QCOMPARE(text("atlasStatus"), QStringLiteral("loaded"));
-    QCOMPARE(atlases.size(), 1);
-    clustering->click();
-    QVERIFY(panel->clustering());
-    QCOMPARE(clusterings.back(), true);
-
-    view.findChild<QPushButton*>(QStringLiteral("compute"))->click();
-    QCOMPARE(computations, 1);
 }
 
 //=============================================================================================================
@@ -3548,165 +3171,6 @@ void TestVizQtViewers2::bidsPanel_treeMovesAndSelection()
 
 //=============================================================================================================
 
-void TestVizQtViewers2::projectPanel_inPanelWidget()
-{
-    QTemporaryDir root;
-    QVERIFY(root.isValid());
-    const QString sRoot = root.path();
-    for (const QString& sSub : {QStringLiteral("ProjA/Sub1"), QStringLiteral("ProjA/Sub2"), QStringLiteral("ProjB/SubX")}) {
-        QVERIFY(QDir().mkpath(sRoot + QLatin1Char('/') + sSub));
-    }
-
-    auto panel = std::make_shared<ProjectPanel>(sRoot.toStdU16String(), "ProjA", "Sub2", "");
-    PanelWidget view(panel, QString());
-    view.show();
-    std::vector<std::string> projects;
-    std::vector<std::string> subjects;
-    std::vector<std::string> paradigms;
-    std::vector<std::string> fileNames;
-    std::vector<int> times;
-    std::vector<bool> timers;
-    ProjectPanel::Callbacks callbacks;
-    callbacks.project_changed = [&projects](const std::string& project) {
-        projects.push_back(project);
-    };
-    callbacks.subject_changed = [&subjects](const std::string& subject) {
-        subjects.push_back(subject);
-    };
-    callbacks.paradigm_changed = [&paradigms](const std::string& paradigm) {
-        paradigms.push_back(paradigm);
-    };
-    callbacks.file_name_changed = [&fileNames](const std::string& fileName) {
-        fileNames.push_back(fileName);
-    };
-    callbacks.recording_time_changed = [&times](int milliseconds) {
-        times.push_back(milliseconds);
-    };
-    callbacks.recording_timer_changed = [&timers](bool on) {
-        timers.push_back(on);
-    };
-    panel->set_callbacks(std::move(callbacks));
-    const auto editor = [&view](const char* key) {
-        return view.formPanel()->editor(key);
-    };
-    const auto text = [&editor](const char* key) {
-        return qobject_cast<QLabel*>(editor(key))->text();
-    };
-    auto* pProjects = qobject_cast<QComboBox*>(editor("project"));
-    auto* pSubjects = qobject_cast<QComboBox*>(editor("subject"));
-    auto* pParadigm = qobject_cast<QLineEdit*>(editor("paradigm"));
-    QVERIFY(pProjects && pSubjects && pParadigm);
-    const auto items = [](QComboBox* pBox) {
-        QStringList list;
-        for (int i = 0; i < pBox->count(); ++i) {
-            list << pBox->itemText(i);
-        }
-        return list;
-    };
-    const auto type = [](QLineEdit* pEdit, const QString& sText) {
-        pEdit->setText(sText);
-        emit pEdit->textEdited(sText);
-    };
-
-    // The initial scan picks up both projects and keeps the requested subject
-    QCOMPARE(items(pProjects), QStringList({"ProjA", "ProjB"}));
-    QCOMPARE(pProjects->currentText(), QStringLiteral("ProjA"));
-    QCOMPARE(items(pSubjects), QStringList({"Sub1", "Sub2"}));
-    QCOMPARE(pSubjects->currentText(), QStringLiteral("Sub2"));
-
-    // File name: <root>/<project>/<subject>/<stamp>_<subject>[_<paradigm>]_raw.fif
-    const QString sFile = QString::fromStdString(panel->current_file_name());
-    QVERIFY(sFile.startsWith(sRoot + QStringLiteral("/ProjA/Sub2/")));
-    QVERIFY(sFile.endsWith(QStringLiteral("_Sub2_raw.fif")));
-    QCOMPARE(text("fileName"), sFile);
-    QVERIFY(fileNames.empty());
-
-    type(pParadigm, QStringLiteral("Rest"));
-    QCOMPARE(paradigms.back(), std::string("Rest"));
-    QVERIFY(fileNames.back().ends_with("_Sub2_Rest_raw.fif"));
-    QVERIFY(text("fileName").endsWith(QStringLiteral("_Sub2_Rest_raw.fif")));
-
-    // Switching the project rescans the subjects and falls back to the first one
-    pProjects->setCurrentText(QStringLiteral("ProjB"));
-    QCOMPARE(projects.back(), std::string("ProjB"));
-    QCOMPARE(items(pSubjects), QStringList({"SubX"}));
-    QCOMPARE(subjects.back(), std::string("SubX"));
-    QVERIFY(QString::fromStdString(panel->current_file_name()).startsWith(sRoot + QStringLiteral("/ProjB/SubX/")));
-
-    // Adding a project creates its directory and chooses it
-    type(qobject_cast<QLineEdit*>(editor("newProject")), QStringLiteral("ProjC"));
-    view.findChild<QPushButton*>(QStringLiteral("addProject"))->click();
-    QVERIFY(QDir(sRoot + QStringLiteral("/ProjC")).exists());
-    QCOMPARE(items(pProjects), QStringList({"ProjA", "ProjB", "ProjC"}));
-    QCOMPARE(pProjects->currentText(), QStringLiteral("ProjC"));
-    QCOMPARE(projects.back(), std::string("ProjC"));
-    QCOMPARE(pSubjects->count(), 0);
-    QVERIFY(qobject_cast<QLineEdit*>(editor("newProject"))->text().isEmpty());
-    QVERIFY(text("fileName").startsWith(sRoot + QStringLiteral("/ProjC/")));
-
-    // Adding a subject creates its directory below the current project and chooses it
-    type(qobject_cast<QLineEdit*>(editor("newSubject")), QStringLiteral("SubNew"));
-    view.findChild<QPushButton*>(QStringLiteral("addSubject"))->click();
-    QVERIFY(QDir(sRoot + QStringLiteral("/ProjC/SubNew")).exists());
-    QCOMPARE(items(pSubjects), QStringList({"SubNew"}));
-    QCOMPARE(pSubjects->currentText(), QStringLiteral("SubNew"));
-    QVERIFY(fileNames.back().starts_with((sRoot + QStringLiteral("/ProjC/SubNew/")).toStdString()));
-
-    // ... also when the project already has subjects sorting before the new one
-    pProjects->setCurrentText(QStringLiteral("ProjA"));
-    QVERIFY(panel->add_subject("Sub3"));
-    QCOMPARE(items(pSubjects), QStringList({"Sub1", "Sub2", "Sub3"}));
-    QCOMPARE(pSubjects->currentText(), QStringLiteral("Sub3"));
-    QCOMPARE(subjects.back(), std::string("Sub3"));
-
-    // Without a name nothing is added
-    view.findChild<QPushButton*>(QStringLiteral("addProject"))->click();
-    QCOMPARE(pProjects->count(), 3);
-
-    // Another data directory rescans the projects
-    QTemporaryDir other;
-    QVERIFY(other.isValid() && QDir().mkpath(other.path() + QStringLiteral("/Other/S1")));
-    auto* pDirectory = editor("dataDirectory")->findChild<QLineEdit*>();
-    pDirectory->setText(other.path());
-    emit pDirectory->editingFinished();
-    QCOMPARE(items(pProjects), QStringList({"Other"}));
-    QCOMPARE(projects.back(), std::string("Other"));
-    QCOMPARE(subjects.back(), std::string("S1"));
-    QVERIFY(fileNames.back().starts_with((other.path() + QStringLiteral("/Other/S1/")).toStdString()));
-
-    // Recording timer: the spin boxes set the total, the elapsed time counts up
-    qobject_cast<QSpinBox*>(editor("hours"))->setValue(1);
-    qobject_cast<QSpinBox*>(editor("minutes"))->setValue(2);
-    qobject_cast<QSpinBox*>(editor("seconds"))->setValue(3);
-    QCOMPARE(times.back(), 3723000);
-    QCOMPARE(panel->recording_time(), 3723000);
-    panel->set_recording_elapsed_time(1000);
-    QCOMPARE(text("passedTime"), QStringLiteral("00:00:01"));
-    panel->set_recording_elapsed_time(3723000 - 200);
-    QCOMPARE(text("passedTime"), QStringLiteral("01:02:03"));
-    view.findChild<QCheckBox*>(QStringLiteral("useRecordingTimer"))->click();
-    QCOMPARE(timers, std::vector<bool>({true}));
-    QVERIFY(panel->recording_timer());
-
-    // The file name and paradigm can be hidden and shown again
-    panel->set_file_name_visible(false);
-    panel->set_paradigm_visible(false);
-    QVERIFY(!editor("fileName")->isVisible());
-    QVERIFY(!pParadigm->isVisible());
-    panel->set_file_name_visible(true);
-    panel->set_paradigm_visible(true);
-    QVERIFY(editor("fileName")->isVisible());
-    QVERIFY(pParadigm->isVisible());
-
-    view.setGuiMode(AbstractView::GuiMode::Clinical);
-    view.setProcessingMode(AbstractView::ProcessingMode::Offline);
-    view.saveSettings();
-    view.loadSettings();
-    view.clearView();
-}
-
-//=============================================================================================================
-
 void TestVizQtViewers2::mneOperator_basics()
 {
     // Default constructor
@@ -3722,85 +3186,6 @@ void TestVizQtViewers2::mneOperator_basics()
     QCOMPARE(op3.m_OperatorType, PreprocessingOperator::FILTER);
 
     QApplication::processEvents();
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers2::rtRawBrowser_inSurfaceView()
-{
-    RawStreamBrowser browser;
-    auto info = createBrowserTestInfo();
-    browser.init(info);
-    browser.set_window_size(1);
-    int markings = 0;
-    std::vector<bool> frozen;
-    int triggers = 0;
-    RawStreamBrowser::Callbacks callbacks;
-    callbacks.channel_marking_changed = [&markings] {
-        ++markings;
-    };
-    callbacks.frozen_changed = [&frozen](bool on) {
-        frozen.push_back(on);
-    };
-    callbacks.triggers_detected = [&triggers](int count, const SweepTraceSource::TriggerMap&) {
-        triggers = count;
-    };
-    browser.set_callbacks(std::move(callbacks));
-    browser.set_trigger_info({{3.0, Color{255, 0, 0}}}, true, "STI 014", 1.0);
-
-    RenderSurfaceView view;
-    view.setApi(QRhiWidget::Api::Null);
-    view.setClient(&browser.client());
-    view.resize(800, 600);
-    view.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&view));
-
-    // Four blocks of 300 samples into a 1000-sample sweep: the cursor wraps to column 200
-    for (int b = 0; b < 4; ++b) {
-        Eigen::MatrixXd block = Eigen::MatrixXd::Zero(4, 300);
-        for (int s = 0; s < 300; ++s) {
-            const int t = 300 * b + s;
-            block(0, s) = 1e-11 * std::sin(0.02 * t);
-            block(3, s) = (t % 300 >= 100 && t % 300 < 105) ? 3.0 : 0.0;
-        }
-        QVERIFY(browser.add_data(std::vector<Eigen::MatrixXd>{block}));
-    }
-    QCOMPARE(browser.client().sweep_cursor(), 200);
-    QCOMPARE(triggers, 4);
-    // On screen: the flank at column 0 of this sweep and those of the previous sweep right of the cursor
-    QCOMPARE(browser.client().markers().events().size(), std::size_t{3});
-
-    // A click on the label of MEG 0111 marks it bad
-    const Rect labels = browser.client().layout().labels;
-    const double lane = labels.height / 4.0;
-    QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, QPoint(60, static_cast<int>(labels.y + lane * 0.5)));
-    QCOMPARE(markings, 1);
-    QVERIFY(std::ranges::contains(info->bads, "MEG 0111"));
-
-    // A double click on a trace freezes the display
-    const Rect traces = browser.client().trace_rect();
-    QTest::mouseDClick(&view, Qt::LeftButton, Qt::NoModifier, QPoint(static_cast<int>(traces.x + 100), static_cast<int>(traces.y + lane * 2.5)));
-    QVERIFY(browser.frozen());
-    QCOMPARE(frozen, std::vector<bool>{true});
-
-    // The screenshot: the figure painted with QPainter shows the sweep cursor at a fifth of the width
-    const QtTextMetrics metrics(view.font());
-    const DisplayList figure = browser.figure(400, 200, metrics);
-    QImage image(400, 200, QImage::Format_ARGB32_Premultiplied);
-    image.fill(Qt::transparent);
-    {
-        QPainter painter(&image);
-        paint_scene(painter, figure, view.font());
-    }
-    bool cursorDrawn = false;
-    for (int x = 78; x <= 82; ++x) {
-        const QColor pixel = image.pixelColor(x, 100);
-        cursorDrawn = cursorDrawn || (pixel.red() > 200 && pixel.green() < 150 && pixel.blue() < 150);
-    }
-    QVERIFY(cursorDrawn);
-    QCOMPARE(image.pixelColor(300, 100).alpha(), 255);
-
-    view.setClient(nullptr);
 }
 
 //=============================================================================================================

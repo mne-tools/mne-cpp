@@ -23,7 +23,7 @@
 /lib/
 
 # External device SDKs (if installed)
-/src/apps/mne_scan/plugins/brainamp/BrainAmpIoCtl.h
+/src/libs/mne/acq/devices/brainamp/BrainAmpIoCtl.h
 
 # Installer framework
 !linux/

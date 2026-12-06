@@ -175,14 +175,11 @@ add_subdirectory(test_viz_qt_viewers)
 add_subdirectory(test_viz_qt_viewers2)
 add_subdirectory(test_viz_qt_viewers3)
 add_subdirectory(test_viz_qt_render_surface_view)
-add_subdirectory(test_scmeas_measurements)
 add_subdirectory(test_anshared_models)
 add_subdirectory(test_studio_core)
 add_subdirectory(test_studio_raw_model)
 add_subdirectory(test_studio_neuro_kernel)
 add_subdirectory(test_studio_skill_host)
-add_subdirectory(test_scshared_management)
-add_subdirectory(test_scdisp_widgets)
 add_subdirectory(test_studio_mna_skills)
 add_subdirectory(test_studio_extension_widgets)
 add_subdirectory(test_studio_dummy3d_view)
@@ -458,13 +455,9 @@ add_subdirectory(test_mri_slices_plugin)
 add_subdirectory(test_mne_inspect_multimodal)
 add_subdirectory(test_mne_inspect_app)
 
-# WriteToFile recording-status + project-resume-layout tests
-# + FiffSimulator SSP/bad-ch replay round trip
-add_subdirectory(test_writetofile_status)
-add_subdirectory(test_mne_scan_plugins)
-# Reference outputs of the 2.x processing plugins for the engine nodes (T4.2): the capture goes with the plugins, the check stays
-add_subdirectory(test_scan2x_capture)
+# Reference outputs of the 2.x processing plugins for the engine nodes (T4.2), captured before the plugins were removed (T4.6)
 add_subdirectory(test_scan2x_references)
+# Project-resume layout bytes and the SSP/bad-channel FIFF replay round trip
 add_subdirectory(test_project_resume_layout)
 add_subdirectory(test_fiffsimulator_ssp)
 

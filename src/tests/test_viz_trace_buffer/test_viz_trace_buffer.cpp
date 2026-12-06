@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Tests TraceBuffer, SweepBuffer and the evoked condition bookkeeping of mne_scene, without Qt.
+ * @brief    Tests TraceBuffer and the evoked condition bookkeeping of mne_scene, without Qt.
  */
 
 //=============================================================================================================
@@ -15,7 +15,6 @@
 //=============================================================================================================
 
 #include <mne/viz/models/evoked_conditions.h>
-#include <mne/viz/views/sweep_buffer.h>
 #include <mne/viz/views/trace_buffer.h>
 #include <mne/viz/views/trace_geometry.h>
 
@@ -240,86 +239,6 @@ void test_vertices_and_rms()
 
 //=============================================================================================================
 
-void test_wrapped_span()
-{
-    std::vector<std::tuple<int, int, int>> pieces;
-    const auto collect = [&pieces](int column, int offset, int length) {
-        pieces.emplace_back(column, offset, length);
-    };
-    for_wrapped_span(8, 5, 10, collect);
-    CHECK((pieces == std::vector<std::tuple<int, int, int>>{{8, 0, 2}, {0, 2, 3}}));
-    pieces.clear();
-    for_wrapped_span(-3, 4, 10, collect);
-    CHECK((pieces == std::vector<std::tuple<int, int, int>>{{7, 0, 3}, {0, 3, 1}}));
-    pieces.clear();
-    for_wrapped_span(2, 25, 10, collect);
-    CHECK(pieces.size() == 3 && std::get<2>(pieces[0]) == 8 && std::get<2>(pieces[2]) == 7);
-}
-
-//=============================================================================================================
-
-void test_sweep()
-{
-    SweepBuffer sweep;
-    CHECK(sweep.window() == 1024 && sweep.sample_at_column(5) == -1);
-    sweep.resize(2, 5, true);
-
-    int sweeps = 0;
-    int sample = 0;
-    const auto write = [&](int count) {
-        const Eigen::MatrixXd block = ramp(2, count, sample);
-        sweep.write(count, [&sweeps] { ++sweeps; }, [&](int column, int offset, int length) {
-            sweep.raw().middleCols(column, length) = block.middleCols(offset, length);
-            sweep.filtered().middleCols(column, length) = -block.middleCols(offset, length); });
-        sample += count;
-    };
-
-    write(3);
-    CHECK(sweep.write_position() == 3 && sweep.sweep_start() == 0 && sweeps == 0 && sweep.block_size() == 3);
-    CHECK(sweep.sample_at_column(0) == 0 && sweep.sample_at_column(2) == 2 && sweep.sample_at_column(3) == -1);
-
-    // The end of the window is reached first, the wrap starts the new sweep
-    write(2);
-    CHECK(sweep.write_position() == 5 && sweeps == 0);
-    write(4);
-    CHECK(sweeps == 1 && sweep.write_position() == 4 && sweep.sweep_start() == 5);
-    CHECK(sweep.first_value(1, false) == 10.0 && sweep.first_value(1, true) == -10.0 && sweep.first_value(2, false) == 0.0);
-    CHECK(sweep.raw()(0, 0) == 5.0 && sweep.raw()(0, 4) == 4.0);
-    CHECK(sweep.sample_at_column(3) == 8 && sweep.sample_at_column(4) == 4 && sweep.sample_at_column(5) == -1);
-
-    // The last block unwrapped
-    const Eigen::MatrixXd block = sweep.last_block(false);
-    CHECK(block.cols() == 4 && block(0, 0) == 5.0 && block(1, 3) == 18.0);
-    CHECK(sweep.last_block(true)(0, 3) == -8.0);
-
-    // A block across the wrap
-    write(3);
-    CHECK(sweeps == 2 && sweep.write_position() == 2 && sweep.sweep_start() == 10);
-    const Eigen::MatrixXd wrapped = sweep.last_block(false);
-    CHECK(wrapped(0, 0) == 9.0 && wrapped(0, 1) == 10.0 && wrapped(0, 2) == 11.0);
-
-    // Freezing keeps the layers and write position for display while writing goes on
-    sweep.set_frozen(true);
-    write(2);
-    CHECK(sweep.frozen() && sweep.frozen_write_position() == 2 && sweep.write_position() == 4);
-    CHECK(sweep.layer(false)(0, 2) == 7.0 && sweep.raw()(0, 2) == 12.0 && sweep.layer(true)(0, 2) == -7.0);
-    CHECK(sweep.sample_at_column(2) == 7);
-    write(3);
-    CHECK(sweeps == 3 && sweep.first_value(0, false) == 5.0);
-    sweep.set_frozen(false);
-    CHECK(&sweep.layer(false) == &sweep.raw() && &sweep.layer(true) == &sweep.filtered());
-
-    // Shrinking the window behind the write position starts a new sweep, keeping the values
-    CHECK(sweep.write_position() == 2);
-    sweep.resize(2, 1, false);
-    CHECK(sweep.window() == 1 && sweep.write_position() == 0 && sweep.sweep_start() == 17 && sweep.raw()(0, 0) == 15.0);
-
-    sweep.clear();
-    CHECK(sweep.raw().isZero() && sweep.first_value(0, false) == 0.0);
-}
-
-//=============================================================================================================
-
 void test_evoked_conditions()
 {
     std::map<std::string, int> current;
@@ -361,8 +280,6 @@ int main()
         {"listeners", test_listeners},
         {"samples", test_samples},
         {"vertices_and_rms", test_vertices_and_rms},
-        {"wrapped_span", test_wrapped_span},
-        {"sweep", test_sweep},
         {"evoked_conditions", test_evoked_conditions},
     };
     for (const auto& [name, test] : tests) {

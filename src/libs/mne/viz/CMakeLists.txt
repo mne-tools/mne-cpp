@@ -73,19 +73,12 @@ set(SOURCES
   panels/channel_selection_panel.cpp
   panels/compensator_panel.cpp
   panels/control_3d_panel.cpp
-  panels/forward_panel.cpp
   panels/trigger_detection_panel.cpp
-  panels/artifact_panel.cpp
   panels/averaging_panel.cpp
-  panels/covariance_panel.cpp
-  panels/sphara_panel.cpp
-  panels/minimum_norm_panel.cpp
   panels/connectivity_panel.cpp
   panels/time_frequency_panel.cpp
   panels/filter_design_panel.cpp
   panels/filter_settings_panel.cpp
-  panels/project_panel.cpp
-  panels/hpi_panel.cpp
   panels/coregistration_panel.cpp
   panels/dipole_fit_panel.cpp
   panels/scaling_panel.cpp
@@ -212,19 +205,12 @@ set(HEADERS
   panels/channel_selection_panel.h
   panels/compensator_panel.h
   panels/control_3d_panel.h
-  panels/forward_panel.h
   panels/trigger_detection_panel.h
-  panels/artifact_panel.h
   panels/averaging_panel.h
-  panels/covariance_panel.h
-  panels/sphara_panel.h
-  panels/minimum_norm_panel.h
   panels/connectivity_panel.h
   panels/time_frequency_panel.h
   panels/filter_design_panel.h
   panels/filter_settings_panel.h
-  panels/project_panel.h
-  panels/hpi_panel.h
   panels/coregistration_panel.h
   panels/dipole_fit_panel.h
   panels/scaling_panel.h

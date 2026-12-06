@@ -9,9 +9,9 @@
  * @date     March, 2026
  * @brief    Tests for the disp viewer widget classes: construction, getter/setter round-trips,
  *           settings persistence, GuiMode/ProcessingMode switching, and clearView.
- *           Covers: PanelWidget (compensators, projectors, covariance, time-frequency, SPHARA,
- *           minimum norm, connectivity, scaling, modality selection, averaging, artifact rejection, trigger
- *           detection, filter settings and design), SettingsPanel, ProgressView, QuickControlView, and MultiView.
+ *           Covers: PanelWidget (compensators, projectors, time-frequency,
+ *           connectivity, scaling, modality selection, averaging, trigger
+ *           detection, filter settings and design), SettingsPanel, ProgressView and MultiView.
  */
 
 //=============================================================================================================
@@ -20,24 +20,20 @@
 
 #include <mne/viz/backends/qt/viewers/abstractview.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/panels/artifact_panel.h>
+#include <mne/viz/forms/settings_form.h>
+#include <mne/viz/panels/panel.h>
 #include <mne/viz/panels/averaging_panel.h>
 #include <mne/viz/panels/compensator_panel.h>
 #include <mne/viz/panels/connectivity_panel.h>
-#include <mne/viz/panels/covariance_panel.h>
-#include <mne/viz/panels/forward_panel.h>
 #include <mne/viz/figures/theme.h>
-#include <mne/viz/panels/minimum_norm_panel.h>
 #include <mne/viz/panels/modality_selection_panel.h>
 #include <mne/viz/panels/projectors_panel.h>
 #include <mne/viz/panels/scaling_panel.h>
-#include <mne/viz/panels/sphara_panel.h>
 #include <mne/viz/panels/time_frequency_panel.h>
 #include <mne/viz/panels/trigger_detection_panel.h>
 #include <mne/viz/models/item_list.h>
 #include <mne/viz/panels/filter_settings_panel.h>
 #include <mne/viz/backends/qt/viewers/progressview.h>
-#include <mne/viz/backends/qt/viewers/quickcontrolview.h>
 #include <mne/viz/backends/qt/viewers/multiview.h>
 #include <mne/viz/backends/qt/kit/settingspanel.h>
 
@@ -184,27 +180,9 @@ private slots:
 
     //============================================================================================================
     /**
-     * Verifies the covariance panel in a widget: the range of samples, reports and the silent setter.
-     */
-    void covariancePanel_widget();
-
-    //============================================================================================================
-    /**
      * Verifies the time-frequency panel in a widget: spin boxes for trial and row number and their report.
      */
     void timeFrequencyPanel_widget();
-
-    //============================================================================================================
-    /**
-     * Verifies the SPHARA panel in a widget: activation and option reports and the relabelled fields per system.
-     */
-    void spharaPanel_widget();
-
-    //============================================================================================================
-    /**
-     * Verifies the minimum norm panel in a widget: method, trigger type, time point and CMNE checkpoint.
-     */
-    void minimumNormPanel_widget();
 
     //============================================================================================================
     /**
@@ -221,12 +199,6 @@ private slots:
 
     //=======================================================================================================
     /**
-     * Verifies the artifact panel in a widget: rows per channel type, composed thresholds, activation and the stored keys.
-     */
-    void artifactPanel_widget();
-
-    //=======================================================================================================
-    /**
      * Verifies the trigger detection panel in a widget: its fields, no reports before init() and the detected trigger types.
      */
     void triggerDetectionPanel_widget();
@@ -237,13 +209,6 @@ private slots:
      * setLoadingBarVisible do not crash, and clearView works.
      */
     void progressView_updateProgress();
-
-    //=========================================================================================================
-    /**
-     * Verifies that QuickControlView constructs, addGroupBox and addGroupBoxWithTabs succeed,
-     * and saveSettings / loadSettings do not crash.
-     */
-    void quickControlView_addGroupBox();
 
     //=========================================================================================================
     /**
@@ -409,14 +374,18 @@ void TestVizQtViewers::panelWidget_projectors()
 
 void TestVizQtViewers::panelWidget_theme()
 {
-    auto panel = std::make_shared<ForwardPanel>();
+    // A panel with a check box and a status chip
+    auto panel = std::make_shared<Panel>("ThemePanel", "Theme");
+    panel->form().add_bool("active", "Active", true);
+    panel->form().add_info("status", "Status", std::string("Not computed"));
     PanelWidget widget(panel);
     const viz::Theme theme = viz::Theme::light();
     QVERIFY(widget.styleSheet().contains(QColor(theme.accent.r, theme.accent.g, theme.accent.b).name()));
     QCOMPARE(widget.font().pixelSize(), static_cast<int>(theme.font_size));
     // The bundled typeface reaches the children, status chips included
     QCOMPARE(QFontInfo(widget.findChild<QCheckBox*>()->font()).family(), QString::fromStdString(theme.font_family));
-    panel->set_status(static_cast<int>(ForwardPanel::Status::Finished));
+    panel->form().set_value("status", std::string("Finished"));
+    panel->form().set_tone("status", SettingField::Tone::Positive);
     auto* status = qobject_cast<QLabel*>(widget.formPanel()->editor("status"));
     QVERIFY(status && status->styleSheet().contains(QStringLiteral("rgb(%1, %2, %3)").arg(theme.positive.r).arg(theme.positive.g).arg(theme.positive.b)));
     QCOMPARE(QFontInfo(status->font()).family(), QString::fromStdString(theme.font_family));
@@ -823,31 +792,6 @@ QString fieldLabel(QWidget* editor)
 
 //=============================================================================================================
 
-void TestVizQtViewers::covariancePanel_widget()
-{
-    auto panel = std::make_shared<CovariancePanel>();
-    std::vector<int> reports;
-    panel->set_samples_callback([&reports](int samples) {
-        reports.push_back(samples);
-    });
-    PanelWidget view(panel);
-    QCOMPARE(view.windowTitle(), QStringLiteral("Covariance Settings"));
-    auto* samples = qobject_cast<QSpinBox*>(view.formPanel()->editor("samples"));
-    QVERIFY(samples);
-    QCOMPARE(samples->minimum(), 600);
-    QCOMPARE(samples->maximum(), 36000);
-    samples->setValue(1200);
-    QCOMPARE(reports, std::vector<int>{1200});
-    panel->set_minimum_samples(100);
-    QCOMPARE(samples->maximum(), 6000);
-    panel->set_samples(9000);
-    QCOMPARE(samples->value(), 6000);
-    QCOMPARE(panel->samples(), 6000);
-    QCOMPARE(reports.size(), std::size_t{1});
-}
-
-//=============================================================================================================
-
 void TestVizQtViewers::timeFrequencyPanel_widget()
 {
     auto panel = std::make_shared<TimeFrequencyPanel>();
@@ -868,143 +812,6 @@ void TestVizQtViewers::timeFrequencyPanel_widget()
     QCOMPARE(trials->value(), 8);
     QCOMPARE(panel->trial(), 8);
     QCOMPARE(reports.back().first, 8);
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers::spharaPanel_widget()
-{
-    auto panel = std::make_shared<SPHARAPanel>();
-    std::vector<bool> activations;
-    std::vector<std::tuple<std::string, int, int>> options;
-    SPHARAPanel::Callbacks callbacks;
-    callbacks.activation_changed = [&activations](bool active) {
-        activations.push_back(active);
-    };
-    callbacks.options_changed = [&options](const std::string& system, int first, int second) {
-        options.emplace_back(system, first, second);
-    };
-    panel->set_callbacks(std::move(callbacks));
-    PanelWidget view(panel);
-    SettingsPanel* form = view.formPanel();
-    auto* activate = qobject_cast<QCheckBox*>(form->editor("activateSphara"));
-    auto* system = qobject_cast<QComboBox*>(form->editor("system"));
-    auto* first = qobject_cast<QSpinBox*>(form->editor("first"));
-    auto* second = qobject_cast<QSpinBox*>(form->editor("second"));
-    QVERIFY(activate && system && first && second);
-    QCOMPARE(view.windowTitle(), QStringLiteral("SPHARA Settings"));
-    QCOMPARE(system->count(), 3);
-    QCOMPARE(system->currentText(), QStringLiteral("BabyMEG"));
-    QCOMPARE(first->maximum(), 270);
-    QCOMPARE(first->value(), 270);
-    QCOMPARE(second->value(), 105);
-    QCOMPARE(fieldLabel(first), QStringLiteral("Inner layer:"));
-
-    activate->setChecked(true);
-    QCOMPARE(activations, std::vector<bool>{true});
-
-    // VectorView: Mag and Grad, at most 102 each; one report with the clamped values
-    system->setCurrentIndex(system->findText(QStringLiteral("VectorView")));
-    QCOMPARE(options.size(), std::size_t{1});
-    QCOMPARE(options.back(), std::make_tuple(std::string("VectorView"), 102, 102));
-    QCOMPARE(fieldLabel(first), QStringLiteral("Mag"));
-    QCOMPARE(fieldLabel(second), QStringLiteral("Grad"));
-    QCOMPARE(first->maximum(), 102);
-    QCOMPARE(second->maximum(), 102);
-
-    // Spin boxes report when editing finishes
-    first->setValue(50);
-    QCOMPARE(options.size(), std::size_t{1});
-    emit first->editingFinished();
-    QCOMPARE(options.size(), std::size_t{2});
-    QCOMPARE(std::get<1>(options.back()), 50);
-
-    // EEG: one field of at most 256, the second one hidden
-    system->setCurrentIndex(system->findText(QStringLiteral("EEG")));
-    QCOMPARE(options.size(), std::size_t{3});
-    QCOMPARE(std::get<0>(options.back()), std::string("EEG"));
-    QCOMPARE(fieldLabel(first), QStringLiteral("EEG"));
-    QCOMPARE(first->maximum(), 256);
-    QVERIFY(second->isHidden());
-
-    system->setCurrentIndex(system->findText(QStringLiteral("BabyMEG")));
-    QCOMPARE(fieldLabel(first), QStringLiteral("Inner layer"));
-    QCOMPARE(fieldLabel(second), QStringLiteral("Outer layer"));
-    QCOMPARE(second->maximum(), 105);
-    QVERIFY(!second->isHidden());
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers::minimumNormPanel_widget()
-{
-    {
-        PanelWidget fixed(std::make_shared<MinimumNormPanel>("dSPM"));
-        auto* method = qobject_cast<QComboBox*>(fixed.formPanel()->editor("method"));
-        QVERIFY(method);
-        QCOMPARE(method->currentText(), QStringLiteral("dSPM"));
-        QVERIFY(!method->isEnabled());
-    }
-
-    auto panel = std::make_shared<MinimumNormPanel>();
-    std::vector<std::string> methods;
-    std::vector<std::string> triggers;
-    std::vector<int> timePoints;
-    std::vector<std::filesystem::path> checkpoints;
-    MinimumNormPanel::Callbacks callbacks;
-    callbacks.method_changed = [&methods](const std::string& method) {
-        methods.push_back(method);
-    };
-    callbacks.trigger_type_changed = [&triggers](const std::string& type) {
-        triggers.push_back(type);
-    };
-    callbacks.time_point_changed = [&timePoints](int milliseconds) {
-        timePoints.push_back(milliseconds);
-    };
-    callbacks.model_checkpoint_changed = [&checkpoints](const std::filesystem::path& path) {
-        checkpoints.push_back(path);
-    };
-    panel->set_callbacks(std::move(callbacks));
-    PanelWidget view(panel);
-    SettingsPanel* form = view.formPanel();
-    auto* method = qobject_cast<QComboBox*>(form->editor("method"));
-    auto* trigger = qobject_cast<QComboBox*>(form->editor("triggerType"));
-    auto* timePoint = qobject_cast<QSpinBox*>(form->editor("timePoint"));
-    QWidget* checkpoint = form->editor("modelCheckpoint");
-    QVERIFY(method && trigger && timePoint && checkpoint);
-    QCOMPARE(view.windowTitle(), QStringLiteral("MinimumNorm Settings"));
-    QVERIFY(method->isEnabled());
-    QCOMPARE(method->count(), 4);
-    QCOMPARE(timePoint->maximum(), 10000);
-    QVERIFY(checkpoint->isHidden());
-
-    // The first trigger type is selected and reported; known types are not added twice
-    panel->set_trigger_types({"1", "2"});
-    panel->set_trigger_types({"2", "face"});
-    QCOMPARE(trigger->count(), 3);
-    QCOMPARE(triggers, std::vector<std::string>{"1"});
-    trigger->setCurrentIndex(2);
-    QCOMPARE(triggers.back(), std::string("face"));
-
-    timePoint->setValue(120);
-    QVERIFY(timePoints.empty());
-    emit timePoint->editingFinished();
-    QCOMPARE(timePoints, std::vector<int>{120});
-
-    // CMNE shows the model checkpoint
-    method->setCurrentIndex(method->findText(QStringLiteral("CMNE")));
-    QCOMPARE(methods, std::vector<std::string>{"CMNE"});
-    QCOMPARE(panel->method(), std::string("CMNE"));
-    QVERIFY(!checkpoint->isHidden());
-
-    panel->set_model_checkpoint("model.onnx");
-    QCOMPARE(checkpoints.size(), std::size_t{1});
-    QCOMPARE(panel->model_checkpoint(), std::filesystem::path("model.onnx"));
-    auto* edit = checkpoint->findChild<QLineEdit*>();
-    QVERIFY(edit);
-    QCOMPARE(edit->text(), QStringLiteral("model.onnx"));
-    panel->set_model_checkpoint("model.onnx");
-    QCOMPARE(checkpoints.size(), std::size_t{1});
 }
 
 //=============================================================================================================
@@ -1228,78 +1035,6 @@ void TestVizQtViewers::averagingPanel_widget()
 
 //=============================================================================================================
 
-void TestVizQtViewers::artifactPanel_widget()
-{
-    auto channel = [](int kind, int unit) {
-        ChannelInfo ch;
-        ch.kind = kind;
-        ch.unit = unit;
-        return ch;
-    };
-    const QString path = QStringLiteral("test_viz_qt_viewers_artifact_%1").arg(QCoreApplication::applicationPid());
-    QSettings(QStringLiteral("MNECPP")).remove(path);
-    {
-        auto artifact = std::make_shared<ArtifactPanel>();
-        std::vector<std::map<std::string, double>> reports;
-        artifact->set_thresholds_callback([&reports](const std::map<std::string, double>& thresholds) {
-            reports.push_back(thresholds);
-        });
-        PanelWidget view(artifact, path);
-        view.show();
-        SettingsPanel* panel = view.formPanel();
-        auto* active = qobject_cast<QCheckBox*>(panel->editor("doArtifactThresholdReduction"));
-        auto* gradMantissa = qobject_cast<QDoubleSpinBox*>(panel->editor("artifactThresholdsFirst/grad"));
-        auto* gradExponent = qobject_cast<QSpinBox*>(panel->editor("artifactThresholdsSecond/grad"));
-        auto* eog = panel->editor("artifactThresholdsFirst/eog");
-        QVERIFY(active && gradMantissa && gradExponent && eog);
-        // Nothing shows before channels arrive
-        QVERIFY(active->isHidden() && gradMantissa->isHidden());
-        QVERIFY(!artifact->rejection_active());
-
-        artifact->set_channels({channel(FIFFV_MEG_CH, FIFF_UNIT_T_M), channel(FIFFV_EEG_CH, FIFF_UNIT_V)});
-        QCOMPARE(reports.size(), std::size_t{1});
-        QVERIFY(!active->isHidden() && !gradMantissa->isHidden() && !gradExponent->isHidden());
-        QVERIFY(eog->isHidden());
-        QCOMPARE(gradMantissa->prefix(), QStringLiteral("+/-"));
-        QCOMPARE(gradExponent->prefix(), QStringLiteral("e"));
-
-        // Mantissa and exponent compose the threshold
-        gradMantissa->setValue(4.0);
-        gradExponent->setValue(-11);
-        QCOMPARE(reports.size(), std::size_t{3});
-        const std::map<std::string, double>& map = reports.back();
-        QCOMPARE(map.size(), std::size_t(3));
-        QVERIFY(qAbs(map.at("grad") - 4e-11) < 1e-20);
-        QCOMPARE(map.at("eeg"), 0.1);
-        active->click();
-        QVERIFY(artifact->rejection_active());
-        QCOMPARE(artifact->thresholds().at("Active"), 1.0);
-    }
-
-    {
-        QSettings settings(QStringLiteral("MNECPP"));
-        const QString group = path + QStringLiteral("/ArtifactSettingsView/");
-        QVERIFY(settings.value(group + QStringLiteral("doArtifactThresholdReduction")).toBool());
-        QCOMPARE(settings.value(group + QStringLiteral("artifactThresholdsFirst/grad")).toDouble(), 4.0);
-        QCOMPARE(settings.value(group + QStringLiteral("artifactThresholdsSecond/grad")).toInt(), -11);
-        QVERIFY(!settings.contains(group + QStringLiteral("present/grad")));
-    }
-    {
-        auto artifact = std::make_shared<ArtifactPanel>(std::vector<ChannelInfo>{channel(FIFFV_MEG_CH, FIFF_UNIT_T_M)});
-        int reports = 0;
-        artifact->set_thresholds_callback([&reports](const std::map<std::string, double>&) {
-            ++reports;
-        });
-        PanelWidget view(artifact, path);
-        QCOMPARE(reports, 0);
-        QVERIFY(artifact->rejection_active());
-        QVERIFY(qAbs(artifact->thresholds().at("grad") - 4e-11) < 1e-20);
-    }
-    QSettings(QStringLiteral("MNECPP")).remove(path);
-}
-
-//=============================================================================================================
-
 void TestVizQtViewers::triggerDetectionPanel_widget()
 {
     auto triggers = std::make_shared<TriggerDetectionPanel>();
@@ -1366,34 +1101,6 @@ void TestVizQtViewers::progressView_updateProgress()
         view.clearView();
         QApplication::processEvents();
     }
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers::quickControlView_addGroupBox()
-{
-    QuickControlView view("test_viz_qt_viewers", "Test Controls");
-
-    // addWidget(widget, tabName)
-    QWidget* child1 = new QWidget(&view);
-    view.addWidget(child1, "Settings");
-
-    // addGroupBox(widget, groupName, tabName)
-    QWidget* child2 = new QWidget(&view);
-    view.addGroupBox(child2, "Test Group", "Settings");
-
-    // addGroupBoxWithTabs(widget, groupName, tabNameInsideGroup, tabName)
-    QWidget* child3 = new QWidget(&view);
-    view.addGroupBoxWithTabs(child3, "Tabs Group", "Sub-Tab", "Settings");
-
-    view.setOpacityValue(80);
-    view.setVisiblityHideOpacityClose(true);
-
-    view.saveSettings();
-    view.loadSettings();
-    view.clear();
-
-    QApplication::processEvents();
 }
 
 //=============================================================================================================

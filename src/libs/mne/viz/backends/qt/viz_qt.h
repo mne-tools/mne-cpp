@@ -78,12 +78,10 @@
 #include "viewers/multiview.h"
 #include "viewers/multiviewwindow.h"
 #include "viewers/progressview.h"
-#include "viewers/quickcontrolview.h"
 
 #include "viewers/helpers/bids_view_model.h"
 #include "viewers/helpers/channel_info_model.h"
 #include "viewers/helpers/channeldatamodel.h"
-#include "viewers/helpers/draggableframelesswidget.h"
 #include "viewers/helpers/evoked_set_model.h"
 #include "viewers/helpers/preprocessing_operator.h"
 #include "viewers/helpers/selectionitem.h"

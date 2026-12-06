@@ -88,7 +88,7 @@ IF "%LINK_OPTION%"=="dynamic" (
     ECHO.
 
     REM Solve dependencies for top-level DLLs only (not plugin subdirs).
-    REM Using /b without /s to avoid recursing into mne_scan_plugins/ etc.
+    REM Using /b without /s to avoid recursing into mne_analyze_plugins/ etc.
     REM which would bloat each plugin dir with duplicate Qt DLLs.
     SET "DLL_COUNT=0"
     for /f %%f in ('dir /b *.dll 2^>nul') do (
@@ -165,7 +165,6 @@ IF "%LINK_OPTION%"=="dynamic" (
         REM This script needs to be run from the top level mne-cpp repo folder
         REM Delete folders which we do not want to ship
         %MOCK_TEXT%rmdir %OUT_DIR_NAME%\resources\data /s /q
-        %MOCK_TEXT%rmdir %OUT_DIR_NAME%\bin\mne_scan_plugins /s /q
         %MOCK_TEXT%rmdir %OUT_DIR_NAME%\bin\mne_analyze_plugins /s /q
 
         REM Creating archive of everything in the bin directory

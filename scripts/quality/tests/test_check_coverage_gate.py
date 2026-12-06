@@ -132,7 +132,7 @@ class TestLibraryFloors(GateTestCase):
 _SCOPES = {"$comment": "x",
            "src/libs/": {"unit_depth": 2, "unit_line_percent": 80.0},
            "src/apps/": {"unit_depth": 1, "unit_line_percent": 60.0},
-           "src/apps/mne_scan/plugins/": {"unit_depth": 1, "unit_line_percent": 50.0},
+           "src/apps/mne_scan/core/": {"unit_depth": 0, "unit_line_percent": 50.0},
            "src/tools/": {"unit_depth": 2, "unit_line_percent": 70.0}}
 _TOOL = "src/tools/forward/mne_x/"
 
@@ -181,14 +181,14 @@ class TestUnitFloors(GateTestCase):
         self.write_policy(floors={_TOOL: 30.0})
         self.assertEqual(0, self.run_report(self.record(_TOOL + "main.cpp", 30, 70))[0])
 
-    def test_plugin_is_its_own_unit(self) -> None:
-        """Files belong to the unit of the longest scope: the plugin, not the mne_scan application."""
+    def test_nested_scope_is_its_own_unit(self) -> None:
+        """Files belong to the unit of the longest scope: the MNE Scan core, not the mne_scan application."""
         self.write_policy(floors={})
-        report = (self.record("src/apps/mne_scan/plugins/hpi/hpi.cpp", 50, 50)
-                  + self.record("src/apps/mne_scan/libs/scShared/a.cpp", 60, 40))
+        report = (self.record("src/apps/mne_scan/core/scan_session.cpp", 50, 50)
+                  + self.record("src/apps/mne_scan/app/main.cpp", 60, 40))
         code, text = self.run_report(report)
         self.assertEqual(0, code, text)
-        self.assertIn("Unit src/apps/mne_scan/plugins/hpi/", text)
+        self.assertIn("Unit src/apps/mne_scan/core/", text)
         self.assertIn("Unit src/apps/mne_scan/ ", text)
 
     def test_library_unit_is_the_library_directory(self) -> None:
@@ -267,7 +267,7 @@ class TestPolicy(unittest.TestCase):
 
     def test_unit_minimums_are_the_v3_g2_floors(self) -> None:
         scopes = gate.scope_minimums(gate.load_policy(gate.POLICY_FILE))
-        self.assertEqual({"src/libs/": 80.0, "src/apps/": 60.0, "src/apps/mne_scan/plugins/": 50.0, "src/apps/mne_scan/core/": 60.0,
+        self.assertEqual({"src/libs/": 80.0, "src/apps/": 60.0, "src/apps/mne_scan/core/": 60.0,
                           "src/apps/mne_scan/app/": 60.0, "src/apps/mne_scan/ui/": 60.0, "src/apps/mne_scan/sdl/": 60.0, "src/tools/": 80.0},
                          {prefix: scope["unit_line_percent"] for prefix, scope in scopes.items()})
 

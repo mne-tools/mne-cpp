@@ -222,8 +222,8 @@
       "missing_tests": []
     },
     "viz": {
-      "classes": 235,
-      "tested": 226,
+      "classes": 225,
+      "tested": 216,
       "untested": [
         "ElectrodeObject",
         "GeometryInfo",
@@ -238,10 +238,9 @@
       "missing_tests": []
     },
     "viz_qt": {
-      "classes": 57,
-      "tested": 54,
+      "classes": 55,
+      "tested": 53,
       "untested": [
-        "DraggableFramelessWidget",
         "MultiViewWindow",
         "SensorTreeItem"
       ],

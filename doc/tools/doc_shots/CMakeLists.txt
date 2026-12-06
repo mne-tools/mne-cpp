@@ -90,21 +90,6 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src/apps)
 
 # Optional kinds: each app can be switched off, and the manifest then fails with "Unknown shot kind".
-if(TARGET mne_scan_app_core)
-    target_sources(${PROJECT_NAME} PRIVATE shot_mne_scan_app.cpp shot_mne_scan_app.h)
-    target_link_libraries(${PROJECT_NAME} PRIVATE mne_scan_app_core)
-    target_compile_definitions(${PROJECT_NAME} PRIVATE
-        MNE_DOC_SHOTS_HAVE_SCAN
-        MNE_SCAN_PLUGIN_DIR="$<TARGET_FILE_DIR:scan_writetofile>")
-    # The plugins are loaded at run time from their own directory.
-    foreach(_plugin scan_fiffsimulator scan_writetofile scan_averaging scan_covariance scan_noisereduction
-                    scan_rtclustmne scan_hpi scan_rtfwd scan_neuronalconnectivity scan_ftbuffer scan_natus
-                    scan_babymeg scan_lsladapter)
-        if(TARGET ${_plugin})
-            add_dependencies(${PROJECT_NAME} ${_plugin})
-        endif()
-    endforeach()
-endif()
 if(TARGET mne_analyze_studio_app_core)
     target_sources(${PROJECT_NAME} PRIVATE shot_mne_analyze_studio_app.cpp shot_mne_analyze_studio_app.h)
     target_link_libraries(${PROJECT_NAME} PRIVATE mne_analyze_studio_app_core)

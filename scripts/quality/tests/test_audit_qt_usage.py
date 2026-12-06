@@ -104,7 +104,7 @@ class CeilingTests(unittest.TestCase):
 
 UNIT_POLICY = {**POLICY, "exclude_path_fragments": {"/FormFiles/": ""},
                "tools": {"scan_root": "src/tools", "depth": 2, "kept": {}, "ceilings": {}},
-               "applications": {"scan_root": "src/apps", "depth": 1, "split": ["mne_scan/plugins"], "kept": {},
+               "applications": {"scan_root": "src/apps", "depth": 1, "split": ["mne_analyze/plugins"], "kept": {},
                                 "ceilings": {}}}
 QT_CMAKE = "set(QT_REQUIRED_COMPONENTS Core Widgets)\nadd_executable(app main.cpp)\n"
 
@@ -173,18 +173,18 @@ class UiClassificationTests(unittest.TestCase):
                 "src/tools/conversion/mne_a/main.cpp": "struct Sensor { double qGain; };\n",
                 "src/apps/mne_scan/CMakeLists.txt": QT_CMAKE,
                 "src/apps/mne_scan/main.cpp": "#include <QApplication>\n",
-                "src/apps/mne_scan/plugins/CMakeLists.txt": "add_subdirectory(averaging)\n",
-                "src/apps/mne_scan/plugins/averaging/CMakeLists.txt":
+                "src/apps/mne_analyze/plugins/CMakeLists.txt": "add_subdirectory(averaging)\n",
+                "src/apps/mne_analyze/plugins/averaging/CMakeLists.txt":
                     "target_link_libraries(averaging Qt${QT_VERSION_MAJOR}::Core)\n",
-                "src/apps/mne_scan/plugins/averaging/averaging.cpp": "QSharedPointer<int> p;\n",
+                "src/apps/mne_analyze/plugins/averaging/averaging.cpp": "QSharedPointer<int> p;\n",
             })
             report = audit.build_report(root, UNIT_POLICY)
         self.assertEqual(list(report["tools"]["units"]), ["conversion/mne_a"])
         self.assertEqual(report["tools"]["summary"]["with_qt"], [])
         apps = report["applications"]["units"]
-        self.assertEqual(list(apps), ["mne_scan", "mne_scan/plugins/averaging"])
+        self.assertEqual(list(apps), ["mne_analyze/plugins/averaging", "mne_scan"])
         self.assertEqual((apps["mne_scan"]["ui_files"], apps["mne_scan"]["modules"]), (1, ["Core", "Widgets"]))
-        plugin = apps["mne_scan/plugins/averaging"]
+        plugin = apps["mne_analyze/plugins/averaging"]
         self.assertEqual((plugin["non_ui_files"], plugin["non_ui_tokens"], plugin["modules"]), (1, 1, ["Core"]))
 
 
@@ -285,7 +285,7 @@ class RepositoryTests(unittest.TestCase):
         tools = {path.parent.relative_to(audit.REPO_ROOT / "src/tools").as_posix()
                  for path in (audit.REPO_ROOT / "src/tools").glob("*/*/CMakeLists.txt")}
         self.assertEqual(set(report["tools"]["units"]), tools)
-        self.assertIn("mne_scan/plugins/averaging", report["applications"]["units"])
+        self.assertIn("mne_scan", report["applications"]["units"])
         self.assertIn("mne_browse", report["applications"]["units"])
 
 

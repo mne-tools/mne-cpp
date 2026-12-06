@@ -103,14 +103,8 @@ entries in `screenshots/manifest.json` are the current real grabs.
 The eight `mne-align/{overview,step1-setup,step2-fiducials,step3-eeg-cap,step4-head-shape,step5-verify,step6-save,step7-done}`
 entries in `screenshots/manifest.json` are the corresponding real grabs.
 
-`mne_scan_app` builds the MNE Scan main window with the plugins of the build
-(loaded from the `mne_scan_plugins` directory next to the built `mne_scan`):
-
-| Key         | Type / values                                  | Effect |
-|-------------|------------------------------------------------|--------|
-| `pipeline`  | array of `{ plugin, x, y }`                    | Places the plugins (by display name, e.g. `"Fiff Simulator"`) at the scene positions; consecutive entries are connected. |
-| `select`    | plugin display name                            | Selects that plugin, so its setup widget is shown. |
-| `open_menu` | `"sensor"` \| `"algorithm"`                    | Paints the open plugin menu next to its tool button. |
+MNE Scan renders its own screenshots through its control channel (`ui.screenshot`, T15.6), not through
+`mne_doc_shots`.
 
 `mne_analyze_studio_app` builds the Analyze Studio workbench in offline mode
 (`MNE_ANALYZE_STUDIO_OFFLINE`: no Neuro Kernel / Skill Host processes, no
@@ -123,7 +117,7 @@ keychain access) and previews a workflow graph without executing it:
 | `center`      | `"graph"` \| `"editor"`       | Which center tab is in front (default `graph`). |
 
 Each app exposes its window through a static `*_app_core` library
-(`mne_inspect_app_core`, `mne_align_app_core`, `mne_scan_app_core`,
+(`mne_inspect_app_core`, `mne_align_app_core`,
 `mne_analyze_studio_app_core`).
 
 ## Documentation gate (local and CI)

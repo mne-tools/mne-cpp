@@ -1,5 +1,5 @@
 {
-    "$comment": "Reference outputs of the MNE Scan 2.x processing plugins, written by test_scan2x_capture (MNE_SCAN2X_CAPTURE); layout in README.md.",
+    "$comment": "Reference outputs of the MNE Scan 2.x processing plugins, written by test_scan2x_capture (MNE_SCAN2X_CAPTURE) before the plugins were removed; layout in README.md.",
     "format": 1,
     "plugins": [
         "averaging",
