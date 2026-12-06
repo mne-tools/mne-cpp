@@ -1559,9 +1559,10 @@ ControlDescription toggle(std::string id, std::string label, std::string group, 
 class Screens : public ScanScreen
 {
 public:
-    Screens(Screen screen, const Theme& theme, const ScreenData& data)
+    Screens(Screen screen, const Theme& theme, const ScreenData& data, bool live)
     : m_theme(theme)
     , m_data(data)
+    , m_live(live)
     , m_workspace(theme)
     , m_shell(m_workspace, theme)
     {
@@ -1615,6 +1616,9 @@ public:
         if (m_start < 0) {
             m_start = now_ms;
         }
+        if (m_liveTraces) {
+            stream(now_ms - m_start);
+        }
         if (m_recording) {
             const std::int64_t elapsed = 754000 + (now_ms - m_start);
             if (elapsed / 1000 != m_lastSecond) {
@@ -1625,6 +1629,71 @@ public:
     }
 
 private:
+    /** The raw data as a live trace view: the channels of the raw tile, their samples streamed in a loop. */
+    RenderSurfaceClient& live_traces()
+    {
+        const TraceSet& set = m_data.meg;
+        std::vector<TraceBuffer::ChannelSpec> specs;
+        specs.reserve(set.channels.size());
+        for (const TraceChannel& channel : set.channels) {
+            TraceBuffer::ChannelSpec spec;
+            spec.name = channel.name;
+            spec.type_label = channel.type == Theme::TraceType::EEG ? "EEG" : channel.type == Theme::TraceType::EOG ? "EOG"
+                : channel.type == Theme::TraceType::Stimulus                                                        ? "STIM"
+                                                                                                                    : "MEG";
+            spec.color = m_theme.trace_color(channel.type);
+            spec.default_scale = static_cast<float>(channel.scale > 0.0 ? channel.scale : 1.0);
+            spec.bad = channel.bad;
+            specs.push_back(std::move(spec));
+        }
+        m_liveBuffer = std::make_unique<TraceBuffer>();
+        m_liveBuffer->set_channels(std::move(specs));
+        m_liveBuffer->set_sample_rate(static_cast<float>(set.sfreq));
+        m_liveBuffer->set_capacity(30 * static_cast<int>(set.sfreq));
+        m_liveTraces = std::make_unique<TraceViewClient>();
+        m_liveTraces->style().background = m_theme.surface;
+        TraceView& view = m_liveTraces->view();
+        view.set_sfreq(set.sfreq);
+        view.set_first_file_sample(0);
+        view.set_visible_channel_count(static_cast<int>(set.channels.size()));
+        view.set_samples_per_pixel(5.0);
+        m_streamed = static_cast<int>(10.0 * set.sfreq);
+        m_liveBuffer->set_data(samples(0, m_streamed), 0);
+        m_liveTraces->set_source(m_liveBuffer.get());
+        return *m_liveTraces;
+    }
+
+    /** Samples [first, first + count) of the raw tile's channels, repeating the recorded stretch. */
+    Eigen::MatrixXd samples(int first, int count) const
+    {
+        const TraceSet& set = m_data.meg;
+        Eigen::MatrixXd block(static_cast<Eigen::Index>(set.channels.size()), count);
+        for (std::size_t c = 0; c < set.channels.size(); ++c) {
+            const std::vector<float>& recorded = set.channels[c].samples;
+            for (int s = 0; s < count; ++s) {
+                const std::size_t at = recorded.empty() ? 0 : static_cast<std::size_t>(first + s) % recorded.size();
+                block(static_cast<Eigen::Index>(c), s) = recorded.empty() ? 0.0 : recorded[at];
+            }
+        }
+        return block;
+    }
+
+    /** Appends what arrived after @p elapsed_ms of streaming and follows the end. */
+    void stream(std::int64_t elapsed_ms)
+    {
+        const double sfreq = m_data.meg.sfreq;
+        const int due = static_cast<int>(10.0 * sfreq) + static_cast<int>(static_cast<double>(elapsed_ms) * sfreq / 1000.0);
+        if (due <= m_streamed) {
+            return;
+        }
+        const int count = std::min(due - m_streamed, static_cast<int>(sfreq));
+        m_liveBuffer->append_data(samples(m_streamed, count));
+        m_streamed += count;
+        m_liveTraces->data_changed();
+        TraceView& view = m_liveTraces->view();
+        view.set_scroll_sample(std::max(0.0, m_streamed - view.view_width() * view.samples_per_pixel()));
+    }
+
     PaintedView& painted(PaintedView::Paint paint)
     {
         m_views.push_back(std::make_unique<PaintedView>(m_theme, std::move(paint)));
@@ -1821,7 +1890,7 @@ private:
                             HealthIndicator{"disk", "Disk", "412 GB", StatusSeverity::Positive, "6 h of recording left"}});
 
         // Raw data
-        PaintedView& raw = painted([this](Canvas& canvas, const Rect& area, const Theme& t, const TextMetrics& metrics) {
+        RenderSurfaceClient& raw = m_live ? live_traces() : painted([this](Canvas& canvas, const Rect& area, const Theme& t, const TextMetrics& metrics) {
             paint_traces(canvas, area, t, metrics, m_data.meg, 0.86, true, {{std::tuple{6.1, 6.6, std::string("Blink")}}});
         });
         //! [tile_workspace_usage]
@@ -2100,6 +2169,10 @@ private:
 
     const Theme& m_theme;
     const ScreenData& m_data;
+    bool m_live = false;
+    std::unique_ptr<TraceBuffer> m_liveBuffer;
+    std::unique_ptr<TraceViewClient> m_liveTraces;
+    int m_streamed = 0;
     std::vector<std::unique_ptr<PaintedView>> m_views;
     std::vector<std::unique_ptr<SettingsForm>> m_forms;
     std::vector<std::unique_ptr<FormView>> m_formViews;
@@ -2137,9 +2210,9 @@ std::string screen_name(Screen screen)
 
 //=============================================================================================================
 
-std::unique_ptr<ScanScreen> make_screen(Screen screen, const Theme& theme, const std::filesystem::path& data_dir)
+std::unique_ptr<ScanScreen> make_screen(Screen screen, const Theme& theme, const std::filesystem::path& data_dir, bool live)
 {
-    return std::make_unique<Screens>(screen, theme, screen_data(data_dir));
+    return std::make_unique<Screens>(screen, theme, screen_data(data_dir), live);
 }
 
 } // namespace workbench_example

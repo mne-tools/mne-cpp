@@ -23,7 +23,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstring>
 #include <span>
+#include <string>
 #include <vector>
 
 //=============================================================================================================
@@ -37,15 +39,6 @@ namespace
 
 // Clip-space corners and texture coordinates of a quad over the whole viewport
 constexpr std::array<float, 16> kQuad = {-1.f, 1.f, 0.f, 0.f, -1.f, -1.f, 0.f, 1.f, 1.f, 1.f, 1.f, 0.f, 1.f, -1.f, 1.f, 1.f};
-
-GPURect intersected(const GPURect& a, const GPURect& b)
-{
-    const int x0 = std::max(a.x, b.x);
-    const int y0 = std::max(a.y, b.y);
-    const int x1 = std::min(a.x + a.width, b.x + b.width);
-    const int y1 = std::min(a.y + a.height, b.y + b.height);
-    return GPURect{x0, y0, std::max(0, x1 - x0), std::max(0, y1 - y0)};
-}
 
 std::uint32_t packed(Color c)
 {
@@ -128,6 +121,9 @@ GPURect SurfaceCompositor::pixel_rect(const Rect& rect, double ratio)
 
 void SurfaceCompositor::begin(const GPUFrameTarget& target, std::optional<Color> clear)
 {
+    m_items.clear();
+    m_extraDamage.clear();
+    m_clear = clear;
     m_target = target;
     if (m_target.device_pixel_ratio <= 0.0) {
         m_target.device_pixel_ratio = 1.0;
@@ -147,7 +143,7 @@ void SurfaceCompositor::begin(const GPUFrameTarget& target, std::optional<Color>
 void SurfaceCompositor::quad(GpuHandle texture, const GPURect& viewport)
 {
     const GPURect whole{0, 0, m_target.pixel_width, m_target.pixel_height};
-    const GPURect visible = intersected(viewport, whole);
+    const GPURect visible = rect_intersection(viewport, whole);
     if (visible.width <= 0 || visible.height <= 0) {
         return;
     }
@@ -192,6 +188,9 @@ void SurfaceCompositor::add_layer(std::string_view key, const Rect& rect, std::u
         layer.pixel_width = pixels.width;
         layer.pixel_height = pixels.height;
         ++m_layerDraws;
+        m_items.push_back(Item{"L" + std::string(key), pixels, {pixels}});
+    } else {
+        m_items.push_back(Item{"L" + std::string(key), pixels, {}});
     }
     quad(layer.texture, pixels);
 }
@@ -203,6 +202,26 @@ void SurfaceCompositor::add_fill(const Rect& rect, Color color)
     if (color.a == 0) {
         return;
     }
+    const GPURect pixels = pixel_rect(rect, m_target.device_pixel_ratio);
+    const std::string id = "F" + std::to_string(packed(color)) + "#";
+    const auto occurrence = std::ranges::count_if(m_items, [&id](const Item& item) {
+        return item.id.starts_with(id);
+    });
+    m_items.push_back(Item{id + std::to_string(occurrence), pixels, {}});
+    fill_quad(pixels, color);
+}
+
+//=============================================================================================================
+
+void SurfaceCompositor::add_damage_rect(const Rect& rect)
+{
+    m_extraDamage.push_back(pixel_rect(rect, m_target.device_pixel_ratio));
+}
+
+//=============================================================================================================
+
+void SurfaceCompositor::fill_quad(const GPURect& pixels, Color color)
+{
     GpuHandle& texture = m_fills[packed(color)];
     if (texture == 0) {
         Image pixel = Image::transparent(1, 1);
@@ -212,7 +231,7 @@ void SurfaceCompositor::add_fill(const Rect& rect, Color color)
         fill.linear_filter = false;
         texture = m_resources.create_texture(std::move(fill));
     }
-    quad(texture, pixel_rect(rect, m_target.device_pixel_ratio));
+    quad(texture, pixels);
 }
 
 //=============================================================================================================
@@ -263,6 +282,23 @@ void SurfaceCompositor::add_client(RenderSurfaceClient& client, const Rect& rect
     const GPUFrame frame = client.frame(target);
     const GPUResources& source = client.resources();
 
+    Item item{"C" + std::to_string(std::hash<const RenderSurfaceClient*>{}(&client)), area, {}};
+    if (frame.damage) {
+        m_signatures.erase(&client);
+        for (const GPURect& rect : *frame.damage) {
+            item.changed.push_back(rect_intersection(GPURect{rect.x + area.x, rect.y + area.y, rect.width, rect.height}, area));
+        }
+    } else {
+        // A child that does not know its damage changed where its frame differs from its last one
+        std::vector<std::uint64_t> now = signature(frame, source, area);
+        std::vector<std::uint64_t>& last = m_signatures[&client];
+        if (now != last) {
+            item.changed.push_back(area);
+            last = std::move(now);
+        }
+    }
+    m_items.push_back(std::move(item));
+
     for (const GPUPass& pass : frame.passes) {
         // Only passes of 3-D children clear the depth buffer; 2-D children share one pass
         const bool depth = std::ranges::any_of(pass.draws, [&source](const GPUDraw& draw) {
@@ -276,7 +312,7 @@ void SurfaceCompositor::add_client(RenderSurfaceClient& client, const Rect& rect
             m_frame.passes.push_back(std::move(next));
         }
         if (pass.clear_color) {
-            add_fill(rect, Color{pass.clear_color->r, pass.clear_color->g, pass.clear_color->b, 255});
+            fill_quad(area, Color{pass.clear_color->r, pass.clear_color->g, pass.clear_color->b, 255});
         }
         for (const GPUDraw& draw : pass.draws) {
             GPUDraw mapped = draw;
@@ -292,9 +328,9 @@ void SurfaceCompositor::add_client(RenderSurfaceClient& client, const Rect& rect
             mapped.viewport = GPURect{viewport.x + area.x, viewport.y + area.y, viewport.width, viewport.height};
             GPURect scissor = area;
             if (draw.scissor) {
-                scissor = intersected(area, GPURect{draw.scissor->x + area.x, draw.scissor->y + area.y, draw.scissor->width, draw.scissor->height});
+                scissor = rect_intersection(area, GPURect{draw.scissor->x + area.x, draw.scissor->y + area.y, draw.scissor->width, draw.scissor->height});
             }
-            mapped.scissor = intersected(scissor, GPURect{0, 0, m_target.pixel_width, m_target.pixel_height});
+            mapped.scissor = rect_intersection(scissor, GPURect{0, 0, m_target.pixel_width, m_target.pixel_height});
             if (mapped.scissor->width > 0 && mapped.scissor->height > 0 && mapped.pipeline != 0) {
                 m_frame.passes.back().draws.push_back(std::move(mapped));
             }
@@ -306,13 +342,127 @@ void SurfaceCompositor::add_client(RenderSurfaceClient& client, const Rect& rect
 
 GPUFrame SurfaceCompositor::finish()
 {
+    m_frame.damage = frame_damage();
+    m_previousItems = std::move(m_items);
+    m_items.clear();
+    m_previousTarget = m_target;
+    m_previousClear = m_clear;
+    m_composed = true;
     return std::move(m_frame);
+}
+
+//=============================================================================================================
+
+std::optional<std::vector<GPURect>> SurfaceCompositor::frame_damage() const
+{
+    if (!m_composed || !m_previousTarget || m_previousTarget->pixel_width != m_target.pixel_width || m_previousTarget->pixel_height != m_target.pixel_height ||
+        m_previousTarget->device_pixel_ratio != m_target.device_pixel_ratio || m_previousTarget->clip_correction != m_target.clip_correction ||
+        m_previousClear != m_clear) {
+        return std::nullopt;
+    }
+    std::vector<GPURect> damage;
+    std::map<std::string_view, std::size_t> previous;
+    for (std::size_t i = 0; i < m_previousItems.size(); ++i) {
+        previous.emplace(m_previousItems[i].id, i);
+    }
+    std::vector<bool> kept(m_previousItems.size(), false);
+    std::size_t lastIndex = 0;
+    bool any = false;
+    for (const Item& item : m_items) {
+        const auto found = previous.find(item.id);
+        if (found == previous.end()) {
+            add_damage(damage, item.rect);
+            continue;
+        }
+        const Item& before = m_previousItems[found->second];
+        kept[found->second] = true;
+        // An item drawn before one that preceded it changes how the two overlap
+        const bool reordered = any && found->second < lastIndex;
+        lastIndex = std::max(lastIndex, found->second);
+        any = true;
+        if (before.rect != item.rect || reordered) {
+            add_damage(damage, before.rect);
+            add_damage(damage, item.rect);
+            continue;
+        }
+        for (const GPURect& rect : item.changed) {
+            add_damage(damage, rect);
+        }
+    }
+    for (std::size_t i = 0; i < m_previousItems.size(); ++i) {
+        if (!kept[i]) {
+            add_damage(damage, m_previousItems[i].rect);
+        }
+    }
+    for (const GPURect& rect : m_extraDamage) {
+        add_damage(damage, rect);
+    }
+    const GPURect whole{0, 0, m_target.pixel_width, m_target.pixel_height};
+    for (GPURect& rect : damage) {
+        rect = rect_intersection(rect, whole);
+    }
+    std::erase_if(damage, [](const GPURect& rect) {
+        return rect.width <= 0 || rect.height <= 0;
+    });
+    return damage;
+}
+
+//=============================================================================================================
+
+std::vector<std::uint64_t> SurfaceCompositor::signature(const GPUFrame& frame, const GPUResources& source, const GPURect& area) const
+{
+    std::vector<std::uint64_t> out;
+    const auto rect = [&out](const std::optional<GPURect>& r) {
+        out.push_back(r ? 1u : 0u);
+        if (r) {
+            out.push_back((static_cast<std::uint64_t>(static_cast<std::uint32_t>(r->x)) << 32) | static_cast<std::uint32_t>(r->y));
+            out.push_back((static_cast<std::uint64_t>(static_cast<std::uint32_t>(r->width)) << 32) | static_cast<std::uint32_t>(r->height));
+        }
+    };
+    const auto revision = [&out, &source](GpuHandle handle) {
+        out.push_back(handle);
+        if (const GPUBuffer* buffer = source.buffer(handle)) {
+            out.push_back(buffer->revision);
+        } else if (const GPUTexture* texture = source.texture(handle)) {
+            out.push_back(texture->revision);
+        }
+    };
+    rect(area);
+    for (const GPUPass& pass : frame.passes) {
+        out.push_back(pass.clear_color ? (std::uint64_t{1} << 32) | packed(*pass.clear_color) : 0u);
+        out.push_back(pass.clear_depth ? 1u : 0u);
+        for (const GPUDraw& draw : pass.draws) {
+            out.push_back(draw.pipeline);
+            for (const GpuHandle buffer : draw.vertex_buffers) {
+                revision(buffer);
+            }
+            revision(draw.index_buffer);
+            out.push_back((static_cast<std::uint64_t>(draw.first) << 32) | draw.count);
+            out.push_back(draw.instance_count);
+            for (const GPUUniformBlock& block : draw.uniforms) {
+                out.push_back((static_cast<std::uint64_t>(static_cast<std::uint32_t>(block.binding)) << 32) | block.data.size());
+                for (std::size_t i = 0; i < block.data.size(); i += sizeof(std::uint64_t)) {
+                    std::uint64_t word = 0;
+                    std::memcpy(&word, block.data.data() + i, std::min(sizeof(word), block.data.size() - i));
+                    out.push_back(word);
+                }
+            }
+            for (const GPUTextureBinding& binding : draw.textures) {
+                out.push_back(static_cast<std::uint64_t>(binding.binding));
+                revision(binding.texture);
+            }
+            rect(draw.viewport);
+            rect(draw.scissor);
+        }
+    }
+    return out;
 }
 
 //=============================================================================================================
 
 void SurfaceCompositor::forget(const RenderSurfaceClient& client)
 {
+    m_signatures.erase(&client);
     for (auto it = m_copies.begin(); it != m_copies.end();) {
         if (it->first.first == &client) {
             m_resources.release(it->second.handle);

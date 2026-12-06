@@ -1084,7 +1084,8 @@ void test_trace_frame()
     SoftwareRenderer renderer;
     CHECK(scene_golden::matches_png(renderer.render(frame, resources), GOLDEN_DIR "/trace_frame.png"));
 
-    // A small scroll reuses the vertices and the marker texture; the scalebars are drawn again
+    // A small scroll reuses the vertices and the marker texture; the scalebars are drawn again, the same, so their
+    // texture keeps its revision
     const GpuHandle vertices = frame.passes[0].draws[0].vertex_buffers[0];
     const GpuHandle overlay = frame.passes[0].draws[4].textures[0].texture;
     const std::uint64_t vertexRevision = resources.buffer(vertices)->revision;
@@ -1093,9 +1094,9 @@ void test_trace_frame()
     view.set_scroll_sample(990.0);
     frame = builder.build(view, source, style, markers, metrics, target);
     CHECK(resources.buffer(vertices)->revision == vertexRevision && resources.texture(overlay)->revision == overlayRevision);
-    CHECK(resources.texture(builder.hud_texture())->revision > hudRevision);
+    CHECK(resources.texture(builder.hud_texture())->revision == hudRevision);
 
-    // A zoom or invalidate_overlay() draws the marker texture again; at twice the pixel ratio it has twice the pixels
+    // A zoom draws the marker texture again; at twice the pixel ratio it has twice the pixels
     view.set_samples_per_pixel(2.0);
     builder.geometry().invalidate();
     target.pixel_width = 480;
@@ -1105,9 +1106,10 @@ void test_trace_frame()
     CHECK(resources.buffer(vertices)->revision > vertexRevision && resources.texture(overlay)->revision > overlayRevision);
     CHECK(resources.texture(overlay)->pixel_width() == 3 * 240 * 2 && resources.texture(overlay)->pixel_height() == 240);
     const std::uint64_t zoomedRevision = resources.texture(overlay)->revision;
+    // invalidate_overlay() draws the markers again; unchanged markers keep the texture's revision
     builder.invalidate_overlay();
     builder.build(view, source, style, markers, metrics, target);
-    CHECK(resources.texture(overlay)->revision > zoomedRevision);
+    CHECK(resources.texture(overlay)->revision == zoomedRevision);
 
     // Without overlays there is no scalebar draw
     view.set_scalebars_visible(false);

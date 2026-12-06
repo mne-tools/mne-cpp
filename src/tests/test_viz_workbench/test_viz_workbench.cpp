@@ -120,6 +120,7 @@ public:
         GPUPass pass;
         pass.clear_color = m_color;
         frame.passes.push_back(pass);
+        frame.damage = damage;
         ++frames;
         return frame;
     }
@@ -134,6 +135,14 @@ public:
     int frames = 0;
     std::vector<PointerEvent> pointers;
     std::vector<KeyEvent> keys;
+
+    void set_color(Color color)
+    {
+        m_color = color;
+    }
+
+    /** The damage the next frames report, none by default. */
+    std::optional<std::vector<GPURect>> damage;
 
 private:
     Color m_color;
@@ -782,6 +791,66 @@ void test_compositor()
 
 //=============================================================================================================
 
+void test_compositor_damage()
+{
+    SolidView child(Color{1, 2, 3});
+    SurfaceCompositor compositor;
+    std::uint64_t revision = 1;
+    Rect layer{0.0, 0.0, 100.0, 50.0};
+    bool withLayer = true;
+    const auto compose = [&](const GPUFrameTarget& target) {
+        compositor.begin(target, Color::white());
+        if (withLayer) {
+            compositor.add_layer("chrome", layer, revision, []() {
+                return Canvas(10.0, 10.0, Color{9, 9, 9}).take();
+            });
+        }
+        compositor.add_client(child, Rect{100.0, 50.0, 100.0, 50.0});
+        return compositor.finish();
+    };
+    const GPUFrameTarget target = target_of(200, 100, 2.0);
+    // The first frame is drawn whole, an unchanged one not at all
+    CHECK(!compose(target).damage);
+    std::optional<std::vector<GPURect>> damage = compose(target).damage;
+    CHECK(damage && damage->empty());
+    // A layer drawn again damages its pixels
+    revision = 2;
+    damage = compose(target).damage;
+    CHECK(damage && (*damage == std::vector<GPURect>{GPURect{0, 0, 200, 100}}));
+    // A moved layer damages where it was and where it is
+    layer = Rect{0.0, 60.0, 40.0, 20.0};
+    damage = compose(target).damage;
+    CHECK(damage && damage->size() == 2 && std::ranges::count(*damage, GPURect{0, 0, 200, 100}) == 1 && std::ranges::count(*damage, GPURect{0, 120, 80, 40}) == 1);
+    // A layer that goes damages where it was
+    withLayer = false;
+    damage = compose(target).damage;
+    CHECK(damage && (*damage == std::vector<GPURect>{GPURect{0, 120, 80, 40}}));
+    // A child without damage of its own is compared with its last frame
+    child.set_color(Color{4, 5, 6});
+    damage = compose(target).damage;
+    CHECK(damage && (*damage == std::vector<GPURect>{GPURect{200, 100, 200, 100}}));
+    damage = compose(target).damage;
+    CHECK(damage && damage->empty());
+    // A child's own damage is moved into its rectangle and clipped to it
+    child.damage = std::vector<GPURect>{GPURect{10, 20, 30, 40}, GPURect{190, 90, 50, 50}};
+    damage = compose(target).damage;
+    CHECK(damage && damage->size() == 2 && std::ranges::count(*damage, GPURect{210, 120, 30, 40}) == 1 && std::ranges::count(*damage, GPURect{390, 190, 10, 10}) == 1);
+    // Another size or clear colour draws everything; so does a rectangle marked by the owner
+    CHECK(!compose(target_of(200, 100, 1.0)).damage);
+    child.damage = std::vector<GPURect>{};
+    static_cast<void>(compose(target_of(200, 100, 1.0)));
+    compositor.begin(target_of(200, 100, 1.0), Color::black());
+    compositor.add_client(child, Rect{100.0, 50.0, 100.0, 50.0});
+    CHECK(!compositor.finish().damage);
+    compositor.begin(target_of(200, 100, 1.0), Color::black());
+    compositor.add_client(child, Rect{100.0, 50.0, 100.0, 50.0});
+    compositor.add_damage_rect(Rect{1.0, 2.0, 3.0, 4.0});
+    damage = compositor.finish().damage;
+    CHECK(damage && (*damage == std::vector<GPURect>{GPURect{1, 2, 3, 4}}));
+}
+
+//=============================================================================================================
+
 void build_shell(WorkbenchShell& shell, TileWorkspace& workspace, RenderSurfaceClient& view)
 {
     shell.set_identity("MNE Scan", "sub-01", "Oddball");
@@ -925,6 +994,80 @@ void test_shell()
 
 //=============================================================================================================
 
+void test_shell_damage()
+{
+    // A shell drawn incrementally, frame after frame, equals the same frames drawn whole
+    const FontTextMetrics metrics(FontLibrary::shared());
+    SettingsForm form;
+    ControlDescription on;
+    on.id = "on";
+    on.label = "Filter";
+    on.value = true;
+    add_controls(form, std::vector<ControlDescription>{on});
+    FormView panel(form, Theme::light());
+    SolidView view(Color{250, 250, 250});
+    TileWorkspace workspace;
+    WorkbenchShell shell(workspace);
+    CountingSurface surface;
+    shell.attach(&surface);
+    shell.set_text_metrics(&metrics);
+    build_shell(shell, workspace, view);
+    InspectorSection section;
+    section.id = "panel";
+    section.title = "Panel";
+    section.client = &panel;
+    section.client_height = 80.0;
+    shell.set_inspector("Inspector", {section});
+    shell.set_view_size(900.0, 560.0);
+    const GPUFrameTarget target = target_of(900, 560, 2.0);
+    SoftwareRenderer incremental;
+    incremental.set_fonts(FontLibrary::shared());
+    SoftwareRenderer whole;
+    whole.set_fonts(FontLibrary::shared());
+    std::int64_t now = 0;
+    const auto step = [&]() {
+        now += 40;
+        shell.tick(now);
+        const GPUFrame frame = shell.frame(target);
+        const Image& drawn = incremental.redraw(frame, shell.resources());
+        CHECK(drawn == whole.render(frame, shell.resources()));
+        return frame.damage;
+    };
+    static_cast<void>(step());
+    static_cast<void>(step());
+    // Nothing changed: nothing to draw
+    std::optional<std::vector<GPURect>> damage = step();
+    CHECK(damage && damage->empty());
+    // A hover changes a few pixels of the top bar
+    shell.handle_pointer(pointer(PointerEvent::Type::Move, shell.region_rect("palette.open")->center()));
+    damage = step();
+    CHECK(damage && !damage->empty() && damage->front().height < 120);
+    // The recording clock, a toast sliding in and out, the view's content, the palette
+    shell.set_recording(RecordingState::Recording, 66000, {});
+    static_cast<void>(step());
+    ToastMessage toast;
+    toast.id = "saved";
+    toast.title = "Saved";
+    toast.duration_ms = 200;
+    shell.show_toast(toast);
+    for (int i = 0; i < 12; ++i) {
+        static_cast<void>(step());
+    }
+    view.set_color(Color{240, 250, 255});
+    static_cast<void>(step());
+    shell.handle_key(character(U'K', Modifier::Ctrl));
+    static_cast<void>(step());
+    shell.handle_key(character(U'n'));
+    static_cast<void>(step());
+    shell.handle_key(key(Key::Escape));
+    static_cast<void>(step());
+    damage = step();
+    CHECK(damage && damage->empty());
+    shell.attach(nullptr);
+}
+
+//=============================================================================================================
+
 void test_goldens()
 {
     const FontTextMetrics metrics(FontLibrary::shared());
@@ -984,7 +1127,9 @@ int main()
     test_theme_contrast();
     test_icons_and_painter();
     test_compositor();
+    test_compositor_damage();
     test_shell();
+    test_shell_damage();
     test_goldens();
     if (g_failures != 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);

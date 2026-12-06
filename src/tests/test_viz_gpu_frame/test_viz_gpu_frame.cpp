@@ -22,10 +22,13 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <array>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -390,6 +393,147 @@ void test_near_plane_clipping()
 // MAIN
 //=============================================================================================================
 
+void test_damage_rects()
+{
+    CHECK((rect_intersection(GPURect{0, 0, 10, 10}, GPURect{5, 5, 10, 10}) == GPURect{5, 5, 5, 5}));
+    CHECK(rect_intersection(GPURect{0, 0, 4, 4}, GPURect{8, 8, 2, 2}).width == 0);
+    CHECK((rect_union(GPURect{0, 0, 2, 2}, GPURect{8, 8, 2, 2}) == GPURect{0, 0, 10, 10}));
+    CHECK((rect_union(GPURect{}, GPURect{3, 3, 2, 2}) == GPURect{3, 3, 2, 2}));
+
+    // Touching rectangles merge, distant ones stay apart, empty ones are ignored
+    std::vector<GPURect> damage;
+    add_damage(damage, GPURect{0, 0, 10, 10});
+    add_damage(damage, GPURect{10, 0, 10, 10});
+    add_damage(damage, GPURect{100, 100, 5, 5});
+    add_damage(damage, GPURect{50, 50, 0, 7});
+    CHECK(damage.size() == 2 && (damage[0] == GPURect{0, 0, 20, 10}) && (damage[1] == GPURect{100, 100, 5, 5}));
+
+    // Beyond the limit the cheapest pair merges: here the two near each other at the left
+    damage.clear();
+    add_damage(damage, GPURect{0, 0, 4, 4}, 2);
+    add_damage(damage, GPURect{6, 0, 4, 4}, 2);
+    add_damage(damage, GPURect{200, 200, 4, 4}, 2);
+    CHECK(damage.size() == 2 && std::ranges::count(damage, GPURect{0, 0, 10, 4}) == 1 && std::ranges::count(damage, GPURect{200, 200, 4, 4}) == 1);
+}
+
+void test_equal_contents_keep_revisions()
+{
+    GPUResources resources;
+    const GpuHandle buffer = resources.create_buffer(GPUBufferUsage::Vertex);
+    const std::array<float, 2> values = {1.f, 2.f};
+    resources.set_buffer_values(buffer, std::span<const float>(values));
+    const std::uint64_t bufferRevision = resources.buffer(buffer)->revision;
+    resources.set_buffer_values(buffer, std::span<const float>(values));
+    CHECK(resources.buffer(buffer)->revision == bufferRevision);
+    const std::array<float, 2> other = {1.f, 3.f};
+    resources.set_buffer_values(buffer, std::span<const float>(other));
+    CHECK(resources.buffer(buffer)->revision > bufferRevision);
+
+    Canvas figure(4, 4);
+    figure.fill_rect(Rect{0, 0, 2, 4}, Brush::solid(Color{0, 128, 0}));
+    const GpuHandle texture = resources.create_texture(GPUTexture{figure.display_list()});
+    const std::uint64_t textureRevision = resources.texture(texture)->revision;
+    resources.set_texture(texture, figure.display_list());
+    CHECK(resources.texture(texture)->revision == textureRevision);
+    resources.set_texture(texture, figure.display_list(), 2.0);
+    CHECK(resources.texture(texture)->revision > textureRevision);
+}
+
+/** A frame of colored quads, one per rectangle of an 8 x 8 grid of cells on a 64 x 48 target. */
+GPUFrame cells_frame(const Scene& scene, const std::vector<std::pair<GPURect, Color>>& cells)
+{
+    std::vector<GPUDraw> draws;
+    draws.reserve(cells.size());
+    for (const auto& [rect, color] : cells) {
+        GPUDraw draw = scene.draw(6, color);
+        draw.viewport = rect;
+        draws.push_back(std::move(draw));
+    }
+    return frame_of(64, 48, std::move(draws), Color{20, 30, 40});
+}
+
+void test_redraw_damage()
+{
+    const Scene scene{std::span<const float>(kQuad)};
+    SoftwareRenderer incremental;
+    incremental.set_shader("flat", flat_shader());
+    SoftwareRenderer full;
+    full.set_shader("flat", flat_shader());
+    full.set_threads(1);
+
+    std::vector<std::pair<GPURect, Color>> cells = {{GPURect{0, 0, 16, 16}, Color{255, 0, 0}}, {GPURect{40, 20, 16, 16}, Color{0, 255, 0, 128}}};
+    GPUFrame frame = cells_frame(scene, cells);
+    CHECK(incremental.redraw(frame, scene.resources) == full.render(frame, scene.resources));
+    CHECK(incremental.redrawn().size() == 1 && (incremental.redrawn().front() == GPURect{0, 0, 64, 48}));
+
+    // Nothing changed: nothing is drawn, the image stays
+    frame.damage = std::vector<GPURect>{};
+    CHECK(incremental.redraw(frame, scene.resources) == full.render(frame, scene.resources) && incremental.redrawn().empty());
+
+    // A cell moves: its old and new pixels are damaged, the incremental image equals a whole repaint
+    cells[1].first = GPURect{30, 10, 16, 16};
+    frame = cells_frame(scene, cells);
+    frame.damage = std::vector<GPURect>{GPURect{40, 20, 16, 16}, GPURect{30, 10, 16, 16}};
+    CHECK(incremental.redraw(frame, scene.resources) == full.render(frame, scene.resources));
+    CHECK(incremental.redrawn().size() == 1 && (incremental.redrawn().front() == GPURect{30, 10, 26, 26}));
+
+    // Damage that misses a change leaves the old pixels: the renderer trusts the producer
+    cells[0].second = Color{0, 0, 255};
+    frame = cells_frame(scene, cells);
+    frame.damage = std::vector<GPURect>{};
+    CHECK(incremental.redraw(frame, scene.resources).pixel(4, 4) == (Color{255, 0, 0}));
+    // A frame without damage is drawn whole
+    frame.damage.reset();
+    CHECK(incremental.redraw(frame, scene.resources) == full.render(frame, scene.resources));
+
+    // Another size draws everything
+    GPUFrame larger = frame;
+    larger.pixel_width = 80;
+    larger.damage = std::vector<GPURect>{};
+    CHECK(incremental.redraw(larger, scene.resources).width == 80 && incremental.redrawn().size() == 1);
+}
+
+void test_threads_do_not_change_pixels()
+{
+    // A large target is drawn in bands on several threads, figure textures are rasterized in parallel
+    GPUResources resources;
+    GPUPipeline state;
+    state.shader = "screen_overlay";
+    state.bindings = {{4 * sizeof(float), false}};
+    state.attributes = {{0, 0, GPUVertexFormat::Float2, 0}, {1, 0, GPUVertexFormat::Float2, 2 * sizeof(float)}};
+    state.topology = GPUTopology::TriangleStrip;
+    state.blend = GPUBlend::Alpha;
+    const GpuHandle pipeline = resources.create_pipeline(state);
+    // Not the compositor's quad, so the shader samples the textures with their filters
+    const std::array<float, 16> quad = {-0.9f, 0.9f, 0.f, 0.f, -0.9f, -0.8f, 0.f, 1.f, 0.7f, 0.9f, 1.f, 0.f, 0.8f, -0.9f, 1.f, 1.f};
+    const GpuHandle vertices = resources.create_buffer(GPUBufferUsage::Vertex);
+    resources.set_buffer_values(vertices, std::span<const float>(quad));
+    std::vector<GPUDraw> draws;
+    for (int i = 0; i < 3; ++i) {
+        Canvas figure(90, 70);
+        figure.set_antialiasing(true);
+        figure.set_pen(Pen{Color{static_cast<std::uint8_t>(60 * i), 90, 200, 200}, 3.0});
+        figure.draw_ellipse(Point{45.0, 35.0}, 30.0 - 5.0 * i, 20.0 + 4.0 * i);
+        GPUTexture texture{figure.display_list()};
+        texture.scale = 2.0;
+        GPUDraw draw;
+        draw.pipeline = pipeline;
+        draw.vertex_buffers = {vertices};
+        draw.count = 4;
+        draw.textures = {{0, resources.create_texture(texture)}};
+        draw.viewport = GPURect{40 * i, 30 * i, 600, 500};
+        draws.push_back(std::move(draw));
+    }
+    const GPUFrame frame = frame_of(720, 620, std::move(draws), Color::white());
+    SoftwareRenderer serial;
+    serial.set_threads(1);
+    SoftwareRenderer parallel;
+    parallel.set_threads(8);
+    const Image one = serial.render(frame, resources);
+    CHECK(one == parallel.render(frame, resources));
+    CHECK(count_pixels(one, Color::white()) < 720 * 620);
+}
+
 int main()
 {
     const std::vector<std::pair<const char*, std::function<void()>>> tests = {
@@ -402,6 +546,10 @@ int main()
         {"textures", test_textures},
         {"rgba_figures", test_rgba_figures},
         {"near_plane_clipping", test_near_plane_clipping},
+        {"damage_rects", test_damage_rects},
+        {"equal_contents_keep_revisions", test_equal_contents_keep_revisions},
+        {"redraw_damage", test_redraw_damage},
+        {"threads_do_not_change_pixels", test_threads_do_not_change_pixels},
     };
     for (const auto& [name, test] : tests) {
         const int before = g_failures;

@@ -34,7 +34,9 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -182,7 +184,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Renders a frame.
+     * Renders a whole frame, whatever its damage.
      *
      * @param[in] frame       Passes and draws.
      * @param[in] resources   Buffers, textures and pipelines the frame refers to.
@@ -190,6 +192,34 @@ public:
      * @return The target image, frame.pixel_width x frame.pixel_height, not premultiplied.
      */
     Image render(const GPUFrame& frame, const GPUResources& resources);
+
+    //=========================================================================================================
+    /**
+     * Renders a frame into the image of the previous one, drawing only the pixels of its damage
+     * (GPUFrame::damage): they are cleared as the passes clear and every draw is clipped to them. The whole frame
+     * is drawn when it has no damage, on the first call and when the size changed. Frames passed
+     * to one renderer must come from one producer, as the texture cache is keyed by its handles too.
+     *
+     * @param[in] frame       Passes and draws.
+     * @param[in] resources   Buffers, textures and pipelines the frame refers to.
+     *
+     * @return The target image, kept by the renderer until the next call; redrawn() tells which pixels changed.
+     *
+     * @since 3.0.0
+     */
+    const Image& redraw(const GPUFrame& frame, const GPUResources& resources);
+
+    //=========================================================================================================
+    /**
+     * @return The rectangles the last redraw() or render() drew, e.g. to upload only those to a texture; empty
+     *         when nothing was drawn.
+     *
+     * @since 3.0.0
+     */
+    const std::vector<GPURect>& redrawn() const
+    {
+        return m_redrawn;
+    }
 
     //=========================================================================================================
     /**
@@ -201,6 +231,22 @@ public:
      */
     void set_fonts(std::shared_ptr<const FontSource> fonts);
 
+    //=========================================================================================================
+    /**
+     * Sets how many threads draw large regions (in horizontal bands, each running all draws clipped to it) and
+     * rasterize changed figure textures. Shaders therefore run on several threads at once and must not change
+     * shared state. The result does not depend on the count.
+     *
+     * @param[in] threads   Most bands; 0 (the default) for one per core, at most 8; 1 draws on the caller's thread.
+     *                      The bands run on mne::ThreadPool::global().
+     *
+     * @since 3.0.0
+     */
+    void set_threads(int threads)
+    {
+        m_threads = std::max(threads, 0);
+    }
+
 private:
     struct CachedTexture
     {
@@ -210,13 +256,31 @@ private:
 
     struct Target;
 
+    /** Colour and depth of one band of a region, reused across frames. */
+    struct Scratch
+    {
+        std::vector<Eigen::Vector4f> color;
+        std::vector<float> depth;
+    };
+
     const Image* texture_image(GpuHandle handle, const GPUTexture& texture);
-    const Image* overlay_image(const GPUDraw& draw, const GPUPipeline& pipeline, const GPUResources& resources, const GPURect& viewport);
-    void draw(Target& target, const GPUDraw& draw, const GPUResources& resources);
+    const Image* cached_image(GpuHandle handle) const;
+    const Image* overlay_image(const GPUDraw& draw, const GPUPipeline& pipeline, const GPUResources& resources, const GPURect& viewport) const;
+    void prepare_textures(const GPUFrame& frame, const GPUResources& resources, const std::vector<GPURect>& regions);
+    void draw_region(const GPUFrame& frame, const GPUResources& resources, const GPURect& region);
+    void draw_band(const GPUFrame& frame, const GPUResources& resources, const GPURect& region, Scratch& scratch) const;
+    void draw(Target& target, const GPUDraw& draw, const GPUResources& resources) const;
+    std::size_t thread_count() const;
+    void run_parallel(std::size_t count, const std::function<void(std::size_t)>& work) const;
 
     std::map<std::string, SoftwareShader> m_shaders;
     std::map<GpuHandle, CachedTexture> m_textures;
     std::shared_ptr<const FontSource> m_fonts;
+    Image m_image;                  /**< The target as of the last frame. */
+    bool m_imageValid = false;      /**< Whether m_image holds the last frame, so damage applies. */
+    std::vector<GPURect> m_redrawn; /**< What the last call drew. */
+    std::vector<Scratch> m_scratch; /**< One per band. */
+    int m_threads = 0;              /**< Threads for bands and figure textures; 0 for one per core, up to 8. */
 };
 
 //=============================================================================================================

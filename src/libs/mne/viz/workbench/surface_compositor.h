@@ -35,6 +35,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne::viz
@@ -123,6 +124,12 @@ private:
  * revision changes; their draws get viewports and scissors inside the child's rectangle, and a child pass that
  * clears is drawn as a fill of its rectangle, so children of any kind (2-D figures, trace views, 3-D views) share one
  * target. Compositors nest: a composing client may itself be a child.
+ *
+ * The composed frame carries its damage (GPUFrame::damage): the rectangles of layers drawn again, of items that
+ * appeared, went, moved or changed their order, and of children whose frames changed - the child's own damage when
+ * it reports one, else its whole rectangle when its draws, uniforms or resource revisions differ from its last
+ * frame. The first frame and frames after a change of size, pixel ratio or clear colour have no damage, so they are
+ * drawn whole.
  *
  * @since 3.0.0
  */
@@ -228,6 +235,16 @@ public:
 
     //=========================================================================================================
     /**
+     * Marks a rectangle of the next composed frame as changed, e.g. for content the compositor cannot see change.
+     *
+     * @param[in] rect      The rectangle in logical units.
+     *
+     * @since 3.0.0
+     */
+    void add_damage_rect(const Rect& rect);
+
+    //=========================================================================================================
+    /**
      * @return How many layers were drawn again since the compositor was made, for tests and measurements.
      *
      * @since 3.0.0
@@ -263,8 +280,19 @@ private:
         std::uint64_t revision = 0;
     };
 
+    /** Something drawn in a frame, compared with the last frame for the damage. */
+    struct Item
+    {
+        std::string id;               /**< "L" + layer key, "F" + colour and occurrence, "C" + client. */
+        GPURect rect;                 /**< Pixels it covers. */
+        std::vector<GPURect> changed; /**< Pixels that changed although it stayed. */
+    };
+
     GpuHandle copy_of(const RenderSurfaceClient& client, const GPUResources& source, GpuHandle handle);
     void quad(GpuHandle texture, const GPURect& viewport);
+    void fill_quad(const GPURect& pixels, Color color);
+    std::vector<std::uint64_t> signature(const GPUFrame& frame, const GPUResources& source, const GPURect& area) const;
+    std::optional<std::vector<GPURect>> frame_damage() const;
 
     GPUResources m_resources;
     GpuHandle m_pipeline = 0;
@@ -275,6 +303,14 @@ private:
     std::map<std::pair<const RenderSurfaceClient*, GpuHandle>, Copy> m_copies;
     std::map<std::uint32_t, GpuHandle> m_fills;
     std::uint64_t m_layerDraws = 0;
+    std::vector<Item> m_items;                                                     /**< Items of the frame being composed. */
+    std::vector<Item> m_previousItems;                                             /**< Items of the last frame. */
+    std::vector<GPURect> m_extraDamage;                                            /**< From add_damage_rect(). */
+    std::map<const RenderSurfaceClient*, std::vector<std::uint64_t>> m_signatures; /**< Last frame of each child without damage. */
+    std::optional<GPUFrameTarget> m_previousTarget;                                /**< Target of the last frame. */
+    std::optional<Color> m_clear;                                                  /**< Clear colour of the frame. */
+    std::optional<Color> m_previousClear;                                          /**< Clear colour of the last frame. */
+    bool m_composed = false;                                                       /**< Whether a frame was finished before. */
 };
 
 } // namespace mne::viz

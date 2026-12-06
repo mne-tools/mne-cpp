@@ -95,6 +95,8 @@ struct Image
         rgba[i + 2] = color.b;
         rgba[i + 3] = color.a;
     }
+
+    friend bool operator==(const Image&, const Image&) = default;
 };
 
 /**
@@ -107,6 +109,8 @@ struct LineShape
     Point from; /**< Start point. */
     Point to;   /**< End point. */
     Pen pen;    /**< Line. */
+
+    friend bool operator==(const LineShape&, const LineShape&) = default;
 };
 
 /**
@@ -121,6 +125,8 @@ struct PathShape
     bool cubic = false;        /**< Whether the points describe cubic Bézier segments. */
     Pen pen;                   /**< Outline. */
     Brush brush;               /**< Fill of a closed path. */
+
+    friend bool operator==(const PathShape&, const PathShape&) = default;
 };
 
 /**
@@ -135,6 +141,8 @@ struct RectShape
     double ry = 0.0; /**< Vertical corner radius. */
     Pen pen;         /**< Outline. */
     Brush brush;     /**< Fill. */
+
+    friend bool operator==(const RectShape&, const RectShape&) = default;
 };
 
 /**
@@ -149,6 +157,8 @@ struct EllipseShape
     double ry = 0.0; /**< Vertical radius. */
     Pen pen;         /**< Outline. */
     Brush brush;     /**< Fill. */
+
+    friend bool operator==(const EllipseShape&, const EllipseShape&) = default;
 };
 
 /**
@@ -163,6 +173,8 @@ struct TextShape
     std::string text;          /**< UTF-8 text. */
     Font font;                 /**< Font. */
     Color color;               /**< Colour. */
+
+    friend bool operator==(const TextShape&, const TextShape&) = default;
 };
 
 /**
@@ -175,6 +187,8 @@ struct ImageShape
     Rect target;                        /**< Rectangle the image fills. */
     std::shared_ptr<const Image> image; /**< Pixels. */
     bool smooth = false;                /**< Bilinear instead of nearest-pixel scaling. */
+
+    friend bool operator==(const ImageShape&, const ImageShape&) = default;
 };
 
 /**
@@ -204,6 +218,8 @@ struct Command
     std::vector<Clip> clips; /**< Drawing is limited to the intersection of these. */
     bool antialias = false;  /**< Whether edges are anti-aliased (the QPainter backend honours it). */
     double opacity = 1.0;    /**< Opacity of the whole shape, 0 to 1, on top of its colours' own. */
+
+    friend bool operator==(const Command&, const Command&) = default;
 };
 
 /**
@@ -219,6 +235,8 @@ struct DisplayList
     double height = 0.0;             /**< Height in pixels. */
     std::optional<Color> background; /**< Fill of the whole figure, if any. */
     std::vector<Command> commands;   /**< Commands in drawing order. */
+
+    friend bool operator==(const DisplayList&, const DisplayList&) = default;
 };
 
 } // namespace mne::viz

@@ -38,6 +38,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <chrono>
@@ -48,6 +49,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -93,7 +95,7 @@ mne::RasterImage to_rgb(const Image& image)
 }
 
 /** Draws a screen headless: the shell gets a size and font metrics, its frame goes through the software renderer. */
-Image render(ScanScreen& screen, int width, int height, double ratio, SoftwareRenderer& renderer, const TextMetrics& metrics)
+const Image& render(ScanScreen& screen, int width, int height, double ratio, SoftwareRenderer& renderer, const TextMetrics& metrics)
 {
     //! [workbench_usage]
     WorkbenchShell& shell = screen.shell();
@@ -109,8 +111,96 @@ Image render(ScanScreen& screen, int width, int height, double ratio, SoftwareRe
     target.pixel_width = size.pixel_width;
     target.pixel_height = size.pixel_height;
     target.device_pixel_ratio = ratio;
-    return renderer.render(shell.frame(target), shell.resources());
+    // Only the damage of the frame is drawn again into the image of the last one
+    return renderer.redraw(shell.frame(target), shell.resources());
     //! [workbench_usage]
+}
+
+/** Median and 99th percentile of frame times. */
+struct FrameTimes
+{
+    double p50 = 0.0;
+    double p99 = 0.0;
+};
+
+FrameTimes percentiles(std::vector<double> ms)
+{
+    if (ms.empty()) {
+        return {};
+    }
+    std::sort(ms.begin(), ms.end());
+    const auto at = [&ms](double q) {
+        return ms[std::min(ms.size() - 1, static_cast<std::size_t>(std::llround(q * static_cast<double>(ms.size() - 1))))];
+    };
+    return FrameTimes{at(0.5), at(0.99)};
+}
+
+/**
+ * Frame times of the Record screen with live raw data in the software renderer, at 1x and 2x: the first frame,
+ * unchanged frames, frames in which only the live traces (and the recording clock) change, and full repaints
+ * (frames without damage, layers cached).
+ */
+int run_bench(const std::filesystem::path& data, int frames)
+{
+    const FontTextMetrics metrics(FontLibrary::shared());
+    for (const double ratio : {1.0, 2.0}) {
+        std::unique_ptr<ScanScreen> screen = make_screen(Screen::Record, Theme::light(), data, true);
+        HeadlessSurface surface;
+        WorkbenchShell& shell = screen->shell();
+        shell.attach(&surface);
+        shell.set_text_metrics(&metrics);
+        RenderSurfaceSize size;
+        size.width = 1600;
+        size.height = 1000;
+        size.pixel_width = static_cast<int>(std::lround(1600 * ratio));
+        size.pixel_height = static_cast<int>(std::lround(1000 * ratio));
+        size.device_pixel_ratio = ratio;
+        shell.resize(size);
+        GPUFrameTarget target;
+        target.pixel_width = size.pixel_width;
+        target.pixel_height = size.pixel_height;
+        target.device_pixel_ratio = ratio;
+        SoftwareRenderer renderer;
+        renderer.set_fonts(FontLibrary::shared());
+        std::int64_t now = 0;
+        const auto timed = [&](bool advance, bool whole) {
+            const auto start = std::chrono::steady_clock::now();
+            if (advance) {
+                now += 16;
+                screen->advance(now);
+            }
+            GPUFrame frame = shell.frame(target);
+            if (whole) {
+                frame.damage.reset();
+            }
+            renderer.redraw(frame, shell.resources());
+            return milliseconds_since(start);
+        };
+        screen->advance(now);
+        const double first = timed(false, false);
+        std::vector<double> unchanged;
+        std::vector<double> live;
+        std::vector<double> full;
+        unchanged.reserve(static_cast<std::size_t>(frames));
+        live.reserve(static_cast<std::size_t>(frames));
+        full.reserve(static_cast<std::size_t>(frames));
+        for (int i = 0; i < frames; ++i) {
+            unchanged.push_back(timed(false, false));
+        }
+        for (int i = 0; i < frames; ++i) {
+            live.push_back(timed(true, false));
+        }
+        for (int i = 0; i < frames; ++i) {
+            full.push_back(timed(false, true));
+        }
+        const FrameTimes u = percentiles(unchanged);
+        const FrameTimes l = percentiles(live);
+        const FrameTimes f = percentiles(full);
+        std::printf("software %.0fx (%d x %d px): first %.1f ms | unchanged p50 %.2f p99 %.2f ms | live traces p50 %.2f p99 %.2f ms | full repaint p50 %.2f p99 %.2f ms\n",
+                    ratio, size.pixel_width, size.pixel_height, first, u.p50, u.p99, l.p50, l.p99, f.p50, f.p99);
+        shell.attach(nullptr);
+    }
+    return 0;
 }
 
 int render_mockups(const std::filesystem::path& out, const std::filesystem::path& data)
@@ -125,7 +215,7 @@ int render_mockups(const std::filesystem::path& out, const std::filesystem::path
             // A renderer per client: its texture cache is keyed by the client's resource handles
             SoftwareRenderer renderer;
             renderer.set_fonts(FontLibrary::shared());
-            const Image image = render(*screen, 1600, 1000, 2.0, renderer, metrics);
+            const Image& image = render(*screen, 1600, 1000, 2.0, renderer, metrics);
             const std::filesystem::path file = out / ("scan_" + screen_name(s) + (theme.is_dark ? "_dark" : "_light") + ".png");
             if (to_rgb(image).save_png(file)) {
                 ++written;
@@ -190,7 +280,7 @@ int run_headless(const std::filesystem::path& data)
 int run_window(Screen which, bool dark, int frames, const std::filesystem::path& data, const std::string& detach)
 {
     const Theme theme = dark ? Theme::dark() : Theme::light();
-    std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data);
+    std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data, true);
     WorkbenchShell& shell = screen->shell();
     TileWorkspace& workspace = shell.workspace();
 
@@ -300,6 +390,7 @@ int main(int argc, char* argv[])
     bool qt = false;
     bool dark = false;
     int frames = -1;
+    bool bench = false;
     std::string detach;
     Screen screen = Screen::Record;
     for (int i = 1; i < argc; ++i) {
@@ -313,6 +404,8 @@ int main(int argc, char* argv[])
             qt = true;
         } else if (arg == "--window") {
             window = true;
+        } else if (arg == "--bench") {
+            bench = true;
         } else if (arg == "--dark") {
             dark = true;
         } else if (arg == "--frames" && hasValue) {
@@ -328,6 +421,9 @@ int main(int argc, char* argv[])
     }
     if (!mockups.empty()) {
         return render_mockups(mockups, data);
+    }
+    if (bench) {
+        return run_bench(data, frames > 0 ? frames : 120);
     }
     if (qt) {
 #ifdef MNE_WORKBENCH_QT

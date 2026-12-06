@@ -231,7 +231,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Replaces the contents of a buffer.
+     * Replaces the contents of a buffer; equal contents keep the revision.
      *
      * @param[in] buffer   Handle of a buffer of this store; others are ignored.
      * @param[in] bytes    New contents.
@@ -264,7 +264,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Replaces the contents of a texture and keeps its filter.
+     * Replaces the contents of a texture and keeps its filter; equal contents and scale keep the revision.
      *
      * @param[in] texture   Handle of a texture of this store; others are ignored.
      * @param[in] content   Pixels or a figure.
@@ -422,7 +422,53 @@ struct GPUFrame
     int pixel_height = 0;            /**< Height of the target in pixels. */
     double device_pixel_ratio = 1.0; /**< Pixels per logical pixel. */
     std::vector<GPUPass> passes;     /**< Passes in order. */
+
+    /**
+     * The pixels that may differ from the previous frame of the same producer at the same size, as rectangles of
+     * the target; an empty list when nothing changed. Absent (the default) when the producer does not know, so the
+     * whole target is drawn. A renderer that keeps the previous frame draws only these pixels again: it clears them
+     * as the passes do and runs every draw clipped to them, e.g. SoftwareRenderer::redraw().
+     *
+     * @since 3.0.0
+     */
+    std::optional<std::vector<GPURect>> damage;
 };
+
+//=============================================================================================================
+/**
+ * @param[in] a     A rectangle.
+ * @param[in] b     Another rectangle.
+ *
+ * @return The pixels both cover; width and height are 0 when they do not overlap.
+ *
+ * @since 3.0.0
+ */
+VIZSHARED_EXPORT GPURect rect_intersection(const GPURect& a, const GPURect& b);
+
+//=============================================================================================================
+/**
+ * @param[in] a     A rectangle; an empty one (width or height 0) counts as none.
+ * @param[in] b     Another rectangle, likewise.
+ *
+ * @return The smallest rectangle that covers both.
+ *
+ * @since 3.0.0
+ */
+VIZSHARED_EXPORT GPURect rect_union(const GPURect& a, const GPURect& b);
+
+//=============================================================================================================
+/**
+ * Adds a rectangle to the damage of a frame. Overlapping or touching rectangles are merged into their union, and
+ * when the list grows beyond @p max_rects the two rectangles whose union adds the fewest pixels are merged, so a
+ * renderer runs the draws for a few rectangles only.
+ *
+ * @param[in, out] damage       The damage so far.
+ * @param[in] rect              The rectangle; empty ones are ignored.
+ * @param[in] max_rects         Most rectangles kept, at least 1.
+ *
+ * @since 3.0.0
+ */
+VIZSHARED_EXPORT void add_damage(std::vector<GPURect>& damage, const GPURect& rect, std::size_t max_rects = 6);
 
 /**
  * @brief What a producer needs to know about the target before it builds a frame.

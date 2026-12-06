@@ -767,7 +767,8 @@ void test_brain_frame()
     SoftwareRenderer renderer;
     CHECK(scene_golden::matches_png(renderer.render(frame, builder.resources()), GOLDEN_DIR "/brain_frame.png"));
 
-    // Unchanged generations reuse the buffers, a new one uploads again; glyph shaders draw no surface
+    // Unchanged generations reuse the buffers; a new one sets them again, but equal contents keep their revision, so
+    // nothing is uploaded; glyph shaders draw no surface
     const GpuHandle geometry = frame.passes[0].draws[0].vertex_buffers[0];
     const std::uint64_t revision = builder.resources().buffer(geometry)->revision;
     builder.begin(target);
@@ -776,7 +777,7 @@ void test_brain_frame()
     CHECK(builder.draw_surface(1, brain.streams(), BrainShader::Anatomical, surface, pane));
     CHECK(builder.resources().buffer(geometry)->revision == revision);
     CHECK(builder.draw_surface(1, brain.streams(2), BrainShader::ShowNormals, surface, pane));
-    CHECK(builder.resources().buffer(geometry)->revision > revision);
+    CHECK(builder.resources().buffer(geometry)->revision == revision);
     frame = builder.finish();
     CHECK(frame.passes[0].draws.size() == 2);
     // Released meshes lose their buffers

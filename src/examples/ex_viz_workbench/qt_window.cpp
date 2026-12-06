@@ -82,7 +82,7 @@ int run_qt_window(Screen which, bool dark, int frames, const std::filesystem::pa
     QApplication app(argc, argv);
 
     const Theme theme = dark ? Theme::dark() : Theme::light();
-    std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data);
+    std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data, true);
     WorkbenchShell& shell = screen->shell();
 
     //! [workbench_window_usage]

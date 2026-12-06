@@ -19,6 +19,8 @@
 #include "../figures/font_source.h"
 #include "../figures/raster_renderer.h"
 
+#include <mne/base/thread_pool.h>
+
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
@@ -27,6 +29,7 @@
 #include <array>
 #include <cstring>
 #include <cmath>
+#include <thread>
 #include <utility>
 
 //=============================================================================================================
@@ -68,13 +71,14 @@ struct PixelRect
     int y1 = 0;
 };
 
-// Copies an image onto the target at the viewport's position, inside the clip, blending by its alpha
-void blit(std::vector<Eigen::Vector4f>& color, int width, const Image& image, const GPURect& viewport, const PixelRect& clip, bool blend)
+// Copies an image onto the target region (origin ox, oy, width) at the viewport's position, inside the clip,
+// blending by its alpha
+void blit(std::vector<Eigen::Vector4f>& color, int ox, int oy, int width, const Image& image, const GPURect& viewport, const PixelRect& clip, bool blend)
 {
     for (int y = clip.y0; y < clip.y1; ++y) {
         const std::uint8_t* src =
             image.rgba.data() + (static_cast<std::size_t>(y - viewport.y) * static_cast<std::size_t>(image.width) + static_cast<std::size_t>(clip.x0 - viewport.x)) * 4;
-        Eigen::Vector4f* dst = color.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(clip.x0);
+        Eigen::Vector4f* dst = color.data() + static_cast<std::size_t>(y - oy) * static_cast<std::size_t>(width) + static_cast<std::size_t>(clip.x0 - ox);
         for (int x = clip.x0; x < clip.x1; ++x, src += 4, ++dst) {
             if (blend && src[3] == 0) {
                 continue;
@@ -92,7 +96,7 @@ void blit(std::vector<Eigen::Vector4f>& color, int width, const Image& image, co
 }
 
 // Fills the clip with the single texel of an image, blending by its alpha
-void fill(std::vector<Eigen::Vector4f>& color, int width, const Image& image, const PixelRect& clip, bool blend)
+void fill(std::vector<Eigen::Vector4f>& color, int ox, int oy, int width, const Image& image, const PixelRect& clip, bool blend)
 {
     const float a = static_cast<float>(image.rgba[3]) / 255.f;
     const Eigen::Vector4f c(static_cast<float>(image.rgba[0]) / 255.f, static_cast<float>(image.rgba[1]) / 255.f, static_cast<float>(image.rgba[2]) / 255.f, a);
@@ -100,7 +104,7 @@ void fill(std::vector<Eigen::Vector4f>& color, int width, const Image& image, co
         return;
     }
     for (int y = clip.y0; y < clip.y1; ++y) {
-        Eigen::Vector4f* dst = color.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(clip.x0);
+        Eigen::Vector4f* dst = color.data() + static_cast<std::size_t>(y - oy) * static_cast<std::size_t>(width) + static_cast<std::size_t>(clip.x0 - ox);
         for (int x = clip.x0; x < clip.x1; ++x, ++dst) {
             if (!blend || a >= 1.f) {
                 *dst = c;
@@ -255,9 +259,10 @@ Eigen::Vector4f SoftwareBindings::sample(int binding, const Eigen::Vector2f& uv)
         return Eigen::Vector4f::Zero();
     }
     const Image& image = *bound->image;
-    const auto texel = [&image](int x, int y) -> Eigen::Vector4f {
-        const Color c = image.pixel(std::clamp(x, 0, image.width - 1), std::clamp(y, 0, image.height - 1));
-        return Eigen::Vector4f(c.r, c.g, c.b, c.a) / 255.f;
+    const std::uint8_t* rgba = image.rgba.data();
+    const auto texel = [&image, rgba](int x, int y) -> Eigen::Vector4f {
+        const std::uint8_t* c = rgba + (static_cast<std::size_t>(std::clamp(y, 0, image.height - 1)) * static_cast<std::size_t>(image.width) + static_cast<std::size_t>(std::clamp(x, 0, image.width - 1))) * 4;
+        return Eigen::Vector4f(c[0], c[1], c[2], c[3]) / 255.f;
     };
     const float u = uv.x() * static_cast<float>(image.width);
     const float v = uv.y() * static_cast<float>(image.height);
@@ -277,12 +282,19 @@ Eigen::Vector4f SoftwareBindings::sample(int binding, const Eigen::Vector2f& uv)
 
 //=============================================================================================================
 
+/** The region of the target a frame is drawn in: its colour and depth, the rest of the target is not touched. */
 struct SoftwareRenderer::Target
 {
-    int width = 0;
-    int height = 0;
-    std::vector<Eigen::Vector4f> color;
-    std::vector<float> depth;
+    int width = 0;                                 /**< Width of the whole target. */
+    int height = 0;                                /**< Height of the whole target. */
+    GPURect region;                                /**< The pixels drawn, inside the target. */
+    std::vector<Eigen::Vector4f>* color = nullptr; /**< Colour of the region, row by row. */
+    std::vector<float>* depth = nullptr;           /**< Depth of the region, made by the first draw that uses it. */
+
+    std::size_t index(int x, int y) const
+    {
+        return static_cast<std::size_t>(y - region.y) * static_cast<std::size_t>(region.width) + static_cast<std::size_t>(x - region.x);
+    }
 };
 
 //=============================================================================================================
@@ -334,7 +346,15 @@ void SoftwareRenderer::set_fonts(std::shared_ptr<const FontSource> fonts)
 
 //=============================================================================================================
 
-const Image* SoftwareRenderer::overlay_image(const GPUDraw& draw, const GPUPipeline& pipeline, const GPUResources& resources, const GPURect& viewport)
+const Image* SoftwareRenderer::cached_image(GpuHandle handle) const
+{
+    const auto found = m_textures.find(handle);
+    return found != m_textures.end() ? &found->second.image : nullptr;
+}
+
+//=============================================================================================================
+
+const Image* SoftwareRenderer::overlay_image(const GPUDraw& draw, const GPUPipeline& pipeline, const GPUResources& resources, const GPURect& viewport) const
 {
     // Only the full-viewport quad of the screen overlay, sampled one to one
     static constexpr std::array<float, 16> kOverlayQuad = {-1.f, 1.f, 0.f, 0.f, -1.f, -1.f, 0.f, 1.f, 1.f, 1.f, 1.f, 0.f, 1.f, -1.f, 1.f, 1.f};
@@ -356,7 +376,7 @@ const Image* SoftwareRenderer::overlay_image(const GPUDraw& draw, const GPUPipel
     if (!texture) {
         return nullptr;
     }
-    const Image* image = texture_image(draw.textures.front().texture, *texture);
+    const Image* image = cached_image(draw.textures.front().texture);
     const bool pixelForPixel = image && image->width == viewport.width && image->height == viewport.height;
     const bool solid = image && image->width == 1 && image->height == 1;
     return pixelForPixel || solid ? image : nullptr;
@@ -366,40 +386,209 @@ const Image* SoftwareRenderer::overlay_image(const GPUDraw& draw, const GPUPipel
 
 Image SoftwareRenderer::render(const GPUFrame& frame, const GPUResources& resources)
 {
+    m_imageValid = false;
+    return redraw(frame, resources);
+}
+
+//=============================================================================================================
+
+const Image& SoftwareRenderer::redraw(const GPUFrame& frame, const GPUResources& resources)
+{
+    const int width = std::max(frame.pixel_width, 0);
+    const int height = std::max(frame.pixel_height, 0);
+    const GPURect whole{0, 0, width, height};
+    m_redrawn.clear();
+    if (!m_imageValid || !frame.damage || m_image.width != width || m_image.height != height) {
+        // Without a last frame a pass that does not clear starts from transparent black
+        if (m_image.width != width || m_image.height != height) {
+            m_image = Image::transparent(width, height);
+        } else if (!m_imageValid) {
+            std::fill(m_image.rgba.begin(), m_image.rgba.end(), std::uint8_t{0});
+        }
+        add_damage(m_redrawn, whole);
+    } else {
+        for (const GPURect& rect : *frame.damage) {
+            add_damage(m_redrawn, rect_intersection(rect, whole));
+        }
+    }
+    m_imageValid = true;
+    if (m_redrawn.empty()) {
+        return m_image;
+    }
+    prepare_textures(frame, resources, m_redrawn);
+    for (const GPURect& region : m_redrawn) {
+        draw_region(frame, resources, region);
+    }
+    // The float colour of a whole large target is not kept between frames, only that of typical damage
+    constexpr std::size_t kKeptPixels = std::size_t{1} << 21;
+    std::size_t kept = 0;
+    for (Scratch& scratch : m_scratch) {
+        kept += scratch.color.capacity();
+    }
+    if (kept > kKeptPixels) {
+        m_scratch.clear();
+    }
+    return m_image;
+}
+
+//=============================================================================================================
+
+void SoftwareRenderer::prepare_textures(const GPUFrame& frame, const GPUResources& resources, const std::vector<GPURect>& regions)
+{
+    // Every texture the draws read is in the cache before they run, so they only read it, possibly on several
+    // threads; figure textures that changed are rasterized in parallel, e.g. all layers of a first frame
+    struct Job
+    {
+        GpuHandle handle = 0;
+        const GPUTexture* texture = nullptr;
+        Image image;
+    };
+    std::vector<Job> jobs;
+    for (const GPUPass& pass : frame.passes) {
+        for (const GPUDraw& draw : pass.draws) {
+            const GPURect area = draw.scissor.value_or(draw.viewport.value_or(GPURect{0, 0, frame.pixel_width, frame.pixel_height}));
+            const bool visible = std::ranges::any_of(regions, [&area](const GPURect& region) {
+                const GPURect overlap = rect_intersection(region, area);
+                return overlap.width > 0 && overlap.height > 0;
+            });
+            if (!visible) {
+                continue;
+            }
+            for (const GPUTextureBinding& binding : draw.textures) {
+                const GPUTexture* texture = resources.texture(binding.texture);
+                if (!texture) {
+                    continue;
+                }
+                const auto cached = m_textures.find(binding.texture);
+                const bool stale = cached == m_textures.end() || cached->second.revision != texture->revision || cached->second.image.width != texture->pixel_width();
+                if (!stale) {
+                    continue;
+                }
+                if (!std::holds_alternative<DisplayList>(texture->content)) {
+                    texture_image(binding.texture, *texture);
+                    continue;
+                }
+                const bool queued = std::ranges::any_of(jobs, [&binding](const Job& job) {
+                    return job.handle == binding.texture;
+                });
+                if (!queued) {
+                    jobs.push_back(Job{binding.texture, texture, {}});
+                }
+            }
+        }
+    }
+    const FontSource* fonts = m_fonts.get();
+    run_parallel(jobs.size(), [&jobs, fonts](std::size_t i) {
+        jobs[i].image = to_rgba_image(std::get<DisplayList>(jobs[i].texture->content), jobs[i].texture->scale, fonts);
+    });
+    for (Job& job : jobs) {
+        CachedTexture& cached = m_textures[job.handle];
+        cached.image = std::move(job.image);
+        cached.revision = job.texture->revision;
+    }
+}
+
+//=============================================================================================================
+
+void SoftwareRenderer::draw_region(const GPUFrame& frame, const GPUResources& resources, const GPURect& region)
+{
+    // Large regions are drawn in horizontal bands on several threads; every band runs all draws clipped to it
+    constexpr std::int64_t kPixelsPerBand = std::int64_t{1} << 17;
+    constexpr int kMinBandRows = 16;
+    const std::int64_t pixels = static_cast<std::int64_t>(region.width) * static_cast<std::int64_t>(region.height);
+    const auto byArea = static_cast<std::size_t>(std::max<std::int64_t>(1, pixels / kPixelsPerBand));
+    const auto byRows = static_cast<std::size_t>(std::max(1, region.height / kMinBandRows));
+    const std::size_t bands = std::min({byArea, byRows, thread_count()});
+    if (m_scratch.size() < bands) {
+        m_scratch.resize(bands);
+    }
+    run_parallel(bands, [&](std::size_t band) {
+        const int top = region.y + static_cast<int>(static_cast<std::int64_t>(region.height) * static_cast<std::int64_t>(band) / static_cast<std::int64_t>(bands));
+        const int bottom = region.y + static_cast<int>(static_cast<std::int64_t>(region.height) * static_cast<std::int64_t>(band + 1) / static_cast<std::int64_t>(bands));
+        draw_band(frame, resources, GPURect{region.x, top, region.width, bottom - top}, m_scratch[band]);
+    });
+}
+
+//=============================================================================================================
+
+void SoftwareRenderer::draw_band(const GPUFrame& frame, const GPUResources& resources, const GPURect& region, Scratch& scratch) const
+{
     Target target;
-    target.width = std::max(frame.pixel_width, 0);
-    target.height = std::max(frame.pixel_height, 0);
-    const std::size_t pixels = static_cast<std::size_t>(target.width) * static_cast<std::size_t>(target.height);
-    target.color.assign(pixels, Eigen::Vector4f::Zero());
+    target.width = m_image.width;
+    target.height = m_image.height;
+    target.region = region;
+    target.color = &scratch.color;
+    target.depth = &scratch.depth;
+    const std::size_t pixels = static_cast<std::size_t>(region.width) * static_cast<std::size_t>(region.height);
+    scratch.color.resize(pixels);
+    scratch.depth.clear();
+    // Every band writes its own rows of the image
+    std::uint8_t* image = const_cast<std::uint8_t*>(m_image.rgba.data()); // NOLINT(cppcoreguidelines-pro-type-const-cast): the bands write disjoint rows of the renderer's own image
+
+    // The region starts as the last frame left it, as a pass that does not clear keeps the target
+    const bool firstClears = !frame.passes.empty() && frame.passes.front().clear_color.has_value();
+    for (int y = region.y; y < region.y + region.height && !firstClears; ++y) {
+        const std::uint8_t* src = image + (static_cast<std::size_t>(y) * static_cast<std::size_t>(m_image.width) + static_cast<std::size_t>(region.x)) * 4;
+        Eigen::Vector4f* dst = scratch.color.data() + target.index(region.x, y);
+        for (int x = 0; x < region.width; ++x, src += 4, ++dst) {
+            *dst = Eigen::Vector4f(src[0], src[1], src[2], src[3]) / 255.f;
+        }
+    }
 
     for (const GPUPass& pass : frame.passes) {
         if (pass.clear_color) {
             const Color c = *pass.clear_color;
-            std::fill(target.color.begin(), target.color.end(), Eigen::Vector4f(c.r, c.g, c.b, c.a) / 255.f);
+            std::fill(scratch.color.begin(), scratch.color.end(), Eigen::Vector4f(c.r, c.g, c.b, c.a) / 255.f);
         }
         if (pass.clear_depth) {
             // Made at the far plane by the first draw that uses it
-            std::fill(target.depth.begin(), target.depth.end(), 1.f);
+            std::fill(scratch.depth.begin(), scratch.depth.end(), 1.f);
         }
         for (const GPUDraw& d : pass.draws) {
             draw(target, d, resources);
         }
     }
 
-    Image image = Image::transparent(target.width, target.height);
-    std::uint8_t* out = image.rgba.data();
-    for (const Eigen::Vector4f& c : target.color) {
-        *out++ = to_byte(c.x());
-        *out++ = to_byte(c.y());
-        *out++ = to_byte(c.z());
-        *out++ = to_byte(c.w());
+    for (int y = region.y; y < region.y + region.height; ++y) {
+        std::uint8_t* out = image + (static_cast<std::size_t>(y) * static_cast<std::size_t>(m_image.width) + static_cast<std::size_t>(region.x)) * 4;
+        const Eigen::Vector4f* c = scratch.color.data() + target.index(region.x, y);
+        for (int x = 0; x < region.width; ++x, ++c) {
+            *out++ = to_byte(c->x());
+            *out++ = to_byte(c->y());
+            *out++ = to_byte(c->z());
+            *out++ = to_byte(c->w());
+        }
     }
-    return image;
 }
 
 //=============================================================================================================
 
-void SoftwareRenderer::draw(Target& target, const GPUDraw& draw, const GPUResources& resources)
+std::size_t SoftwareRenderer::thread_count() const
+{
+    if (m_threads > 0) {
+        return static_cast<std::size_t>(m_threads);
+    }
+    return std::clamp<std::size_t>(std::thread::hardware_concurrency(), 1, 8);
+}
+
+//=============================================================================================================
+
+void SoftwareRenderer::run_parallel(std::size_t count, const std::function<void(std::size_t)>& work) const
+{
+    if (count <= 1 || thread_count() <= 1) {
+        for (std::size_t i = 0; i < count; ++i) {
+            work(i);
+        }
+        return;
+    }
+    mne::ThreadPool::global().parallel_for(0, count, [&work](std::size_t i) {
+        work(i);
+    });
+}
+
+//=============================================================================================================
+
+void SoftwareRenderer::draw(Target& target, const GPUDraw& draw, const GPUResources& resources) const
 {
     const GPUPipeline* pipeline = resources.pipeline(draw.pipeline);
     if (!pipeline || draw.count == 0) {
@@ -412,18 +601,11 @@ void SoftwareRenderer::draw(Target& target, const GPUDraw& draw, const GPUResour
     const SoftwareShader& shader = shaderIt->second;
     const int varyingCount = std::clamp(shader.varying_count, 0, SoftwareBindings::kMaxVaryings);
 
-    SoftwareBindings bindings;
-    bindings.m_draw = &draw;
-    for (const GPUTextureBinding& binding : draw.textures) {
-        if (const GPUTexture* texture = resources.texture(binding.texture)) {
-            bindings.m_textures.push_back({binding.binding, texture_image(binding.texture, *texture), texture->linear_filter});
-        }
-    }
-
     // Viewport and the pixels that may be written
     const GPURect viewport = draw.viewport.value_or(GPURect{0, 0, target.width, target.height});
-    PixelRect clipRect{std::max(viewport.x, 0), std::max(viewport.y, 0), std::min(viewport.x + viewport.width, target.width),
-                       std::min(viewport.y + viewport.height, target.height)};
+    const GPURect& region = target.region;
+    PixelRect clipRect{std::max(viewport.x, region.x), std::max(viewport.y, region.y), std::min(viewport.x + viewport.width, region.x + region.width),
+                       std::min(viewport.y + viewport.height, region.y + region.height)};
     if (draw.scissor) {
         clipRect.x0 = std::max(clipRect.x0, draw.scissor->x);
         clipRect.y0 = std::max(clipRect.y0, draw.scissor->y);
@@ -434,13 +616,21 @@ void SoftwareRenderer::draw(Target& target, const GPUDraw& draw, const GPUResour
         return;
     }
 
+    SoftwareBindings bindings;
+    bindings.m_draw = &draw;
+    for (const GPUTextureBinding& binding : draw.textures) {
+        if (const GPUTexture* texture = resources.texture(binding.texture)) {
+            bindings.m_textures.push_back({binding.binding, cached_image(binding.texture), texture->linear_filter});
+        }
+    }
+
     // A texture over its viewport pixel for pixel, e.g. a composed layer, or a single texel filling it: copied
     // without the shader
     if (const Image* image = overlay_image(draw, *pipeline, resources, viewport)) {
         if (image->width == 1 && image->height == 1 && (viewport.width != 1 || viewport.height != 1)) {
-            fill(target.color, target.width, *image, clipRect, pipeline->blend == GPUBlend::Alpha);
+            fill(*target.color, region.x, region.y, region.width, *image, clipRect, pipeline->blend == GPUBlend::Alpha);
         } else {
-            blit(target.color, target.width, *image, viewport, clipRect, pipeline->blend == GPUBlend::Alpha);
+            blit(*target.color, region.x, region.y, region.width, *image, viewport, clipRect, pipeline->blend == GPUBlend::Alpha);
         }
         return;
     }
@@ -466,13 +656,13 @@ void SoftwareRenderer::draw(Target& target, const GPUDraw& draw, const GPUResour
     };
 
     // Depth test, fragment shader and blending of one fragment
-    if ((pipeline->depth_test || pipeline->depth_write) && target.depth.empty()) {
-        target.depth.assign(target.color.size(), 1.f);
+    if ((pipeline->depth_test || pipeline->depth_write) && target.depth->empty()) {
+        target.depth->assign(target.color->size(), 1.f);
     }
     const auto shade = [&](int x, int y, float depth, const SoftwareVaryings& varyings, bool frontFacing) {
-        const std::size_t pixel = static_cast<std::size_t>(y) * static_cast<std::size_t>(target.width) + static_cast<std::size_t>(x);
+        const std::size_t pixel = target.index(x, y);
         if (pipeline->depth_test) {
-            const float stored = target.depth[pixel];
+            const float stored = (*target.depth)[pixel];
             const bool pass = pipeline->depth_compare == GPUDepthCompare::Always || (pipeline->depth_compare == GPUDepthCompare::Less && depth < stored) || (pipeline->depth_compare == GPUDepthCompare::LessOrEqual && depth <= stored);
             if (!pass) {
                 return;
@@ -487,12 +677,12 @@ void SoftwareRenderer::draw(Target& target, const GPUDraw& draw, const GPUResour
             return;
         }
         if (pipeline->depth_write) {
-            target.depth[pixel] = depth;
+            (*target.depth)[pixel] = depth;
         }
         if (!pipeline->color_write) {
             return;
         }
-        Eigen::Vector4f& dst = target.color[pixel];
+        Eigen::Vector4f& dst = (*target.color)[pixel];
         const float a = std::clamp(color->w(), 0.f, 1.f);
         switch (pipeline->blend) {
             case GPUBlend::None:
@@ -539,7 +729,30 @@ void SoftwareRenderer::draw(Target& target, const GPUDraw& draw, const GPUResour
             SoftwareVaryings varyings{};
             for (int y = y0; y < y1; ++y) {
                 const float py = static_cast<float>(y) + 0.5f;
-                for (int x = x0; x < x1; ++x) {
+                // The columns where every edge function can be non-negative, with a pixel of margin; the exact
+                // test below decides
+                int xs = x0;
+                int xe = x1;
+                bool empty = false;
+                for (const auto& [a, b] : {std::pair{&v1, &v2}, std::pair{&v2, &v0}, std::pair{&v0, &v1}}) {
+                    // edge(a, b, px, py) = c - d * px
+                    const float d = b->y - a->y;
+                    const float c = (b->x - a->x) * (py - a->y) + d * a->x;
+                    const auto limit = [&]() {
+                        return std::clamp(c / d - 0.5f, static_cast<float>(x0) - 2.f, static_cast<float>(x1) + 2.f);
+                    };
+                    if (d > 0.f) {
+                        xe = std::min(xe, static_cast<int>(std::floor(limit())) + 2);
+                    } else if (d < 0.f) {
+                        xs = std::max(xs, static_cast<int>(std::ceil(limit())) - 2);
+                    } else if (c < 0.f) {
+                        empty = true;
+                    }
+                }
+                if (empty) {
+                    continue;
+                }
+                for (int x = xs; x < xe; ++x) {
                     const float px = static_cast<float>(x) + 0.5f;
                     const float w0 = edge(v1.x, v1.y, v2.x, v2.y, px, py);
                     const float w1 = edge(v2.x, v2.y, v0.x, v0.y, px, py);

@@ -85,10 +85,12 @@ public:
  * @param[in] screen    Which screen.
  * @param[in] theme     Its theme.
  * @param[in] data_dir  Directory of MNE-sample-data; synthetic data is used where files are missing.
+ * @param[in] live      Whether the raw data of the Record screen stream into a trace view as ScanScreen::advance()
+ *                      goes on, rather than being painted once for the mockups.
  *
  * @return The screen.
  */
-std::unique_ptr<ScanScreen> make_screen(Screen screen, const mne::viz::Theme& theme, const std::filesystem::path& data_dir);
+std::unique_ptr<ScanScreen> make_screen(Screen screen, const mne::viz::Theme& theme, const std::filesystem::path& data_dir, bool live = false);
 
 } // namespace workbench_example
 
