@@ -9,7 +9,7 @@
  * @date     December 2026
  * @brief    Checks the committed reference outputs of the MNE Scan 2.x plugins and the helper that compares with them.
  *
- * The references in src/tests/data/scan2x_references outlive the 2.x plugins: this test needs neither the plugins nor
+ * The references in src/tests/test_scan2x_references/data outlive the 2.x plugins: this test needs neither the plugins nor
  * external data. It loads every manifest, checks that every array and FIFF file it names is there and readable, that
  * the whole set stays small, and that scan2x::matches() and scan2x::compare_references() decide as documented.
  */

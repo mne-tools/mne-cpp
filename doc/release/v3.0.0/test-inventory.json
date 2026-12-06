@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 327,
+    "directories": 329,
     "registration": {
-      "unconditional": 314,
+      "unconditional": 316,
       "conditional": 10,
       "unregistered": 3
     },
@@ -19,11 +19,11 @@
     "requirements": {
       "freesurfer": 3,
       "python": 14,
-      "sample-data": 23,
-      "test-data": 131
+      "sample-data": 24,
+      "test-data": 132
     },
-    "gui": 50,
-    "with_qskip": 114,
+    "gui": 51,
+    "with_qskip": 115,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -117,6 +117,8 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
+          "test_scan2x_capture",
+          "test_scan2x_references",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -340,6 +342,8 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
+          "test_scan2x_capture",
+          "test_scan2x_references",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -563,6 +567,8 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
+          "test_scan2x_capture",
+          "test_scan2x_references",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -786,6 +792,8 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
+          "test_scan2x_capture",
+          "test_scan2x_references",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -1009,6 +1017,8 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
+          "test_scan2x_capture",
+          "test_scan2x_references",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -1232,6 +1242,8 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
+          "test_scan2x_capture",
+          "test_scan2x_references",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -10486,6 +10498,78 @@
         "ubuntu-24.04-qt-min": "run",
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_scan2x_capture",
+      "cmake": "src/tests/test_scan2x_capture/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_scan2x_capture",
+        "test_scan2x_capture_head",
+        "test_scan2x_capture_source"
+      ],
+      "labels": [
+        "gui",
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 900,
+      "requirements": [
+        "sample-data",
+        "test-data"
+      ],
+      "gui": true,
+      "qskip_sites": 1,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_scan2x_references",
+      "cmake": "src/tests/test_scan2x_references/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_scan2x_references"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },

@@ -11,7 +11,7 @@
  *
  * The 2.x plugins (averaging, covariance, hpi, noisereduction, rtfwd, rtclustmne, neuronalconnectivity,
  * writetofile) were run once on a FIFF replay before they were removed; their outputs live in
- * src/tests/data/scan2x_references (see the README there). Every plugin has a directory with a manifest.json:
+ * src/tests/test_scan2x_references/data (see the README there). Every plugin has a directory with a manifest.json:
  *
  * | Key          | Content                                                                                         |
  * |--------------|-------------------------------------------------------------------------------------------------|
@@ -108,7 +108,7 @@ inline std::filesystem::path reference_root()
 #ifdef SCAN2X_REFERENCE_DIR
     return std::filesystem::path(SCAN2X_REFERENCE_DIR);
 #else
-    return std::filesystem::path("src/tests/data/scan2x_references");
+    return std::filesystem::path("src/tests/test_scan2x_references/data");
 #endif
 }
 

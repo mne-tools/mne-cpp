@@ -40,7 +40,9 @@ these files (CTest: `test_scan2x_capture`, `test_scan2x_capture_head`, `test_sca
 references instead:
 
 ```bash
-MNE_SCAN2X_CAPTURE=$PWD/src/tests/data/scan2x_references out/Release/tests/test_scan2x_capture
+MNE_SCAN2X_CAPTURE=$PWD/src/tests/test_scan2x_references/data out/Release/tests/test_scan2x_capture
 ```
 
-The capture needs `mne-cpp-test-data` and `MNE-sample-data`; run in one process it peaks at about 1.1 GB.
+The capture needs `mne-cpp-test-data` and `MNE-sample-data`; run in one process it peaks at about 1.1 GB. The files
+are checksummed in `scripts/parity/fixtures.json`; after capturing again run
+`python3 scripts/parity/check_fixtures.py --update`.

@@ -30,7 +30,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 # The reference outputs of the MNE Scan 2.x plugins, shared with the engine node tests
 target_compile_definitions(${PROJECT_NAME} PRIVATE
-    SCAN2X_REFERENCE_DIR="${CMAKE_SOURCE_DIR}/src/tests/data/scan2x_references")
+    SCAN2X_REFERENCE_DIR="${CMAKE_SOURCE_DIR}/src/tests/test_scan2x_references/data")
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
     WIN32_EXECUTABLE FALSE

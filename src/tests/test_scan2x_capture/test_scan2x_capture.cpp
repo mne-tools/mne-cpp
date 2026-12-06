@@ -14,7 +14,7 @@
  * its control panels, its outputs taken from its output connector. With MNE_SCAN2X_CAPTURE=<dir> it writes the
  * references (manifest.json per plugin plus arrays and FIFF files, see src/tests/common/scan2x_reference.h) into
  * <dir>; without it, it captures into a temporary directory and compares with the committed references in
- * src/tests/data/scan2x_references. The test goes with the plugins; the references stay.
+ * src/tests/test_scan2x_references/data. The test goes with the plugins; the references stay.
  */
 
 //=============================================================================================================
