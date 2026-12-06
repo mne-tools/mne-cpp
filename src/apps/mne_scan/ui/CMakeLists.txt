@@ -11,18 +11,27 @@ set(SOURCES
     scan_command_model.cpp
     scan_live_data.cpp
     scan_modality_views.cpp
+    scan_panels.cpp
     scan_service_link.cpp
     scan_signal_views.cpp
+    scan_ui_endpoint.cpp
     scan_view.cpp
+    scan_window.cpp
+    scan_window_panels.cpp
+    scan_window_views.cpp
 )
 
 set(HEADERS
     scan_command_model.h
     scan_live_data.h
     scan_modality_views.h
+    scan_panels.h
     scan_service_link.h
     scan_signal_views.h
+    scan_ui_endpoint.h
     scan_view.h
+    scan_window.h
+    scan_window_private.h
 )
 
 add_library(${PROJECT_NAME} STATIC ${SOURCES} ${HEADERS})
@@ -30,6 +39,8 @@ target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_scan_core
     mne_viz
+    mne_io
+    mne_core
     mne_engine
     mne_base
     Eigen3::Eigen)

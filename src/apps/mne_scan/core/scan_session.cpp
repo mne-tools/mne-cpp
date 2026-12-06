@@ -279,7 +279,21 @@ void ScanSession::register_node_types()
                 if (it->second.device->streams().empty()) {
                     return engine_error(EngineErrorCode::Source, std::format("the device '{}' has no stream", name));
                 }
-                return std::shared_ptr<Node>(std::make_shared<StreamSource>(it->second.device->stream(0), nullptr, settings));
+                // "stream" names one of the device's input streams, e.g. "fnirs" of synthetic://; the first by default
+                const std::string streamName = attributes["stream"].to_std_string();
+                std::size_t index = 0;
+                if (!streamName.empty()) {
+                    const std::span<const SampleStream> streams = it->second.device->streams();
+                    const auto found = std::ranges::find_if(streams, [&](const SampleStream& candidate) {
+                        const auto info = candidate.info();
+                        return candidate.direction() == StreamDirection::Input && info && info->name == streamName;
+                    });
+                    if (found == streams.end()) {
+                        return engine_error(EngineErrorCode::Source, std::format("the device '{}' has no input stream '{}'", name, streamName));
+                    }
+                    index = static_cast<std::size_t>(std::distance(streams.begin(), found));
+                }
+                return std::shared_ptr<Node>(std::make_shared<StreamSource>(it->second.device->stream(index), nullptr, settings));
             }
             if (uri.empty()) {
                 return engine_error(EngineErrorCode::InvalidParameter, "stream_source needs a uri or a device");

@@ -256,6 +256,14 @@ void WorkbenchShell::set_identity(std::string application, std::string subject, 
 
 //=============================================================================================================
 
+void WorkbenchShell::set_brand_image(std::shared_ptr<const Image> image)
+{
+    m_brandImage = std::move(image);
+    invalidate("top");
+}
+
+//=============================================================================================================
+
 void WorkbenchShell::set_steps(std::vector<WorkflowStep> steps)
 {
     m_steps = std::move(steps);
@@ -1317,10 +1325,18 @@ DisplayList WorkbenchShell::draw_top(const Rect& r)
     // Brand: a rounded tile in MNE blue with the ice wave, and the application's name
     double x = r.x + 16.0;
     const Rect mark{x, cy - 15.0, 30.0, 30.0};
-    canvas.set_pen(Pen::none());
-    canvas.set_brush(Brush::linear_gradient({mark.x, mark.y}, {mark.right(), mark.bottom()}, {{0.0, Color{20, 104, 196}}, {1.0, Color{1, 60, 135}}}));
-    canvas.draw_rounded_rect(mark, 8.0, 8.0);
-    {
+    if (m_brandImage) {
+        // The application's icon, with the corners of the mark and a hairline so a white icon stands on white chrome
+        canvas.draw_image(mark, m_brandImage, true);
+        canvas.set_brush(Brush{});
+        canvas.set_pen(Pen{t.chrome, 3.0});
+        canvas.draw_rounded_rect(mark.adjusted(-1.0, -1.0, 1.0, 1.0), 8.0, 8.0);
+        canvas.set_pen(Pen{t.border, 1.0});
+        canvas.draw_rounded_rect(mark.adjusted(0.5, 0.5, -0.5, -0.5), 7.0, 7.0);
+    } else {
+        canvas.set_pen(Pen::none());
+        canvas.set_brush(Brush::linear_gradient({mark.x, mark.y}, {mark.right(), mark.bottom()}, {{0.0, Color{20, 104, 196}}, {1.0, Color{1, 60, 135}}}));
+        canvas.draw_rounded_rect(mark, 8.0, 8.0);
         Pen wave{t.ice, 2.0};
         wave.cap = LineCap::Round;
         canvas.set_pen(wave);

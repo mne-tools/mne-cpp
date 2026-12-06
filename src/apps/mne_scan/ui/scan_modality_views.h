@@ -298,6 +298,21 @@ private:
 
 //=============================================================================================================
 /**
+ * @brief A stage of a closed loop: what it is, its latency and its health.
+ *
+ * @since 3.0.0
+ */
+struct ScanClosedLoopStage
+{
+    viz::Icon icon = viz::Icon::Activity;                        /**< Icon. */
+    std::string name;                                            /**< E.g. "Reconstruction". */
+    std::string detail;                                          /**< E.g. the node. */
+    double latency_ms = -1.0;                                    /**< Mean latency; negative if unknown. */
+    viz::StatusSeverity severity = viz::StatusSeverity::Neutral; /**< Health. */
+};
+
+//=============================================================================================================
+/**
  * @brief The closed loop of an MRI setup: the stages from the sequence to the feedback with their latencies, the
  * feedback path and the loop's latency budget.
  *
@@ -306,15 +321,8 @@ private:
 class ScanClosedLoopView : public ScanView
 {
 public:
-    /** @brief A stage of the loop. */
-    struct Stage
-    {
-        viz::Icon icon = viz::Icon::Activity;                        /**< Icon. */
-        std::string name;                                            /**< E.g. "Reconstruction". */
-        std::string detail;                                          /**< E.g. the node type. */
-        double latency_ms = -1.0;                                    /**< Mean latency; negative if unknown. */
-        viz::StatusSeverity severity = viz::StatusSeverity::Neutral; /**< Health. */
-    };
+    /** A stage of the loop. */
+    using Stage = ScanClosedLoopStage;
 
     /** @param[in] theme     The window's theme. @since 3.0.0 */
     explicit ScanClosedLoopView(const viz::Theme& theme);

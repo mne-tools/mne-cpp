@@ -23,6 +23,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdlib>
+#include <format>
 #include <map>
 #include <set>
 #include <utility>
@@ -324,6 +326,25 @@ std::vector<std::string> ScanCommandModel::device_names() const
 
 //=============================================================================================================
 
+std::pair<double, std::string> ScanCommandModel::display_unit(std::string_view unit)
+{
+    if (unit == "T/m") {
+        return {1e13, "fT/cm"};
+    }
+    if (unit == "T") {
+        return {1e15, "fT"};
+    }
+    if (unit == "V") {
+        return {1e6, "\xC2\xB5V"};
+    }
+    if (unit == "M") {
+        return {1e6, "\xC2\xB5M"};
+    }
+    return {1.0, std::string(unit)};
+}
+
+//=============================================================================================================
+
 ControlDescription ScanCommandModel::control_of(const ScanCommand& command, const JSONValue& value)
 {
     ControlDescription control;
@@ -338,7 +359,8 @@ ControlDescription ScanCommandModel::control_of(const ScanCommand& command, cons
     }
     const JSONObject schema = command.kind == "parameter" ? command.value_schema() : JSONObject();
     const std::string type(schema["type"].to_string());
-    if (command.kind != "parameter" || type.empty() || type == "array" || type == "object") {
+    const auto [factor, unit] = display_unit(schema["x-unit"].to_string());
+    if (command.kind != "parameter" || type.empty() || type == "object") {
         control.kind = ControlDescription::Kind::Status;
         if (value.is_string()) {
             control.value = std::string(value.to_string());
@@ -347,8 +369,8 @@ ControlDescription ScanCommandModel::control_of(const ScanCommand& command, cons
         } else if (value.is_number()) {
             const double v = value.to_double();
             std::string text = std::abs(v - std::round(v)) < 1e-9 && std::abs(v) < 1e12 ? std::to_string(std::llround(v)) : std::format("{:.4g}", v);
-            const std::string unit(command.ui_hints["unit"].to_string(schema["x-unit"].to_string()));
-            control.value = unit.empty() ? text : text + " " + unit;
+            const std::string statusUnit(command.ui_hints["unit"].to_string());
+            control.value = statusUnit.empty() ? text : text + " " + statusUnit;
         } else if (value.is_null() || value.is_undefined()) {
             control.value = std::string("\xE2\x80\x94");
         } else {
@@ -356,20 +378,30 @@ ControlDescription ScanCommandModel::control_of(const ScanCommand& command, cons
         }
         return control;
     }
-    control.unit = std::string(schema["x-unit"].to_string());
-    if (type == "boolean") {
+    control.unit = unit;
+    if (type == "array") {
+        // A list of numbers is edited as text, e.g. "-0.2, 0"
+        control.kind = ControlDescription::Kind::Text;
+        std::string text;
+        for (const JSONValue& item : value.to_array(JSONArray())) {
+            text += (text.empty() ? "" : ", ") + std::format("{:g}", item.to_double() * factor);
+        }
+        control.value = text;
+    } else if (type == "boolean") {
         control.kind = ControlDescription::Kind::Bool;
         control.value = value.to_bool(schema["default"].to_bool(false));
     } else if (type == "integer" || type == "number") {
         const bool integer = type == "integer";
         control.kind = integer ? ControlDescription::Kind::Int : ControlDescription::Kind::Double;
-        const double current = number_of(value, number_of(schema["default"], 0.0));
-        control.minimum = number_of(schema["minimum"], integer ? -1000000.0 : -1e9);
-        control.maximum = number_of(schema["maximum"], integer ? 1000000.0 : 1e9);
-        control.step = number_of(schema["x-step"], integer ? 1.0 : 0.0);
+        const double current = number_of(value, number_of(schema["default"], 0.0)) * factor;
+        control.minimum = number_of(schema["minimum"], std::min(0.0, current * 4.0) / factor) * factor;
+        // Without a maximum the slider spans a few times the value, so it stays usable
+        const double fallback = std::max({control.minimum + (integer ? 10.0 : 1.0), std::abs(current) * 4.0, number_of(schema["default"], 0.0) * factor * 4.0});
+        control.maximum = schema.contains("maximum") ? number_of(schema["maximum"], fallback / factor) * factor : fallback;
+        control.step = number_of(schema["x-step"], 0.0) * factor;
         if (control.step <= 0.0) {
             const double span = control.maximum - control.minimum;
-            control.step = span > 0.0 && span < 1e8 ? std::pow(10.0, std::floor(std::log10(span)) - 2.0) : 0.1;
+            control.step = integer ? 1.0 : (span > 0.0 ? std::pow(10.0, std::floor(std::log10(span)) - 2.0) : 0.1);
         }
         control.decimals = integer ? 0 : std::clamp(static_cast<int>(std::ceil(-std::log10(control.step))), 0, 6);
         if (integer) {
@@ -394,19 +426,38 @@ ControlDescription ScanCommandModel::control_of(const ScanCommand& command, cons
 
 JSONValue ScanCommandModel::json_of(const ScanCommand& command, const SettingValue& value)
 {
-    const std::string type(command.value_schema()["type"].to_string());
+    const JSONObject schema = command.value_schema();
+    const std::string type(schema["type"].to_string());
+    const double factor = display_unit(schema["x-unit"].to_string()).first;
     return std::visit(
         [&](const auto& v) -> JSONValue {
             using V = std::decay_t<decltype(v)>;
             if constexpr (std::is_same_v<V, bool>) {
                 return JSONValue(v);
             } else if constexpr (std::is_same_v<V, std::string>) {
-                return JSONValue(v);
-            } else {
-                if (type == "integer") {
-                    return JSONValue(static_cast<std::int64_t>(std::llround(static_cast<double>(v))));
+                if (type != "array") {
+                    return JSONValue(v);
                 }
-                return JSONValue(static_cast<double>(v));
+                JSONArray list;
+                std::size_t start = 0;
+                while (start < v.size()) {
+                    const std::size_t comma = v.find_first_of(",; ", start);
+                    const std::string item = v.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
+                    if (!item.empty()) {
+                        list.append(std::strtod(item.c_str(), nullptr) / factor);
+                    }
+                    if (comma == std::string::npos) {
+                        break;
+                    }
+                    start = comma + 1;
+                }
+                return JSONValue(list);
+            } else {
+                const double scaled = static_cast<double>(v) / factor;
+                if (type == "integer") {
+                    return JSONValue(static_cast<std::int64_t>(std::llround(scaled)));
+                }
+                return JSONValue(scaled);
             }
         },
         value);

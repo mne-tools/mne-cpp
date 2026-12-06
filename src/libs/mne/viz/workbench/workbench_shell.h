@@ -37,6 +37,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -448,6 +449,16 @@ public:
 
     //=========================================================================================================
     /**
+     * Sets the application's logo in the top bar, e.g. its icon, instead of the drawn wave mark.
+     *
+     * @param[in] image     A square image, drawn with rounded corners; nullptr restores the wave mark.
+     *
+     * @since 3.0.0
+     */
+    void set_brand_image(std::shared_ptr<const Image> image);
+
+    //=========================================================================================================
+    /**
      * Sets the workflow steps.
      *
      * @param[in] steps     The steps in order.
@@ -821,6 +832,7 @@ private:
     std::string m_keyChild;
 
     std::string m_application = "MNE Scan";
+    std::shared_ptr<const Image> m_brandImage;
     std::string m_subject;
     std::string m_protocol;
     std::vector<WorkflowStep> m_steps;

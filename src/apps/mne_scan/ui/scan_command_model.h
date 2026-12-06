@@ -29,6 +29,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -227,8 +228,18 @@ public:
 
     //=========================================================================================================
     /**
+     * @param[in] unit  An SI unit of a schema's x-unit, e.g. "T/m".
+     *
+     * @return The factor and the unit the window shows values in, e.g. 1e13 and "fT/cm"; 1 and @p unit for others.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static std::pair<double, std::string> display_unit(std::string_view unit);
+
+    //=========================================================================================================
+    /**
      * @param[in] command   A parameter entry.
-     * @param[in] value     A value of its control.
+     * @param[in] value     A value of its control (in the display unit; lists as text).
      *
      * @return The value as the entry's schema wants it (integers as integers, numbers as numbers).
      *

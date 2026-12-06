@@ -1,0 +1,1687 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     scan_window.cpp
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    ScanWindow: the connection to the service, the workflow, the commands and the chrome.
+ */
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "scan_window.h"
+
+#include "scan_modality_views.h"
+#include "scan_panels.h"
+#include "scan_signal_views.h"
+#include "scan_ui_endpoint.h"
+#include "scan_window_private.h"
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <ctime>
+#include <format>
+#include <fstream>
+#include <utility>
+
+//=============================================================================================================
+// USED NAMESPACES
+//=============================================================================================================
+
+using namespace mne;
+using namespace mne::viz;
+
+//=============================================================================================================
+// RootView
+//=============================================================================================================
+
+ScanWindow::RootView::RootView(ScanWindow& window)
+: m_window(window)
+, m_embedded(*this)
+{
+}
+
+//=============================================================================================================
+
+ScanWindow::RootView::~RootView()
+{
+    m_window.m_shell.attach(nullptr);
+    m_compositor.forget(m_window.m_shell);
+}
+
+//=============================================================================================================
+
+void ScanWindow::RootView::open_menu()
+{
+    const std::vector<MenuItemDescription> menus = m_window.menus();
+    // The menu bar as one drawn menu: every top-level menu a heading with its entries below
+    std::vector<MenuItemDescription> flat;
+    for (const MenuItemDescription& menu : menus) {
+        if (!flat.empty()) {
+            MenuItemDescription separator;
+            separator.separator = true;
+            flat.push_back(separator);
+        }
+        MenuItemDescription heading;
+        heading.label = menu.label;
+        heading.enabled = false;
+        flat.push_back(heading);
+        for (const MenuItemDescription& item : menu.children) {
+            if (item.children.empty()) {
+                flat.push_back(item);
+            } else {
+                for (MenuItemDescription child : item.children) {
+                    child.label = item.label + " \xE2\x80\xBA " + child.label;
+                    flat.push_back(std::move(child));
+                }
+            }
+        }
+    }
+    m_menu.open(flat, brand_rect(), Rect{0.0, 0.0, m_width, m_height}, m_window.m_theme, *m_metrics, 260.0);
+    request();
+}
+
+//=============================================================================================================
+
+Rect ScanWindow::RootView::brand_rect() const
+{
+    return Rect{10.0, 12.0, 150.0, 46.0};
+}
+
+//=============================================================================================================
+
+void ScanWindow::RootView::request()
+{
+    ++m_revision;
+    if (RenderSurface* s = surface()) {
+        s->request_update();
+    }
+}
+
+//=============================================================================================================
+
+void ScanWindow::RootView::attach(RenderSurface* surface)
+{
+    RenderSurfaceClient::attach(surface);
+    m_window.m_shell.attach(surface ? &m_embedded : nullptr);
+}
+
+//=============================================================================================================
+
+void ScanWindow::RootView::resize(const RenderSurfaceSize& size)
+{
+    m_window.m_hostSize = size;
+    m_width = size.width;
+    m_height = size.height;
+    m_window.m_shell.resize(size);
+}
+
+//=============================================================================================================
+
+bool ScanWindow::RootView::handle_pointer(const PointerEvent& event)
+{
+    if (m_menu.is_open()) {
+        const std::string chosen = m_menu.handle_pointer(event);
+        request();
+        if (!chosen.empty()) {
+            m_menu.close();
+            m_window.trigger(chosen);
+        }
+        if (m_menu.is_open() || !chosen.empty() || event.type != PointerEvent::Type::Press) {
+            return true;
+        }
+    }
+    if (m_window.m_options.drawn_menus && event.type == PointerEvent::Type::Press && event.button == MouseButton::Left && brand_rect().contains({event.x, event.y}) &&
+        m_window.m_shell.dialog() == nullptr) {
+        open_menu();
+        return true;
+    }
+    return m_window.m_shell.handle_pointer(event);
+}
+
+//=============================================================================================================
+
+bool ScanWindow::RootView::handle_wheel(const WheelEvent& event)
+{
+    return !m_menu.is_open() && m_window.m_shell.handle_wheel(event);
+}
+
+//=============================================================================================================
+
+bool ScanWindow::RootView::handle_key(const KeyEvent& event)
+{
+    if (m_menu.is_open()) {
+        const std::string chosen = m_menu.handle_key(event);
+        if (event.key == Key::Escape) {
+            m_menu.close();
+        }
+        request();
+        if (!chosen.empty()) {
+            m_menu.close();
+            m_window.trigger(chosen);
+        }
+        return true;
+    }
+    return m_window.m_shell.handle_key(event);
+}
+
+//=============================================================================================================
+
+bool ScanWindow::RootView::tick(std::int64_t now_ms)
+{
+    const bool animating = m_window.m_shell.tick(now_ms);
+    return animating || m_embedded.take_update();
+}
+
+//=============================================================================================================
+
+void ScanWindow::RootView::set_text_metrics(const TextMetrics* metrics)
+{
+    m_metrics = metrics ? metrics : &m_approximate;
+    m_window.m_shell.set_text_metrics(metrics);
+    ++m_revision;
+}
+
+//=============================================================================================================
+
+std::string ScanWindow::RootView::tooltip(double x, double y) const
+{
+    return m_menu.is_open() ? std::string() : m_window.m_shell.tooltip(x, y);
+}
+
+//=============================================================================================================
+
+GPUFrame ScanWindow::RootView::frame(const GPUFrameTarget& target)
+{
+    const double ratio = target.device_pixel_ratio > 0.0 ? target.device_pixel_ratio : 1.0;
+    if (m_width <= 0.0) {
+        m_width = target.pixel_width / ratio;
+        m_height = target.pixel_height / ratio;
+        RenderSurfaceSize size;
+        size.width = m_width;
+        size.height = m_height;
+        size.pixel_width = target.pixel_width;
+        size.pixel_height = target.pixel_height;
+        size.device_pixel_ratio = ratio;
+        m_window.m_shell.resize(size);
+    }
+    m_compositor.begin(target, m_window.m_theme.background);
+    m_compositor.add_client(m_window.m_shell, Rect{0.0, 0.0, m_width, m_height});
+    if (m_menu.is_open()) {
+        const Rect layer = m_menu.layer_rect();
+        m_compositor.add_layer("menu", layer, m_menu.revision() * 1000003ULL + m_revision,
+                               [this, layer]() {
+                                   Canvas canvas(std::max(1.0, layer.width), std::max(1.0, layer.height), Color::transparent());
+                                   canvas.set_antialiasing(true);
+                                   canvas.translate(-layer.x, -layer.y);
+                                   m_menu.paint(canvas, m_window.m_theme, *m_metrics);
+                                   return canvas.take();
+                               });
+    }
+    return m_compositor.finish();
+}
+
+//=============================================================================================================
+
+const GPUResources& ScanWindow::RootView::resources() const
+{
+    return m_compositor.resources();
+}
+
+//=============================================================================================================
+// ScanWindow: construction and the frame loop
+//=============================================================================================================
+
+ScanWindow::ScanWindow(Options options)
+: m_options(std::move(options))
+, m_theme(m_options.dark ? Theme::dark() : Theme::light())
+, m_workspace(m_theme)
+, m_shell(m_workspace, m_theme)
+, m_link(m_options.service)
+{
+    if (m_options.resources.empty()) {
+        m_options.resources = resource_path("mne_scan");
+    }
+    if (m_options.sample_data.empty()) {
+        m_options.sample_data = resource_path("data/MNE-sample-data");
+    }
+    m_metrics = std::make_unique<FontTextMetrics>(FontLibrary::shared());
+    m_root = std::make_unique<RootView>(*this);
+    m_root->set_text_metrics(m_metrics.get());
+
+    // The square "Sc" artwork of MNE Scan is the logo in the top bar
+    if (auto logo = RasterImage::load_png(m_options.resources / "images" / "mne_scan_logo_128.png")) {
+        auto image = std::make_shared<Image>(Image::transparent(logo->width(), logo->height()));
+        for (int y = 0; y < logo->height(); ++y) {
+            for (int x = 0; x < logo->width(); ++x) {
+                const RGB c = logo->pixel(x, y);
+                image->set_pixel(x, y, Color{c.r, c.g, c.b, 255});
+            }
+        }
+        m_logo = image;
+        m_shell.set_brand_image(m_logo);
+    }
+
+    m_devicePanel = std::make_unique<ScanListPanel>(m_theme, "devices", "Filter devices");
+    m_devicePanel->set_handler([this](const std::string& id) { select_preset(id); });
+    m_pipelinePanel = std::make_unique<ScanListPanel>(m_theme, "pipeline", std::string());
+    m_pipelinePanel->set_empty_text("Load a setup to see its pipeline");
+    m_pipelinePanel->set_handler([this](const std::string& id) {
+        m_shell.set_inspector(id, {}, true);
+        update_inspector();
+    });
+    m_eventPanel = std::make_unique<ScanListPanel>(m_theme, "events", "Filter events");
+    m_eventPanel->set_empty_text("No events yet");
+    m_aboutPanel = std::make_unique<ScanAboutPanel>(m_theme, m_logo, m_options.version);
+    if (std::ifstream in(m_options.resources / "contributors.json"); in) {
+        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        m_aboutPanel->set_contributors(JSONDocument::from_json(text).object());
+    }
+
+    // Settings and notes are generated forms like every panel
+    m_settingsForm = std::make_unique<SettingsForm>();
+    {
+        ControlDescription theme;
+        theme.id = "theme";
+        theme.kind = ControlDescription::Kind::Choice;
+        theme.label = "Theme";
+        theme.group = "Display";
+        theme.choices = {SettingChoice{"light", "Clinic Light"}, SettingChoice{"dark", "Recording Dark"}};
+        theme.value = std::string(m_theme.is_dark ? "dark" : "light");
+        ControlDescription line;
+        line.id = "line";
+        line.kind = ControlDescription::Kind::Choice;
+        line.label = "Line frequency";
+        line.group = "Signal quality";
+        line.choices = {SettingChoice{"50", "50 Hz"}, SettingChoice{"60", "60 Hz"}};
+        line.value = std::string("50");
+        ControlDescription limit;
+        limit.id = "hpi_limit";
+        limit.kind = ControlDescription::Kind::Double;
+        limit.label = "Head movement limit";
+        limit.group = "Signal quality";
+        limit.value = 5.0;
+        limit.minimum = 1.0;
+        limit.maximum = 20.0;
+        limit.step = 0.5;
+        limit.decimals = 1;
+        limit.unit = "mm";
+        const std::array<ControlDescription, 3> settings = {theme, line, limit};
+        add_controls(*m_settingsForm, settings);
+    }
+    m_settingsForm->add_listener([this](const std::string& key, const std::optional<SettingValue>& value) {
+        if (!value) {
+            return;
+        }
+        if (key == "theme") {
+            set_dark(std::get<std::string>(*value) == "dark");
+        } else if (key == "line") {
+            for (auto& [id, view] : m_views) {
+                if (auto* spectrum = dynamic_cast<ScanSpectrumView*>(view.get())) {
+                    spectrum->set_line_frequency(std::stod(std::get<std::string>(*value)));
+                }
+            }
+        } else if (key == "hpi_limit") {
+            for (auto& [id, view] : m_views) {
+                if (auto* hpi = dynamic_cast<ScanHeadPositionView*>(view.get())) {
+                    hpi->set_limit(std::get<double>(*value));
+                }
+            }
+        }
+    });
+    m_settingsView = std::make_unique<FormView>(*m_settingsForm, scan_panel_theme(m_theme, true));
+    m_notesForm = std::make_unique<SettingsForm>();
+    m_notesForm->add_text("note", "Note", "", "Add a note");
+    m_notesForm->add_action("add_note", "Add note to the recording", "Add a note");
+    m_notesForm->add_listener([this](const std::string& key, const std::optional<SettingValue>&) {
+        if (key == "add_note") {
+            const std::string text = m_notesForm->get<std::string>("note");
+            if (!text.empty()) {
+                call("marker.add", JSONObject{{"label", text}, {"code", 0}});
+                m_notesForm->set_value("note", std::string());
+            }
+        }
+    });
+    m_notesView = std::make_unique<FormView>(*m_notesForm, scan_panel_theme(m_theme, true));
+
+    WorkbenchShell::Callbacks callbacks;
+    callbacks.command = [this](const std::string& command) {
+        on_command(command);
+    };
+    m_shell.set_callbacks(callbacks);
+    TileWorkspace::Callbacks tiles = m_workspace.callbacks();
+    tiles.view_kind_changed = [this](const std::string& tile, int kind) {
+        on_view_kind(tile, kind);
+    };
+    tiles.quick_control = [this](const std::string& tile, const std::string& control, QuickControlAction action, int value) {
+        on_quick_control(tile, control, action, value);
+    };
+    tiles.layout_changed = [this]() {
+        m_layoutChangedAt = m_now;
+    };
+    tiles.tile_closed = [this](const std::string& tile) {
+        m_tileKinds.erase(tile);
+        m_layoutChangedAt = m_now;
+    };
+    m_workspace.set_callbacks(tiles);
+    m_workspace.set_empty_text("No views open", "Add a view from the palette (Ctrl+K) or choose a layout in the View menu.");
+
+    m_shell.set_identity("MNE Scan", "", "");
+    m_shell.set_rail({RailEntry{"sources", Icon::Plug, "Sources", 0, false}, RailEntry{"pipeline", Icon::Pipeline, "Pipeline", 0, false},
+                      RailEntry{"events", Icon::Flag, "Events", 0, false}, RailEntry{"notes", Icon::Notes, "Notes", 0, false},
+                      RailEntry{"protocol", Icon::Protocol, "Protocol", 0, false}, RailEntry{"help", Icon::Help, "Help", 0, true},
+                      RailEntry{"settings", Icon::Sliders, "Settings", 0, true}});
+    m_recent = scan_read_recent_setups();
+    build_window_commands();
+    update_palette_and_menus();
+    update_chrome();
+}
+
+//=============================================================================================================
+
+ScanWindow::~ScanWindow()
+{
+    if (m_endpoint) {
+        m_endpoint->close();
+    }
+    if (m_linkState == ScanServiceLink::State::Connected && m_layoutChangedAt >= 0) {
+        save_workspace();
+    }
+    m_shell.set_side_panel({}, nullptr, false);
+    m_shell.set_inspector({}, {}, false);
+    clear_tiles();
+    m_root.reset();
+}
+
+//=============================================================================================================
+
+void ScanWindow::set_host(HostHooks hooks)
+{
+    m_host = std::move(hooks);
+}
+
+//=============================================================================================================
+
+RenderSurfaceClient& ScanWindow::root()
+{
+    return *m_root;
+}
+
+//=============================================================================================================
+
+WorkbenchShell& ScanWindow::shell()
+{
+    return m_shell;
+}
+
+//=============================================================================================================
+
+TileWorkspace& ScanWindow::workspace()
+{
+    return m_workspace;
+}
+
+//=============================================================================================================
+
+ScanServiceLink& ScanWindow::link()
+{
+    return m_link;
+}
+
+//=============================================================================================================
+
+const ScanCommandModel& ScanWindow::commands() const
+{
+    return m_commands;
+}
+
+//=============================================================================================================
+
+ScanUIEndpoint* ScanWindow::endpoint()
+{
+    return m_endpoint.get();
+}
+
+//=============================================================================================================
+
+void ScanWindow::start()
+{
+    m_link.start();
+    m_linkState = ScanServiceLink::State::Connecting;
+    if (m_options.control && !m_endpoint) {
+        m_endpoint = std::make_unique<ScanUIEndpoint>(*this);
+        if (auto opened = m_endpoint->open(m_options.version); !opened) {
+            ToastMessage toast;
+            toast.id = "endpoint";
+            toast.title = "No control endpoint";
+            toast.message = opened.error().message;
+            toast.severity = StatusSeverity::Warning;
+            m_shell.show_toast(toast);
+            m_endpoint.reset();
+        }
+    }
+    update_chrome();
+}
+
+//=============================================================================================================
+
+void ScanWindow::post(std::function<void()> task)
+{
+    const std::lock_guard lock(m_postMutex);
+    m_posted.push_back(std::move(task));
+}
+
+//=============================================================================================================
+
+void ScanWindow::update(std::int64_t now_ms)
+{
+    m_now = now_ms;
+    std::deque<std::function<void()>> posted;
+    {
+        const std::lock_guard lock(m_postMutex);
+        posted.swap(m_posted);
+    }
+    for (const std::function<void()>& task : posted) {
+        task();
+    }
+
+    const ScanServiceLink::State state = m_link.state();
+    if (state != m_linkState) {
+        m_linkState = state;
+        if (state == ScanServiceLink::State::Connected) {
+            on_connected();
+        } else if (state == ScanServiceLink::State::Failed) {
+            ToastMessage toast;
+            toast.id = "service";
+            toast.title = "Acquisition service unavailable";
+            toast.message = m_link.error();
+            toast.severity = StatusSeverity::Negative;
+            toast.action_label = "Retry";
+            toast.duration_ms = 0;
+            m_shell.show_toast(toast);
+        }
+        update_chrome();
+    }
+    m_link.drain([this](const ScanServiceLink::Notification& notification) { on_notification(notification); });
+    if (m_registryDirty && m_now - m_registryRequested > 300) {
+        refresh_registry();
+    }
+    if (m_linkState != ScanServiceLink::State::Connected) {
+        return;
+    }
+    // Live streams: read the rings every frame, redraw the views at most 20 times a second
+    bool arrived = false;
+    for (auto& [node, stream] : m_streams) {
+        arrived = stream->pull() > 0 || arrived;
+    }
+    if (arrived) {
+        refresh_live_views(now_ms);
+    }
+    fetch_results(now_ms);
+    // The recording clock runs between two status notifications
+    if (m_shell.recording() == RecordingState::Recording) {
+        const double elapsed = m_status["recording"]["elapsed"].to_double(0.0) * 1000.0 + static_cast<double>(now_ms - m_statusAt);
+        m_shell.set_recording(RecordingState::Recording, static_cast<std::int64_t>(elapsed), m_recordedFile);
+    }
+    if (m_layoutChangedAt >= 0 && now_ms - m_layoutChangedAt > 1500) {
+        m_layoutChangedAt = -1;
+        save_workspace();
+    }
+}
+
+//=============================================================================================================
+// Connection and service state
+//=============================================================================================================
+
+void ScanWindow::call(const std::string& method, JSONObject params, std::function<void(const JSONValue&)> done, bool quiet)
+{
+    m_link.call(method, std::move(params), [this, method, done = std::move(done), quiet](const CommandOutcome& outcome) {
+        if (!outcome) {
+            if (!quiet) {
+                show_error(std::format("{} failed", method), outcome.error());
+            }
+            return;
+        }
+        if (done) {
+            done(*outcome);
+        }
+    });
+}
+
+//=============================================================================================================
+
+void ScanWindow::show_error(const std::string& title, const CommandError& error)
+{
+    ToastMessage toast;
+    toast.id = "error";
+    toast.title = title;
+    toast.message = error.hint.empty() ? error.message : error.message + ". " + error.hint;
+    toast.severity = StatusSeverity::Negative;
+    toast.duration_ms = 8000;
+    m_shell.show_toast(toast);
+}
+
+//=============================================================================================================
+
+void ScanWindow::on_connected()
+{
+    refresh_registry();
+    refresh_presets();
+    call("observe.status", {}, [this](const JSONValue& status) { apply_status(status.to_object()); });
+    call("setup.get", {}, [this](const JSONValue& setup) { apply_setup(setup.to_object()); }, true);
+    call("observe.events", JSONObject{{"after", 0}, {"limit", 200}}, [this](const JSONValue& result) {
+        for (const JSONValue& event : result["events"].to_array()) {
+            apply_event(event.to_object());
+        }
+    });
+}
+
+//=============================================================================================================
+
+void ScanWindow::refresh_registry()
+{
+    m_registryDirty = false;
+    m_registryRequested = m_now;
+    call("control.registry", {}, [this](const JSONValue& registry) {
+        m_commands.set_service_registry(registry.to_object());
+        update_palette_and_menus();
+        // Registry changes (a device opened, a setup loaded) regenerate the panels
+        show_device_panels();
+        update_inspector();
+    });
+}
+
+//=============================================================================================================
+
+void ScanWindow::refresh_presets()
+{
+    call("preset.list", {}, [this](const JSONValue& result) {
+        m_presets = result["presets"].to_array();
+        std::vector<ScanListRow> rows;
+        rows.reserve(m_presets.size());
+        for (const JSONValue& preset : m_presets) {
+            ScanListRow row;
+            row.id = std::string(preset["id"].to_string());
+            row.title = std::string(preset["name"].to_string());
+            const std::string modality(preset["modality"].to_string());
+            const std::string scheme(preset["scheme"].to_string());
+            const bool hardware = preset["hardware"].to_bool(false);
+            row.group = !hardware ? "Streams, files and simulators" : (modality.find("meg") == 0 ? "MEG" : "Amplifiers");
+            row.icon = !hardware ? (scheme == "fiff" ? Icon::Play : (scheme == "lsl" ? Icon::Activity : (scheme == "blochsim" ? Icon::Magnet : Icon::Sparkle)))
+                                 : (modality.find("meg") == 0 ? Icon::Head : Icon::Plug);
+            row.detail = scheme + "://  \xC2\xB7  " + modality;
+            row.selected = row.id == m_selectedPreset;
+            rows.push_back(std::move(row));
+        }
+        std::ranges::stable_sort(rows, {}, [](const ScanListRow& row) { return row.group == "Amplifiers" ? 0 : (row.group == "MEG" ? 1 : 2); });
+        m_devicePanel->set_rows(std::move(rows));
+        update_welcome();
+    });
+}
+
+//=============================================================================================================
+
+void ScanWindow::on_notification(const ScanServiceLink::Notification& notification)
+{
+    if (notification.method == "observe.status") {
+        apply_status(notification.params);
+    } else if (notification.method == "events.appended") {
+        apply_event(notification.params);
+    } else if (notification.method == "registry.changed") {
+        m_registryDirty = true;
+    } else if (notification.method == "control.access") {
+        m_agentsMayAct = notification.params["agents_may_act"].to_bool(m_agentsMayAct);
+        update_health();
+    }
+}
+
+//=============================================================================================================
+
+void ScanWindow::apply_status(const JSONObject& status)
+{
+    const std::string previousState = m_serviceState;
+    const std::string previousSetup = m_setupName;
+    const std::string previousRecording(m_status["recording"]["state"].to_string("idle"));
+    m_status = status;
+    m_statusAt = m_now;
+    m_serviceState = std::string(status["state"].to_string("idle"));
+    m_setupName = std::string(status["setup"].to_string());
+    m_agentsMayAct = status["agents_may_act"].to_bool(false);
+    const std::string project(status["project"].to_string());
+    if (!project.empty()) {
+        m_setupFile = project;
+    }
+    if (m_setupName != previousSetup) {
+        call("setup.get", {}, [this](const JSONValue& setup) { apply_setup(setup.to_object()); }, true);
+    }
+    if (m_serviceState == "running" && previousState != "running") {
+        // Display rings exist once the setup is compiled; attach when the acquisition starts
+        attach_streams();
+    }
+    const std::string recording(status["recording"]["state"].to_string("idle"));
+    if (recording == "recording") {
+        m_recordedFile = std::filesystem::path(std::string(status["recording"]["file"].to_string())).filename().string();
+        m_shell.set_recording(RecordingState::Recording, static_cast<std::int64_t>(status["recording"]["elapsed"].to_double(0.0) * 1000.0), m_recordedFile);
+    } else if (recording == "paused") {
+        m_shell.set_recording(RecordingState::Paused, static_cast<std::int64_t>(status["recording"]["elapsed"].to_double(0.0) * 1000.0), m_recordedFile);
+    } else {
+        m_shell.set_recording(RecordingState::Idle);
+        if (previousRecording == "recording" || previousRecording == "paused") {
+            if (m_closeAfterStop && m_host.close) {
+                m_host.close();
+            }
+        }
+    }
+    update_chrome();
+}
+
+//=============================================================================================================
+
+void ScanWindow::apply_event(const JSONObject& event)
+{
+    const auto sequence = event["sequence"].to_integer(0);
+    if (sequence <= m_lastEvent) {
+        return;
+    }
+    m_lastEvent = sequence;
+    m_events.push_back(event);
+    while (m_events.size() > 500) {
+        m_events.pop_front();
+    }
+    const std::string kind(event["kind"].to_string());
+    if (kind == "parameter") {
+        // A parameter changed, by this window, another client or an agent: the generated control follows
+        const std::string id = std::format("pipeline/{}/{}", event["data"]["node"].to_string(), event["data"]["parameter"].to_string());
+        apply_live_value(id, event["data"]["value"]);
+    } else if (kind == "change") {
+        const JSONObject& client = event["data"]["client"].to_object();
+        const std::string method(event["data"]["method"].to_string());
+        if (method.starts_with("devices/") && event["data"]["params"].to_object().contains("value")) {
+            apply_live_value(method, event["data"]["params"]["value"]);
+        }
+        if (client["kind"].to_string() == "agent") {
+            // Every change an agent makes is visible (D40)
+            ToastMessage toast;
+            toast.id = std::format("agent-{}", sequence);
+            toast.title = std::format("Agent '{}' acted", client["name"].to_string());
+            toast.message = std::string(event["text"].to_string());
+            toast.severity = StatusSeverity::Info;
+            m_shell.show_toast(toast);
+        }
+    } else if (kind == "alert") {
+        const std::string severity(event["severity"].to_string());
+        if (severity == "high" || severity == "medium") {
+            ToastMessage toast;
+            toast.id = std::format("alert-{}", sequence);
+            toast.title = severity == "high" ? "Alarm" : "Attention";
+            toast.message = std::string(event["text"].to_string());
+            toast.severity = severity == "high" ? StatusSeverity::AlarmHigh : StatusSeverity::AlarmMedium;
+            toast.action_label = "Alerts";
+            m_shell.show_toast(toast);
+        }
+        update_alerts();
+    } else if (kind == "recording" && event["text"].to_string().starts_with("Recording stopped")) {
+        const std::string file(event["data"]["file"].to_string());
+        if (!file.empty()) {
+            m_reviewFile = file;
+        }
+    } else if (kind == "session" || kind == "device") {
+        update_chrome();
+    }
+    update_strip();
+    update_event_panel();
+}
+
+//=============================================================================================================
+
+void ScanWindow::apply_setup(const JSONObject& setup)
+{
+    m_setup = setup["setup"].to_object(JSONObject());
+    const std::string file(setup["file"].to_string());
+    if (!file.empty()) {
+        m_setupFile = file;
+    }
+    std::vector<ScanListRow> rows;
+    for (const JSONValue& source : m_setup["sources"].to_array()) {
+        ScanListRow row;
+        row.id = std::string(source["id"].to_string());
+        row.group = "Sources";
+        row.title = row.id;
+        row.detail = std::string(source["attributes"]["uri"].to_string(source["type"].to_string()));
+        row.icon = Icon::Plug;
+        row.status = m_serviceState == "running" ? StatusSeverity::Positive : StatusSeverity::Neutral;
+        rows.push_back(std::move(row));
+    }
+    for (const JSONValue& node : m_setup["graph"]["nodes"].to_array()) {
+        ScanListRow row;
+        row.id = std::string(node["id"].to_string());
+        row.group = "Processing";
+        row.title = row.id;
+        row.detail = std::string(node["op_type"].to_string());
+        row.icon = row.detail == "display_output" ? Icon::Monitor : (row.detail == "recording_output" ? Icon::Record : Icon::Pipeline);
+        rows.push_back(std::move(row));
+    }
+    m_pipelinePanel->set_rows(std::move(rows));
+    if (!m_setupFile.empty() && !m_setupName.empty()) {
+        note_recent_setup(m_setupFile);
+    }
+    m_modality = detect_modality();
+    update_chrome();
+    if (!m_setupName.empty()) {
+        call("workspace.get", {}, [this](const JSONValue& result) { m_savedWorkspace = result["workspace"].to_object(JSONObject()); }, true);
+    }
+}
+
+//=============================================================================================================
+// Commands
+//=============================================================================================================
+
+void ScanWindow::trigger(const std::string& command)
+{
+    // Chrome commands (palette, inspector sections, alert centre) are handled by the shell, which reports every command
+    m_shell.trigger(command);
+}
+
+//=============================================================================================================
+
+void ScanWindow::on_command(const std::string& command)
+{
+    if (command.starts_with("step.")) {
+        go_to_step(command.substr(5));
+    } else if (command == "welcome.preset.replay" || command == "session.replay") {
+        replay_sample_data();
+    } else if (command == "welcome.preset.connect") {
+        go_to_step("devices");
+    } else if (command == "welcome.preset.megin") {
+        select_preset("neuromag");
+        go_to_step("devices");
+    } else if (command == "welcome.preset.project" || command == "file.open" || command == "setup.load") {
+        open_project();
+    } else if (command.starts_with("welcome.recent.")) {
+        const auto index = static_cast<std::size_t>(std::stoul(command.substr(15)));
+        if (index < m_recentFiles.size()) {
+            load_setup(m_recentFiles[index]);
+        }
+    } else if (command == "record.toggle" || command == "recording.start") {
+        toggle_record();
+    } else if (command == "record.stop" || command == "recording.stop") {
+        confirm_stop_recording();
+    } else if (command == "recording.pause") {
+        call("recording.pause", {});
+    } else if (command == "recording.resume") {
+        call("recording.resume", {});
+    } else if (command == "dialog.confirm.stop") {
+        call("recording.stop", {}, [this](const JSONValue& result) {
+            m_reviewFile = std::string(result["file"].to_string(m_reviewFile));
+            go_to_step("review");
+        });
+    } else if (command == "dialog.confirm.close_keep") {
+        m_closing = true;
+        if (m_host.close) {
+            m_host.close();
+        }
+    } else if (command == "dialog.cancel.close_keep") {
+        // "Stop recording and close" is the dialog's second choice
+        m_closeAfterStop = true;
+        call("recording.stop", {});
+    } else if (command == "dialog.confirm.scan_stop") {
+        call("scan.stop", {});
+    } else if (command == "dialog.confirm.grant") {
+        grant_agents(true);
+    } else if (command == "dialog.confirm.quit_service") {
+        call("scan.quit", {}, {}, true);
+    } else if (command.starts_with("marker.add.")) {
+        add_marker(command.substr(11));
+    } else if (command == "marker.add") {
+        add_marker("M");
+    } else if (command == "theme.toggle" || command == "status.theme") {
+        set_dark(!m_theme.is_dark);
+    } else if (command == "theme.dark" || command == "theme.light") {
+        set_dark(command == "theme.dark");
+    } else if (command.starts_with("rail.")) {
+        show_rail_panel(command.substr(5));
+    } else if (command == "side.close") {
+        m_railActive.clear();
+        m_shell.set_rail(rail_entries(), {});
+    } else if (command.starts_with("view.add.")) {
+        add_view(command.substr(9));
+    } else if (command.starts_with("layout.")) {
+        const std::string layout = command.substr(7);
+        apply_layout(layout == "reset" ? m_modality : layout);
+    } else if (command == "agent.grant") {
+        ConfirmationDialog dialog;
+        dialog.id = "grant";
+        dialog.title = "Allow agents to act in this session?";
+        dialog.message = "Agents connected through mne mcp may then change settings, start and stop the acquisition and record. Every change is shown here and "
+                         "written into the recording. You can revoke it at any time.";
+        dialog.severity = StatusSeverity::Warning;
+        dialog.confirm_label = "Allow agents to act";
+        dialog.acknowledgement = "I stay with the session while an agent acts";
+        m_shell.show_dialog(dialog);
+    } else if (command == "agent.revoke") {
+        grant_agents(false);
+    } else if (command == "service.quit") {
+        ConfirmationDialog dialog;
+        dialog.id = "quit_service";
+        dialog.title = "Quit the acquisition service?";
+        dialog.message = "The acquisition stops and the service ends. A running recording is closed first.";
+        dialog.severity = StatusSeverity::Warning;
+        dialog.confirm_label = "Quit service";
+        dialog.destructive = true;
+        m_shell.show_dialog(dialog);
+    } else if (command == "window.close") {
+        if (request_close() && m_host.close) {
+            m_host.close();
+        }
+    } else if (command == "toast.action.service") {
+        m_link.start();
+        m_linkState = ScanServiceLink::State::Connecting;
+        update_chrome();
+    } else if (command.starts_with("alert.acknowledge.")) {
+        m_acknowledged.insert(command.substr(18));
+        update_alerts();
+    } else if (command.starts_with("toast.action.alert")) {
+        m_shell.set_alert_centre_open(true);
+    } else if (command.starts_with("health.")) {
+        on_health(command.substr(7));
+    } else if (command == "device.connect") {
+        open_selected_preset();
+    } else if (command == "device.impedances" || command == "impedance.measure") {
+        measure_impedances();
+    } else if (command == "device.open") {
+        go_to_step("devices");
+    } else if (command == "help.about") {
+        show_rail_panel("help");
+    } else if (command == "review.open") {
+        open_review();
+    } else if (command == "scan.stop") {
+        if (m_status["recording"]["state"].to_string() == "recording") {
+            ConfirmationDialog dialog;
+            dialog.id = "scan_stop";
+            dialog.title = "Stop the acquisition?";
+            dialog.message = "A recording is running; stopping the acquisition closes it.";
+            dialog.severity = StatusSeverity::Warning;
+            dialog.confirm_label = "Stop acquisition";
+            dialog.destructive = true;
+            m_shell.show_dialog(dialog);
+        } else {
+            call("scan.stop", {});
+        }
+    } else {
+        run_service_command(command);
+    }
+}
+
+//=============================================================================================================
+
+bool ScanWindow::run_service_command(const std::string& id)
+{
+    const ScanCommand* command = m_commands.find(id);
+    if (command == nullptr) {
+        return false;
+    }
+    if (!command->enabled) {
+        ToastMessage toast;
+        toast.id = "disabled";
+        toast.title = command->label + " is not available now";
+        toast.message = command->when.empty() ? command->description : "Available while the service is " + command->when + ".";
+        toast.severity = StatusSeverity::Info;
+        m_shell.show_toast(toast);
+        return true;
+    }
+    if (command->needs_arguments()) {
+        // A command with arguments the window has no own dialog for: its generated form in the inspector
+        show_command_form(*command);
+        return true;
+    }
+    call(id, {}, [this, label = command->label, observe = command->observe_only()](const JSONValue& result) {
+        if (observe) {
+            ToastMessage toast;
+            toast.id = "result";
+            toast.title = label;
+            const std::string text = JSONDocument(result.is_object() ? result.to_object() : JSONObject{{"result", result}}).to_json(JSONDocument::Compact);
+            toast.message = text.size() > 240 ? text.substr(0, 240) + "\xE2\x80\xA6" : text;
+            toast.severity = StatusSeverity::Info;
+            m_shell.show_toast(toast);
+        }
+    });
+    return true;
+}
+
+//=============================================================================================================
+
+void ScanWindow::go_to_step(const std::string& step)
+{
+    if (step != "session" && step != "devices" && step != "check" && step != "record" && step != "review") {
+        return;
+    }
+    if (step == m_step && (step != "record" || m_layoutApplied)) {
+        update_steps();
+        return;
+    }
+    if (m_step == "record" && m_layoutApplied) {
+        save_workspace();
+    }
+    m_step = step;
+    clear_tiles();
+    m_layoutApplied = false;
+    m_shell.set_side_panel({}, nullptr, false);
+    m_railActive.clear();
+    if (step == "devices") {
+        show_rail_panel("sources");
+        show_device_panels();
+    } else if (step == "check") {
+        if (m_serviceState == "ready" || m_serviceState == "stopped") {
+            call("scan.start", {});
+        }
+        add_view("traces");
+        add_view("spectrum", "raw", DockSide::Right);
+        m_layoutApplied = true;
+    } else if (step == "record") {
+        if (m_serviceState == "ready" || m_serviceState == "stopped") {
+            call("scan.start", {});
+        }
+        if (!m_savedWorkspace.empty()) {
+            restore_workspace(m_savedWorkspace);
+        } else {
+            apply_layout(m_modality);
+        }
+    } else if (step == "review") {
+        open_review();
+    }
+    update_inspector();
+    update_chrome();
+}
+
+//=============================================================================================================
+
+void ScanWindow::load_setup(const std::string& file, const std::string& uri, const std::string& next_step)
+{
+    JSONObject params{{"file", file}};
+    if (!uri.empty()) {
+        params.insert("uri", uri);
+    }
+    if (m_serviceState == "running") {
+        call("scan.stop", {}, [this, params, next_step](const JSONValue&) { load_setup(std::string(params["file"].to_string()), std::string(params["uri"].to_string()), next_step); });
+        return;
+    }
+    ToastMessage toast;
+    toast.id = "loading";
+    toast.title = "Loading setup";
+    toast.message = std::filesystem::path(file).filename().string();
+    toast.severity = StatusSeverity::Info;
+    toast.duration_ms = 2500;
+    m_shell.show_toast(toast);
+    m_savedWorkspace = JSONObject();
+    call("setup.load", params, [this, next_step](const JSONValue& result) {
+        m_setupName = std::string(result["setup"].to_string());
+        // New display rings come with the setup
+        clear_tiles();
+        m_streams.clear();
+        m_results.clear();
+        m_resultVersions.clear();
+        m_nodeForms.clear();
+        call("setup.get", {}, [this, next_step](const JSONValue& setup) {
+            apply_setup(setup.to_object());
+            call("workspace.get", {}, [this, next_step](const JSONValue& saved) {
+                m_savedWorkspace = saved["workspace"].to_object(JSONObject());
+                if (next_step == "devices") {
+                    show_device_panels();
+                    return;
+                }
+                call("scan.start", {}, [this, next_step](const JSONValue& status) {
+                    apply_status(status.to_object());
+                    m_step.clear();
+                    go_to_step(next_step);
+                });
+            });
+        });
+    });
+}
+
+//=============================================================================================================
+
+void ScanWindow::replay_sample_data()
+{
+    const std::filesystem::path setup = m_options.resources / "setups" / "mna_scan_auditory.mna";
+    const std::filesystem::path raw = m_options.sample_data / "MEG" / "sample" / "sample_audvis_raw.fif";
+    if (!std::filesystem::exists(raw)) {
+        ToastMessage toast;
+        toast.id = "sample";
+        toast.title = "Sample data not found";
+        toast.message = "Download MNE-sample-data into resources/data, or open a device or project instead.";
+        toast.severity = StatusSeverity::Warning;
+        m_shell.show_toast(toast);
+        return;
+    }
+    // Replayed in a loop, so the demonstration does not end after five minutes
+    load_setup(setup.string(), "fiff://" + raw.generic_string() + "?realtime=1&loop=1");
+}
+
+//=============================================================================================================
+
+void ScanWindow::open_project()
+{
+    if (!m_host.open_file) {
+        ToastMessage toast;
+        toast.id = "open";
+        toast.title = "No file dialog";
+        toast.message = "This host has no file dialog; call setup.load with a file through the control channel.";
+        toast.severity = StatusSeverity::Info;
+        m_shell.show_toast(toast);
+        return;
+    }
+    if (const std::optional<std::string> file = m_host.open_file("Open MNA project", "MNA projects (*.mna *.mnx)")) {
+        load_setup(*file);
+    }
+}
+
+//=============================================================================================================
+
+void ScanWindow::toggle_record()
+{
+    const std::string state(m_status["recording"]["state"].to_string("idle"));
+    if (state == "recording") {
+        call("recording.pause", {});
+    } else if (state == "paused") {
+        call("recording.resume", {});
+    } else if (m_setupName.empty()) {
+        ToastMessage toast;
+        toast.id = "record";
+        toast.title = "Nothing to record yet";
+        toast.message = "Load a setup or open a device first.";
+        toast.severity = StatusSeverity::Info;
+        m_shell.show_toast(toast);
+    } else {
+        const auto start_recording = [this]() {
+            call("recording.start", {}, [this](const JSONValue& status) {
+                m_recordedFile = std::filesystem::path(std::string(status["file"].to_string())).filename().string();
+                m_shell.set_recording(RecordingState::Recording, 0, m_recordedFile);
+                if (m_step != "record") {
+                    go_to_step("record");
+                }
+            });
+        };
+        if (m_serviceState != "running") {
+            call("scan.start", {}, [start_recording](const JSONValue&) { start_recording(); });
+        } else {
+            start_recording();
+        }
+    }
+}
+
+//=============================================================================================================
+
+void ScanWindow::confirm_stop_recording()
+{
+    const JSONObject recording = m_status["recording"].to_object(JSONObject());
+    if (recording["state"].to_string("idle") == "idle") {
+        return;
+    }
+    ConfirmationDialog dialog;
+    dialog.id = "stop";
+    dialog.title = "Stop the recording?";
+    dialog.message = "The file is closed and the averages are kept. The acquisition goes on; a new recording starts a new file.";
+    dialog.severity = StatusSeverity::Warning;
+    dialog.confirm_label = "Stop recording";
+    dialog.destructive = true;
+    dialog.details = {InspectorRow{"File", std::filesystem::path(std::string(recording["file"].to_string())).filename().string(), StatusSeverity::Neutral, false, -1.0},
+                      InspectorRow{"Duration", scan_clock_text(recording["elapsed"].to_double(0.0)), StatusSeverity::Neutral, true, -1.0},
+                      InspectorRow{"Size", scan_bytes_text(recording["bytes"].to_double(0.0)), StatusSeverity::Neutral, true, -1.0}};
+    m_shell.show_dialog(dialog);
+}
+
+//=============================================================================================================
+
+void ScanWindow::add_marker(const std::string& key)
+{
+    std::string label = "Note";
+    std::int64_t code = 0;
+    if (key.size() == 1 && key[0] >= '1' && key[0] <= '9') {
+        code = key[0] - '0';
+        label = marker_label(static_cast<int>(code));
+    }
+    call("marker.add", JSONObject{{"label", label}, {"code", code}}, [this, label](const JSONValue&) {
+        ToastMessage toast;
+        toast.id = "marker";
+        toast.title = "Marker added";
+        toast.message = label + (m_status["recording"]["state"].to_string() == "recording" ? " \xC2\xB7 written into the recording" : "");
+        toast.severity = StatusSeverity::Positive;
+        toast.duration_ms = 2000;
+        m_shell.show_toast(toast);
+    });
+}
+
+//=============================================================================================================
+
+void ScanWindow::grant_agents(bool act)
+{
+    call(act ? "control.grant" : "control.revoke", {}, [this, act](const JSONValue&) {
+        m_agentsMayAct = act;
+        if (m_endpoint && m_endpoint->server()) {
+            m_endpoint->server()->grant_agents(act);
+        }
+        const auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+        std::tm local{};
+#if defined(_WIN32)
+        localtime_s(&local, &now);
+#else
+        localtime_r(&now, &local);
+#endif
+        m_grantText = act ? std::format("Agents may act since {:02}:{:02}, granted by {}", local.tm_hour, local.tm_min, m_options.service.name) : std::string();
+        ToastMessage toast;
+        toast.id = "grant";
+        toast.title = act ? "Agents may act in this session" : "Agents observe only";
+        toast.message = act ? m_grantText : "Agents can read the session but change nothing.";
+        toast.severity = act ? StatusSeverity::Warning : StatusSeverity::Positive;
+        m_shell.show_toast(toast);
+        update_health();
+        update_palette_and_menus();
+    });
+}
+
+//=============================================================================================================
+
+bool ScanWindow::request_close()
+{
+    if (m_closing) {
+        return true;
+    }
+    const std::string recording(m_status["recording"]["state"].to_string("idle"));
+    if (m_linkState != ScanServiceLink::State::Connected || (recording != "recording" && recording != "paused")) {
+        return true;
+    }
+    // Closing the window never stops a recording silently: the operator decides
+    ConfirmationDialog dialog;
+    dialog.id = "close_keep";
+    dialog.title = "The service is recording";
+    dialog.message = "The acquisition service keeps recording when the window closes; open MNE Scan again to return to it. Or stop the recording before closing.";
+    dialog.severity = StatusSeverity::Warning;
+    dialog.confirm_label = "Keep recording and close";
+    dialog.cancel_label = "Stop recording and close";
+    dialog.details = {InspectorRow{"File", m_recordedFile, StatusSeverity::Neutral, false, -1.0},
+                      InspectorRow{"Duration", scan_clock_text(m_status["recording"]["elapsed"].to_double(0.0)), StatusSeverity::Neutral, true, -1.0}};
+    m_shell.show_dialog(dialog);
+    return false;
+}
+
+//=============================================================================================================
+
+void ScanWindow::set_dark(bool dark)
+{
+    if (dark == m_theme.is_dark) {
+        return;
+    }
+    m_theme = dark ? Theme::dark() : Theme::light();
+    m_shell.set_theme(m_theme);
+    for (auto& [id, view] : m_views) {
+        view->changed();
+    }
+    for (ScanView* panel : std::initializer_list<ScanView*>{m_devicePanel.get(), m_pipelinePanel.get(), m_eventPanel.get(), m_aboutPanel.get()}) {
+        panel->changed();
+    }
+    m_settingsView->set_theme(scan_panel_theme(m_theme, true));
+    m_notesView->set_theme(scan_panel_theme(m_theme, true));
+    if (m_presetView) {
+        m_presetView->set_theme(scan_panel_theme(m_theme, false));
+    }
+    if (m_deviceView) {
+        m_deviceView->set_theme(scan_panel_theme(m_theme, false));
+    }
+    for (auto& [node, form] : m_nodeForms) {
+        form->view->set_theme(scan_panel_theme(m_theme, true));
+    }
+    if (m_reviewBrowser) {
+        scan_apply_trace_theme(*m_reviewBrowser, m_theme);
+    }
+    m_settingsForm->set_value("theme", std::string(dark ? "dark" : "light"));
+    update_chrome();
+    m_layoutChangedAt = m_now;
+}
+
+//=============================================================================================================
+
+void ScanWindow::show_rail_panel(const std::string& id)
+{
+    if (id == m_railActive) {
+        m_railActive.clear();
+        m_shell.set_side_panel({}, nullptr);
+        m_shell.set_rail(rail_entries(), {});
+        return;
+    }
+    m_railActive = id;
+    RenderSurfaceClient* client = nullptr;
+    std::string title;
+    if (id == "sources") {
+        client = m_devicePanel.get();
+        title = "Devices";
+    } else if (id == "pipeline") {
+        client = m_pipelinePanel.get();
+        title = "Pipeline";
+    } else if (id == "events") {
+        client = m_eventPanel.get();
+        title = "Events";
+    } else if (id == "notes") {
+        client = m_notesView.get();
+        title = "Notes";
+    } else if (id == "protocol") {
+        client = m_pipelinePanel.get();
+        title = m_setupName.empty() ? "Protocol" : "Protocol \xC2\xB7 " + m_setupName;
+    } else if (id == "help") {
+        client = m_aboutPanel.get();
+        title = "About MNE Scan";
+    } else if (id == "settings") {
+        client = m_settingsView.get();
+        title = "Settings";
+    }
+    m_shell.set_rail(rail_entries(), id);
+    m_shell.set_side_panel(title, client);
+}
+
+//=============================================================================================================
+
+void ScanWindow::on_health(const std::string& id)
+{
+    if (id == "hpi") {
+        m_workspace.focus_tile("hpi");
+    } else if (id == "agent") {
+        trigger(m_agentsMayAct ? "agent.revoke" : "agent.grant");
+    } else if (id == "service" && m_linkState == ScanServiceLink::State::Failed) {
+        trigger("toast.action.service");
+    }
+}
+
+//=============================================================================================================
+// Chrome
+//=============================================================================================================
+
+std::vector<RailEntry> ScanWindow::rail_entries() const
+{
+    const auto alerts = static_cast<int>(std::ranges::count_if(m_events, [](const JSONObject& e) { return e["kind"].to_string() == "alert"; }));
+    return {RailEntry{"sources", Icon::Plug, "Sources", 0, false}, RailEntry{"pipeline", Icon::Pipeline, "Pipeline", 0, false},
+            RailEntry{"events", Icon::Flag, "Events", std::min(alerts, 99), false}, RailEntry{"notes", Icon::Notes, "Notes", 0, false},
+            RailEntry{"protocol", Icon::Protocol, "Protocol", 0, false}, RailEntry{"help", Icon::Help, "Help", 0, true},
+            RailEntry{"settings", Icon::Sliders, "Settings", 0, true}};
+}
+
+//=============================================================================================================
+
+void ScanWindow::build_window_commands()
+{
+    const auto command = [](std::string id, std::string label, std::string group, std::string shortcut, std::string description, Icon icon, std::string menu) {
+        ScanWindowCommand c;
+        c.entry.id = std::move(id);
+        c.entry.label = std::move(label);
+        c.entry.group = std::move(group);
+        c.entry.shortcut = std::move(shortcut);
+        c.entry.description = std::move(description);
+        c.entry.icon = icon;
+        c.menu_path = std::move(menu);
+        return c;
+    };
+    std::vector<ScanWindowCommand> commands = {
+        command("session.replay", "Replay sample data", "Session", "", "The MNE sample recording through the auditory pipeline", Icon::Play, "File/Replay Sample Data"),
+        command("file.open", "Open project\xE2\x80\xA6", "Session", "Ctrl+O", "An MNA project with its setups and workspace", Icon::Folder, "File/Open Project\xE2\x80\xA6"),
+        command("window.close", "Close window", "Session", "Ctrl+W", "The acquisition service keeps running", Icon::Close, "File/Close Window"),
+        command("service.quit", "Quit acquisition service\xE2\x80\xA6", "Session", "", "Stops the acquisition and ends the service", Icon::Stop, "File/Quit Acquisition Service\xE2\x80\xA6"),
+        command("step.session", "Go to Session", "Workflow", "", "Presets, recent setups, projects", Icon::Home, "Window/Session"),
+        command("step.devices", "Go to Devices", "Workflow", "", "Choose and connect devices", Icon::Plug, "Window/Devices"),
+        command("step.check", "Go to Check", "Workflow", "", "Signal quality before recording", Icon::CheckCircle, "Window/Check"),
+        command("step.record", "Go to Record", "Workflow", "", "Live views of the modality", Icon::Record, "Window/Record"),
+        command("step.review", "Go to Review", "Workflow", "", "The recorded file and the results", Icon::Eye, "Window/Review"),
+        command("record.toggle", "Start, pause or resume recording", "Recording", "Ctrl+R", "Writes the setup's recording output to FIFF", Icon::Record, "Recording/Record"),
+        command("record.stop", "Stop recording\xE2\x80\xA6", "Recording", "Ctrl+Shift+R", "Asks for confirmation", Icon::Stop, "Recording/Stop Recording\xE2\x80\xA6"),
+        command("marker.add.M", "Add event marker", "Events", "", "A note at the current time, also in the recording", Icon::Flag, "Recording/Add Marker"),
+        command("view.add.traces", "Add view: Raw traces", "Views", "", "", Icon::Wave, "View/Add View/Raw Traces"),
+        command("view.add.spectrum", "Add view: Spectrum", "Views", "", "", Icon::Wave, "View/Add View/Spectrum"),
+        command("view.add.butterfly", "Add view: Butterfly", "Views", "", "Evoked responses of all channels", Icon::Activity, "View/Add View/Butterfly"),
+        command("view.add.layout", "Add view: Averages on the sensor layout", "Views", "", "", Icon::Grid, "View/Add View/Averages on the Sensor Layout"),
+        command("view.add.topography", "Add view: Topography", "Views", "", "Field map at the peak", Icon::Topomap, "View/Add View/Topography"),
+        command("view.add.covariance", "Add view: Covariance", "Views", "", "", Icon::Grid, "View/Add View/Covariance"),
+        command("view.add.head_position", "Add view: Head position", "Views", "", "", Icon::Head, "View/Add View/Head Position"),
+        command("view.add.connectivity", "Add view: Connectivity", "Views", "", "", Icon::Pipeline, "View/Add View/Connectivity"),
+        command("view.add.kspace", "Add view: k-space", "Views", "", "", Icon::Cube, "View/Add View/k-space"),
+        command("view.add.image", "Add view: Reconstructed frame", "Views", "", "", Icon::Image, "View/Add View/Reconstructed Frame"),
+        command("view.add.closed_loop", "Add view: Closed loop", "Views", "", "", Icon::Zap, "View/Add View/Closed Loop"),
+        command("view.add.slices", "Add view: Volume slices", "Views", "", "Real-time fMRI", Icon::Image, "View/Add View/Volume Slices"),
+        command("view.add.optodes", "Add view: Optodes", "Views", "", "fNIRS signal quality", Icon::Target, "View/Add View/Optodes"),
+        command("view.add.haemoglobin", "Add view: Haemoglobin", "Views", "", "HbO and HbR", Icon::Droplet, "View/Add View/Haemoglobin"),
+        command("view.add.block_average", "Add view: Block average", "Views", "", "", Icon::Activity, "View/Add View/Block Average"),
+        command("view.add.doppler", "Add view: Power Doppler", "Views", "", "Functional ultrasound", Icon::Ultrasound, "View/Add View/Power Doppler"),
+        command("layout.reset", "Reset layout", "Layouts", "", "The layout of the modality", Icon::Grid, "View/Layout/Reset"),
+        command("layout.meg", "Layout: MEG/EEG evoked", "Layouts", "", "", Icon::Grid, "View/Layout/MEG and EEG Evoked"),
+        command("layout.eeg", "Layout: EEG clinical", "Layouts", "", "", Icon::Grid, "View/Layout/EEG Clinical"),
+        command("layout.hpi", "Layout: Head position", "Layouts", "", "", Icon::Grid, "View/Layout/Head Position"),
+        command("layout.mri", "Layout: MRI closed loop", "Layouts", "", "", Icon::Grid, "View/Layout/MRI Closed Loop"),
+        command("layout.rtfmri", "Layout: Real-time fMRI", "Layouts", "", "", Icon::Grid, "View/Layout/Real-time fMRI"),
+        command("layout.fnirs", "Layout: fNIRS", "Layouts", "", "", Icon::Grid, "View/Layout/fNIRS"),
+        command("layout.fus", "Layout: Functional ultrasound", "Layouts", "", "", Icon::Grid, "View/Layout/Functional Ultrasound"),
+        command("theme.toggle", m_theme.is_dark ? "Switch to Clinic Light" : "Switch to Recording Dark", "Display", "", "Low glare for dim rooms", m_theme.is_dark ? Icon::Sun : Icon::Moon,
+                "View/Toggle Theme"),
+        command("device.impedances", "Measure impedances", "Devices", "", "Not while acquiring", Icon::Target, ""),
+        command(m_agentsMayAct ? "agent.revoke" : "agent.grant", m_agentsMayAct ? "Make agents observe only" : "Allow agents to act in this session\xE2\x80\xA6", "Automation", "",
+                m_agentsMayAct ? m_grantText : "Observe-only by default", Icon::Sparkle, "Help/Agents"),
+        command("help.about", "About MNE Scan", "Help", "", "Version and contributors", Icon::Info, "Help/About MNE Scan"),
+    };
+    m_commands.set_window_commands(std::move(commands));
+}
+
+//=============================================================================================================
+
+void ScanWindow::update_palette_and_menus()
+{
+    build_window_commands();
+    std::vector<PaletteEntry> entries = m_commands.palette_entries();
+    for (PaletteEntry& entry : entries) {
+        // The marker keys of the event strip add markers; the registry's "M" would take the key first
+        if (entry.id == "marker.add") {
+            entry.shortcut.clear();
+        }
+        if (entry.id == "recording.start" || entry.id == "recording.stop") {
+            entry.shortcut.clear();
+        }
+    }
+    m_shell.palette().set_entries(std::move(entries));
+    if (m_host.menus_changed) {
+        m_host.menus_changed();
+    }
+}
+
+//=============================================================================================================
+
+std::vector<MenuItemDescription> ScanWindow::menus() const
+{
+    return m_commands.menus();
+}
+
+//=============================================================================================================
+
+void ScanWindow::update_chrome()
+{
+    update_steps();
+    update_status_bar();
+    update_health();
+    update_strip();
+    update_alerts();
+    update_welcome();
+    // Subject and protocol: the setup and the project it came from
+    if (m_setupName.empty()) {
+        m_shell.set_identity("MNE Scan", "", "");
+    } else {
+        const std::string project = m_setupFile.empty() ? std::string() : std::filesystem::path(m_setupFile).filename().string();
+        m_shell.set_identity("MNE Scan", setup_title(), project);
+    }
+    m_shell.set_record_enabled(!m_setupName.empty() && m_linkState == ScanServiceLink::State::Connected);
+}
+
+//=============================================================================================================
+
+void ScanWindow::update_steps()
+{
+    const std::array<std::pair<const char*, const char*>, 5> names = {std::pair{"session", "Session"}, std::pair{"devices", "Devices"}, std::pair{"check", "Check"},
+                                                                      std::pair{"record", "Record"}, std::pair{"review", "Review"}};
+    const auto current = static_cast<std::size_t>(std::distance(names.begin(), std::ranges::find_if(names, [&](const auto& n) { return m_step == n.first; })));
+    const bool connected = m_linkState == ScanServiceLink::State::Connected;
+    const bool loaded = !m_setupName.empty();
+    std::vector<WorkflowStep> steps;
+    steps.reserve(names.size());
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        WorkflowStep step;
+        step.id = names.at(i).first;
+        step.label = names.at(i).second;
+        if (i == current) {
+            step.state = WorkflowStep::State::Current;
+        } else if (i < current) {
+            step.state = WorkflowStep::State::Done;
+        } else if (!connected || ((i == 2 || i == 3) && !loaded) || (i == 4 && m_reviewFile.empty())) {
+            step.state = WorkflowStep::State::Blocked;
+        } else {
+            step.state = WorkflowStep::State::Upcoming;
+        }
+        steps.push_back(std::move(step));
+    }
+    m_shell.set_steps(std::move(steps));
+}
+
+//=============================================================================================================
+
+void ScanWindow::update_status_bar()
+{
+    std::vector<StatusItem> items;
+    StatusItem service;
+    service.id = "service";
+    switch (m_linkState) {
+        case ScanServiceLink::State::Idle:
+            service.text = "Not connected";
+            service.severity = StatusSeverity::Neutral;
+            break;
+        case ScanServiceLink::State::Connecting:
+            service.text = "Connecting to the acquisition service\xE2\x80\xA6";
+            service.severity = StatusSeverity::Info;
+            break;
+        case ScanServiceLink::State::Connected: {
+            const std::optional<ApplicationInstance> instance = m_link.instance();
+            service.text = std::format("Acquisition service \xC2\xB7 pid {} \xC2\xB7 {}", instance ? instance->pid : 0, m_serviceState);
+            service.severity = m_serviceState == "running" ? StatusSeverity::Positive : StatusSeverity::Info;
+            service.tooltip = instance ? std::format("{}:{}", instance->host, instance->port) : std::string();
+            break;
+        }
+        case ScanServiceLink::State::Failed:
+            service.text = "Acquisition service unavailable";
+            service.severity = StatusSeverity::Negative;
+            service.tooltip = m_link.error();
+            break;
+    }
+    items.push_back(service);
+    if (!m_setupFile.empty()) {
+        // The project the service has loaded, not a name of the window's own
+        StatusItem project;
+        project.id = "project";
+        project.text = std::filesystem::path(m_setupFile).filename().string();
+        project.icon = Icon::Folder;
+        project.tooltip = m_setupFile;
+        items.push_back(project);
+    }
+    StatusItem theme;
+    theme.id = "theme";
+    theme.text = m_theme.name;
+    theme.icon = m_theme.is_dark ? Icon::Moon : Icon::Sun;
+    theme.right = true;
+    theme.tooltip = "Switch theme";
+    items.push_back(theme);
+    StatusItem version;
+    version.id = "version";
+    version.text = "MNE Scan " + m_options.version;
+    version.right = true;
+    items.push_back(version);
+    if (m_status.contains("latency") && m_serviceState == "running") {
+        const JSONObject& latency = m_status["latency"].to_object();
+        StatusItem block;
+        block.id = "latency";
+        block.text = std::format("Block {:.1f} ms p99", latency["p99_us"].to_double(0.0) / 1000.0);
+        block.mono = true;
+        block.right = true;
+        block.tooltip = "Processing time of a block, 99th percentile";
+        items.push_back(block);
+        StatusItem lost;
+        lost.id = "lost";
+        const std::int64_t dropped = m_status["run"]["lost"].to_integer(0);
+        lost.text = std::format("Lost {}", dropped);
+        lost.mono = true;
+        lost.right = true;
+        lost.severity = dropped > 0 ? StatusSeverity::Warning : StatusSeverity::Neutral;
+        items.push_back(lost);
+    }
+    m_shell.set_status(std::move(items));
+}
+
+//=============================================================================================================
+
+void ScanWindow::update_health()
+{
+    std::vector<HealthIndicator> health;
+    if (m_linkState == ScanServiceLink::State::Connected && !m_setupName.empty()) {
+        const double sfreq = m_status["run"]["sfreq"].to_double(0.0);
+        const std::int64_t lost = m_status["run"]["lost"].to_integer(0);
+        if (sfreq > 0.0) {
+            health.push_back(HealthIndicator{"data", "Data", std::format("{:.0f} Hz", sfreq),
+                                             m_serviceState != "running" ? StatusSeverity::Neutral : (lost > 0 ? StatusSeverity::Warning : StatusSeverity::Positive),
+                                             std::format("{} \xC2\xB7 {} samples lost", m_serviceState, lost)});
+        }
+        for (const auto& [id, view] : m_views) {
+            if (const auto* hpi = dynamic_cast<const ScanHeadPositionView*>(view.get()); hpi && hpi->displacement() >= 0.0) {
+                const double limit = m_settingsForm->get<double>("hpi_limit", 5.0);
+                health.push_back(HealthIndicator{"hpi", "HPI", std::format("{:.1f} mm", hpi->displacement()),
+                                                 hpi->displacement() > limit ? StatusSeverity::AlarmMedium : StatusSeverity::Positive, "Head displacement from the reference fit"});
+                break;
+            }
+        }
+        const double free = m_status["recording"]["free_bytes"].to_double(0.0);
+        if (free > 0.0) {
+            health.push_back(HealthIndicator{"disk", "Disk", scan_bytes_text(free), free < 5e9 ? StatusSeverity::Warning : StatusSeverity::Positive, "Free space of the output folder"});
+        }
+    }
+    // Agents: observe-only by default; the chip shows when one is connected or allowed to act
+    int agents = 0;
+    for (const JSONValue& client : m_status["clients"].to_array()) {
+        agents += client["kind"].to_string() == "agent" ? 1 : 0;
+    }
+    if (agents > 0 || m_agentsMayAct) {
+        health.push_back(HealthIndicator{"agent", "Agent", m_agentsMayAct ? "may act" : "observes", m_agentsMayAct ? StatusSeverity::Warning : StatusSeverity::Info,
+                                         m_agentsMayAct ? m_grantText : std::format("{} agent(s) connected, observe-only", agents)});
+    }
+    m_shell.set_health(std::move(health));
+}
+
+//=============================================================================================================
+
+void ScanWindow::update_strip()
+{
+    EventStripContent strip;
+    ScanStreamData* stream = main_stream();
+    if (m_setupName.empty() || stream == nullptr || stream->frames() == 0) {
+        m_shell.set_event_strip(strip);
+        return;
+    }
+    const double now = stream->time_of(stream->frames() - 1);
+    strip.start = now - 60.0;
+    strip.end = now;
+    strip.now = now;
+    strip.keys = {MarkerKey{"1", marker_label(1), m_theme.accent_foreground}, MarkerKey{"2", marker_label(2), m_theme.trace_color(Theme::TraceType::EOG)},
+                  MarkerKey{"M", "Note", m_theme.lime}};
+    int triggers = 0;
+    for (const ScanStreamData::Trigger& trigger : stream->triggers()) {
+        const double time = stream->time_of(trigger.frame);
+        if (time < strip.start) {
+            continue;
+        }
+        strip.markers.push_back(TimelineMarker{time, std::to_string(trigger.code), trigger.code == 2 || trigger.code == 4 ? m_theme.trace_color(Theme::TraceType::EOG) : m_theme.accent_foreground, false});
+        ++triggers;
+    }
+    const double sfreq = m_status["run"]["sfreq"].to_double(0.0);
+    int markers = 0;
+    for (const JSONObject& event : m_events) {
+        const std::string kind(event["kind"].to_string());
+        const std::int64_t sample = event["sample"].to_integer(-1);
+        if ((kind != "marker" && !(kind == "change" && event["data"]["client"]["kind"].to_string() == "agent")) || sample < 0 || sfreq <= 0.0) {
+            continue;
+        }
+        const double time = static_cast<double>(sample) / sfreq;
+        if (time >= strip.start) {
+            strip.markers.push_back(TimelineMarker{time, kind == "marker" ? std::string(event["text"].to_string()) : "Agent", kind == "marker" ? m_theme.lime : m_theme.alarm_low, true});
+            ++markers;
+        }
+    }
+    strip.summary = std::format("{} triggers \xC2\xB7 {} markers in the last minute", triggers, markers);
+    m_shell.set_event_strip(std::move(strip));
+}
+
+//=============================================================================================================
+
+void ScanWindow::update_alerts()
+{
+    std::vector<AlertEntry> alerts;
+    for (const JSONObject& event : m_events) {
+        if (event["kind"].to_string() != "alert") {
+            continue;
+        }
+        const std::string severity(event["severity"].to_string());
+        AlertEntry alert;
+        alert.id = std::to_string(event["sequence"].to_integer());
+        alert.priority = severity == "high" ? StatusSeverity::AlarmHigh : (severity == "medium" ? StatusSeverity::AlarmMedium : StatusSeverity::AlarmLow);
+        alert.title = std::string(event["text"].to_string());
+        alert.detail = JSONDocument(event["data"].to_object(JSONObject())).to_json(JSONDocument::Compact);
+        const std::string time(event["time"].to_string());
+        alert.time = time.size() >= 19 ? time.substr(11, 8) : time;
+        alert.acknowledged = m_acknowledged.contains(alert.id);
+        alerts.push_back(std::move(alert));
+    }
+    m_shell.set_alerts(std::move(alerts));
+}
+
+//=============================================================================================================
+
+void ScanWindow::update_welcome()
+{
+    if (m_step != "session") {
+        m_shell.set_welcome(std::nullopt);
+        return;
+    }
+    WelcomeContent welcome;
+    welcome.title = "Welcome to MNE Scan";
+    welcome.subtitle = "Start a session from a preset or a recent setup. Acquisition runs as a service, so the window can close without stopping a recording.";
+    const auto card = [](std::string id, std::string title, std::string description, Icon icon, bool primary, std::string action) {
+        PresetCard c;
+        c.id = std::move(id);
+        c.title = std::move(title);
+        c.description = std::move(description);
+        c.icon = icon;
+        c.primary = primary;
+        c.action_label = std::move(action);
+        return c;
+    };
+    welcome.presets = {card("replay", "Replay sample data", "Stream the MNE sample recording (MEG and EEG, auditory and visual stimuli) through the full pipeline.", Icon::Play, true,
+                            "Start replay"),
+                       card("connect", "Connect device", "Choose an amplifier, a MEG system, a stream or a simulator. Scan opens it in the acquisition service.", Icon::Plug, false,
+                            "Choose device"),
+                       card("megin", "MEGIN TRIUX / Vectorview", "Connect to the DACQ of the acquisition workstation, with HPI and MaxShield.", Icon::Head, false, "Connect"),
+                       card("project", "Open project", "Open an MNA project with its setups, presets and workspace.", Icon::Folder, false, "Open\xE2\x80\xA6")};
+    m_recentFiles.clear();
+    for (const std::string& file : m_recent) {
+        if (m_recentFiles.size() >= 4) {
+            break;
+        }
+        RecentSetup setup = scan_describe_setup(file);
+        setup.id = std::to_string(m_recentFiles.size());
+        m_recentFiles.push_back(file);
+        welcome.recent.push_back(std::move(setup));
+    }
+    // The bundled setups fill the list for a first start: every modality is one click away
+    std::error_code error;
+    for (const auto& entry : std::filesystem::directory_iterator(m_options.resources / "setups", error)) {
+        if (m_recentFiles.size() >= 4) {
+            break;
+        }
+        const std::string file = entry.path().string();
+        if (entry.path().extension() != ".mna" || std::ranges::find(m_recentFiles, file) != m_recentFiles.end() || entry.path().stem() == "scan_default") {
+            continue;
+        }
+        RecentSetup setup = scan_describe_setup(file);
+        setup.id = std::to_string(m_recentFiles.size());
+        setup.when = "Example";
+        m_recentFiles.push_back(file);
+        welcome.recent.push_back(std::move(setup));
+    }
+    welcome.footer = "Every action is also in the command palette";
+    m_shell.set_welcome(std::move(welcome));
+}
