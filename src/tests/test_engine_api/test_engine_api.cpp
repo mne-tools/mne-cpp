@@ -352,12 +352,13 @@ void TestEngineApi::registryCreatesTheBuiltInNodes()
 {
     const NodeRegistry& registry = NodeRegistry::instance();
     for (const char* type : {"stream_source", "recording_source", "filter_stream", "filter_bandpass", "evoked_stream", "covariance_stream", "noise_psd_stream",
-                             "inference_stream", "signal_output", "trigger_output", "display_output", "recording_output"}) {
+                             "inference_stream", "signal_output", "trigger_output", "display_output", "recording_output", "mri_reconstruction_stream",
+                             "sequence_feedback_output", "volume_folder_source"}) {
         QVERIFY2(registry.has_node(type), type);
         QVERIFY(!registry.description(type).empty());
     }
     QVERIFY(registry.description("none").empty());
-    QCOMPARE(registry.registered_nodes().size(), std::size_t{12});
+    QCOMPARE(registry.registered_nodes().size(), std::size_t{15});
 
     const auto code = [&registry](const char* type, const JSONObject& attributes) {
         auto node = registry.create(type, attributes);

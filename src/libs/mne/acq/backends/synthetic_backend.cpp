@@ -192,7 +192,7 @@ public:
             double sum = 0.0;
             m_integral.push_back(0.0);
             for (std::size_t i = 1; i <= kTable; ++i) {
-                sum += 0.5 * (at((i - 1) * kTableStep) + at(i * kTableStep)) * kTableStep;
+                sum += 0.5 * (at(static_cast<double>(i - 1) * kTableStep) + at(static_cast<double>(i) * kTableStep)) * kTableStep;
                 m_integral.push_back(sum);
             }
         }

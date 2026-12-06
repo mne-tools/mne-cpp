@@ -82,35 +82,35 @@ KSpaceReconstruction::KSpaceReconstruction(Index nx, Index ny, Index coils)
 
 //=============================================================================================================
 
-Index KSpaceReconstruction::nx() const noexcept
+Index KSpaceReconstruction::nx() const noexcept MNE_NONBLOCKING
 {
     return m_nx;
 }
 
 //=============================================================================================================
 
-Index KSpaceReconstruction::ny() const noexcept
+Index KSpaceReconstruction::ny() const noexcept MNE_NONBLOCKING
 {
     return m_ny;
 }
 
 //=============================================================================================================
 
-Index KSpaceReconstruction::coils() const noexcept
+Index KSpaceReconstruction::coils() const noexcept MNE_NONBLOCKING
 {
     return static_cast<Index>(m_images.size());
 }
 
 //=============================================================================================================
 
-bool KSpaceReconstruction::uses_fft() const noexcept
+bool KSpaceReconstruction::uses_fft() const noexcept MNE_NONBLOCKING
 {
     return m_fft;
 }
 
 //=============================================================================================================
 
-Index KSpaceReconstruction::lines() const noexcept
+Index KSpaceReconstruction::lines() const noexcept MNE_NONBLOCKING
 {
     return m_lines;
 }

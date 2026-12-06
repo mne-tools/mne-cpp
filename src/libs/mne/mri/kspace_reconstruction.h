@@ -79,19 +79,19 @@ public:
     KSpaceReconstruction(Eigen::Index nx, Eigen::Index ny, Eigen::Index coils = 1);
 
     /** @return Readout samples per line. */
-    [[nodiscard]] Eigen::Index nx() const noexcept;
+    [[nodiscard]] Eigen::Index nx() const noexcept MNE_NONBLOCKING;
 
     /** @return Phase-encode lines. */
-    [[nodiscard]] Eigen::Index ny() const noexcept;
+    [[nodiscard]] Eigen::Index ny() const noexcept MNE_NONBLOCKING;
 
     /** @return Receive coils. */
-    [[nodiscard]] Eigen::Index coils() const noexcept;
+    [[nodiscard]] Eigen::Index coils() const noexcept MNE_NONBLOCKING;
 
     /** @return Whether the readout is transformed by a radix-2 FFT (a power-of-two nx). */
-    [[nodiscard]] bool uses_fft() const noexcept;
+    [[nodiscard]] bool uses_fft() const noexcept MNE_NONBLOCKING;
 
     /** @return Lines added since the last reset(), a repeated line counted again. */
-    [[nodiscard]] Eigen::Index lines() const noexcept;
+    [[nodiscard]] Eigen::Index lines() const noexcept MNE_NONBLOCKING;
 
     /** Clears the images, for the next frame; allocates nothing. */
     void reset() noexcept MNE_NONBLOCKING;

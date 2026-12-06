@@ -14,6 +14,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/realtime.h>
 #include <mne/engine/block_executor.h>
 #include <mne/engine/compiled_graph.h>
 #include <mne/engine/node_registry.h>
@@ -166,6 +167,8 @@ public:
         return std::vector<SignalInfo>{};
     }
 
+    // A test sink: it allocates and locks, which its spec declares (allocation_free = false)
+    MNE_NONBLOCKING_UNCHECKED_BEGIN
     BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> /*outputs*/) noexcept override
     {
         std::lock_guard lock(m_mutex);
@@ -174,6 +177,7 @@ public:
         }
         return {};
     }
+    MNE_NONBLOCKING_UNCHECKED_END
 
     void reset() noexcept override
     {
