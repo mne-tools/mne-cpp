@@ -9,7 +9,7 @@
     "setups": [
         {
             "name": "default",
-            "description": "Replays mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif (four cHPI coils at 154 to 166 Hz) in a loop; head_position_stream fits the coils every 150 samples, a live view shows the traces and a recorder writes the data.",
+            "description": "Replays mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif (four cHPI coils at 154 to 166 Hz) in a loop; head_position_stream fits the coils every 150 samples on the raw data, the live view shows the data below 40 Hz (without the coil signals) and a recorder writes the raw data.",
             "sources": [
                 {
                     "id": "meg",
@@ -51,6 +51,27 @@
                         "dirty": true
                     },
                     {
+                        "id": "filter",
+                        "op_type": "filter_stream",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "type": "lowpass",
+                            "order": 4,
+                            "h_freq": 40.0
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "meg",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    },
+                    {
                         "id": "raw_view",
                         "op_type": "display_output",
                         "exec_mode": "stream",
@@ -63,7 +84,7 @@
                                 "name": "in",
                                 "data_kind": "raw",
                                 "direction": "input",
-                                "source_node": "meg",
+                                "source_node": "filter",
                                 "source_port": "out"
                             }
                         ],
