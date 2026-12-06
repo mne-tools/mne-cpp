@@ -202,7 +202,7 @@ std::unique_ptr<NoiseReductionStream::Sphara> NoiseReductionStream::make_sphara(
     // The SPHARA bases and operator of the real-time viewer
     RawDisplayBuffer bases;
     bases.set_info(m_info);
-    bases.load_sphara_bases(m_settings.sphara_dir.empty() ? resource_path("mne_scan/plugins/noisereduction/SPHARA").string() : m_settings.sphara_dir);
+    bases.load_sphara_bases(m_settings.sphara_dir.empty() ? resource_path("general/sphara").string() : m_settings.sphara_dir);
     bases.update_sphara_options(m_settings.sphara_system, m_settings.sphara_first, m_settings.sphara_second);
     MatrixXd op = MatrixXd(bases.sphara_operator());
     // Bad channels are zeroed before the operator, so they are not smeared into the others

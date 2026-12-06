@@ -96,7 +96,7 @@ public:
         std::string sphara_system = "VectorView"; /**< VectorView, BabyMEG or EEG. */
         int sphara_first = 102;                   /**< Basis functions of the first sensor group (VectorView gradiometers). */
         int sphara_second = 102;                  /**< Basis functions of the second group (VectorView magnetometers). */
-        std::string sphara_dir{};                 /**< Directory of the SPHARA basis files; empty for MNE-CPP's resources. */
+        std::string sphara_dir{};                 /**< Directory of the SPHARA basis files; empty for resources/general/sphara. */
     };
 
     //=========================================================================================================

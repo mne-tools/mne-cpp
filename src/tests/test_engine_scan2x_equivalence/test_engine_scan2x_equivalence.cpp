@@ -605,7 +605,7 @@ void noise_reduction_stream_equals_noisereduction()
         return;
     }
     // The settings the 2.x capture made through the panels; the SPHARA bases of MNE-CPP's resources
-    const std::string bases = (std::filesystem::path(SCAN2X_DATA_DIR) / ".." / "mne_scan" / "plugins" / "noisereduction" / "SPHARA").lexically_normal().string();
+    const std::string bases = (std::filesystem::path(SCAN2X_DATA_DIR) / ".." / "general" / "sphara").lexically_normal().string();
     const std::vector<std::pair<const char*, JSONObject>> variants{
         {"passthrough", JSONObject{}},
         {"ssp", JSONObject{{"ssp", true}}},

@@ -84,3 +84,6 @@ install(DIRECTORY ${PROJECT_RESOURCES_DIR}/mne_scan/setups/
     DESTINATION resources/mne_scan/setups COMPONENT applications)
 install(DIRECTORY ${PROJECT_RESOURCES_DIR}/mne_scan/images/
     DESTINATION resources/mne_scan/images COMPONENT applications)
+# The SPHARA bases of NoiseReductionStream (resource_path("general/sphara"))
+install(DIRECTORY ${PROJECT_RESOURCES_DIR}/general/sphara/
+    DESTINATION resources/general/sphara COMPONENT applications)
