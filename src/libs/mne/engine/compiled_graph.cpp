@@ -40,6 +40,7 @@
 
 #include "compiled_graph.h"
 
+#include "node_registry.h"
 #include <mne/acq/stream_timebase.h>
 #include <mne/base/cycle_clock.h>
 #include <mne/mna/parameter_tree.h>
@@ -2485,6 +2486,10 @@ EngineExpected<std::pair<std::shared_ptr<CompiledGraph>, std::uint64_t>> Compile
     }
     attributes.insert(parameter, parameter_to_json(*checked));
     graph.replace(id, std::move(*replacement), attributes);
+    // The restarted node observes what it observed, and its observers follow it
+    if (auto bound = NodeRegistry::bind_observers(graph); !bound) {
+        return engine_error(bound.error().code, std::format("restarting node '{}' for {}: {}", id, parameter, bound.error().message));
+    }
     CompileOptions options = m_options;
     options.running = running;
     auto compiled = compile(graph, options);

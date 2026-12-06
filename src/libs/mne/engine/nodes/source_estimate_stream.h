@@ -21,7 +21,10 @@
  * A new covariance then costs the whitener and one eigendecomposition of a channels × channels matrix
  * instead of the SVD of the whitened gain, plus, for dSPM and sLORETA, one channels × channels by
  * channels × sources product for the noise normalization. The kernel is applied in factored form, so it
- * is never assembled. It is synchronous: call it from whichever thread suits the application.
+ * is never assembled. update() and apply() are synchronous: call them from whichever thread suits the application.
+ * As an engine node (since 3.0.0) it replaces the MNE Scan 2.x rtclustmne plugin: the operator is rebuilt on a thread
+ * of the node whenever an observed covariance, forward solution or a setting changes, and swapped in at a block
+ * boundary.
  */
 
 #ifndef ENGINE_SOURCE_ESTIMATE_STREAM_H
@@ -31,12 +34,14 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/engine/engine_global.h>
-#include <mne/engine/node.h>
+#include <mne/base/latest_value.h>
 #include <mne/core/covariance.h>
 #include <mne/core/info.h>
-#include <mne/inv/inv_types.h>
+#include <mne/engine/engine_global.h>
+#include <mne/engine/node.h>
+#include <mne/engine/node_parameter.h>
 #include <mne/fwd/forward.h>
+#include <mne/inv/inv_types.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -48,7 +53,13 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 //=============================================================================================================
@@ -60,11 +71,23 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief Minimum-norm source estimates of streaming data with an operator that follows the noise covariance.
- *
  * The estimates equal @ref mne::MinimumNorm::calculateInverse of an operator built by
  * @ref mne::InverseOperator with the same covariance: one row per source, for a free-orientation forward
  * solution either the component normal to the cortex or the magnitude of the current.
+ *
+ * As an engine node (since 3.0.0), created from Settings, it takes the measurement info from its input, the forward
+ * solution from a file (set_forward()) or an observed ForwardStream (observe("forward", ...), the attribute
+ * forward_from), and the noise covariance from a file (set_covariance()) or an observed CovarianceStream
+ * (covariance_from). A side thread of the node builds the operator whenever one of them or a setting changes and hands
+ * it to process() at a block boundary; until the first operator the output is zero. The forward solution is reduced
+ * to channel_types (2.x always used MEG). Every block is estimated into the output; the estimate at time_point seconds
+ * after the block start is published as "estimate", unless an EOG channel's peak-to-peak exceeds reject_eog (2.x
+ * dropped those blocks). Observing an EvokedStream (evoked_from), each new average of event_code is estimated on the
+ * side thread with its number of averages and published as "evoked_estimate", at time_point seconds after the start
+ * of the epoch. The method is chosen explicitly (2.x showed MNE but computed dSPM); its default, dSPM, is what 2.x
+ * computed.
+ *
+ * @brief Minimum-norm source estimates of streaming data with an operator that follows the noise covariance.
  *
  * @snippet ex_engine_streams/main.cpp rt_inv_op_usage
  */
@@ -79,6 +102,18 @@ public:
         float loose = 0.2f;                         /**< Weight of the tangential source components. */
         float depth = 0.8f;                         /**< Depth weighting exponent; 0 disables it. */
         bool pick_normal = true;                    /**< Normal component instead of the magnitude. */
+        double time_point = 0.0;                    /**< Seconds after the block (epoch) start whose estimate is published. @since 3.0.0 */
+        double reject_eog = 150e-6;                 /**< EOG peak-to-peak in V above which a block is not published; 0 for none. @since 3.0.0 */
+        std::string channel_types = "meg";          /**< Channels of the forward solution used: meg, eeg or meeg. @since 3.0.0 */
+        int event_code = 1;                         /**< Event code whose averages an observed EvokedStream gives. @since 3.0.0 */
+    };
+
+    /** @brief An estimate as the node publishes it ("estimate", "evoked_estimate"). @since 3.0.0 */
+    struct Published
+    {
+        Eigen::VectorXd values;   /**< One value per source, the forward solution's vertices, left then right. */
+        std::uint64_t sample = 0; /**< Sample of the estimate, counted from the node's first sample; of the epoch start for an average. */
+        int nave = 1;             /**< Averages of the data. */
     };
 
     //=========================================================================================================
@@ -97,6 +132,23 @@ public:
      * @param[in] settings   Inverse method and regularization.
      */
     SourceEstimateStream(const Info& info, Forward forward, Settings settings);
+
+    //=========================================================================================================
+    /**
+     * A source estimate node that takes the measurement info from its input in prepare(), the forward solution
+     * from set_forward() or an observed ForwardStream and the covariance from set_covariance() or an observed
+     * CovarianceStream, as NodeRegistry creates it.
+     *
+     * @param[in] settings   Inverse method, regularization and what is published.
+     *
+     * @since 3.0.0
+     */
+    explicit SourceEstimateStream(Settings settings);
+
+    /** Stops and joins the side thread. */
+    ~SourceEstimateStream() override;
+    SourceEstimateStream(const SourceEstimateStream&) = delete;
+    SourceEstimateStream& operator=(const SourceEstimateStream&) = delete;
 
     //=========================================================================================================
     /**
@@ -146,6 +198,39 @@ public:
      */
     [[nodiscard]] Eigen::VectorXd source_covariance() const;
 
+    //=========================================================================================================
+    /**
+     * Sets the forward solution of a node created from Settings, before prepare(); reduced to channel_types.
+     *
+     * @param[in] forward   The forward solution, shared, not copied.
+     *
+     * @since 3.0.0
+     */
+    void set_forward(std::shared_ptr<const Forward> forward);
+
+    //=========================================================================================================
+    /**
+     * Sets the noise covariance; before prepare() the operator is built with it in prepare(), afterwards by the
+     * side thread.
+     *
+     * @param[in] noiseCov   Noise covariance of the data.
+     *
+     * @since 3.0.0
+     */
+    void set_covariance(const Covariance& noiseCov);
+
+    //=========================================================================================================
+    /**
+     * Waits until the side thread has built the operator of every change it was given and estimated every average.
+     *
+     * @param[in] timeout   Longest wait.
+     *
+     * @return Whether the side thread is idle and process() took the newest operator.
+     *
+     * @since 3.0.0
+     */
+    bool wait_until_idle(std::chrono::nanoseconds timeout) const;
+
     /** Keeps the operator; the estimate has no state between blocks. @since 3.0.0 */
     void reset() noexcept override;
 
@@ -154,13 +239,13 @@ public:
 
     //=========================================================================================================
     /**
-     * Checks that the operator is ready (update() had a noise covariance) and that the input has the channels of the measurement info;
-     * allocates the intermediate products of a block.
+     * Takes the measurement info from the input (node created from Settings), builds the operator if a covariance is
+     * known, allocates the intermediate products of a block and starts the side thread.
      *
      * @param[in] inputs        One signal.
      * @param[in] max_samples   Most samples per block.
      *
-     * @return The source signal (one row per estimated source), or NotReady (no noise covariance yet) or ShapeMismatch.
+     * @return The source signal (one row per source), or NotReady (no forward solution) or ShapeMismatch.
      *
      * @since 3.0.0
      */
@@ -168,18 +253,99 @@ public:
 
     //=========================================================================================================
     /**
-     * Applies the operator to the block like apply(), in the memory prepare() allocated.
+     * Takes a new operator from the side thread, applies the operator to the block like apply() in the memory
+     * prepare() allocated (zero before the first operator) and publishes the estimate at the time point.
      *
      * @param[in] inputs    One block.
      * @param[in] outputs   One block of the estimated sources.
      *
-     * @return Nothing, or NotReady / NotPrepared / ShapeMismatch.
+     * @return Nothing, or NotPrepared / ShapeMismatch.
      *
      * @since 3.0.0
      */
     BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING override;
 
+    //=========================================================================================================
+    /**
+     * @param[in] data        "covariance" (a CovarianceStream), "forward" (a ForwardStream) or "evoked" (an EvokedStream).
+     * @param[in] publisher   The node that publishes it.
+     *
+     * @return Nothing, or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<void> observe(std::string_view data, const std::shared_ptr<Node>& publisher) override;
+
+    //=========================================================================================================
+    /**
+     * @return The live parameters: method, lambda2, loose, depth, pick_normal and channel_types rebuild the operator on
+     *         the side thread; time_point and reject_eog apply at a block boundary; event_code with the next average.
+     *         The descriptions NodeRegistry gives for "source_estimate_stream".
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static std::vector<NodeParameterInfo> parameter_infos();
+
+    /** @return parameter_infos(). @since 3.0.0 */
+    [[nodiscard]] std::vector<NodeParameterInfo> parameters() const override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] id   A parameter of parameter_infos().
+     *
+     * @return The value set last, or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<NodeParameterValue> parameter(std::string_view id) const override;
+
+    //=========================================================================================================
+    /**
+     * Stages time_point or reject_eog for a block boundary; the others are handed to the side thread.
+     *
+     * @param[in] id      A parameter of parameter_infos().
+     * @param[in] value   The new value.
+     *
+     * @return The change, nullptr for one the side thread applies, or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::unique_ptr<ParameterChange>> stage_parameter(std::string_view id, const NodeParameterValue& value) override;
+
+    /** @return Two results, "estimate" and "evoked_estimate" (ResultKind::SourceEstimate). @since 3.0.0 */
+    [[nodiscard]] std::vector<PublishedResultInfo> published_results() const override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] name   "estimate" or "evoked_estimate".
+     *
+     * @return name, kind, version, sample, sources, nave, the largest magnitude and its source, the blocks rejected and
+     *         the method; or UnknownData.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<JSONObject> result_summary(std::string_view name) const override;
+
+    //=========================================================================================================
+    /**
+     * Reads the estimate the node published last, on any thread.
+     *
+     * @param[out] estimate   Receives the estimate.
+     * @param[in] name        "estimate" or "evoked_estimate".
+     *
+     * @return The version of the publication (1 for the first), or 0 before the first.
+     *
+     * @since 3.0.0
+     */
+    std::uint64_t latest(Published& estimate, std::string_view name = "estimate") const;
+
+    /** @return Blocks not published because of their EOG. @since 3.0.0 */
+    [[nodiscard]] std::uint64_t rejected_blocks() const noexcept;
+
 private:
+    struct Operator;
+    struct Shared;
+
     /** @brief The intermediate products of a block. */
     struct Workspace
     {
@@ -188,63 +354,51 @@ private:
         Eigen::MatrixXd components; /**< Every component of a free-orientation source; empty otherwise. */
     };
 
-    void prepare_channels(const StringList& names);
+    /** Prepares m_given for the settings into m_forward: the channel types if @p pick, surface orientation, orientation prior. */
+    void adopt_forward(bool pick);
+
+    /** @return The operator for @p noiseCov; null if none can be built. Uses m_info, m_forward and m_settings. */
+    [[nodiscard]] std::shared_ptr<const Operator> build(const Covariance& noiseCov, const Operator* previous) const;
 
     /** @return Rows of an estimate: one per source. */
     [[nodiscard]] Eigen::Index source_count() const;
 
-    //=========================================================================================================
-    /**
-     * Sizes @p workspace for blocks of up to @p samples.
-     *
-     * @param[out] workspace   The intermediate products.
-     * @param[in] samples      Most samples per block.
-     */
-    void allocate_workspace(Workspace& workspace, Eigen::Index samples) const;
+    /** Sizes @p workspace for @p op and blocks of up to @p samples. */
+    static void allocate_workspace(const Operator& op, Workspace& workspace, Eigen::Index samples);
 
-    //=========================================================================================================
-    /**
-     * Applies the operator; allocates nothing.
-     *
-     * @param[in] data             All channels of the measurement info by samples.
-     * @param[in] nave             Number of averages in the data.
-     * @param[in, out] workspace   Intermediate products for at least data.cols() samples.
-     * @param[out] sources         source_count() by data.cols().
-     */
-    void estimate(const Eigen::Ref<const Eigen::MatrixXd>& data, int nave, Workspace& workspace, Eigen::Ref<Eigen::MatrixXd> sources) const noexcept MNE_NONBLOCKING;
+    /** Applies @p op; allocates nothing. */
+    static void estimate(const Operator& op, const Eigen::Ref<const Eigen::MatrixXd>& data, int nave, Workspace& workspace,
+                         Eigen::Ref<Eigen::MatrixXd> sources) noexcept MNE_NONBLOCKING;
 
-    //=========================================================================================================
-    /**
-     * estimate() of an engine block into the workspace prepare() allocated.
-     *
-     * @param[in] block     All channels of the measurement info.
-     * @param[in] sources   The estimates, source_count() by the samples of @p block.
-     */
-    void estimate(const BlockView& block, const BlockWriteView& sources) noexcept MNE_NONBLOCKING;
+    /** estimate() of an engine block with the operator process() holds, and the publication; allocates nothing. */
+    void estimate_block(const BlockView& block, const BlockWriteView& sources) noexcept MNE_NONBLOCKING;
 
-    Info m_info;              /**< Measurement info of the data. */
-    Forward m_forward;        /**< Forward solution, surface-oriented for a loose constraint. */
-    Settings m_settings;      /**< Inverse method and regularization. */
-    bool m_fixed = false;     /**< Whether the forward solution has fixed orientations. */
-    Eigen::VectorXd m_orient; /**< Orientation prior of each source component. */
+    /** The side thread: follows the observed results and the settings. */
+    void run();
 
-    // Depend on the channel set only
-    StringList m_names;            /**< Channels of the operator. */
-    std::vector<int> m_picks;      /**< Their rows in the data. */
-    Eigen::MatrixXd m_gain;        /**< Gain G of these channels, channels by source components. */
-    Eigen::VectorXd m_sourcePrior; /**< Depth times orientation prior R₀ of each source component. */
-    Eigen::MatrixXd m_gainCov;     /**< G·R₀·Gᵀ. */
-    Eigen::MatrixXd m_outputLeads; /**< R₀·Gᵀ of the estimated components, transposed: channels by components. */
+    /** Makes @p op the operator of a node that does not run; on the control side. */
+    void install(std::shared_ptr<const Operator> op);
 
-    // Depend on the noise covariance too
-    Covariance m_noiseCov;       /**< Prepared noise covariance. */
-    double m_scale = 0.0;        /**< Scale s of the source prior. */
-    Eigen::MatrixXd m_kernel;    /**< Channels by channels part of the factored kernel. */
-    Eigen::VectorXd m_noiseNorm; /**< Inverse noise normalization of each source; empty for MNE. */
+    Info m_info;                              /**< Measurement info of the data. */
+    std::shared_ptr<const Forward> m_given;   /**< Forward solution as given or observed, shared with its publisher. */
+    Forward m_forward;                        /**< Forward solution of the channel types, surface-oriented for a loose constraint. */
+    Settings m_settings;                      /**< Inverse method and regularization; control side. */
+    std::array<double, 3> m_regularization{}; /**< lambda2, loose and depth as the parameters were set. */
+    bool m_fixed = false;                     /**< Whether the forward solution has fixed orientations. */
+    Eigen::VectorXd m_orient;                 /**< Orientation prior of each source component. */
+    std::unique_ptr<Shared> m_shared;         /**< Control side and side thread: observed results, the operators, the lock. */
 
-    // Allocated by prepare()
-    Eigen::Index m_maxSamples = 0; /**< Most samples per block; 0 before prepare(). */
-    Workspace m_workspace;         /**< Intermediate products of process(). */
+    // Real-time side
+    const Operator* m_operator = nullptr;                /**< The operator process() applies. */
+    Eigen::Index m_maxSamples = 0;                       /**< Most samples per block; 0 before prepare(). */
+    Eigen::Index m_outputRows = 0;                       /**< Rows of the output: one per source. */
+    Workspace m_workspace;                               /**< Intermediate products of process(), for the largest operator. */
+    double m_timePoint = 0.0;                            /**< Real-time side: Settings::time_point. */
+    double m_rejectEog = 150e-6;                         /**< Real-time side: Settings::reject_eog. */
+    std::vector<Eigen::Index> m_eogRows;                 /**< EOG channels that are not bad. */
+    std::uint64_t m_received = 0;                        /**< Samples received since prepare() or reset(). */
+    std::atomic<std::uint64_t> m_rejected{0};            /**< Blocks rejected by their EOG. */
+    std::unique_ptr<LatestValue<Published>> m_published; /**< "estimate"; allocated by prepare(). */
 };
 
 } // namespace mne

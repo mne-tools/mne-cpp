@@ -86,6 +86,18 @@ public:
 
     //=========================================================================================================
     /**
+     * A hemisphere of the fields of a plain source space (points, normals, triangles, the sources in use), e.g. one
+     * ForwardSolver read; the patch, triangle and cluster information stays empty until it is computed. With it a
+     * computed forward solution holds hemispheres like one read from a file, so it can be clustered.
+     *
+     * @param[in] space   The source space.
+     *
+     * @since 3.0.0
+     */
+    explicit SourceSpaceHemisphere(const SourceSpace& space);
+
+    //=========================================================================================================
+    /**
      * Move constructor: takes over the fields the copy constructor copies.
      *
      * @param[in] other   Hemisphere to move from; left valid but unspecified.

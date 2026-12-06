@@ -145,9 +145,26 @@ public:
      * @param[in] graph     The MNA graph; its parameter tree already applied.
      * @param[in] running   A graph that runs now, or nullptr.
      *
+     * Attributes "<data>_from" name the node whose published result a node observes; instantiate() binds them with
+     * bind_observers().
+     *
      * @return The node graph, or UnknownType, InvalidGraph (a graph-level input) or a factory's error.
      */
     [[nodiscard]] EngineExpected<NodeGraph> instantiate(const PipelineGraph& graph, const CompiledGraph* running = nullptr) const;
+
+    //=========================================================================================================
+    /**
+     * Lets every node of @p graph observe the published results its attributes "<data>_from" name: for an attribute
+     * covariance_from = "cov", Node::observe("covariance", the node "cov"). Called by instantiate() and when a
+     * restarted node replaces another, so observers follow the new node.
+     *
+     * @param[in] graph   A node graph with the attributes its nodes were created from.
+     *
+     * @return Nothing, or InvalidGraph (an unknown node) or the observer's error.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static EngineExpected<void> bind_observers(const NodeGraph& graph);
 
 private:
     struct Entry

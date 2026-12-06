@@ -21,19 +21,23 @@
 #include "nodes/display_output.h"
 #include "nodes/evoked_stream.h"
 #include "nodes/filter_stream.h"
+#include "nodes/forward_stream.h"
 #include "nodes/head_position_stream.h"
 #include "nodes/inference_stream.h"
 #include "nodes/mri_reconstruction_stream.h"
 #include "nodes/noise_psd_stream.h"
 #include "nodes/recording_output.h"
+#include "nodes/noise_reduction_stream.h"
 #include "nodes/recording_source.h"
 #include "nodes/sequence_feedback_output.h"
 #include "nodes/signal_output.h"
+#include "nodes/source_estimate_stream.h"
 #include "nodes/stream_source.h"
 #include "nodes/trigger_output.h"
 #include "nodes/volume_folder_source.h"
 #include <mne/acq/acquisition_device.h>
 #include <mne/acq/sample_stream.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/io/fiff/fiff_dig_io.h>
 #include <mne/ml/inference_backend_registry.h>
 #include <mne/ml/inference_model.h>
@@ -261,6 +265,65 @@ void register_scan_nodes(NodeRegistry& registry)
             return std::shared_ptr<Node>(std::move(node));
         },
         ConnectivityStream::parameter_infos());
+    registry.register_node(
+        "noise_reduction_stream", "SSP, compensation, a causal FIR filter and SPHARA, each switchable live (2.x noisereduction).",
+        [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+            NoiseReductionStream::Settings settings;
+            settings.sphara_dir = attributes["sphara_dir"].to_std_string();
+            auto node = std::make_shared<NoiseReductionStream>(std::move(settings));
+            if (auto applied = apply_attributes(*node, attributes); !applied) {
+                return std::unexpected(applied.error());
+            }
+            return std::shared_ptr<Node>(std::move(node));
+        },
+        NoiseReductionStream::parameter_infos());
+    registry.register_node(
+        "forward_stream", "Forward solution that follows an observed head position, recomputed on a side thread (2.x rtfwd).",
+        [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+            ForwardStream::Settings settings;
+            settings.bem = attributes["bem"].to_std_string();
+            settings.src = attributes["src"].to_std_string();
+            settings.mri_head = attributes["mri_head"].to_std_string();
+            settings.meas = attributes["meas"].to_std_string();
+            settings.atlas = attributes["atlas"].to_std_string();
+            settings.eeg_model = attributes["eeg_model"].to_std_string().empty() ? settings.eeg_model : attributes["eeg_model"].to_std_string();
+            auto node = std::make_shared<ForwardStream>(std::move(settings));
+            if (auto applied = apply_attributes(*node, attributes); !applied) {
+                return std::unexpected(applied.error());
+            }
+            // With the measurement file the solution is there before the graph is prepared, for its observers
+            if (!attributes["meas"].to_std_string().empty()) {
+                if (auto computed = node->compute(); !computed) {
+                    return std::unexpected(computed.error());
+                }
+            }
+            return std::shared_ptr<Node>(std::move(node));
+        },
+        ForwardStream::parameter_infos());
+    registry.register_node(
+        "source_estimate_stream", "MNE, dSPM or sLORETA source estimates with an operator that follows the covariance and forward solution (2.x rtclustmne).",
+        [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+            auto node = std::make_shared<SourceEstimateStream>(SourceEstimateStream::Settings{});
+            if (auto applied = apply_attributes(*node, attributes); !applied) {
+                return std::unexpected(applied.error());
+            }
+            if (const std::string path = attributes["forward"].to_std_string(); !path.empty()) {
+                auto forward = std::make_shared<const Forward>(path_from_utf8(path));
+                if (forward->nsource <= 0) {
+                    return engine_error(EngineErrorCode::InvalidParameter, std::format("cannot read the forward solution {}", path));
+                }
+                node->set_forward(std::move(forward));
+            }
+            if (const std::string path = attributes["covariance"].to_std_string(); !path.empty()) {
+                auto cov = read_cov(path);
+                if (!cov) {
+                    return engine_error(EngineErrorCode::InvalidParameter, std::format("cannot read the covariance {}: {}", path, cov.error().what()));
+                }
+                node->set_covariance(*cov);
+            }
+            return std::shared_ptr<Node>(std::move(node));
+        },
+        SourceEstimateStream::parameter_infos());
 }
 
 void register_builtin_nodes(NodeRegistry& registry)
@@ -601,6 +664,9 @@ EngineExpected<NodeGraph> NodeRegistry::instantiate(const PipelineGraph& graph, 
         }
         nodes.add(pipelineNode.id, std::move(node), pipelineNode.attributes, pipelineNode.op_type);
     }
+    if (auto bound = bind_observers(nodes); !bound) {
+        return std::unexpected(bound.error());
+    }
     for (const PipelineNode& pipelineNode : graph.nodes()) {
         const NodeSpec readerSpec = nodes.node(pipelineNode.id)->spec();
         for (const PipelinePort& port : pipelineNode.inputs) {
@@ -621,4 +687,29 @@ EngineExpected<NodeGraph> NodeRegistry::instantiate(const PipelineGraph& graph, 
         }
     }
     return nodes;
+}
+
+//=============================================================================================================
+
+EngineExpected<void> NodeRegistry::bind_observers(const NodeGraph& graph)
+{
+    constexpr std::string_view kFrom = "_from";
+    for (const std::string& id : graph.ids()) {
+        const JSONObject& attributes = graph.attributes(id);
+        for (const std::string& key : attributes.keys()) {
+            if (key.size() <= kFrom.size() || !key.ends_with(kFrom) || !attributes[key].is_string()) {
+                continue;
+            }
+            const std::string publisher = attributes[key].to_std_string();
+            const std::shared_ptr<Node> published = graph.node(publisher);
+            if (!published) {
+                return engine_error(EngineErrorCode::InvalidGraph, std::format("{}.{} names unknown node '{}'", id, key, publisher));
+            }
+            const std::string data = key.substr(0, key.size() - kFrom.size());
+            if (auto observed = graph.node(id)->observe(data, published); !observed) {
+                return engine_error(observed.error().code, std::format("node '{}' observing {} of '{}': {}", id, data, publisher, observed.error().message));
+            }
+        }
+    }
+    return {};
 }

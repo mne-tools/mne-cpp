@@ -109,6 +109,7 @@ struct RegionData
     Eigen::VectorXi idcs;     /**< Get source space indeces. */
     std::int32_t iLabelIdxIn; /**< Label ID. */
     std::string sDistMeasure; /**< "cityblock" or "sqeuclidean". */
+    std::uint32_t seed = 0;   /**< Seed of the k-means of this region. */
 
     RegionDataOut cluster() const
     {
@@ -118,6 +119,7 @@ struct RegionData
         RegionDataOut p_RegionDataOut;
 
         mne::KMeans t_kMeans(t_sDistMeasure, "sample", 5);
+        t_kMeans.seed(seed);
 
         if (bUseWhitened) {
             t_kMeans.calculate(this->matRoiGWhitened, this->nClusters, p_RegionDataOut.roiIdx, p_RegionDataOut.ctrs, p_RegionDataOut.sumd, p_RegionDataOut.D);
@@ -397,7 +399,8 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
                                           MatrixXd& p_D,
                                           const Covariance& p_pNoise_cov,
                                           const Info& p_pInfo,
-                                          const std::string& p_sMethod) const
+                                          const std::string& p_sMethod,
+                                          std::uint32_t seed) const
 {
     Log::info("Cluster forward solution using {}.", p_sMethod);
 
@@ -510,6 +513,8 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
 
                     t_sensG.idcs = idcs;
                     t_sensG.iLabelIdxIn = i;
+                    // A seed per region, independent of the order in which the threads cluster them
+                    t_sensG.seed = seed + static_cast<std::uint32_t>(h) * 100003U + static_cast<std::uint32_t>(i);
                     t_sensG.nClusters = static_cast<int>(ceil(static_cast<double>(nSources) / static_cast<double>(p_iClusterSize)));
 
                     t_sensG.matRoiGOrig = t_G;

@@ -122,6 +122,13 @@ EngineExpected<JSONObject> Node::result_summary(std::string_view name) const
 
 //=============================================================================================================
 
+EngineExpected<void> Node::observe(std::string_view data, const std::shared_ptr<Node>& /*publisher*/)
+{
+    return engine_error(EngineErrorCode::InvalidParameter, std::format("the node observes no '{}'", data));
+}
+
+//=============================================================================================================
+
 Eigen::Index Node::partition_units() const noexcept
 {
     return 0;

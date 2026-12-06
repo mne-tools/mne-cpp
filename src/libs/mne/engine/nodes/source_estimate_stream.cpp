@@ -26,11 +26,17 @@
 
 #include "source_estimate_stream.h"
 
+#include "covariance_stream.h"
+#include "evoked_stream.h"
+#include "forward_stream.h"
 #include <mne/base/log.h>
 #include <mne/base/realtime.h>
 #include <mne/core/channel_name.h>
+#include <mne/core/evoked_set.h>
 #include <mne/core/projection.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/math/linalg.h>
+#include <mne/math/tiled_product.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -43,8 +49,16 @@
 //=============================================================================================================
 
 #include <algorithm>
-#include <format>
+#include <array>
 #include <cmath>
+#include <exception>
+#include <format>
+#include <map>
+#include <mutex>
+#include <optional>
+#include <thread>
+#include <utility>
+#include <variant>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -60,32 +74,77 @@ using namespace Eigen;
 namespace
 {
 
-// Side of the tiles add_product() multiplies; Eigen packs a tile's two operands on the stack (32 kB each)
-constexpr Index kProductTile = 64;
+constexpr std::array<std::pair<const char*, InverseMethod>, 3> kMethods{{{"MNE", InverseMethod::MNE}, {"dSPM", InverseMethod::dSPM}, {"sLORETA", InverseMethod::sLORETA}}};
 
-MNE_NONBLOCKING_UNCHECKED_BEGIN
-// result += lhs·rhs without allocating: a general matrix product allocates its packing buffers on the heap once
-// they exceed EIGEN_STACK_ALLOCATION_LIMIT, so the product is formed tile by tile, each small enough for the stack
-template<typename Result, typename Lhs, typename Rhs>
-void add_product(Result& result, const Lhs& lhs, const Rhs& rhs) noexcept MNE_NONBLOCKING
+std::string method_name(InverseMethod method)
 {
-    for (Index i = 0; i < lhs.rows(); i += kProductTile) {
-        const Index rows = std::min(kProductTile, lhs.rows() - i);
-        for (Index j = 0; j < rhs.cols(); j += kProductTile) {
-            const Index cols = std::min(kProductTile, rhs.cols() - j);
-            for (Index k = 0; k < lhs.cols(); k += kProductTile) {
-                const Index depth = std::min(kProductTile, lhs.cols() - k);
-                result.block(i, j, rows, cols).noalias() += lhs.block(i, k, rows, depth) * rhs.block(k, j, depth, cols);
-            }
-        }
-    }
+    const auto it = std::ranges::find(kMethods, method, &std::pair<const char*, InverseMethod>::second);
+    return it == kMethods.end() ? std::string("dSPM") : std::string(it->first);
 }
-MNE_NONBLOCKING_UNCHECKED_END
+
+/** The value of an integer field of a result summary, 0 if there is none. */
+std::int64_t summary_value(const Node& node, std::string_view result, const char* field)
+{
+    const auto summary = node.result_summary(result);
+    return summary ? (*summary)[field].to_integer() : 0;
+}
 
 } // namespace
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
+//=============================================================================================================
+
+/** @brief Everything that depends on the channel set and the noise covariance; immutable once built. */
+struct SourceEstimateStream::Operator
+{
+    StringList names;            /**< Channels of the operator. */
+    std::vector<int> picks;      /**< Their rows in the data. */
+    Eigen::MatrixXd gain;        /**< Gain G of these channels, channels by source components. */
+    Eigen::VectorXd sourcePrior; /**< Depth times orientation prior R₀ of each source component. */
+    Eigen::MatrixXd gainCov;     /**< G·R₀·Gᵀ. */
+    Eigen::MatrixXd outputLeads; /**< R₀·Gᵀ of the estimated components, transposed: channels by components. */
+    Covariance noiseCov;         /**< Prepared noise covariance. */
+    double scale = 0.0;          /**< Scale s of the source prior. */
+    Eigen::MatrixXd kernel;      /**< Channels by channels part of the factored kernel. */
+    Eigen::VectorXd noiseNorm;   /**< Inverse noise normalization of each source; empty for MNE. */
+    bool magnitude = false;      /**< Magnitude of free-orientation sources instead of a component. */
+    InverseMethod method = InverseMethod::dSPM;
+    float lambda2 = 0.0f;
+    float loose = 0.0f;
+    float depth = 0.0f;
+
+    /** @return Rows of an estimate: one per source. */
+    [[nodiscard]] Index sources() const
+    {
+        return magnitude ? outputLeads.cols() / 3 : outputLeads.cols();
+    }
+};
+
+/** @brief What the control side and the side thread share, behind one lock. */
+struct SourceEstimateStream::Shared
+{
+    static constexpr std::chrono::milliseconds kPoll{2};
+
+    mutable std::mutex lock;
+    std::shared_ptr<const Operator> live;           /**< The operator process() applies (or applied last before taking next). */
+    std::shared_ptr<const Operator> next;           /**< Handed to process(), not yet taken. */
+    std::atomic<const Operator*> incoming{nullptr}; /**< next, for process() to take. */
+    std::atomic<const Operator*> taken{nullptr};    /**< The operator process() took last. */
+    std::optional<Covariance> covariance;           /**< The newest noise covariance. */
+    bool rebuild = false;                           /**< A setting, the covariance or the forward solution changed. */
+    std::shared_ptr<CovarianceStream> covarianceSource;
+    std::shared_ptr<ForwardStream> forwardSource;
+    std::shared_ptr<EvokedStream> evokedSource;
+    std::int64_t covarianceVersion = 0;
+    std::uint64_t forwardVersion = 0;
+    std::int64_t evokedVersion = 0;
+    Eigen::MatrixXd lastEvoked;                              /**< The average of event_code estimated last. */
+    std::unique_ptr<LatestValue<Published>> evokedPublished; /**< "evoked_estimate"; written by the side thread. */
+    std::thread thread;
+    std::atomic<bool> stop{false};
+};
+
 //=============================================================================================================
 
 SourceEstimateStream::SourceEstimateStream(const Info& info, Forward forward)
@@ -97,14 +156,46 @@ SourceEstimateStream::SourceEstimateStream(const Info& info, Forward forward)
 
 SourceEstimateStream::SourceEstimateStream(const Info& info, Forward forward, Settings settings)
 : m_info(info)
-, m_forward(std::move(forward))
-, m_settings(settings)
-, m_fixed(m_forward.isFixedOrient())
+, m_settings(std::move(settings))
+, m_regularization{m_settings.lambda2, m_settings.loose, m_settings.depth}
+, m_shared(std::make_unique<Shared>())
 {
+    // The forward solution as given; channel_types picks from it only when it is changed
+    m_given = std::make_shared<const Forward>(std::move(forward));
+    adopt_forward(false);
+}
+
+//=============================================================================================================
+
+SourceEstimateStream::SourceEstimateStream(Settings settings)
+: m_settings(std::move(settings))
+, m_regularization{m_settings.lambda2, m_settings.loose, m_settings.depth}
+, m_shared(std::make_unique<Shared>())
+{
+}
+
+//=============================================================================================================
+
+SourceEstimateStream::~SourceEstimateStream()
+{
+    m_shared->stop.store(true, std::memory_order_release);
+    if (m_shared->thread.joinable()) {
+        m_shared->thread.join();
+    }
+}
+
+//=============================================================================================================
+
+void SourceEstimateStream::adopt_forward(bool pick)
+{
+    const std::string& types = m_settings.channel_types;
+    m_forward = !pick || types == "meeg" ? *m_given : m_given->pick_types(types == "meg", types == "eeg");
+    m_fixed = m_forward.isFixedOrient();
     // Loose constraints are relative to the cortical normal, as in InverseOperator::make_inverse_operator
     if (!m_fixed && m_settings.loose < 1.0f) {
         m_forward.convert_to_surf_ori();
     }
+    m_orient.resize(0);
     if (!m_fixed) {
         m_orient = m_forward.compute_orient_prior(m_settings.loose).data.col(0);
     }
@@ -112,12 +203,57 @@ SourceEstimateStream::SourceEstimateStream(const Info& info, Forward forward, Se
 
 //=============================================================================================================
 
+void SourceEstimateStream::set_forward(std::shared_ptr<const Forward> forward)
+{
+    const std::scoped_lock lock(m_shared->lock);
+    m_given = std::move(forward);
+    adopt_forward(true);
+    m_shared->rebuild = true;
+}
+
+//=============================================================================================================
+
+void SourceEstimateStream::set_covariance(const Covariance& noiseCov)
+{
+    const std::scoped_lock lock(m_shared->lock);
+    m_shared->covariance = noiseCov;
+    m_shared->rebuild = true;
+}
+
+//=============================================================================================================
+
 bool SourceEstimateStream::update(const Covariance& noiseCov)
+{
+    if (m_maxSamples > 0) {
+        // Running: the side thread builds it and hands it to process()
+        set_covariance(noiseCov);
+        return true;
+    }
+    std::shared_ptr<const Operator> built;
+    {
+        const std::scoped_lock lock(m_shared->lock);
+        built = build(noiseCov, m_shared->live.get());
+        if (!built) {
+            return false;
+        }
+        m_shared->covariance = noiseCov;
+    }
+    install(std::move(built));
+    return true;
+}
+
+//=============================================================================================================
+
+std::shared_ptr<const SourceEstimateStream::Operator> SourceEstimateStream::build(const Covariance& noiseCov, const Operator* previous) const
 {
     const InverseMethod method = m_settings.method;
     if (method != InverseMethod::MNE && method != InverseMethod::dSPM && method != InverseMethod::sLORETA) {
         Log::warning("[SourceEstimateStream::update] Only MNE, dSPM and sLORETA are supported.");
-        return false;
+        return nullptr;
+    }
+    if (m_forward.nsource <= 0 || m_info.chs.empty()) {
+        Log::warning("[SourceEstimateStream::update] An operator needs the measurement info and a forward solution.");
+        return nullptr;
     }
 
     // The channels Forward::prepare_forward selects
@@ -129,13 +265,59 @@ bool SourceEstimateStream::update(const Covariance& noiseCov)
     }
     if (names.empty()) {
         Log::warning("[SourceEstimateStream::update] No channel is in the measurement info, the covariance and the forward solution.");
-        return false;
+        return nullptr;
     }
-    if (names != m_names) {
-        prepare_channels(names);
+    auto op = std::make_shared<Operator>();
+    op->method = method;
+    op->lambda2 = m_settings.lambda2;
+    op->loose = m_settings.loose;
+    op->depth = m_settings.depth;
+    op->magnitude = !m_fixed && !m_settings.pick_normal;
+
+    // Everything that depends on the channel set only is taken over from an operator of the same channels and priors
+    if (previous && previous->names == names && previous->loose == op->loose && previous->depth == op->depth && previous->magnitude == op->magnitude &&
+        previous->gain.cols() == m_forward.sol.data.cols()) {
+        op->names = previous->names;
+        op->picks = previous->picks;
+        op->gain = previous->gain;
+        op->sourcePrior = previous->sourcePrior;
+        op->gainCov = previous->gainCov;
+        op->outputLeads = previous->outputLeads;
+    } else {
+        op->names = names;
+        const auto n = std::ssize(names);
+        op->picks.resize(static_cast<std::size_t>(n));
+        VectorXi infoIdx(n);
+        std::vector<int> fwdIdx(static_cast<std::size_t>(n));
+        for (Index i = 0; i < n; ++i) {
+            const std::string& name = names[static_cast<std::size_t>(i)];
+            op->picks[static_cast<std::size_t>(i)] = infoIdx[i] = channel_index(m_info.ch_names, name);
+            fwdIdx[static_cast<std::size_t>(i)] = channel_index(m_forward.info.ch_names, name);
+        }
+        op->gain = m_forward.sol.data(fwdIdx, placeholders::all);
+        if (m_settings.depth > 0) {
+            op->sourcePrior = Forward::compute_depth_prior(op->gain, m_info.pick_info(infoIdx.transpose()), m_fixed, m_settings.depth, 10.0, MatrixXd(), true).data.col(0);
+        } else {
+            op->sourcePrior = VectorXd::Ones(op->gain.cols());
+        }
+        if (!m_fixed) {
+            op->sourcePrior = op->sourcePrior.cwiseProduct(m_orient);
+        }
+        const MatrixXd weighted = op->gain * op->sourcePrior.cwiseSqrt().asDiagonal();
+        op->gainCov = MatrixXd::Zero(n, n);
+        op->gainCov.selfadjointView<Lower>().rankUpdate(weighted);
+        op->gainCov = op->gainCov.selfadjointView<Lower>();
+        // Only the normal component of each free-orientation source if that is all that is estimated
+        const Index step = !m_fixed && m_settings.pick_normal ? 3 : 1;
+        const Index components = op->gain.cols() / step;
+        op->outputLeads.resize(n, components);
+        for (Index k = 0; k < components; ++k) {
+            const Index component = k * step + step - 1;
+            op->outputLeads.col(k) = op->gain.col(component) * op->sourcePrior[component];
+        }
     }
 
-    Covariance cov = noiseCov.prepare_noise_cov(m_info, m_names);
+    Covariance cov = noiseCov.prepare_noise_cov(m_info, op->names);
     VectorXd scale = VectorXd::Zero(cov.eig.size());
     int rank = 0;
     for (Index i = 0; i < scale.size(); ++i) {
@@ -146,7 +328,7 @@ bool SourceEstimateStream::update(const Covariance& noiseCov)
     }
     if (rank == 0) {
         Log::warning("[SourceEstimateStream::update] The noise covariance has no positive eigenvalue.");
-        return false;
+        return nullptr;
     }
     // Rows of eigvec are the eigenvectors
     const MatrixXd whitener = scale.asDiagonal() * cov.eigvec;
@@ -157,7 +339,7 @@ bool SourceEstimateStream::update(const Covariance& noiseCov)
     }
 
     // Source prior scaled so that the trace of the whitened G·R·Gᵀ is the rank
-    const MatrixXd whitenedGainCov = whitener * m_gainCov * whitener.transpose();
+    const MatrixXd whitenedGainCov = whitener * op->gainCov * whitener.transpose();
     const double s = rank / whitenedGainCov.trace();
     MatrixXd c = s * whitenedGainCov;
     c.diagonal().array() += m_settings.lambda2;
@@ -166,44 +348,56 @@ bool SourceEstimateStream::update(const Covariance& noiseCov)
     const VectorXd& d = eig.eigenvalues();
 
     const MatrixXd ew = e.transpose() * whitener;
-    m_kernel = s * ew.transpose() * d.cwiseInverse().asDiagonal() * ew * proj;
+    op->kernel = s * ew.transpose() * d.cwiseInverse().asDiagonal() * ew * proj;
 
-    m_noiseNorm.resize(0);
     if (method != InverseMethod::MNE) {
         const VectorXd f = method == InverseMethod::dSPM ? VectorXd(d.cwiseInverse()) : VectorXd(d.cwiseSqrt().cwiseInverse() / std::sqrt(m_settings.lambda2));
-        VectorXd norms = ((f.asDiagonal() * ew) * m_gain).colwise().norm().transpose();
-        norms = s * norms.cwiseProduct(m_sourcePrior);
+        VectorXd norms = ((f.asDiagonal() * ew) * op->gain).colwise().norm().transpose();
+        norms = s * norms.cwiseProduct(op->sourcePrior);
         if (!m_fixed) {
             norms = Linalg::combine_xyz(norms.transpose()).cwiseSqrt();
         }
-        m_noiseNorm = norms.cwiseInverse();
+        op->noiseNorm = norms.cwiseInverse();
     }
-    m_scale = s;
-    m_noiseCov = std::move(cov);
-    if (m_maxSamples > 0) {
-        allocate_workspace(m_workspace, m_maxSamples);
-    }
-    return true;
+    op->scale = s;
+    op->noiseCov = std::move(cov);
+    return op;
+}
+
+//=============================================================================================================
+
+void SourceEstimateStream::install(std::shared_ptr<const Operator> op)
+{
+    // Not running: process() starts with it after prepare()
+    const std::scoped_lock lock(m_shared->lock);
+    m_shared->live = std::move(op);
+    m_operator = m_shared->live.get();
 }
 
 //=============================================================================================================
 
 bool SourceEstimateStream::ready() const
 {
-    return m_kernel.size() > 0;
+    const std::scoped_lock lock(m_shared->lock);
+    return m_shared->live != nullptr || m_shared->next != nullptr;
 }
 
 //=============================================================================================================
 
 MatrixXd SourceEstimateStream::apply(const MatrixXd& data, int nave) const
 {
-    if (!ready() || data.rows() != std::ssize(m_info.chs)) {
+    std::shared_ptr<const Operator> op;
+    {
+        const std::scoped_lock lock(m_shared->lock);
+        op = m_shared->next ? m_shared->next : m_shared->live;
+    }
+    if (!op || data.rows() != std::ssize(m_info.chs)) {
         return {};
     }
     Workspace workspace;
-    allocate_workspace(workspace, data.cols());
-    MatrixXd sources(source_count(), data.cols());
-    estimate(data, nave, workspace, sources);
+    allocate_workspace(*op, workspace, data.cols());
+    MatrixXd sources(op->sources(), data.cols());
+    estimate(*op, data, nave, workspace, sources);
     return sources;
 }
 
@@ -211,37 +405,38 @@ MatrixXd SourceEstimateStream::apply(const MatrixXd& data, int nave) const
 
 Index SourceEstimateStream::source_count() const
 {
-    // The magnitude of a free-orientation source combines its three components
-    return !m_fixed && !m_settings.pick_normal ? m_outputLeads.cols() / 3 : m_outputLeads.cols();
+    // One row per source: the normal component or the magnitude of a free-orientation source
+    return m_forward.nsource;
 }
 
 //=============================================================================================================
 
-void SourceEstimateStream::allocate_workspace(Workspace& workspace, Index samples) const
+void SourceEstimateStream::allocate_workspace(const Operator& op, Workspace& workspace, Index samples)
 {
-    workspace.picked.resize(std::ssize(m_picks), samples);
-    workspace.whitened.resize(m_kernel.rows(), samples);
-    workspace.components.resize(!m_fixed && !m_settings.pick_normal ? m_outputLeads.cols() : 0, samples);
+    workspace.picked.resize(std::ssize(op.picks), samples);
+    workspace.whitened.resize(op.kernel.rows(), samples);
+    workspace.components.resize(op.magnitude ? op.outputLeads.cols() : 0, samples);
 }
 
 //=============================================================================================================
 
 MNE_NONBLOCKING_UNCHECKED_BEGIN
-void SourceEstimateStream::estimate(const Ref<const MatrixXd>& data, int nave, Workspace& workspace, Ref<MatrixXd> sources) const noexcept MNE_NONBLOCKING
+void SourceEstimateStream::estimate(const Operator& op, const Ref<const MatrixXd>& data, int nave, Workspace& workspace, Ref<MatrixXd> sources) noexcept MNE_NONBLOCKING
 {
+    // The workspace may be larger than the operator: its top rows are used
     const Index samples = data.cols();
-    auto picked = workspace.picked.leftCols(samples);
+    auto picked = workspace.picked.topLeftCorner(std::ssize(op.picks), samples);
     for (Index row = 0; row < picked.rows(); ++row) {
-        picked.row(row) = data.row(m_picks[static_cast<std::size_t>(row)]);
+        picked.row(row) = data.row(op.picks[static_cast<std::size_t>(row)]);
     }
-    auto whitened = workspace.whitened.leftCols(samples);
+    auto whitened = workspace.whitened.topLeftCorner(op.kernel.rows(), samples);
     whitened.setZero();
-    add_product(whitened, m_kernel, picked);
-    if (!m_fixed && !m_settings.pick_normal) {
+    add_tiled_product(whitened, op.kernel, picked);
+    if (op.magnitude) {
         // Magnitude of the three components of each source
-        auto components = workspace.components.leftCols(samples);
+        auto components = workspace.components.topLeftCorner(op.outputLeads.cols(), samples);
         components.setZero();
-        add_product(components, m_outputLeads.transpose(), whitened);
+        add_tiled_product(components, op.outputLeads.transpose(), whitened);
         for (Index t = 0; t < samples; ++t) {
             for (Index source = 0; source < sources.rows(); ++source) {
                 sources(source, t) = components.col(t).segment(3 * source, 3).norm();
@@ -249,91 +444,83 @@ void SourceEstimateStream::estimate(const Ref<const MatrixXd>& data, int nave, W
         }
     } else {
         sources.setZero();
-        add_product(sources, m_outputLeads.transpose(), whitened);
+        add_tiled_product(sources, op.outputLeads.transpose(), whitened);
     }
-    if (m_noiseNorm.size() > 0) {
+    if (op.noiseNorm.size() > 0) {
         // Averaging divides the noise variance by nave
         const double scale = std::sqrt(static_cast<double>(nave));
         for (Index t = 0; t < samples; ++t) {
-            sources.col(t).array() *= scale * m_noiseNorm.array();
+            sources.col(t).array() *= scale * op.noiseNorm.array();
         }
     }
 }
 
 //=============================================================================================================
 
-void SourceEstimateStream::estimate(const BlockView& block, const BlockWriteView& sources) noexcept MNE_NONBLOCKING
+void SourceEstimateStream::estimate_block(const BlockView& block, const BlockWriteView& sources) noexcept MNE_NONBLOCKING
 {
     auto estimates = sources.data();
-    estimate(block.data(), 1, m_workspace, estimates);
+    const Index samples = block.samples();
+    const std::uint64_t first = m_received;
+    m_received += static_cast<std::uint64_t>(samples);
+    if (m_operator == nullptr || m_operator->sources() != estimates.rows()) {
+        estimates.setZero();
+        return;
+    }
+    estimate(*m_operator, block.data(), 1, m_workspace, estimates);
+    // The EOG check of 2.x: a block whose EOG exceeds the limit is estimated but not published
+    if (m_rejectEog > 0.0) {
+        const auto data = block.data();
+        for (const Index row : m_eogRows) {
+            if (std::fabs(data.row(row).maxCoeff() - data.row(row).minCoeff()) > m_rejectEog) {
+                m_rejected.fetch_add(1, std::memory_order_relaxed);
+                return;
+            }
+        }
+    }
+    const Index column = std::clamp<Index>(static_cast<Index>(m_timePoint * block.sfreq()), 0, samples - 1);
+    Published& back = m_published->back();
+    back.values = estimates.col(column);
+    back.sample = first + static_cast<std::uint64_t>(column);
+    back.nave = 1;
+    m_published->publish(back.sample);
 }
 MNE_NONBLOCKING_UNCHECKED_END
 
 //=============================================================================================================
 
-void SourceEstimateStream::prepare_channels(const StringList& names)
-{
-    m_names = names;
-    const auto n = std::ssize(names);
-    m_picks.resize(static_cast<std::size_t>(n));
-    VectorXi infoIdx(n);
-    std::vector<int> fwdIdx(static_cast<std::size_t>(n));
-    for (Index i = 0; i < n; ++i) {
-        const std::string& name = names[static_cast<std::size_t>(i)];
-        m_picks[static_cast<std::size_t>(i)] = infoIdx[i] = channel_index(m_info.ch_names, name);
-        fwdIdx[static_cast<std::size_t>(i)] = channel_index(m_forward.info.ch_names, name);
-    }
-    m_gain = m_forward.sol.data(fwdIdx, placeholders::all);
-
-    if (m_settings.depth > 0) {
-        m_sourcePrior = Forward::compute_depth_prior(m_gain, m_info.pick_info(infoIdx.transpose()), m_fixed, m_settings.depth, 10.0, MatrixXd(), true).data.col(0);
-    } else {
-        m_sourcePrior = VectorXd::Ones(m_gain.cols());
-    }
-    if (!m_fixed) {
-        m_sourcePrior = m_sourcePrior.cwiseProduct(m_orient);
-    }
-
-    const MatrixXd weighted = m_gain * m_sourcePrior.cwiseSqrt().asDiagonal();
-    m_gainCov = MatrixXd::Zero(n, n);
-    m_gainCov.selfadjointView<Lower>().rankUpdate(weighted);
-    m_gainCov = m_gainCov.selfadjointView<Lower>();
-
-    // Only the normal component of each free-orientation source if that is all that is estimated
-    const Index step = !m_fixed && m_settings.pick_normal ? 3 : 1;
-    const Index components = m_gain.cols() / step;
-    m_outputLeads.resize(n, components);
-    for (Index k = 0; k < components; ++k) {
-        const Index component = k * step + step - 1;
-        m_outputLeads.col(k) = m_gain.col(component) * m_sourcePrior[component];
-    }
-}
-
-//=============================================================================================================
-
 const Covariance& SourceEstimateStream::noise_covariance() const
 {
-    return m_noiseCov;
+    static const Covariance empty;
+    const std::scoped_lock lock(m_shared->lock);
+    const Operator* op = m_shared->next ? m_shared->next.get() : m_shared->live.get();
+    return op ? op->noiseCov : empty;
 }
 
 //=============================================================================================================
 
 const MatrixXd& SourceEstimateStream::gain() const
 {
-    return m_gain;
+    static const MatrixXd empty;
+    const std::scoped_lock lock(m_shared->lock);
+    const Operator* op = m_shared->next ? m_shared->next.get() : m_shared->live.get();
+    return op ? op->gain : empty;
 }
 
 //=============================================================================================================
 
 VectorXd SourceEstimateStream::source_covariance() const
 {
-    return m_scale * m_sourcePrior;
+    const std::scoped_lock lock(m_shared->lock);
+    const Operator* op = m_shared->next ? m_shared->next.get() : m_shared->live.get();
+    return op ? VectorXd(op->scale * op->sourcePrior) : VectorXd();
 }
 
 //=============================================================================================================
 
 void SourceEstimateStream::reset() noexcept
 {
+    m_received = 0;
 }
 
 //=============================================================================================================
@@ -347,14 +534,85 @@ NodeSpec SourceEstimateStream::spec() const
 
 EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<const SignalInfo> inputs, Index max_samples)
 {
-    if (inputs.size() != 1 || inputs.front().channels != std::ssize(m_info.chs)) {
+    if (inputs.size() != 1) {
+        return engine_error(EngineErrorCode::ShapeMismatch, std::format("a source estimate has one input, not {}", inputs.size()));
+    }
+    Shared& shared = *m_shared;
+    std::shared_ptr<ForwardStream> forwardSource;
+    {
+        const std::scoped_lock lock(shared.lock);
+        if (m_info.chs.empty()) {
+            if (!inputs.front().info) {
+                return engine_error(EngineErrorCode::ShapeMismatch, "a source estimate needs the measurement info of its input");
+            }
+            m_info = *inputs.front().info;
+        }
+        forwardSource = shared.forwardSource;
+    }
+    if (inputs.front().channels != std::ssize(m_info.chs)) {
         return engine_error(EngineErrorCode::ShapeMismatch, std::format("a source estimate needs one input of {} channels", m_info.chs.size()));
     }
-    if (!ready()) {
-        return engine_error(EngineErrorCode::NotReady, "the inverse operator has no noise covariance yet");
+    if (forwardSource && !forwardSource->forward()) {
+        // The observed forward solution of the same measurement, computed now if its node was not prepared yet
+        if (auto computed = forwardSource->compute(inputs.front().info); !computed) {
+            return std::unexpected(computed.error());
+        }
     }
-    m_maxSamples = max_samples;
-    allocate_workspace(m_workspace, max_samples);
+    const std::scoped_lock lock(shared.lock);
+    if (forwardSource && shared.forwardVersion == 0) {
+        ForwardStream::Published published;
+        if (const std::uint64_t version = forwardSource->latest(published); version != 0 && published.forward) {
+            m_given = published.forward;
+            adopt_forward(true);
+            shared.forwardVersion = version;
+        }
+    }
+    if (m_forward.nsource <= 0) {
+        return engine_error(EngineErrorCode::NotReady, "a source estimate needs a forward solution");
+    }
+    if (shared.covarianceSource && shared.covarianceVersion == 0) {
+        Covariance cov;
+        if (const std::uint64_t version = shared.covarianceSource->latest(cov); version != 0) {
+            shared.covariance = std::move(cov);
+            shared.covarianceVersion = static_cast<std::int64_t>(version);
+        }
+    }
+    // An operator for the newest forward solution and covariance, the side thread's from now on
+    std::shared_ptr<const Operator> op = shared.next ? shared.next : shared.live;
+    if (shared.covariance && (!op || shared.rebuild || op->sources() != source_count())) {
+        op = build(*shared.covariance, op.get());
+    }
+    shared.rebuild = false;
+    shared.next.reset();
+    shared.incoming.store(nullptr, std::memory_order_release);
+    shared.live = op;
+    m_operator = op.get();
+    shared.taken.store(m_operator, std::memory_order_release);
+
+    // The largest operator: every channel, every component
+    m_outputRows = source_count();
+    m_maxSamples = std::max<Index>(1, max_samples);
+    m_workspace.picked.resize(std::ssize(m_info.chs), m_maxSamples);
+    m_workspace.whitened.resize(std::ssize(m_info.chs), m_maxSamples);
+    m_workspace.components.resize(m_fixed ? 0 : m_forward.sol.data.cols(), m_maxSamples);
+    m_timePoint = m_settings.time_point;
+    m_rejectEog = m_settings.reject_eog;
+    m_eogRows.clear();
+    for (Index row = 0; row < std::ssize(m_info.chs); ++row) {
+        const ChannelInfo& ch = m_info.chs[static_cast<std::size_t>(row)];
+        if (ch.kind == FIFFV_EOG_CH && !has_channel(m_info.bads, ch.ch_name)) {
+            m_eogRows.push_back(row);
+        }
+    }
+    m_received = 0;
+    const Published initial{.values = VectorXd::Zero(source_count()), .sample = 0, .nave = 1};
+    m_published = std::make_unique<LatestValue<Published>>(initial);
+    if (!shared.evokedPublished) {
+        shared.evokedPublished = std::make_unique<LatestValue<Published>>(initial);
+    }
+    if (!shared.thread.joinable()) {
+        shared.thread = std::thread([this] { run(); });
+    }
     return std::vector<SignalInfo>{{.channels = source_count(), .sfreq = inputs.front().sfreq, .info = nullptr, .geometry = {}}};
 }
 
@@ -362,15 +620,380 @@ EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<
 
 BlockResult SourceEstimateStream::process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING
 {
+    if (m_maxSamples == 0) {
+        return std::unexpected(EngineErrorCode::NotPrepared);
+    }
     if (inputs.size() != 1 || outputs.size() != 1 || inputs.front().channels() != std::ssize(m_info.chs)) {
         return std::unexpected(EngineErrorCode::ShapeMismatch);
     }
-    if (!ready() || m_maxSamples == 0) {
-        return std::unexpected(ready() ? EngineErrorCode::NotPrepared : EngineErrorCode::NotReady);
-    }
-    if (outputs.front().channels() != source_count() || outputs.front().samples() != inputs.front().samples() || inputs.front().samples() > m_maxSamples) {
+    if (outputs.front().channels() != m_outputRows || outputs.front().samples() != inputs.front().samples() || inputs.front().samples() > m_maxSamples) {
         return std::unexpected(EngineErrorCode::ShapeMismatch);
     }
-    estimate(inputs.front(), outputs.front());
+    // A new operator from the side thread; the side thread keeps it alive and releases the old one
+    if (const Operator* next = m_shared->incoming.exchange(nullptr, std::memory_order_acq_rel)) {
+        m_operator = next;
+        m_shared->taken.store(next, std::memory_order_release);
+    }
+    estimate_block(inputs.front(), outputs.front());
     return {};
+}
+
+//=============================================================================================================
+
+void SourceEstimateStream::run()
+{
+    Shared& shared = *m_shared;
+    while (!shared.stop.load(std::memory_order_acquire)) {
+        {
+            const std::scoped_lock lock(shared.lock);
+            try {
+                // process() took the handed operator: it becomes the live one, the previous one is released here
+                if (shared.next && shared.taken.load(std::memory_order_acquire) == shared.next.get()) {
+                    shared.live = std::move(shared.next);
+                    shared.next.reset();
+                }
+                if (shared.forwardSource) {
+                    ForwardStream::Published published;
+                    if (const std::uint64_t version = shared.forwardSource->latest(published); version != shared.forwardVersion && published.forward) {
+                        shared.forwardVersion = version;
+                        if (published.forward->nsource == m_outputRows) {
+                            m_given = published.forward;
+                            adopt_forward(true);
+                            shared.rebuild = true;
+                        } else {
+                            Log::warning("[SourceEstimateStream] A forward solution of {} sources does not fit the {} of the output; restart the node.", published.forward->nsource, m_outputRows);
+                        }
+                    }
+                }
+                if (shared.covarianceSource) {
+                    if (const std::int64_t version = summary_value(*shared.covarianceSource, "covariance", "version"); version != shared.covarianceVersion) {
+                        Covariance cov;
+                        shared.covarianceVersion = static_cast<std::int64_t>(shared.covarianceSource->latest(cov));
+                        shared.covariance = std::move(cov);
+                        shared.rebuild = true;
+                    }
+                }
+                if (shared.rebuild && shared.covariance && !shared.next) {
+                    shared.rebuild = false;
+                    if (auto op = build(*shared.covariance, shared.live.get())) {
+                        shared.incoming.store(op.get(), std::memory_order_release);
+                        shared.next = std::move(op);
+                    }
+                }
+                if (shared.evokedSource) {
+                    if (const std::int64_t version = summary_value(*shared.evokedSource, "evoked", "version"); version != shared.evokedVersion) {
+                        shared.evokedVersion = version;
+                        EvokedSet averages;
+                        shared.evokedSource->latest(averages);
+                        const std::string code = std::to_string(m_settings.event_code);
+                        const auto evoked = std::ranges::find(averages.evoked, code, &Evoked::comment);
+                        const std::shared_ptr<const Operator> op = shared.next ? shared.next : shared.live;
+                        if (evoked != averages.evoked.end() && op && evoked->data != shared.lastEvoked && evoked->data.rows() == std::ssize(m_info.chs)) {
+                            shared.lastEvoked = evoked->data;
+                            Workspace workspace;
+                            allocate_workspace(*op, workspace, evoked->data.cols());
+                            MatrixXd sources(op->sources(), evoked->data.cols());
+                            estimate(*op, evoked->data, evoked->nave, workspace, sources);
+                            const Index column = std::clamp<Index>(static_cast<Index>(m_settings.time_point * m_info.sfreq), 0, sources.cols() - 1);
+                            Published& back = shared.evokedPublished->back();
+                            back.values = sources.col(column);
+                            back.sample = static_cast<std::uint64_t>(summary_value(*shared.evokedSource, "evoked", "sample"));
+                            back.nave = evoked->nave;
+                            shared.evokedPublished->publish(back.sample);
+                        }
+                    }
+                }
+            } catch (const std::exception& e) {
+                Log::warning("[SourceEstimateStream] The operator could not be built: {}", e.what());
+            }
+        }
+        std::this_thread::sleep_for(Shared::kPoll);
+    }
+}
+
+//=============================================================================================================
+
+bool SourceEstimateStream::wait_until_idle(std::chrono::nanoseconds timeout) const
+{
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    while (true) {
+        {
+            const Shared& shared = *m_shared;
+            const std::scoped_lock lock(shared.lock);
+            const bool covariance = shared.covarianceSource && summary_value(*shared.covarianceSource, "covariance", "version") != shared.covarianceVersion;
+            const bool evoked = shared.evokedSource && summary_value(*shared.evokedSource, "evoked", "version") != shared.evokedVersion;
+            ForwardStream::Published published;
+            const bool forward = shared.forwardSource && shared.forwardSource->latest(published) != shared.forwardVersion;
+            if (!shared.next && !(shared.rebuild && shared.covariance) && !covariance && !evoked && !forward) {
+                return true;
+            }
+        }
+        if (std::chrono::steady_clock::now() >= deadline) {
+            return false;
+        }
+        std::this_thread::sleep_for(Shared::kPoll);
+    }
+}
+
+//=============================================================================================================
+
+EngineExpected<void> SourceEstimateStream::observe(std::string_view data, const std::shared_ptr<Node>& publisher)
+{
+    Shared& shared = *m_shared;
+    const std::scoped_lock lock(shared.lock);
+    if (data == "covariance") {
+        if (auto covariance = std::dynamic_pointer_cast<CovarianceStream>(publisher)) {
+            shared.covarianceSource = std::move(covariance);
+            shared.covarianceVersion = 0;
+            return {};
+        }
+    } else if (data == "forward") {
+        if (auto forward = std::dynamic_pointer_cast<ForwardStream>(publisher)) {
+            shared.forwardSource = std::move(forward);
+            shared.forwardVersion = 0;
+            return {};
+        }
+    } else if (data == "evoked") {
+        if (auto evoked = std::dynamic_pointer_cast<EvokedStream>(publisher)) {
+            shared.evokedSource = std::move(evoked);
+            shared.evokedVersion = 0;
+            return {};
+        }
+    }
+    return engine_error(EngineErrorCode::InvalidParameter,
+                        std::format("a source estimate observes the covariance of a covariance_stream, the forward of a forward_stream or the evoked of an evoked_stream, not '{}'", data));
+}
+
+//=============================================================================================================
+
+std::vector<NodeParameterInfo> SourceEstimateStream::parameter_infos()
+{
+    std::vector<NodeParameterInfo> infos;
+    infos.reserve(9);
+    infos.push_back({.id = "method",
+                     .label = "Method",
+                     .group = "Inverse",
+                     .description = "Minimum-norm method; 2.x showed MNE but computed dSPM.",
+                     .type = NodeParameterType::Choice,
+                     .options = {"MNE", "dSPM", "sLORETA"},
+                     .default_value = std::string("dSPM"),
+                     .apply = ParameterApply::Immediate});
+    infos.push_back({.id = "lambda2",
+                     .label = "Regularization",
+                     .group = "Inverse",
+                     .description = "lambda2 = 1 / SNR^2; 1/9 for averages, 1 for single blocks as 2.x used them.",
+                     .type = NodeParameterType::Double,
+                     .minimum = 0.0,
+                     .step = 0.01,
+                     .default_value = 1.0 / 9.0,
+                     .apply = ParameterApply::Immediate});
+    infos.push_back({.id = "loose",
+                     .label = "Loose",
+                     .group = "Inverse",
+                     .description = "Weight of the tangential source components; 1 for free orientations.",
+                     .type = NodeParameterType::Double,
+                     .minimum = 0.0,
+                     .maximum = 1.0,
+                     .step = 0.05,
+                     .default_value = 0.2,
+                     .apply = ParameterApply::Immediate});
+    infos.push_back({.id = "depth",
+                     .label = "Depth weighting",
+                     .group = "Inverse",
+                     .description = "Depth weighting exponent; 0 disables it.",
+                     .type = NodeParameterType::Double,
+                     .minimum = 0.0,
+                     .maximum = 1.0,
+                     .step = 0.05,
+                     .default_value = 0.8,
+                     .apply = ParameterApply::Immediate});
+    infos.push_back({.id = "pick_normal",
+                     .label = "Normal component",
+                     .group = "Inverse",
+                     .description = "The component normal to the cortex instead of the magnitude of free-orientation sources.",
+                     .type = NodeParameterType::Bool,
+                     .default_value = true,
+                     .apply = ParameterApply::Immediate});
+    infos.push_back({.id = "channel_types",
+                     .label = "Channels",
+                     .group = "Inverse",
+                     .description = "Channels of the forward solution the operator uses.",
+                     .type = NodeParameterType::Choice,
+                     .options = {"meg", "eeg", "meeg"},
+                     .default_value = std::string("meg"),
+                     .apply = ParameterApply::Immediate});
+    infos.push_back({.id = "time_point",
+                     .label = "Time point",
+                     .group = "Publication",
+                     .description = "Time after the start of a block (of an average's epoch) whose estimate is published.",
+                     .type = NodeParameterType::Double,
+                     .unit = "s",
+                     .minimum = 0.0,
+                     .step = 0.001,
+                     .default_value = 0.0,
+                     .apply = ParameterApply::BlockBoundary});
+    infos.push_back({.id = "reject_eog",
+                     .label = "EOG rejection",
+                     .group = "Publication",
+                     .description = "EOG peak-to-peak above which a block is not published; 0 for none.",
+                     .type = NodeParameterType::Double,
+                     .unit = "V",
+                     .minimum = 0.0,
+                     .step = 10e-6,
+                     .default_value = 150e-6,
+                     .apply = ParameterApply::BlockBoundary});
+    infos.push_back({.id = "event_code",
+                     .label = "Event code",
+                     .group = "Publication",
+                     .description = "Event code whose averages an observed evoked_stream gives.",
+                     .type = NodeParameterType::Int,
+                     .minimum = 0.0,
+                     .maximum = 1e9,
+                     .default_value = std::int64_t{1},
+                     .apply = ParameterApply::Immediate});
+    return infos;
+}
+
+//=============================================================================================================
+
+std::vector<NodeParameterInfo> SourceEstimateStream::parameters() const
+{
+    return parameter_infos();
+}
+
+//=============================================================================================================
+
+EngineExpected<NodeParameterValue> SourceEstimateStream::parameter(std::string_view id) const
+{
+    const std::scoped_lock lock(m_shared->lock);
+    const Settings& s = m_settings;
+    if (id == "method") {
+        return NodeParameterValue(method_name(s.method));
+    }
+    if (id == "lambda2" || id == "loose" || id == "depth") {
+        return NodeParameterValue(m_regularization[id == "lambda2" ? 0 : (id == "loose" ? 1 : 2)]);
+    }
+    if (id == "pick_normal") {
+        return NodeParameterValue(s.pick_normal);
+    }
+    if (id == "channel_types") {
+        return NodeParameterValue(s.channel_types);
+    }
+    if (id == "time_point" || id == "reject_eog") {
+        return NodeParameterValue(id == "time_point" ? s.time_point : s.reject_eog);
+    }
+    if (id == "event_code") {
+        return NodeParameterValue(std::int64_t{s.event_code});
+    }
+    return engine_error(EngineErrorCode::InvalidParameter, std::format("a source estimate has no parameter '{}'", id));
+}
+
+//=============================================================================================================
+
+EngineExpected<std::unique_ptr<ParameterChange>> SourceEstimateStream::stage_parameter(std::string_view id, const NodeParameterValue& value)
+{
+    const bool running = m_maxSamples > 0;
+    if (id == "time_point" || id == "reject_eog") {
+        double& setting = id == "time_point" ? m_settings.time_point : m_settings.reject_eog;
+        {
+            const std::scoped_lock lock(m_shared->lock);
+            setting = std::get<double>(value);
+        }
+        if (!running) {
+            return std::unique_ptr<ParameterChange>();
+        }
+        return std::unique_ptr<ParameterChange>(std::make_unique<ParameterSwap<double>>(id == "time_point" ? m_timePoint : m_rejectEog, setting));
+    }
+    // The others change the operator, which the side thread builds
+    const std::scoped_lock lock(m_shared->lock);
+    Settings& s = m_settings;
+    if (id == "method") {
+        const auto method = std::ranges::find(kMethods, std::get<std::string>(value), [](const auto& entry) { return std::string(entry.first); });
+        s.method = method->second;
+    } else if (id == "lambda2" || id == "loose" || id == "depth") {
+        // The settings in float, as the batch inverse has them; the value as set for the registry
+        const std::size_t index = id == "lambda2" ? 0 : (id == "loose" ? 1 : 2);
+        m_regularization[index] = std::get<double>(value);
+        (index == 0 ? s.lambda2 : (index == 1 ? s.loose : s.depth)) = static_cast<float>(m_regularization[index]);
+    } else if (id == "pick_normal") {
+        s.pick_normal = std::get<bool>(value);
+    } else if (id == "channel_types") {
+        s.channel_types = std::get<std::string>(value);
+        if (m_given) {
+            adopt_forward(true);
+        }
+    } else if (id == "event_code") {
+        s.event_code = static_cast<int>(std::get<std::int64_t>(value));
+        return std::unique_ptr<ParameterChange>();
+    } else {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("a source estimate has no parameter '{}'", id));
+    }
+    m_shared->rebuild = true;
+    if (!running && m_shared->covariance && m_forward.nsource > 0) {
+        // Not running: the operator is built at once
+        if (auto op = build(*m_shared->covariance, m_shared->live.get())) {
+            m_shared->rebuild = false;
+            m_shared->live = std::move(op);
+            m_operator = m_shared->live.get();
+        }
+    }
+    return std::unique_ptr<ParameterChange>();
+}
+
+//=============================================================================================================
+
+std::vector<PublishedResultInfo> SourceEstimateStream::published_results() const
+{
+    return {{.name = "estimate", .kind = ResultKind::SourceEstimate, .description = "Source estimate at the time point of the newest block that passed the EOG check."},
+            {.name = "evoked_estimate", .kind = ResultKind::SourceEstimate, .description = "Source estimate at the time point of the newest average of the event code."}};
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> SourceEstimateStream::result_summary(std::string_view name) const
+{
+    if (name != "estimate" && name != "evoked_estimate") {
+        return engine_error(EngineErrorCode::UnknownData, std::format("a source estimate publishes no result '{}'", name));
+    }
+    JSONObject summary{{"name", std::string(name)}, {"kind", std::string(to_string(ResultKind::SourceEstimate))}, {"version", 0}, {"sample", 0}};
+    const LatestValue<Published>* slot = nullptr;
+    {
+        const std::scoped_lock lock(m_shared->lock);
+        summary.insert("method", method_name(m_settings.method));
+        slot = name == "estimate" ? m_published.get() : m_shared->evokedPublished.get();
+    }
+    summary.insert("rejected", static_cast<std::int64_t>(m_rejected.load(std::memory_order_relaxed)));
+    if (slot == nullptr) {
+        return summary;
+    }
+    slot->visit([&summary](const Published& published, std::uint64_t version, std::uint64_t sample) {
+        summary.insert("version", static_cast<std::int64_t>(version));
+        summary.insert("sample", static_cast<std::int64_t>(sample));
+        summary.insert("sources", static_cast<std::int64_t>(published.values.size()));
+        summary.insert("nave", published.nave);
+        Index peak = 0;
+        const double largest = published.values.size() > 0 ? published.values.cwiseAbs().maxCoeff(&peak) : 0.0;
+        summary.insert("max", largest);
+        summary.insert("max_source", static_cast<std::int64_t>(peak));
+    });
+    return summary;
+}
+
+//=============================================================================================================
+
+std::uint64_t SourceEstimateStream::latest(Published& estimate, std::string_view name) const
+{
+    const LatestValue<Published>* slot = nullptr;
+    {
+        const std::scoped_lock lock(m_shared->lock);
+        slot = name == "evoked_estimate" ? m_shared->evokedPublished.get() : m_published.get();
+    }
+    return slot ? slot->read(estimate) : 0;
+}
+
+//=============================================================================================================
+
+std::uint64_t SourceEstimateStream::rejected_blocks() const noexcept
+{
+    return m_rejected.load(std::memory_order_relaxed);
 }

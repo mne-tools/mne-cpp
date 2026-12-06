@@ -32,10 +32,12 @@ set(SOURCES
   nodes/display_output.cpp
   nodes/evoked_stream.cpp
   nodes/filter_stream.cpp
+  nodes/forward_stream.cpp
   nodes/head_position_stream.cpp
   nodes/mri_reconstruction_stream.cpp
   nodes/inference_stream.cpp
   nodes/noise_psd_stream.cpp
+  nodes/noise_reduction_stream.cpp
   nodes/raw_display_buffer.cpp
   nodes/recording_output.cpp
   nodes/recording_source.cpp
@@ -75,10 +77,12 @@ set(HEADERS
   nodes/display_output.h
   nodes/evoked_stream.h
   nodes/filter_stream.h
+  nodes/forward_stream.h
   nodes/head_position_stream.h
   nodes/mri_reconstruction_stream.h
   nodes/inference_stream.h
   nodes/noise_psd_stream.h
+  nodes/noise_reduction_stream.h
   nodes/raw_display_buffer.h
   nodes/recording_output.h
   nodes/recording_source.h
@@ -97,10 +101,12 @@ target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURR
 
 # The public headers use the MNA document, the data model and the dsp, inv and connectivity classes the nodes wrap;
 # the stream source reads mne_acq streams and the recording output writes FIFF with mne_acq_fiff, the control channel
-# talks TCP with mne_network: their headers stay out of the public ones
+# talks TCP with mne_network, the forward node reads the cortical parcellation it clusters by (mne_fs): their headers
+# stay out of the public ones
 target_link_libraries(${PROJECT_NAME} PRIVATE
     mne_acq
     mne_acq_fiff
+    mne_fs
     mne_network)
 target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_base

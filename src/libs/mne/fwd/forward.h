@@ -134,6 +134,9 @@ public:
      * @param[in] p_pNoise_cov Noise covariance used to whiten the gain matrix before clustering (optional).
      * @param[in] p_pInfo Measurement info matching the noise covariance (optional).
      * @param[in]   p_sMethod           "cityblock" or "sqeuclidean".
+     * @param[in]   seed                Seed of the k-means starting centroids (since 3.0.0); each region seeds its own
+     *                                  k-means from it and its label, so equal seeds give equal clusters whatever the
+     *                                  threads do. Before 3.0.0 every call drew a random seed.
      *
      * @return clustered MNE forward solution.
      */
@@ -142,7 +145,8 @@ public:
                                      Eigen::MatrixXd& p_D = defaultD,
                                      const mne::Covariance& p_pNoise_cov = defaultCov,
                                      const mne::Info& p_pInfo = defaultInfo,
-                                     const std::string& p_sMethod = "cityblock") const;
+                                     const std::string& p_sMethod = "cityblock",
+                                     std::uint32_t seed = 0) const;
 
     //=========================================================================================================
     /**

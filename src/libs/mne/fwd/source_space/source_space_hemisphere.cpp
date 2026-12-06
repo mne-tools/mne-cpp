@@ -163,6 +163,32 @@ SourceSpaceHemisphere::SourceSpaceHemisphere(const SourceSpaceHemisphere& p_MNEH
 
 //=============================================================================================================
 
+SourceSpaceHemisphere::SourceSpaceHemisphere(const SourceSpace& space)
+: SourceSpaceHemisphere()
+{
+    // The base class fields the copy constructor copies
+    this->type = space.type;
+    this->id = space.id;
+    this->np = space.np;
+    this->ntri = space.ntri;
+    this->coord_frame = space.coord_frame;
+    this->rr = space.rr;
+    this->nn = space.nn;
+    this->nuse = space.nuse;
+    this->inuse = space.inuse;
+    this->vertno = space.vertno;
+    this->itris = space.itris;
+    this->use_itris = space.use_itris;
+    this->nuse_tri = space.nuse_tri;
+    this->dist_limit = space.dist_limit;
+    this->dist = space.dist;
+    this->nearest = space.nearest;
+    this->neighbor_tri = space.neighbor_tri;
+    this->neighbor_vert = space.neighbor_vert;
+}
+
+//=============================================================================================================
+
 SourceSpaceHemisphere::SourceSpaceHemisphere(SourceSpaceHemisphere&& other) noexcept
 : SourceSpace(0)
 {

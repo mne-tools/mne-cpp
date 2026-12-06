@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_engine_scan2x_parity.cpp
+ * @file     test_engine_scan2x_equivalence.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
@@ -31,7 +31,11 @@
 #include <mne/engine/nodes/connectivity_stream.h>
 #include <mne/engine/nodes/covariance_stream.h>
 #include <mne/engine/nodes/evoked_stream.h>
+#include <mne/engine/nodes/forward_stream.h>
 #include <mne/engine/nodes/head_position_stream.h>
+#include <mne/engine/nodes/noise_reduction_stream.h>
+#include <mne/engine/nodes/source_estimate_stream.h>
+#include <mne/fwd/forward.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
@@ -568,22 +572,327 @@ void connectivity_stream_equals_neuronalconnectivity()
     }
 }
 
+
+//=============================================================================================================
+// noisereduction -> NoiseReductionStream
+//=============================================================================================================
+
+Eigen::MatrixXd row_statistics(const Eigen::MatrixXd& matrix)
+{
+    Eigen::MatrixXd stats(matrix.rows(), 3);
+    stats.col(0) = row_rms(matrix);
+    stats.col(1) = matrix.rowwise().minCoeff();
+    stats.col(2) = matrix.rowwise().maxCoeff();
+    return stats;
+}
+
+void noise_reduction_stream_equals_noisereduction()
+{
+    std::println("noisereduction -> noise_reduction_stream");
+    const auto ref = reference("noisereduction");
+    if (!ref) {
+        return;
+    }
+    const JSONValue& input = ref->manifest()["input"];
+    const int blockSize = input["block_size"].to_int();
+    const int blocks = input["blocks"].to_int();
+    const auto data = replay(kSampleRaw, static_cast<Eigen::Index>(blockSize) * blocks);
+    if (!check(data.has_value(), "the noise reduction replay is read")) {
+        return;
+    }
+    // The settings the 2.x capture made through the panels; the SPHARA bases of MNE-CPP's resources
+    const std::string bases = (std::filesystem::path(SCAN2X_DATA_DIR) / ".." / "mne_scan" / "plugins" / "noisereduction" / "SPHARA").lexically_normal().string();
+    const std::vector<std::pair<const char*, JSONObject>> variants{
+        {"passthrough", JSONObject{}},
+        {"ssp", JSONObject{{"ssp", true}}},
+        // The 2.x panel's default filter: band pass 1-40 Hz, order 128, cosine design, 0.1 Hz transition, all channels
+        {"filter", JSONObject{{"filter", true}, {"filter_type", "bandpass"}, {"l_freq", 1.0}, {"h_freq", 40.0}, {"taps", 128}, {"transition", 0.1}, {"design", "Cosine"}, {"filter_channels", "All"}}},
+        {"sphara", JSONObject{{"sphara", true}, {"sphara_system", "VectorView"}, {"sphara_first", 102}, {"sphara_second", 102}, {"sphara_dir", bases}}}};
+    for (const auto& [id, attributes] : variants) {
+        auto node = make_node<NoiseReductionStream>("noise_reduction_stream", attributes, data->info, blockSize);
+        if (!node) {
+            return;
+        }
+        Eigen::MatrixXd output(data->info->nchan, data->data.cols());
+        bool processed = true;
+        for (int index = 0; index < blocks; ++index) {
+            const auto block = data->block(index, blockSize);
+            const std::array inputs{BlockView(block.data(), block.rows(), block.cols(), static_cast<std::uint64_t>(index) * blockSize, data->info->sfreq)};
+            const std::array outputs{BlockWriteView(output.middleCols(static_cast<Eigen::Index>(index) * blockSize, blockSize).data(), output.rows(), blockSize,
+                                                    static_cast<std::uint64_t>(index) * blockSize, data->info->sfreq)};
+            processed = node->process(inputs, outputs).has_value() && processed;
+        }
+        const std::string name(id);
+        const bool unchanged = (output - data->data).cwiseAbs().maxCoeff() == 0.0;
+        check(processed && unchanged == ref->capture(name)["results"]["output_equals_input"].to_bool(),
+              std::format("{}: every block is processed; the output {} the input, as in 2.x", name, unchanged ? "equals" : "differs from"));
+        matches_array(*ref, name + "/stats", row_statistics(output));
+        if (name != "passthrough") {
+            matches_array(*ref, name + "/picks", output(int_list(ref->capture(name)["results"]["picks"]), Eigen::placeholders::all));
+        }
+    }
+}
+
+//=============================================================================================================
+// rtclustmne -> SourceEstimateStream
+//=============================================================================================================
+
+Eigen::MatrixXd estimate_statistics(const std::vector<Eigen::VectorXd>& estimates)
+{
+    Eigen::MatrixXd stats(3, std::ssize(estimates));
+    for (Eigen::Index i = 0; i < stats.cols(); ++i) {
+        const Eigen::VectorXd& estimate = estimates[static_cast<std::size_t>(i)];
+        Eigen::Index peak = 0;
+        stats(0, i) = estimate.norm();
+        stats(1, i) = estimate.cwiseAbs().maxCoeff(&peak);
+        stats(2, i) = static_cast<double>(peak);
+    }
+    return stats;
+}
+
+Eigen::MatrixXd every_fifth(const std::vector<Eigen::VectorXd>& estimates)
+{
+    const Eigen::Index sources = estimates.front().size();
+    Eigen::MatrixXd values((sources + 4) / 5, std::ssize(estimates));
+    for (Eigen::Index i = 0; i < values.cols(); ++i) {
+        for (Eigen::Index row = 0; row < values.rows(); ++row) {
+            values(row, i) = estimates[static_cast<std::size_t>(i)](5 * row);
+        }
+    }
+    return values;
+}
+
+void source_estimate_stream_equals_rtclustmne()
+{
+    std::println("rtclustmne -> source_estimate_stream");
+    const auto ref = reference("rtclustmne");
+    if (!ref) {
+        return;
+    }
+    const JSONValue& input = ref->manifest()["input"];
+    const int blockSize = input["block_size"].to_int();
+    const int blocks = input["blocks"].to_int();
+    const auto data = replay(kSampleRaw, input["last_sample"].to_int() - input["first_sample"].to_int() + 1);
+    if (!check(data.has_value(), "the source estimate replay is read")) {
+        return;
+    }
+    const auto attributes_of = [&](const JSONValue& settings) {
+        return JSONObject{{"forward", data_path(input["forward"].to_std_string()).string()},
+                          {"covariance", data_path(input["covariance"].to_std_string()).string()},
+                          {"method", settings["method"].to_std_string()},
+                          {"lambda2", settings["lambda2"].to_double()},
+                          {"pick_normal", settings["pick_normal"].to_bool()},
+                          {"time_point", settings["time_point_samples"].to_double() / data->info->sfreq},
+                          {"channel_types", "meg"},
+                          {"reject_eog", 150e-6}};
+    };
+
+    // Raw blocks: lambda2 1 and the normal component as 2.x localized single blocks; blocks over the EOG limit dropped
+    {
+        const JSONValue& capture = ref->capture("raw");
+        auto node = make_node<SourceEstimateStream>("source_estimate_stream", attributes_of(capture["settings"]), data->info, blockSize);
+        if (!node) {
+            return;
+        }
+        std::vector<Eigen::VectorXd> estimates;
+        std::vector<int> accepted;
+        const int sources = capture["results"]["sources"].to_int();
+        std::uint64_t version = 0;
+        bool processed = true;
+        for (int index = 0; index < blocks; ++index) {
+            const auto block = data->block(index, blockSize);
+            Eigen::MatrixXd output(sources, blockSize);
+            const std::array inputs{BlockView(block.data(), block.rows(), block.cols(), static_cast<std::uint64_t>(index) * blockSize, data->info->sfreq)};
+            const std::array outputs{BlockWriteView(output.data(), output.rows(), output.cols(), static_cast<std::uint64_t>(index) * blockSize, data->info->sfreq)};
+            processed = node->process(inputs, outputs).has_value() && processed;
+            SourceEstimateStream::Published estimate;
+            if (const std::uint64_t now = node->latest(estimate); now != version) {
+                version = now;
+                estimates.push_back(estimate.values);
+                accepted.push_back(index);
+                processed = estimate.values.isApprox(output.col(0)) && processed;
+            }
+        }
+        const JSONValue& results = capture["results"];
+        check(processed, "raw: every block is estimated; the published estimate is the block's first sample");
+        check(accepted == int_list(results["inputs"]) && std::ssize(estimates) == results["estimates"].to_int(),
+              std::format("raw: {} blocks pass the EOG check and are published, as 2.x estimated them; {} rejected", accepted.size(), node->rejected_blocks()));
+        if (!estimates.empty() && check(estimates.front().size() == sources, std::format("raw: {} sources", estimates.front().size()))) {
+            matches_array(*ref, "raw/sources", every_fifth(estimates));
+            matches_array(*ref, "raw/stats", estimate_statistics(estimates));
+        }
+    }
+
+    // Averages: lambda2 1/9 and the magnitude of free orientations, scaled by nave, at the first sample of the epoch
+    {
+        const JSONValue& capture = ref->capture("evoked");
+        auto node = make_node<SourceEstimateStream>("source_estimate_stream", attributes_of(capture["settings"]), data->info, blockSize);
+        if (!node) {
+            return;
+        }
+        std::vector<Eigen::VectorXd> estimates;
+        for (const int start : int_list(capture["results"]["inputs"])) {
+            const Eigen::MatrixXd sources = node->apply(data->data.middleCols(start, 300), 4);
+            estimates.push_back(sources.col(0));
+        }
+        if (check(!estimates.empty() && estimates.front().size() == capture["results"]["sources"].to_int(), "evoked: three averages are estimated")) {
+            matches_array(*ref, "evoked/sources", every_fifth(estimates));
+            matches_array(*ref, "evoked/stats", estimate_statistics(estimates));
+        }
+    }
+}
+
+//=============================================================================================================
+// rtfwd -> ForwardStream
+//=============================================================================================================
+
+Eigen::MatrixXd every_nth(const Eigen::MatrixXd& matrix, Eigen::Index rows, Eigen::Index cols)
+{
+    Eigen::MatrixXd picked((matrix.rows() + rows - 1) / rows, (matrix.cols() + cols - 1) / cols);
+    for (Eigen::Index r = 0; r < picked.rows(); ++r) {
+        for (Eigen::Index c = 0; c < picked.cols(); ++c) {
+            picked(r, c) = matrix(r * rows, c * cols);
+        }
+    }
+    return picked;
+}
+
+void forward_stream_equals_rtfwd()
+{
+    std::println("rtfwd -> forward_stream");
+    const auto ref = reference("rtfwd");
+    const auto hpi = reference("hpi");
+    if (!ref || !hpi) {
+        return;
+    }
+    const JSONValue& input = ref->manifest()["input"];
+    const JSONValue& settings = ref->capture("full")["settings"];
+    const auto data = replay(kHpiRaw, static_cast<Eigen::Index>(hpi->manifest()["input"]["block_size"].to_int()) * hpi->manifest()["input"]["blocks"].to_int());
+    if (!check(data.has_value(), "the forward replay is read")) {
+        return;
+    }
+    // The single-layer BEM of the capture (the three-layer default needs about 2 GB); the measurement file gives the
+    // sensors, so the registry computes the first solution when it creates the node
+    const JSONObject attributes{{"bem", data_path(input["bem"].to_std_string()).string()},
+                                {"src", data_path(input["src"].to_std_string()).string()},
+                                {"mri_head", data_path(input["mri_head"].to_std_string()).string()},
+                                {"meas", data_path(input["file"].to_std_string()).string()},
+                                {"atlas", data_path("MNE-sample-data/subjects/sample/label").string()},
+                                {"include_meg", settings["include_meg"].to_bool()},
+                                {"include_eeg", settings["include_eeg"].to_bool()},
+                                {"accurate", settings["accurate"].to_bool()},
+                                {"mindist", settings["mindist_mm"].to_double()},
+                                // 2.x recomputed for every head position the hpi plugin flagged; here every change counts
+                                {"movement_threshold", 0.0},
+                                {"rotation_threshold", 0.0}};
+    auto node = make_node<ForwardStream>("forward_stream", attributes, data->info, 200);
+    if (!node) {
+        return;
+    }
+    const JSONArray& outputs = ref->capture("full")["results"]["outputs"].to_array();
+    const auto compare = [&](const ForwardStream::Published& published, std::size_t index) {
+        const JSONValue& expected = outputs[index];
+        const Forward& fwd = *published.forward;
+        std::vector<int> vertices;
+        for (std::int32_t space = 0; space < fwd.src.size(); ++space) {
+            vertices.push_back(static_cast<int>(fwd.src[space].vertno.size()));
+        }
+        const std::string n = std::format("full/output_{}", index + 1);
+        check(fwd.sol.row_names == expected["channels"].to_array().to_string_list() && fwd.nchan == expected["nchan"].to_int() && fwd.nsource == expected["nsource"].to_int() &&
+                  fwd.sol.data.cols() == expected["gain_cols"].to_int() && fwd.source_ori == expected["source_ori"].to_int() && fwd.coord_frame == expected["coord_frame"].to_int() &&
+                  vertices == int_list(expected["source_space_vertices"]) && !published.clustered,
+              std::format("{}: channels, sources, orientation and frame equal 2.x", n));
+        matches_array(*ref, n + "/gain_picks", every_nth(fwd.sol.data, 10, 100));
+        matches_array(*ref, n + "/channel_norms", fwd.sol.data.rowwise().norm());
+    };
+    std::shared_ptr<const Forward> first;
+    {
+        ForwardStream::Published published;
+        if (!check(node->latest(published) == 1 && published.forward, "the first solution is published")) {
+            return;
+        }
+        compare(published, 0);
+        first = published.forward;
+    }
+
+    // The head position of the hpi capture's last fit, published by a head position node the forward node observes
+    JSONObject fitting{{"window", 300}, {"hop", 150}, {"max_error", 10.0}, {"movement_threshold", 3000.0}, {"rotation_threshold", 5.0}};
+    fitting.insert("coil_frequencies", JSONArray{166, 154, 161, 158});
+    auto positions = make_node<HeadPositionStream>("head_position_stream", fitting, data->info, 200);
+    if (!positions || !check(node->observe("head_position", positions).has_value(), "the forward node observes the head position node")) {
+        return;
+    }
+    for (Eigen::Index index = 0; index < data->data.cols() / 200; ++index) {
+        static_cast<void>(feed(*positions, data->block(index, 200), static_cast<std::uint64_t>(index) * 200));
+        static_cast<void>(positions->wait_for_fits(std::chrono::seconds(60)));
+    }
+    check(node->wait_until_idle(std::chrono::minutes(10)), "the side thread computed the solution for the new head position");
+    std::int32_t sources = 0;
+    {
+        ForwardStream::Published second;
+        if (!check(node->latest(second) >= 2 && second.forward && second.forward != first, "a new solution is published")) {
+            return;
+        }
+        // 2.x changed the emitted solution in place; the first one still holds the gain of the first head position
+        matches_array(*ref, "full/output_1/channel_norms", first->sol.data.rowwise().norm());
+        first.reset();
+        matches_array(*ref, "input/head_position", second.dev_head_t);
+        compare(second, 1);
+        sources = second.forward->nsource;
+    }
+
+    node.reset();
+    positions.reset();
+
+    // 3.0: clustering works on computed solutions and is deterministic with a seed (2.x crashed and seeded randomly)
+    JSONObject clustering = attributes;
+    clustering.insert("clustering", true);
+    clustering.insert("seed", 7);
+    auto clustered = make_node<ForwardStream>("forward_stream", clustering, data->info, 200);
+    if (!clustered) {
+        return;
+    }
+    ForwardStream::Published once;
+    clustered->latest(once);
+    static_cast<void>(clustered->stage_parameter("seed", std::int64_t{7}));
+    check(clustered->wait_until_idle(std::chrono::minutes(10)), "the side thread clustered the solution again");
+    ForwardStream::Published again;
+    check(clustered->latest(again) == 2 && once.clustered && once.forward && again.forward && once.forward->nsource < sources && once.forward->sol.data == again.forward->sol.data,
+          std::format("the clustered solution has {} sources and is the same for the same seed", once.forward ? once.forward->nsource : 0));
+}
+
 } // namespace
 
 //=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-int main()
+int main(int argc, char* argv[])
 {
     if (!std::filesystem::exists(data_path(kSampleRaw)) || !std::filesystem::exists(data_path(kHpiRaw))) {
         std::println("MNE_TEST_SKIPPED: MNE-sample-data and mne-cpp-test-data are needed");
         return EXIT_SUCCESS;
     }
-    evoked_stream_equals_averaging();
-    covariance_stream_equals_covariance();
-    head_position_stream_equals_hpi();
-    connectivity_stream_equals_neuronalconnectivity();
+    // An argument runs only the plugins whose name contains it, e.g. "rtfwd"; without one, all but the source-level
+    // ones, which CTest runs in processes of their own so that none needs more than 1 GB
+    const std::string_view only = argc > 1 ? std::string_view(argv[1]) : std::string_view();
+    const auto selected = [only](std::string_view plugin) {
+        return only.empty() ? plugin != "rtclustmne" && plugin != "rtfwd" : (only == "all" || plugin.find(only) != std::string_view::npos);
+    };
+    const std::array<std::pair<std::string_view, void (*)()>, 8> cases{{{"averaging", &evoked_stream_equals_averaging},
+                                                                        {"covariance", &covariance_stream_equals_covariance},
+                                                                        {"hpi", &head_position_stream_equals_hpi},
+                                                                        {"neuronalconnectivity", &connectivity_stream_equals_neuronalconnectivity},
+                                                                        {"noisereduction", &noise_reduction_stream_equals_noisereduction},
+                                                                        {"rtclustmne", &source_estimate_stream_equals_rtclustmne},
+                                                                        {"rtfwd", &forward_stream_equals_rtfwd},
+                                                                        {"writetofile", nullptr}}};
+    for (const auto& [plugin, run] : cases) {
+        // writetofile -> RecordingOutput is checked with the recording node (P5)
+        if (run != nullptr && selected(plugin)) {
+            run();
+        }
+    }
     std::println("{} failure(s)", g_failures);
     return g_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

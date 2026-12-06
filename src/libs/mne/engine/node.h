@@ -563,6 +563,24 @@ public:
      */
     [[nodiscard]] virtual EngineExpected<JSONObject> result_summary(std::string_view name) const;
 
+    //=========================================================================================================
+    /**
+     * Lets the node follow a result another node of the graph publishes (published_results()), e.g. a source estimate
+     * the covariance of a CovarianceStream. A setup names the publisher with the attribute "<data>_from" of the
+     * observing node; NodeRegistry::instantiate() calls observe(<data>, publisher) after it created every node of the
+     * graph and before any is prepared, also for a node it keeps from the running graph. The observer reads the
+     * publication on a thread of its own, never on the real-time thread, and hands what it derives from it (an
+     * operator, a forward solution) to process() at a block boundary.
+     *
+     * @param[in] data        What the node observes, e.g. "covariance", "forward", "head_position", "evoked".
+     * @param[in] publisher   The node of the graph that publishes it.
+     *
+     * @return Nothing, or InvalidParameter: the node observes no such data, or the publisher does not publish it.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] virtual EngineExpected<void> observe(std::string_view data, const std::shared_ptr<Node>& publisher);
+
     /** @return The inputs of the last prepare() through a compiled graph; empty before. */
     [[nodiscard]] const std::vector<SignalInfo>& prepared_inputs() const noexcept
     {

@@ -29,6 +29,7 @@
 #include "numerics.h"
 #include "simplex_algorithm.h"
 #include "sphere.h"
+#include "tiled_product.h"
 #include "warp.h"
 
 #endif // MATH_MATH_H

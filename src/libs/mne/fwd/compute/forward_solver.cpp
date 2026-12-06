@@ -20,6 +20,8 @@
 #include "forward_solver.h"
 
 #include <mne/fwd/forward.h>
+#include <mne/fwd/source_space/source_space_hemisphere.h>
+#include <mne/core/constants.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/info.h>
 #include <mne/base/log.h>
@@ -436,7 +438,12 @@ void ForwardSolver::populateMetadata(Forward& fwd)
         fwd.src.clear();
         fwd.nsource = 0;
         for (int i = 0; i < static_cast<int>(m_spaces.size()); ++i) {
-            fwd.src.append(*m_spaces[i]);
+            // Surfaces as hemispheres, as a forward solution read from a file holds them, so that it can be clustered
+            if (m_spaces[i]->type == FIFFV_MNE_SPACE_SURFACE) {
+                fwd.src.append(SourceSpaceHemisphere(*m_spaces[i]));
+            } else {
+                fwd.src.append(*m_spaces[i]);
+            }
             fwd.nsource += m_spaces[i]->nuse;
         }
         if (SourceSpace::transform_source_spaces_to(m_pSettings->coord_frame, m_mri_head_t, m_spaces) != OK) {

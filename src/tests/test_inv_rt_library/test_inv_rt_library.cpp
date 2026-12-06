@@ -10,6 +10,7 @@
 //=============================================================================================================
 
 #include <QtTest/QtTest>
+#include <deque>
 #include <memory>
 #include <random>
 #include <span>
@@ -468,7 +469,8 @@ void TestInvRtLibrary::rtInvOp_matchesTheBatchInverse()
         bool pickNormal;
     };
     const Case cases[] = {{InverseMethod::MNE, "MNE", 1, true}, {InverseMethod::dSPM, "dSPM", 1, true}, {InverseMethod::sLORETA, "sLORETA", 1, true}, {InverseMethod::dSPM, "dSPM", 4, true}, {InverseMethod::dSPM, "dSPM", 4, false}};
-    std::vector<SourceEstimateStream> streaming;
+    // A node keeps a side thread, so it is not moved: a deque constructs its elements in place
+    std::deque<SourceEstimateStream> streaming;
     for (const Case& c : cases) {
         streaming.emplace_back(raw.info, fwd, SourceEstimateStream::Settings{.method = c.method, .lambda2 = lambda2, .pick_normal = c.pickNormal});
         QVERIFY(!streaming.back().ready());

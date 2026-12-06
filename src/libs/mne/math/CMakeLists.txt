@@ -29,6 +29,7 @@ set(HEADERS
   kmeans.h
   multitaper.h
   mat_file.h
+  tiled_product.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

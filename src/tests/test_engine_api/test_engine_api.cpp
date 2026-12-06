@@ -352,12 +352,12 @@ void TestEngineApi::registryCreatesTheBuiltInNodes()
 {
     const NodeRegistry& registry = NodeRegistry::instance();
     for (const char* type : {"stream_source", "recording_source", "filter_stream", "filter_bandpass", "evoked_stream", "covariance_stream", "noise_psd_stream",
-                             "inference_stream", "signal_output", "trigger_output", "display_output", "recording_output", "mri_reconstruction_stream", "sequence_feedback_output", "volume_folder_source", "head_position_stream", "connectivity_stream"}) {
+                             "inference_stream", "signal_output", "trigger_output", "display_output", "recording_output", "mri_reconstruction_stream", "sequence_feedback_output", "volume_folder_source", "head_position_stream", "connectivity_stream", "noise_reduction_stream", "forward_stream", "source_estimate_stream"}) {
         QVERIFY2(registry.has_node(type), type);
         QVERIFY(!registry.description(type).empty());
     }
     QVERIFY(registry.description("none").empty());
-    QCOMPARE(registry.registered_nodes().size(), std::size_t{17});
+    QCOMPARE(registry.registered_nodes().size(), std::size_t{20});
 
     const auto code = [&registry](const char* type, const JSONObject& attributes) {
         auto node = registry.create(type, attributes);
@@ -658,7 +658,9 @@ void TestEngineApi::sourceEstimateNode()
     noise.update(data);
     auto node = std::make_shared<SourceEstimateStream>(*info, fwd);
     const std::array<SignalInfo, 1> in{{{std::ssize(info->chs), info->sfreq, info}}};
-    QCOMPARE(node->prepare(in, 600).error().code, EngineErrorCode::NotReady);
+    // Without a covariance the node prepares and gives zeros until its side thread has an operator (since 3.0.0)
+    QVERIFY(node->prepare(in, 600));
+    QVERIFY(!node->ready());
     QVERIFY(node->update(*noise.covariance()));
     auto last = std::make_shared<LastBlock>();
     NodeGraph graph;
