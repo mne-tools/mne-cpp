@@ -9,8 +9,6 @@ project(mne_scan LANGUAGES CXX)
 
 add_executable(${PROJECT_NAME} main.cpp headless.cpp headless.h)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE mne_scan_core)
-
 if(MNE_BUILD_QT AND TARGET mne_viz_qt)
     set(CMAKE_AUTOMOC ON)
     find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Gui Widgets)
@@ -18,6 +16,9 @@ if(MNE_BUILD_QT AND TARGET mne_viz_qt)
     target_sources(${PROJECT_NAME} PRIVATE qt_host.cpp qt_host.h)
     target_link_libraries(${PROJECT_NAME} PRIVATE mne_scan_ui mne_viz_qt Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui Qt${QT_VERSION_MAJOR}::Widgets)
     target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_SCAN_QT)
+else()
+    # With the window, mne_scan_core comes through mne_scan_ui; linking it again made the linker see it twice
+    target_link_libraries(${PROJECT_NAME} PRIVATE mne_scan_core)
 endif()
 
 set_target_properties(${PROJECT_NAME} PROPERTIES

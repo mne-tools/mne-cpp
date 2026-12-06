@@ -928,7 +928,7 @@ void ScanWindow::open_review()
         return;
     }
     m_reviewBuffer = std::make_unique<TraceBuffer>();
-    std::vector<TraceBuffer::ChannelSpec> specs;
+    std::vector<std::pair<TraceBuffer::ChannelSpec, ScanChannelType>> specs;
     specs.reserve(static_cast<std::size_t>(channels));
     for (std::size_t c = 0; c < raw->info.chs.size(); ++c) {
         const ChannelInfo& ch = raw->info.chs[c];
@@ -947,12 +947,21 @@ void ScanWindow::open_review()
         TraceBuffer::ChannelSpec spec;
         spec.name = ch.ch_name;
         spec.type_label = type == ScanChannelType::Grad || type == ScanChannelType::Mag ? "MEG" : (type == ScanChannelType::Stim ? "STIM" : (type == ScanChannelType::Misc ? "MISC" : "EEG"));
-        spec.color = m_theme.trace_color(scan_trace_type(type));
         spec.default_scale = static_cast<float>(scan_default_scale(type) * 2.0);
         spec.bad = std::ranges::find(raw->info.bads, spec.name) != raw->info.bads.end();
-        specs.push_back(std::move(spec));
+        specs.emplace_back(std::move(spec), type);
     }
-    m_reviewBuffer->set_channels(std::move(specs));
+    // The colours of the channel types follow the theme, also after a later switch (set_dark reloads them)
+    m_reviewBuffer->set_spec_provider([this, specs = std::move(specs)]() {
+        std::vector<TraceBuffer::ChannelSpec> themed;
+        themed.reserve(specs.size());
+        for (const auto& [spec, type] : specs) {
+            themed.push_back(spec);
+            themed.back().color = m_theme.trace_color(scan_trace_type(type));
+        }
+        return themed;
+    });
+    m_reviewBuffer->reload_channels(true);
     m_reviewBuffer->set_sample_rate(static_cast<float>(raw->info.sfreq));
     m_reviewBuffer->set_data(data, static_cast<int>(raw->first_samp));
     m_reviewBrowser = std::make_unique<TraceBrowserClient>();

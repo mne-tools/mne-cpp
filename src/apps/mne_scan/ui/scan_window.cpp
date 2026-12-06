@@ -1288,8 +1288,12 @@ void ScanWindow::set_dark(bool dark)
     for (auto& [node, form] : m_nodeForms) {
         form->view->set_theme(scan_panel_theme(m_theme, true));
     }
+    if (m_reviewBuffer) {
+        m_reviewBuffer->reload_channels(false);
+    }
     if (m_reviewBrowser) {
         scan_apply_trace_theme(*m_reviewBrowser, m_theme);
+        m_reviewBrowser->data_changed();
     }
     m_settingsForm->set_value("theme", std::string(dark ? "dark" : "light"));
     update_chrome();
