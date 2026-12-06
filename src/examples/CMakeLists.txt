@@ -16,6 +16,7 @@ endif()
 
 # Examples that use the libraries only, without Qt.
 if(NOT WASM)
+  add_subdirectory(ex_acq_mri)
   add_subdirectory(ex_acq_performance)
   add_subdirectory(ex_acq_polhemus)
   add_subdirectory(ex_base)
