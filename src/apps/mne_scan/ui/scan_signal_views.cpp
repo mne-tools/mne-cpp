@@ -95,6 +95,15 @@ const char* type_name(ScanChannelType type)
     return "channels";
 }
 
+/** Width the tile's quick controls (scale, window, filter) take on the right of the trace header, in logical units. */
+constexpr double kTraceQuickControls = 400.0;
+
+/** Width the channel type buttons of the evoked tile take at the right end of its legend, in logical units. */
+constexpr double kEvokedQuickControls = 160.0;
+
+/** Below this width the quick controls of the topography tile reach over its caption, in logical units. */
+constexpr double kNarrowTopography = 380.0;
+
 /** @return The name of a channel type in the legend of the traces, e.g. "MEG grad". */
 const char* legend_name(ScanChannelType type)
 {
@@ -577,7 +586,8 @@ GPUFrame ScanTraceView::frame(const GPUFrameTarget& target)
     const double h = height() > 0.0 ? height() : target.pixel_height / std::max(target.device_pixel_ratio, 1e-3);
     m_composite.begin(target, theme().surface);
     // The header: the colours of the channel types shown, left of the tile's quick controls
-    const std::uint64_t revision = (static_cast<std::uint64_t>(m_rows.size()) << 2U) | (theme().is_dark ? 1U : 0U) | (m_legendRevision << 16U);
+    const std::uint64_t revision = (static_cast<std::uint64_t>(m_rows.size()) << 2U) | (theme().is_dark ? 1U : 0U) | (m_legendRevision << 16U) |
+        (static_cast<std::uint64_t>(std::lround(w)) << 40U);
     m_composite.add_layer("header", Rect{0.0, 0.0, w, kTraceHeader}, revision, [this, w]() {
         const Theme& t = theme();
         Canvas canvas(std::max(1.0, w), kTraceHeader, t.surface);
@@ -594,6 +604,10 @@ GPUFrame ScanTraceView::frame(const GPUFrameTarget& target)
         const Font font = t.font(t.caption_font_size);
         double x = 14.0;
         for (const auto& [name, color] : types) {
+            // The tile's quick controls sit on the right of the header
+            if (x + 8.0 + painter.text_width(font, name) > w - kTraceQuickControls) {
+                break;
+            }
             canvas.set_pen(Pen::none());
             canvas.set_brush(Brush::solid(color));
             canvas.draw_rounded_rect(Rect{x, kTraceHeader / 2.0 - 5.0, 3.0, 10.0}, 1.5, 1.5);
@@ -1083,7 +1097,9 @@ void ScanEvokedView::paint_butterfly(Canvas& canvas, const Rect& area, const Chr
     canvas.set_pen(scan_round_pen(t.is_dark ? t.ice : t.accent, 2.2));
     canvas.draw_line({plot.x + 12.0, ly + 7.0}, {plot.x + 26.0, ly + 7.0});
     painter.text(Rect{plot.x + 32.0, ly, 40.0, 14.0}, "GFP", t.font(t.caption_font_size, true), t.muted_text);
-    painter.text(Rect{plot.x + 64.0, ly, plot.width - 64.0, 14.0}, legend, t.font(t.caption_font_size), t.subtle_text);
+    // The tile's channel type buttons sit at the right end of the legend's line
+    const double room = std::max(0.0, plot.width - 64.0 - kEvokedQuickControls);
+    painter.text(Rect{plot.x + 64.0, ly, room, 14.0}, painter.elided(legend, t.font(t.caption_font_size), room), t.font(t.caption_font_size), t.subtle_text);
 }
 
 //=============================================================================================================
@@ -1234,11 +1250,13 @@ void ScanTopographyView::paint(Canvas& canvas, const Rect& area, const ChromePai
         values.push_back(response.data(r, peak) * factor);
         extreme = std::max(extreme, std::abs(values.back()));
     }
-    const double size = std::min(area.width - 60.0, area.height - 120.0);
+    // In a narrow tile the quick controls of the tile cover the top: the caption moves below them
+    const double top = area.width < kNarrowTopography ? 38.0 : 0.0;
+    const double size = std::min(area.width - 60.0, area.height - 120.0 - top);
     if (size < 40.0) {
         return;
     }
-    const Rect head{area.x + std::round((area.width - size) / 2.0), area.y + 40.0 + std::round((area.height - 120.0 - size) / 2.0), size, size};
+    const Rect head{area.x + std::round((area.width - size) / 2.0), area.y + top + 40.0 + std::round((area.height - 120.0 - top - size) / 2.0), size, size};
     const Point c = head.center();
     const double r = size / 2.0 - 8.0;
     TopoInterpolator interpolator(plane, Point{0.0, 0.0}, radius);
@@ -1280,10 +1298,10 @@ void ScanTopographyView::paint(Canvas& canvas, const Rect& area, const ChromePai
     const Font tickFont = t.mono_font(t.caption_font_size - 0.5);
     painter.text(Rect{bar.x - 70.0, bar.y - 4.0, 64.0, 16.0}, std::format("{:+.0f}", -extreme), tickFont, t.subtle_text, Align::Right | Align::VCenter);
     painter.text(Rect{bar.right() + 6.0, bar.y - 4.0, 90.0, 16.0}, std::format("{:+.0f} {}", extreme, unit), tickFont, t.subtle_text);
-    painter.text(Rect{area.x + 14.0, area.y + 10.0, 200.0, 18.0}, std::format("{:.0f} ms", m_latency * 1000.0), t.mono_font(t.font_size), t.text);
+    painter.text(Rect{area.x + 14.0, area.y + top + 10.0, 200.0, 18.0}, std::format("{:.0f} ms", m_latency * 1000.0), t.mono_font(t.font_size), t.text);
     std::string name = type_name(type);
     name.front() = static_cast<char>(std::toupper(static_cast<unsigned char>(name.front())));
-    painter.text(Rect{area.x + 14.0, area.y + 28.0, 200.0, 16.0}, name, t.font(t.caption_font_size), t.subtle_text);
+    painter.text(Rect{area.x + 14.0, area.y + top + 28.0, 200.0, 16.0}, name, t.font(t.caption_font_size), t.subtle_text);
 }
 
 //=============================================================================================================
@@ -1367,5 +1385,6 @@ void ScanCovarianceView::paint(Canvas& canvas, const Rect& area, const ChromePai
     painter.text(Rect{bar.x - 56.0, bar.y - 4.0, 50.0, 16.0}, "\xE2\x88\x92"
                                                               "1",
                  tickFont, t.subtle_text, Align::Right | Align::VCenter);
-    painter.text(Rect{bar.right() + 6.0, bar.y - 4.0, 120.0, 16.0}, "+1 correlation", tickFont, t.subtle_text);
+    painter.text(Rect{bar.right() + 6.0, bar.y - 4.0, 50.0, 16.0}, "+1", tickFont, t.subtle_text);
+    painter.text(Rect{bar.x, bar.bottom() + 2.0, bar.width, 14.0}, "correlation", t.font(t.caption_font_size), t.subtle_text, Align::Center);
 }

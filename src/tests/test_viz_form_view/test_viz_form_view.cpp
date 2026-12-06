@@ -17,6 +17,7 @@
 #include "../common/scene_golden.h"
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/forms/control_description.h>
 #include <mne/viz/forms/settings_form.h>
 #include <mne/viz/gpu/software_renderer.h>
 #include <mne/viz/host/render_surface.h>
@@ -184,6 +185,28 @@ void test_choice_cycles()
     CHECK(click(view, "design", FormView::Part::Increment) && form.get<std::string>("design") == "fir");
     CHECK(click(view, "design", FormView::Part::Decrement) && form.get<std::string>("design") == "cheby");
     CHECK(!view.editor_rect("filter", FormView::Part::Increment));
+}
+
+void test_segments_that_do_not_fit()
+{
+    // A segmented choice too narrow for its labels becomes a select box
+    ControlDescription type;
+    type.id = "type";
+    type.label = "Type";
+    type.kind = ControlDescription::Kind::Choice;
+    type.choices = {{"lowpass", "lowpass"}, {"highpass", "highpass"}, {"bandpass", "bandpass"}, {"bandstop", "bandstop"}};
+    type.value = std::string("lowpass");
+    SettingsForm form("Filter");
+    add_controls(form, std::vector<ControlDescription>{type});
+    const FontTextMetrics metrics(FontLibrary::shared());
+    FormView view(form);
+    view.set_text_metrics(&metrics);
+    view.set_view_size(900, 400);
+    const std::optional<Rect> wide = view.editor_rect("type", FormView::Part::Editor);
+    CHECK(wide.has_value());
+    CHECK(click(view, "type") && view.open_select().empty() && form.get<std::string>("type") != "lowpass");
+    view.set_view_size(300, 400);
+    CHECK(click(view, "type") && view.open_select() == "type");
 }
 
 void test_text_editing()
@@ -781,6 +804,7 @@ int main()
     test_bool_toggles();
     test_steppers();
     test_choice_cycles();
+    test_segments_that_do_not_fit();
     test_text_editing();
     test_action_and_disabled();
     test_structure_and_visibility();

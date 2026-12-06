@@ -412,11 +412,16 @@ void FormView::layout() const
                         for (const SettingChoice& choice : f->choices) {
                             cell = std::max(cell, m_metrics->advance(t.font(t.font_size, true), choice.label) + 20.0);
                         }
-                        const double w = std::min(std::round(inner * 0.64), std::max(editorWidth, cell * static_cast<double>(f->choices.size()) + 4.0));
-                        r.editor = Rect{right - w, top, w, editorHeight};
-                        break;
+                        const double needed = cell * static_cast<double>(f->choices.size()) + 4.0;
+                        // Segments too narrow for their labels become a select box
+                        if (needed <= std::round(inner * 0.64)) {
+                            const double w = std::max(editorWidth, needed);
+                            r.editor = Rect{right - w, top, w, editorHeight};
+                            break;
+                        }
                     }
-                    if (f->style == SettingField::Style::Select) {
+                    if (f->style == SettingField::Style::Select || (f->style == SettingField::Style::Segmented && !f->choices.empty())) {
+                        r.select = true;
                         r.editor = Rect{right - editorWidth, top, editorWidth, editorHeight};
                         break;
                     }
@@ -639,13 +644,13 @@ void FormView::click(const Row& r, Part part, double x)
     if (!f) {
         return;
     }
-    if (f->kind == SettingField::Kind::Choice && f->style == SettingField::Style::Segmented && !f->choices.empty()) {
+    if (f->kind == SettingField::Kind::Choice && !r.select && f->style == SettingField::Style::Segmented && !f->choices.empty()) {
         const double cell = (r.editor.width - 4.0) / static_cast<double>(f->choices.size());
         const auto index = static_cast<std::size_t>(std::clamp(static_cast<int>((x - r.editor.x - 2.0) / cell), 0, static_cast<int>(f->choices.size()) - 1));
         m_form.set_value(f->key, f->choices[index].value);
         return;
     }
-    if (f->kind == SettingField::Kind::Choice && f->style == SettingField::Style::Select) {
+    if (f->kind == SettingField::Kind::Choice && r.select) {
         open_select_list(r);
         return;
     }
@@ -803,7 +808,7 @@ bool FormView::activate_key_focus(const KeyEvent& event)
                 step(*f, direction);
                 return true;
             }
-            if (activate && f->style == SettingField::Style::Select) {
+            if (activate && r.select) {
                 open_select_list(r);
                 return true;
             }
@@ -1375,7 +1380,7 @@ void FormView::draw_editor(Canvas& canvas, const Row& r, const SettingField& f) 
         }
         return;
     }
-    if (f.kind == SettingField::Kind::Choice && f.style == SettingField::Style::Segmented && !f.choices.empty()) {
+    if (f.kind == SettingField::Kind::Choice && !r.select && f.style == SettingField::Style::Segmented && !f.choices.empty()) {
         std::vector<std::string> labels;
         labels.reserve(f.choices.size());
         int selected = -1;
@@ -1389,7 +1394,7 @@ void FormView::draw_editor(Canvas& canvas, const Row& r, const SettingField& f) 
         painter.segmented(e, labels, selected, -1, state);
         return;
     }
-    if (f.kind == SettingField::Kind::Choice && f.style == SettingField::Style::Select) {
+    if (f.kind == SettingField::Kind::Choice && r.select) {
         ControlState selectState = state;
         selectState.active = m_selectKey == f.key;
         painter.select_box(e, value_text(f), selectState);
