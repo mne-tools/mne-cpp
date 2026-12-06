@@ -485,7 +485,12 @@ std::filesystem::path mne::executable_dir()
 std::filesystem::path mne::resource_path(std::string_view relative)
 {
     const std::filesystem::path name = path_from_utf8(relative);
-    std::filesystem::path installed = executable_dir().parent_path() / "resources" / name;
+    std::filesystem::path dir = executable_dir();
+    // An app bundle bin/X.app/Contents/MacOS shares the resources of the programs beside it
+    if (dir.filename() == "MacOS" && dir.parent_path().filename() == "Contents" && dir.parent_path().parent_path().extension() == ".app") {
+        dir = dir.parent_path().parent_path().parent_path();
+    }
+    std::filesystem::path installed = dir.parent_path() / "resources" / name;
     std::error_code error;
     if (std::filesystem::exists(installed, error)) {
         return installed;

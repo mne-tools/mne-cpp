@@ -50,11 +50,7 @@ int main(int argc, char* argv[])
         return arguments.help ? 0 : 2;
     }
     if (arguments.options.service.executable.empty()) {
-#if defined(_WIN32)
-        arguments.options.service.executable = executable_dir() / "mne_scan.exe";
-#else
-        arguments.options.service.executable = executable_dir() / "mne_scan";
-#endif
+        arguments.options.service.executable = scan_service_executable();
     }
 
     sdl::SDLHost::Options hostOptions;

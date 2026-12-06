@@ -40,17 +40,27 @@ namespace
 
 constexpr const char* kApplication = "mne_scan";
 
-/** @return The mne_scan executable next to this program. */
-std::filesystem::path default_executable()
+} // namespace
+
+//=============================================================================================================
+
+std::filesystem::path mne::scan_service_executable()
 {
 #if defined(_WIN32)
     return executable_dir() / "mne_scan.exe";
 #else
-    return executable_dir() / "mne_scan";
+    const std::filesystem::path dir = executable_dir();
+#if defined(__APPLE__)
+    // The window host is the app bundle mne_scan.app; mne_scan_sdl and the tests sit beside it
+    std::error_code error;
+    const std::filesystem::path bundled = dir / "mne_scan.app" / "Contents" / "MacOS" / "mne_scan";
+    if (std::filesystem::exists(bundled, error)) {
+        return bundled;
+    }
+#endif
+    return dir / "mne_scan";
 #endif
 }
-
-} // namespace
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -95,7 +105,7 @@ EngineExpected<std::unique_ptr<ScanClient>> ScanClient::connect_or_start(const O
     const std::filesystem::path logs = user_settings_dir() / "logs";
     std::error_code error;
     std::filesystem::create_directories(logs, error);
-    auto pid = start_detached_process(executable.empty() ? default_executable() : executable, args, error ? std::filesystem::path() : logs / "mne_scan_service.log");
+    auto pid = start_detached_process(executable.empty() ? scan_service_executable() : executable, args, error ? std::filesystem::path() : logs / "mne_scan_service.log");
     if (!pid) {
         return engine_error(EngineErrorCode::Source, std::format("cannot start the MNE Scan service: {}", pid.error().what()));
     }

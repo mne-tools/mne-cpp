@@ -222,7 +222,9 @@ BASESHARED_EXPORT std::filesystem::path executable_dir();
  * @param[in] relative   A path below the resources directory in UTF-8, e.g. "general/coilDefinitions/coil_def.dat".
  *
  * @return The file in the resources directory installed next to the executable's directory
- *         (executable_dir() / ".." / "resources"), or the same path relative to the working directory if that does not exist.
+ *         (executable_dir() / ".." / "resources"; for the executable of a macOS app bundle bin/X.app/Contents/MacOS
+ *         the directory of the bundle, bin, counts), or the same path relative to the working directory if that does
+ *         not exist.
  */
 BASESHARED_EXPORT std::filesystem::path resource_path(std::string_view relative);
 

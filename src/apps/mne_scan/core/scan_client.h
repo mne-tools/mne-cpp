@@ -139,6 +139,15 @@ private:
     std::unique_ptr<ControlClient> m_channel;
 };
 
+//=============================================================================================================
+/**
+ * @return The mne_scan executable that runs the service, next to this program: mne_scan(.exe) in its directory, on
+ *         macOS also the executable of the app bundle mne_scan.app there, or this program's own bundle.
+ *
+ * @since 3.0.0
+ */
+std::filesystem::path scan_service_executable();
+
 } // namespace mne
 
 #endif // MNE_SCAN_CLIENT_H
