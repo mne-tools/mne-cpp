@@ -308,11 +308,12 @@ void register_scan_nodes(NodeRegistry& registry)
                 return std::unexpected(applied.error());
             }
             if (const std::string path = attributes["forward"].to_std_string(); !path.empty()) {
-                auto forward = std::make_shared<const Forward>(path_from_utf8(path));
-                if (forward->nsource <= 0) {
-                    return engine_error(EngineErrorCode::InvalidParameter, std::format("cannot read the forward solution {}", path));
+                auto forward = Forward::read(path_from_utf8(path));
+                if (!forward || forward->nsource <= 0) {
+                    return engine_error(EngineErrorCode::InvalidParameter,
+                                        std::format("cannot read the forward solution {}{}", path, forward ? std::string() : ": " + std::string(forward.error().what())));
                 }
-                node->set_forward(std::move(forward));
+                node->set_forward(std::make_shared<const Forward>(std::move(*forward)));
             }
             if (const std::string path = attributes["covariance"].to_std_string(); !path.empty()) {
                 auto cov = read_cov(path);

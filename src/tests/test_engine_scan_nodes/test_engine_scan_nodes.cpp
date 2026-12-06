@@ -274,6 +274,9 @@ void observers_are_bound()
     check(forward && !prepare(**forward, synthetic_info(3, 250.0), 50), "a forward solution without model files is refused when prepared");
     auto inverse = registry.create("source_estimate_stream", {});
     check(inverse && prepare(**inverse, synthetic_info(3, 250.0), 50).error().code == EngineErrorCode::NotReady, "a source estimate without a forward solution is not ready");
+    const auto unreadable = registry.create("source_estimate_stream", JSONObject{{"forward", "no-such-folder/missing-fwd.fif"}});
+    check(!unreadable && unreadable.error().code == EngineErrorCode::InvalidParameter && unreadable.error().message.find("missing-fwd.fif") != std::string::npos,
+          "a forward solution that cannot be read is an error, not an exception");
 
     NodeGraph graph;
     graph.add("cov", *registry.create("covariance_stream", {}), {}, "covariance_stream");
