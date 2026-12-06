@@ -16199,6 +16199,216 @@
       "required_data": [
         "mne-cpp-test-data"
       ]
+    },
+    {
+      "name": "DICOMImage",
+      "module": "io",
+      "header": "io/dicom/dicom_file.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_io_dicom",
+      "example": "ex_acq_mri",
+      "example_snippet": [
+        "ex_acq_mri/main.cpp#io_dicom_write"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 56
+    },
+    {
+      "name": "DICOMWriteOptions",
+      "module": "io",
+      "header": "io/dicom/dicom_file.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_io_dicom",
+      "example": "ex_acq_mri",
+      "example_snippet": [
+        "ex_acq_mri/main.cpp#io_dicom_write"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 57
+    },
+    {
+      "name": "KSpaceReconstruction",
+      "module": "mri",
+      "header": "mri/kspace_reconstruction.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_mri",
+      "example": "ex_acq_mri",
+      "example_snippet": [
+        "ex_acq_mri/main.cpp#mri_kspace_reconstruction"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 9
+    },
+    {
+      "name": "MRIImageFrame",
+      "module": "engine",
+      "header": "engine/nodes/mri_reconstruction_stream.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_mri",
+      "example": "ex_acq_mri",
+      "example_snippet": [
+        "ex_acq_mri/main.cpp#engine_mri_reconstruction"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 111
+    },
+    {
+      "name": "MRIReconstructionStream",
+      "module": "engine",
+      "header": "engine/nodes/mri_reconstruction_stream.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_mri",
+      "example": "ex_acq_mri",
+      "example_snippet": [
+        "ex_acq_mri/main.cpp#engine_mri_reconstruction"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 112
+    },
+    {
+      "name": "SequenceFeedbackOutput",
+      "module": "engine",
+      "header": "engine/nodes/sequence_feedback_output.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_mri",
+      "example": "ex_acq_mri",
+      "example_snippet": [
+        "ex_acq_mri/main.cpp#engine_sequence_feedback"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 113
+    },
+    {
+      "name": "VolumeFolderSource",
+      "module": "engine",
+      "header": "engine/nodes/volume_folder_source.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_volume_folder_source",
+      "example": "ex_acq_mri",
+      "example_snippet": [
+        "ex_acq_mri/main.cpp#engine_volume_folder_source"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 114
+    },
+    {
+      "name": "MRReadoutHeader",
+      "module": "acq",
+      "header": "acq/mr_readout.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_acq_blochsim",
+      "example": "ex_acq_mri",
+      "example_snippet": [
+        "ex_acq_mri/main.cpp#acq_mri_readout"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 66
+    },
+    {
+      "name": "MRReadoutDecoder",
+      "module": "acq",
+      "header": "acq/mr_readout.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_acq_blochsim",
+      "example": "ex_acq_mri",
+      "example_snippet": [
+        "ex_acq_mri/main.cpp#acq_mri_readout"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 67
+    },
+    {
+      "name": "StreamChannelLocation",
+      "module": "acq",
+      "header": "acq/stream_info.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_acq_acquisition_device",
+      "example": "ex_acq_devices",
+      "example_snippet": [
+        "ex_acq_devices/main.cpp#acq_devices_modalities"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 68
     }
   ],
   "parity": {
@@ -19551,7 +19761,8 @@
           "ex_lsl",
           "ex_dsp_streaming",
           "ex_engine_inference",
-          "ex_engine_audio_output"
+          "ex_engine_audio_output",
+          "ex_acq_mri"
         ],
         "start": "ex_engine_streams"
       }
@@ -20596,6 +20807,19 @@
         ],
         "level": "advanced",
         "library": "engine"
+      },
+      "ex_acq_mri": {
+        "title": "MRI from a simulated scanner: reconstruction, sequence feedback and real-time fMRI",
+        "tasks": [
+          "real-time",
+          "anatomy"
+        ],
+        "modalities": [
+          "mri",
+          "eeg"
+        ],
+        "level": "advanced",
+        "library": "acq"
       }
     }
   }

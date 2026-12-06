@@ -123,6 +123,10 @@ struct IOSHARED_EXPORT DICOMImage
 /**
  * How write_dicom() encodes an image.
  *
+ * @brief Encoding options of write_dicom().
+ *
+ * @snippet ex_acq_mri/main.cpp io_dicom_write
+ *
  * @since 3.0.0
  */
 struct DICOMWriteOptions
