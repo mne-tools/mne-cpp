@@ -406,6 +406,9 @@
       "preprocessing/mne_toggle_skips": {
         "qt_free": true
       },
+      "server/mne_mcp": {
+        "qt_free": true
+      },
       "server/mne_rt_server": {
         "qt_free": true
       },

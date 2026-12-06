@@ -218,6 +218,9 @@ const QList<ToolContract>& contractTable()
         tool("tools/preprocessing/mne_toggle_skips", {"--raw", M}),
 
         // Server
+        tool("tools/server/mne_mcp", {})
+            .without(Check::MissingInput, "an MCP server: without arguments it serves its standard input until that closes")
+            .without(Check::NonexistentInput, "reads no input file: it finds the applications through their instance files"),
         tool("tools/server/mne_rt_server/mne_rt_server", {})
             .without(Check::MissingInput, "a server: without arguments it serves the default recording until stopped")
             .without(Check::NonexistentInput, "a server: an unreadable --file falls back to the default recording"),

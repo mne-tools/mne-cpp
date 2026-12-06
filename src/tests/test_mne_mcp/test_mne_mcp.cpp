@@ -1055,6 +1055,11 @@ void TestMneMcp::agentControlsTheScanService()
     QVERIFY2(!changed["isError"].to_bool(true), text_of(changed).c_str());
     QVERIFY(!gateway.call("mne_acquisition", JSONObject{{"action", "annotate"}, {"label", "agent marker"}})["isError"].to_bool(true));
     QCOMPARE(gateway.call("mne_pipeline", JSONObject{{"action", "get"}, {"node", "filter"}, {"parameter", "h_freq"}})["structuredContent"]["result"]["value"].to_double(), 30.0);
+    // Results come as summaries, never as data
+    QVERIFY(gateway.call("mne_observe", JSONObject{{"action", "results"}})["structuredContent"]["result"].to_object().contains("average"));
+    const JSONObject evoked = gateway.call("mne_observe", JSONObject{{"action", "result"}, {"node", "average"}, {"name", "evoked"}});
+    QCOMPARE(evoked["structuredContent"]["command"].to_std_string(), std::string("observe.result"));
+    QVERIFY(!evoked["structuredContent"]["result"].to_object().contains("data"));
     const JSONObject stopped = gateway.call("mne_acquisition", JSONObject{{"action", "record_stop"}});
     QVERIFY2(!stopped["isError"].to_bool(true), text_of(stopped).c_str());
     const std::string file = stopped["structuredContent"]["result"]["file"].to_std_string();

@@ -199,10 +199,10 @@ void MCPInstanceHub::refresh()
         }
     }
     if (instancesChanged) {
-        emit(MCPHubEvent::Instances, {});
+        announce(MCPHubEvent::Instances, {});
     }
     if (registryChanged) {
-        emit(MCPHubEvent::Registry, changedId);
+        announce(MCPHubEvent::Registry, changedId);
     }
 }
 
@@ -279,7 +279,7 @@ void MCPInstanceHub::on_notification(const std::shared_ptr<Link>& link, std::str
         wake();
     } else if (method == "control.access") {
         link->mayAct.store(params["agents_may_act"].to_bool(false));
-        emit(MCPHubEvent::Instances, {});
+        announce(MCPHubEvent::Instances, {});
     } else if (method == "observe.status") {
         const auto now = std::chrono::steady_clock::now();
         {
@@ -289,9 +289,9 @@ void MCPInstanceHub::on_notification(const std::shared_ptr<Link>& link, std::str
             }
             link->lastStatus = now;
         }
-        emit(MCPHubEvent::Status, link->id);
+        announce(MCPHubEvent::Status, link->id);
     } else if (method == "events.appended" && params["kind"].to_string() == "alert") {
-        emit(MCPHubEvent::Alerts, link->id);
+        announce(MCPHubEvent::Alerts, link->id);
     }
 }
 
@@ -356,7 +356,7 @@ void MCPInstanceHub::set_listener(Listener listener)
 
 //=============================================================================================================
 
-void MCPInstanceHub::emit(MCPHubEvent event, const std::string& instance) const
+void MCPInstanceHub::announce(MCPHubEvent event, const std::string& instance) const
 {
     // Held during the call, so set_listener(nullptr) waits for a listener that runs
     const std::lock_guard lock(m_listenerMutex);

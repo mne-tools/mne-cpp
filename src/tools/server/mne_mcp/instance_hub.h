@@ -157,7 +157,7 @@ private:
     void connect(const std::shared_ptr<Link>& link);
     bool fetch_registry(const std::shared_ptr<Link>& link);
     void on_notification(const std::shared_ptr<Link>& link, std::string_view method, const mne::JSONObject& params);
-    void emit(MCPHubEvent event, const std::string& instance) const;
+    void announce(MCPHubEvent event, const std::string& instance) const;
     void wake();
     void load_cache();
     void store_cache(const std::string& application, const std::vector<mne::JSONObject>& commands);
