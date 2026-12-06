@@ -23,7 +23,10 @@
  *
  * The registry also holds an application command, the operations of the OperationRegistry and the controls of a
  * synthetic amplifier; --registry-json writes it as JSON, which CI validates (scripts/validate_command_registry.py).
- * Finally a volume stream shows the geometry a stream carries into the engine (D38). Exits non-zero on any mismatch.
+ * Finally a volume stream shows the geometry a stream carries into the engine (D38), and the parts of the acquisition
+ * service (mne_scan --headless): a display ring in named shared memory read through its name, the registry served over
+ * the control channel to an agent that observes until it is granted to act, and a RecordingOutput that records to
+ * FIFF with an annotation. Exits non-zero on any mismatch.
  * With MNE_CPP_FIGURE_DIR set, the trace the view received is written there as a figure, before and after the change.
  */
 
@@ -333,6 +336,84 @@ int main(int argc, char* argv[])
     ok &= expect(writer && signal && signal->front().geometry.kind == SignalGeometryKind::Volume && signal->front().geometry.voxel_count() == volume.channels.size(),
                  std::format("A {}x{}x{} volume stream reaches the engine with its geometry", volume.geometry.shape[0], volume.geometry.shape[1],
                              volume.geometry.shape[2]));
+
+    //! [engine_live_shared_display]
+    // The acquisition service puts its display rings in named shared memory; a window in another process maps a ring
+    // by its name and reads it, without the samples passing the control channel
+    auto sharedMemory = std::make_shared<SharedDisplayMemoryProvider>();
+    DisplayOutput sharedView(DisplayOutput::Settings{.decimation = 1, .picks = {eeg}, .seconds = 1.0, .name = "service/eeg", .memory = sharedMemory});
+    const std::vector<SignalInfo> sharedInput{{.channels = data.rows(), .sfreq = sfreq, .info = nullptr, .geometry = {}}};
+    const bool sharedPrepared = sharedView.prepare(sharedInput, 64).has_value();
+    const std::vector<BlockView> sharedBlock{BlockView(data.data(), data.rows(), 64, 0, sfreq)};
+    const bool sharedWritten = sharedPrepared && sharedView.process(sharedBlock, {}).has_value();
+    const std::string segmentName = sharedPrepared ? std::string(sharedView.ring()->memory()->name()) : std::string();
+    Eigen::MatrixXd windowFrames;
+    std::vector<std::uint64_t> windowSamples;
+    Eigen::Index windowRead = 0;
+    if (auto windowMemory = SharedDisplayMemory::attach(segmentName)) { // in the window's process
+        if (auto windowRing = DisplayRing::attach(*windowMemory)) {
+            windowRead = (*windowRing)->read(windowFrames, windowSamples);
+        }
+    }
+    //! [engine_live_shared_display]
+    ok &= expect(sharedWritten && windowRead == 64 && windowFrames(0, 63) == data(eeg, 63),
+                 std::format("A reader attached to the shared ring '{}' by its name and read {} frames", segmentName, windowRead));
+
+    //! [engine_live_control_channel]
+    // The same registry over the control channel: JSON-RPC 2.0 on loopback TCP with a random token, which a client
+    // finds in the application's instance file; an agent may only observe until the operator grants it to act
+    auto channel = ControlServer::start(registry, ControlServer::Options{.application = "ex_engine_live", .version = "3.0.0", .address = "127.0.0.1",
+                                                                         .port = 0, .token = {}, .agents_may_act = false});
+    std::atomic<int> clientChanges{0};
+    if (channel) {
+        (*channel)->set_change_listener([&clientChanges](const ControlChange& change) {
+            std::println("  {} '{}' changed {}", to_string(change.client.kind), change.client.name, change.method);
+            clientChanges.fetch_add(1);
+        });
+    }
+    ApplicationInstance instance; // as find_instances() reads it from instances/<application>-<pid>.json
+    instance.application = "ex_engine_live";
+    instance.pid = current_process_id();
+    instance.port = channel ? (*channel)->port() : 0;
+    instance.token = channel ? (*channel)->token() : std::string();
+    auto agent = ControlClient::connect(instance, "assistant", ControlClientKind::Agent);
+    const CommandOutcome observed = agent ? (*agent)->call("pipeline/filter/h_freq") : CommandOutcome(std::unexpected(CommandError{}));
+    const CommandOutcome forbidden = agent ? (*agent)->call("pipeline/filter/h_freq", JSONObject{{"value", 30.0}}) : CommandOutcome(std::unexpected(CommandError{}));
+    if (channel) {
+        (*channel)->grant_agents(true); // what the operator's control.grant does
+    }
+    const CommandOutcome granted = agent ? (*agent)->call("pipeline/filter/h_freq", JSONObject{{"value", 30.0}}) : CommandOutcome(std::unexpected(CommandError{}));
+    const std::vector<ControlClientInfo> connected = channel ? (*channel)->clients() : std::vector<ControlClientInfo>{};
+    //! [engine_live_control_channel]
+    ok &= expect(observed && !forbidden && forbidden.error().code == "forbidden" && granted && clientChanges.load() == 2 && connected.size() == 1,
+                 std::format("Over the control channel an agent read the cut-off, was refused to change it ({}), and changed it once granted",
+                             forbidden ? std::string() : forbidden.error().message));
+    if (agent) {
+        (*agent)->close();
+    }
+    if (channel) {
+        (*channel)->stop();
+    }
+
+    //! [engine_live_recording]
+    // RecordingOutput records its input to FIFF on threads of its own (FIFFRecorder); markers and changes by clients
+    // go into the file as annotations at their samples
+    const std::filesystem::path recordingDir = std::filesystem::temp_directory_path() / std::format("ex_engine_live_{}", current_process_id());
+    RecordingOutput recorder(RecordingOutput::Settings{.file = (recordingDir / "live_raw.fif").string(), .split_size = 2048.0, .recording = true, .ring_seconds = 10.0});
+    const std::vector<SignalInfo> recorderInput{{.channels = data.rows(), .sfreq = sfreq, .info = std::make_shared<Info>(raw->info), .geometry = {}}};
+    const bool recorderPrepared = recorder.prepare(recorderInput, 100).has_value(); // starts recording: Settings::recording
+    for (Eigen::Index first = 0; recorderPrepared && first + 100 <= 1000; first += 100) {
+        const std::vector<BlockView> block{BlockView(data.col(first).data(), data.rows(), 100, static_cast<std::uint64_t>(first), sfreq)};
+        static_cast<void>(recorder.process(block, {}));
+    }
+    static_cast<void>(recorder.annotate("operator: eyes closed", 500));
+    const auto recorded = recorder.stop();
+    const RecordingStatus finished = recorded ? *recorded : RecordingStatus{};
+    //! [engine_live_recording]
+    ok &= expect(recorded && finished.samples == 1000 && finished.annotations == 1,
+                 std::format("RecordingOutput wrote {} samples and {} annotation to {}", finished.samples, finished.annotations, finished.file));
+    std::error_code removed;
+    std::filesystem::remove_all(recordingDir, removed);
 
     // The figure: what the view received, before and after the change of the cut-off
     std::vector<double> beforeTimes;
