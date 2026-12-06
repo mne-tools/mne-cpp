@@ -8,6 +8,7 @@
   "classes": {
     "mne::StreamExtension": "Declared ahead of its implementation; registered with the FIFF bridge that implements and exercises it.",
     "mne::FIFFChannelExtension": "Declared ahead of its implementation; registered with the FIFF bridge that implements and exercises it.",
-    "mne::FIFFEvokedFile": "Internal reader behind read_evoked() and read_evokeds(); its header is not installed."
+    "mne::FIFFEvokedFile": "Internal reader behind read_evoked() and read_evokeds(); its header is not installed.",
+    "mne::viz::sdl::SDLGPURenderer": "Internal to mne_viz_sdl (SDL command buffers of SDLHost and SDLOffscreenRenderer, which consumers use); its header is not installed."
   }
 }

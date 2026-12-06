@@ -1165,7 +1165,7 @@ void FormView::browse(const SettingField& field)
     request.kind = field.kind == SettingField::Kind::Directory ? FileDialogRequest::Kind::Folder : (field.save_path ? FileDialogRequest::Kind::Save : FileDialogRequest::Kind::Open);
     request.title = field.label;
     request.location = m_form.get<std::string>(field.key);
-    // "FIFF files (*.fif *.fiff);;All files (*)" -> {"FIFF files", "fif;fiff"}, {"All files", "*"}
+    // The filter "FIFF files (*.fif *.fiff);;All files (*)" becomes the filters FIFF files (fif;fiff) and All files (*)
     std::string_view filters(field.file_filter);
     while (!filters.empty()) {
         const std::size_t end = filters.find(";;");

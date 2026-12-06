@@ -344,8 +344,8 @@ std::int64_t ScanTraceView::pull()
     }
     const auto channels = static_cast<Eigen::Index>(m_stream.channels().size());
     Eigen::MatrixXd block(channels, newest - first);
-    // The offsets of the channels removed (a running mean over about two seconds), so each trace stays in its row;
-    // triggers keep their values
+    // The offsets of the channels removed (a running mean over about two seconds), so each trace stays in its row.
+    // Triggers keep their values
     const double alpha = 1.0 / std::max(1.0, 2.0 * m_stream.sfreq());
     if (m_offsets.size() != channels) {
         m_offsets.resize(channels);
