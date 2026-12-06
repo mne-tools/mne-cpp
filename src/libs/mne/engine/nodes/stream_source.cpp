@@ -20,6 +20,7 @@
 #include <mne/acq/fiff/fiff_replay_backend.h>
 #include <mne/acq/fiff/stream_info_conversion.h>
 #include <mne/acq/sample_convert.h>
+#include <mne/acq/mr_readout.h>
 #include <mne/acq/sample_stream.h>
 #include <mne/acq/stream_reader.h>
 #include <mne/core/info.h>
@@ -76,6 +77,7 @@ struct StreamSource::Impl
     std::unique_ptr<AcquisitionDevice> device; /**< Owned when opened by URI; started by the first acquire(). */
     bool started = false;
     std::optional<StreamReader> reader;
+    std::optional<MRReadoutDecoder> kspace; /**< k-space streams with MR readout headers: coils as real and imaginary rows, then the trajectory. */
     SampleBlock view;
     bool holding = false;
     Index channels = 0;
@@ -169,12 +171,21 @@ EngineExpected<std::vector<SignalInfo>> StreamSource::prepare(std::span<const Si
     if (!streamInfo) {
         return engine_error(EngineErrorCode::Source, "the stream has no description");
     }
-    if (!d.info) {
-        if (auto converted = to_info(*streamInfo)) {
-            d.info = std::make_shared<const Info>(std::move(*converted));
+    if (MRReadoutDecoder::decodes(*streamInfo)) {
+        // k-space has no measurement info: its rows are the coils' real and imaginary parts and the trajectory
+        d.kspace.emplace(*streamInfo);
+        d.info.reset();
+        d.channels = static_cast<Index>(d.kspace->rows());
+    } else if (is_complex(streamInfo->format)) {
+        return engine_error(EngineErrorCode::Source, std::format("the complex stream '{}' has no MR readout headers ({})", streamInfo->name, mr_readout_schema));
+    } else {
+        if (!d.info) {
+            if (auto converted = to_info(*streamInfo)) {
+                d.info = std::make_shared<const Info>(std::move(*converted));
+            }
         }
+        d.channels = std::ssize(streamInfo->channels);
     }
-    d.channels = std::ssize(streamInfo->channels);
     d.sfreq = streamInfo->sfreq;
     d.blockSize = max_samples;
     return std::vector<SignalInfo>{{.channels = d.channels, .sfreq = d.sfreq, .info = d.info, .geometry = signal_geometry(streamInfo->geometry)}};
@@ -239,7 +250,8 @@ BlockResult StreamSource::process(std::span<const BlockView> /*inputs*/, std::sp
     const BlockWriteView& out = outputs.front();
     const auto rows = static_cast<std::size_t>(out.channels());
     const auto cols = static_cast<std::size_t>(out.samples());
-    const StreamError decoded = decode(d.view, StridedMatrixRef<double>::columnMajor(out.data().data(), rows, cols));
+    const StridedMatrixRef<double> matrix = StridedMatrixRef<double>::columnMajor(out.data().data(), rows, cols);
+    const StreamError decoded = d.kspace ? d.kspace->decode(d.view, matrix) : decode(d.view, matrix);
     const StreamError released = d.reader->release(d.view);
     d.holding = false;
     if (released.code() == StreamErrorCode::Overrun) {

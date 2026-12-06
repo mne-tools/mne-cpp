@@ -21,9 +21,11 @@
 #include "nodes/evoked_stream.h"
 #include "nodes/filter_stream.h"
 #include "nodes/inference_stream.h"
+#include "nodes/mri_reconstruction_stream.h"
 #include "nodes/noise_psd_stream.h"
 #include "nodes/recording_output.h"
 #include "nodes/recording_source.h"
+#include "nodes/sequence_feedback_output.h"
 #include "nodes/signal_output.h"
 #include "nodes/stream_source.h"
 #include "nodes/trigger_output.h"
@@ -333,6 +335,40 @@ void register_builtin_nodes(NodeRegistry& registry)
             return engine_error(EngineErrorCode::InvalidParameter, std::format("fft_length {} is below one", fftLength));
         }
         return std::make_shared<NoisePSDStream>(fftLength, 0.0, attributes["blocks"].to_int(10)); }, NoisePSDStream::parameter_infos());
+    // Modalities (D38): MR reconstruction and the closed loop of an MR sequence
+    registry.register_node("mri_reconstruction_stream", "MR images reconstructed line by line from live k-space, with a trajectory check.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+                               MRIReconstructionStream::Settings settings;
+                               settings.publish_every_line = attributes["publish_every_line"].to_bool(settings.publish_every_line);
+                               settings.trajectory_tolerance = attributes["trajectory_tolerance"].to_double(settings.trajectory_tolerance);
+                               if (settings.trajectory_tolerance < 0.0) {
+                                   return engine_error(EngineErrorCode::InvalidParameter, std::format("trajectory_tolerance {} is negative", settings.trajectory_tolerance));
+                               }
+                               return std::make_shared<MRIReconstructionStream>(settings); }, MRIReconstructionStream::parameter_infos());
+    registry.register_node("sequence_feedback_output", "Closed loop of an MR sequence: EEG triggers to flip-angle requests, head poses to motion correction.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+                               auto person = person_output(attributes["person_output"].to_std_string());
+                               if (!person) {
+                                   return std::unexpected(person.error());
+                               }
+                               auto opened = open_output(attributes, "sequence_feedback_output");
+                               if (!opened) {
+                                   return std::unexpected(opened.error());
+                               }
+                               SequenceFeedbackOutput::Settings settings;
+                               settings.trigger_channel = attributes["trigger_channel"].to_int(settings.trigger_channel);
+                               settings.threshold = attributes["threshold"].to_double(settings.threshold);
+                               settings.flip_deg = attributes["flip_deg"].to_double(settings.flip_deg);
+                               settings.hold = attributes["hold"].to_double(settings.hold);
+                               settings.correct_motion = attributes["correct_motion"].to_bool(settings.correct_motion);
+                               const std::vector<int> pose = int_list(attributes["pose_channels"]);
+                               if (!pose.empty() && pose.size() != settings.pose_channels.size()) {
+                                   return engine_error(EngineErrorCode::InvalidParameter, std::format("pose_channels has {} rows, not 6", pose.size()));
+                               }
+                               std::ranges::copy(pose, settings.pose_channels.begin());
+                               settings.person_output = *person;
+                               settings.output = output_settings(attributes);
+                               auto node = std::make_shared<SequenceFeedbackOutput>(opened->second, settings);
+                               node->own_device(std::move(opened->first));
+                               return std::shared_ptr<Node>(std::move(node)); }, SequenceFeedbackOutput::parameter_infos());
 }
 
 } // namespace

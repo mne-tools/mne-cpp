@@ -33,11 +33,13 @@ set(SOURCES
   nodes/evoked_stream.cpp
   nodes/filter_stream.cpp
   nodes/head_position_stream.cpp
+  nodes/mri_reconstruction_stream.cpp
   nodes/inference_stream.cpp
   nodes/noise_psd_stream.cpp
   nodes/raw_display_buffer.cpp
   nodes/recording_output.cpp
   nodes/recording_source.cpp
+  nodes/sequence_feedback_output.cpp
   nodes/signal_output.cpp
   nodes/source_estimate_stream.cpp
   nodes/stream_output.cpp
@@ -73,11 +75,13 @@ set(HEADERS
   nodes/evoked_stream.h
   nodes/filter_stream.h
   nodes/head_position_stream.h
+  nodes/mri_reconstruction_stream.h
   nodes/inference_stream.h
   nodes/noise_psd_stream.h
   nodes/raw_display_buffer.h
   nodes/recording_output.h
   nodes/recording_source.h
+  nodes/sequence_feedback_output.h
   nodes/signal_output.h
   nodes/source_estimate_stream.h
   nodes/stream_output.h
@@ -103,6 +107,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_io
     mne_mna
     mne_ml
+    mne_mri
     mne_fwd
     mne_inv
     mne_connectivity

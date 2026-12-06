@@ -254,6 +254,36 @@ MNE_NONBLOCKING_UNCHECKED_END
 
 //=============================================================================================================
 
+MNE_NONBLOCKING_UNCHECKED_BEGIN
+bool StreamOutput::write_state(const double* state) noexcept MNE_NONBLOCKING
+{
+    // StreamWriter calls with a zero timeout never wait; the encoder writes into the reserved samples
+    Impl& d = *m_output;
+    StreamWriter& out = *d.writer;
+    const std::uint64_t earliest = out.earliestWritableSample();
+    const std::uint64_t target = earliest + static_cast<std::uint64_t>(d.settings.lead_samples);
+    const std::uint64_t from = std::max(out.writePosition(), earliest);
+    if (from > target) {
+        return true;
+    }
+    const auto samples = static_cast<std::size_t>(target - from + 1);
+    auto view = out.beginWriteAt(from, samples, std::chrono::nanoseconds(0));
+    if (!view || view->sampleCount() != samples) {
+        d.dropped.fetch_add(samples, std::memory_order_relaxed);
+        return false;
+    }
+    // A column stride of 0 repeats the one sample of the state
+    const StridedMatrixRef<const double> repeated{state, d.channels, samples, 1, 0};
+    const bool encoded = static_cast<bool>(encode(repeated, *view));
+    out.commit(encoded ? samples : 0);
+    d.underrun.fetch_add(view->underrun(), std::memory_order_relaxed);
+    (encoded ? d.written : d.dropped).fetch_add(samples, std::memory_order_relaxed);
+    return encoded;
+}
+MNE_NONBLOCKING_UNCHECKED_END
+
+//=============================================================================================================
+
 void StreamOutput::restart_output() noexcept
 {
     m_output->lead = true;

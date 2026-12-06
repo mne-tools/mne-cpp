@@ -156,6 +156,22 @@ protected:
      */
     bool schedule_samples(const double* data, std::size_t samples, std::int32_t event_code) noexcept MNE_NONBLOCKING;
 
+    //=========================================================================================================
+    /**
+     * Writes @p state as the value of every sample from the write position up to the earliest sample the device
+     * still takes plus the margin, for outputs that carry a state rather than a signal (a sequence parameter, a head
+     * pose): the device reads the newest state at its next sample, and the state written for samples further ahead is
+     * not repeated. Samples the device passed before the write position are the stream's underrun fill. Never waits,
+     * allocates nothing.
+     *
+     * @param[in] state   One sample: the stream's channels.
+     *
+     * @return Whether the state was written or already queued up to the margin; false if it was dropped and counted.
+     *
+     * @since 3.0.0
+     */
+    bool write_state(const double* state) noexcept MNE_NONBLOCKING;
+
     /** The next block starts after the margin again, as after a start; allocates nothing. */
     void restart_output() noexcept;
 

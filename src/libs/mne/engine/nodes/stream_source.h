@@ -50,7 +50,10 @@ namespace mne
  * of a stream: the rest), so the blocks do not depend on how the device commits. A fiff:// replay delivers the
  * values of Raw::read_raw_segment bit for bit, so a graph fed by a replay computes what the same graph fed by a
  * RecordingSource of the file computes, in real time (realtime=1) or as fast as possible (realtime=0, with a gating
- * reader).
+ * reader). A k-space stream with MR readout headers (mne_acq's MRReadoutDecoder, e.g. blochsim://) has no measurement
+ * info; its rows are the real and imaginary part of every coil followed by the trajectory of every sample (declared
+ * and measured k in cycles per field of view, readout, index in the readout, readout length, flags), the input of
+ * MRIReconstructionStream. Other complex streams are refused in prepare().
  *
  * @brief Source node of an mne_acq stream: lossless reader, native samples decoded into physical blocks.
  *

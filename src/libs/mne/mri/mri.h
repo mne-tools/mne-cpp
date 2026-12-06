@@ -22,6 +22,7 @@
 
 #include "cor_fiff_writer.h"
 #include "freesurfer_cor_reader.h"
+#include "kspace_reconstruction.h"
 #include "mgh_reader.h"
 #include "mri_global.h"
 #include "mri_slicer.h"

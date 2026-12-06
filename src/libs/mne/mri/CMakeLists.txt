@@ -12,6 +12,7 @@ set(SOURCES
     freesurfer_cor_reader.cpp
     cor_fiff_writer.cpp
     mri_slicer.cpp
+    kspace_reconstruction.cpp
 )
 
 set(PRIVATE_HEADERS
@@ -27,6 +28,7 @@ set(HEADERS
     freesurfer_cor_reader.h
     cor_fiff_writer.h
     mri_slicer.h
+    kspace_reconstruction.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${PRIVATE_HEADERS})
