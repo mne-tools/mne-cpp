@@ -44,7 +44,7 @@ struct GradientLimits
     MRSlewRate max_slew;      ///< Largest slew rate per physical axis.
     MRTime raster;            ///< Gradient raster time; every corner of a lobe lies on it.
 
-    /** Limits are equal when all their values are. */
+    /** @return Whether the limits are equal: all their values are. */
     bool operator==(const GradientLimits&) const = default;
 };
 
@@ -89,7 +89,7 @@ struct Trapezoid
         return amplitude.si() * (total - t) / ramp_down;
     }
 
-    /** Lobes are equal when all their values are. */
+    /** @return Whether the lobes are equal: all their values are. */
     bool operator==(const Trapezoid&) const = default;
 };
 

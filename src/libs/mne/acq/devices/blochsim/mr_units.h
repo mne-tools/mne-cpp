@@ -134,21 +134,36 @@ private:
     double m_si = 0.0;
 };
 
-/** @return The product of two quantities, with the sum of their dimensions. */
+/**
+ * @param[in] a   A quantity.
+ * @param[in] b   Another quantity.
+ *
+ * @return The product of two quantities, with the sum of their dimensions.
+ */
 template<int T1, int L1, int B1, int A1, int T2, int L2, int B2, int A2>
 constexpr MRQuantity<T1 + T2, L1 + L2, B1 + B2, A1 + A2> operator*(MRQuantity<T1, L1, B1, A1> a, MRQuantity<T2, L2, B2, A2> b) noexcept MNE_NONBLOCKING
 {
     return MRQuantity<T1 + T2, L1 + L2, B1 + B2, A1 + A2>(a.si() * b.si());
 }
 
-/** @return The quotient of two quantities, with the difference of their dimensions. */
+/**
+ * @param[in] a   The dividend.
+ * @param[in] b   The divisor.
+ *
+ * @return The quotient of two quantities, with the difference of their dimensions.
+ */
 template<int T1, int L1, int B1, int A1, int T2, int L2, int B2, int A2>
 constexpr MRQuantity<T1 - T2, L1 - L2, B1 - B2, A1 - A2> operator/(MRQuantity<T1, L1, B1, A1> a, MRQuantity<T2, L2, B2, A2> b) noexcept MNE_NONBLOCKING
 {
     return MRQuantity<T1 - T2, L1 - L2, B1 - B2, A1 - A2>(a.si() / b.si());
 }
 
-/** @return The number @p s divided by a quantity, with the inverse dimension. */
+/**
+ * @param[in] s   A number.
+ * @param[in] q   The divisor.
+ *
+ * @return The number @p s divided by a quantity, with the inverse dimension.
+ */
 template<int T, int L, int B, int A>
 constexpr MRQuantity<-T, -L, -B, -A> operator/(double s, MRQuantity<T, L, B, A> q) noexcept MNE_NONBLOCKING
 {
@@ -172,32 +187,37 @@ inline constexpr MRGyromagneticRatio proton_gamma_bar{42.577478518e6};
 /** One full turn. */
 inline constexpr MRAngle full_turn{2.0 * std::numbers::pi};
 
-/** @return The value of @p q in multiples of @p unit, which has the same dimension. */
+/**
+ * @param[in] q      A quantity.
+ * @param[in] unit   A unit of the same dimension.
+ *
+ * @return The value of @p q in multiples of @p unit.
+ */
 template<int T, int L, int B, int A>
 constexpr double value_in(MRQuantity<T, L, B, A> q, MRQuantity<T, L, B, A> unit) noexcept MNE_NONBLOCKING
 {
     return q.si() / unit.si();
 }
 
-/** @return @p ms milliseconds. */
+/** @param[in] ms   A time in milliseconds. @return @p ms milliseconds. */
 constexpr MRTime milliseconds(double ms) noexcept
 {
     return MRTime(ms * 1e-3);
 }
 
-/** @return @p us microseconds. */
+/** @param[in] us   A time in microseconds. @return @p us microseconds. */
 constexpr MRTime microseconds(double us) noexcept
 {
     return MRTime(us * 1e-6);
 }
 
-/** @return @p mm millimetres. */
+/** @param[in] mm   A length in millimetres. @return @p mm millimetres. */
 constexpr MRLength millimetres(double mm) noexcept
 {
     return MRLength(mm * 1e-3);
 }
 
-/** @return @p deg degrees. */
+/** @param[in] deg   An angle in degrees. @return @p deg degrees. */
 constexpr MRAngle degrees(double deg) noexcept
 {
     return MRAngle(deg * std::numbers::pi / 180.0);
@@ -235,7 +255,7 @@ struct MRRotation
         return {m[j], m[3 + j], m[6 + j]};
     }
 
-    /** Rotations are equal when all their elements are. */
+    /** @return Whether the rotations are equal: all their elements are. */
     bool operator==(const MRRotation&) const = default;
 };
 
@@ -253,7 +273,7 @@ struct MRPose
     std::array<double, 3> quaternion{};  ///< q1, q2, q3.
     std::array<double, 3> translation{}; ///< x, y, z in metres.
 
-    /** Poses are equal when all six values are. */
+    /** @return Whether the poses are equal: all six values are. */
     bool operator==(const MRPose&) const = default;
 };
 

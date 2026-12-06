@@ -173,20 +173,20 @@ int main(int argc, char* argv[])
     ok &= expect(after < 0.5 * before, std::format("noise_reduction_stream smooths EEG 001: sample-to-sample change {:.3g} uV -> {:.3g} uV", 1e6 * before, 1e6 * after));
     {
         std::vector<double> ms;
-        std::vector<double> before;
-        std::vector<double> after;
+        std::vector<double> recorded;
+        std::vector<double> denoised;
         const double mean = samples.row(eeg).mean();
         for (Eigen::Index t = 600; t + delay < samples.cols(); ++t) {
             ms.push_back(1000.0 * static_cast<double>(t) / info->sfreq);
-            before.push_back(1e6 * (samples(eeg, t) - mean));
-            after.push_back(1e6 * cleaned(eeg, t + delay));
+            recorded.push_back(1e6 * (samples(eeg, t) - mean));
+            denoised.push_back(1e6 * cleaned(eeg, t + delay));
         }
         viz::LineChart chart;
         chart.set_title("noise_reduction_stream: EEG 001, SSP and the causal 1-40 Hz band pass of MNE Scan 2.x");
         chart.set_x_label("time (ms)");
         chart.set_y_label("µV");
-        chart.add_series(ms, before, "recorded (offset removed)", viz::Color{170, 170, 170});
-        chart.add_series(ms, after, "noise_reduction_stream, aligned by its group delay", viz::Color{1, 76, 163});
+        chart.add_series(ms, recorded, "recorded (offset removed)", viz::Color{170, 170, 170});
+        chart.add_series(ms, denoised, "noise_reduction_stream, aligned by its group delay", viz::Color{1, 76, 163});
         viz::FigureWriter::save(chart.render(900, 420, metrics, font), "noise_reduction",
                                 "EEG 001 of the sample recording before and after noise_reduction_stream: the SSP projectors and the causal 1-40 Hz "
                                 "FIR band pass MNE Scan 2.x applied, block by block; the filtered trace is shifted back by the filter's group delay.");

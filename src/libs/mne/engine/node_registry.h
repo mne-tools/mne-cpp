@@ -76,7 +76,7 @@ namespace mne
  * Each type also describes its live parameters (parameters()); their ids are attribute names, so a value changed
  * while the graph runs is saved into the setup's ParameterTree and a reloaded setup creates the node with it.
  *
- * An attribute that names a file is a path; an attribute <data>_from names the node of the graph that publishes the
+ * An attribute that names a file is a path; an attribute "<data>_from" names the node of the graph that publishes the
  * data, which bind_observers() hands to the observing node (Node::observe) once every node exists.
  *
  * @brief Creates stream nodes by type; builds a NodeGraph from an MNA PipelineGraph.

@@ -70,7 +70,7 @@ struct FLASHProtocol
     double spoiler_cycles = 4.0;    ///< Phase cycles the spoiler winds across the slice.
     MRAngle rf_spoil_increment;     ///< Quadratic RF spoiling increment.
 
-    /** Protocols are equal when all their values are. */
+    /** @return Whether the protocols are equal: all their values are. */
     bool operator==(const FLASHProtocol&) const = default;
 };
 

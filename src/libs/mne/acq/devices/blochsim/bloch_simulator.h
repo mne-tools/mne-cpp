@@ -65,7 +65,12 @@ public:
     /** @return Voxels per side. */
     [[nodiscard]] int size() const noexcept;
 
-    /** @return The tissue of voxel (@p i, @p j); i runs along x (left to right), j along y (posterior to anterior). */
+    /**
+     * @param[in] i   Column, along x (left to right).
+     * @param[in] j   Row, along y (posterior to anterior).
+     *
+     * @return The tissue of voxel (@p i, @p j).
+     */
     [[nodiscard]] PhantomTissue at(int i, int j) const noexcept;
 
 private:

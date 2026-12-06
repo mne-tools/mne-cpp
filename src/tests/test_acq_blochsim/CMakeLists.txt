@@ -26,5 +26,5 @@ if(QT_VERSION_MAJOR EQUAL 6)
 endif()
 
 mne_add_test(${PROJECT_NAME}
-    LABELS unit parity
+    LABELS unit
     TIMEOUT 120)

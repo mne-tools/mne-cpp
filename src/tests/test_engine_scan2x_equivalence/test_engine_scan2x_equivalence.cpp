@@ -13,7 +13,7 @@
  * it and fed the blocks of the replay each 2.x plugin was captured on (src/tests/test_scan2x_references, see the
  * README there); its published results are compared with the references within their recorded tolerances. Where the
  * node intentionally differs from 2.x (a defect of 2.x fixed in 3.0), the case says so and checks the 3.0 behaviour.
- * Qt-free; the replays are read from MNE-sample-data and mne-cpp-test-data.
+ * Qt-free; the replays use the recordings in MNE-sample-data and mne-cpp-test-data.
  */
 
 //=============================================================================================================
