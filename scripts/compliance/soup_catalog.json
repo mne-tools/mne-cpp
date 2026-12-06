@@ -122,7 +122,7 @@
       "cmake_targets": [
         "SDL3::SDL3"
       ],
-      "used_by": "mne_viz_sdl (the SDL3 backend of mne_viz) and ex_viz_sdl; nothing else",
+      "used_by": "mne_viz_sdl (the SDL3 backend of mne_viz) only; programs (mne_scan_sdl, mne_acq view, ex_viz_sdl) use SDL through it, and check_headers.py (rule toolkit) fails on SDL includes or links elsewhere (its white-box test test_viz_sdl excepted)",
       "purpose": "Windows and input for the SDL3 backend of mne_viz.",
       "risk": "Wrong or frozen display in the SDL backend. Acquired data, processing results and files do not pass through SDL.",
       "mitigation": "Frames are drawn by mne_viz's software renderer, which the golden-image tests cover without SDL; ex_viz_sdl runs on SDL's dummy video driver in the Qt-free CI job.",
