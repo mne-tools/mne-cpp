@@ -140,7 +140,7 @@ public:
      * @param[in] phantom       The phantom; centred in the matrix of @p protocol, one voxel per pixel.
      * @param[in] protocol      The protocol (field of view, slice thickness, raster).
      * @param[in] noise_sigma   Standard deviation of the noise per real and imaginary part of a sample.
-     * @param[in] seed          Seed of the noise.
+     * @param[in] seed          Seed of the noise; each ADC sample takes two draws, the first for the real part.
      */
     BlochSimulator(const BrainPhantom& phantom, const FLASHProtocol& protocol, double noise_sigma, std::uint64_t seed);
 

@@ -38,6 +38,7 @@
 #include <cstring>
 #include <numbers>
 #include <optional>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -242,6 +243,35 @@ double mean_over(const std::array<double, kMatrix>& values, std::size_t first, s
     return sum / static_cast<double>(last - first + 1);
 }
 
+/** The k-space samples of the first TR of a free-running 24-TR scan with thermal noise @p noise. */
+std::vector<std::complex<double>> first_line(double noise)
+{
+    std::vector<std::complex<double>> line;
+    auto device = AcquisitionDevice::open("blochsim://?matrix=24&pacing=free&frames=1&seed=20261205&noise=" + std::to_string(noise));
+    if (!device) {
+        return line;
+    }
+    auto kspace = device->findStream("kspace").reader(StreamReader::ReadMode::Lossless);
+    if (!kspace || !device->start().ok()) {
+        return line;
+    }
+    auto view = kspace->acquire(kMatrix, 10s, kMatrix);
+    if (!view) {
+        return line;
+    }
+    line.reserve(kMatrix);
+    for (std::size_t p = 0; p < view->partCount(); ++p) {
+        for (std::size_t i = 0; i < view->part(p).samples; ++i) {
+            std::complex<float> value;
+            std::memcpy(&value, view->part(p).at(0, i), sizeof(value));
+            line.emplace_back(value);
+        }
+    }
+    static_cast<void>(kspace->release(*view));
+    device->close();
+    return line;
+}
+
 /** Polls every control event of @p device. */
 std::vector<DeviceControlEvent> events_of(AcquisitionDevice& device)
 {
@@ -269,6 +299,7 @@ private slots:
     void initTestCase();
     void streamsAndControls();
     void parityWithPrototype();
+    void noiseRealPartDrawnFirst();
     void segmentHeaders();
     void decoderAcrossBlocks();
     void feedbackAppliedAtNextTR();
@@ -388,6 +419,27 @@ void TestAcqBlochsim::parityWithPrototype()
     }
     QVERIFY2(near(peakGradient, 0.039977183216), qPrintable(QString::number(peakGradient, 'g', 15)));
     QVERIFY2(near(peakSlew, 148.624903494), qPrintable(QString::number(peakSlew, 'g', 15)));
+}
+
+//=============================================================================================================
+
+void TestAcqBlochsim::noiseRealPartDrawnFirst()
+{
+    // Each sample takes two draws of Box-Muller on mt19937_64, the first for the real part, whatever order the compiler
+    // evaluates function arguments in (GCC swapped them once, so its TR 0 missed the prototype by 13 %)
+    const std::vector<std::complex<double>> noisy = first_line(0.1);
+    const std::vector<std::complex<double>> clean = first_line(0.0);
+    QCOMPARE(noisy.size(), kMatrix);
+    QCOMPARE(clean.size(), kMatrix);
+    std::mt19937_64 engine(20261205); // NOLINT(bugprone-random-generator-seed): the device's seed, to reproduce its noise
+    for (std::size_t s = 0; s < kMatrix; ++s) {
+        const double u1 = (static_cast<double>(engine() >> 11) + 0.5) * 0x1.0p-53;
+        const double u2 = static_cast<double>(engine() >> 11) * 0x1.0p-53;
+        const double radius = std::sqrt(-2.0 * std::log(u1));
+        const std::complex<double> expected(0.1 * radius * std::cos(2.0 * std::numbers::pi * u2), 0.1 * radius * std::sin(2.0 * std::numbers::pi * u2));
+        const std::complex<double> drawn = noisy[s] - clean[s];
+        QVERIFY2(std::abs(drawn - expected) < 1e-5, qPrintable(QString("sample %1: %2, %3").arg(s).arg(drawn.real()).arg(drawn.imag())));
+    }
 }
 
 //=============================================================================================================

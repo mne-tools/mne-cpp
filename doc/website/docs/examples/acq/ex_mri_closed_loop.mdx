@@ -1829,7 +1829,9 @@ public:
             }
             if (adc_on(tick) && (tick - adc.start) % adc.dwell == 0) {
                 const std::int32_t sample = (tick - adc.start) / adc.dwell;
-                const std::complex<double> noise(m_noiseSigma * m_noise.next(), m_noiseSigma * m_noise.next());
+                // Real part first: the order of evaluation of constructor arguments is unspecified (GCC and clang differ)
+                const double noiseReal = m_noiseSigma * m_noise.next();
+                const std::complex<double> noise(noiseReal, m_noiseSigma * m_noise.next());
                 packet.samples[static_cast<std::size_t>(sample)] = std::complex<float>(transverse_sum() * receiver + noise);
                 for (std::size_t axis = 0; axis < 3; ++axis) {
                     const double k = units::proton_gamma_bar.si() * moment[axis];

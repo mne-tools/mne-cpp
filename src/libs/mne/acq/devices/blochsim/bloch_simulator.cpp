@@ -259,7 +259,9 @@ void BlochSimulator::execute(const HardwareBlock& block, ADCReadout& readout) no
         }
         if (adc_on(tick) && (tick - adc.start) % adc.dwell == 0) {
             const std::int32_t sample = (tick - adc.start) / adc.dwell;
-            const std::complex<double> noise(m_noiseSigma * m_noise.next(), m_noiseSigma * m_noise.next());
+            // Real part first: the order of evaluation of constructor arguments is unspecified (GCC and clang differ)
+            const double noiseReal = m_noiseSigma * m_noise.next();
+            const std::complex<double> noise(noiseReal, m_noiseSigma * m_noise.next());
             if (sample < samples) {
                 readout.samples[static_cast<std::size_t>(sample)] = std::complex<float>(transverse_sum() * receiver + noise);
             }
