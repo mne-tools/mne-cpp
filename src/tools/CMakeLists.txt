@@ -129,6 +129,7 @@ option(BUILD_MNE_MNA_BIDS_CONVERTER "Build MNE MNA BIDS Converter" ON)
 
 # Server
 option(BUILD_MNE_RT_SERVER "Build MNE Rt Server" ON)
+option(BUILD_MNE_MCP "Build the MCP gateway mne_mcp" ON)
 
 # Simulation
 option(BUILD_MNE_SIMU "Build MNE Simu" ON)
@@ -409,6 +410,9 @@ if(NOT WASM)
   # Server
   if(BUILD_MNE_RT_SERVER)
     add_subdirectory(server/mne_rt_server)
+  endif()
+  if(BUILD_MNE_MCP AND TARGET mne_engine)
+    add_subdirectory(server/mne_mcp)
   endif()
 
   # Simulation
