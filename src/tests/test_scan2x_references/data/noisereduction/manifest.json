@@ -176,16 +176,16 @@
     ],
     "tolerances": {
         "double": {
-            "abs": 0,
+            "abs": 1e-20,
             "compared": true,
-            "reason": "double precision, same matrix products",
+            "reason": "double precision, same matrix products; rows projected out by SSP or SPHARA keep rounding residues of about 1e-28, so an absolute floor far below any sensor noise applies",
             "rel": 1e-10,
             "scale": "row"
         },
         "filter": {
-            "abs": 0,
+            "abs": 1e-20,
             "compared": true,
-            "reason": "FFT overlap-add of the same FIR kernel",
+            "reason": "FFT overlap-add of the same FIR kernel; rows projected out by SSP or SPHARA keep rounding residues of about 1e-28, so an absolute floor far below any sensor noise applies",
             "rel": 1e-09,
             "scale": "row"
         }

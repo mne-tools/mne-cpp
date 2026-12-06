@@ -218,7 +218,9 @@ inline mne::JSONArray to_json(const std::vector<int>& values)
     mne::JSONArray array;
     array.reserve(values.size());
     for (const int value : values) {
-        array.append(value);
+        // A named value: moving a JSONValue temporary into the array trips GCC 14's -Wmaybe-uninitialized at -O2
+        const mne::JSONValue entry(value);
+        array.append(entry);
     }
     return array;
 }

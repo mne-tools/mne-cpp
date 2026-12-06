@@ -164,8 +164,8 @@
         "inverse": {
             "abs": 0,
             "compared": true,
-            "reason": "double precision; the whitener and depth weighting use eigen decompositions whose rounding may differ",
-            "rel": 1e-08,
+            "reason": "double precision; the whitener and depth weighting use eigen decompositions whose rounding may differ; across compilers and platforms (MSVC, GCC, clang) about 4e-7 of the largest magnitude",
+            "rel": 1e-05,
             "scale": "all"
         }
     }

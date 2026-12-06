@@ -116,8 +116,10 @@ T load(std::span<const std::byte> data, std::size_t offset) noexcept
 template<typename T>
 void store(std::vector<std::byte>& out, T value)
 {
-    const auto* bytes = reinterpret_cast<const std::byte*>(&value);
-    out.insert(out.end(), bytes, bytes + sizeof(T));
+    // Resize and copy: GCC 14 reports a false -Wstringop-overflow for vector::insert of a byte range at -O2
+    const std::size_t offset = out.size();
+    out.resize(offset + sizeof(T));
+    std::memcpy(out.data() + offset, &value, sizeof(T));
 }
 
 constexpr bool kNativeBig = std::endian::native == std::endian::big;

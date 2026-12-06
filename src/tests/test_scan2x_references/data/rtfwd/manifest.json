@@ -764,8 +764,8 @@
         "gain": {
             "abs": 0,
             "compared": true,
-            "reason": "the forward solver integrates the coils in float32 (MNE-C heritage); summation order and libm may differ",
-            "rel": 1e-06,
+            "reason": "the forward solver integrates the coils in float32 (MNE-C heritage); summation order and libm may differ; across compilers and platforms (MSVC, GCC, clang) about 2e-6 of the row maximum",
+            "rel": 1e-05,
             "scale": "row"
         },
         "transform": {
