@@ -57,7 +57,6 @@
 #include <QToolButton>
 #include <QComboBox>
 #include <QDoubleSpinBox>
-#include <QFormLayout>
 #include <QGroupBox>
 #include <QLabel>
 #include <QLineEdit>
@@ -769,26 +768,6 @@ void TestVizQtViewers::filterSettingsPanel_formPanel()
     }
     QSettings(QStringLiteral("MNECPP")).remove(path);
 }
-
-//=============================================================================================================
-
-namespace
-{
-
-/** The text of the label in front of a panel editor. */
-QString fieldLabel(QWidget* editor)
-{
-    // The editor sits in a line widget that is the field of the form layout
-    QWidget* field = editor;
-    while (field && field->parentWidget() && !qobject_cast<QFormLayout*>(field->parentWidget()->layout())) {
-        field = field->parentWidget();
-    }
-    auto* layout = field && field->parentWidget() ? qobject_cast<QFormLayout*>(field->parentWidget()->layout()) : nullptr;
-    auto* label = layout ? qobject_cast<QLabel*>(layout->labelForField(field)) : nullptr;
-    return label ? label->text() : QString();
-}
-
-} // namespace
 
 //=============================================================================================================
 

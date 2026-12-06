@@ -21,11 +21,8 @@ else()
     target_link_libraries(${PROJECT_NAME} PRIVATE mne_scan_core)
 endif()
 
-# The "Sc" icon of MNE Scan: in app/resources/images/appIcons, else still beside the 2.x application
+# The "Sc" icon of MNE Scan
 set(MNE_SCAN_ICON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons)
-if(NOT EXISTS ${MNE_SCAN_ICON_DIR}/mne_scan.icns)
-    set(MNE_SCAN_ICON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../mne_scan/images/appIcons)
-endif()
 
 # A console program, also on Windows: the service runs headless and the window host writes its usage to the console
 set_target_properties(${PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE FALSE)

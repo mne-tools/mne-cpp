@@ -208,6 +208,16 @@ JSONObject tile_of(const JSONObject& inspected, const std::string& id)
     return {};
 }
 
+/** Closes the toasts of earlier steps, so the screenshots of the documentation show the window alone. */
+void dismiss_toasts(ScanWindow& window)
+{
+    for (const std::string& id : window.shell().toasts()) {
+        window.shell().dismiss_toast(id);
+    }
+    // They slide out with the frame clock
+    pump(window, []() { return false; }, std::chrono::milliseconds(600));
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -937,6 +947,7 @@ void TestScanWindow::writesTheScreenshotsOfTheDocumentation()
             m_window->trigger("layout.reset"); // the modality's layout, not the one the tests changed
         }
         pump(*m_window, []() { return false; }, step == "record" || step == "check" ? 3000ms : 500ms);
+        dismiss_toasts(*m_window);
         for (const bool dark : {false, true}) {
             m_window->set_dark(dark);
             for (const auto& [width, height] : {std::pair{1280, 800}, std::pair{1920, 1200}}) {
@@ -954,6 +965,21 @@ void TestScanWindow::writesTheScreenshotsOfTheDocumentation()
         }
         m_window->set_dark(false);
     }
+    // The Pipeline rail with the nodes of the setup, beside the recording
+    m_window->trigger("step.record");
+    m_window->trigger("rail.pipeline");
+    pump(*m_window, []() { return false; }, 1000ms);
+    dismiss_toasts(*m_window);
+    for (const double ratio : {1.0, 2.0}) {
+        const std::optional<Image> image = m_window->screenshot({}, 1280, 800, ratio);
+        QVERIFY(image.has_value());
+        const std::vector<std::uint8_t> png = scan_png_of(*image);
+        std::FILE* f = std::fopen((out / std::format("scan_pipeline_light_1280x800@{:.0f}x.png", ratio)).string().c_str(), "wb"); // NOLINT(cppcoreguidelines-owning-memory): closed below
+        QVERIFY(f != nullptr);
+        std::fwrite(png.data(), 1, png.size(), f);
+        std::fclose(f);
+    }
+    m_window->trigger("side.close");
 }
 
 //=============================================================================================================
@@ -1011,6 +1037,7 @@ void TestScanWindow::showsEveryModality()
         }
         const std::filesystem::path out(dir);
         std::filesystem::create_directories(out);
+        dismiss_toasts(*m_window);
         for (const bool dark : {false, true}) {
             m_window->set_dark(dark);
             for (const auto& [width, height] : {std::pair{1280, 800}, std::pair{1920, 1200}}) {
@@ -1095,6 +1122,7 @@ void TestScanWindow::showsTheSourceEstimateOnTheCortex()
             std::fclose(f);
         }
         m_window->workspace().callbacks().view_kind_changed("sources", 0);
+        dismiss_toasts(*m_window);
         for (const bool dark : {false, true}) {
             m_window->set_dark(dark);
             pump(*m_window, []() { return false; }, 500ms);
