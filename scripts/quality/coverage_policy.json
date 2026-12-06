@@ -171,6 +171,7 @@
     "src/tools/preprocessing/mne_process_raw/": 96.0,
     "src/tools/preprocessing/mne_rename_channels/": 88.0,
     "src/tools/preprocessing/mne_toggle_skips/": 93.0,
+    "src/tools/server/mne_mcp/": 90.0,
     "src/tools/server/mne_rt_server/": 95.0,
     "src/tools/simulation/mne_simu/": 89.0,
     "src/tools/surface/mne_add_patch_info/": 95.0,

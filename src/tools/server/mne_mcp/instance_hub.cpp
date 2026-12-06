@@ -144,10 +144,10 @@ void MCPInstanceHub::refresh()
 {
     const std::lock_guard refreshing(m_refreshMutex);
     std::map<std::string, ApplicationInstance> found;
-    for (ApplicationInstance& instance : find_instances()) {
-        if (instance.protocol == kProtocol && instance.port != 0) {
-            std::string id = instance_id(instance);
-            found.emplace(std::move(id), std::move(instance));
+    for (ApplicationInstance& running : find_instances()) {
+        if (running.protocol == kProtocol && running.port != 0) {
+            std::string id = instance_id(running);
+            found.emplace(std::move(id), std::move(running));
         }
     }
     bool instancesChanged = false;
@@ -163,16 +163,16 @@ void MCPInstanceHub::refresh()
                 ++it;
             }
         }
-        for (auto& [id, instance] : found) {
+        for (auto& [id, described] : found) {
             auto it = m_links.find(id);
             if (it == m_links.end()) {
                 auto link = std::make_shared<Link>();
                 link->id = id;
-                link->instance = instance;
+                link->instance = described;
                 it = m_links.emplace(id, std::move(link)).first;
                 instancesChanged = true;
-            } else if (it->second->instance.setup != instance.setup || it->second->instance.devices != instance.devices) {
-                it->second->instance = instance;
+            } else if (it->second->instance.setup != described.setup || it->second->instance.devices != described.devices) {
+                it->second->instance = described;
                 instancesChanged = true;
             }
             current.push_back(it->second);
@@ -356,12 +356,12 @@ void MCPInstanceHub::set_listener(Listener listener)
 
 //=============================================================================================================
 
-void MCPInstanceHub::announce(MCPHubEvent event, const std::string& instance) const
+void MCPInstanceHub::announce(MCPHubEvent event, const std::string& id) const
 {
     // Held during the call, so set_listener(nullptr) waits for a listener that runs
     const std::lock_guard lock(m_listenerMutex);
     if (m_listener) {
-        m_listener(event, instance);
+        m_listener(event, id);
     }
 }
 

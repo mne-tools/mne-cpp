@@ -41,9 +41,9 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
-#include <cstdio>
 #include <filesystem>
 #include <format>
+#include <fstream>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -991,10 +991,11 @@ void TestMneMcp::remembersRegistries()
     QVERIFY(tool_named(tools, "mne_pipeline")["description"].to_string().find("filter/h_freq") == std::string::npos);
     // A broken cache file is skipped
     const std::filesystem::path broken = cache.parent_path() / "mne_broken.registry.json";
-    std::FILE* file = std::fopen(broken.string().c_str(), "wb");
-    QVERIFY(file != nullptr);
-    std::fputs("{nothing", file);
-    std::fclose(file);
+    {
+        std::ofstream file(broken, std::ios::binary);
+        file << "{nothing";
+        QVERIFY(file.good());
+    }
     QCOMPARE(run_tool({"--list-tools"}).exit_code, 0);
 }
 

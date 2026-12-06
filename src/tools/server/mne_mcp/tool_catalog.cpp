@@ -1122,10 +1122,10 @@ std::expected<JSONObject, MCPProtocolError> MCPToolCatalog::call(std::string_vie
         return std::unexpected(MCPProtocolError{-32602, std::format("Unknown tool: {}", name), JSONObject()});
     }
     const std::string action = arguments["action"].to_std_string();
-    ToolCall call(m_hub, m_options, action, arguments, cancelled);
+    ToolCall running(m_hub, m_options, action, arguments, cancelled);
     for (const ActionSpec& spec : kActions) {
         if (name == spec.tool && action == spec.action) {
-            return call.run(spec);
+            return running.run(spec);
         }
     }
     std::string names;
