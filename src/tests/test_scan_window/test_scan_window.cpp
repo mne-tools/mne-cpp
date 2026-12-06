@@ -639,7 +639,8 @@ void TestScanWindow::opensInItsHosts()
     }
     // The hosts attach to the running service, draw a few frames and quit; the service keeps running
     const ProcessOptions offscreen{.working_dir = {}, .environment = {{"QT_QPA_PLATFORM", "offscreen"}, {"SDL_VIDEODRIVER", "dummy"}}, .timeout = 120s, .on_output = {}};
-    const std::vector<std::string> args = {"--frames", "60", "--size", "800x500", "--no-control"};
+    // --stats draws every frame and reports the frame times at the end
+    const std::vector<std::string> args = {"--frames", "60", "--size", "800x500", "--no-control", "--stats"};
     const ProcessResult usage = run_process(mne_scan(), std::vector<std::string>{"--size", "1x1"}, offscreen);
     QCOMPARE(usage.exit_code, 2);
     const ProcessResult help = run_process(mne_scan(), std::vector<std::string>{"--help"}, offscreen);
@@ -655,6 +656,9 @@ void TestScanWindow::opensInItsHosts()
         }
         const ProcessResult run = run_process(host, args, offscreen);
         QVERIFY2(run.ok(), (host.filename().string() + ": " + run.std_out + run.std_err).c_str());
+        QVERIFY2(run.std_out.find("MNE Scan frame times") != std::string::npos && run.std_out.find("unchanged") != std::string::npos, run.std_out.c_str());
+        QCOMPARE(run_process(host, std::vector<std::string>{"--size", "1x1"}, offscreen).exit_code, 2);
+        QVERIFY(run_process(host, std::vector<std::string>{"--help"}, offscreen).std_out.find("--stats") != std::string::npos);
     }
     QCOMPARE(m_window->link().state(), ScanServiceLink::State::Connected);
 }
