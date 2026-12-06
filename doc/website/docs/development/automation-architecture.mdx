@@ -530,11 +530,11 @@ and [Anthropic's guidance on tool definitions](https://platform.claude.com/docs/
 - **High-signal answers.** Results are summaries with a `detail` level
   (`summary`, `normal`, `full`), semantic ids instead of indices, and pagination.
 - **Annotations from effects.** Tool annotations are derived from the `effects` of
-  the commands a tool can run: `observe` only gives `readOnlyHint`; `acquire`,
-  `record` and `stimulate` act on hardware and people and give `openWorldHint`;
-  `stimulate` also gives `destructiveHint`; repeatable commands give
-  `idempotentHint`. Clients use them for approval prompts. The engine still enforces
-  the rules itself, because annotations are only hints.
+  the commands a tool can run: `observe` only gives `readOnlyHint`; `record`,
+  `stimulate` and `write_file` give `destructiveHint`; reading and setting values
+  give `idempotentHint`; `openWorldHint` is false, because the gateway reaches only
+  the applications on this computer. Clients use them for approval prompts. The
+  engine still enforces the rules itself, because annotations are only hints.
 - **Deterministic order and change notifications.** `tools/list` is stable;
   `listChanged` tells clients when the registry changes.
 
@@ -547,6 +547,28 @@ and [Anthropic's guidance on tool definitions](https://platform.claude.com/docs/
 | `mne_observe` | `status`, `snapshot`, `wait`, `screenshot` |
 | `mne_data` | `open`, `inspect`, `preview`, `save`, `close` |
 | `mne_command` | `search`, `describe`, `run`, `batch`, for the long tail of offline commands |
+
+:::note In place
+`mne_mcp` (`src/tools/server/mne_mcp`; `mne mcp` once the dispatcher exists) serves MCP
+2026-07-28 over stdio and, for today's clients, the `initialize` handshake of 2025-11-25
+and earlier revisions in the same process. It reaches every application with an instance
+file as an `agent` client and generates `mne_instances`, `mne_setup`, `mne_device`,
+`mne_pipeline` (the live node parameters, `pipeline/<node>/<parameter>`),
+`mne_acquisition`, `mne_observe` and `mne_command` from the registries: each action runs
+one entry, whose parameter schema, result schema, description, example and effects the
+tool takes over; device controls and node parameters are addressed by name, and every
+other entry through `mne_command` `run`, so every command of MNE Scan is reachable. A
+registry change sends `notifications/tools/list_changed`; the static part of each
+registry is remembered per application, so the tools stay described while it is not
+running. Instance handles are the stems of the instance files (`mne_scan-4711`). Results
+are `structuredContent` with a `detail` level; a refused action is a tool error that
+says how the operator grants. Observation is also offered as resources
+(`mne://instances/{instance}/status`, `alerts`, `results`) with subscriptions. Not yet:
+`mne_setup` `plan`, `apply` and `undo` (setup patches), `mne_device` `discover`,
+`mne_observe` `snapshot` and `screenshot`, `mne_data`, `batch`, the Events and Tasks
+extensions and *input required* results; the [manual page](../manual/tools-mcp.mdx) lists
+what is there.
+:::
 
 ### Observation
 

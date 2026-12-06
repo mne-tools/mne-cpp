@@ -230,6 +230,7 @@ const sidebars: SidebarsConfig = {
                                 'manual/tools-acq-bench',
                                 'manual/acq-errors',
                                 'manual/tools-rt-server',
+                                'manual/tools-mcp',
                             ],
                         },
                         'manual/tools-simu',

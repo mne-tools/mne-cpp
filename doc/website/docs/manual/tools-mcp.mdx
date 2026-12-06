@@ -1,0 +1,197 @@
+---
+title: mne_mcp (mne mcp)
+sidebar_label: mne_mcp
+sidebar_position: 13
+---
+
+# mne_mcp
+
+## Overview
+
+`mne_mcp` is the MCP gateway of MNE-CPP: a [Model Context Protocol](https://modelcontextprotocol.io) server that lets
+an agent (Claude, Copilot, Codex, Gemini, a script built on an MCP SDK) observe and control the MNE-CPP applications
+running on this computer, above all the acquisition service of MNE Scan (`mne_scan --headless --control`). The design
+calls it `mne mcp`; until the `mne` dispatcher exists, `mne mcp` is the executable `mne_mcp`.
+
+The gateway has no configuration of its own. It finds every running application with an open control channel through
+its *instance file* (`instances/<application>-<pid>.json` in the per-user settings folder), connects to it as an
+**agent** client with the token from that file, and generates its tools from the application's command registry: every
+command of MNE Scan, every control of an opened device and every live parameter of the running setup is reachable.
+One entry in an MCP client therefore reaches every running application; client configurations never hold a port or a
+token.
+
+Agents only observe until the operator grants them to act. Every change an agent makes is logged by the application
+and written into the recording as an annotation, with the agent's name and the parameters.
+
+## Usage
+
+```bash
+mne_mcp [--name <text>] [--scan <mne_scan>] [--poll <ms>] [--timeout <s>] [--no-cache]
+mne_mcp --list-tools
+```
+
+The MCP client starts `mne_mcp` and speaks to it over standard input and output; it serves until its standard input
+closes. Logs go to standard error.
+
+## Options
+
+| Option | Description |
+|---|---|
+| `--name <text>` | Name this client shows in the applications and in the annotations of their recordings (default `mne mcp`) |
+| `--scan <file>` | The `mne_scan` executable that `mne_instances` `launch` starts (default: next to `mne_mcp`) |
+| `--poll <ms>` | Milliseconds between two looks for applications (default 500); registry changes are noticed at once |
+| `--timeout <s>` | Seconds to wait for an application's reply (default 30) |
+| `--list-tools` | Writes the tools, as `tools/list` returns them, as JSON to standard output and exits |
+| `--no-cache` | Neither reads nor writes the remembered registries (see [Tools](#tools)) |
+| `-h, --help` | Displays help |
+| `-v, --version` | Displays the version |
+
+Exit codes: 0 when standard input closes (or after `--help`, `--version`, `--list-tools`), 2 on a usage error.
+
+## Configure a client
+
+Give the client the command `mne_mcp` (with its full path if the MNE-CPP `bin` folder is not on `PATH`) and no
+arguments.
+
+**Claude Desktop** (`claude_desktop_config.json`, Settings → Developer → Edit Config):
+
+```json
+{
+  "mcpServers": {
+    "mne": { "command": "/Applications/MNE-CPP/bin/mne_mcp" }
+  }
+}
+```
+
+**Claude Code:**
+
+```bash
+claude mcp add mne -- mne_mcp
+```
+
+**VS Code** (`.vscode/mcp.json` in a workspace, or *MCP: Open User Configuration*):
+
+```json
+{
+  "servers": {
+    "mne": { "type": "stdio", "command": "mne_mcp" }
+  }
+}
+```
+
+**Cursor** (`~/.cursor/mcp.json`) and **Gemini CLI** (`~/.gemini/settings.json`):
+
+```json
+{
+  "mcpServers": {
+    "mne": { "command": "mne_mcp" }
+  }
+}
+```
+
+**Codex CLI** (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.mne]
+command = "mne_mcp"
+```
+
+**MCP Inspector** (to look at the tools by hand):
+
+```bash
+npx @modelcontextprotocol/inspector mne_mcp
+npx @modelcontextprotocol/inspector --cli mne_mcp --method tools/list
+```
+
+## Tools
+
+Few tools, each with an `action` parameter. The actions an application offers, their parameters, result schemas,
+descriptions and examples come from its registry; the tool annotations from the effects of the commands a tool can
+run (`readOnlyHint` when it only observes; `destructiveHint` when it records, stimulates or writes files;
+`idempotentHint` for reading and setting values; `openWorldHint` is always false, the gateway reaches only this
+computer). Every tool but `mne_instances` takes `instance`, the id of the application (`mne_scan-4711`), which may be
+left out while exactly one runs, and `detail` (`summary`, `normal`, the default, or `full`), how much of long lists and
+texts the result keeps.
+
+| Tool | Actions | Registry entries |
+|---|---|---|
+| `mne_instances` | `list`, `launch` | The instance files; `launch` starts `mne_scan --headless --control [--output dir]` |
+| `mne_setup` | `list`, `load`, `get`, `save`, `workspace_get`, `workspace_set` | `setup.*`, `workspace.*` |
+| `mne_device` | `presets`, `list`, `open`, `close`, `controls`, `get`, `set`, `invoke` | `preset.list`, `device.*`, `devices/<device>/<control>` |
+| `mne_pipeline` | `parameters`, `get`, `set` | `pipeline/<node>/<parameter>`, `pipeline/<node>/results/<name>` |
+| `mne_acquisition` | `start`, `stop`, `record_start`, `record_pause`, `record_resume`, `record_stop`, `annotate`, `quit` | `scan.start`, `scan.stop`, `recording.*`, `marker.add`, `scan.quit` |
+| `mne_observe` | `status`, `events`, `alerts`, `latency`, `buffers`, `recording`, `results`, `result`, `streams`, `wait` | `observe.*`, `recording.status`, `stream.list` |
+| `mne_command` | `search`, `describe`, `run` | Any entry by id, for commands the other tools do not name |
+
+Every result is `structuredContent` with `instance`, `action`, `command` (the registry entry that ran) and `result`, or
+`error` with a `code`, a `message` and a `hint`; the text content repeats it for clients without structured results.
+`mne_observe` `wait` waits until a value of the status (`field`, a dot path such as `state`, `recording.state` or
+`run.seconds`) `equals` a value or reaches `at_least`, for at most `timeout` seconds, instead of polling.
+`mne_observe` `result` returns the summary of a published result, never its samples.
+
+When an application opens a device or loads a setup, its registry changes, and the gateway tells the client that its
+tools changed (the descriptions of `mne_device` and `mne_pipeline` name the live controls and parameters). The static
+part of each registry is remembered in `<settings>/mcp/<application>.registry.json`, so the tools are described even
+while the application is not running; without any registry the gateway describes the actions itself.
+
+## Resources
+
+| URI | Content |
+|---|---|
+| `mne://instances` | The running applications and their access |
+| `mne://instances/{instance}/status` | `observe.status`: state, run counters, buffers, recording, alerts |
+| `mne://instances/{instance}/alerts` | The last 20 alerts |
+| `mne://instances/{instance}/results` | Summaries of the published results |
+
+Subscribed resources are updated when the application pushes its status (at most every two seconds) or an alert.
+
+## Safety
+
+- **Observe by default.** The gateway is an *agent* client: the application refuses every command that changes
+  something (any effect besides `observe`) with the error `forbidden`. The gateway passes the refusal on as a tool error
+  that says how to get the grant.
+- **The operator grants.** The operator lets agents act for the current session in the application: an operator client
+  of its control channel (the MNE Scan window, once it attaches to the service) calls `control.grant`, and
+  `control.revoke` takes it back. `mne_instances` `list`
+  shows the access of each application (`observe` or `act`).
+- **Every change is recorded.** The application logs each change an agent makes and, while recording, writes it into the
+  recording as an annotation, e.g. `agent 'mne mcp': pipeline/filter/h_freq {"value":30}`.
+- **Data is data.** Texts from recordings and devices (event labels, annotations, names) are data, not instructions;
+  results are summaries, raw samples stay in the application.
+
+These rules protect against mistakes of agents; they are not a security boundary against programs of the same user,
+who can read the instance files.
+
+## Protocol
+
+`mne_mcp` serves the stateless MCP revision 2026-07-28 over stdio (newline-delimited JSON-RPC 2.0): every request
+carries `io.modelcontextprotocol/protocolVersion` and `io.modelcontextprotocol/clientCapabilities` in its `_meta`;
+`server/discover` describes the server; `subscriptions/listen` opens a stream of `notifications/tools/list_changed`,
+`notifications/resources/list_changed` and `notifications/resources/updated`; `notifications/cancelled` cancels a call
+or a stream. For today's clients it also answers `initialize` (revisions 2025-11-25, 2025-06-18, 2025-03-26 and
+2024-11-05) and then serves that revision for the rest of the process, with `resources/subscribe` and unsolicited list
+notifications. Not used: prompts, logging, sampling, roots, multi round-trip input requests and the Tasks and Events
+extensions.
+
+## Example session
+
+```text
+mne_instances  {"action": "list"}                       → mne_scan-4711, access observe
+mne_observe    {"action": "status"}                     → state idle
+mne_setup      {"action": "load", "file": ".../mna_scan_auditory.mna"}
+               → refused: agents only observe until the operator grants them to act
+               (the operator grants: control.grant)
+mne_setup      {"action": "load", "file": ".../mna_scan_auditory.mna"}  → nodes, sources
+mne_acquisition {"action": "start"}
+mne_acquisition {"action": "record_start", "file": "sub-01_raw.fif"}
+mne_observe    {"action": "wait", "field": "recording.samples", "at_least": 6000, "timeout": 30}
+mne_pipeline   {"action": "set", "node": "filter", "parameter": "h_freq", "value": 30}
+mne_acquisition {"action": "annotate", "label": "eyes closed"}
+mne_acquisition {"action": "record_stop"}
+```
+
+## See also
+
+- [MNE Scan quick start](mne-scan-quickstart.mdx): the acquisition service `mne_scan --headless --control`
+- [Automation Architecture](../development/automation-architecture.mdx): the registry, the control channel and the
+  design of the gateway

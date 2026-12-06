@@ -30,7 +30,8 @@ bin\mne_scan2.exe
 :::note MNE Scan 3.0
 While MNE Scan 3.0 replaces the 2.x application, the 2.x window is built as `mne_scan2`. `mne_scan` is the new
 acquisition service: `mne_scan --headless <setup.mna> --duration 10 --record raw.fif` runs a setup without a window,
-records it and exits; `mne_scan --headless --help` lists its options. Its window follows.
+records it and exits; `mne_scan --headless --help` lists its options. Its window follows. With `--control` the service
+serves its commands, and agents reach them through the MCP gateway [`mne_mcp`](tools-mcp.mdx).
 :::
 
 The main window opens with three docks:
