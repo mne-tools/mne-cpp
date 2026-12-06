@@ -174,6 +174,7 @@ void noise_reduction_filters_from_a_block_boundary()
     }
     MatrixXd output(data.rows(), data.cols());
     std::uint64_t allocations = 0;
+    bool processed = true;
     for (int index = 0; index < blocks; ++index) {
         if (index == 4) {
             // Staged on the control side, committed between two blocks as the compiled graph does
@@ -187,9 +188,10 @@ void noise_reduction_filters_from_a_block_boundary()
         const std::array inputs{BlockView(in.data(), in.rows(), block, static_cast<std::uint64_t>(index * block), 250.0)};
         const std::array outputs{BlockWriteView(out.data(), out.rows(), block, static_cast<std::uint64_t>(index * block), 250.0)};
         mne_test::AllocationScope scope;
-        static_cast<void>(node->process(inputs, outputs));
+        processed = node->process(inputs, outputs).has_value() && processed;
         allocations += scope.stop();
     }
+    check(processed, "every block is processed");
     check(allocations == 0, std::format("process() allocates nothing ({} allocations)", allocations));
     check(output.leftCols(4 * block) == data.leftCols(4 * block), "before the switch the output is the input");
     // From the switch: the EEG channels filtered causally from rest, the stimulus channel delayed by half the order
@@ -220,20 +222,22 @@ void connectivity_estimates_on_its_worker()
     }
     const MatrixXd data = signal(info->nchan, 10 * block);
     std::uint64_t allocations = 0;
+    bool processed = true;
     for (Index index = 0; index < 10; ++index) {
         const auto in = data.middleCols(index * block, block);
         const std::array inputs{BlockView(in.data(), in.rows(), block, static_cast<std::uint64_t>(index * block), 100.0)};
         mne_test::AllocationScope scope;
-        static_cast<void>(node->process(inputs, {}));
+        processed = node->process(inputs, {}).has_value() && processed;
         allocations += scope.stop();
         static_cast<void>(node->wait_for_trials(std::chrono::seconds(30)));
     }
+    check(processed, "every block is processed");
     check(allocations == 0, std::format("process() allocates nothing ({} allocations)", allocations));
     ConnectivityStream::Published network;
     check(node->latest(network) == 4 && network.trial == 4 && network.matrix.rows() == 4 && std::abs(network.matrix.cwiseAbs().maxCoeff() - 1.0) < 1e-12 &&
               node->dropped_trials() == 0,
           "four trials of 50 samples give four normalized networks of four nodes");
-    static_cast<void>(node->stage_parameter("metric", std::string("COH")));
+    check(node->stage_parameter("metric", std::string("COH")).has_value(), "the metric is changed while the worker runs");
     static_cast<void>(node->wait_for_trials(std::chrono::seconds(30)));
     check(node->latest(network) == 5 && network.used_freq_bins > 0 && (*node->result_summary("network"))["metric"].to_std_string() == "COH",
           "a new metric republishes the trials of the window");

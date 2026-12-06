@@ -794,6 +794,7 @@ void forward_stream_equals_rtfwd()
         const JSONValue& expected = outputs[index];
         const Forward& fwd = *published.forward;
         std::vector<int> vertices;
+        vertices.reserve(static_cast<std::size_t>(fwd.src.size()));
         for (std::int32_t space = 0; space < fwd.src.size(); ++space) {
             vertices.push_back(static_cast<int>(fwd.src[space].vertno.size()));
         }
@@ -854,7 +855,7 @@ void forward_stream_equals_rtfwd()
     }
     ForwardStream::Published once;
     clustered->latest(once);
-    static_cast<void>(clustered->stage_parameter("seed", std::int64_t{7}));
+    check(clustered->stage_parameter("seed", std::int64_t{7}).has_value(), "a new seed is staged");
     check(clustered->wait_until_idle(std::chrono::minutes(10)), "the side thread clustered the solution again");
     ForwardStream::Published again;
     check(clustered->latest(again) == 2 && once.clustered && once.forward && again.forward && once.forward->nsource < sources && once.forward->sol.data == again.forward->sol.data,
