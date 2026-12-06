@@ -5,6 +5,22 @@
 cmake_minimum_required(VERSION 3.14)
 project(test_viz_sdl LANGUAGES CXX)
 
+enable_testing()
+# Registered in every configuration, so the inventory sees it; skipped where mne_viz_sdl is not built
+mne_add_test(${PROJECT_NAME}
+    ENVIRONMENT SDL_VIDEODRIVER=dummy
+    LABELS unit
+    TIMEOUT 120
+    REQUIRES_TARGETS mne_viz_sdl)
+# Skips itself where SDL finds no GPU device (no display, no Vulkan driver)
+mne_add_test(${PROJECT_NAME}_gpu COMMAND $<TARGET_FILE:${PROJECT_NAME}> --gpu
+    LABELS unit
+    TIMEOUT 120
+    REQUIRES_TARGETS mne_viz_sdl)
+if(MNE_TEST_SKIPPED)
+    return()
+endif()
+
 # Qt-free: the SDL3 host on SDL's dummy video driver, and SDLGPURenderer against the software renderer where a
 # GPU device exists without a window (Metal; Vulkan with a driver)
 find_package(SDL3 CONFIG REQUIRED)
@@ -22,15 +38,6 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
   MACOSX_BUNDLE FALSE
 )
 
-enable_testing()
-mne_add_test(${PROJECT_NAME}
-    ENVIRONMENT SDL_VIDEODRIVER=dummy
-    LABELS unit
-    TIMEOUT 120)
-# Skips itself where SDL finds no GPU device (no display, no Vulkan driver)
-mne_add_test(${PROJECT_NAME}_gpu COMMAND $<TARGET_FILE:${PROJECT_NAME}> --gpu
-    LABELS unit
-    TIMEOUT 120)
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
 endif()

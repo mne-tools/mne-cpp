@@ -76,7 +76,8 @@ jobs:
       run: cmake --build build-static -j "$(nproc)"
 
     - name: Test
-      run: ctest --test-dir build-static --output-on-failure --no-tests=error -j "$(nproc)"
+      # Tests that need recordings run in the Tests jobs, which have the data
+      run: ctest --test-dir build-static --output-on-failure --no-tests=error -j "$(nproc)" -LE requires-data
 
     - name: Size of the minimal static acquisition program
       if: ${{ !cancelled() && steps.build.outcome == 'success' }}
