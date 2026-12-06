@@ -43,6 +43,8 @@
 
 #include "brainvision/brainvision_reader.h"
 
+#include "dicom/dicom_file.h"
+
 #include "edf/edf_reader.h"
 
 #include "fiff/fiff_annotations_io.h"
