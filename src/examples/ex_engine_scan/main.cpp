@@ -10,7 +10,7 @@
  * @brief    The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that
  *           follows them, head position, a forward solution that follows the head and connectivity.
  *
- * Two engine setups run the nodes that replace the processing plugins of MNE Scan 2.x (T4.2). The first,
+ * Two engine setups run the nodes that replace the processing plugins of MNE Scan 2.x. The first,
  * resources/examples/scan/inverse_dspm.mna, is the 2.x dSPM pipeline recreated as a setup: the sample recording passes
  * SSP and a 1-40 Hz band pass (noise_reduction_stream), a running noise covariance (covariance_stream) and averages
  * (evoked_stream) are published, and a dSPM operator (source_estimate_stream) follows the covariance it observes

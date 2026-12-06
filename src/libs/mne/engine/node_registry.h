@@ -67,12 +67,17 @@ namespace mne
  * | noise_psd_stream | NoisePSDStream | fft_length, blocks |
  * | display_output | DisplayOutput | decimation, picks, seconds |
  * | recording_output | RecordingOutput | file, split_size (MiB), recording, ring_seconds |
+ * | noise_reduction_stream | NoiseReductionStream | ssp, compensator, filter, filter_type, l_freq, h_freq, taps, transition, design, filter_channels, sphara, sphara_system, sphara_first, sphara_second, sphara_dir |
+ * | head_position_stream | HeadPositionStream | digitizer, asynchronous, coil_frequencies, window, hop, continuous, max_error, movement_threshold (mm), rotation_threshold (degrees), ssp, compensator |
+ * | forward_stream | ForwardStream | meas, src, bem, mri_head, atlas, head_position_from, recompute, movement_threshold (mm), rotation_threshold (degrees), clustering, cluster_size, seed, include_meg, include_eeg, accurate, mindist |
+ * | source_estimate_stream | SourceEstimateStream | forward or forward_from, covariance or covariance_from, evoked_from, method, lambda2, loose, depth, pick_normal, channel_types, time_point, reject_eog, event_code |
+ * | connectivity_stream | ConnectivityStream | metric, trials, l_freq, h_freq, window, trial_length, channels |
  *
  * Each type also describes its live parameters (parameters()); their ids are attribute names, so a value changed
  * while the graph runs is saved into the setup's ParameterTree and a reloaded setup creates the node with it.
  *
- * The other stream nodes need data, not attributes (SourceEstimateStream a forward solution, HeadPositionStream
- * digitized coils, ConnectivityStream its metrics) and are built in code.
+ * An attribute that names a file is a path; an attribute <data>_from names the node of the graph that publishes the
+ * data, which bind_observers() hands to the observing node (Node::observe) once every node exists.
  *
  * @brief Creates stream nodes by type; builds a NodeGraph from an MNA PipelineGraph.
  *

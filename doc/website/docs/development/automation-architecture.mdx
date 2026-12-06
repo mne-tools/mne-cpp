@@ -293,8 +293,33 @@ graph names the node type instead:
 | `load_fiff_raw`, `load_fiff_evoked`, `load_fiff_cov`, `load_forward` | whole files | `recording_source` (a file), `stream_source` (a device or replay by URI) |
 | `filter_bandpass` | zero-phase over the recording | `filter_bandpass`: a causal `FilterStream` |
 | `compute_covariance` | windows of the recording | `covariance_stream`: `CovarianceStream`, running, optionally exponentially weighted |
-| `make_inverse_operator`, `apply_inverse` | whole evoked responses | `SourceEstimateStream`, built in code from a forward solution |
+| `make_inverse_operator`, `apply_inverse` | whole evoked responses | `source_estimate_stream`: `SourceEstimateStream`, its operator built on a side thread from a forward solution and the latest published covariance |
 | `ipc_command` | an external program | – |
+
+The processing of the MNE Scan 2.x plugins runs as registered node types, each with typed
+live parameters and its results published for other nodes and views, and each checked
+against the outputs of the 2.x plugins it replaces (`test_engine_scan2x_equivalence`):
+
+| Node type | 2.x plugin | Published |
+|---|---|---|
+| `noise_reduction_stream` | Noise Reduction: SSP and compensation, a causal FIR filter, SPHARA, each switched at a block boundary | – (block output) |
+| `evoked_stream` | Averaging | `evoked` |
+| `covariance_stream` | Covariance | `covariance` |
+| `head_position_stream` | HPI fitting, fits on a side thread, the movement and rotation of the head | `head_position` |
+| `forward_stream` | RtFwd: a forward solution recomputed as the head moves, optionally clustered | `forward` |
+| `source_estimate_stream` | RtcMne: MNE, dSPM or sLORETA of the stream and of the latest average | `estimate`, `evoked_estimate` |
+| `connectivity_stream` | Neuronal Connectivity, estimated on a worker thread from trials of any block size | `network` |
+
+A node's attributes name its data in two ways. An attribute that names a file is a path
+(`forward`, `covariance`, `digitizer`, `bem`, `src`, `mri_head`, `meas`, `atlas`,
+`sphara_dir`). An attribute `<data>_from` names the node that publishes the data
+(`covariance_from`, `evoked_from`, `forward_from`, `head_position_from`): after creating
+every node of a graph, and again after a graph is rebuilt, `NodeRegistry::bind_observers`
+hands each such node the publishing node (`Node::observe`). The observer reads the
+publications on a side thread of its own and hands what it builds from them (a new
+inverse operator, a recomputed forward solution) to the real-time thread by a pointer swap,
+so a published result never blocks the node that publishes it. The dSPM setup of
+`resources/examples/scan/inverse_dspm.mna` and `ex_engine_scan` show both.
 
 ### One new library
 

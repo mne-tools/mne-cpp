@@ -906,6 +906,32 @@
       "topics": []
     },
     {
+      "name": "ex_engine_scan",
+      "title": "Run the processing of MNE Scan as engine nodes from a setup",
+      "brief": "The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity",
+      "url": "/docs/examples/engine/ex_engine_scan/",
+      "library": "engine",
+      "libraries": [
+        "viz",
+        "engine",
+        "mna",
+        "io",
+        "core",
+        "base"
+      ],
+      "tasks": [
+        "real-time",
+        "source-estimation",
+        "forward-modeling"
+      ],
+      "modalities": [
+        "meg",
+        "eeg"
+      ],
+      "level": "advanced",
+      "topics": []
+    },
+    {
       "name": "ex_engine_setup",
       "title": "Save, load and run an engine setup on a thread pool",
       "brief": "An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run",
