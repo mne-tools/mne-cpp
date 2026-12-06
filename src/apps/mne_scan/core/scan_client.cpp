@@ -53,7 +53,7 @@ std::filesystem::path mne::scan_service_executable()
 #if defined(__APPLE__)
     // The window host is the app bundle mne_scan.app; mne_scan_sdl and the tests sit beside it
     std::error_code error;
-    const std::filesystem::path bundled = dir / "mne_scan.app" / "Contents" / "MacOS" / "mne_scan";
+    std::filesystem::path bundled = dir / "mne_scan.app" / "Contents" / "MacOS" / "mne_scan";
     if (std::filesystem::exists(bundled, error)) {
         return bundled;
     }

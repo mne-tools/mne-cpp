@@ -206,7 +206,9 @@ double ScanSimulatedExport::response(double seconds) const
     // The blocks (rest first) convolved with the haemodynamic response, in steps of 0.25 s over 30 s
     constexpr double kStep = 0.25;
     double sum = 0.0;
-    for (double lag = kStep; lag <= 30.0; lag += kStep) {
+    constexpr int kSteps = 120;
+    for (int step = 1; step <= kSteps; ++step) {
+        const double lag = step * kStep;
         const double t = seconds - lag;
         const bool task = t >= 0.0 && static_cast<std::int64_t>(std::floor(t / m_settings.task_block)) % 2 == 1;
         sum += task ? haemodynamic(lag) * kStep : 0.0;
@@ -271,8 +273,8 @@ EngineExpected<void> ScanSimulatedExport::write(std::uint64_t volume) const
         const int tileColumn = z % tiles;
         for (int y = 0; y < ny; ++y) {
             for (int x = 0; x < nx; ++x) {
-                const std::size_t row = static_cast<std::size_t>(tileRow * ny + y);
-                const std::size_t column = static_cast<std::size_t>(tileColumn * nx + x);
+                const std::size_t row = static_cast<std::size_t>(tileRow) * static_cast<std::size_t>(ny) + static_cast<std::size_t>(y);
+                const std::size_t column = static_cast<std::size_t>(tileColumn) * static_cast<std::size_t>(nx) + static_cast<std::size_t>(x);
                 image.pixels[row * image.columns + column] = voxels[static_cast<std::size_t>(x) + static_cast<std::size_t>(nx) * (static_cast<std::size_t>(y) + static_cast<std::size_t>(ny) * static_cast<std::size_t>(z))];
             }
         }
