@@ -1028,6 +1028,9 @@ void TestMneMcp::agentControlsTheScanService()
     const JSONArray tools = gateway.request("tools/list")["result"]["tools"].to_array();
     QVERIFY(tool_named(tools, "mne_acquisition")["inputSchema"]["properties"]["action"]["enum"].to_array().contains(JSONValue("record_start")));
     QVERIFY(tool_named(tools, "mne_setup")["description"].to_string().find("setup.load") != std::string::npos);
+    // A parameter of several actions keeps what each says about it
+    const std::string fileDescription = tool_named(tools, "mne_setup")["inputSchema"]["properties"]["file"]["description"].to_std_string();
+    QVERIFY2(fileDescription.find("load: ") != std::string::npos && fileDescription.find("save: ") != std::string::npos, fileDescription.c_str());
     QCOMPARE(tool_named(tools, "mne_observe")["annotations"]["readOnlyHint"].to_bool(false), true);
     QVERIFY(!gateway.notification("notifications/tools/list_changed").empty());
 
@@ -1064,11 +1067,11 @@ void TestMneMcp::agentControlsTheScanService()
     QVERIFY(!evoked["structuredContent"]["result"].to_object().contains("data"));
     const JSONObject stopped = gateway.call("mne_acquisition", JSONObject{{"action", "record_stop"}});
     QVERIFY2(!stopped["isError"].to_bool(true), text_of(stopped).c_str());
-    const std::string file = stopped["structuredContent"]["result"]["file"].to_std_string();
+    const std::string recordedFile = stopped["structuredContent"]["result"]["file"].to_std_string();
     QVERIFY(!gateway.call("mne_acquisition", JSONObject{{"action", "stop"}})["isError"].to_bool(true));
 
     // Every change the agent made is annotated in the recording, with the agent's name
-    FIFFStream stream(path_from_utf8(file).u16string());
+    FIFFStream stream(path_from_utf8(recordedFile).u16string());
     QVERIFY(stream.open());
     Annotations annotations;
     fiff_int_t origin[2] = {0, 0};
