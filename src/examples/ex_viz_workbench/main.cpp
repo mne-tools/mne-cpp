@@ -432,7 +432,6 @@ int workbench_example::run_in_host(WorkbenchHost& host, Screen which, bool dark,
     const FontTextMetrics metrics(FontLibrary::shared());
     shell.set_text_metrics(&metrics);
 
-    //! [detached_tiles_usage]
     //! [workbench_host_usage]
     // The host - Qt or SDL - shows the tiles the workspace detaches in windows of their own and docks them again when
     // a window closes or its Dock button is pressed; the menus are native where the host has them
@@ -442,6 +441,8 @@ int workbench_example::run_in_host(WorkbenchHost& host, Screen which, bool dark,
         shell.trigger(id);
     });
     //! [workbench_host_usage]
+    //! [detached_tiles_usage]
+    // A tile detached at the start gets its window at once
     if (!detach.empty() && (!workspace.detach(detach) || host.detached_tile_window(detach) == 0)) {
         std::fprintf(stderr, "Tile %s was not shown in a window of its own\n", detach.c_str());
         host.show_detached_tiles(nullptr);

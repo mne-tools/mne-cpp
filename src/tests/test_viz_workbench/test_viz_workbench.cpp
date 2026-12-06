@@ -736,7 +736,8 @@ void test_workbench_host()
         return ++asked >= 2;
     });
     int ticks = 0;
-    CHECK(host.run(a, [&](std::int64_t) { ++ticks; }) == 4 && asked == 2 && ticks == 4);
+    const int drawn = host.run(a, [&](std::int64_t) { ++ticks; });
+    CHECK(drawn == 4 && asked == 2 && ticks == 4);
     host.set_close_handler({});
     CHECK(host.run(a, [&](std::int64_t) { host.close(); }) == 1);
 
