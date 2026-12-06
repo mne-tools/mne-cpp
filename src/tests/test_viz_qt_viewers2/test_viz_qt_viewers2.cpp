@@ -497,7 +497,6 @@ private slots:
      * Verifies that PreprocessingOperator constructs via default, copy, and type constructors.
      */
     void mneOperator_basics();
-
 };
 
 //=============================================================================================================

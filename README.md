@@ -46,7 +46,7 @@ Applications
 |---|---|
 | **MNE Browse** | Raw data browsing, filtering, event detection, averaging, ICA, and covariance computation |
 | **MNE Inspect** | Interactive 3D visualization of brain surfaces, source estimates, forward models, and sEEG/ECoG implantations |
-| **MNE Scan** | Real-time acquisition and processing pipeline — MEGIN, BabyMEG, BrainAmp, eegosports, gUSBAmp, TMSI, Natus, LSL, FieldTrip Buffer |
+| **MNE Scan** | Real-time acquisition and processing of MEG, EEG, fNIRS and imaging streams, as a service with a window, headless or driven by agents — MEGIN, BabyMEG, BrainAmp, eego, g.USBamp, TMSi, Natus, BrainFlow, LSL, FieldTrip buffer |
 | **MNE Analyze** | Sensor- and source-level analysis: browsing, filtering, averaging, co-registration, dipole fitting, source localization |
 | **MNE Dipole Fit** | Sequential equivalent current dipole fitting for focal brain activity |
 | **MNE Align** | Co-registration wizard: head shape from a recorded or live Polhemus digitization to a head→MRI transform |
