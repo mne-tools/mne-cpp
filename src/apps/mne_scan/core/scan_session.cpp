@@ -1690,15 +1690,31 @@ EngineExpected<JSONObject> ScanSession::stream_info(std::string_view node) const
         }
     }
     constexpr std::array<const char*, 4> kGeometryNames = {"none", "image", "volume", "kspace"};
-    JSONObject geometry{{"kind", kGeometryNames.at(static_cast<std::size_t>(signal.geometry.kind))}};
-    geometry.insert("shape", JSONArray{static_cast<std::int64_t>(signal.geometry.shape[0]), static_cast<std::int64_t>(signal.geometry.shape[1]), static_cast<std::int64_t>(signal.geometry.shape[2])});
-    geometry.insert("voxel_size", JSONArray{signal.geometry.voxel_size[0], signal.geometry.voxel_size[1], signal.geometry.voxel_size[2]});
+    // Built member by member from named values: GCC 14 warns falsely (-Wmaybe-uninitialized) about JSONValue
+    // temporaries in initializer lists
+    JSONArray shape;
+    JSONArray voxelSize;
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        shape.append(static_cast<std::int64_t>(signal.geometry.shape[axis]));
+        voxelSize.append(signal.geometry.voxel_size[axis]);
+    }
     JSONArray affine;
     for (const double v : signal.geometry.affine) {
         affine.append(v);
     }
+    JSONObject geometry;
+    geometry.insert("kind", std::string(kGeometryNames.at(static_cast<std::size_t>(signal.geometry.kind))));
+    geometry.insert("shape", shape);
+    geometry.insert("voxel_size", voxelSize);
     geometry.insert("affine", affine);
-    return JSONObject{{"node", std::string(node)}, {"sfreq", sfreq}, {"decimation", decimation}, {"channels", channels}, {"dev_head_t", devHead}, {"geometry", geometry}};
+    JSONObject result;
+    result.insert("node", std::string(node));
+    result.insert("sfreq", sfreq);
+    result.insert("decimation", decimation);
+    result.insert("channels", channels);
+    result.insert("dev_head_t", devHead);
+    result.insert("geometry", geometry);
+    return result;
 }
 
 //=============================================================================================================
