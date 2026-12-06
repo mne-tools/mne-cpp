@@ -110,7 +110,8 @@ enum class Icon
     Topomap,         /**< A head seen from above: topographies. */
     Database,        /**< Sources, recordings. */
     Sparkle,         /**< Something new, an agent. */
-    Monitor          /**< A display, a window. */
+    Monitor,         /**< A display, a window. */
+    Brain            /**< The cortex: source estimates. @since 3.0.0 */
 };
 
 //=============================================================================================================

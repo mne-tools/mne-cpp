@@ -817,6 +817,11 @@ void ScanWindow::on_command(const std::string& command)
     } else if (command == "welcome.preset.megin") {
         select_preset("neuromag");
         go_to_step("devices");
+    } else if (command.starts_with("example.")) {
+        const std::filesystem::path example = m_options.resources / "setups" / (command.substr(8) + ".mna");
+        if (std::filesystem::exists(example)) {
+            load_setup(example.string());
+        }
     } else if (command == "welcome.preset.project" || command == "file.open" || command == "setup.load") {
         open_project();
     } else if (command.starts_with("welcome.recent.")) {
@@ -1070,8 +1075,10 @@ void ScanWindow::load_setup(const std::string& file, const std::string& uri, con
     m_savedWorkspace = JSONObject();
     call("setup.load", params, [this, next_step](const JSONValue& result) {
         m_setupName = std::string(result["setup"].to_string());
-        // New display rings come with the setup
+        // New display rings and a new source space come with the setup
         clear_tiles();
+        m_sourceSpace.reset();
+        m_sourceSpaceRequested = false;
         m_streams.clear();
         m_results.clear();
         m_resultVersions.clear();
@@ -1401,6 +1408,7 @@ void ScanWindow::build_window_commands()
         command("view.add.covariance", "Add view: Covariance", "Views", "", "", Icon::Grid, "View/Add View/Covariance"),
         command("view.add.head_position", "Add view: Head position", "Views", "", "", Icon::Head, "View/Add View/Head Position"),
         command("view.add.connectivity", "Add view: Connectivity", "Views", "", "", Icon::Pipeline, "View/Add View/Connectivity"),
+        command("view.add.sources", "Add view: Source estimate", "Views", "", "dSPM, sLORETA or MNE on the cortex", Icon::Brain, "View/Add View/Source Estimate"),
         command("view.add.kspace", "Add view: k-space", "Views", "", "", Icon::Cube, "View/Add View/k-space"),
         command("view.add.image", "Add view: Reconstructed frame", "Views", "", "", Icon::Image, "View/Add View/Reconstructed Frame"),
         command("view.add.closed_loop", "Add view: Closed loop", "Views", "", "", Icon::Zap, "View/Add View/Closed Loop"),
@@ -1424,6 +1432,20 @@ void ScanWindow::build_window_commands()
                 m_agentsMayAct ? m_grantText : "Observe-only by default", Icon::Sparkle, "Help/Agents"),
         command("help.about", "About MNE Scan", "Help", "", "Version and contributors", Icon::Info, "Help/About MNE Scan"),
     };
+    // The bundled example setups, one command each
+    std::error_code error;
+    std::vector<std::filesystem::path> examples;
+    for (const auto& entry : std::filesystem::directory_iterator(m_options.resources / "setups", error)) {
+        if (entry.path().extension() == ".mna" && entry.path().stem() != "scan_default") {
+            examples.push_back(entry.path());
+        }
+    }
+    std::ranges::sort(examples);
+    for (const std::filesystem::path& example : examples) {
+        const RecentSetup described = scan_describe_setup(example.string());
+        commands.push_back(command("example." + example.stem().string(), "Open example: " + described.title, "Examples", "", described.subtitle, Icon::Folder,
+                                   "File/Examples/" + described.title));
+    }
     m_commands.set_window_commands(std::move(commands));
 }
 
@@ -1717,14 +1739,28 @@ void ScanWindow::update_welcome()
         m_recentFiles.push_back(file);
         welcome.recent.push_back(std::move(setup));
     }
-    // The bundled setups fill the list for a first start: every modality is one click away
+    // The bundled setups fill the list for a first start, in a fixed order: every modality is one click away (the
+    // sample replay is the first card)
     std::error_code error;
+    std::vector<std::filesystem::path> examples;
     for (const auto& entry : std::filesystem::directory_iterator(m_options.resources / "setups", error)) {
+        const std::string stem = entry.path().stem().string();
+        if (entry.path().extension() == ".mna" && stem != "scan_default" && stem != "mna_scan_auditory") {
+            examples.push_back(entry.path());
+        }
+    }
+    static constexpr std::array<std::string_view, 5> kOrder = {"scan_dspm", "scan_mri", "scan_rtfmri", "scan_fnirs", "scan_fus"};
+    const auto rank = [](const std::filesystem::path& path) {
+        const std::string stem = path.stem().string();
+        return std::ranges::find(kOrder, stem) - kOrder.begin();
+    };
+    std::ranges::sort(examples, [&rank](const std::filesystem::path& a, const std::filesystem::path& b) { return rank(a) != rank(b) ? rank(a) < rank(b) : a < b; });
+    for (const std::filesystem::path& path : examples) {
         if (m_recentFiles.size() >= 4) {
             break;
         }
-        const std::string file = entry.path().string();
-        if (entry.path().extension() != ".mna" || std::ranges::find(m_recentFiles, file) != m_recentFiles.end() || entry.path().stem() == "scan_default") {
+        const std::string file = path.string();
+        if (std::ranges::find(m_recentFiles, file) != m_recentFiles.end()) {
             continue;
         }
         RecentSetup setup = scan_describe_setup(file);

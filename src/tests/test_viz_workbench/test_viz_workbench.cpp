@@ -753,7 +753,7 @@ void test_theme_contrast()
 
 void test_icons_and_painter()
 {
-    for (int i = 0; i <= static_cast<int>(Icon::Monitor); ++i) {
+    for (int i = 0; i <= static_cast<int>(Icon::Brain); ++i) {
         const auto icon = static_cast<Icon>(i);
         CHECK(!icon_name(icon).empty());
         CHECK(icon_from_name(icon_name(icon)) == icon);

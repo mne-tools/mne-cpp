@@ -340,6 +340,7 @@ private:
     [[nodiscard]] std::vector<ScanClosedLoopStage> closed_loop_stages() const;
     [[nodiscard]] std::string condition_name(const std::string& comment) const;
     void update_inspector_quality();
+    void fetch_source_space();
     [[nodiscard]] std::string result_node(std::string_view kind) const;
     void open_review();
 
@@ -391,6 +392,8 @@ private:
     std::map<std::string, std::string> m_tileKinds;
     std::map<std::string, int> m_tileConditions;
     std::map<std::string, std::uint64_t> m_imageRevision;
+    std::shared_ptr<const ScanSourceSpace> m_sourceSpace;
+    bool m_sourceSpaceRequested = false;
     JSONObject m_latency;
     std::unique_ptr<ScanImpedanceView> m_impedanceView;
     viz::RenderSurfaceSize m_hostSize;

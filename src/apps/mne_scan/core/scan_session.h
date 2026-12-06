@@ -290,6 +290,23 @@ public:
 
     //=========================================================================================================
     /**
+     * The cortical source space of a source_estimate_stream, read from the forward solution the node loads, so a
+     * window can draw its estimates on the cortex: per hemisphere the used vertices, their positions and the
+     * triangulation of the used vertices.
+     *
+     * @param[in] node   A source_estimate_stream of the loaded setup with a "forward" file.
+     *
+     * @return {"node", "encoding": "cbor", "data": base64 of {"subject", "hemispheres": [{"hemi" (0 left, 1 right),
+     *         "np" (vertices of the cortical surface), "nuse" (sources), "vertices" (int32: the surface vertices of the
+     *         mesh, the sources first in the order of the estimate), "positions" (float32 x, y, z in m),
+     *         "triangles" (int32, indices into vertices)}]}}, or UnknownData or InvalidParameter.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<JSONObject> source_space(std::string_view node) const;
+
+    //=========================================================================================================
+    /**
      * @param[in] node   Only the results of this node; empty for all.
      *
      * @return The summaries of the published results of the nodes, by node and name.
@@ -371,6 +388,7 @@ private:
     void log(std::string kind, std::string severity, std::string text, JSONObject data = {}, std::int64_t sample = -1);
     void annotate(const ScanEvent& event);
     [[nodiscard]] std::string resolve_uri(const std::string& uri) const;
+    [[nodiscard]] std::string resolve_file(const std::string& path) const;
     [[nodiscard]] std::string device_of_uri(std::string_view uri) const;
     [[nodiscard]] std::shared_ptr<RecordingOutput> recorder() const;
     [[nodiscard]] JSONObject status_locked() const;

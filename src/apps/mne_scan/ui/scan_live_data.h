@@ -364,6 +364,44 @@ struct ScanResultData
 
 //=============================================================================================================
 /**
+ * @brief The cortical source space of a source estimate, as stream.source_space describes it: per hemisphere a mesh
+ * of the used triangulation whose first vertices are the sources, in the order of the estimate's values (left, then
+ * right).
+ *
+ * @since 3.0.0
+ */
+struct ScanSourceSpace
+{
+    /** @brief One hemisphere. */
+    struct Hemisphere
+    {
+        int hemi = 0;               /**< 0 left, 1 right. */
+        int np = 0;                 /**< Vertices of the full cortical surface. */
+        int nuse = 0;               /**< Sources: the first vertices, in the order of the estimate's values. */
+        Eigen::VectorXi vertices;   /**< The surface vertices of the mesh: the sources, then those its triangles reach. */
+        Eigen::MatrixX3f positions; /**< Their positions in m. */
+        Eigen::MatrixX3i triangles; /**< Triangles, indices into vertices. */
+    };
+
+    std::string subject;                 /**< The subject, e.g. "sample". */
+    std::vector<Hemisphere> hemispheres; /**< Left, then right. */
+
+    /** @return The sources of both hemispheres. @since 3.0.0 */
+    [[nodiscard]] Eigen::Index sources() const;
+};
+
+/**
+ * Decodes the answer of stream.source_space.
+ *
+ * @param[in] result    {"node", "encoding": "cbor", "data": base64}.
+ *
+ * @return The source space, or nothing if it cannot be decoded or is inconsistent.
+ *
+ * @since 3.0.0
+ */
+std::optional<ScanSourceSpace> decode_scan_source_space(const JSONObject& result);
+
+/**
  * Decodes the result of observe.result with encoding "cbor".
  *
  * @param[in] result    {"node", "name", "encoding": "cbor", "data": base64}.

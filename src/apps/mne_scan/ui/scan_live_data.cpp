@@ -240,6 +240,76 @@ std::optional<ScanResultData> mne::decode_scan_result(const JSONObject& result)
 
 //=============================================================================================================
 
+Eigen::Index ScanSourceSpace::sources() const
+{
+    Eigen::Index count = 0;
+    for (const Hemisphere& hemisphere : hemispheres) {
+        count += hemisphere.nuse;
+    }
+    return count;
+}
+
+//=============================================================================================================
+
+std::optional<ScanSourceSpace> mne::decode_scan_source_space(const JSONObject& result)
+{
+    if (result["encoding"].to_string() != "cbor") {
+        return std::nullopt;
+    }
+    const std::optional<std::vector<std::byte>> bytes = from_base64(result["data"].to_string());
+    if (!bytes) {
+        return std::nullopt;
+    }
+    CBORParseError error;
+    const CBORValue value = CBORValue::from_cbor(*bytes, &error);
+    if (!value.is_map()) {
+        return std::nullopt;
+    }
+    // int32 and float32 little-endian, as many as the byte string holds
+    const auto copy = [](const CBORValue& member, void* target, std::size_t size) {
+        const CborByteArray& data = member.to_byte_array();
+        if (data.size() != size) {
+            return false;
+        }
+        if (size > 0) {
+            std::memcpy(target, data.data(), size);
+        }
+        return true;
+    };
+    ScanSourceSpace space;
+    space.subject = std::string(value["subject"].to_string());
+    const CBORArray& list = value["hemispheres"].to_array();
+    for (std::size_t i = 0; i < list.size(); ++i) {
+        const CBORValue& entry = list.at(i);
+        ScanSourceSpace::Hemisphere hemisphere;
+        hemisphere.hemi = static_cast<int>(entry["hemi"].to_integer());
+        hemisphere.np = static_cast<int>(entry["np"].to_integer());
+        hemisphere.nuse = static_cast<int>(entry["nuse"].to_integer());
+        const auto count = static_cast<Eigen::Index>(entry["vertices"].to_byte_array().size() / sizeof(std::int32_t));
+        const auto triangles = static_cast<Eigen::Index>(entry["triangles"].to_byte_array().size() / (3 * sizeof(std::int32_t)));
+        hemisphere.vertices.resize(count);
+        Eigen::Matrix<float, Eigen::Dynamic, 3, Eigen::RowMajor> positions(count, 3);
+        Eigen::Matrix<int, Eigen::Dynamic, 3, Eigen::RowMajor> corners(triangles, 3);
+        if (count == 0 || hemisphere.nuse <= 0 || hemisphere.nuse > count || !copy(entry["vertices"], hemisphere.vertices.data(), static_cast<std::size_t>(count) * sizeof(std::int32_t)) ||
+            !copy(entry["positions"], positions.data(), static_cast<std::size_t>(count) * 3 * sizeof(float)) ||
+            !copy(entry["triangles"], corners.data(), static_cast<std::size_t>(triangles) * 3 * sizeof(std::int32_t))) {
+            return std::nullopt;
+        }
+        if ((corners.size() > 0 && (corners.minCoeff() < 0 || corners.maxCoeff() >= count)) || hemisphere.vertices.minCoeff() < 0 || hemisphere.vertices.maxCoeff() >= hemisphere.np) {
+            return std::nullopt;
+        }
+        hemisphere.positions = positions;
+        hemisphere.triangles = corners;
+        space.hemispheres.push_back(std::move(hemisphere));
+    }
+    if (space.hemispheres.empty()) {
+        return std::nullopt;
+    }
+    return space;
+}
+
+//=============================================================================================================
+
 std::vector<viz::Point> mne::scan_head_plane(const std::vector<Eigen::Vector3f>& positions)
 {
     Eigen::Vector3f center = Eigen::Vector3f::Zero();

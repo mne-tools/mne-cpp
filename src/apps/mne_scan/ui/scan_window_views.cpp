@@ -18,6 +18,7 @@
 #include "scan_modality_views.h"
 #include "scan_panels.h"
 #include "scan_signal_views.h"
+#include "scan_source_view.h"
 #include "scan_window.h"
 #include "scan_window_private.h"
 
@@ -308,6 +309,30 @@ void ScanWindow::apply_result(const std::shared_ptr<ScanResultData>& result)
             }
         } else if (result->kind == "covariance" && kind == "covariance") {
             static_cast<ScanCovarianceView*>(view.get())->set_result(result);
+        } else if (result->kind == "estimate" && kind == "sources") {
+            // The estimate of the averages when the node localizes them, else the live one
+            auto* sources = static_cast<ScanSourceView*>(view.get());
+            const bool averaged = result->name == "evoked_estimate";
+            const auto evoked = m_results.find(result->node + "/evoked_estimate");
+            if (!averaged && evoked != m_results.end()) {
+                continue;
+            }
+            std::string method("dSPM");
+            std::string condition;
+            for (const JSONValue& node : m_setup["graph"]["nodes"].to_array()) {
+                if (node["id"].to_string() == result->node) {
+                    method = std::string(node["attributes"]["method"].to_string("dSPM"));
+                    condition = averaged ? condition_name(std::to_string(node["attributes"]["event_code"].to_integer(1))) : std::string();
+                }
+            }
+            sources->set_estimate(*result, method, condition);
+            if (const WorkbenchTile* existing = m_workspace.tile(id)) {
+                WorkbenchTile tile = *existing;
+                tile.badge = averaged ? std::format("{} \xC2\xB7 {} averages", method, sources->averages()) : method + " \xC2\xB7 live";
+                tile.status = StatusSeverity::Positive;
+                tile.status_text = averaged ? "Averaged" : "Live";
+                m_workspace.update_tile(tile);
+            }
         } else if (result->kind == "network" && kind == "connectivity") {
             static_cast<ScanConnectivityView*>(view.get())->set_result(result);
         } else if (result->kind == "head_position" && kind == "head_position") {
@@ -351,6 +376,34 @@ std::string ScanWindow::result_node(std::string_view kind) const
         }
     }
     return {};
+}
+
+//=============================================================================================================
+
+void ScanWindow::fetch_source_space()
+{
+    const std::string node = result_node("estimate");
+    if (node.empty() || m_sourceSpace || m_sourceSpaceRequested || m_linkState != ScanServiceLink::State::Connected) {
+        return;
+    }
+    m_sourceSpaceRequested = true;
+    call("stream.source_space", JSONObject{{"node", node}}, [this](const JSONValue& answer) {
+        std::optional<ScanSourceSpace> space = decode_scan_source_space(answer.to_object());
+        if (!space) {
+            return;
+        }
+        m_sourceSpace = std::make_shared<const ScanSourceSpace>(std::move(*space));
+        for (auto& [id, view] : m_views) {
+            if (auto* sources = dynamic_cast<ScanSourceView*>(view.get())) {
+                sources->set_source_space(m_sourceSpace, m_options.sample_data / "subjects");
+            }
+        }
+        for (const auto& [key, result] : m_results) {
+            if (result->kind == "estimate") {
+                apply_result(result);
+            }
+        }
+    });
 }
 
 //=============================================================================================================
@@ -433,6 +486,7 @@ void ScanWindow::apply_layout(const std::string& modality)
     const bool hpi = !result_node("head_position").empty();
     const bool covariance = !result_node("covariance").empty();
     const bool evoked = !result_node("evoked").empty();
+    const bool estimate = !result_node("estimate").empty();
     if (modality == "mri") {
         // Two by two: k-space and image above, EEG in the scanner and the closed loop below
         specs = {TileSpec{"kspace", "kspace", {}, DockSide::Center, 0, 0}};
@@ -464,13 +518,19 @@ void ScanWindow::apply_layout(const std::string& modality)
             specs.push_back(TileSpec{"evoked_0", "evoked", "raw", DockSide::Right, 0, 0});
             if (modality == "meg") {
                 specs.push_back(TileSpec{"topo", "topography", "evoked_0", DockSide::Bottom, 0, 0});
-                if (hpi) {
+                if (estimate) {
+                    // The source estimate on the cortex next to the field map
+                    specs.push_back(TileSpec{"sources", "sources", "topo", DockSide::Right, 0, 0});
+                } else if (hpi) {
                     specs.push_back(TileSpec{"hpi", "head_position", "topo", DockSide::Right, 0, 0});
                 } else if (covariance) {
                     specs.push_back(TileSpec{"covariance", "covariance", "topo", DockSide::Right, 0, 0});
                 }
             } else {
                 specs.push_back(TileSpec{"spectrum", "spectrum", "evoked_0", DockSide::Bottom, 0, 0});
+                if (estimate) {
+                    specs.push_back(TileSpec{"sources", "sources", "spectrum", DockSide::Right, 0, 0});
+                }
             }
         } else {
             specs.push_back(TileSpec{"spectrum", "spectrum", "raw", DockSide::Right, 0, 0});
@@ -656,6 +716,18 @@ bool ScanWindow::add_tile(const TileSpec& spec)
         tile.title = "Closed loop";
         tile.icon = Icon::Zap;
         tile.badge = "sequence feedback";
+    } else if (spec.kind == "sources") {
+        auto sources = std::make_unique<ScanSourceView>(m_theme);
+        sources->set_side(spec.view_kind == 1 ? ScanSourceView::Side::Right : (spec.view_kind == 2 ? ScanSourceView::Side::Top : (spec.view_kind == 3 ? ScanSourceView::Side::Free : ScanSourceView::Side::Left)));
+        if (m_sourceSpace) {
+            sources->set_source_space(m_sourceSpace, m_options.sample_data / "subjects");
+        }
+        view = std::move(sources);
+        tile.title = "Source estimate";
+        tile.icon = Icon::Brain;
+        tile.badge = result_node("estimate").empty() ? std::string("no estimate in the setup") : std::string("waiting");
+        tile.view_kinds = {"Left", "Right", "Top", "Free"};
+        fetch_source_space();
     } else if (spec.kind == "connectivity") {
         view = std::make_unique<ScanConnectivityView>(m_theme);
         tile.title = "Connectivity";
@@ -690,6 +762,12 @@ void ScanWindow::on_view_kind(const std::string& tile, int kind)
     }
     if (auto* evoked = dynamic_cast<ScanEvokedView*>(view(tile))) {
         evoked->set_mode(kind == 1 ? ScanEvokedView::Mode::Layout : ScanEvokedView::Mode::Butterfly);
+    } else if (auto* sources = dynamic_cast<ScanSourceView*>(view(tile))) {
+        static constexpr std::array<ScanSourceView::Side, 4> kSides = {ScanSourceView::Side::Left, ScanSourceView::Side::Right, ScanSourceView::Side::Top, ScanSourceView::Side::Free};
+        sources->set_side(kSides.at(static_cast<std::size_t>(std::clamp(kind, 0, 3))));
+        WorkbenchTile updated = *m_workspace.tile(tile);
+        updated.view_kind = kind;
+        m_workspace.update_tile(updated);
     } else if (auto* image = dynamic_cast<ScanImageView*>(view(tile)); image && it->second == "slices") {
         image->set_plane(kind == 1 ? ScanImageView::Plane::Sagittal : (kind == 2 ? ScanImageView::Plane::Coronal : ScanImageView::Plane::Axial));
     } else if (it->second == "traces" || it->second == "spectrum") {

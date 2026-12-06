@@ -18,6 +18,7 @@
 #include <mne/acq/acq.h>
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/core/core.h>
+#include <mne/fwd/fwd.h>
 #include <mne/io/io.h>
 
 //=============================================================================================================
@@ -738,6 +739,16 @@ void ScanSession::register_commands()
          .result = result_schema("{\"node\", \"sfreq\", \"channels\": [{\"name\", \"type\", \"loc\", \"bad\", ...}], \"dev_head_t\", \"geometry\"}."),
          .examples = {JSONObject{{"node", "raw_view"}}},
          .handler = [this](const JSONObject& params) -> CommandOutcome { return outcome_of(stream_info(params["node"].to_string())); }});
+    add({.id = "stream.source_space",
+         .label = "Source space of an estimate",
+         .group = "Observe",
+         .description = "The cortical source space of a source_estimate_stream, from its forward solution: per hemisphere the used vertices, "
+                        "their positions and their triangulation as CBOR (int32 and float32 little-endian) in base64, to draw the estimates on.",
+         .kind = CommandKind::Status,
+         .params = object_schema(JSONObject{{"node", JSONObject{{"type", "string"}, {"description", "A source_estimate_stream of the loaded setup."}}}}, {"node"}),
+         .result = result_schema("{\"node\", \"encoding\": \"cbor\", \"data\": base64 of {\"subject\", \"hemispheres\": [{\"hemi\", \"np\", \"nuse\", \"vertices\", \"positions\", \"triangles\"}]}}."),
+         .examples = {JSONObject{{"node", "inverse"}}},
+         .handler = [this](const JSONObject& params) -> CommandOutcome { return outcome_of(source_space(params["node"].to_string())); }});
 }
 
 //=============================================================================================================
@@ -821,6 +832,15 @@ EngineExpected<JSONObject> ScanSession::load_setup_locked(EngineSetup setup)
     }
     EngineSetup compiled = setup;
     compiled.execution.timing = compiled.execution.timing || m_options.timing;
+    // Files of nodes relative to the project or resources/data, as the URIs of the sources
+    for (const PipelineNode& node : setup.graph.nodes()) {
+        JSONObject& attributes = compiled.graph.node(node.id).attributes;
+        for (const char* key : {"forward", "covariance"}) {
+            if (const std::string path = attributes[key].to_std_string(); !path.empty()) {
+                attributes[key] = resolve_file(path);
+            }
+        }
+    }
     auto result = m_engine.load_setup(compiled);
     if (!result) {
         log("session", "medium", std::format("The setup '{}' does not compile: {}", setup.name, result.error().message));
@@ -1870,6 +1890,110 @@ std::string ScanSession::device_of_uri(std::string_view uri) const
         }
     }
     return {};
+}
+
+//=============================================================================================================
+
+std::string ScanSession::resolve_file(const std::string& path) const
+{
+    const std::filesystem::path file = path_from_utf8(path);
+    if (file.is_absolute()) {
+        return path;
+    }
+    std::vector<std::filesystem::path> candidates;
+    if (!m_projectFile.empty()) {
+        candidates.push_back(m_projectFile.parent_path() / file);
+    }
+    candidates.push_back(resource_path("data") / file);
+    std::error_code error;
+    for (const std::filesystem::path& candidate : candidates) {
+        if (std::filesystem::exists(candidate, error)) {
+            return std::filesystem::absolute(candidate, error).lexically_normal().generic_string();
+        }
+    }
+    return path;
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::source_space(std::string_view node) const
+{
+    std::string file;
+    {
+        const std::lock_guard lock(m_mutex);
+        if (!m_loaded) {
+            return engine_error(EngineErrorCode::UnknownData, "no setup is loaded");
+        }
+        const PipelineNode* found = m_setup.graph.find_node(node);
+        if (found == nullptr || found->op_type != "source_estimate_stream") {
+            return engine_error(EngineErrorCode::UnknownData, std::format("'{}' is no source_estimate_stream of the setup", node));
+        }
+        file = found->attributes["forward"].to_std_string();
+    }
+    if (file.empty()) {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("'{}' observes its forward solution; it has no forward file", node));
+    }
+    auto spaces = SourceSpaces::read(path_from_utf8(resolve_file(file)), false);
+    if (!spaces) {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("cannot read the source space of {}: {}", file, spaces.error().what()));
+    }
+    const auto bytes_of = [](const void* data, std::size_t size) {
+        CborByteArray bytes(size);
+        if (size > 0) {
+            std::memcpy(bytes.data(), data, size);
+        }
+        return bytes;
+    };
+    CBORArray hemispheres;
+    std::string subject;
+    for (std::int32_t h = 0; h < spaces->size(); ++h) {
+        const SourceSpace& space = (*spaces)[h];
+        if (space.nuse <= 0 || space.rr.rows() == 0) {
+            continue;
+        }
+        subject = space.subject;
+        // The mesh of the used triangulation: the used vertices first, in the order of the estimate, then the vertices
+        // its triangles reach that the forward solution left out (e.g. too close to the inner skull), so it has no holes
+        std::vector<std::int32_t> vertices(space.vertno.data(), space.vertno.data() + space.vertno.size());
+        std::vector<std::int32_t> index(static_cast<std::size_t>(space.rr.rows()), -1);
+        for (std::size_t v = 0; v < vertices.size(); ++v) {
+            index[static_cast<std::size_t>(vertices[v])] = static_cast<std::int32_t>(v);
+        }
+        std::vector<std::int32_t> triangles;
+        triangles.reserve(static_cast<std::size_t>(space.use_itris.rows()) * 3);
+        for (Eigen::Index t = 0; t < space.use_itris.rows(); ++t) {
+            for (int corner = 0; corner < 3; ++corner) {
+                const int vertex = space.use_itris(t, corner);
+                if (vertex < 0 || vertex >= space.rr.rows()) {
+                    return engine_error(EngineErrorCode::InvalidParameter, std::format("the source space of {} has a triangle outside its vertices", file));
+                }
+                std::int32_t& mapped = index[static_cast<std::size_t>(vertex)];
+                if (mapped < 0) {
+                    mapped = static_cast<std::int32_t>(vertices.size());
+                    vertices.push_back(vertex);
+                }
+                triangles.push_back(mapped);
+            }
+        }
+        std::vector<float> positions;
+        positions.reserve(vertices.size() * 3);
+        for (const std::int32_t vertex : vertices) {
+            for (int axis = 0; axis < 3; ++axis) {
+                positions.push_back(space.rr(vertex, axis));
+            }
+        }
+        hemispheres.append(CBORMap{{"hemi", static_cast<std::int64_t>(space.id == FIFFV_MNE_SURF_RIGHT_HEMI ? 1 : 0)},
+                                   {"np", static_cast<std::int64_t>(space.rr.rows())},
+                                   {"nuse", static_cast<std::int64_t>(space.vertno.size())},
+                                   {"vertices", bytes_of(vertices.data(), vertices.size() * sizeof(std::int32_t))},
+                                   {"positions", bytes_of(positions.data(), positions.size() * sizeof(float))},
+                                   {"triangles", bytes_of(triangles.data(), triangles.size() * sizeof(std::int32_t))}});
+    }
+    if (hemispheres.size() == 0) {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("{} has no cortical source space", file));
+    }
+    const CborByteArray bytes = CBORValue(CBORMap{{"subject", subject}, {"hemispheres", hemispheres}}).to_cbor();
+    return JSONObject{{"node", std::string(node)}, {"encoding", "cbor"}, {"bytes", static_cast<std::int64_t>(bytes.size())}, {"data", to_base64(bytes)}};
 }
 
 //=============================================================================================================

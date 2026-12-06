@@ -26,6 +26,7 @@
 #include <scan_modality_views.h>
 #include <scan_panels.h>
 #include <scan_signal_views.h>
+#include <scan_source_view.h>
 #include <scan_ui_endpoint.h>
 #include <scan_view.h>
 #include <scan_window.h>
@@ -189,6 +190,7 @@ private slots:
     void recordsReviewsAndAsksBeforeClosing();
     void writesTheScreenshotsOfTheDocumentation();
     void showsEveryModality();
+    void showsTheSourceEstimateOnTheCortex();
     void cleanupTestCase();
 
 private:
@@ -879,6 +881,94 @@ void TestScanWindow::showsEveryModality()
         }
         m_window->set_dark(false);
     }
+}
+
+//=============================================================================================================
+
+void TestScanWindow::showsTheSourceEstimateOnTheCortex()
+{
+    if (!m_window) {
+        QSKIP("no window");
+    }
+    const std::filesystem::path data = sample_data();
+    if (data.empty() || !std::filesystem::exists(data / "MEG" / "sample" / "sample_audvis-meg-oct-6-fwd.fif")) {
+        QSKIP("the forward solution of MNE-sample-data is missing");
+    }
+    // The dSPM example: the MEG layout with the cortex next to the field map
+    m_window->trigger("example.scan_dspm");
+    QVERIFY2(pump(
+                 *m_window,
+                 [&]() {
+                     const JSONObject inspected = m_window->inspect();
+                     return m_window->modality() == "meg" && tile_of(inspected, "sources").contains("view") && inspected["state"].to_string() == "running";
+                 },
+                 90s),
+             JSONDocument(m_window->inspect()).to_json(JSONDocument::Compact).substr(0, 1500).c_str());
+    auto* sources = dynamic_cast<ScanSourceView*>(m_window->view("sources"));
+    QVERIFY(sources != nullptr);
+    // The source space of the forward solution, on the inflated cortex of the subject, then a first estimate
+    QVERIFY(pump(*m_window, [&]() { return sources->has_source_space(); }, 60s));
+    QVERIFY2(sources->inspect()["subject"].to_string() == "sample", JSONDocument(sources->inspect()).to_json(JSONDocument::Compact).c_str());
+    QVERIFY(sources->inspect()["sources"].to_integer() > 7000);
+    QVERIFY(sources->inflated());
+    QVERIFY2(pump(*m_window, [&]() { return sources->peak() > 0.0; }, 90s), JSONDocument(sources->inspect()).to_json(JSONDocument::Compact).c_str());
+    QVERIFY(sources->active_vertices() > 0);
+    const std::optional<Image> image = m_window->screenshot("sources", 640, 480, 1.0);
+    QVERIFY(image.has_value());
+    QVERIFY(drawn(*image));
+
+    // The side switches through the tile's views; a drag turns the brain
+    m_window->workspace().callbacks().view_kind_changed("sources", 2);
+    QCOMPARE(sources->side(), ScanSourceView::Side::Top);
+    PointerEvent press;
+    press.type = PointerEvent::Type::Press;
+    press.button = MouseButton::Left;
+    press.x = 100;
+    press.y = 100;
+    QVERIFY(sources->handle_pointer(press));
+    PointerEvent move = press;
+    move.type = PointerEvent::Type::Move;
+    move.x = 160;
+    QVERIFY(sources->handle_pointer(move));
+    WheelEvent wheel;
+    wheel.angle_delta_y = 120.0;
+    QVERIFY(sources->handle_wheel(wheel));
+    QVERIFY(!sources->tooltip(10, 10).empty());
+
+    const char* dir = std::getenv("MNE_SCAN_SCREENSHOT_DIR"); // NOLINT(concurrency-mt-unsafe): read-only
+    if (dir != nullptr && *dir != '\0') {
+        const std::filesystem::path out(dir);
+        std::filesystem::create_directories(out);
+        for (int side = 0; side < 4; ++side) {
+            m_window->workspace().callbacks().view_kind_changed("sources", side);
+            const std::optional<Image> tile = m_window->screenshot("sources", 640, 480, 2.0);
+            QVERIFY(tile.has_value());
+            const std::vector<std::uint8_t> png = scan_png_of(*tile);
+            std::FILE* f = std::fopen((out / std::format("scan_sources_tile_{}.png", side)).string().c_str(), "wb"); // NOLINT(cppcoreguidelines-owning-memory): closed below
+            QVERIFY(f != nullptr);
+            std::fwrite(png.data(), 1, png.size(), f);
+            std::fclose(f);
+        }
+        m_window->workspace().callbacks().view_kind_changed("sources", 0);
+        for (const bool dark : {false, true}) {
+            m_window->set_dark(dark);
+            pump(*m_window, []() { return false; }, 500ms);
+            for (const auto& [width, height] : {std::pair{1280, 800}, std::pair{1920, 1200}}) {
+                for (const double ratio : {1.0, 2.0}) {
+                    const std::optional<Image> shot = m_window->screenshot({}, width, height, ratio);
+                    QVERIFY(shot.has_value());
+                    const std::vector<std::uint8_t> png = scan_png_of(*shot);
+                    const std::filesystem::path file = out / std::format("scan_sources_{}_{}x{}@{:.0f}x.png", dark ? "dark" : "light", width, height, ratio);
+                    std::FILE* f = std::fopen(file.string().c_str(), "wb"); // NOLINT(cppcoreguidelines-owning-memory): closed below
+                    QVERIFY(f != nullptr);
+                    std::fwrite(png.data(), 1, png.size(), f);
+                    std::fclose(f);
+                }
+            }
+        }
+        m_window->set_dark(false);
+    }
+    m_window->trigger("scan.stop");
 }
 
 //=============================================================================================================

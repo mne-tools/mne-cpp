@@ -146,6 +146,10 @@ constexpr std::array kIcons = {
     IconData{Icon::Monitor, "monitor",
              "M4.5 4.5h15A1.5 1.5 0 0 1 21 6v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5V6a1.5 1.5 0 0 1 1.5-1.5zM9 21h6M12 17v4",
              ""},
+    IconData{Icon::Brain, "brain",
+             "M12 5.5a3 3 0 0 0-5.5-1.6A3 3 0 0 0 3.8 8a3 3 0 0 0 0.2 4.6A3.2 3.2 0 0 0 6.8 18a3 3 0 0 0 5.2 1.2zM12 5.5a3 3 0 0 1 5.5-1.6A3 3 0 0 "
+             "1 20.2 8a3 3 0 0 1-0.2 4.6A3.2 3.2 0 0 1 17.2 18a3 3 0 0 1-5.2 1.2zM12 5.5v13.7M7.5 9.5a2.5 2.5 0 0 1 2.5 2M16.5 9.5a2.5 2.5 0 0 0-2.5 2",
+             ""},
 };
 
 /** A subpath as cubic segments: the start, then two control points and the end of each segment. */

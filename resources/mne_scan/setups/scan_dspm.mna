@@ -1,0 +1,219 @@
+{
+    "mna_version": "1.0",
+    "name": "Auditory Source Estimate",
+    "description": "MNE Scan example: replay of the auditory/visual sample recording into averages per stimulus, a running noise covariance and dSPM source estimates of the averages on the cortex.",
+    "created": "2026-12-06T00:00:00Z",
+    "modified": "2026-12-06T00:00:00Z",
+    "subjects": [],
+    "pipeline": [],
+    "setups": [
+        {
+            "name": "scan_dspm",
+            "description": "The dSPM pipeline of MNE Scan (the 2.x rtclustmne example, recreated for 3.0 as in ex_engine_scan): the sample recording replayed (fiff://), SSP and a 1-40 Hz band pass, averages per stimulus with the setup's condition names, a running noise covariance, and a dSPM operator that follows the covariance and localizes every new average of the left auditory condition; a live view and a recorder. Files are relative to resources/data.",
+            "sources": [
+                {
+                    "id": "meg",
+                    "type": "stream_source",
+                    "attributes": {
+                        "uri": "fiff://MNE-sample-data/MEG/sample/sample_audvis_raw.fif?realtime=1"
+                    },
+                    "reference": true
+                }
+            ],
+            "graph": {
+                "nodes": [
+                    {
+                        "id": "clean",
+                        "op_type": "noise_reduction_stream",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "ssp": true,
+                            "filter": true,
+                            "filter_type": "bandpass",
+                            "l_freq": 1.0,
+                            "h_freq": 40.0,
+                            "taps": 128,
+                            "filter_channels": "All"
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "meg",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "name": "out",
+                                "data_kind": "raw",
+                                "direction": "output"
+                            }
+                        ],
+                        "dirty": true
+                    },
+                    {
+                        "id": "average",
+                        "op_type": "evoked_stream",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "pre_stim": 120,
+                            "post_stim": 301,
+                            "trigger_channel": 312,
+                            "trigger_threshold": 0.5,
+                            "averages": 80,
+                            "baseline": [
+                                -0.2,
+                                0.0
+                            ],
+                            "reject_grad": 2e-10,
+                            "reject_mag": 4e-12,
+                            "reject_eog": 0.00015,
+                            "event_codes": [
+                                1,
+                                2,
+                                3,
+                                4
+                            ],
+                            "event_names": {
+                                "1": "Auditory left",
+                                "2": "Auditory right",
+                                "3": "Visual left",
+                                "4": "Visual right"
+                            }
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "clean",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    },
+                    {
+                        "id": "covariance",
+                        "op_type": "covariance_stream",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "half_life": 0.0,
+                            "publish_interval": 2.0
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "clean",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    },
+                    {
+                        "id": "inverse",
+                        "op_type": "source_estimate_stream",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "forward": "MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-fwd.fif",
+                            "covariance_from": "covariance",
+                            "evoked_from": "average",
+                            "event_code": 1,
+                            "method": "dSPM",
+                            "lambda2": 0.1111111111111111,
+                            "pick_normal": false,
+                            "channel_types": "meg",
+                            "time_point": 0.1
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "clean",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "name": "out",
+                                "data_kind": "raw",
+                                "direction": "output"
+                            }
+                        ],
+                        "dirty": true
+                    },
+                    {
+                        "id": "raw_view",
+                        "op_type": "display_output",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "decimation": 2,
+                            "seconds": 10.0
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "clean",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    },
+                    {
+                        "id": "record",
+                        "op_type": "recording_output",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "file": "",
+                            "split_size": 2048.0,
+                            "recording": false
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "meg",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    }
+                ]
+            },
+            "policies": {},
+            "outputs": [],
+            "execution": {
+                "block_size": 100,
+                "parallel": false,
+                "threads": 0,
+                "lanes": 0,
+                "team_size": 0,
+                "block_budget_us": 0.0,
+                "overload_blocks": 3,
+                "recovery_blocks": 100,
+                "timeout_ms": 1000.0,
+                "max_blocks": 0
+            }
+        }
+    ],
+    "applications": {
+        "mne_scan": {
+            "workspace": {
+                "layout": "meg",
+                "theme": "clinic_light",
+                "tiles": []
+            }
+        }
+    }
+}

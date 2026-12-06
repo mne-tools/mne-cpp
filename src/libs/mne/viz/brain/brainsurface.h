@@ -213,6 +213,18 @@ public:
 
     //=========================================================================================================
     /**
+     * Sets the FreeSurfer curvature of the vertices, e.g. of a surface made with createFromData(): the cortex is then
+     * shaded in the curvature greys (gyri light, sulci dark) under its source estimate colours, as after
+     * fromSurface().
+     *
+     * @param[in] curvature  One value per vertex; any other size clears the curvature.
+     *
+     * @since 3.0.0
+     */
+    void setCurvature(const Eigen::VectorXf& curvature);
+
+    //=========================================================================================================
+    /**
      * Load annotation data from file.
      *
      * @param[in] path       Path to the .annot file.

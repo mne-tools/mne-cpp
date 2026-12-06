@@ -327,6 +327,17 @@ void BrainSurface::setColor(const Color& color)
     updateVertexColors();
 }
 
+void BrainSurface::setCurvature(const Eigen::VectorXf& curvature)
+{
+    m_curvature.clear();
+    if (curvature.size() == std::ssize(m_vertexData)) {
+        m_curvature.assign(curvature.data(), curvature.data() + curvature.size());
+    }
+    updateVertexColors();
+}
+
+//=============================================================================================================
+
 void BrainSurface::updateVertexColors()
 {
     // Cortex: curvature grey; other surfaces (BEM, sensors, ...): the base colour

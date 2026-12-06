@@ -1,0 +1,453 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     scan_source_view.cpp
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    ScanSourceView: the live source estimate on the cortex.
+ */
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "scan_source_view.h"
+
+#include <mne/fs/fs.h>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <algorithm>
+#include <cmath>
+#include <format>
+#include <limits>
+#include <numbers>
+#include <utility>
+#include <vector>
+
+//=============================================================================================================
+// USED NAMESPACES
+//=============================================================================================================
+
+using namespace mne;
+using namespace mne::viz;
+
+//=============================================================================================================
+// DEFINE STATICS AND LOCAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+/** The well of images and volumes in the MNE Scan views, in both themes. */
+constexpr Color kWell{8, 11, 15};
+constexpr Color kWellInk{196, 210, 224};
+constexpr double kInset = 10.0;
+constexpr double kRadius = 8.0;
+/** Wheel notches the brain is zoomed out of the fitted distance, so both hemispheres fit a narrow tile. */
+constexpr float kZoom = -2.0f;
+
+/** @return The value at a fraction of the sorted values. */
+double percentile(std::vector<double>& sorted, double fraction)
+{
+    if (sorted.empty()) {
+        return 0.0;
+    }
+    const auto index = static_cast<std::size_t>(std::clamp(fraction, 0.0, 1.0) * static_cast<double>(sorted.size() - 1));
+    return sorted[index];
+}
+
+/** @return A packed colour of the source estimate (red in the low byte). */
+std::uint32_t packed(Color c, std::uint8_t alpha)
+{
+    return std::uint32_t{c.r} | (std::uint32_t{c.g} << 8) | (std::uint32_t{c.b} << 16) | (std::uint32_t{alpha} << 24);
+}
+
+/** @return The colour of a magnitude between the limits: dark red to yellow and white, as the hot scale of MNE. */
+Color hot(double t)
+{
+    return map_color(Colormap::Hot, 0.3 + 0.7 * std::clamp(t, 0.0, 1.0));
+}
+
+/** Fills a corner of @p rect outside its rounded corner of radius @p r. */
+void mask_corner(Canvas& canvas, const Rect& rect, double r, bool right, bool bottom)
+{
+    const double cx = right ? rect.right() - r : rect.x + r;
+    const double cy = bottom ? rect.bottom() - r : rect.y + r;
+    const Point corner{right ? rect.right() : rect.x, bottom ? rect.bottom() : rect.y};
+    std::vector<Point> points{corner};
+    constexpr int kSteps = 8;
+    points.reserve(kSteps + 2);
+    const double start = right ? (bottom ? 0.0 : -std::numbers::pi / 2.0) : (bottom ? std::numbers::pi / 2.0 : std::numbers::pi);
+    for (int i = 0; i <= kSteps; ++i) {
+        const double angle = start + (std::numbers::pi / 2.0) * i / kSteps;
+        points.push_back({cx + r * std::cos(angle), cy + r * std::sin(angle)});
+    }
+    canvas.draw_polygon(points);
+}
+
+} // namespace
+
+//=============================================================================================================
+// DEFINE MEMBER METHODS
+//=============================================================================================================
+
+ScanSourceView::ScanSourceView(const Theme& theme)
+: ScanView(theme)
+{
+    m_view.surfaceType = "white";
+    m_view.overlayMode = ModeSourceEstimate;
+    m_view.preset = static_cast<int>(ViewPreset::Left);
+    m_view.zoom = kZoom;
+}
+
+//=============================================================================================================
+
+ScanSourceView::~ScanSourceView() = default;
+
+//=============================================================================================================
+
+void ScanSourceView::set_source_space(std::shared_ptr<const ScanSourceSpace> space, const std::filesystem::path& subjects_dir)
+{
+    m_surfaces.clear();
+    m_space = std::move(space);
+    m_inflated = false;
+    m_values.resize(0);
+    m_averages = 0;
+    m_peak = 0.0;
+    m_active = 0;
+    if (!m_space) {
+        changed();
+        return;
+    }
+    // The inflated surfaces of the subject, if they belong to the source space; a source space without the name of its
+    // subject takes the first subject whose surfaces have its vertices
+    std::vector<std::string> candidates;
+    std::error_code error;
+    if (!m_space->subject.empty()) {
+        candidates.push_back(m_space->subject);
+    } else if (!subjects_dir.empty()) {
+        for (const auto& entry : std::filesystem::directory_iterator(subjects_dir, error)) {
+            if (std::filesystem::exists(entry.path() / "surf" / "lh.inflated", error)) {
+                candidates.push_back(entry.path().filename().string());
+            }
+        }
+        std::ranges::sort(candidates);
+    }
+    std::vector<FreeSurferSurface> inflated(m_space->hemispheres.size());
+    bool found = false;
+    m_subject = m_space->subject;
+    for (const std::string& subject : candidates) {
+        found = !subjects_dir.empty();
+        for (std::size_t h = 0; found && h < m_space->hemispheres.size(); ++h) {
+            const ScanSourceSpace::Hemisphere& hemisphere = m_space->hemispheres[h];
+            found = std::filesystem::exists(subjects_dir / subject / "surf" / (hemisphere.hemi == 0 ? "lh.inflated" : "rh.inflated"), error) &&
+                FreeSurferSurface::read(subject, hemisphere.hemi, "inflated", subjects_dir, inflated[h], true) && inflated[h].rr().rows() == hemisphere.np;
+        }
+        if (found) {
+            m_subject = subject;
+            break;
+        }
+    }
+    m_inflated = found;
+    m_view.surfaceType = found ? "inflated" : "white";
+
+    Eigen::Vector3f low = Eigen::Vector3f::Constant(std::numeric_limits<float>::max());
+    Eigen::Vector3f high = Eigen::Vector3f::Constant(std::numeric_limits<float>::lowest());
+    for (std::size_t h = 0; h < m_space->hemispheres.size(); ++h) {
+        const ScanSourceSpace::Hemisphere& hemisphere = m_space->hemispheres[h];
+        Eigen::MatrixX3f positions = hemisphere.positions;
+        Eigen::VectorXf curvature;
+        if (found) {
+            curvature.resize(hemisphere.vertices.size());
+            for (Eigen::Index v = 0; v < hemisphere.vertices.size(); ++v) {
+                positions.row(v) = inflated[h].rr().row(hemisphere.vertices(v));
+                curvature(v) = inflated[h].curv().size() == hemisphere.np ? inflated[h].curv()(hemisphere.vertices(v)) : 0.f;
+            }
+            // Inflated hemispheres overlap: they are moved apart, a few millimetres between them, as MNE shows them
+            const float shift = hemisphere.hemi == 0 ? -positions.col(0).maxCoeff() - 0.004f : -positions.col(0).minCoeff() + 0.004f;
+            positions.col(0).array() += shift;
+        }
+        auto surface = std::make_shared<BrainSurface>();
+        surface->createFromData(positions, hemisphere.triangles, Color{200, 200, 200});
+        surface->setHemi(hemisphere.hemi);
+        if (curvature.size() > 0) {
+            // The curvature of single vertices of the full surface is noisy on the coarse mesh: smoothed over the
+            // neighbours of the mesh, gyri and sulci become coherent patches
+            std::vector<std::vector<int>> neighbours(static_cast<std::size_t>(curvature.size()));
+            for (Eigen::Index t = 0; t < hemisphere.triangles.rows(); ++t) {
+                for (int a = 0; a < 3; ++a) {
+                    neighbours[static_cast<std::size_t>(hemisphere.triangles(t, a))].push_back(hemisphere.triangles(t, (a + 1) % 3));
+                }
+            }
+            for (int iteration = 0; iteration < 3; ++iteration) {
+                Eigen::VectorXf smoothed = curvature;
+                for (Eigen::Index v = 0; v < curvature.size(); ++v) {
+                    for (const int n : neighbours[static_cast<std::size_t>(v)]) {
+                        smoothed(v) += curvature(n);
+                    }
+                    smoothed(v) /= static_cast<float>(neighbours[static_cast<std::size_t>(v)].size() + 1);
+                }
+                curvature = std::move(smoothed);
+            }
+            surface->setCurvature(curvature);
+        }
+        low = low.cwiseMin(positions.colwise().minCoeff().transpose());
+        high = high.cwiseMax(positions.colwise().maxCoeff().transpose());
+        m_surfaces[std::format("{}_{}", hemisphere.hemi == 0 ? "lh" : "rh", m_view.surfaceType)] = std::move(surface);
+    }
+    m_center = (low + high) * 0.5f;
+    m_size = (high - low).maxCoeff();
+    changed();
+}
+
+//=============================================================================================================
+
+void ScanSourceView::set_estimate(const ScanResultData& estimate, std::string method, std::string condition)
+{
+    if (!m_space || estimate.matrix.rows() != m_space->sources() || estimate.matrix.cols() < 1) {
+        return;
+    }
+    m_values = estimate.matrix.col(0).cwiseAbs();
+    m_method = std::move(method);
+    m_condition = std::move(condition);
+    m_averages = static_cast<int>(estimate.scalars["nave"].to_integer(1));
+    m_peak = m_values.size() > 0 ? m_values.maxCoeff() : 0.0;
+    // The limits of MNE's automatic scale: 96th, 97.5th and 99.95th percentile
+    std::vector<double> sorted(m_values.data(), m_values.data() + m_values.size());
+    std::ranges::sort(sorted);
+    m_limits = {percentile(sorted, 0.96), percentile(sorted, 0.975), percentile(sorted, 0.9995)};
+    if (m_limits[2] <= m_limits[0]) {
+        m_limits[2] = m_limits[0] + 1e-12;
+    }
+    color_estimate();
+    changed();
+}
+
+//=============================================================================================================
+
+void ScanSourceView::color_estimate()
+{
+    m_active = 0;
+    Eigen::Index offset = 0;
+    for (const ScanSourceSpace::Hemisphere& hemisphere : m_space->hemispheres) {
+        const auto key = std::format("{}_{}", hemisphere.hemi == 0 ? "lh" : "rh", m_view.surfaceType);
+        const auto it = m_surfaces.find(key);
+        const Eigen::Index count = hemisphere.nuse;
+        if (it == m_surfaces.end() || offset + count > m_values.size()) {
+            break;
+        }
+        // The vertices after the sources (left out of the forward solution) keep the cortex colour
+        std::vector<std::uint32_t> colors(static_cast<std::size_t>(hemisphere.vertices.size()), 0u);
+        for (Eigen::Index v = 0; v < count; ++v) {
+            const double value = m_values(offset + v);
+            if (value < m_limits[0]) {
+                continue;
+            }
+            // Faded in from the lowest limit, opaque from the middle one
+            const double fade = m_limits[1] > m_limits[0] ? std::clamp((value - m_limits[0]) / (m_limits[1] - m_limits[0]), 0.0, 1.0) : 1.0;
+            colors[static_cast<std::size_t>(v)] = packed(hot((value - m_limits[0]) / (m_limits[2] - m_limits[0])), static_cast<std::uint8_t>(std::lround(255.0 * fade)));
+            ++m_active;
+        }
+        it->second->applySourceEstimateColors(colors);
+        offset += count;
+    }
+}
+
+//=============================================================================================================
+
+void ScanSourceView::set_side(Side side)
+{
+    m_side = side;
+    static constexpr std::array<ViewPreset, 4> kPresets = {ViewPreset::Left, ViewPreset::Right, ViewPreset::Top, ViewPreset::Perspective};
+    m_view.preset = static_cast<int>(kPresets.at(static_cast<std::size_t>(side)));
+    m_view.rotation = Eigen::Quaternionf::Identity();
+    m_view.zoom = kZoom;
+    m_view.pan = Eigen::Vector2f::Zero();
+    changed();
+}
+
+//=============================================================================================================
+
+std::string ScanSourceView::kind() const
+{
+    return "sources";
+}
+
+//=============================================================================================================
+
+JSONObject ScanSourceView::inspect() const
+{
+    JSONObject json = ScanView::inspect();
+    json.insert("sources", static_cast<std::int64_t>(m_space ? m_space->sources() : 0));
+    json.insert("subject", m_subject);
+    json.insert("inflated", m_inflated);
+    json.insert("averages", m_averages);
+    json.insert("peak", m_peak);
+    json.insert("active", m_active);
+    json.insert("method", m_method);
+    json.insert("condition", m_condition);
+    static constexpr std::array<const char*, 4> kSides = {"left", "right", "top", "free"};
+    json.insert("side", kSides.at(static_cast<std::size_t>(m_side)));
+    return json;
+}
+
+//=============================================================================================================
+
+void ScanSourceView::set_text_metrics(const TextMetrics* metrics)
+{
+    ScanView::set_text_metrics(metrics);
+    m_metrics = metrics != nullptr ? metrics : &m_approximate;
+}
+
+//=============================================================================================================
+
+bool ScanSourceView::handle_pointer(const PointerEvent& event)
+{
+    if (m_surfaces.empty()) {
+        return false;
+    }
+    switch (event.type) {
+        case PointerEvent::Type::Press:
+            m_dragging = event.button == MouseButton::Left;
+            m_last = {event.x, event.y};
+            return m_dragging;
+        case PointerEvent::Type::Move:
+            if (!m_dragging) {
+                return false;
+            }
+            m_view.rotation = OrbitCamera::orbit(m_view.rotation, event.x - m_last.x, event.y - m_last.y);
+            m_last = {event.x, event.y};
+            changed();
+            return true;
+        case PointerEvent::Type::Release:
+            m_dragging = false;
+            return true;
+        case PointerEvent::Type::DoubleClick:
+            set_side(m_side);
+            return true;
+    }
+    return false;
+}
+
+//=============================================================================================================
+
+bool ScanSourceView::handle_wheel(const WheelEvent& event)
+{
+    if (m_surfaces.empty() || event.angle_delta_y == 0.0) {
+        return false;
+    }
+    m_view.zoom = std::clamp(m_view.zoom + static_cast<float>(event.angle_delta_y / 120.0), -6.f, 12.f);
+    changed();
+    return true;
+}
+
+//=============================================================================================================
+
+std::string ScanSourceView::tooltip(double /*x*/, double /*y*/) const
+{
+    return m_surfaces.empty() ? std::string() : "Drag to turn, scroll to zoom, double-click to return";
+}
+
+//=============================================================================================================
+
+DisplayList ScanSourceView::overlay(double width, double height) const
+{
+    const Theme& t = theme();
+    Canvas canvas(std::max(1.0, width), std::max(1.0, height));
+    canvas.set_antialiasing(true);
+    const ChromePainter painter(canvas, t, *m_metrics);
+
+    // The surface around the well, with rounded corners
+    const Rect well = Rect{0.0, 0.0, width, height}.adjusted(kInset, kInset, -kInset, -kInset);
+    canvas.set_pen(Pen::none());
+    canvas.set_brush(Brush::solid(t.surface));
+    canvas.draw_rect(Rect{0.0, 0.0, width, kInset});
+    canvas.draw_rect(Rect{0.0, well.bottom(), width, height - well.bottom()});
+    canvas.draw_rect(Rect{0.0, kInset, kInset, well.height});
+    canvas.draw_rect(Rect{well.right(), kInset, width - well.right(), well.height});
+    for (const bool right : {false, true}) {
+        for (const bool bottom : {false, true}) {
+            mask_corner(canvas, well, kRadius, right, bottom);
+        }
+    }
+
+    // Captions in the corners of the well, as in the other image views
+    const Font font = t.mono_font(t.caption_font_size);
+    const std::string method = m_method.empty() ? std::string("source estimate") : m_method;
+    const std::array<std::string, 4> captions = {
+        method + (m_inflated ? " \xC2\xB7 inflated" : ""),
+        m_condition.empty() ? (m_averages > 0 ? std::string("live") : std::string()) : m_condition,
+        m_averages > 1 ? std::format("{} averages", m_averages) : (m_space ? std::format("{} sources", m_space->sources()) : std::string()),
+        m_subject,
+    };
+    for (std::size_t i = 0; i < captions.size(); ++i) {
+        const bool right = i % 2 == 1;
+        const bool bottom = i >= 2;
+        const Rect box{right ? well.right() - 230.0 : well.x + 12.0, bottom ? well.bottom() - 26.0 : well.y + 10.0, 218.0, 16.0};
+        painter.text(box, captions.at(i), font, kWellInk, (right ? Align::Right : Align::Left) | Align::VCenter);
+    }
+
+    if (m_values.size() == 0) {
+        painter.text(Rect{well.x, well.bottom() - 60.0, well.width, 20.0}, "Waiting for the first estimate", t.font(t.font_size), kWellInk, Align::Center);
+        return canvas.take();
+    }
+    // The colour bar from the lowest to the highest limit, at the bottom in the middle
+    const double barWidth = std::min(180.0, well.width * 0.4);
+    const Rect bar{well.center().x - barWidth / 2.0, well.bottom() - 46.0, barWidth, 6.0};
+    constexpr int kSteps = 48;
+    for (int i = 0; i < kSteps; ++i) {
+        canvas.set_brush(Brush::solid(hot((i + 0.5) / kSteps)));
+        canvas.draw_rect(Rect{bar.x + bar.width * i / kSteps, bar.y, bar.width / kSteps + 0.5, bar.height});
+    }
+    const Font small = t.mono_font(t.caption_font_size - 1.0);
+    painter.text(Rect{bar.x - 84.0, bar.y - 5.0, 78.0, 16.0}, std::format("{:.3g}", m_limits[0]), small, kWellInk, Align::Right | Align::VCenter);
+    painter.text(Rect{bar.right() + 6.0, bar.y - 5.0, 78.0, 16.0}, std::format("{:.3g}", m_limits[2]), small, kWellInk, Align::Left | Align::VCenter);
+    return canvas.take();
+}
+
+//=============================================================================================================
+
+GPUFrame ScanSourceView::frame(const GPUFrameTarget& target)
+{
+    if (m_surfaces.empty()) {
+        return ScanView::frame(target);
+    }
+    const double ratio = target.device_pixel_ratio > 0.0 ? target.device_pixel_ratio : 1.0;
+    const double w = width() > 0.0 ? width() : target.pixel_width / ratio;
+    const double h = height() > 0.0 ? height() : target.pixel_height / ratio;
+    const Rect well = Rect{0.0, 0.0, w, h}.adjusted(kInset, kInset, -kInset, -kInset);
+    const GPURect viewport{static_cast<int>(std::lround(well.x * ratio)), static_cast<int>(std::lround(well.y * ratio)),
+                           std::max(1, static_cast<int>(std::lround(well.width * ratio))), std::max(1, static_cast<int>(std::lround(well.height * ratio)))};
+
+    OrbitCamera camera;
+    camera.set_scene_center(m_center);
+    camera.set_scene_size(m_size);
+    BrainScene scene;
+    scene.surfaces = &m_surfaces;
+    const std::array<BrainScenePane, 1> panes = {
+        BrainScenePane{viewport, camera.pane_view(m_view, static_cast<float>(viewport.width) / static_cast<float>(viewport.height)), &m_view}};
+    m_composer.begin(target, kWell);
+    m_composer.draw(scene, panes);
+    m_composer.draw_overlay(overlay(w, h), ratio);
+    return m_composer.finish();
+}
+
+//=============================================================================================================
+
+const GPUResources& ScanSourceView::resources() const
+{
+    return m_surfaces.empty() ? ScanView::resources() : m_composer.resources();
+}
+
+//=============================================================================================================
+
+void ScanSourceView::paint(Canvas& /*canvas*/, const Rect& area, const ChromePainter& painter)
+{
+    scan_draw_empty(painter, area, Icon::Brain, "No source space yet", "The cortex appears when the setup's source estimate is ready.");
+}

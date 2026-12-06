@@ -14,6 +14,7 @@ set(SOURCES
     scan_panels.cpp
     scan_service_link.cpp
     scan_signal_views.cpp
+    scan_source_view.cpp
     scan_ui_endpoint.cpp
     scan_view.cpp
     scan_window.cpp
@@ -28,6 +29,7 @@ set(HEADERS
     scan_panels.h
     scan_service_link.h
     scan_signal_views.h
+    scan_source_view.h
     scan_ui_endpoint.h
     scan_view.h
     scan_window.h
