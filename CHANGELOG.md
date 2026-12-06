@@ -1789,6 +1789,235 @@ against them (T4.2).
   of Windows and Linux, rendered from the original vector artwork and laid out on the rounded macOS tile with its blue
   frame (`mne_scan.icns`, `icon_mne_scan_1024x1024.png`).
 
+### MNE Scan 3.0 acquisition service: `mne_scan --headless`, control channel, shared-memory views, recording (TASK 4/15, N9b/P5; T4.1–T4.5, T15, D37, D39–D42)
+
+**`mne_scan` is now the Qt-free acquisition service of MNE Scan 3.0; the 2.x application is `mne_scan2`.** The new
+`src/apps/mne_scan/core` (`mne_scan_core`: `ScanSession`, `ScanPresetTable`, `ScanEventLog`, `ScanClient`) and
+`src/apps/mne_scan/app` (the `mne_scan` executable) build with and without Qt (`src/apps` is now added also when
+`MNE_BUILD_QT=OFF`, then with `mne_scan` only). The 2.x executable, its libraries and plugins are unchanged apart from
+the target name (`mne_scan` -> `mne_scan2`, bundle `mne_scan2.app`; `scripts/deploy/deploy.sh` follows).
+`mne_scan --headless [project.mna] [--setup name] [--uri device] [--duration s] [--record file] [--output dir]
+[--control [--port n]] [--json] [--registry-json file] [--presets file]` runs a setup without a window: with a project
+it starts it, records from the start with `--record`, stops after `--duration` or at the end of a replayed file, writes
+`<node>-ave.fif` and `<node>-cov.fif` into `--output` and exits; with `--control` and no project it serves until
+`scan.quit`, SIGINT or SIGTERM. Progress and errors are text on stderr or JSON lines on stdout (`--json`: `event`,
+`status`, `error`, `result`); exit codes 0 success, 1 failure, 2 usage, 3 control channel. Without `--headless`
+`mne_scan` says that the window is not built yet and exits with 2.
+
+**`ScanSession`** owns an acquisition: the engine with its node types (its own `NodeRegistry`, whose `stream_source`
+reads the session's devices by URI and whose `display_output` writes shared memory), the opened devices, the MNA
+project with the loaded setup, the `BlockExecutor` on a thread of its own, the event log and a `CommandRegistry` with
+`scan.*`, `setup.*`, `workspace.*` (the window's workspace stored in the project, D42), `device.*`, `preset.list`,
+`recording.*`, `marker.add`, `observe.*` (status, events, alerts, latency, buffers, results, result as base64 CBOR) and
+`stream.list`, plus live `devices/<device>/<control>` and `pipeline/<node>/<parameter>` entries. States idle, ready,
+running, stopped; a stopped setup starts again from its beginning. Alerts carry IEC 60601-1-8 style priorities.
+`resources/mne_scan/presets.json` holds 13 device presets (synthetic, FIFF replay, LSL, FieldTrip buffer, BrainFlow,
+BrainAmp, g.USBamp, TMSi, eego, BabyMEG, Natus, Neuromag, rtserver, D41); `resources/mne_scan/setups` the setups
+`scan_default.mna` (synthetic EEG) and `mna_scan_auditory.mna` (sample_audvis replay: filter, averages, covariance,
+recording). `SetupExecution` gains `timing` (written only when set).
+
+**Control channel and discovery (`mne_engine`, new).** `ControlServer` serves a `CommandRegistry` as
+newline-delimited JSON-RPC 2.0 on loopback TCP with a random token (`control.hello` first; `control.registry`,
+`control.subscribe`/`unsubscribe`, `control.clients`, `control.grant`/`revoke`; notifications `registry.changed`,
+`observe.status`, `events.appended`, `control.access`; errors -32700/-32600/-32601/-32602, -32000 command error,
+-32001 unauthorized, -32003 forbidden). Agents connect observe-only until an operator grants them to act; every change
+made by a client is reported (`ControlChange`) and the session logs it and writes it into the recording as an
+annotation. `ControlClient` is the matching client. `ApplicationInstance` writes, reads and finds the instance files
+`instances/<application>-<pid>.json` (owner-only, written atomically, stale files removed) in the per-user settings
+folder. Not yet: local socket and WebSocket transports.
+
+**Live views in other processes.** `SharedMemorySegment` (`mne_base`, new): named shared memory (POSIX `shm_open`,
+Windows file mappings) without Qt. `SharedDisplayMemory` and `SharedDisplayMemoryProvider` (`mne_engine`) put the
+display rings of `DisplayOutput` into shared memory; `stream.list` names them and `ControlClient`/`ScanClient` attach a
+`DisplayRing` reader to them in another process without copying data over the channel.
+
+**Recording.** `RecordingOutput` (node type `recording_output`, `RecordingStatus`, `RecordingOutputState`) records the
+signal reaching it to FIFF through `FIFFRecorder` off the real-time thread: start, pause, resume, stop, split size,
+annotations at an input sample, losses marked `BAD_ACQ_SKIP`. `FIFFRecorder::annotate()` adds notes, written into the
+annotations and the BIDS events.
+
+**Processes (`mne_base`).** `start_detached_process()`, `current_process_id()`, `process_running()` and
+`user_settings_dir()` (overridable with `MNE_CPP_SETTINGS_DIR`).
+
+**Tests and CI.** New `test_base_shared_memory`, `test_engine_control_channel`, `test_engine_recording_output`,
+`test_scan_session` and `test_scan_headless`; the latter is the T4.5 acceptance: `mne_scan --headless` on
+`sample_audvis_raw.fif` gives averages of the four auditory/visual conditions that correlate ≥ 0.98 with
+`sample_audvis-ave.fif` on the good gradiometers (measured 0.988–0.996), with ±3 averages and a 4–10 sample causal
+filter delay. The Qt-free CI job (`scripts/ci/qt_free_sdk.sh`) runs `mne_scan --headless` on the default setup with a
+recording and validates its command registry. Coverage scopes `src/apps/mne_scan/core/` and `src/apps/mne_scan/app/`
+(units ≥ 60 %). Examples: `ex_engine_live` shows the shared display ring, the control channel and `RecordingOutput`;
+`ex_base` the shared memory segment.
+
+### MRI, real-time fMRI, fNIRS and functional ultrasound in acquisition and the engine (TASK 4, N9b/P9)
+
+**MRI: `blochsim://` and its engine nodes.** The closed-loop MRI prototype `ex_mri_closed_loop` (P8) is now available as a library device and engine nodes:
+
+- `blochsim://` (mne_acq, registered by `register_device_schemes()` / `register_blochsim_scheme()`) simulates an MR scanner. It plays a FLASH sequence on a Bloch-simulated brain phantom.
+  - Streams: complex k-space readouts (`kspace`, Triggered segments with one `MRReadoutHeader` per line, KSpace geometry), the head tracker (`tracker`), and the sequence state (`sequence`: flip angle, TE, RF duration, peak gradient and slew rate, rotation, parameters recomputed, late feedback).
+  - Feedback outputs: `pmc`, a head pose for prospective motion correction, and `rf`, a flip-angle request declared as MR transmit, so `PersonOutput` = Stimulation. Each has a capture stream.
+  - Controls: `flip`, `max_flip`, `tr`, `te`, `readout_dwell`, `pmc`, `scanning`. Status: `tr_index`, `late_feedback`, `echo_time`.
+  - Pacing: `realtime` (feedback is read `feedback_lead` ms before each TR, never waits), `lockstep` (waits up to `lockstep_timeout` for the feedback of every TR) or `free`.
+  - A head motion script (`motion=tr:yaw[:pitch[:roll[:x[:y[:z]]]]];...`) and seeded noise.
+  - Its unit types, reactive parameter graph and gradient solver are private to the device. With the prototype's settings it reproduces the prototype's numbers within 1e-6.
+- `MRReadoutHeader` / `MRReadoutDecoder` (mne_acq, `acq/mr_readout.h`): the public layout of an MR readout segment (schema `mne.MRReadout/1`, 192 bytes) and its decoding into real rows (re/im per coil + 10 trajectory rows).
+- `KSpaceReconstruction` (mne_mri): incremental Cartesian reconstruction, line by line, into a magnitude image.
+- Engine:
+  - `StreamSource` decodes k-space streams through `MRReadoutDecoder`.
+  - New node `MRIReconstructionStream`: k-space in, latest image published as the result `image` (`MRIImageFrame`, ResultKind::ImageFrame), trajectory check of every line.
+  - New node `SequenceFeedbackOutput`: a `StreamOutput` that turns head poses or EEG triggers into `pmc`/`rf` feedback.
+  - New `StreamOutput::write_state`.
+  - Node registry entries `mri_reconstruction_stream`, `sequence_feedback_output`, `volume_folder_source`.
+
+**Real-time fMRI by folder watch.**
+
+- New engine source node `VolumeFolderSource`. It watches a folder for the volumes a scanner exports and delivers each as one sample of a volume stream: channels = voxels, Volume geometry with the voxel-to-mm affine, sfreq = 1/TR, acquisition times.
+  - Inputs: DICOM slices, Siemens mosaics and NIfTI (via `NIfTIReader`).
+  - It is an engine node rather than an acq backend, so acq stays format-free (D35).
+- New in mne_io (`io/dicom/dicom_file.h`): `DICOMImage`, `read_dicom()`, `write_dicom()` and `DICOMWriteOptions`, a minimal at-rest DICOM reader and writer.
+  - Supports uncompressed explicit/implicit VR little endian, Part 10 or a bare data set.
+  - Reads rows/columns, pixel spacing, slice position, orientation and location, rescale, acquisition time and Siemens mosaic.
+
+**fNIRS and functional ultrasound in `synthetic://`.**
+
+- fNIRS:
+  - Optodes are now placed on a 9 cm head: long pairs at 30 mm.
+  - New parameters: `fnirs_short` (8 mm short-separation channels with scalp physiology only), `heart_rate` (cardiac pulsation, before: fixed 1 Hz), `fnirs_motion` (spikes and decaying baseline shifts per minute) and `design=blocks` with `task_block` (block-design haemodynamics, task onsets as events with code 3).
+  - Default fNIRS output is unchanged.
+- Functional ultrasound: power-Doppler frames (`fus`, `fus_depth`, `fus_sfreq`; stream `fus`, ImageFrame geometry of 0.1 mm pixels) with a seeded vessel tree and a task-evoked region.
+- `StreamChannelInfo` gains `location` (new `StreamChannelLocation`: sensor position and, for fNIRS, source and detector, in metres in the head frame) and `wavelength`.
+- acq_fiff carries them to and from MNE-Python's FIFF `loc` of fNIRS channels and EEG positions. fNIRS channels without a haemoglobin suffix get coil type `FIFFV_COIL_FNIRS_OD` when unitless (before: always CW amplitude).
+
+**Examples.**
+
+- New `ex_acq_mri`: blochsim:// -> MRIReconstructionStream, a synthetic EEG trigger and the head tracker -> SequenceFeedbackOutput, compared with an open loop and a still head. It also covers real-time fMRI from a folder the example fills with DICOM mosaics. Figures `closed_loop_mri` and `rt_fmri_activation`.
+- `ex_acq_devices --modalities` prints the streams of simulated fNIRS, fUS and MRI.
+
+**Tests.**
+
+- New: `test_acq_blochsim`, `test_engine_mri`, `test_io_dicom`, `test_engine_volume_folder_source`.
+- Extended: `test_acq_acquisition_device`, `test_acq_fiff_recorder`.
+- The Realtime CI job also runs `test_acq_blochsim`, `test_engine_mri` and `ex_acq_mri` under RealtimeSanitizer.
+
+### MNE Scan processing as engine nodes (TASK 4, N9b/P4; T4.2, D37–D42)
+
+**The 2.x processing plugins as registered nodes.** The processing of the MNE Scan 2.x plugins runs as engine nodes, each
+with typed live parameters (`NodeParameterInfo`), its results published into `LatestValue` slots (`published_results()`,
+`result_summary()`), and registered in `NodeRegistry` with its attributes, so a setup document names it by type:
+
+| Type | Node | 2.x plugin | Published |
+|---|---|---|---|
+| `noise_reduction_stream` | `NoiseReductionStream` (new) | Noise Reduction | block output |
+| `evoked_stream` | `EvokedStream` | Averaging | `evoked` |
+| `covariance_stream` | `CovarianceStream` | Covariance | `covariance` |
+| `head_position_stream` | `HeadPositionStream` | HPI fitting | `head_position` (new) |
+| `forward_stream` | `ForwardStream` (new) | RtFwd | `forward` |
+| `source_estimate_stream` | `SourceEstimateStream` | RtcMne | `estimate`, `evoked_estimate` |
+| `connectivity_stream` | `ConnectivityStream` | Neuronal Connectivity | `network` |
+
+`NodeRegistry` lists 16 built-in types (was 11). Each node is checked against the outputs captured from the 2.x plugin it
+replaces (`test_engine_scan2x_equivalence`, three ctest processes labelled `integration`: the sensor-level plugins, RtcMne,
+RtFwd); the parameters, allocation-free processing and parameter switches at a block boundary are covered by
+`test_engine_scan_nodes`, which also runs under RealtimeSanitizer in the Realtime CI job.
+
+- `NoiseReductionStream` (new, `<mne/engine/nodes/noise_reduction_stream.h>`): the display correction of 2.x (every SSP
+  projector, bad channels zeroed, the CTF/4D compensator), the causal FIR filter of the 2.x filter panel (`FilterKernel`,
+  `FIRStreamFilter`; channels that are not filtered are delayed by the group delay so all stay aligned) and SPHARA, each
+  switched on or off, and its settings changed, at a block boundary without allocating per block. `filter_channels`
+  selects by channel kind (2.x: by a substring of the name); the default SPHARA system is VectorView (2.x: BabyMEG).
+- `ForwardStream` (new, `<mne/engine/nodes/forward_stream.h>`): computes a forward solution (`ForwardSolver`) from the
+  measurement info, source space, BEM and MRI-head transform, on a side thread recomputes it when the observed head position
+  moved by more than `movement_threshold` (mm) or rotated by more than `rotation_threshold` (degrees) (2.x: a flag set by
+  the HPI plugin), optionally clusters it by the cortical parcellation, and publishes it (`forward`) for
+  `SourceEstimateStream`.
+- `SourceEstimateStream`: the inverse operator is built on a side thread from the forward solution (a file or the
+  published one of a `ForwardStream`) and the latest published covariance, and handed to the real-time thread by a pointer
+  swap; the method (`MNE`, `dSPM`, `sLORETA`; default dSPM, which 2.x used while showing MNE), `lambda2`, `loose`, `depth`,
+  `pick_normal`, `channel_types` (default `meg`, which 2.x forced), `time_point`, the EOG rejection limit (2.x: fixed) and
+  the event code are live parameters. The average of the chosen event an observed `EvokedStream` publishes is localized as
+  `evoked_estimate`. `prepare()` without a covariance now succeeds (the output stays zero until one arrives; was an error).
+- `HeadPositionStream`: registered with an info-free constructor; the coil frequencies, window, hop, continuous fitting,
+  maximal error, movement and rotation thresholds, SSP and compensator are live parameters, and every accepted fit is
+  published (`head_position`: device-to-head transform, errors, goodness of fit, movement, rotation, whether it moved
+  beyond the threshold). The movement threshold is compared in mm (2.x compared the movement in metres with the threshold in
+  millimetres, so a threshold of 3 mm acted as 3 m and no movement was large). `take_fits()` also returns the fits of the synchronous mode.
+- `ConnectivityStream`: registered; estimates on a worker thread from trials of `trial_length` seconds cut from blocks of
+  any size (was: one block, one trial), handed over through a preallocated ring so `process()` allocates nothing; the
+  metric, number of trials and band are live (a new metric republishes the window), and the network is published.
+
+**Data dependencies in a setup.** An attribute that names a file is a path (`forward`, `covariance`, `digitizer`, `bem`,
+`src`, `mri_head`, `meas`, `atlas`, `sphara_dir`); an attribute `<data>_from` names the node of the graph that publishes the
+data. `NodeRegistry::bind_observers(const NodeGraph&)` (new) hands each observer its publisher through the new virtual
+`Node::observe(data, publisher)` once every node exists, and `CompiledGraph::rebuild()` binds them again after a restart.
+`resources/examples/scan/inverse_dspm.mna` recreates the 2.x dSPM pipeline as a setup (noise reduction, covariance,
+averaging, dSPM following both); the new example `ex_engine_scan` runs it and a head-tracking setup (head position, a
+forward solution that follows the head, coherence of the gradiometers) and changes parameters while they run.
+
+**Other changes.**
+- `add_tiled_product()` (new, `<mne/math/tiled_product.h>`): a dense product accumulated in column tiles into
+  preallocated storage, for per-block matrix products without temporaries.
+- `cluster_forward_solution()` takes a `seed` (default 0) and clusters deterministically (was seeded from
+  `std::random_device`, so two runs differed); `ForwardSolver` keeps its surface source spaces as `SourceSpaceHemisphere`
+  (new constructor from a `SourceSpace`), which fixes clustering a computed forward solution (crashed in 2.x RtFwd).
+- Memory: the inverse operators a `SourceEstimateStream` builds for successive covariances share their lead fields; a
+  solution `ForwardStream` recomputes for a new head position shares the source spaces (the complete cortical surfaces)
+  of the one it replaces, and the published slot releases older solutions. `ex_engine_scan` peaks at 0.6–0.9 GB.
+- `mne_engine` links `mne_fs` (for the parcellation `ForwardStream` clusters by).
+
+### MCP gateway `mne_mcp` (`mne mcp`): agents observe and, when granted, control MNE Scan (TASK 4/15, N9c/P10; T15.2 server part, T15.4, T15.5, D23, D26, D39, D40)
+
+**New tool `mne_mcp`** (`src/tools/server/mne_mcp`, Qt-free; `mne mcp` once the `mne` dispatcher exists, T15.1): an
+MCP server on standard input and output that reaches every running MNE-CPP application with a control channel through
+its instance file (`instances/<application>-<pid>.json`), connects as an **agent** client with the token from that file
+and generates its tools from the applications' command registries. One entry in an MCP client (Claude Desktop, Claude
+Code, VS Code, Cursor, Codex, Gemini CLI, the MCP Inspector) reaches every running application; client configurations
+hold no port and no token. `mne_mcp [--name text] [--scan mne_scan] [--poll ms] [--timeout s] [--no-cache]`,
+`mne_mcp --list-tools`; exit codes 0 (standard input closed) and 2 (usage).
+
+- **Protocol.** The stateless MCP revision 2026-07-28 (per-request `_meta` with protocol version and client
+  capabilities, `server/discover`, `resultType`, `UnsupportedProtocolVersion` -32022, `subscriptions/listen` with
+  `notifications/tools/list_changed`, `notifications/resources/list_changed` and `notifications/resources/updated`,
+  `notifications/cancelled`, `ttlMs`/`cacheScope`) and, for today's clients, the `initialize` handshake of 2025-11-25,
+  2025-06-18, 2025-03-26 and 2024-11-05 (with `ping`, `resources/subscribe` and unsolicited list notifications). Calls
+  run on threads of their own and can be cancelled.
+- **Tools**, consolidated per resource with an `action` parameter: `mne_instances` (`list`, `launch` of
+  `mne_scan --headless --control`), `mne_setup`, `mne_device` (presets, open/close, `controls`, `get`/`set`/`invoke` of
+  `devices/<device>/<control>`), `mne_pipeline` (`parameters`, `get`/`set` of `pipeline/<node>/<parameter>`),
+  `mne_acquisition` (start, stop, recording, markers, quit), `mne_observe` (status, events, alerts, latency, buffers,
+  recording, result summaries, streams, `wait` for a status value) and `mne_command` (`search`, `describe`, `run` of any
+  registry entry), so every MNE Scan command is reachable. Parameters, result schemas (`outputSchema`), descriptions,
+  examples and annotations (`readOnlyHint` for observe-only tools, `destructiveHint` for record/stimulate/write_file,
+  `idempotentHint`, `openWorldHint` false) come from the registry entries; results are `structuredContent` with a
+  `detail` level (`summary`, `normal`, `full`). When an application opens a device or loads a setup the tool list
+  changes and subscribed clients are told. The static part of each registry is remembered in
+  `<settings>/mcp/<application>.registry.json`, so the tools stay described while the application is not running.
+- **Resources** `mne://instances` and `mne://instances/{instance}/status|alerts|results`, with subscriptions fed by the
+  application's pushed status and alerts.
+- **Safety (D40).** Agents observe until the operator grants them to act in the session (`control.grant` from an
+  operator client); a refused action is a tool error that says how to get the grant. Every change the agent makes is
+  logged by the service and written into the recording as an annotation (`agent 'mne mcp': pipeline/filter/h_freq
+  {"value":30}`), verified end to end.
+
+**Tests and CI.** New `test_mne_mcp` (integration): the protocol of both eras against fake applications in the test
+process (discovery, versions, malformed messages, tools generated from the registry, refusal and grant, device
+controls and node parameters, search/describe/run, resources and subscriptions, `wait` and cancellation, several
+applications, the registry cache) and an agent session on the MNE Scan service started by `mne_instances launch`:
+refused until an operator grants, then loads the auditory setup on a looped replay, starts, records, changes the
+filter, adds a marker, and the recording holds the agent's changes as annotations. `test_tool_exit_codes` has a row
+for `mne_mcp`. The Qt-free CI job starts `mne_scan --headless --control`, checks that `mne_mcp --list-tools` describes
+the service's registry and, where Node.js is installed (Linux, macOS), observes the service through the MCP Inspector
+CLI (`@modelcontextprotocol/inspector@2.18.0`, CI only). Coverage unit `src/tools/server/mne_mcp/` (floor 90 %;
+96.7 % lines measured locally). Docs: manual page `mne_mcp` with client configurations; the automation design records
+what the gateway implements.
+
+### Fixes found by CI and the integration (TASK 4, N9b)
+
+- GCC 14 at -O2 reported a false `-Wstringop-overflow` in the Neuromag FIFF writer and a false `-Wmaybe-uninitialized`
+  in a test helper; both are written the way GCC follows.
+- The 2.x reference tolerances hold across compilers (MSVC, GCC, clang): forward gains and source estimates compare within
+  1e-5 of their largest magnitude, channels projected out by SSP or SPHARA within an absolute 1e-20.
+- `NoiseReductionStream` and `ForwardStream` name the authors of the 2.x plugins they were adapted from; "johaenns" is
+  Johannes Vorwerk in every header.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
