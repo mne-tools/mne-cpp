@@ -4,7 +4,9 @@
  * Copyright (c) 2026 MNE-CPP Authors
  *
  * @file     noise_reduction_stream.cpp
- * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
+ *           Gabriel Motta <gabrielbenmotta@gmail.com>;
+ *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    3.0.0
  * @date     December 2026
  * @brief    NoiseReductionStream definitions.
@@ -449,17 +451,17 @@ EngineExpected<std::unique_ptr<ParameterChange>> NoiseReductionStream::stage_par
     Settings next = m_settings;
     enum class Step : std::uint8_t
     {
-        Correction,
-        Filter,
-        Sphara
+        CorrectionStep,
+        FilterStep,
+        SpharaStep
     };
-    Step step = Step::Filter;
+    Step step = Step::FilterStep;
     if (id == "ssp") {
         next.ssp = std::get<bool>(value);
-        step = Step::Correction;
+        step = Step::CorrectionStep;
     } else if (id == "compensator") {
         next.compensator = static_cast<int>(std::get<std::int64_t>(value));
-        step = Step::Correction;
+        step = Step::CorrectionStep;
     } else if (id == "filter") {
         next.filter = std::get<bool>(value);
     } else if (id == "filter_type") {
@@ -477,7 +479,7 @@ EngineExpected<std::unique_ptr<ParameterChange>> NoiseReductionStream::stage_par
     } else if (id == "filter_channels") {
         next.filter_channels = std::get<std::string>(value);
     } else if (id == "sphara" || id == "sphara_system" || id == "sphara_first" || id == "sphara_second") {
-        step = Step::Sphara;
+        step = Step::SpharaStep;
         if (id == "sphara") {
             next.sphara = std::get<bool>(value);
         } else if (id == "sphara_system") {
@@ -494,11 +496,11 @@ EngineExpected<std::unique_ptr<ParameterChange>> NoiseReductionStream::stage_par
     }
     // The new step, built here on the control side; the commit swaps the pointers
     switch (step) {
-        case Step::Correction:
+        case Step::CorrectionStep:
             return std::unique_ptr<ParameterChange>(std::make_unique<ParameterSwap<std::unique_ptr<Correction>>>(m_correction, make_correction()));
-        case Step::Sphara:
+        case Step::SpharaStep:
             return std::unique_ptr<ParameterChange>(std::make_unique<ParameterSwap<std::unique_ptr<Sphara>>>(m_sphara, make_sphara()));
-        case Step::Filter:
+        case Step::FilterStep:
             break;
     }
     auto filter = make_filter();

@@ -4,7 +4,9 @@
  * Copyright (c) 2026 MNE-CPP Authors
  *
  * @file     noise_reduction_stream.h
- * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
+ *           Gabriel Motta <gabrielbenmotta@gmail.com>;
+ *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    3.0.0
  * @date     December 2026
  * @brief    NoiseReductionStream: SSP, compensation, a causal FIR filter and SPHARA on a stream, each switchable live.

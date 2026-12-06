@@ -5,7 +5,7 @@
  *
  * @file     main.cpp
  * @author   Gabriel Motta <gabrielbenmotta@gmail.com>;
- *           johaenns <j.vorw01@gmail.com>;
+ *           Johannes Vorwerk <j.vorw01@gmail.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>

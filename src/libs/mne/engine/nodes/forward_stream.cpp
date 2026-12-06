@@ -4,7 +4,10 @@
  * Copyright (c) 2026 MNE-CPP Authors
  *
  * @file     forward_stream.cpp
- * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
+ *           Ruben Dörfel <ruben.doerfel@tu-ilmenau.de>;
+ *           Johannes Vorwerk <j.vorw01@gmail.com>;
+ *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    3.0.0
  * @date     December 2026
  * @brief    ForwardStream definitions.

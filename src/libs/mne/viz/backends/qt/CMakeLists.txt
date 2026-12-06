@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2022-2026 MNE-CPP Authors
 #   Gabriel Motta <gabrielbenmotta@gmail.com>
-#   johaenns <j.vorw01@gmail.com>
+#   Johannes Vorwerk <j.vorw01@gmail.com>
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # mne_viz_qt is the Qt backend of mne_viz: QRhi rendering of GPU frames, QWindow hosts, 2-D plots and viewers,
