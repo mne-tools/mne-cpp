@@ -145,8 +145,15 @@ private:
     void apply_rows();
     void apply_scale();
 
+    /** Height of the header above the browser, where the tile's quick controls float. */
+    static constexpr double kTraceHeader = 52.0;
+
     const ScanStreamData& m_stream;
     viz::RawStreamBrowser m_browser;
+    viz::SurfaceCompositor m_composite;
+    viz::ApproximateTextMetrics m_approximate;
+    const viz::TextMetrics* m_metrics = &m_approximate;
+    std::uint64_t m_legendRevision = 0;
     std::vector<int> m_rows;
     bool m_defaultRows = true;
     bool m_configured = false;

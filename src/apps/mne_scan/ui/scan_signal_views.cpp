@@ -95,6 +95,13 @@ const char* type_name(ScanChannelType type)
     return "channels";
 }
 
+/** @return The name of a channel type in the legend of the traces, e.g. "MEG grad". */
+const char* legend_name(ScanChannelType type)
+{
+    static constexpr std::array<const char*, 12> kNames = {"MEG grad", "MEG mag", "EEG", "EOG", "ECG", "EMG", "Stim", "HbO", "HbR", "fNIRS", "Voxel", "Misc"};
+    return kNames.at(static_cast<std::size_t>(type));
+}
+
 /** @return A nice step for about @p count ticks over @p span. */
 double nice_step(double span, int count)
 {
@@ -163,7 +170,10 @@ ScanTraceView::ScanTraceView(const Theme& theme, const ScanStreamData& stream)
 
 //=============================================================================================================
 
-ScanTraceView::~ScanTraceView() = default;
+ScanTraceView::~ScanTraceView()
+{
+    m_composite.forget(m_browser.client());
+}
 
 //=============================================================================================================
 
@@ -477,6 +487,8 @@ void ScanTraceView::attach(RenderSurface* surface)
 void ScanTraceView::set_text_metrics(const TextMetrics* metrics)
 {
     ScanView::set_text_metrics(metrics);
+    m_metrics = metrics != nullptr ? metrics : &m_approximate;
+    ++m_legendRevision;
     m_browser.client().set_text_metrics(metrics);
 }
 
@@ -485,21 +497,32 @@ void ScanTraceView::set_text_metrics(const TextMetrics* metrics)
 void ScanTraceView::resize(const RenderSurfaceSize& size)
 {
     ScanView::resize(size);
-    m_browser.client().resize(size);
+    // The browser below the header, where the tile's quick controls float
+    RenderSurfaceSize below = size;
+    below.height = std::max(1, size.height - static_cast<int>(kTraceHeader));
+    below.pixel_height = std::max(1, static_cast<int>(std::lround(below.height * size.device_pixel_ratio)));
+    m_browser.client().resize(below);
 }
 
 //=============================================================================================================
 
 bool ScanTraceView::handle_pointer(const PointerEvent& event)
 {
-    return live() && m_browser.client().handle_pointer(event);
+    if (!live() || (event.y < kTraceHeader && event.type == PointerEvent::Type::Press)) {
+        return false;
+    }
+    PointerEvent moved = event;
+    moved.y -= kTraceHeader;
+    return m_browser.client().handle_pointer(moved);
 }
 
 //=============================================================================================================
 
 bool ScanTraceView::handle_wheel(const WheelEvent& event)
 {
-    return live() && m_browser.client().handle_wheel(event);
+    WheelEvent moved = event;
+    moved.y -= kTraceHeader;
+    return live() && m_browser.client().handle_wheel(moved);
 }
 
 //=============================================================================================================
@@ -520,7 +543,7 @@ bool ScanTraceView::tick(std::int64_t now_ms)
 
 std::string ScanTraceView::tooltip(double x, double y) const
 {
-    return live() ? m_browser.client().tooltip(x, y) : std::string();
+    return live() && y >= kTraceHeader ? m_browser.client().tooltip(x, y - kTraceHeader) : std::string();
 }
 
 //=============================================================================================================
@@ -534,14 +557,45 @@ GPUFrame ScanTraceView::frame(const GPUFrameTarget& target)
         pull();
     }
     apply_theme();
-    return m_browser.client().frame(target);
+    const double w = width() > 0.0 ? width() : target.pixel_width / std::max(target.device_pixel_ratio, 1e-3);
+    const double h = height() > 0.0 ? height() : target.pixel_height / std::max(target.device_pixel_ratio, 1e-3);
+    m_composite.begin(target, theme().surface);
+    // The header: the colours of the channel types shown, left of the tile's quick controls
+    const std::uint64_t revision = (static_cast<std::uint64_t>(m_rows.size()) << 2U) | (theme().is_dark ? 1U : 0U) | (m_legendRevision << 16U);
+    m_composite.add_layer("header", Rect{0.0, 0.0, w, kTraceHeader}, revision, [this, w]() {
+        const Theme& t = theme();
+        Canvas canvas(std::max(1.0, w), kTraceHeader, t.surface);
+        canvas.set_antialiasing(true);
+        const ChromePainter painter(canvas, t, *m_metrics);
+        std::vector<std::pair<std::string, Color>> types;
+        for (const int row : m_rows) {
+            const ScanChannel& channel = m_stream.channels().at(static_cast<std::size_t>(row));
+            const std::string name(legend_name(channel.type));
+            if (std::ranges::none_of(types, [&name](const auto& type) { return type.first == name; })) {
+                types.emplace_back(name, t.trace_color(scan_trace_type(channel.type)));
+            }
+        }
+        const Font font = t.font(t.caption_font_size);
+        double x = 14.0;
+        for (const auto& [name, color] : types) {
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(color));
+            canvas.draw_rounded_rect(Rect{x, kTraceHeader / 2.0 - 5.0, 3.0, 10.0}, 1.5, 1.5);
+            const double advance = painter.text_width(font, name);
+            painter.text(Rect{x + 8.0, 0.0, advance + 4.0, kTraceHeader}, name, font, t.muted_text);
+            x += advance + 24.0;
+        }
+        return canvas.take();
+    });
+    m_composite.add_client(m_browser.client(), Rect{0.0, kTraceHeader, w, std::max(1.0, h - kTraceHeader)});
+    return m_composite.finish();
 }
 
 //=============================================================================================================
 
 const GPUResources& ScanTraceView::resources() const
 {
-    return live() && m_configured ? m_browser.client().resources() : ScanView::resources();
+    return live() && m_configured ? m_composite.resources() : ScanView::resources();
 }
 
 //=============================================================================================================

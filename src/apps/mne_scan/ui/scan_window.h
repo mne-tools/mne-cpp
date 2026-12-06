@@ -422,6 +422,7 @@ private:
     std::unique_ptr<viz::SettingsForm> m_notesForm;
     std::unique_ptr<viz::FormView> m_notesView;
     std::map<std::string, std::unique_ptr<NodeForm>> m_nodeForms;
+    std::vector<std::unique_ptr<NodeForm>> m_retiredForms; // replaced forms the inspector may still show until it is rebuilt
     std::unique_ptr<viz::SettingsForm> m_commandForm;
     std::unique_ptr<viz::FormView> m_commandView;
     std::string m_commandId;

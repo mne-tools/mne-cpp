@@ -412,6 +412,9 @@ ScanWindow::NodeForm& ScanWindow::node_form(const std::string& prefix, bool insp
     if (slot && slot->ids == ids) {
         return *slot;
     }
+    if (slot) {
+        m_retiredForms.push_back(std::move(slot));
+    }
     slot = std::make_unique<NodeForm>();
     slot->prefix = prefix;
     slot->ids = ids;

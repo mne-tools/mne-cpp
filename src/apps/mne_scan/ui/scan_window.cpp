@@ -497,6 +497,11 @@ void ScanWindow::update(std::int64_t now_ms)
     for (const std::function<void()>& task : posted) {
         task();
     }
+    if (!m_retiredForms.empty()) {
+        // The inspector lets go of replaced forms before they are destroyed
+        update_inspector();
+        m_retiredForms.clear();
+    }
 
     const ScanServiceLink::State state = m_link.state();
     if (state != m_linkState) {
@@ -1082,6 +1087,9 @@ void ScanWindow::load_setup(const std::string& file, const std::string& uri, con
         m_streams.clear();
         m_results.clear();
         m_resultVersions.clear();
+        for (auto& [prefix, form] : m_nodeForms) {
+            m_retiredForms.push_back(std::move(form));
+        }
         m_nodeForms.clear();
         call("setup.get", {}, [this, next_step](const JSONValue& setup) {
             apply_setup(setup.to_object());
