@@ -210,6 +210,18 @@ void scan_draw_empty(const viz::ChromePainter& painter, const viz::Rect& area, v
  */
 double scan_draw_legend(const viz::ChromePainter& painter, viz::Point origin, std::span<const std::pair<std::string, viz::StatusSeverity>> chips);
 
+//=============================================================================================================
+/**
+ * Gives a trace browser the Clinical Calm colours of a theme: background, signal colour and the colours of its
+ * channel types.
+ *
+ * @param[in, out] browser  The browser.
+ * @param[in] theme         The theme.
+ *
+ * @since 3.0.0
+ */
+void scan_apply_trace_theme(viz::TraceBrowserClient& browser, const viz::Theme& theme);
+
 } // namespace mne
 
 #endif // MNE_SCAN_VIEW_H

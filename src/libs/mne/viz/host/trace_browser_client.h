@@ -697,6 +697,22 @@ public:
 
     //=========================================================================================================
     /**
+     * Tells the browser that only the samples @p first to @p last of the source changed, e.g. the columns a
+     * real-time sweep wrote. The next frame reports as its damage only the columns of these samples, of the sweep
+     * cursor and of changed events in the traces, the ruler when events changed, and the chrome whose drawing
+     * changed (e.g. the level bars of the labels), so a host that keeps the previous frame redraws just that strip.
+     * Any other change since the last frame (scrolling, size, colours, rows, the overview) makes the frame report no
+     * damage: everything is drawn.
+     *
+     * @param[in] first     First changed sample.
+     * @param[in] last      Last changed sample.
+     *
+     * @since 3.0.0
+     */
+    void samples_changed(int first, int last);
+
+    //=========================================================================================================
+    /**
      * @return The sample of the sweep cursor, -1 if hidden.
      *
      * @since 3.0.0
@@ -929,7 +945,16 @@ private:
         double grab = 0.0; // pointer minus thumb start along the track
     };
 
+    /** Columns of the traces that changed since the last frame, in samples. */
+    struct SampleSpan
+    {
+        double first = 0.0;
+        double last = 0.0;
+    };
+
     void install_effects();
+    void track_samples(double first, double last);
+    void request() const;
     void relayout();
     void apply_window();
     void refresh_rows();
@@ -999,6 +1024,12 @@ private:
     GpuHandle m_chromePipeline = 0;
     GpuHandle m_chromeQuad = 0;
     std::array<GpuHandle, 4> m_chromeTextures{};
+    std::array<std::uint64_t, 4> m_chromeRevisions{};
+
+    // Damage: what changed since the last frame, if every change was tracked
+    std::vector<SampleSpan> m_changedSamples;
+    bool m_rulerChanged = false;
+    mutable bool m_untracked = true;
 };
 
 } // namespace mne::viz

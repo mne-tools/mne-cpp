@@ -16,6 +16,8 @@
 
 #include "scan_signal_views.h"
 
+#include <mne/core/core.h>
+
 //=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
@@ -156,6 +158,179 @@ ScanTraceView::ScanTraceView(const Theme& theme, const ScanStreamData& stream)
 : ScanView(theme)
 , m_stream(stream)
 {
+    m_browser.set_time_spacer(1000);
+}
+
+//=============================================================================================================
+
+ScanTraceView::~ScanTraceView() = default;
+
+//=============================================================================================================
+
+bool ScanTraceView::live() const
+{
+    return !m_stream.channels().empty() && m_stream.sfreq() > 0.0;
+}
+
+//=============================================================================================================
+
+void ScanTraceView::configure()
+{
+    // The measurement info of the browser from the channels of stream.info
+    auto info = std::make_shared<Info>();
+    info->sfreq = static_cast<float>(m_stream.sfreq());
+    info->chs.reserve(m_stream.channels().size());
+    info->ch_names.reserve(m_stream.channels().size());
+    for (const ScanChannel& channel : m_stream.channels()) {
+        ChannelInfo ch;
+        ch.ch_name = channel.name;
+        ch.cal = 1.f;
+        ch.range = 1.f;
+        ch.unit = FIFF_UNIT_V;
+        switch (channel.type) {
+            case ScanChannelType::Grad:
+                ch.kind = FIFFV_MEG_CH;
+                ch.unit = FIFF_UNIT_T_M;
+                break;
+            case ScanChannelType::Mag:
+                ch.kind = FIFFV_MEG_CH;
+                ch.unit = FIFF_UNIT_T;
+                break;
+            case ScanChannelType::EEG:
+                ch.kind = FIFFV_EEG_CH;
+                break;
+            case ScanChannelType::EOG:
+                ch.kind = FIFFV_EOG_CH;
+                break;
+            case ScanChannelType::ECG:
+                ch.kind = FIFFV_ECG_CH;
+                break;
+            case ScanChannelType::EMG:
+                ch.kind = FIFFV_EMG_CH;
+                break;
+            case ScanChannelType::Stim:
+                ch.kind = FIFFV_STIM_CH;
+                ch.unit = FIFF_UNIT_NONE;
+                break;
+            case ScanChannelType::HbO:
+            case ScanChannelType::HbR:
+            case ScanChannelType::FNIRS:
+                ch.kind = FIFFV_FNIRS_CH;
+                ch.unit = FIFF_UNIT_MOL;
+                break;
+            default:
+                ch.kind = FIFFV_MISC_CH;
+                break;
+        }
+        if (channel.bad) {
+            info->bads.push_back(channel.name);
+        }
+        info->ch_names.push_back(channel.name);
+        info->chs.push_back(std::move(ch));
+    }
+    info->nchan = static_cast<std::int32_t>(info->chs.size());
+    m_browser.init(std::move(info));
+    m_browser.set_window_size(static_cast<int>(std::lround(m_window)));
+    const int stim = m_stream.index_of("STI 014") >= 0 ? m_stream.index_of("STI 014") : m_stream.first_of(ScanChannelType::Stim);
+    std::map<double, Color> colors;
+    for (int code = 1; code <= 32; ++code) {
+        colors[code] = trigger_color(theme(), code);
+    }
+    m_browser.set_trigger_info(std::move(colors), stim >= 0, stim >= 0 ? m_stream.channels().at(static_cast<std::size_t>(stim)).name : std::string(), 0.5);
+    m_themeApplied = false;
+    apply_theme();
+    apply_scale();
+    apply_rows();
+    m_shown = -1;
+    m_configured = true;
+}
+
+//=============================================================================================================
+
+void ScanTraceView::apply_theme()
+{
+    const Theme& t = theme();
+    if (m_themeApplied && m_appliedDark == t.is_dark) {
+        return;
+    }
+    m_themeApplied = true;
+    m_appliedDark = t.is_dark;
+    scan_apply_trace_theme(m_browser.client(), t);
+    m_browser.set_background_color(t.surface);
+    std::vector<Color> colors;
+    colors.reserve(m_stream.channels().size());
+    for (const ScanChannel& channel : m_stream.channels()) {
+        colors.push_back(t.trace_color(scan_trace_type(channel.type)));
+    }
+    m_browser.set_channel_colors(std::move(colors));
+    std::map<double, Color> triggers;
+    for (int code = 1; code <= 32; ++code) {
+        triggers[code] = trigger_color(t, code);
+    }
+    m_browser.set_trigger_info(std::move(triggers), m_browser.source().trigger_detection_active(), m_browser.source().trigger_channel_name(), 0.5);
+}
+
+//=============================================================================================================
+
+void ScanTraceView::apply_scale()
+{
+    // Half a row is the clinical default of each type over the gain
+    const auto amplitude = [this](ScanChannelType type) {
+        return static_cast<float>(scan_default_scale(type) / m_gain);
+    };
+    m_browser.set_scale_map({{FIFF_UNIT_T_M, amplitude(ScanChannelType::Grad)},
+                             {FIFF_UNIT_T, amplitude(ScanChannelType::Mag)},
+                             {FIFFV_EEG_CH, amplitude(ScanChannelType::EEG)},
+                             {FIFFV_EOG_CH, amplitude(ScanChannelType::EOG)},
+                             {FIFFV_ECG_CH, amplitude(ScanChannelType::ECG)},
+                             {FIFFV_EMG_CH, amplitude(ScanChannelType::EMG)},
+                             {FIFFV_FNIRS_CH, amplitude(ScanChannelType::HbO)},
+                             {FIFFV_MISC_CH, amplitude(ScanChannelType::Misc)},
+                             {FIFFV_STIM_CH, 5.f}});
+}
+
+//=============================================================================================================
+
+void ScanTraceView::apply_rows()
+{
+    if (m_defaultRows) {
+        m_rows = default_rows();
+    }
+    std::vector<std::string> names;
+    names.reserve(m_rows.size());
+    for (const int row : m_rows) {
+        names.push_back(m_stream.channels().at(static_cast<std::size_t>(row)).name);
+    }
+    m_browser.show_channels(std::move(names));
+    m_browser.set_zoom(std::min<double>(m_visible, std::max<std::size_t>(1, m_rows.size())));
+}
+
+//=============================================================================================================
+
+std::int64_t ScanTraceView::pull()
+{
+    if (!live()) {
+        return 0;
+    }
+    if (!m_configured || m_browser.source().info()->chs.size() != m_stream.channels().size() || m_stream.frames() < m_shown) {
+        configure();
+    }
+    const std::int64_t newest = m_stream.frames();
+    const auto window = static_cast<std::int64_t>(std::ceil(m_window * m_stream.sfreq()));
+    const std::int64_t first = std::max({m_shown, m_stream.oldest(), newest - window});
+    m_shown = newest;
+    if (first >= newest) {
+        return 0;
+    }
+    const auto channels = static_cast<Eigen::Index>(m_stream.channels().size());
+    Eigen::MatrixXd block(channels, newest - first);
+    for (std::int64_t f = first; f < newest; ++f) {
+        for (Eigen::Index c = 0; c < channels; ++c) {
+            block(c, f - first) = m_stream.value(static_cast<int>(c), f);
+        }
+    }
+    m_browser.add_data(std::span<const Eigen::MatrixXd>(&block, 1));
+    return newest - first;
 }
 
 //=============================================================================================================
@@ -205,7 +380,9 @@ void ScanTraceView::set_channels(std::vector<int> channels)
 {
     m_defaultRows = channels.empty();
     m_rows = std::move(channels);
-    m_first = 0;
+    if (m_configured) {
+        apply_rows();
+    }
     changed();
 }
 
@@ -214,6 +391,12 @@ void ScanTraceView::set_channels(std::vector<int> channels)
 void ScanTraceView::set_window(double seconds)
 {
     m_window = std::clamp(seconds, 1.0, 60.0);
+    if (m_configured) {
+        // The sweep starts again with the last window of the history
+        m_browser.set_window_size(static_cast<int>(std::lround(m_window)));
+        m_shown = -1;
+        pull();
+    }
     changed();
 }
 
@@ -222,6 +405,9 @@ void ScanTraceView::set_window(double seconds)
 void ScanTraceView::set_gain(double factor)
 {
     m_gain = std::clamp(factor, 1.0 / 64.0, 64.0);
+    if (m_configured) {
+        apply_scale();
+    }
     changed();
 }
 
@@ -230,6 +416,9 @@ void ScanTraceView::set_gain(double factor)
 void ScanTraceView::set_visible_rows(int rows)
 {
     m_visible = std::max(4, rows);
+    if (m_configured) {
+        apply_rows();
+    }
     changed();
 }
 
@@ -261,9 +450,11 @@ JSONObject ScanTraceView::inspect() const
     JSONObject json = ScanView::inspect();
     json.insert("stream", m_stream.node());
     json.insert("frames", m_stream.frames());
+    json.insert("shown", std::max<std::int64_t>(0, m_shown));
     json.insert("window", m_window);
     json.insert("scale", scale_text());
     json.insert("triggers", static_cast<std::int64_t>(m_stream.triggers().size()));
+    json.insert("frozen", m_browser.frozen());
     JSONArray names;
     const std::vector<int> rows = m_defaultRows ? default_rows() : m_rows;
     for (const int row : rows) {
@@ -275,209 +466,89 @@ JSONObject ScanTraceView::inspect() const
 
 //=============================================================================================================
 
+void ScanTraceView::attach(RenderSurface* surface)
+{
+    ScanView::attach(surface);
+    m_browser.client().attach(surface);
+}
+
+//=============================================================================================================
+
+void ScanTraceView::set_text_metrics(const TextMetrics* metrics)
+{
+    ScanView::set_text_metrics(metrics);
+    m_browser.client().set_text_metrics(metrics);
+}
+
+//=============================================================================================================
+
+void ScanTraceView::resize(const RenderSurfaceSize& size)
+{
+    ScanView::resize(size);
+    m_browser.client().resize(size);
+}
+
+//=============================================================================================================
+
+bool ScanTraceView::handle_pointer(const PointerEvent& event)
+{
+    return live() && m_browser.client().handle_pointer(event);
+}
+
+//=============================================================================================================
+
 bool ScanTraceView::handle_wheel(const WheelEvent& event)
 {
-    const std::size_t rows = m_defaultRows ? default_rows().size() : m_rows.size();
-    const int last = std::max(0, static_cast<int>(rows) - m_visible);
-    const int step = event.angle_delta_y > 0 ? -3 : (event.angle_delta_y < 0 ? 3 : 0);
-    const int first = std::clamp(m_first + step, 0, last);
-    if (first == m_first) {
-        return false;
-    }
-    m_first = first;
-    changed();
-    return true;
+    return live() && m_browser.client().handle_wheel(event);
+}
+
+//=============================================================================================================
+
+bool ScanTraceView::handle_key(const KeyEvent& event)
+{
+    return live() && m_browser.client().handle_key(event);
+}
+
+//=============================================================================================================
+
+bool ScanTraceView::tick(std::int64_t now_ms)
+{
+    return live() && m_browser.client().tick(now_ms);
 }
 
 //=============================================================================================================
 
 std::string ScanTraceView::tooltip(double x, double y) const
 {
-    if (x > m_plot.x || m_plot.height <= 0.0) {
-        return {};
-    }
-    const std::vector<int> rows = m_defaultRows ? default_rows() : m_rows;
-    const int shown = std::min<int>(m_visible, static_cast<int>(rows.size()) - m_first);
-    const auto row = static_cast<int>((y - m_plot.y) / (m_plot.height / std::max(1, shown)));
-    if (row < 0 || row >= shown) {
-        return {};
-    }
-    const ScanChannel& channel = m_stream.channels().at(static_cast<std::size_t>(rows.at(static_cast<std::size_t>(m_first) + static_cast<std::size_t>(row))));
-    return channel.name + (channel.bad ? "\nMarked bad" : "");
+    return live() ? m_browser.client().tooltip(x, y) : std::string();
 }
 
 //=============================================================================================================
 
-void ScanTraceView::paint(Canvas& canvas, const Rect& area, const ChromePainter& painter)
+GPUFrame ScanTraceView::frame(const GPUFrameTarget& target)
 {
-    const Theme& t = theme();
-    if (m_stream.channels().empty() || m_stream.sfreq() <= 0.0) {
-        scan_draw_empty(painter, area, Icon::Wave, "Waiting for data", "The traces appear when the acquisition runs.");
-        return;
+    if (!live()) {
+        return ScanView::frame(target);
     }
-    if (m_defaultRows) {
-        m_rows = default_rows();
+    if (!m_configured) {
+        pull();
     }
-    const double gutter = 96.0;
-    const double ruler = 40.0;
-    const Rect plot{area.x + gutter, area.y + 54.0, area.width - gutter - 14.0, area.height - ruler - 58.0};
-    m_plot = plot;
-    const int shown = std::min<int>(m_visible, static_cast<int>(m_rows.size()) - m_first);
-    if (shown <= 0 || plot.width < 20.0 || plot.height < 20.0) {
-        return;
-    }
-    const double rowHeight = plot.height / shown;
-    const auto windowFrames = static_cast<std::int64_t>(std::max(16.0, std::round(m_window * m_stream.sfreq())));
-    const std::int64_t newest = m_stream.frames() - 1;
-    const std::int64_t oldest = std::max(m_stream.oldest(), newest - windowFrames + 1);
-    const std::int64_t cursor = newest >= 0 ? newest % windowFrames : -1;
-    const auto frame_at = [&](std::int64_t position) {
-        return newest - ((cursor - position + windowFrames) % windowFrames);
-    };
-    const auto x_of = [&](std::int64_t position) {
-        return plot.x + plot.width * static_cast<double>(position) / static_cast<double>(windowFrames);
-    };
+    apply_theme();
+    return m_browser.client().frame(target);
+}
 
-    // Grid every second of the sweep
-    const double seconds = static_cast<double>(windowFrames) / m_stream.sfreq();
-    canvas.set_pen(Pen{t.separator, 1.0});
-    for (int s = 0; s <= static_cast<int>(seconds); ++s) {
-        const double x = std::round(plot.x + plot.width * s / seconds) + 0.5;
-        canvas.draw_line({x, plot.y}, {x, plot.bottom()});
-    }
+//=============================================================================================================
 
-    const Font labelFont = t.mono_font(t.caption_font_size);
-    const auto columns = static_cast<int>(std::max(32.0, plot.width));
-    std::vector<Point> left;
-    std::vector<Point> right;
-    left.reserve(static_cast<std::size_t>(columns) * 2);
-    right.reserve(static_cast<std::size_t>(columns) * 2);
-    for (int r = 0; r < shown; ++r) {
-        const int index = m_rows.at(static_cast<std::size_t>(m_first) + static_cast<std::size_t>(r));
-        const ScanChannel& channel = m_stream.channels().at(static_cast<std::size_t>(index));
-        const double cy = plot.y + rowHeight * (r + 0.5);
-        const Color color = t.trace_color(scan_trace_type(channel.type));
-        canvas.set_pen(Pen::none());
-        canvas.set_brush(Brush::solid(color));
-        canvas.draw_rounded_rect(Rect{area.x + 12.0, cy - 6.0, 3.0, 12.0}, 1.5, 1.5);
-        painter.text(Rect{area.x + 22.0, cy - 9.0, gutter - 28.0, 18.0}, channel.name, labelFont, channel.bad ? t.subtle_text : t.muted_text);
-        if (channel.bad) {
-            canvas.set_pen(Pen{with_alpha(t.negative, 140), 1.0});
-            canvas.draw_line({area.x + 22.0, cy}, {area.x + 22.0 + painter.text_width(labelFont, channel.name), cy});
-        }
-        if (newest < 0) {
-            continue;
-        }
-        // Mean and scale of the window
-        double mean = 0.0;
-        double peak = 0.0;
-        std::int64_t count = 0;
-        for (std::int64_t f = oldest; f <= newest; f += std::max<std::int64_t>(1, (newest - oldest) / 512)) {
-            const double v = m_stream.value(index, f);
-            mean += v;
-            peak = std::max(peak, std::abs(v));
-            ++count;
-        }
-        mean = count > 0 ? mean / static_cast<double>(count) : 0.0;
-        const bool stim = channel.type == ScanChannelType::Stim;
-        const double scale = stim ? std::max(1.0, peak) / 1.6 : scan_default_scale(channel.type) / m_gain;
-        const double offset = stim ? 0.0 : mean;
-        const double half = rowHeight * 0.48;
-        const auto y_of = [&](double v) {
-            return std::clamp(cy - (v - offset) / scale * half, cy - rowHeight * 0.9, cy + rowHeight * 0.9);
-        };
-        left.clear();
-        right.clear();
-        for (int x = 0; x < columns; ++x) {
-            const auto p0 = static_cast<std::int64_t>(static_cast<double>(x) / columns * static_cast<double>(windowFrames));
-            const auto p1 = std::max(p0 + 1, static_cast<std::int64_t>(static_cast<double>(x + 1) / columns * static_cast<double>(windowFrames)));
-            float lo = 0.f;
-            float hi = 0.f;
-            bool any = false;
-            bool before = true;
-            for (std::int64_t p = p0; p < p1; ++p) {
-                const std::int64_t f = frame_at(p);
-                if (f < oldest || f > newest) {
-                    continue;
-                }
-                const float v = m_stream.value(index, f);
-                lo = any ? std::min(lo, v) : v;
-                hi = any ? std::max(hi, v) : v;
-                any = true;
-                before = p <= cursor;
-            }
-            if (!any) {
-                continue;
-            }
-            std::vector<Point>& line = before ? left : right;
-            const double px = plot.x + plot.width * x / columns;
-            line.push_back({px, y_of(x % 2 == 0 ? lo : hi)});
-            line.push_back({px, y_of(x % 2 == 0 ? hi : lo)});
-        }
-        canvas.save();
-        canvas.clip_rect(plot);
-        canvas.set_pen(Pen{channel.bad ? with_alpha(color, 70) : color, 0.9});
-        canvas.set_brush(Brush{});
-        if (left.size() > 1) {
-            canvas.draw_polyline(left);
-        }
-        if (right.size() > 1) {
-            canvas.draw_polyline(right);
-        }
-        canvas.restore();
-    }
+const GPUResources& ScanTraceView::resources() const
+{
+    return live() && m_configured ? m_browser.client().resources() : ScanView::resources();
+}
 
-    // Triggers: a line across the traces and the code below them, unless it would cover the previous one
-    double labelsEnd = -1e9;
-    for (const ScanStreamData::Trigger& trigger : m_stream.triggers()) {
-        if (trigger.frame < oldest || trigger.frame > newest) {
-            continue;
-        }
-        const double x = std::round(x_of(trigger.frame % windowFrames)) + 0.5;
-        const Color color = trigger_color(t, trigger.code);
-        canvas.set_pen(Pen{with_alpha(color, t.is_dark ? 70 : 60), 1.0});
-        canvas.draw_line({x, plot.y}, {x, plot.bottom() + 2.0});
-        const std::string label = std::to_string(trigger.code);
-        const Font font = t.mono_font(t.caption_font_size);
-        const double w = std::max(16.0, painter.text_width(font, label) + 8.0);
-        if (x - w / 2.0 < labelsEnd + 2.0) {
-            continue;
-        }
-        labelsEnd = x + w / 2.0;
-        canvas.set_pen(Pen::none());
-        canvas.set_brush(Brush::solid(color));
-        canvas.draw_rounded_rect(Rect{x - w / 2.0, plot.bottom() + 2.0, w, 14.0}, 4.0, 4.0);
-        painter.text(Rect{x - w / 2.0, plot.bottom() + 2.0, w, 14.0}, label, font, t.is_dark ? Color{12, 16, 22} : Color::white(), Align::Center);
-    }
+//=============================================================================================================
 
-    // The sweep cursor: the newest samples arrive here; the old sweep fades behind it
-    if (cursor >= 0) {
-        const double x = x_of(cursor);
-        canvas.set_pen(Pen::none());
-        canvas.set_brush(Brush::linear_gradient({x, 0.0}, {x + 36.0, 0.0}, {{0.0, with_alpha(t.surface, 255)}, {1.0, with_alpha(t.surface, 0)}}));
-        canvas.draw_rect(Rect{x, plot.y, std::min(36.0, plot.right() - x), plot.height});
-        canvas.set_brush(Brush::solid(t.accent_foreground));
-        canvas.draw_rect(Rect{x - 1.0, plot.y, 2.0, plot.height});
-    }
-
-    // Time ruler: the second of the acquisition at each grid line
-    if (newest >= 0) {
-        const double y = plot.bottom() + 20.0;
-        const Font font = t.mono_font(t.caption_font_size);
-        for (int s = 0; s <= static_cast<int>(seconds); ++s) {
-            const auto position = std::min<std::int64_t>(windowFrames - 1, static_cast<std::int64_t>(std::llround(s * m_stream.sfreq())));
-            const std::int64_t f = frame_at(position);
-            if (f < 0) {
-                continue;
-            }
-            const double x = plot.x + plot.width * s / seconds;
-            painter.text(Rect{x - 30.0, y, 60.0, 16.0}, std::format("{:.0f} s", std::floor(m_stream.time_of(f) + 0.5)), font, t.subtle_text, Align::Center);
-        }
-    }
-    if (static_cast<int>(m_rows.size()) > shown) {
-        const std::string more = std::format("{}\xE2\x80\x93{} of {}", m_first + 1, m_first + shown, m_rows.size());
-        painter.text(Rect{area.x + 12.0, plot.bottom() + 20.0, gutter - 16.0, 16.0}, more, t.font(t.caption_font_size), t.subtle_text);
-    }
+void ScanTraceView::paint(Canvas& /*canvas*/, const Rect& area, const ChromePainter& painter)
+{
+    scan_draw_empty(painter, area, Icon::Wave, "Waiting for data", "The traces appear when the acquisition runs.");
 }
 
 //=============================================================================================================

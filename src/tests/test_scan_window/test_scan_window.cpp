@@ -31,6 +31,7 @@
 #include <scan_window.h>
 
 #include <mne/base/cbor.h>
+#include <mne/core/constants.h>
 #include <mne/base/process.h>
 #include <mne/base/raster_image.h>
 #include <mne/base/string_utils.h>
@@ -179,6 +180,7 @@ private slots:
     void readsStreamsAndResults();
     void parsesTheCommandLine();
     void drawsTheViewsInBothThemes();
+    void sweepsTheLiveTracesInTheirDamage();
     void startsTheServiceAndShowsTheWelcome();
     void opensInItsHosts();
     void walksTheWorkflowOnTheSampleReplay();
@@ -450,13 +452,100 @@ void TestScanWindow::drawsTheViewsInBothThemes()
             target.device_pixel_ratio = 1.0;
             const Image picture = renderer.render(view->frame(target), view->resources());
             QVERIFY2(drawn(picture), view->kind().c_str());
-            QVERIFY(view->paints() == 1);
+            // The traces are drawn by mne_viz's raw browser, the other views paint their canvas once
+            QCOMPARE(view->paints(), view->kind() == "traces" ? std::uint64_t{0} : std::uint64_t{1});
             QVERIFY(!view->inspect()["kind"].to_string().empty());
         }
         QCOMPARE(static_cast<ScanImpedanceView*>(views[12].get())->good(), 1);
         QVERIFY(static_cast<ScanBlockAverageView*>(views[4].get())->blocks() >= 2);
         QVERIFY(std::abs(static_cast<ScanHeadPositionView*>(views[8].get())->displacement() - 1.8) < 1e-9);
     }
+}
+
+//=============================================================================================================
+
+void TestScanWindow::sweepsTheLiveTracesInTheirDamage()
+{
+    // EEG and a trigger at 100 Hz: the traces sweep in the raw browser, a new block damages only its columns
+    ScanStreamData stream;
+    JSONArray channels;
+    for (int c = 0; c < 6; ++c) {
+        channels.append(JSONObject{{"name", std::format("EEG {:03}", c + 1)}, {"type", "eeg"}});
+    }
+    channels.append(JSONObject{{"name", "STI 014"}, {"type", "stim"}});
+    stream.configure("raw", JSONObject{{"sfreq", 100.0}, {"channels", channels}}, 12.0);
+    const auto frames = [](int first, int count) {
+        Eigen::MatrixXd block(7, count);
+        for (int f = 0; f < count; ++f) {
+            for (int c = 0; c < 6; ++c) {
+                block(c, f) = 40e-6 * std::sin((first + f) * 0.3 + c);
+            }
+            block(6, f) = (first + f) % 150 == 0 ? 2.0 : 0.0;
+        }
+        return block;
+    };
+    stream.append(frames(0, 400));
+    Theme theme = Theme::light();
+    ScanTraceView traces(theme, stream);
+    const FontTextMetrics metrics(FontLibrary::shared());
+    traces.set_text_metrics(&metrics);
+    RenderSurfaceSize size{800, 400, 800, 400, 1.0};
+    traces.resize(size);
+    GPUFrameTarget target;
+    target.pixel_width = 800;
+    target.pixel_height = 400;
+
+    // The first pull fills the sweep with the last window of the history
+    QCOMPARE(traces.pull(), std::int64_t{400});
+    QCOMPARE(traces.pull(), std::int64_t{0});
+    SoftwareRenderer renderer;
+    renderer.set_fonts(FontLibrary::shared());
+    GPUFrame first = traces.frame(target);
+    QVERIFY(!first.damage.has_value());
+    QVERIFY(drawn(renderer.redraw(first, traces.resources())));
+    QCOMPARE(traces.inspect()["shown"].to_integer(), std::int64_t{400});
+    QVERIFY(traces.browser().source().trigger_detection_active());
+
+    // Half a second: a strip of the traces (and the level bars of the labels) is damaged, not the whole view
+    stream.append(frames(400, 50));
+    QCOMPARE(traces.pull(), std::int64_t{50});
+    GPUFrame next = traces.frame(target);
+    QVERIFY(next.damage.has_value());
+    QVERIFY(!next.damage->empty());
+    std::int64_t damaged = 0;
+    for (const GPURect& rect : *next.damage) {
+        damaged += static_cast<std::int64_t>(rect.width) * rect.height;
+    }
+    QVERIFY2(damaged < 800 * 400 / 3, std::format("{} of {} pixels damaged", damaged, 800 * 400).c_str());
+    // Redrawing only the damage gives the picture of a whole repaint
+    const Image incremental = renderer.redraw(next, traces.resources());
+    SoftwareRenderer whole;
+    whole.set_fonts(FontLibrary::shared());
+    GPUFrame full = next;
+    full.damage.reset();
+    const Image repainted = whole.render(full, traces.resources());
+    QCOMPARE(incremental.width, repainted.width);
+    int differing = 0;
+    for (int y = 0; y < repainted.height; ++y) {
+        for (int x = 0; x < repainted.width; ++x) {
+            differing += incremental.pixel(x, y) == repainted.pixel(x, y) ? 0 : 1;
+        }
+    }
+    QCOMPARE(differing, 0);
+
+    // A theme switch, the gain and the window reach the browser; they repaint the whole view
+    QCOMPARE(traces.browser().source().channel_colors().front(), theme.trace_color(Theme::TraceType::EEG));
+    QCOMPARE(traces.browser().client().background_color(), theme.surface);
+    theme = Theme::dark();
+    traces.changed();
+    QVERIFY(!traces.frame(target).damage.has_value());
+    QCOMPARE(traces.browser().client().background_color(), theme.surface);
+    const float before = traces.browser().scale_map().at(FIFFV_EEG_CH);
+    traces.set_gain(2.0);
+    QCOMPARE(traces.browser().scale_map().at(FIFFV_EEG_CH), before / 2.f);
+    traces.set_window(2.0);
+    QCOMPARE(traces.browser().window_size(), 2);
+    QVERIFY(traces.scale_text().find("\xC2\xB5V") != std::string::npos);
 }
 
 //=============================================================================================================

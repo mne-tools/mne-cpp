@@ -177,7 +177,9 @@ void ScanWindow::refresh_live_views(std::int64_t now_ms)
     m_lastRepaint = now_ms;
     for (auto& [id, view] : m_views) {
         const std::string& kind = m_tileKinds[id];
-        if (kind == "traces" || kind == "haemoglobin" || (kind == "spectrum" && now_ms - m_lastQuality > 500)) {
+        if (auto* traces = dynamic_cast<ScanTraceView*>(view.get())) {
+            traces->pull();
+        } else if (kind == "haemoglobin" || (kind == "spectrum" && now_ms - m_lastQuality > 500)) {
             view->changed();
         } else if (kind == "doppler" || kind == "slices") {
             if (ScanStreamData* stream = main_image_stream()) {

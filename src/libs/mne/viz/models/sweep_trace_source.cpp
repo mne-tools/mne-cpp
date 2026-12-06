@@ -28,6 +28,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <utility>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -266,7 +267,7 @@ double SweepTraceSource::amplitude_max(int channel) const
         case FIFFV_MISC_CH:
             return scaled(FIFFV_MISC_CH, 1e-3);
         default:
-            return 1e-9;
+            return scaled(info.kind, 1e-9);
     }
 }
 
@@ -422,7 +423,7 @@ std::optional<TraceSource::Channel> SweepTraceSource::channel(int index) const
     channel.name = info.ch_name;
     channel.type_label = type_label(info);
     channel.amplitude_max = static_cast<float>(amplitude_max(index));
-    channel.color = m_sweep.frozen() ? frozen_color() : m_signalColor;
+    channel.color = m_sweep.frozen() ? frozen_color() : (std::cmp_less(index, m_channelColors.size()) ? m_channelColors[static_cast<std::size_t>(index)] : m_signalColor);
     channel.bad = std::ranges::contains(m_info->bads, info.ch_name);
     return channel;
 }

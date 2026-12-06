@@ -284,6 +284,15 @@ public:
 
     //=========================================================================================================
     /**
+     * @param[in] colors    Colours of the traces by channel index while not frozen (see
+     *                      SweepTraceSource::set_channel_colors()).
+     *
+     * @since 3.0.0
+     */
+    void set_channel_colors(std::vector<Color> colors);
+
+    //=========================================================================================================
+    /**
      * @param[in] scale_map     Amplitudes per channel type (see SweepTraceSource::set_scale_map()).
      *
      * @since 3.0.0

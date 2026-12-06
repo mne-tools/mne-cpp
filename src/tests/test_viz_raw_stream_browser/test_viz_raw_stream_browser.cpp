@@ -521,6 +521,53 @@ void test_browser()
     CHECK(hasCursor && figure.commands.size() > 10);
 }
 
+//=============================================================================================================
+
+void test_sweep_damage()
+{
+    // Colours per channel and scales of other kinds by their kind
+    auto info = make_info();
+    info->chs[2].kind = FIFFV_FNIRS_CH;
+    info->chs[2].unit = FIFF_UNIT_MOL;
+    RawStreamBrowser browser;
+    browser.init(info);
+    browser.set_window_size(1);
+    browser.set_scale_map({{FIFFV_FNIRS_CH, 4e-6f}});
+    CHECK(near(browser.source().amplitude_max(2), 4e-6f));
+    browser.set_channel_colors({Color{1, 2, 3}, Color{4, 5, 6}});
+    CHECK((browser.client().channels().channel(0)->color == Color{1, 2, 3}) && (browser.client().channels().channel(2)->color == browser.signal_color()));
+
+    TraceBrowserClient& client = browser.client();
+    client.resize(surface_size(600, 300));
+    GPUFrameTarget target;
+    target.pixel_width = 600;
+    target.pixel_height = 300;
+    browser.add_data(std::vector<Eigen::MatrixXd>{Eigen::MatrixXd::Random(4, 400)});
+    CHECK(!client.frame(target).damage.has_value());
+
+    // A block of 100 samples of the 1000 of the sweep damages about a tenth of the traces, and the chrome that changed
+    browser.add_data(std::vector<Eigen::MatrixXd>{Eigen::MatrixXd::Random(4, 100)});
+    const GPUFrame frame = client.frame(target);
+    CHECK(frame.damage.has_value() && !frame.damage->empty());
+    const Rect traces = client.trace_rect();
+    bool strip = false;
+    for (const GPURect& rect : frame.damage.value_or(std::vector<GPURect>{})) {
+        // The strip from sample 400 to 500 of the window
+        strip = strip || (rect.x <= static_cast<int>(traces.x + traces.width * 0.4) && rect.x + rect.width >= static_cast<int>(traces.x + traces.width * 0.5) && rect.width < traces.width * 0.5);
+    }
+    CHECK(strip);
+
+    // Nothing changed: no damage of its own; any other change draws everything
+    CHECK(!client.frame(target).damage.has_value());
+    browser.add_data(std::vector<Eigen::MatrixXd>{Eigen::MatrixXd::Random(4, 10)});
+    client.set_background_color({1, 1, 1});
+    CHECK(!client.frame(target).damage.has_value());
+    // A sweep that wraps damages its end and its start
+    browser.add_data(std::vector<Eigen::MatrixXd>{Eigen::MatrixXd::Random(4, 600)});
+    const GPUFrame wrapped = client.frame(target);
+    CHECK(wrapped.damage.has_value() && wrapped.damage->size() >= 2);
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -536,6 +583,7 @@ int main()
         {"projection_and_freeze", test_projection_and_freeze},
         {"channels_and_scales", test_channels_and_scales},
         {"browser", test_browser},
+        {"sweep_damage", test_sweep_damage},
     };
     for (const auto& [name, test] : tests) {
         const int before = g_failures;

@@ -289,6 +289,7 @@ void TraceBrowserClient::set_source(const TraceSource* source)
 
 void TraceBrowserClient::data_changed()
 {
+    m_untracked = true;
     ++m_dataRevision;
     refresh_rows();
     m_trace.data_changed();
@@ -308,9 +309,8 @@ void TraceBrowserClient::refresh_rows()
 
 void TraceBrowserClient::update() const
 {
-    if (surface()) {
-        surface()->request_update();
-    }
+    m_untracked = true;
+    request();
 }
 
 //=============================================================================================================
@@ -525,10 +525,26 @@ void TraceBrowserClient::set_butterfly_mode(bool enabled)
 
 void TraceBrowserClient::set_events(std::vector<TraceMarkers::Event> events)
 {
-    m_rulerEvents = events;
-    std::ranges::stable_sort(m_rulerEvents, {}, &TraceMarkers::Event::sample);
+    std::vector<TraceMarkers::Event> sorted = events;
+    std::ranges::stable_sort(sorted, {}, &TraceMarkers::Event::sample);
+    if (sorted == m_rulerEvents) {
+        return;
+    }
+    // The lines of events that came or went, and the chips of the ruler, which make room for each other
+    const auto track_missing = [this](const std::vector<TraceMarkers::Event>& from, const std::vector<TraceMarkers::Event>& in) {
+        for (const TraceMarkers::Event& event : from) {
+            if (std::ranges::find(in, event) == in.end()) {
+                track_samples(event.sample, event.sample);
+            }
+        }
+    };
+    track_missing(m_rulerEvents, sorted);
+    track_missing(sorted, m_rulerEvents);
+    m_rulerChanged = true;
+    m_rulerEvents = std::move(sorted);
     m_trace.markers().set_events(std::move(events));
-    overlay_changed();
+    m_trace.builder().invalidate_overlay();
+    request();
 }
 
 //=============================================================================================================
@@ -619,8 +635,51 @@ void TraceBrowserClient::set_time_spacing(double spacing)
 
 void TraceBrowserClient::set_sweep_cursor(int sample)
 {
+    const int before = m_trace.markers().sweep_cursor();
+    if (before == sample) {
+        return;
+    }
+    // The columns of the old and the new cursor: tracked, so a sweep damages only its strip
+    if (before >= 0) {
+        track_samples(before, before);
+    }
+    if (sample >= 0) {
+        track_samples(sample, sample);
+    }
     m_trace.markers().set_sweep_cursor(sample);
-    overlay_changed();
+    m_trace.builder().invalidate_overlay();
+    request();
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::samples_changed(int first, int last)
+{
+    ++m_dataRevision;
+    if (m_overviewVisible) {
+        // The overview shows the whole recording
+        m_untracked = true;
+    }
+    refresh_rows();
+    m_trace.data_changed();
+    track_samples(std::min(first, last), std::max(first, last));
+    request();
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::track_samples(double first, double last)
+{
+    m_changedSamples.push_back({first, last});
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::request() const
+{
+    if (surface()) {
+        surface()->request_update();
+    }
 }
 
 //=============================================================================================================
@@ -825,6 +884,7 @@ void TraceBrowserClient::set_text_metrics(const TextMetrics* metrics)
 
 void TraceBrowserClient::resize(const RenderSurfaceSize& size)
 {
+    m_untracked = true;
     m_size = size;
     relayout();
 }
@@ -1297,6 +1357,45 @@ GPUFrame TraceBrowserClient::frame(const GPUFrameTarget& target)
         }
         pass.draws.push_back(chrome_draw(index, region, canvas.take(), scale));
     }
+
+    // The damage, when every change since the last frame was tracked: columns of the traces, the ruler and the
+    // chrome whose drawing changed
+    const auto chromeChanged = [this](std::size_t index) {
+        const GPUTexture* texture = m_chromeTextures[index] != 0 ? m_trace.builder().resources().texture(m_chromeTextures[index]) : nullptr;
+        return texture != nullptr && texture->revision != m_chromeRevisions[index];
+    };
+    if (!m_untracked && (!m_changedSamples.empty() || m_rulerChanged)) {
+        std::vector<GPURect> damage;
+        const double spp = view().samples_per_pixel();
+        const Rect& traces = m_layout.traces;
+        for (const SampleSpan& span : m_changedSamples) {
+            if (spp <= 0.0) {
+                break;
+            }
+            // A margin for the width of lines, the cursor and antialiasing
+            const double left = std::max(traces.x, traces.x + (span.first - view().scroll_sample()) / spp - 3.0);
+            const double right = std::min(traces.right(), traces.x + (span.last + 1.0 - view().scroll_sample()) / spp + 3.0);
+            if (right > left) {
+                add_damage(damage, to_pixels(Rect{left, traces.y, right - left, traces.height}, scale));
+            }
+        }
+        if (m_rulerChanged) {
+            add_damage(damage, to_pixels(regions[1], scale));
+        }
+        for (std::size_t index = 0; index < regions.size(); ++index) {
+            if (chromeChanged(index)) {
+                add_damage(damage, to_pixels(regions[index], scale));
+            }
+        }
+        frame.damage = std::move(damage);
+    }
+    for (std::size_t index = 0; index < m_chromeTextures.size(); ++index) {
+        const GPUTexture* texture = m_chromeTextures[index] != 0 ? m_trace.builder().resources().texture(m_chromeTextures[index]) : nullptr;
+        m_chromeRevisions[index] = texture != nullptr ? texture->revision : 0;
+    }
+    m_changedSamples.clear();
+    m_rulerChanged = false;
+    m_untracked = false;
     return frame;
 }
 

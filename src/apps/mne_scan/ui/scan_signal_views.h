@@ -25,6 +25,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -38,8 +39,11 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief Live traces of a stream as a clinical sweep: channel labels with their type colour, min/max columns, the
- * sweep cursor where the newest samples arrive, trigger lines with their codes, bad channels dimmed, a time ruler.
+ * @brief Live traces of a stream: mne_viz's real-time raw browser (viz::RawStreamBrowser, a SweepTraceSource in a
+ * TraceBrowserClient) fed with the frames the window reads from the stream's display ring. The traces sweep from
+ * the left, the cursor marks where the newest samples arrive, triggers are lines in the colours of their codes and
+ * chips in the ruler, each channel type has its Clinical Calm colour. A double click freezes the display, a click on
+ * a label marks a channel bad. Only the columns the sweep wrote are redrawn (damage regions).
  *
  * @since 3.0.0
  */
@@ -54,6 +58,22 @@ public:
      * @since 3.0.0
      */
     ScanTraceView(const viz::Theme& theme, const ScanStreamData& stream);
+
+    ~ScanTraceView() override;
+
+    ScanTraceView(const ScanTraceView&) = delete;
+    ScanTraceView& operator=(const ScanTraceView&) = delete;
+
+    //=========================================================================================================
+    /**
+     * Writes the frames of the stream that arrived since the last call into the sweep; the first call takes the
+     * last window of the history.
+     *
+     * @return Frames written.
+     *
+     * @since 3.0.0
+     */
+    std::int64_t pull();
 
     //=========================================================================================================
     /**
@@ -95,25 +115,47 @@ public:
     /** @param[in] rows    Rows shown at once, at least 4. @since 3.0.0 */
     void set_visible_rows(int rows);
 
+    /** @return The browser that draws the traces, for tests. @since 3.0.0 */
+    [[nodiscard]] const viz::RawStreamBrowser& browser() const
+    {
+        return m_browser;
+    }
+
     std::string kind() const override;
     JSONObject inspect() const override;
+    void attach(viz::RenderSurface* surface) override;
+    void set_text_metrics(const viz::TextMetrics* metrics) override;
+    void resize(const viz::RenderSurfaceSize& size) override;
+    bool handle_pointer(const viz::PointerEvent& event) override;
     bool handle_wheel(const viz::WheelEvent& event) override;
+    bool handle_key(const viz::KeyEvent& event) override;
+    bool tick(std::int64_t now_ms) override;
     std::string tooltip(double x, double y) const override;
+    viz::GPUFrame frame(const viz::GPUFrameTarget& target) override;
+    const viz::GPUResources& resources() const override;
 
 protected:
     void paint(viz::Canvas& canvas, const viz::Rect& area, const viz::ChromePainter& painter) override;
 
 private:
     [[nodiscard]] std::vector<int> default_rows() const;
+    [[nodiscard]] bool live() const;
+    void configure();
+    void apply_theme();
+    void apply_rows();
+    void apply_scale();
 
     const ScanStreamData& m_stream;
+    viz::RawStreamBrowser m_browser;
     std::vector<int> m_rows;
     bool m_defaultRows = true;
+    bool m_configured = false;
+    bool m_appliedDark = false;
+    bool m_themeApplied = false;
     double m_window = 10.0;
     double m_gain = 1.0;
     int m_visible = 24;
-    int m_first = 0;
-    viz::Rect m_plot;
+    std::int64_t m_shown = -1;
 };
 
 //=============================================================================================================

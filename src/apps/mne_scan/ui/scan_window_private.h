@@ -135,17 +135,6 @@ std::string scan_clock_text(double seconds);
 std::string scan_bytes_text(double bytes);
 
 //=============================================================================================================
-/**
- * Gives a trace browser the Clinical Calm colours of a theme: background, signal colour and the colours of its
- * channel types.
- *
- * @param[in, out] browser  The browser.
- * @param[in] theme         The theme.
- *
- * @since 3.0.0
- */
-void scan_apply_trace_theme(viz::TraceBrowserClient& browser, const viz::Theme& theme);
-
 /** @return The recently loaded setups, newest first, from <settings>/mne_scan/recent.json. @since 3.0.0 */
 std::vector<std::string> scan_read_recent_setups();
 

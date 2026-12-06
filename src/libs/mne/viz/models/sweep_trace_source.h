@@ -258,7 +258,7 @@ public:
     /**
      * Sets the amplitude of a full half row per channel type: keys are FIFF_UNIT_T_M (gradiometers), FIFF_UNIT_T
      * (magnetometers and reference MEG) and the channel kinds FIFFV_EEG_CH, FIFFV_EOG_CH, FIFFV_STIM_CH and
-     * FIFFV_MISC_CH.
+     * FIFFV_MISC_CH; channels of other kinds (e.g. FIFFV_FNIRS_CH) look up their kind.
      *
      * @param[in] scale_map     Amplitudes in physical units.
      *
@@ -307,6 +307,30 @@ public:
     Color signal_color() const
     {
         return m_signalColor;
+    }
+
+    //=========================================================================================================
+    /**
+     * Gives channels their own colours while not frozen, e.g. by channel type.
+     *
+     * @param[in] colors    Colours by channel index; channels beyond the list use the signal colour.
+     *
+     * @since 3.0.0
+     */
+    void set_channel_colors(std::vector<Color> colors)
+    {
+        m_channelColors = std::move(colors);
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The colours by channel index of set_channel_colors().
+     *
+     * @since 3.0.0
+     */
+    const std::vector<Color>& channel_colors() const
+    {
+        return m_channelColors;
     }
 
     //=========================================================================================================
@@ -533,6 +557,7 @@ private:
     TriggerMap m_frozenPreviousTriggers;
     std::map<int, float> m_scaleMap;
     Color m_signalColor{0, 0, 139};
+    std::vector<Color> m_channelColors;
     TriggerCallback m_triggerCallback;
 };
 

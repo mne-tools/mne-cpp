@@ -84,10 +84,26 @@ void RawStreamBrowser::init(std::shared_ptr<Info> info)
 
 bool RawStreamBrowser::add_data(std::span<const Eigen::MatrixXd> blocks)
 {
+    const int before = m_source.cursor();
+    Eigen::Index samples = 0;
+    for (const Eigen::MatrixXd& block : blocks) {
+        samples += block.cols();
+    }
     if (!m_source.add_data(blocks)) {
         return false;
     }
-    refresh();
+    update_markers();
+    // Only the columns the sweep wrote changed: the host redraws just that strip
+    const int after = m_source.cursor();
+    const int window = m_source.window();
+    if (samples >= window || window <= 0) {
+        m_client.samples_changed(0, std::max(window - 1, 0));
+    } else if (after >= before) {
+        m_client.samples_changed(before, after);
+    } else {
+        m_client.samples_changed(before, window - 1);
+        m_client.samples_changed(0, after);
+    }
     return true;
 }
 
@@ -175,6 +191,14 @@ void RawStreamBrowser::set_background_color(Color color)
 void RawStreamBrowser::set_signal_color(Color color)
 {
     m_source.set_signal_color(color);
+    m_client.data_changed();
+}
+
+//=============================================================================================================
+
+void RawStreamBrowser::set_channel_colors(std::vector<Color> colors)
+{
+    m_source.set_channel_colors(std::move(colors));
     m_client.data_changed();
 }
 
