@@ -323,21 +323,21 @@ void ControlServer::Impl::serve(const std::shared_ptr<Connection>& connection)
     }
     ControlClientInfo client;
     bool said = false;
-    ClientListener listener;
+    ClientListener notify;
     {
         const std::lock_guard lock(mutex);
         said = connection->hello;
         client = connection->info;
         connection->hello = false;
-        listener = clientListener;
+        notify = clientListener;
     }
     {
         const std::lock_guard lock(connection->writeMutex);
         connection->closing.store(true);
         connection->socket.close();
     }
-    if (said && listener) {
-        listener(client, false);
+    if (said && notify) {
+        notify(client, false);
     }
     connection->done.store(true);
 }
@@ -424,7 +424,7 @@ JSONObject ControlServer::Impl::hello(Connection& connection, const JSONValue& i
     }
     const JSONObject client = params["client"].to_object(JSONObject());
     ControlClientInfo info;
-    ClientListener listener;
+    ClientListener notify;
     {
         const std::lock_guard lock(mutex);
         if (!connection.hello) {
@@ -435,10 +435,10 @@ JSONObject ControlServer::Impl::hello(Connection& connection, const JSONValue& i
         connection.info.may_act = connection.info.kind == ControlClientKind::Operator || agentsMayAct.load();
         connection.hello = true;
         info = connection.info;
-        listener = clientListener;
+        notify = clientListener;
     }
-    if (listener) {
-        listener(info, true);
+    if (notify) {
+        notify(info, true);
     }
     JSONObject server{{"application", options.application}, {"version", options.version}, {"agents_may_act", agentsMayAct.load()}};
     return result_message(id, JSONObject{{"protocol", kProtocol}, {"client", info.to_json()}, {"server", server}});
@@ -503,13 +503,13 @@ void ControlServer::Impl::set_access(bool act, const ControlClientInfo& by)
 
 void ControlServer::Impl::report(const ControlChange& change)
 {
-    ChangeListener listener;
+    ChangeListener notify;
     {
         const std::lock_guard lock(mutex);
-        listener = changeListener;
+        notify = changeListener;
     }
-    if (listener) {
-        listener(change);
+    if (notify) {
+        notify(change);
     }
 }
 

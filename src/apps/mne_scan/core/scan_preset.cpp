@@ -182,17 +182,17 @@ EngineExpected<std::string> ScanPreset::expand(const JSONObject& values) const
         if (close == std::string::npos) {
             return engine_error(EngineErrorCode::InvalidParameter, std::format("the URI template of '{}' has an open brace", id));
         }
-        const std::string name = uri.substr(i + 1, close - i - 1);
-        const auto parameter = std::ranges::find(parameters, name, &ScanPresetParameter::name);
+        const std::string key = uri.substr(i + 1, close - i - 1);
+        const auto parameter = std::ranges::find(parameters, key, &ScanPresetParameter::name);
         if (parameter == parameters.end()) {
-            return engine_error(EngineErrorCode::InvalidParameter, std::format("the URI template of '{}' names no parameter '{}'", id, name));
+            return engine_error(EngineErrorCode::InvalidParameter, std::format("the URI template of '{}' names no parameter '{}'", id, key));
         }
-        const std::string value = values.contains(name) ? value_text(values[name]) : parameter->default_value;
+        const std::string value = values.contains(key) ? value_text(values[key]) : parameter->default_value;
         if (value.empty() && parameter->type == "file") {
-            return engine_error(EngineErrorCode::InvalidParameter, std::format("the preset '{}' needs a value for '{}' ({})", id, name, parameter->label));
+            return engine_error(EngineErrorCode::InvalidParameter, std::format("the preset '{}' needs a value for '{}' ({})", id, key, parameter->label));
         }
         if (parameter->type == "choice" && !value.empty() && std::ranges::find(parameter->options, value) == parameter->options.end()) {
-            return engine_error(EngineErrorCode::InvalidParameter, std::format("'{}' is no option of '{}' of the preset '{}'", value, name, id));
+            return engine_error(EngineErrorCode::InvalidParameter, std::format("'{}' is no option of '{}' of the preset '{}'", value, key, id));
         }
         out += percent_encode(value, inQuery);
         i = close;
