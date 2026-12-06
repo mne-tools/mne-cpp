@@ -26,7 +26,12 @@
 // QT INCLUDES
 //=============================================================================================================
 
+#include <QClipboard>
+#include <QFileDialog>
+#include <QGuiApplication>
 #include <QHelpEvent>
+#include <QInputMethod>
+#include <QInputMethodEvent>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QToolTip>
@@ -36,7 +41,12 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cmath>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -66,21 +76,42 @@ struct RenderSurfaceView::Impl : public viz::RenderSurface
 
     void set_cursor(CursorShape shape) override
     {
+        if (shape == CursorShape::Default) {
+            widget.unsetCursor();
+        } else {
+            widget.setCursor(cursor_of(shape));
+        }
+    }
+
+    static Qt::CursorShape cursor_of(CursorShape shape)
+    {
         switch (shape) {
             case CursorShape::SizeHorizontal:
-                widget.setCursor(Qt::SizeHorCursor);
-                break;
+                return Qt::SizeHorCursor;
             case CursorShape::SizeVertical:
-                widget.setCursor(Qt::SizeVerCursor);
-                break;
+                return Qt::SizeVerCursor;
             case CursorShape::SizeAll:
-                widget.setCursor(Qt::SizeAllCursor);
-                break;
-            default:
-                // The shapes added for the SDL host show the default cursor here
-                widget.unsetCursor();
+                return Qt::SizeAllCursor;
+            case CursorShape::Text:
+                return Qt::IBeamCursor;
+            case CursorShape::Pointer:
+                return Qt::PointingHandCursor;
+            case CursorShape::Crosshair:
+                return Qt::CrossCursor;
+            case CursorShape::Wait:
+                return Qt::WaitCursor;
+            case CursorShape::Busy:
+                return Qt::BusyCursor;
+            case CursorShape::Forbidden:
+                return Qt::ForbiddenCursor;
+            case CursorShape::SizeDiagonalDown:
+                return Qt::SizeFDiagCursor;
+            case CursorShape::SizeDiagonalUp:
+                return Qt::SizeBDiagCursor;
+            case CursorShape::Default:
                 break;
         }
+        return Qt::ArrowCursor;
     }
 
     std::int64_t now_ms() const override
@@ -88,7 +119,80 @@ struct RenderSurfaceView::Impl : public viz::RenderSurface
         return scene_timestamp_ms();
     }
 
+    bool show_file_dialog(const FileDialogRequest& request, FileDialogCallback done) override
+    {
+        // Window-modal, so the views keep drawing; native where the platform has a native dialog
+        auto* dialog = new QFileDialog(&widget, QString::fromStdString(request.title), QString::fromStdString(request.location));
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        if (request.kind == FileDialogRequest::Kind::Save) {
+            dialog->setAcceptMode(QFileDialog::AcceptSave);
+        } else if (request.kind == FileDialogRequest::Kind::Folder) {
+            dialog->setFileMode(QFileDialog::Directory);
+        } else {
+            dialog->setFileMode(request.many ? QFileDialog::ExistingFiles : QFileDialog::ExistingFile);
+        }
+        // "EEG files" with "fif;edf" filters as "EEG files (*.fif *.edf)", "*" as all files
+        QStringList filters;
+        for (const FileDialogFilter& filter : request.filters) {
+            std::string patterns;
+            std::size_t begin = 0;
+            while (begin <= filter.pattern.size()) {
+                const std::size_t end = std::min(filter.pattern.find(';', begin), filter.pattern.size());
+                const std::string extension = filter.pattern.substr(begin, end - begin);
+                if (!extension.empty()) {
+                    patterns += (patterns.empty() ? "" : " ") + (extension == "*" ? extension : "*." + extension);
+                }
+                begin = end + 1;
+            }
+            filters << QString::fromStdString(filter.name + " (" + patterns + ")");
+        }
+        dialog->setNameFilters(filters);
+        // filesSelected comes before the dialog closes; the callback runs once
+        auto pending = std::make_shared<FileDialogCallback>(std::move(done));
+        QObject::connect(dialog, &QFileDialog::filesSelected, dialog, [pending](const QStringList& files) {
+            std::vector<std::string> paths;
+            for (const QString& file : files) {
+                paths.push_back(file.toStdString());
+            }
+            if (*pending) {
+                std::exchange(*pending, nullptr)(paths);
+            }
+        });
+        QObject::connect(dialog, &QFileDialog::finished, dialog, [pending]() {
+            if (*pending) {
+                std::exchange(*pending, nullptr)({});
+            }
+        });
+        if (fileDialogHook) {
+            fileDialogHook(*dialog);
+        } else {
+            dialog->open();
+        }
+        return true;
+    }
+
+    void set_clipboard_text(const std::string& text) override
+    {
+        QGuiApplication::clipboard()->setText(QString::fromStdString(text));
+    }
+
+    std::string clipboard_text() const override
+    {
+        return QGuiApplication::clipboard()->text().toStdString();
+    }
+
+    void set_text_input(bool active, const Rect& caret) override
+    {
+        textInput = active;
+        caretRect = QRectF(caret.x, caret.y, caret.width, caret.height).toAlignedRect();
+        widget.setAttribute(Qt::WA_InputMethodEnabled, active);
+        QGuiApplication::inputMethod()->update(Qt::ImEnabled | Qt::ImCursorRectangle);
+    }
+
     RenderSurfaceView& widget;
+    FileDialogHook fileDialogHook;
+    bool textInput = false;
+    QRect caretRect;
     viz::RenderSurfaceClient* client = nullptr;
     RhiFrameRenderer renderer;
     std::unique_ptr<QtTextMetrics> metrics;
@@ -162,6 +266,13 @@ mne::viz::RenderSurfaceClient* RenderSurfaceView::client() const
 void RenderSurfaceView::addShaderPrefix(const std::string& prefix)
 {
     m_impl->renderer.addShaderPrefix(prefix);
+}
+
+//=============================================================================================================
+
+void RenderSurfaceView::setFileDialogHook(FileDialogHook hook)
+{
+    m_impl->fileDialogHook = std::move(hook);
 }
 
 //=============================================================================================================
@@ -304,6 +415,52 @@ void RenderSurfaceView::keyPressEvent(QKeyEvent* event)
         return;
     }
     QRhiWidget::keyPressEvent(event);
+}
+
+//=============================================================================================================
+
+void RenderSurfaceView::inputMethodEvent(QInputMethodEvent* event)
+{
+    viz::RenderSurfaceClient* client = m_impl->client;
+    if (!client) {
+        QRhiWidget::inputMethodEvent(event);
+        return;
+    }
+    // As in the SDL host: committed text arrives as characters, then the composition as text editing
+    const std::int64_t now = scene_timestamp_ms();
+    for (const char32_t c : event->commitString().toStdU32String()) {
+        viz::KeyEvent key;
+        key.key = viz::Key::Character;
+        key.character = c;
+        key.timestamp_ms = now;
+        client->handle_key(key);
+    }
+    const QString preedit = event->preeditString();
+    viz::TextEditingEvent editing;
+    editing.text = preedit.toStdString();
+    editing.cursor = static_cast<int>(preedit.toStdU32String().size());
+    for (const QInputMethodEvent::Attribute& attribute : event->attributes()) {
+        if (attribute.type == QInputMethodEvent::Cursor) {
+            // Qt counts UTF-16 units, the event code points
+            editing.cursor = static_cast<int>(preedit.left(attribute.start).toStdU32String().size());
+        }
+    }
+    editing.timestamp_ms = now;
+    client->handle_text_editing(editing);
+    event->accept();
+}
+
+//=============================================================================================================
+
+QVariant RenderSurfaceView::inputMethodQuery(Qt::InputMethodQuery query) const
+{
+    if (query == Qt::ImEnabled) {
+        return m_impl->textInput;
+    }
+    if (query == Qt::ImCursorRectangle) {
+        return m_impl->caretRect;
+    }
+    return QRhiWidget::inputMethodQuery(query);
 }
 
 //=============================================================================================================

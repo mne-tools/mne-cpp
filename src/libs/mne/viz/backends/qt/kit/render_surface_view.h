@@ -10,7 +10,9 @@
  * @brief    RenderSurfaceView shows any toolkit-free viz::RenderSurfaceClient in a QRhiWidget.
  *
  * The widget is the viz::RenderSurface of its client: it forwards its size, mouse, wheel and key events and tooltip
- * requests, ticks the client's animations and renders the client's GPUFrame with RhiFrameRenderer.
+ * requests, ticks the client's animations and renders the client's GPUFrame with RhiFrameRenderer. Like the SDL host it
+ * offers the client the host services: the clipboard, input methods (compositions as viz::TextEditingEvent), every
+ * viz::CursorShape and window-modal file dialogs.
  */
 
 #ifndef VIZ_QT_RENDER_SURFACE_VIEW_H
@@ -33,6 +35,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -40,6 +43,8 @@
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
+class QFileDialog;
+class QInputMethodEvent;
 class QRhi;
 class QRhiCommandBuffer;
 class QRhiRenderTarget;
@@ -67,6 +72,9 @@ class VIZQTSHARED_EXPORT RenderSurfaceView : public QRhiWidget
     Q_OBJECT
 
 public:
+    /** Receives a file dialog instead of it being opened, see setFileDialogHook(). */
+    using FileDialogHook = std::function<void(QFileDialog& dialog)>;
+
     //=========================================================================================================
     /**
      * Creates the view without a client, with the graphics API of the platform.
@@ -126,6 +134,18 @@ public:
      * @since 3.0.0
      */
     void renderFrame(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBuffer* cb);
+
+    //=========================================================================================================
+    /**
+     * Replaces showing the file dialogs the client asks for, e.g. in tests: the hook receives each dialog, set up
+     * from the request and connected to the client's callback, instead of the dialog being opened. The dialog is a
+     * child of the view and deletes itself when it is finished.
+     *
+     * @param[in] hook      The hook; an empty one opens the dialogs again.
+     *
+     * @since 3.0.0
+     */
+    void setFileDialogHook(FileDialogHook hook);
 
 protected:
     //=========================================================================================================
@@ -215,6 +235,24 @@ protected:
      * @return Whether the event was handled.
      */
     bool event(QEvent* event) override;
+
+    //=========================================================================================================
+    /**
+     * Hands text committed by an input method to the client as characters and the composition as text editing.
+     *
+     * @param[in] event     The input method event.
+     */
+    void inputMethodEvent(QInputMethodEvent* event) override;
+
+    //=========================================================================================================
+    /**
+     * Answers the input method: whether a text field of the client has the focus and where its caret is.
+     *
+     * @param[in] query     What the input method asks.
+     *
+     * @return The answer.
+     */
+    QVariant inputMethodQuery(Qt::InputMethodQuery query) const override;
 
 private:
     struct Impl;

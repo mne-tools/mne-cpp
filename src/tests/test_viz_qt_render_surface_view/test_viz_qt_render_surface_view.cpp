@@ -8,7 +8,8 @@
  * @since    3.0.0
  * @date     November 2026
  * @brief    Tests RenderSurfaceView, the QRhiWidget host of any viz::RenderSurfaceClient, with the raw-data browser on the
- *           QRhi Null backend: size, mouse, wheel, key and tooltip forwarding, frames and their shaders; and
+ *           QRhi Null backend: size, mouse, wheel, key and tooltip forwarding, frames and their shaders, the host
+ *           services (clipboard, cursors, input methods, file dialogs through a hook); and
  *           WorkbenchWindow: native menus from menu descriptions and windows of detached tiles.
  */
 
@@ -33,7 +34,10 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QClipboard>
+#include <QFileDialog>
 #include <QHelpEvent>
+#include <QInputMethodEvent>
 #include <QMenu>
 #include <QMenuBar>
 #include <QToolTip>
@@ -80,6 +84,28 @@ public:
         ++frames;
         last = TraceBrowserClient::frame(target);
         return last;
+    }
+};
+
+/** The browser, recording the typed characters and compositions instead of handling them. */
+class TypingBrowser : public TraceBrowserClient
+{
+public:
+    std::u32string typed;
+    std::vector<TextEditingEvent> editing;
+
+    bool handle_key(const KeyEvent& event) override
+    {
+        if (event.key == Key::Character) {
+            typed += event.character;
+        }
+        return true;
+    }
+
+    bool handle_text_editing(const TextEditingEvent& event) override
+    {
+        editing.push_back(event);
+        return true;
     }
 };
 
@@ -239,6 +265,7 @@ private slots:
     void initTestCase();
     void view_forwardsSizeAndInput();
     void view_rendersFrames();
+    void view_offersHostServices();
     void window_buildsNativeMenus();
     void window_hostsDetachedTiles();
     void renderer_drawsOnlyDamage();
@@ -349,6 +376,111 @@ void TestVizQtSurfaceView::view_rendersFrames()
     view.setClient(nullptr);
     QVERIFY(target.frame(view));
     QCOMPARE(browser.frames, 2);
+}
+
+//=============================================================================================================
+
+void TestVizQtSurfaceView::view_offersHostServices()
+{
+    TypingBrowser browser;
+    browser.set_source(&m_buffer);
+    WorkbenchWindow window;
+    RenderSurfaceView& view = *window.view();
+    view.setApi(QRhiWidget::Api::Null);
+    view.setClient(&browser);
+    RenderSurface* surface = browser.surface();
+    QVERIFY(surface != nullptr);
+
+    // The clipboard round trip, in UTF-8
+    const std::string text = "Fp1 \u2013 Fz \u2713";
+    surface->set_clipboard_text(text);
+    QCOMPARE(QGuiApplication::clipboard()->text(), QString::fromStdString(text));
+    QGuiApplication::clipboard()->setText(QStringLiteral("C3 \u00b5V"));
+    QCOMPARE(surface->clipboard_text(), std::string("C3 \u00b5V"));
+
+    // Pointer shapes, including those the Qt host did not show before
+    surface->set_cursor(CursorShape::Text);
+    QCOMPARE(view.cursor().shape(), Qt::IBeamCursor);
+    surface->set_cursor(CursorShape::Pointer);
+    QCOMPARE(view.cursor().shape(), Qt::PointingHandCursor);
+    surface->set_cursor(CursorShape::SizeDiagonalUp);
+    QCOMPARE(view.cursor().shape(), Qt::SizeBDiagCursor);
+    surface->set_cursor(CursorShape::Default);
+    QVERIFY(!view.testAttribute(Qt::WA_SetCursor));
+
+    // Text input: the input method learns about the field and its caret
+    QWidget& widget = view;
+    QVERIFY(!widget.inputMethodQuery(Qt::ImEnabled).toBool());
+    surface->set_text_input(true, Rect{10.0, 20.0, 2.0, 16.0});
+    QVERIFY(view.testAttribute(Qt::WA_InputMethodEnabled));
+    QVERIFY(widget.inputMethodQuery(Qt::ImEnabled).toBool());
+    QCOMPARE(widget.inputMethodQuery(Qt::ImCursorRectangle).toRect(), QRect(10, 20, 2, 16));
+
+    // A composition reaches the client as text editing, its cursor in code points (the clef is two UTF-16 units)
+    const QString preedit = QString::fromStdU32String(U"\U0001D11Ex");
+    QInputMethodEvent composing(preedit, {QInputMethodEvent::Attribute(QInputMethodEvent::Cursor, 2, 1)});
+    QApplication::sendEvent(&view, &composing);
+    QCOMPARE(browser.editing.size(), std::size_t{1});
+    QCOMPARE(browser.editing.back().text, preedit.toStdString());
+    QCOMPARE(browser.editing.back().cursor, 1);
+    QVERIFY(browser.typed.empty());
+
+    // The commit arrives as characters and ends the composition
+    QInputMethodEvent commit;
+    commit.setCommitString(QString::fromStdU32String(U"\u65e5\u672c"));
+    QApplication::sendEvent(&view, &commit);
+    QVERIFY(browser.typed == U"\u65e5\u672c");
+    QCOMPARE(browser.editing.size(), std::size_t{2});
+    QVERIFY(browser.editing.back().text.empty());
+
+    surface->set_text_input(false, Rect{});
+    QVERIFY(!widget.inputMethodQuery(Qt::ImEnabled).toBool());
+
+    // File dialogs go to the hook instead of being opened; filters and modes follow the request
+    QStringList nameFilters;
+    QFileDialog::FileMode fileMode = QFileDialog::AnyFile;
+    QFileDialog::AcceptMode acceptMode = QFileDialog::AcceptOpen;
+    QString title;
+    bool select = true;
+    view.setFileDialogHook([&](QFileDialog& dialog) {
+        nameFilters = dialog.nameFilters();
+        fileMode = dialog.fileMode();
+        acceptMode = dialog.acceptMode();
+        title = dialog.windowTitle();
+        if (select) {
+            Q_EMIT dialog.filesSelected({QStringLiteral("/data/a.fif"), QStringLiteral("/data/b.edf")});
+            static_cast<QDialog&>(dialog).done(QDialog::Accepted);
+        } else {
+            dialog.reject();
+        }
+    });
+    int calls = 0;
+    std::vector<std::string> chosen;
+    const auto done = [&](const std::vector<std::string>& paths) {
+        ++calls;
+        chosen = paths;
+    };
+
+    FileDialogRequest open;
+    open.title = "Open raw data";
+    open.many = true;
+    open.filters = {{"Raw files", "fif;edf"}, {"All files", "*"}};
+    QVERIFY(surface->show_file_dialog(open, done));
+    QCOMPARE(title, QStringLiteral("Open raw data"));
+    QCOMPARE(nameFilters, QStringList({QStringLiteral("Raw files (*.fif *.edf)"), QStringLiteral("All files (*)")}));
+    QCOMPARE(fileMode, QFileDialog::ExistingFiles);
+    QCOMPARE(calls, 1);
+    QVERIFY(chosen == std::vector<std::string>({"/data/a.fif", "/data/b.edf"}));
+
+    FileDialogRequest save;
+    save.kind = FileDialogRequest::Kind::Save;
+    select = false;
+    QVERIFY(surface->show_file_dialog(save, done));
+    QCOMPARE(acceptMode, QFileDialog::AcceptSave);
+    QCOMPARE(calls, 2);
+    QVERIFY(chosen.empty());
+
+    view.setClient(nullptr);
 }
 
 //=============================================================================================================
