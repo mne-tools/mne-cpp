@@ -8,8 +8,8 @@
   "summary": {
     "directories": 346,
     "registration": {
-      "unconditional": 332,
-      "conditional": 11,
+      "unconditional": 333,
+      "conditional": 10,
       "unregistered": 3
     },
     "missing_directories": [],
@@ -13539,11 +13539,9 @@
       "name": "test_viz_sdl",
       "cmake": "src/tests/test_viz_sdl/CMakeLists.txt",
       "registration": {
-        "state": "conditional",
+        "state": "unconditional",
         "via": "src/tests/CMakeLists.txt",
-        "conditions": [
-          "TARGET mne_viz_sdl"
-        ],
+        "conditions": [],
         "early_return_guard": null,
         "unregistered_reason": null
       },

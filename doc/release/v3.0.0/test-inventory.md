@@ -7,8 +7,8 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/46365195762 (comm
 ## Registration
 
 - Test directories: 346
-- Registered unconditionally: 332
-- Registered behind a CMake condition or early `return()`: 11
+- Registered unconditionally: 333
+- Registered behind a CMake condition or early `return()`: 10
 - Not registered: 3
 - Registered without `LABELS`: 0
 - Registered without explicit `TIMEOUT`: 0
@@ -51,7 +51,6 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/46365195762 (comm
 | `test_rt_server_fiff_replay` | conditional | TARGET mne_rt_server |
 | `test_rtserver_commands` | conditional | TARGET mne_rt_server |
 | `test_rtserver_observer_pattern` | conditional | TARGET mne_rt_server |
-| `test_viz_sdl` | conditional | TARGET mne_viz_sdl |
 | `test_wasm_multi_draw` | unregistered | Standalone WebAssembly rendering demo, built only by scripts/wasm; not a CTest case. |
 | `test_wasm_multi_pass` | unregistered | Standalone WebAssembly rendering demo, built only by scripts/wasm; not a CTest case. |
 

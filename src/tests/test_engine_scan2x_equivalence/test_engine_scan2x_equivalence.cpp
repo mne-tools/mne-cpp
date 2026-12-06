@@ -98,8 +98,10 @@ std::filesystem::path data_path(std::string_view relative)
     if (const char* mneData = std::getenv("MNE_DATA")) {
         roots.emplace_back(mneData);
     }
-    if (const char* home = std::getenv("HOME")) {
-        roots.push_back(std::filesystem::path(home) / "mne_data");
+    for (const char* variable : {"HOME", "USERPROFILE"}) {
+        if (const char* home = std::getenv(variable)) {
+            roots.push_back(std::filesystem::path(home) / "mne_data");
+        }
     }
     for (const std::filesystem::path& root : roots) {
         if (std::error_code ec; std::filesystem::exists(root / relative, ec)) {

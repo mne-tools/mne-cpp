@@ -15,7 +15,7 @@
   "gates": {
     "G1_test_integrity": {
       "registered": 343,
-      "conditional": 11,
+      "conditional": 10,
       "unregistered": 3,
       "without_labels": 0,
       "without_timeout": 0,

@@ -19,27 +19,22 @@ if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
 endif()
 
-# One process per group of plugins: each stays below 1 GB (the forward solver alone needs about 0.6 GB)
-mne_add_test(${PROJECT_NAME}
+# One process per group of plugins: each stays below 1 GB (the forward solver alone needs about 0.6 GB).
+# MNE-sample-data is not a REQUIRES_DATA path: CI keeps it where MNE-Python does (~/mne_data), which the test
+# finds itself and reports as skipped when it is missing.
+mne_add_test(test_engine_scan2x_equivalence
     LABELS integration
     TIMEOUT 600
-    REQUIRES_DATA
-        MNE-sample-data/MEG/sample/sample_audvis_raw.fif
-        mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif)
-mne_add_test(${PROJECT_NAME}_inverse
+    REQUIRES_DATA mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif)
+mne_add_test(test_engine_scan2x_equivalence_inverse
     COMMAND ${PROJECT_NAME} rtclustmne
     LABELS integration
     TIMEOUT 600
-    REQUIRES_DATA
-        MNE-sample-data/MEG/sample/sample_audvis_raw.fif
-        MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-fwd.fif
-        MNE-sample-data/MEG/sample/sample_audvis-cov.fif)
-mne_add_test(${PROJECT_NAME}_forward
+    REQUIRES_DATA mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif)
+mne_add_test(test_engine_scan2x_equivalence_forward
     COMMAND ${PROJECT_NAME} rtfwd
     LABELS integration
     TIMEOUT 900
-    REQUIRES_DATA
-        mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif
-        MNE-sample-data/subjects/sample/bem/sample-5120-bem.fif
-        MNE-sample-data/subjects/sample/bem/sample-oct-6-src.fif
-        MNE-sample-data/MEG/sample/all-trans.fif)
+    REQUIRES_DATA mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif)
+set_tests_properties(test_engine_scan2x_equivalence test_engine_scan2x_equivalence_inverse
+    test_engine_scan2x_equivalence_forward PROPERTIES SKIP_REGULAR_EXPRESSION "MNE_TEST_SKIPPED:")

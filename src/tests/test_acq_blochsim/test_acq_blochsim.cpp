@@ -607,10 +607,11 @@ void TestAcqBlochsim::realtimeNeverWaitsForClient()
     auto rf = device->findStream("rf").writer();
     QVERIFY(kspace.hasValue() && rf.hasValue());
     QVERIFY(write_feedback(*rf, {1.0, 20.0}));
+    // The schedule counts from the start: line k ends after k TRs, even when a late reader finds lines waiting
+    const auto start = std::chrono::steady_clock::now();
     QVERIFY(device->start().ok());
     auto first = kspace->acquire(8, 10s, 8);
     QVERIFY(first.hasValue());
-    const auto start = std::chrono::steady_clock::now();
     static_cast<void>(kspace->release(*first));
     std::size_t lines = 1;
     while (lines < 16) {
@@ -619,8 +620,8 @@ void TestAcqBlochsim::realtimeNeverWaitsForClient()
         static_cast<void>(kspace->release(*view));
         ++lines;
     }
-    // Paced by the clock: 15 more TRs take about 15 x 4 ms (a slow runner only takes longer)
-    QVERIFY(std::chrono::steady_clock::now() - start >= 50ms);
+    // Paced by the clock: the 16th line ends at least 15 x 4 ms after the start (a slow runner only takes longer)
+    QVERIFY(std::chrono::steady_clock::now() - start >= 60ms);
     QCOMPARE(std::get<std::int64_t>(*device->read("late_feedback")), std::int64_t{15});
 }
 
