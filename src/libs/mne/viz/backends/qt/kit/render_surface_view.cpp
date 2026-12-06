@@ -66,19 +66,10 @@ struct RenderSurfaceView::Impl : public viz::RenderSurface
 
     void set_cursor(CursorShape shape) override
     {
-        switch (shape) {
-            case CursorShape::SizeHorizontal:
-                widget.setCursor(Qt::SizeHorCursor);
-                break;
-            case CursorShape::SizeVertical:
-                widget.setCursor(Qt::SizeVerCursor);
-                break;
-            case CursorShape::SizeAll:
-                widget.setCursor(Qt::SizeAllCursor);
-                break;
-            case CursorShape::Default:
-                widget.unsetCursor();
-                break;
+        if (shape == CursorShape::Default) {
+            widget.unsetCursor();
+        } else {
+            widget.setCursor(to_qt_cursor(shape));
         }
     }
 

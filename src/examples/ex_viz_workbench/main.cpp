@@ -394,6 +394,7 @@ int run_window(Screen which, bool dark, int frames, const std::filesystem::path&
         std::fprintf(stderr, "No window: %s\n", host.error().c_str());
         return frames < 0 ? 1 : 0;
     }
+    std::printf("SDL window drawn by %s\n", host.renderer_name().c_str());
     const FontTextMetrics metrics(options.fonts);
     shell.set_text_metrics(&metrics);
 
@@ -458,11 +459,16 @@ int run_window(Screen which, bool dark, int frames, const std::filesystem::path&
     };
     shell.set_callbacks(commands);
     // ex_viz_workbench --window ends with Escape when nothing else takes it
-    return host.run(shell, [&](std::int64_t now) {
+    std::vector<double> frameTimes;
+    const int drawn = host.run(shell, [&](std::int64_t now) {
+        if (host.last_frame_ms() > 0.0) {
+            frameTimes.push_back(host.last_frame_ms());
+        }
         screen->advance(now);
-    }) >= 0
-        ? 0
-        : 1;
+    });
+    const FrameTimes times = percentiles(frameTimes);
+    std::printf("%d frames, p50 %.2f ms, p99 %.2f ms per frame\n", drawn, times.p50, times.p99);
+    return drawn >= 0 ? 0 : 1;
 }
 #endif
 

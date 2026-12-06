@@ -24,6 +24,7 @@
 //=============================================================================================================
 
 #include <cstdint>
+#include <string>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne::viz
@@ -218,10 +219,32 @@ struct KeyEvent
  */
 enum class CursorShape
 {
-    Default,        /**< The host's default cursor. */
-    SizeHorizontal, /**< Horizontal resize arrows, e.g. over a draggable boundary. */
-    SizeVertical,   /**< Vertical resize arrows. */
-    SizeAll         /**< Arrows in all directions, e.g. over a crossing of boundaries. */
+    Default,          /**< The host's default cursor. */
+    SizeHorizontal,   /**< Horizontal resize arrows, e.g. over a draggable boundary. */
+    SizeVertical,     /**< Vertical resize arrows. */
+    SizeAll,          /**< Arrows in all directions, e.g. over a crossing of boundaries. */
+    Text,             /**< The text caret (I-beam) over editable text. @since 3.0.0 */
+    Pointer,          /**< A pointing hand over a link or button. @since 3.0.0 */
+    Crosshair,        /**< A crosshair, e.g. for picking a point. @since 3.0.0 */
+    Wait,             /**< Busy, input is not taken. @since 3.0.0 */
+    Busy,             /**< Busy in the background, input is still taken. @since 3.0.0 */
+    Forbidden,        /**< The action under the pointer is not allowed, e.g. a drop. @since 3.0.0 */
+    SizeDiagonalDown, /**< Resize arrows from the top left to the bottom right. @since 3.0.0 */
+    SizeDiagonalUp    /**< Resize arrows from the bottom left to the top right. @since 3.0.0 */
+};
+
+/**
+ * @brief Text being composed with an input method (IME), shown at the caret until it is committed; the committed
+ * text arrives as KeyEvent characters.
+ *
+ * @since 3.0.0
+ */
+struct TextEditingEvent
+{
+    std::string text;              /**< The composition in UTF-8; empty when it ended or was cancelled. */
+    int cursor = 0;                /**< Position of the input method's cursor in the composition, in code points. */
+    int selection_length = 0;      /**< Code points selected from the cursor on, 0 for none. */
+    std::int64_t timestamp_ms = 0; /**< Monotonic time in milliseconds. */
 };
 
 } // namespace mne::viz

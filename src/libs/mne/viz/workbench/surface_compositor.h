@@ -92,6 +92,62 @@ public:
 
     //=========================================================================================================
     /**
+     * Forwards the dialog to the owner's surface.
+     *
+     * @param[in] request   What to choose.
+     * @param[in] done      Called with the chosen paths.
+     *
+     * @return Whether the owner's host shows dialogs.
+     *
+     * @since 3.0.0
+     */
+    bool show_file_dialog(const FileDialogRequest& request, FileDialogCallback done) override;
+
+    //=========================================================================================================
+    /**
+     * Forwards the text to the owner's surface.
+     *
+     * @param[in] text  UTF-8 text.
+     *
+     * @since 3.0.0
+     */
+    void set_clipboard_text(const std::string& text) override;
+
+    //=========================================================================================================
+    /**
+     * @return The clipboard text of the owner's surface.
+     *
+     * @since 3.0.0
+     */
+    std::string clipboard_text() const override;
+
+    //=========================================================================================================
+    /**
+     * Forwards text input to the owner's surface, with the caret moved by the child's offset.
+     *
+     * @param[in] active    Whether text is being edited.
+     * @param[in] caret     The caret in the child's logical units.
+     *
+     * @since 3.0.0
+     */
+    void set_text_input(bool active, const Rect& caret) override;
+
+    //=========================================================================================================
+    /**
+     * Sets where the child lies in the owner, so positions the child reports reach the owner's surface in its
+     * units; SurfaceCompositor::add_client() keeps it up to date.
+     *
+     * @param[in] offset    Top left corner of the child in the owner's logical units.
+     *
+     * @since 3.0.0
+     */
+    void set_offset(const Point& offset)
+    {
+        m_offset = offset;
+    }
+
+    //=========================================================================================================
+    /**
      * @return Whether the child asked for a frame since the last call; clears the request.
      *
      * @since 3.0.0
@@ -113,6 +169,7 @@ private:
     const RenderSurfaceClient& m_owner;
     bool m_update = true;
     CursorShape m_cursor = CursorShape::Default;
+    Point m_offset; /**< The child's top left corner in the owner. */
 };
 
 //=============================================================================================================

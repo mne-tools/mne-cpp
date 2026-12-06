@@ -94,7 +94,9 @@ public:
      * Uploads what changed and records the frame into @p cb.
      *
      * Passes after the first that clear no colour continue the previous QRhi pass; their depth is not cleared
-     * then.
+     * then. A frame with damage (viz::GPUFrame::damage) on a single-sampled texture target is drawn into a texture
+     * the renderer keeps, only inside the damaged rectangles (a pass's clear becomes a fill of them, draws are
+     * scissored to them), and the kept texture is copied to the target; redrawnRegions() tells what was drawn.
      *
      * @param[in] rhi         The QRhi.
      * @param[in] target      Render target.
@@ -104,6 +106,15 @@ public:
      */
     void render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBuffer* cb, const viz::GPUFrame& frame,
                 const viz::GPUResources& resources);
+
+    //=========================================================================================================
+    /**
+     * @return The rectangles the last render() drew, in pixels with the origin at the top left; empty when the
+     *         frame's damage was empty.
+     *
+     * @since 3.0.0
+     */
+    const std::vector<viz::GPURect>& redrawnRegions() const;
 
     //=========================================================================================================
     /**

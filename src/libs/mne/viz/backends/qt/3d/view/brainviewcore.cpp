@@ -123,17 +123,7 @@ QFont overlayBaseFont()
 
 Qt::CursorShape toQtCursor(viz::CursorShape shape)
 {
-    switch (shape) {
-        case viz::CursorShape::SizeHorizontal:
-            return Qt::SizeHorCursor;
-        case viz::CursorShape::SizeVertical:
-            return Qt::SizeVerCursor;
-        case viz::CursorShape::SizeAll:
-            return Qt::SizeAllCursor;
-        case viz::CursorShape::Default:
-            break;
-    }
-    return Qt::ArrowCursor;
+    return to_qt_cursor(shape);
 }
 
 mne::viz::PixelSize toPixelSize(const QSize& size)

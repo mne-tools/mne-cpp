@@ -22,6 +22,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../figures/geometry.h"
 #include "../gpu/gpu_frame.h"
 #include "../views/input_event.h"
 #include "../viz_global.h"
@@ -31,7 +32,9 @@
 //=============================================================================================================
 
 #include <cstdint>
+#include <functional>
 #include <string>
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne::viz
@@ -41,6 +44,44 @@ namespace mne::viz
 {
 
 class TextMetrics;
+
+//=============================================================================================================
+/**
+ * @brief A filter of a file dialog: a name and the file name extensions it shows.
+ *
+ * @since 3.0.0
+ */
+struct FileDialogFilter
+{
+    std::string name;    /**< Shown name, e.g. "FIFF files". */
+    std::string pattern; /**< Extensions without dots, separated by semicolons, e.g. "fif;fiff"; "*" for all. */
+};
+
+//=============================================================================================================
+/**
+ * @brief What a view asks of the host's native file dialog.
+ *
+ * @since 3.0.0
+ */
+struct FileDialogRequest
+{
+    /** What the dialog chooses. */
+    enum class Kind
+    {
+        Open,  /**< Existing files. */
+        Save,  /**< A file to write. */
+        Folder /**< A folder. */
+    };
+
+    Kind kind = Kind::Open;                /**< What the dialog chooses. */
+    std::string title;                     /**< Title of the dialog; empty for the host's default. */
+    std::vector<FileDialogFilter> filters; /**< Filters; empty for all files. */
+    std::string location;                  /**< Folder or file the dialog starts at; empty for the host's choice. */
+    bool many = false;                     /**< Whether several files may be chosen (Kind::Open). */
+};
+
+/** Called with the chosen paths in UTF-8, none when the dialog was cancelled or failed. */
+using FileDialogCallback = std::function<void(const std::vector<std::string>& paths)>;
 
 //=============================================================================================================
 /**
@@ -99,6 +140,49 @@ public:
      * @since 3.0.0
      */
     virtual std::int64_t now_ms() const = 0;
+
+    //=========================================================================================================
+    /**
+     * Shows the host's native file dialog without blocking.
+     *
+     * @param[in] request   What to choose.
+     * @param[in] done      Called once on the thread that draws the client, with the chosen paths.
+     *
+     * @return Whether the host shows dialogs; false (the default) when @p done is never called.
+     *
+     * @since 3.0.0
+     */
+    virtual bool show_file_dialog(const FileDialogRequest& request, FileDialogCallback done);
+
+    //=========================================================================================================
+    /**
+     * Puts text on the system clipboard; the default does nothing.
+     *
+     * @param[in] text  UTF-8 text.
+     *
+     * @since 3.0.0
+     */
+    virtual void set_clipboard_text(const std::string& text);
+
+    //=========================================================================================================
+    /**
+     * @return The text on the system clipboard in UTF-8; empty when there is none (the default).
+     *
+     * @since 3.0.0
+     */
+    virtual std::string clipboard_text() const;
+
+    //=========================================================================================================
+    /**
+     * Tells the host whether a text field has the focus, so it turns on its input methods (IME, on-screen
+     * keyboards) and places their candidate window at the caret; the default does nothing.
+     *
+     * @param[in] active    Whether text is being edited.
+     * @param[in] caret     The caret (or the field) in logical units of the surface.
+     *
+     * @since 3.0.0
+     */
+    virtual void set_text_input(bool active, const Rect& caret);
 };
 
 //=============================================================================================================
@@ -184,6 +268,18 @@ public:
      * @since 3.0.0
      */
     virtual bool handle_key(const KeyEvent& event);
+
+    //=========================================================================================================
+    /**
+     * Text is being composed with an input method; the default ignores it.
+     *
+     * @param[in] event     The composition.
+     *
+     * @return Whether the client used the event.
+     *
+     * @since 3.0.0
+     */
+    virtual bool handle_text_editing(const TextEditingEvent& event);
 
     //=========================================================================================================
     /**

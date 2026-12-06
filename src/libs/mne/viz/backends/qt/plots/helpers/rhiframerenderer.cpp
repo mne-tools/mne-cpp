@@ -35,9 +35,11 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <format>
 #include <map>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -199,6 +201,21 @@ struct RhiFrameRenderer::Impl
     std::unique_ptr<QRhiSampler> mipmapSampler;
     std::map<std::string, std::pair<QShader, QShader>> shaders;
 
+    // Incremental rendering: the frames are drawn into a texture kept between frames, which is copied to the target
+    std::unique_ptr<QRhiTexture> kept;
+    std::unique_ptr<QRhiTextureRenderTarget> keptTarget;
+    std::unique_ptr<QRhiRenderPassDescriptor> keptPass;
+    std::unique_ptr<QRhiRenderBuffer> keptDepth;
+    bool keptValid = false;
+    std::vector<GPURect> redrawn;
+
+    // Fills of the cleared rectangles, from a resource store of their own and drawn by a renderer of their own
+    std::unique_ptr<Impl> fills;
+    GPUResources fillResources;
+    GpuHandle fillPipeline = 0;
+    GpuHandle fillQuad = 0;
+    std::map<std::uint32_t, GpuHandle> fillTexels;
+
     void release()
     {
         bindings.clear();
@@ -209,8 +226,32 @@ struct RhiFrameRenderer::Impl
         linearSampler.reset();
         nearestSampler.reset();
         mipmapSampler.reset();
+        keptTarget.reset();
+        keptPass.reset();
+        keptDepth.reset();
+        kept.reset();
+        keptValid = false;
+        if (fills) {
+            fills->release();
+        }
         rhi = nullptr;
     }
+
+    void ensureSamplers()
+    {
+        if (linearSampler) {
+            return;
+        }
+        linearSampler.reset(rhi->newSampler(QRhiSampler::Linear, QRhiSampler::Linear, QRhiSampler::None, QRhiSampler::ClampToEdge, QRhiSampler::ClampToEdge));
+        linearSampler->create();
+        nearestSampler.reset(rhi->newSampler(QRhiSampler::Nearest, QRhiSampler::Nearest, QRhiSampler::None, QRhiSampler::ClampToEdge, QRhiSampler::ClampToEdge));
+        nearestSampler->create();
+        mipmapSampler.reset(rhi->newSampler(QRhiSampler::Linear, QRhiSampler::Linear, QRhiSampler::Linear, QRhiSampler::ClampToEdge, QRhiSampler::ClampToEdge));
+        mipmapSampler->create();
+    }
+
+    QRhiRenderTarget* keptRenderTarget(QRhiRenderTarget* target);
+    GPUDraw fillDraw(const GPURect& rect, Color color);
 
     QRhiBuffer* buffer(GpuHandle handle, const GPUResources& resources, QRhiResourceUpdateBatch* batch);
     QRhiTexture* texture(GpuHandle handle, const GPUResources& resources, QRhiResourceUpdateBatch* batch);
@@ -444,6 +485,9 @@ void RhiFrameRenderer::addShaderPrefix(const std::string& prefix)
 {
     if (std::find(m_pImpl->prefixes.begin(), m_pImpl->prefixes.end(), prefix) == m_pImpl->prefixes.end()) {
         m_pImpl->prefixes.push_back(prefix);
+        if (m_pImpl->fills) {
+            m_pImpl->fills->prefixes = m_pImpl->prefixes;
+        }
     }
 }
 
@@ -483,6 +527,83 @@ GPUFrameTarget RhiFrameRenderer::frameTarget(QRhi* rhi, QRhiRenderTarget* target
 
 //=============================================================================================================
 
+QRhiRenderTarget* RhiFrameRenderer::Impl::keptRenderTarget(QRhiRenderTarget* target)
+{
+    // Only a single-sampled texture target can take a copy of the kept texture
+    if (target->resourceType() != QRhiResource::TextureRenderTarget || target->sampleCount() != 1) {
+        return nullptr;
+    }
+    const auto* textureTarget = static_cast<QRhiTextureRenderTarget*>(target);
+    const QRhiColorAttachment* attachment = textureTarget->description().cbeginColorAttachments();
+    if (!attachment || !attachment->texture()) {
+        return nullptr;
+    }
+    const QSize size = target->pixelSize();
+    const QRhiTexture::Format format = attachment->texture()->format();
+    if (kept && kept->pixelSize() == size && kept->format() == format) {
+        return keptTarget.get();
+    }
+    keptTarget.reset();
+    keptPass.reset();
+    keptDepth.reset();
+    keptValid = false;
+    kept.reset(rhi->newTexture(format, size, 1, QRhiTexture::RenderTarget | QRhiTexture::UsedAsTransferSource));
+    keptDepth.reset(rhi->newRenderBuffer(QRhiRenderBuffer::DepthStencil, size));
+    if (!kept->create() || !keptDepth->create()) {
+        kept.reset();
+        keptDepth.reset();
+        return nullptr;
+    }
+    QRhiTextureRenderTargetDescription description{QRhiColorAttachment(kept.get())};
+    description.setDepthStencilBuffer(keptDepth.get());
+    keptTarget.reset(rhi->newTextureRenderTarget(description, QRhiTextureRenderTarget::PreserveColorContents));
+    keptPass.reset(keptTarget->newCompatibleRenderPassDescriptor());
+    keptTarget->setRenderPassDescriptor(keptPass.get());
+    if (!keptTarget->create()) {
+        keptTarget.reset();
+        kept.reset();
+        return nullptr;
+    }
+    return keptTarget.get();
+}
+
+//=============================================================================================================
+
+GPUDraw RhiFrameRenderer::Impl::fillDraw(const GPURect& rect, Color color)
+{
+    if (fillPipeline == 0) {
+        GPUPipeline fill;
+        fill.shader = "screen_overlay";
+        fill.bindings = {{4 * sizeof(float), false}};
+        fill.attributes = {{0, 0, GPUVertexFormat::Float2, 0}, {1, 0, GPUVertexFormat::Float2, 2 * sizeof(float)}};
+        fill.topology = GPUTopology::TriangleStrip;
+        fillPipeline = fillResources.create_pipeline(std::move(fill));
+        static constexpr std::array<float, 16> kQuad = {-1.f, 1.f, 0.f, 0.f, -1.f, -1.f, 0.f, 1.f, 1.f, 1.f, 1.f, 0.f, 1.f, -1.f, 1.f, 1.f};
+        fillQuad = fillResources.create_buffer(GPUBufferUsage::Vertex);
+        fillResources.set_buffer_values(fillQuad, std::span<const float>(kQuad));
+    }
+    const std::uint32_t key = (static_cast<std::uint32_t>(color.r) << 24) | (static_cast<std::uint32_t>(color.g) << 16) | (static_cast<std::uint32_t>(color.b) << 8) | color.a;
+    GpuHandle& texel = fillTexels[key];
+    if (texel == 0) {
+        Image pixel = Image::transparent(1, 1);
+        pixel.set_pixel(0, 0, color);
+        GPUTexture texture;
+        texture.content = std::move(pixel);
+        texture.linear_filter = false;
+        texel = fillResources.create_texture(std::move(texture));
+    }
+    GPUDraw draw;
+    draw.pipeline = fillPipeline;
+    draw.vertex_buffers = {fillQuad};
+    draw.count = 4;
+    draw.textures = {{0, texel}};
+    draw.viewport = rect;
+    draw.scissor = rect;
+    return draw;
+}
+
+//=============================================================================================================
+
 void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBuffer* cb, const GPUFrame& frame, const GPUResources& resources)
 {
     Impl& d = *m_pImpl;
@@ -490,27 +611,83 @@ void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBu
         d.release();
         d.rhi = rhi;
     }
-    if (!d.linearSampler) {
-        d.linearSampler.reset(rhi->newSampler(QRhiSampler::Linear, QRhiSampler::Linear, QRhiSampler::None, QRhiSampler::ClampToEdge,
-                                              QRhiSampler::ClampToEdge));
-        d.linearSampler->create();
-        d.nearestSampler.reset(rhi->newSampler(QRhiSampler::Nearest, QRhiSampler::Nearest, QRhiSampler::None, QRhiSampler::ClampToEdge,
-                                               QRhiSampler::ClampToEdge));
-        d.nearestSampler->create();
-        d.mipmapSampler.reset(rhi->newSampler(QRhiSampler::Linear, QRhiSampler::Linear, QRhiSampler::Linear, QRhiSampler::ClampToEdge,
-                                              QRhiSampler::ClampToEdge));
-        d.mipmapSampler->create();
+    d.ensureSamplers();
+    d.redrawn.clear();
+    const QSize size = target->pixelSize();
+    const GPURect whole{0, 0, size.width(), size.height()};
+
+    // A frame with damage is drawn into the kept texture, only where it changed, and copied to the target
+    QRhiRenderTarget* drawTarget = frame.damage ? d.keptRenderTarget(target) : nullptr;
+    if (drawTarget) {
+        if (!d.keptValid) {
+            add_damage(d.redrawn, whole);
+        } else {
+            for (const GPURect& rect : *frame.damage) {
+                add_damage(d.redrawn, rect_intersection(rect, whole));
+            }
+        }
+        d.keptValid = true;
+        if (!d.fills) {
+            d.fills = std::make_unique<Impl>();
+            d.fills->prefixes = d.prefixes;
+        }
+        if (d.fills->rhi != rhi) {
+            d.fills->release();
+            d.fills->rhi = rhi;
+        }
+        d.fills->ensureSamplers();
+    } else {
+        d.keptValid = false;
+        drawTarget = target;
+        add_damage(d.redrawn, whole);
     }
+    const bool incremental = drawTarget != target;
     QRhiResourceUpdateBatch* batch = rhi->nextResourceUpdateBatch();
 
+    // What each pass draws: in an incremental frame, per damaged rectangle a fill where the pass clears and the
+    // draws clipped to the rectangle
+    struct Item
+    {
+        GPUDraw fill; /**< The fill, if this is one. */
+        const GPUDraw* draw = nullptr;
+        bool isFill = false;
+        GPURect clip; /**< Pixels the draw may change. */
+    };
+    std::vector<std::vector<Item>> items(frame.passes.size());
+    for (std::size_t p = 0; p < frame.passes.size(); ++p) {
+        const GPUPass& pass = frame.passes[p];
+        if (!incremental) {
+            for (const GPUDraw& draw : pass.draws) {
+                items[p].push_back(Item{{}, &draw, false, draw.scissor.value_or(whole)});
+            }
+            continue;
+        }
+        for (const GPURect& region : d.redrawn) {
+            if (pass.clear_color) {
+                Item fill;
+                fill.fill = d.fillDraw(region, *pass.clear_color);
+                fill.isFill = true;
+                fill.clip = region;
+                items[p].push_back(std::move(fill));
+            }
+            for (const GPUDraw& draw : pass.draws) {
+                const GPURect clip = rect_intersection(draw.scissor.value_or(whole), region);
+                if (clip.width > 0 && clip.height > 0) {
+                    items[p].push_back(Item{{}, &draw, false, clip});
+                }
+            }
+        }
+    }
+
     // The uniform blocks of all draws in one dynamic buffer, each at an aligned offset
-    const auto align = [rhi](quint32 size) {
+    const auto align = [rhi](quint32 blockSize) {
         const auto alignment = static_cast<quint32>(rhi->ubufAlignment());
-        return (size + alignment - 1) & ~(alignment - 1);
+        return (blockSize + alignment - 1) & ~(alignment - 1);
     };
     quint32 uniformBytes = 0;
-    for (const GPUPass& pass : frame.passes) {
-        for (const GPUDraw& draw : pass.draws) {
+    for (const std::vector<Item>& pass : items) {
+        for (const Item& item : pass) {
+            const GPUDraw& draw = item.isFill ? item.fill : *item.draw;
             for (const GPUUniformBlock& block : draw.uniforms) {
                 uniformBytes += align(std::max<quint32>(static_cast<quint32>(block.data.size()), 16));
             }
@@ -525,17 +702,24 @@ void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBu
     }
 
     // Shader resource bindings unused in the last frame refer to replaced buffers or textures
-    std::erase_if(d.bindings, [](const auto& entry) {
-        return !entry.second.used;
-    });
-    for (auto& [key, entry] : d.bindings) {
-        entry.used = false;
+    for (Impl* impl : {&d, d.fills.get()}) {
+        if (!impl) {
+            continue;
+        }
+        std::erase_if(impl->bindings, [](const auto& entry) {
+            return !entry.second.used;
+        });
+        for (auto& [key, entry] : impl->bindings) {
+            entry.used = false;
+        }
     }
 
     // Upload everything and resolve the QRhi objects of the draws before the passes start
     struct Prepared
     {
         const GPUDraw* draw = nullptr;
+        const GPUResources* resources = nullptr;
+        GPURect clip;
         QRhiGraphicsPipeline* pipeline = nullptr;
         QRhiShaderResourceBindings* srb = nullptr;
         std::vector<QRhiCommandBuffer::DynamicOffset> offsets;
@@ -545,38 +729,42 @@ void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBu
     std::vector<std::vector<Prepared>> passes(frame.passes.size());
     quint32 uniformOffset = 0;
     for (std::size_t p = 0; p < frame.passes.size(); ++p) {
-        for (const GPUDraw& draw : frame.passes[p].draws) {
+        for (const Item& item : items[p]) {
+            Impl& impl = item.isFill ? *d.fills : d;
+            const GPUResources& source = item.isFill ? d.fillResources : resources;
+            const GPUDraw& draw = item.isFill ? item.fill : *item.draw;
             Prepared prepared;
             prepared.draw = &draw;
+            prepared.resources = &source;
+            prepared.clip = item.clip;
             std::vector<quint32> blockSizes;
             for (const GPUUniformBlock& block : draw.uniforms) {
-                const auto size = static_cast<quint32>(block.data.size());
-                blockSizes.push_back(std::max<quint32>(size, 16));
-                if (d.uniforms && size > 0) {
-                    batch->updateDynamicBuffer(d.uniforms.get(), uniformOffset, size, block.data.data());
+                const auto blockSize = static_cast<quint32>(block.data.size());
+                blockSizes.push_back(std::max<quint32>(blockSize, 16));
+                if (d.uniforms && blockSize > 0) {
+                    batch->updateDynamicBuffer(d.uniforms.get(), uniformOffset, blockSize, block.data.data());
                 }
                 prepared.offsets.push_back({block.binding, uniformOffset});
-                uniformOffset += align(std::max<quint32>(size, 16));
+                uniformOffset += align(std::max<quint32>(blockSize, 16));
             }
             bool complete = !draw.uniforms.empty() ? d.uniforms != nullptr : true;
             for (const GpuHandle handle : draw.vertex_buffers) {
-                QRhiBuffer* vertexBuffer = d.buffer(handle, resources, batch);
+                QRhiBuffer* vertexBuffer = impl.buffer(handle, source, batch);
                 complete = complete && vertexBuffer;
                 prepared.inputs.emplace_back(vertexBuffer, 0);
             }
             if (draw.index_buffer != 0) {
-                prepared.indices = d.buffer(draw.index_buffer, resources, batch);
+                prepared.indices = impl.buffer(draw.index_buffer, source, batch);
                 complete = complete && prepared.indices;
             }
-            prepared.srb = complete ? d.shaderBindings(draw, blockSizes, resources, batch) : nullptr;
-            prepared.pipeline = prepared.srb ? d.pipeline(draw.pipeline, resources, target, prepared.srb) : nullptr;
+            prepared.srb = complete ? impl.shaderBindings(draw, blockSizes, source, batch) : nullptr;
+            prepared.pipeline = prepared.srb ? impl.pipeline(draw.pipeline, source, drawTarget, prepared.srb) : nullptr;
             if (prepared.pipeline) {
                 passes[p].push_back(std::move(prepared));
             }
         }
     }
 
-    const QSize size = target->pixelSize();
     bool inPass = false;
     for (std::size_t p = 0; p < frame.passes.size(); ++p) {
         const GPUPass& pass = frame.passes[p];
@@ -584,22 +772,23 @@ void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBu
             if (inPass) {
                 cb->endPass();
             }
-            cb->beginPass(target, to_qcolor(pass.clear_color.value_or(Color::transparent())), {1.f, 0}, batch);
+            // The kept target preserves its colour; its clears are the fills
+            cb->beginPass(drawTarget, to_qcolor(pass.clear_color.value_or(Color::transparent())), {1.f, 0}, batch);
             batch = nullptr;
             inPass = true;
         }
         for (const Prepared& prepared : passes[p]) {
             const GPUDraw& draw = *prepared.draw;
             cb->setGraphicsPipeline(prepared.pipeline);
-            const GPURect viewport = draw.viewport.value_or(GPURect{0, 0, size.width(), size.height()});
+            const GPURect viewport = draw.viewport.value_or(whole);
             // QRhi viewports and scissors have their origin at the bottom left
             cb->setViewport(QRhiViewport(static_cast<float>(viewport.x), static_cast<float>(size.height() - viewport.y - viewport.height),
                                          static_cast<float>(viewport.width), static_cast<float>(viewport.height)));
-            const GPURect scissor = draw.scissor.value_or(GPURect{0, 0, size.width(), size.height()});
+            const GPURect& scissor = prepared.clip;
             cb->setScissor(QRhiScissor(scissor.x, size.height() - scissor.y - scissor.height, scissor.width, scissor.height));
             cb->setShaderResources(prepared.srb, static_cast<int>(prepared.offsets.size()), prepared.offsets.data());
             if (prepared.indices) {
-                const GPUBuffer* indices = resources.buffer(draw.index_buffer);
+                const GPUBuffer* indices = prepared.resources->buffer(draw.index_buffer);
                 cb->setVertexInput(0, static_cast<int>(prepared.inputs.size()), prepared.inputs.data(), prepared.indices, 0,
                                    indices->usage == GPUBufferUsage::Index16 ? QRhiCommandBuffer::IndexUInt16 : QRhiCommandBuffer::IndexUInt32);
                 cb->drawIndexed(draw.count, draw.instance_count, draw.first);
@@ -610,9 +799,25 @@ void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBu
         }
     }
     if (!inPass) {
-        cb->beginPass(target, to_qcolor(Color::transparent()), {1.f, 0}, batch);
+        cb->beginPass(drawTarget, to_qcolor(Color::transparent()), {1.f, 0}, batch);
     }
     cb->endPass();
+
+    if (incremental) {
+        // The target gets the whole kept frame
+        const auto* textureTarget = static_cast<QRhiTextureRenderTarget*>(target);
+        QRhiTexture* destination = textureTarget->description().cbeginColorAttachments()->texture();
+        QRhiResourceUpdateBatch* copy = rhi->nextResourceUpdateBatch();
+        copy->copyTexture(destination, d.kept.get());
+        cb->resourceUpdate(copy);
+    }
+}
+
+//=============================================================================================================
+
+const std::vector<GPURect>& RhiFrameRenderer::redrawnRegions() const
+{
+    return m_pImpl->redrawn;
 }
 
 //=============================================================================================================

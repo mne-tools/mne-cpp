@@ -86,6 +86,40 @@ std::int64_t EmbeddedSurface::now_ms() const
 
 //=============================================================================================================
 
+bool EmbeddedSurface::show_file_dialog(const FileDialogRequest& request, FileDialogCallback done)
+{
+    RenderSurface* surface = m_owner.surface();
+    return surface && surface->show_file_dialog(request, std::move(done));
+}
+
+//=============================================================================================================
+
+void EmbeddedSurface::set_clipboard_text(const std::string& text)
+{
+    if (RenderSurface* surface = m_owner.surface()) {
+        surface->set_clipboard_text(text);
+    }
+}
+
+//=============================================================================================================
+
+std::string EmbeddedSurface::clipboard_text() const
+{
+    const RenderSurface* surface = m_owner.surface();
+    return surface ? surface->clipboard_text() : std::string{};
+}
+
+//=============================================================================================================
+
+void EmbeddedSurface::set_text_input(bool active, const Rect& caret)
+{
+    if (RenderSurface* surface = m_owner.surface()) {
+        surface->set_text_input(active, Rect{caret.x + m_offset.x, caret.y + m_offset.y, caret.width, caret.height});
+    }
+}
+
+//=============================================================================================================
+
 bool EmbeddedSurface::take_update()
 {
     return std::exchange(m_update, false);
@@ -275,6 +309,9 @@ void SurfaceCompositor::add_client(RenderSurfaceClient& client, const Rect& rect
     const GPURect area = pixel_rect(rect, ratio);
     if (area.width <= 0 || area.height <= 0) {
         return;
+    }
+    if (auto* embedded = dynamic_cast<EmbeddedSurface*>(client.surface())) {
+        embedded->set_offset(Point{rect.x, rect.y});
     }
     GPUFrameTarget target = m_target;
     target.pixel_width = area.width;

@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "sdl_host.h"
+#include "sdl_gpu_renderer.h"
 
 #include <SDL3/SDL.h>
 
@@ -23,7 +24,10 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
+#include <mutex>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -172,33 +176,26 @@ SDL_SystemCursor system_cursor_of(CursorShape shape)
             return SDL_SYSTEM_CURSOR_NS_RESIZE;
         case CursorShape::SizeAll:
             return SDL_SYSTEM_CURSOR_MOVE;
-        default:
-            return SDL_SYSTEM_CURSOR_DEFAULT;
+        case CursorShape::Text:
+            return SDL_SYSTEM_CURSOR_TEXT;
+        case CursorShape::Pointer:
+            return SDL_SYSTEM_CURSOR_POINTER;
+        case CursorShape::Crosshair:
+            return SDL_SYSTEM_CURSOR_CROSSHAIR;
+        case CursorShape::Wait:
+            return SDL_SYSTEM_CURSOR_WAIT;
+        case CursorShape::Busy:
+            return SDL_SYSTEM_CURSOR_PROGRESS;
+        case CursorShape::Forbidden:
+            return SDL_SYSTEM_CURSOR_NOT_ALLOWED;
+        case CursorShape::SizeDiagonalDown:
+            return SDL_SYSTEM_CURSOR_NWSE_RESIZE;
+        case CursorShape::SizeDiagonalUp:
+            return SDL_SYSTEM_CURSOR_NESW_RESIZE;
+        case CursorShape::Default:
+            break;
     }
-}
-
-// Draws a client's frame with the software renderer and shows it in the window
-void present_frame(SDL_Renderer* renderer, SDL_Texture*& texture, int& textureWidth, int& textureHeight, SoftwareRenderer& software, RenderSurfaceClient& client,
-                   const RenderSurfaceSize& size)
-{
-    GPUFrameTarget target;
-    target.pixel_width = size.pixel_width;
-    target.pixel_height = size.pixel_height;
-    target.device_pixel_ratio = size.device_pixel_ratio;
-    const Image image = software.render(client.frame(target), client.resources());
-    if (image.width <= 0 || image.height <= 0) {
-        return;
-    }
-    if (!texture || textureWidth != image.width || textureHeight != image.height) {
-        SDL_DestroyTexture(texture);
-        texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING, image.width, image.height);
-        textureWidth = image.width;
-        textureHeight = image.height;
-    }
-    SDL_UpdateTexture(texture, nullptr, image.rgba.data(), image.width * 4);
-    SDL_RenderClear(renderer);
-    SDL_RenderTexture(renderer, texture, nullptr, nullptr);
-    SDL_RenderPresent(renderer);
+    return SDL_SYSTEM_CURSOR_DEFAULT;
 }
 
 // The size of a window in logical units and pixels
@@ -211,13 +208,68 @@ RenderSurfaceSize size_of(SDL_Window* window)
     return size;
 }
 
+// Number of code points in the first @p bytes bytes of UTF-8 text
+int code_points_in(const char* text, int bytes)
+{
+    int count = 0;
+    for (int i = 0; text && i < bytes && text[i] != 0; ++i) {
+        count += (static_cast<unsigned char>(text[i]) & 0xC0) != 0x80 ? 1 : 0;
+    }
+    return count;
+}
+
+SDLHost::Rendering rendering_of(SDLHost::Rendering requested)
+{
+    if (requested != SDLHost::Rendering::Automatic) {
+        return requested;
+    }
+    const char* choice = SDL_getenv("MNE_VIZ_SDL_RENDERING");
+    if (choice && SDL_strcasecmp(choice, "software") == 0) {
+        return SDLHost::Rendering::Software;
+    }
+    if (choice && SDL_strcasecmp(choice, "gpu") == 0) {
+        return SDLHost::Rendering::GPU;
+    }
+    return SDLHost::Rendering::Automatic;
+}
+
 } // namespace
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-/** A window opened by open_window(): its own renderer, texture and software renderer, and its surface. */
+/** A window and what draws into it: SDLGPURenderer on the host's GPU device, or the software renderer and an SDL texture. */
+struct SDLHost::Output
+{
+    SDL_Window* window = nullptr;
+    SDL_Renderer* renderer = nullptr;
+    SDL_Texture* texture = nullptr;
+    int textureWidth = 0;
+    int textureHeight = 0;
+    SoftwareRenderer software;
+    std::unique_ptr<SDLGPURenderer> gpu;
+    SDL_GPUDevice* device = nullptr;
+
+    Output() = default;
+    Output(const Output&) = delete;
+    Output& operator=(const Output&) = delete;
+
+    ~Output()
+    {
+        gpu.reset();
+        if (device && window) {
+            SDL_ReleaseWindowFromGPUDevice(device, window);
+        }
+        SDL_DestroyTexture(texture);
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+    }
+};
+
+//=============================================================================================================
+
+/** A window opened by open_window(): its output and its surface. */
 struct SDLHost::ExtraWindow : public RenderSurface
 {
     ExtraWindow(SDLHost& owner, int window_id)
@@ -231,9 +283,6 @@ struct SDLHost::ExtraWindow : public RenderSurface
         if (client) {
             client->attach(nullptr);
         }
-        SDL_DestroyTexture(texture);
-        SDL_DestroyRenderer(renderer);
-        SDL_DestroyWindow(window);
     }
 
     ExtraWindow(const ExtraWindow&) = delete;
@@ -254,18 +303,59 @@ struct SDLHost::ExtraWindow : public RenderSurface
         return host.now_ms();
     }
 
+    bool show_file_dialog(const FileDialogRequest& request, FileDialogCallback done) override
+    {
+        return host.show_file_dialog(request, std::move(done));
+    }
+
+    void set_clipboard_text(const std::string& text) override
+    {
+        host.set_clipboard_text(text);
+    }
+
+    std::string clipboard_text() const override
+    {
+        return host.clipboard_text();
+    }
+
+    void set_text_input(bool active, const Rect& caret) override
+    {
+        host.set_text_input_of(output.window, active, caret);
+    }
+
     SDLHost& host;
     int id = 0;
-    SDL_Window* window = nullptr;
-    SDL_Renderer* renderer = nullptr;
-    SDL_Texture* texture = nullptr;
-    int textureWidth = 0;
-    int textureHeight = 0;
+    Output output;
     RenderSurfaceSize size;
     RenderSurfaceClient* client = nullptr;
-    SoftwareRenderer software;
     bool update = true;
     bool closed = false;
+};
+
+//=============================================================================================================
+
+/** A file dialog shown by SDL; SDL's callback may come on another thread, the result is handed over in run(). */
+struct SDLHost::PendingDialog
+{
+    SDLHost* host = nullptr;
+    FileDialogCallback done;
+    std::vector<std::string> names;
+    std::vector<std::string> patterns;
+    std::vector<SDL_DialogFileFilter> filters;
+    std::string title;
+    std::string location;
+    std::vector<std::string> paths;
+    bool finished = false;
+
+    static void SDLCALL callback(void* userdata, const char* const* filelist, int /*filter*/)
+    {
+        auto* dialog = static_cast<PendingDialog*>(userdata);
+        const std::lock_guard<std::mutex> lock(dialog->host->m_dialogMutex);
+        for (const char* const* file = filelist; file && *file; ++file) {
+            dialog->paths.emplace_back(*file);
+        }
+        dialog->finished = true;
+    }
 };
 
 //=============================================================================================================
@@ -273,18 +363,24 @@ struct SDLHost::ExtraWindow : public RenderSurface
 SDLHost::SDLHost(Options options)
 : m_options(std::move(options))
 {
-    m_software.set_fonts(m_options.fonts);
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         m_error = SDL_GetError();
         return;
     }
-    m_window = SDL_CreateWindow(m_options.title.c_str(), m_options.width, m_options.height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
-    // Any renderer only shows a texture; SDL's software renderer works without a GPU, e.g. on the dummy driver
-    m_renderer = m_window ? SDL_CreateRenderer(m_window, nullptr) : nullptr;
-    if (m_window && !m_renderer) {
-        m_renderer = SDL_CreateRenderer(m_window, SDL_SOFTWARE_RENDERER);
+    const Rendering rendering = rendering_of(m_options.rendering);
+    if (rendering != Rendering::Software) {
+        m_device = SDL_CreateGPUDevice(SDLGPURenderer::shader_formats(), false, nullptr);
     }
-    if (!m_renderer) {
+    m_main = std::make_unique<Output>();
+    if (!open_output(*m_main, m_options.title, m_options.width, m_options.height) && m_device && rendering != Rendering::GPU) {
+        // No GPU for the window, e.g. on the dummy video driver: the software renderer draws
+        m_main = std::make_unique<Output>();
+        SDL_DestroyGPUDevice(m_device);
+        m_device = nullptr;
+        open_output(*m_main, m_options.title, m_options.width, m_options.height);
+    }
+    m_window = m_main->window;
+    if (!is_open()) {
         m_error = SDL_GetError();
     }
 }
@@ -294,13 +390,126 @@ SDLHost::SDLHost(Options options)
 SDLHost::~SDLHost()
 {
     m_extraWindows.clear();
+    m_main.reset();
     for (SDL_Cursor* cursor : m_cursors) {
         SDL_DestroyCursor(cursor);
     }
-    SDL_DestroyTexture(m_texture);
-    SDL_DestroyRenderer(m_renderer);
-    SDL_DestroyWindow(m_window);
+    if (m_device) {
+        SDL_DestroyGPUDevice(m_device);
+    }
+    {
+        // Dialogs SDL has not answered keep their state, as SDL may still call back
+        const std::lock_guard<std::mutex> lock(m_dialogMutex);
+        for (std::unique_ptr<PendingDialog>& dialog : m_dialogs) {
+            if (!dialog->finished) {
+                static_cast<void>(dialog.release()); // NOLINT(bugprone-unused-return-value): SDL owns the dialog until it calls back
+            }
+        }
+        m_dialogs.clear();
+    }
     SDL_Quit();
+}
+
+//=============================================================================================================
+
+bool SDLHost::is_open() const
+{
+    return m_main && m_main->window && (m_main->renderer || m_main->gpu);
+}
+
+//=============================================================================================================
+
+std::string SDLHost::renderer_name() const
+{
+    if (m_main && m_main->gpu) {
+        return "gpu " + m_main->gpu->backend_name();
+    }
+    return is_open() ? "software" : "";
+}
+
+//=============================================================================================================
+
+bool SDLHost::open_output(Output& output, const std::string& title, int width, int height)
+{
+    output.window = SDL_CreateWindow(title.c_str(), width, height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    if (!output.window) {
+        return false;
+    }
+    if (!m_options.icon.rgba.empty() && m_options.icon.width > 0 && m_options.icon.height > 0) {
+        Image icon = m_options.icon;
+        if (SDL_Surface* surface = SDL_CreateSurfaceFrom(icon.width, icon.height, SDL_PIXELFORMAT_RGBA32, icon.rgba.data(), icon.width * 4)) {
+            SDL_SetWindowIcon(output.window, surface);
+            SDL_DestroySurface(surface);
+        }
+    }
+    if (m_device) {
+        if (!SDL_ClaimWindowForGPUDevice(m_device, output.window)) {
+            return false;
+        }
+        output.device = m_device;
+        output.gpu = std::make_unique<SDLGPURenderer>(m_device);
+        output.gpu->set_fonts(m_options.fonts);
+        return true;
+    }
+    // Any renderer only shows a texture; SDL's software renderer works without a GPU, e.g. on the dummy driver
+    output.renderer = SDL_CreateRenderer(output.window, nullptr);
+    if (!output.renderer) {
+        output.renderer = SDL_CreateRenderer(output.window, SDL_SOFTWARE_RENDERER);
+    }
+    output.software.set_fonts(m_options.fonts);
+    return output.renderer != nullptr;
+}
+
+//=============================================================================================================
+
+void SDLHost::present(Output& output, RenderSurfaceClient& client)
+{
+    const RenderSurfaceSize size = size_of(output.window);
+    if (output.gpu) {
+        SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(output.device);
+        if (!commands) {
+            return;
+        }
+        SDL_GPUTexture* swapchain = nullptr;
+        Uint32 width = 0;
+        Uint32 height = 0;
+        if (!SDL_WaitAndAcquireGPUSwapchainTexture(commands, output.window, &swapchain, &width, &height) || !swapchain) {
+            // E.g. a minimised window: no frame is built, so the next one still knows its damage
+            SDL_CancelGPUCommandBuffer(commands);
+            return;
+        }
+        const double ratio = size.width > 0 ? static_cast<double>(width) / size.width : size.device_pixel_ratio;
+        const GPUFrame frame = client.frame(SDLGPURenderer::frame_target(static_cast<int>(width), static_cast<int>(height), ratio));
+        output.gpu->render(commands, frame, client.resources());
+        output.gpu->present(commands, swapchain, static_cast<int>(width), static_cast<int>(height));
+        SDL_SubmitGPUCommandBuffer(commands);
+        return;
+    }
+    GPUFrameTarget target;
+    target.pixel_width = size.pixel_width;
+    target.pixel_height = size.pixel_height;
+    target.device_pixel_ratio = size.device_pixel_ratio;
+    const Image& image = output.software.redraw(client.frame(target), client.resources());
+    if (image.width <= 0 || image.height <= 0) {
+        return;
+    }
+    if (!output.texture || output.textureWidth != image.width || output.textureHeight != image.height) {
+        SDL_DestroyTexture(output.texture);
+        output.texture = SDL_CreateTexture(output.renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING, image.width, image.height);
+        output.textureWidth = image.width;
+        output.textureHeight = image.height;
+        SDL_UpdateTexture(output.texture, nullptr, image.rgba.data(), image.width * 4);
+    } else {
+        // Only the pixels drawn again go to the texture
+        for (const GPURect& rect : output.software.redrawn()) {
+            const SDL_Rect area{rect.x, rect.y, rect.width, rect.height};
+            const std::size_t offset = (static_cast<std::size_t>(rect.y) * static_cast<std::size_t>(image.width) + static_cast<std::size_t>(rect.x)) * 4;
+            SDL_UpdateTexture(output.texture, &area, image.rgba.data() + offset, image.width * 4);
+        }
+    }
+    SDL_RenderClear(output.renderer);
+    SDL_RenderTexture(output.renderer, output.texture, nullptr, nullptr);
+    SDL_RenderPresent(output.renderer);
 }
 
 //=============================================================================================================
@@ -330,6 +539,7 @@ int SDLHost::run(RenderSurfaceClient& client, const std::function<void(std::int6
         if (!dispatch(client)) {
             break;
         }
+        finish_dialogs();
         const std::int64_t now = now_ms();
         if (before_frame) {
             before_frame(now);
@@ -338,10 +548,12 @@ int SDLHost::run(RenderSurfaceClient& client, const std::function<void(std::int6
             break;
         }
 
+        // A window moved to a display of another pixel density gets another pixel size here
         const RenderSurfaceSize size = size_of(m_window);
         if (size.width != m_size.width || size.height != m_size.height || size.pixel_width != m_size.pixel_width) {
             m_size = size;
             client.resize(m_size);
+            m_updateRequested = true;
         }
 
         if (client.tick(now)) {
@@ -355,7 +567,9 @@ int SDLHost::run(RenderSurfaceClient& client, const std::function<void(std::int6
             continue;
         }
         m_updateRequested = false;
-        present(client);
+        const std::uint64_t start = SDL_GetTicksNS();
+        present(*m_main, client);
+        m_lastFrameMs = static_cast<double>(SDL_GetTicksNS() - start) / 1.0e6;
         update_extra_windows(now);
         remove_closed_windows();
         ++frames;
@@ -396,6 +610,115 @@ std::int64_t SDLHost::now_ms() const
 
 //=============================================================================================================
 
+bool SDLHost::show_file_dialog(const FileDialogRequest& request, FileDialogCallback done)
+{
+    if (!is_open() || !done) {
+        return false;
+    }
+    auto dialog = std::make_unique<PendingDialog>();
+    dialog->host = this;
+    dialog->done = std::move(done);
+    dialog->title = request.title;
+    dialog->location = request.location;
+    dialog->names.reserve(request.filters.size());
+    dialog->patterns.reserve(request.filters.size());
+    for (const FileDialogFilter& filter : request.filters) {
+        dialog->names.push_back(filter.name);
+        dialog->patterns.push_back(filter.pattern);
+    }
+    dialog->filters.reserve(request.filters.size());
+    for (std::size_t i = 0; i < request.filters.size(); ++i) {
+        dialog->filters.push_back(SDL_DialogFileFilter{dialog->names[i].c_str(), dialog->patterns[i].c_str()});
+    }
+    const SDL_PropertiesID props = SDL_CreateProperties();
+    if (!dialog->filters.empty()) {
+        SDL_SetPointerProperty(props, SDL_PROP_FILE_DIALOG_FILTERS_POINTER, dialog->filters.data());
+        SDL_SetNumberProperty(props, SDL_PROP_FILE_DIALOG_NFILTERS_NUMBER, static_cast<Sint64>(dialog->filters.size()));
+    }
+    SDL_SetPointerProperty(props, SDL_PROP_FILE_DIALOG_WINDOW_POINTER, m_window);
+    if (!dialog->location.empty()) {
+        SDL_SetStringProperty(props, SDL_PROP_FILE_DIALOG_LOCATION_STRING, dialog->location.c_str());
+    }
+    if (!dialog->title.empty()) {
+        SDL_SetStringProperty(props, SDL_PROP_FILE_DIALOG_TITLE_STRING, dialog->title.c_str());
+    }
+    SDL_SetBooleanProperty(props, SDL_PROP_FILE_DIALOG_MANY_BOOLEAN, request.many && request.kind == FileDialogRequest::Kind::Open);
+    const SDL_FileDialogType type = request.kind == FileDialogRequest::Kind::Save ? SDL_FILEDIALOG_SAVEFILE
+        : request.kind == FileDialogRequest::Kind::Folder                         ? SDL_FILEDIALOG_OPENFOLDER
+                                                                                  : SDL_FILEDIALOG_OPENFILE;
+    PendingDialog* pending = dialog.get();
+    {
+        const std::lock_guard<std::mutex> lock(m_dialogMutex);
+        m_dialogs.push_back(std::move(dialog));
+    }
+    SDL_ShowFileDialogWithProperties(type, &PendingDialog::callback, pending, props);
+    SDL_DestroyProperties(props);
+    return true;
+}
+
+//=============================================================================================================
+
+void SDLHost::finish_dialogs()
+{
+    std::vector<std::unique_ptr<PendingDialog>> finished;
+    {
+        const std::lock_guard<std::mutex> lock(m_dialogMutex);
+        for (auto it = m_dialogs.begin(); it != m_dialogs.end();) {
+            if ((*it)->finished) {
+                finished.push_back(std::move(*it));
+                it = m_dialogs.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    }
+    for (const std::unique_ptr<PendingDialog>& dialog : finished) {
+        dialog->done(dialog->paths);
+    }
+}
+
+//=============================================================================================================
+
+void SDLHost::set_clipboard_text(const std::string& text)
+{
+    SDL_SetClipboardText(text.c_str());
+}
+
+//=============================================================================================================
+
+std::string SDLHost::clipboard_text() const
+{
+    char* text = SDL_GetClipboardText();
+    std::string result = text ? text : "";
+    SDL_free(text);
+    return result;
+}
+
+//=============================================================================================================
+
+void SDLHost::set_text_input(bool active, const Rect& caret)
+{
+    set_text_input_of(m_window, active, caret);
+}
+
+//=============================================================================================================
+
+bool SDLHost::set_text_input_of(SDL_Window* window, bool active, const Rect& caret)
+{
+    if (!window) {
+        return false;
+    }
+    if (!active) {
+        return SDL_StopTextInput(window);
+    }
+    const SDL_Rect area{static_cast<int>(std::lround(caret.x)), static_cast<int>(std::lround(caret.y)), static_cast<int>(std::lround(caret.width)),
+                        static_cast<int>(std::lround(caret.height))};
+    SDL_SetTextInputArea(window, &area, 0);
+    return SDL_StartTextInput(window);
+}
+
+//=============================================================================================================
+
 bool SDLHost::dispatch(RenderSurfaceClient& mainClient)
 {
     SDL_Event event;
@@ -408,6 +731,7 @@ bool SDLHost::dispatch(RenderSurfaceClient& mainClient)
             : event.type == SDL_EVENT_MOUSE_WHEEL                                                                 ? event.wheel.windowID
             : (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP)                                ? event.key.windowID
             : event.type == SDL_EVENT_TEXT_INPUT                                                                  ? event.text.windowID
+            : event.type == SDL_EVENT_TEXT_EDITING                                                                ? event.edit.windowID
                                                                                                                   : 0;
         ExtraWindow* extra = windowId != 0 && windowId != SDL_GetWindowID(m_window) ? extra_window(windowId) : nullptr;
         if (windowId != 0 && windowId != SDL_GetWindowID(m_window) && (!extra || !extra->client)) {
@@ -427,7 +751,7 @@ bool SDLHost::dispatch(RenderSurfaceClient& mainClient)
             }
             continue;
         }
-        if (extra && (event.type == SDL_EVENT_WINDOW_EXPOSED || event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)) {
+        if (extra && (event.type == SDL_EVENT_WINDOW_EXPOSED || event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED || event.type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED)) {
             extra->update = true;
             continue;
         }
@@ -476,7 +800,8 @@ bool SDLHost::dispatch(RenderSurfaceClient& mainClient)
                 // Printable keys without shortcut modifiers come again as text input
                 const bool shortcut = has_flag(key.modifiers, Modifier::Ctrl) || has_flag(key.modifiers, Modifier::Alt) ||
                     has_flag(key.modifiers, Modifier::Meta);
-                if (key.key == Key::Character && !shortcut && SDL_TextInputActive(m_window)) {
+                SDL_Window* keyWindow = extra ? extra->output.window : m_window;
+                if (key.key == Key::Character && !shortcut && SDL_TextInputActive(keyWindow)) {
                     break;
                 }
                 const bool used = (!extra && m_keyHandler && m_keyHandler(key)) || client.handle_key(key);
@@ -497,7 +822,20 @@ bool SDLHost::dispatch(RenderSurfaceClient& mainClient)
                     }
                 }
                 break;
+            case SDL_EVENT_TEXT_EDITING: {
+                // The composition of an input method; SDL counts its cursor in code points
+                TextEditingEvent editing;
+                editing.text = event.edit.text ? event.edit.text : "";
+                editing.cursor = std::max(0, static_cast<int>(event.edit.start));
+                editing.selection_length = std::max(0, static_cast<int>(event.edit.length));
+                editing.cursor = std::min(editing.cursor, code_points_in(editing.text.c_str(), static_cast<int>(editing.text.size())));
+                editing.timestamp_ms = now;
+                client.handle_text_editing(editing);
+                break;
+            }
             case SDL_EVENT_WINDOW_EXPOSED:
+            case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+            case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
                 m_updateRequested = true;
                 break;
             default:
@@ -509,30 +847,17 @@ bool SDLHost::dispatch(RenderSurfaceClient& mainClient)
 
 //=============================================================================================================
 
-void SDLHost::present(RenderSurfaceClient& client)
-{
-    present_frame(m_renderer, m_texture, m_textureWidth, m_textureHeight, m_software, client, m_size);
-}
-
-//=============================================================================================================
-
 int SDLHost::open_window(RenderSurfaceClient& client, const std::string& title, int width, int height)
 {
     if (!is_open()) {
         return 0;
     }
     auto extra = std::make_unique<ExtraWindow>(*this, m_nextWindow);
-    extra->window = SDL_CreateWindow(title.c_str(), width, height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
-    extra->renderer = extra->window ? SDL_CreateRenderer(extra->window, nullptr) : nullptr;
-    if (extra->window && !extra->renderer) {
-        extra->renderer = SDL_CreateRenderer(extra->window, SDL_SOFTWARE_RENDERER);
-    }
-    if (!extra->renderer) {
+    if (!open_output(extra->output, title, width, height)) {
         m_error = SDL_GetError();
         return 0;
     }
-    extra->software.set_fonts(m_options.fonts);
-    SDL_StartTextInput(extra->window);
+    SDL_StartTextInput(extra->output.window);
     extra->client = &client;
     client.attach(extra.get());
     m_extraWindows.push_back(std::move(extra));
@@ -575,7 +900,7 @@ int SDLHost::window_count() const
 SDLHost::ExtraWindow* SDLHost::extra_window(std::uint32_t sdl_id)
 {
     for (const std::unique_ptr<ExtraWindow>& extra : m_extraWindows) {
-        if (!extra->closed && SDL_GetWindowID(extra->window) == sdl_id) {
+        if (!extra->closed && SDL_GetWindowID(extra->output.window) == sdl_id) {
             return extra.get();
         }
     }
@@ -591,7 +916,7 @@ void SDLHost::update_extra_windows(std::int64_t now)
         if (extra.closed || !extra.client) {
             continue;
         }
-        const RenderSurfaceSize size = size_of(extra.window);
+        const RenderSurfaceSize size = size_of(extra.output.window);
         if (size.width != extra.size.width || size.height != extra.size.height || size.pixel_width != extra.size.pixel_width) {
             extra.size = size;
             extra.client->resize(size);
@@ -602,7 +927,7 @@ void SDLHost::update_extra_windows(std::int64_t now)
         }
         if (extra.update) {
             extra.update = false;
-            present_frame(extra.renderer, extra.texture, extra.textureWidth, extra.textureHeight, extra.software, *extra.client, extra.size);
+            present(extra.output, *extra.client);
         }
     }
 }

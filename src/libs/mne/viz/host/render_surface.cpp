@@ -36,6 +36,32 @@ void RenderSurface::set_cursor(CursorShape /*shape*/)
 
 //=============================================================================================================
 
+bool RenderSurface::show_file_dialog(const FileDialogRequest& /*request*/, FileDialogCallback /*done*/)
+{
+    return false;
+}
+
+//=============================================================================================================
+
+void RenderSurface::set_clipboard_text(const std::string& /*text*/)
+{
+}
+
+//=============================================================================================================
+
+std::string RenderSurface::clipboard_text() const
+{
+    return {};
+}
+
+//=============================================================================================================
+
+void RenderSurface::set_text_input(bool /*active*/, const Rect& /*caret*/)
+{
+}
+
+//=============================================================================================================
+
 RenderSurfaceClient::~RenderSurfaceClient() = default;
 
 //=============================================================================================================
@@ -68,6 +94,13 @@ bool RenderSurfaceClient::handle_wheel(const WheelEvent& /*event*/)
 //=============================================================================================================
 
 bool RenderSurfaceClient::handle_key(const KeyEvent& /*event*/)
+{
+    return false;
+}
+
+//=============================================================================================================
+
+bool RenderSurfaceClient::handle_text_editing(const TextEditingEvent& /*event*/)
 {
     return false;
 }
