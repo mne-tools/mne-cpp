@@ -220,7 +220,8 @@ jobs:
       run: python3 scripts/quality/audit_qt_modules.py --check
 
     # T11.1: access headers complete; no access-header, cross-style or relative includes above their ceilings.
-    - name: Check access headers and include style
+    # SDL3 only through mne_viz_sdl: no <SDL3/...> include, find_package(SDL3) or SDL3::SDL3 outside the backend.
+    - name: Check access headers, include style and toolkit use
       run: python3 scripts/quality/check_headers.py
 
     # G11: the examples without a figure may only become fewer (example_figures_policy.json).

@@ -430,6 +430,60 @@ class TestConsumers(HeaderTestCase):
         self.assertIn("the exception for src/apps/app/a.cpp no longer applies", output)
 
 
+class TestToolkits(HeaderTestCase):
+    """Rule toolkit: SDL3 only through mne_viz_sdl, like Qt only through the viz_qt hosts."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.clean_tree()
+
+    def source(self, relative: str, text: str) -> None:
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def test_the_backend_and_third_party_code_may_use_sdl(self) -> None:
+        self.source("src/libs/mne/viz/backends/sdl/sdl_host.cpp", "#include <SDL3/SDL.h>\n")
+        self.source("src/libs/mne/viz/backends/sdl/CMakeLists.txt",
+                    "find_package(SDL3 CONFIG QUIET)\ntarget_link_libraries(mne_viz_sdl PRIVATE SDL3::SDL3)\n")
+        self.source("src/3rdparty/sdl/SDL.c", "#include <SDL3/SDL_internal.h>\n")
+        self.source("src/examples/ex_sdl/CMakeLists.txt", "# links mne_viz_sdl, never SDL3::SDL3\n"
+                                                         "target_link_libraries(ex_sdl PRIVATE mne_viz_sdl)\n")
+        status, output = self.run_checker()
+        self.assertEqual(0, status, output)
+        self.assertIn("toolkit       0  SDL3 0", output)
+
+    def test_an_sdl_include_outside_the_backend_fails(self) -> None:
+        self.source("src/examples/ex_sdl/main.cpp", "#include <mne/viz/backends/sdl/viz_sdl.h>\n\n#include <SDL3/SDL_version.h>\n")
+        status, output = self.run_checker()
+        self.assertEqual(1, status, output)
+        self.assertIn("toolkit: src/examples/ex_sdl/main.cpp:3: includes <SDL3/SDL_version.h>; use SDL3 only through "
+                      "mne_viz_sdl", output)
+
+    def test_linking_or_finding_sdl_outside_the_backend_fails(self) -> None:
+        self.source("src/apps/app/CMakeLists.txt", "project(app)\nfind_package(SDL3 CONFIG REQUIRED)\n"
+                                                  "target_link_libraries(app PRIVATE mne_viz_sdl SDL3::SDL3)\n")
+        self.source("src/libs/mne/viz/backends/qt/cmake/extra.cmake", "find_package( SDL3 )\n")
+        status, output = self.run_checker()
+        self.assertEqual(1, status, output)
+        self.assertIn("src/apps/app/CMakeLists.txt:2: uses find_package(SDL3", output)
+        self.assertIn("src/apps/app/CMakeLists.txt:3: uses SDL3::SDL3", output)
+        self.assertIn("src/libs/mne/viz/backends/qt/cmake/extra.cmake:1: uses find_package( SDL3", output)
+        self.assertIn("toolkit       3  SDL3 3", output)
+
+    def test_the_white_box_test_of_the_backend_is_an_exception(self) -> None:
+        self.source("src/tests/test_viz_sdl/test_viz_sdl.cpp", "#include <SDL3/SDL.h>\n")
+        self.source("src/tests/test_viz_sdl/CMakeLists.txt", "target_link_libraries(test_viz_sdl PRIVATE SDL3::SDL3)\n")
+        status, output = self.run_checker()
+        self.assertEqual(0, status, output)
+
+    def test_an_exception_that_no_longer_applies_fails(self) -> None:
+        self.source("src/tests/test_viz_sdl/test_viz_sdl.cpp", "#include <mne/viz/backends/sdl/viz_sdl.h>\n")
+        status, output = self.run_checker()
+        self.assertEqual(1, status, output)
+        self.assertIn("the SDL3 exception for src/tests/test_viz_sdl no longer applies", output)
+
+
 class TestShippedTree(unittest.TestCase):
     def test_current_tree_passes(self) -> None:
         out = io.StringIO()

@@ -49,6 +49,14 @@ Rules
                   ``consumers.single_class_libraries`` (an application file that needs a
                   single ``viz`` class); an exception that no longer applies fails. Tests
                   are not checked: they name the unit they test.
+``toolkit``       A toolkit that a backend of ``mne_viz`` wraps is used only through that
+                  backend, as Qt is used through the ``viz_qt`` hosts: outside
+                  ``src/libs/mne/viz/backends/sdl`` no source under ``src`` includes
+                  ``<SDL3/...>`` and no ``CMakeLists.txt`` or ``*.cmake`` calls
+                  ``find_package(SDL3)`` or links ``SDL3::SDL3``; applications, examples
+                  and SDK consumers link ``mne_viz_sdl`` only. ``TOOLKITS`` lists the
+                  exceptions (the backend's white-box test); one whose directory exists but
+                  no longer uses the toolkit fails. No finding is allowed.
 
 The counts of ``access``, ``style`` and ``relative`` per library may not exceed the
 policy's ``ceilings`` (today's values), so they can only fall; the ``consumer`` count per
@@ -73,6 +81,7 @@ from __future__ import annotations
 import argparse
 import datetime as _datetime
 import json
+import os
 import re
 import sys
 from dataclasses import dataclass, field
@@ -89,6 +98,7 @@ SOURCE_EXTENSIONS = {".h", ".hpp", ".hh", ".inl", ".tpp", ".c", ".cc", ".cpp", "
 HEADER_EXTENSIONS = {".h", ".hpp", ".hh"}
 RATCHETED_RULES = ("access", "style", "relative")
 CONSUMER_RULE = "consumer"
+TOOLKIT_RULE = "toolkit"
 SEPARATOR = "//" + "=" * 109
 
 _PROJECT_RE = re.compile(r"^[ \t]*project\s*\(\s*([A-Za-z0-9_.+-]+)", re.MULTILINE | re.IGNORECASE)
@@ -98,6 +108,32 @@ _FOREACH_RE = re.compile(
 _INSTALL_FILES_RE = re.compile(r"\binstall\s*\(\s*FILES\s+(.*?)\)", re.DOTALL | re.IGNORECASE)
 _INCLUDE_RE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*([<"])([^>"]+)[>"]', re.MULTILINE)
 _GUARD_RE = re.compile(r"^[ \t]*#[ \t]*ifndef[ \t]+(\w+)[ \t]*\n[ \t]*#[ \t]*define[ \t]+\1\b", re.MULTILINE)
+
+
+@dataclass(frozen=True)
+class Toolkit:
+    """A toolkit that only its backend library may use: includes and CMake usage outside the backend fail."""
+
+    name: str
+    library: str
+    backend: str  # repository-relative directory of the backend, posix
+    include_prefix: str
+    cmake_patterns: tuple[re.Pattern[str], ...]
+    exceptions: dict[str, str]  # repository-relative directory -> reason
+
+
+TOOLKITS = (
+    Toolkit(
+        name="SDL3",
+        library="mne_viz_sdl",
+        backend="src/libs/mne/viz/backends/sdl",
+        include_prefix="SDL3/",
+        cmake_patterns=(re.compile(r"\bSDL3::SDL3\b"), re.compile(r"\bfind_package\s*\(\s*SDL3\b", re.IGNORECASE)),
+        exceptions={
+            "src/tests/test_viz_sdl": "the white-box test of mne_viz_sdl pushes SDL events into SDLHost",
+        },
+    ),
+)
 
 
 # --------------------------------------------------------------------------------------------------------
@@ -561,12 +597,64 @@ def check_consumer_ceilings(counts: dict[str, int], policy: dict[str, Any]) -> t
     return failures, notes
 
 
+def _within(location: str, directory: str) -> bool:
+    return location == directory or location.startswith(directory.rstrip("/") + "/")
+
+
+def scan_toolkits(repo_root: Path, toolkits: tuple[Toolkit, ...] = TOOLKITS) -> tuple[list[Finding], list[str]]:
+    """Findings of the rule ``toolkit`` (library = toolkit) and the problems of its exception lists."""
+    findings: list[Finding] = []
+    problems: list[str] = []
+    source_dir = repo_root / "src"
+    if not source_dir.is_dir():
+        return findings, problems
+    files: list[Path] = []
+    for directory, subdirectories, names in os.walk(source_dir):
+        # The bundled third-party code (Qt, Eigen, SDL itself) is not walked
+        subdirectories[:] = sorted(d for d in subdirectories if not (directory == str(source_dir) and d == "3rdparty"))
+        files += [Path(directory) / name for name in names
+                  if Path(name).suffix in SOURCE_EXTENSIONS or name == "CMakeLists.txt" or name.endswith(".cmake")]
+    files.sort()
+    for toolkit in toolkits:
+        used_exceptions: set[str] = set()
+        for path in files:
+            location = path.relative_to(repo_root).as_posix()
+            if _within(location, toolkit.backend):
+                continue
+            text = path.read_text(encoding="utf-8", errors="replace")
+            hits: list[tuple[int, str]] = []
+            if path.suffix in SOURCE_EXTENSIONS:
+                for match in _INCLUDE_RE.finditer(text):
+                    if match.group(2).startswith(toolkit.include_prefix):
+                        hits.append((text.count("\n", 0, match.start()) + 1, f"includes <{match.group(2)}>"))
+            else:
+                code = strip_cmake_comments(text)
+                for pattern in toolkit.cmake_patterns:
+                    for match in pattern.finditer(code):
+                        hits.append((code.count("\n", 0, match.start()) + 1, f"uses {match.group(0)}"))
+            if not hits:
+                continue
+            exception = next((d for d in toolkit.exceptions if _within(location, d)), None)
+            if exception is not None:
+                used_exceptions.add(exception)
+                continue
+            for line, what in sorted(hits):
+                findings.append(Finding(
+                    TOOLKIT_RULE, toolkit.name, f"{location}:{line}",
+                    f"{what}; use {toolkit.name} only through {toolkit.library} (its access header and target)"))
+        for directory in sorted(toolkit.exceptions):
+            if (repo_root / directory).is_dir() and directory not in used_exceptions:
+                problems.append(f"toolkit: the {toolkit.name} exception for {directory} no longer applies; remove it")
+    return findings, problems
+
+
 def build_report(repo_root: Path, policy: dict[str, Any]) -> dict[str, Any]:
     libraries_dir = repo_root / LIBRARIES_SUBDIR
     libraries = discover_libraries(libraries_dir)
     include_findings = scan_includes(repo_root, libraries, policy)
     completeness, status = check_completeness(libraries, libraries_dir, policy)
     consumer_findings, consumer_problems = scan_consumers(repo_root, libraries, policy)
+    toolkit_findings, toolkit_problems = scan_toolkits(repo_root)
     counts = count_by_rule(include_findings)
     failures, notes = check_ceilings(counts, policy)
     consumer_counts = {area: 0 for area in _consumer_policy(policy)["areas"]}
@@ -576,10 +664,14 @@ def build_report(repo_root: Path, policy: dict[str, Any]) -> dict[str, Any]:
     consumer_failures, consumer_notes = check_consumer_ceilings(consumer_counts, policy)
     failures += consumer_failures + consumer_problems
     notes += consumer_notes
+    counts[TOOLKIT_RULE] = {toolkit.name: 0 for toolkit in TOOLKITS}
+    for finding in toolkit_findings:
+        counts[TOOLKIT_RULE][finding.library] = counts[TOOLKIT_RULE].get(finding.library, 0) + 1
+    failures += [f"toolkit: {f.location}: {f.message}" for f in toolkit_findings] + toolkit_problems
     failures += [f"completeness: {f.library}: {f.message}" for f in completeness]
     return {
         "libraries": libraries,
-        "findings": include_findings + consumer_findings + completeness,
+        "findings": include_findings + consumer_findings + toolkit_findings + completeness,
         "access_headers": status,
         "counts": counts,
         "failures": failures,
@@ -614,8 +706,8 @@ def render_text(report: dict[str, Any], verbose: bool) -> str:
             detail += f", {entry['missing']} of {entry['public_headers']} public headers missing"
         lines.append(f"  {name:20} {mark:9} {detail}")
     lines.append("")
-    lines.append("Include rules (count per library; consumer: per area)")
-    for rule in (*RATCHETED_RULES, CONSUMER_RULE):
+    lines.append("Include rules (count per library; consumer: per area; toolkit: per toolkit)")
+    for rule in (*RATCHETED_RULES, CONSUMER_RULE, TOOLKIT_RULE):
         values = report["counts"].get(rule, {})
         total = sum(values.values())
         listed = ", ".join(f"{k} {v}" for k, v in values.items()) or "none"
