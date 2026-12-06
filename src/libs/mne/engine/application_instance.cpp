@@ -122,7 +122,7 @@ EngineExpected<std::filesystem::path> mne::write_instance_file(ApplicationInstan
     if (error) {
         return engine_error(EngineErrorCode::Failed, std::format("cannot create {}: {}", dir.string(), error.message()));
     }
-    const std::filesystem::path path = dir / file_name(instance);
+    std::filesystem::path path = dir / file_name(instance);
     const std::filesystem::path temporary = dir / (file_name(instance) + ".tmp");
     {
         std::ofstream out(temporary, std::ios::binary | std::ios::trunc);

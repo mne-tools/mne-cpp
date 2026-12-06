@@ -31,6 +31,7 @@
 #include <fstream>
 #include <string>
 #include <thread>
+#include <tuple>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -196,13 +197,13 @@ int mne::run_headless(int argc, char* argv[])
     if (!project.empty()) {
         auto started = session.start();
         if (!started) {
-            cursor = report_events(session, reporter, cursor);
+            report_events(session, reporter, cursor);
             return reporter.error("start", started.error().message, ScanExitFailure);
         }
         if (const std::string record = parser.value("record"); !record.empty()) {
             if (auto recording = session.start_recording(record); !recording) {
-                static_cast<void>(session.stop());
-                cursor = report_events(session, reporter, cursor);
+                std::ignore = session.stop();
+                report_events(session, reporter, cursor);
                 return reporter.error("record", recording.error().message, ScanExitFailure);
             }
         }
@@ -218,7 +219,7 @@ int mne::run_headless(int argc, char* argv[])
         const std::string state = session.state();
         runStarted = runStarted || state == "running";
         if (duration > 0.0 && state == "running" && std::chrono::steady_clock::now() - started >= std::chrono::duration<double>(duration)) {
-            static_cast<void>(session.stop());
+            std::ignore = session.stop();
         }
         if (!project.empty() && session.finished()) {
             break;
@@ -233,10 +234,10 @@ int mne::run_headless(int argc, char* argv[])
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
     if (session.state() == "running") {
-        static_cast<void>(session.stop());
+        std::ignore = session.stop();
     }
     session.poll();
-    cursor = report_events(session, reporter, cursor);
+    report_events(session, reporter, cursor);
 
     int exitCode = ScanExitSuccess;
     JSONArray files;

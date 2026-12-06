@@ -34,6 +34,7 @@
 #include <format>
 #include <mutex>
 #include <system_error>
+#include <tuple>
 #include <utility>
 #include <variant>
 
@@ -173,7 +174,7 @@ RecordingOutput::RecordingOutput(Settings settings)
 RecordingOutput::~RecordingOutput()
 {
     if (m_impl->state.load() != RecordingOutputState::Idle) {
-        static_cast<void>(stop());
+        std::ignore = stop();
     }
 }
 

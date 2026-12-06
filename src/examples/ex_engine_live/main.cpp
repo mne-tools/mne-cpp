@@ -67,6 +67,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <tuple>
 #include <type_traits>
 #include <variant>
 #include <vector>
@@ -403,9 +404,9 @@ int main(int argc, char* argv[])
     const bool recorderPrepared = recorder.prepare(recorderInput, 100).has_value(); // starts recording: Settings::recording
     for (Eigen::Index first = 0; recorderPrepared && first + 100 <= 1000; first += 100) {
         const std::vector<BlockView> block{BlockView(data.col(first).data(), data.rows(), 100, static_cast<std::uint64_t>(first), sfreq)};
-        static_cast<void>(recorder.process(block, {}));
+        std::ignore = recorder.process(block, {});
     }
-    static_cast<void>(recorder.annotate("operator: eyes closed", 500));
+    std::ignore = recorder.annotate("operator: eyes closed", 500);
     const auto recorded = recorder.stop();
     const RecordingStatus finished = recorded ? *recorded : RecordingStatus{};
     //! [engine_live_recording]

@@ -464,7 +464,10 @@ void TestScanSession::recordsMarkersAndClientChanges()
     Eigen::MatrixXd frames;
     std::vector<std::uint64_t> samples;
     Eigen::Index read = 0; // QTRY evaluates its expression once more after the wait: count what was read
-    QTRY_VERIFY_WITH_TIMEOUT((read += (*ring)->read(frames, samples)) > 0, 10000);
+    const auto readMore = [&] {
+        return read += (*ring)->read(frames, samples);
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(readMore() > 0, 10000);
     QCOMPARE((*agent)->attach_stream("nothing").error().code, EngineErrorCode::UnknownData);
 
     const CommandOutcome stopped = (*window)->call("recording.stop");
@@ -529,7 +532,10 @@ void TestScanSession::servesAWindowFromAnotherProcess()
     Eigen::MatrixXd frames;
     std::vector<std::uint64_t> samples;
     Eigen::Index read = 0;
-    QTRY_VERIFY_WITH_TIMEOUT((read += (*ring)->read(frames, samples)) > 100, 20000);
+    const auto readMore = [&] {
+        return read += (*ring)->read(frames, samples);
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(readMore() > 100, 20000);
     QVERIFY(std::ranges::is_sorted(samples));
     QVERIFY((*client)->call("scan.stop"));
     QCOMPARE((*client)->channel().call("scan.status")->to_object()["state"].to_std_string(), std::string("stopped"));

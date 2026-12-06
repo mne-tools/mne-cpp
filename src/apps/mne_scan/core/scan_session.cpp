@@ -28,6 +28,7 @@
 #include <cstring>
 #include <format>
 #include <iterator>
+#include <tuple>
 #include <utility>
 #include <variant>
 
@@ -187,9 +188,9 @@ ScanSession::ScanSession(Options options)
 , m_nodes(NodeRegistry::instance())
 , m_engine(OperationRegistry::instance(), m_nodes)
 {
-    static_cast<void>(register_fiff_scheme());
-    static_cast<void>(register_device_schemes());
-    static_cast<void>(register_lsl_scheme());
+    std::ignore = register_fiff_scheme();
+    std::ignore = register_device_schemes();
+    std::ignore = register_lsl_scheme();
     if (m_options.shared_displays) {
         m_displayMemory = std::make_shared<SharedDisplayMemoryProvider>();
     }
@@ -216,7 +217,7 @@ ScanSession::~ScanSession()
     {
         const std::lock_guard lock(m_mutex);
         if (m_state.load() == kRunning) {
-            static_cast<void>(stop_locked("the session closes"));
+            std::ignore = stop_locked("the session closes");
         }
         if (m_runThread.joinable()) {
             m_runThread.join();
@@ -826,7 +827,7 @@ EngineExpected<std::filesystem::path> ScanSession::save(const std::filesystem::p
     if (!m_loaded) {
         return engine_error(EngineErrorCode::InvalidParameter, "no setup is loaded");
     }
-    const std::filesystem::path target = file.empty() ? m_projectFile : file;
+    std::filesystem::path target = file.empty() ? m_projectFile : file;
     if (target.empty()) {
         return engine_error(EngineErrorCode::InvalidParameter, "the setup has no file yet; name one");
     }
@@ -960,7 +961,7 @@ EngineExpected<void> ScanSession::reopen_devices_locked()
         }
         slot.device = std::make_shared<AcquisitionDevice>(std::move(*opened));
         slot.started = false;
-        static_cast<void>(add_device_controls(m_registry, name, slot.device));
+        std::ignore = add_device_controls(m_registry, name, slot.device);
     }
     return {};
 }
@@ -1121,7 +1122,7 @@ void ScanSession::finish_run_locked(const std::string& why)
     }
     for (auto& [name, slot] : m_devices) {
         if (slot.started) {
-            static_cast<void>(slot.device->stop());
+            std::ignore = slot.device->stop();
             slot.started = false;
         }
     }
@@ -1277,7 +1278,7 @@ void ScanSession::annotate(const ScanEvent& event)
         const std::string text = event.kind == "marker" && event.data["code"].to_integer(0) != 0
             ? std::format("{} ({})", event.text, event.data["code"].to_integer(0))
             : event.text;
-        static_cast<void>(active->annotate(text));
+        std::ignore = active->annotate(text);
     }
 }
 
@@ -1685,7 +1686,7 @@ void ScanSession::update_instance()
         m_instance.devices.push_back(name);
     }
     m_instance.setup = m_loaded ? m_setup.name : std::string();
-    static_cast<void>(write_instance_file(m_instance));
+    std::ignore = write_instance_file(m_instance);
 }
 
 //=============================================================================================================
