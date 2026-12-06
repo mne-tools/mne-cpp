@@ -103,13 +103,13 @@ struct RecordingOutput::Impl
     double elapsedBefore = 0.0;                      /**< Seconds recorded before the current stretch. */
     std::chrono::steady_clock::time_point stretch{}; /**< Start of the current stretch of recording. */
 
-    std::atomic<RecordingState> state{RecordingState::Idle}; /**< Read by process(). */
-    std::atomic<std::int64_t> offset{0};                     /**< Input sample index minus ring sample index, of the last block written. */
+    std::atomic<RecordingOutputState> state{RecordingOutputState::Idle}; /**< Read by process(). */
+    std::atomic<std::int64_t> offset{0};                                 /**< Input sample index minus ring sample index, of the last block written. */
 
     /** @return Seconds recorded so far; with the mutex held. */
     [[nodiscard]] double elapsed() const
     {
-        const double running = state.load() == RecordingState::Recording ? std::chrono::duration<double>(std::chrono::steady_clock::now() - stretch).count() : 0.0;
+        const double running = state.load() == RecordingOutputState::Recording ? std::chrono::duration<double>(std::chrono::steady_clock::now() - stretch).count() : 0.0;
         return elapsedBefore + running;
     }
 
@@ -126,14 +126,14 @@ struct RecordingOutput::Impl
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-std::string_view mne::to_string(RecordingState state) noexcept
+std::string_view mne::to_string(RecordingOutputState state) noexcept
 {
     switch (state) {
-        case RecordingState::Recording:
+        case RecordingOutputState::Recording:
             return "recording";
-        case RecordingState::Paused:
+        case RecordingOutputState::Paused:
             return "paused";
-        case RecordingState::Idle:
+        case RecordingOutputState::Idle:
             break;
     }
     return "idle";
@@ -172,7 +172,7 @@ RecordingOutput::RecordingOutput(Settings settings)
 
 RecordingOutput::~RecordingOutput()
 {
-    if (m_impl->state.load() != RecordingState::Idle) {
+    if (m_impl->state.load() != RecordingOutputState::Idle) {
         static_cast<void>(stop());
     }
 }
@@ -200,7 +200,7 @@ EngineExpected<std::vector<SignalInfo>> RecordingOutput::prepare(std::span<const
         const std::lock_guard lock(m_impl->mutex);
         Impl& d = *m_impl;
         if (!d.writer || d.channels != input.channels || d.sfreq != input.sfreq) {
-            if (d.state.load() != RecordingState::Idle) {
+            if (d.state.load() != RecordingOutputState::Idle) {
                 return engine_error(EngineErrorCode::Busy, "the input of a running recording cannot change; stop it first");
             }
             SampleStreamOptions options;
@@ -215,7 +215,7 @@ EngineExpected<std::vector<SignalInfo>> RecordingOutput::prepare(std::span<const
             d.channels = input.channels;
             d.sfreq = input.sfreq;
         }
-        startNow = d.settings.recording && d.state.load() == RecordingState::Idle && !d.settings.file.empty();
+        startNow = d.settings.recording && d.state.load() == RecordingOutputState::Idle && !d.settings.file.empty();
     }
     if (startNow) {
         if (auto started = start(); !started) {
@@ -236,7 +236,7 @@ BlockResult RecordingOutput::process(std::span<const BlockView> inputs, std::spa
         return std::unexpected(EngineErrorCode::NotPrepared);
     }
     const BlockView& block = inputs.front();
-    if (block.samples() < 1 || d.state.load(std::memory_order_acquire) == RecordingState::Paused) {
+    if (block.samples() < 1 || d.state.load(std::memory_order_acquire) == RecordingOutputState::Paused) {
         return {};
     }
     const auto samples = static_cast<std::size_t>(block.samples());
@@ -266,7 +266,7 @@ EngineExpected<void> RecordingOutput::start(std::string file)
     if (!d.writer) {
         return engine_error(EngineErrorCode::NotPrepared, "the recording output has not seen its input yet; start the graph first");
     }
-    if (d.state.load() != RecordingState::Idle) {
+    if (d.state.load() != RecordingOutputState::Idle) {
         return engine_error(EngineErrorCode::Busy, std::format("a recording to {} runs already", d.file));
     }
     std::string path = file.empty() ? d.settings.file : std::move(file);
@@ -292,7 +292,7 @@ EngineExpected<void> RecordingOutput::start(std::string file)
     d.annotations = 0;
     d.elapsedBefore = 0.0;
     d.stretch = std::chrono::steady_clock::now();
-    d.state.store(RecordingState::Recording, std::memory_order_release);
+    d.state.store(RecordingOutputState::Recording, std::memory_order_release);
     return {};
 }
 
@@ -302,11 +302,11 @@ EngineExpected<void> RecordingOutput::pause()
 {
     const std::lock_guard lock(m_impl->mutex);
     Impl& d = *m_impl;
-    if (d.state.load() != RecordingState::Recording) {
+    if (d.state.load() != RecordingOutputState::Recording) {
         return engine_error(EngineErrorCode::InvalidParameter, "the recording output does not record");
     }
     d.elapsedBefore = d.elapsed();
-    d.state.store(RecordingState::Paused, std::memory_order_release);
+    d.state.store(RecordingOutputState::Paused, std::memory_order_release);
     d.note(d.writer->writePosition(), 0, "recording paused");
     return {};
 }
@@ -317,12 +317,12 @@ EngineExpected<void> RecordingOutput::resume()
 {
     const std::lock_guard lock(m_impl->mutex);
     Impl& d = *m_impl;
-    if (d.state.load() != RecordingState::Paused) {
+    if (d.state.load() != RecordingOutputState::Paused) {
         return engine_error(EngineErrorCode::InvalidParameter, "the recording output is not paused");
     }
     d.note(d.writer->writePosition(), 0, "recording resumed");
     d.stretch = std::chrono::steady_clock::now();
-    d.state.store(RecordingState::Recording, std::memory_order_release);
+    d.state.store(RecordingOutputState::Recording, std::memory_order_release);
     return {};
 }
 
@@ -333,11 +333,11 @@ EngineExpected<RecordingStatus> RecordingOutput::stop()
     {
         const std::lock_guard lock(m_impl->mutex);
         Impl& d = *m_impl;
-        if (d.state.load() == RecordingState::Idle) {
+        if (d.state.load() == RecordingOutputState::Idle) {
             return engine_error(EngineErrorCode::InvalidParameter, "the recording output does not record");
         }
         d.elapsedBefore = d.elapsed();
-        d.state.store(RecordingState::Idle, std::memory_order_release);
+        d.state.store(RecordingOutputState::Idle, std::memory_order_release);
         const StreamError stopped = d.recorder.stop();
         d.finished = d.recorder.stats();
         d.files = d.recorder.files();
@@ -356,7 +356,7 @@ EngineExpected<void> RecordingOutput::annotate(std::string text, std::uint64_t s
 {
     const std::lock_guard lock(m_impl->mutex);
     Impl& d = *m_impl;
-    if (d.state.load() == RecordingState::Idle) {
+    if (d.state.load() == RecordingOutputState::Idle) {
         return engine_error(EngineErrorCode::InvalidParameter, "the recording output does not record");
     }
     std::uint64_t at = d.writer->writePosition();
@@ -381,7 +381,7 @@ RecordingStatus RecordingOutput::status() const
     RecordingStatus status;
     status.state = d.state.load();
     status.file = d.file;
-    const bool open = status.state != RecordingState::Idle;
+    const bool open = status.state != RecordingOutputState::Idle;
     const FIFFRecorderStats stats = open ? d.recorder.stats() : d.finished;
     status.files = open ? d.recorder.files() : d.files;
     status.first_sample = stats.firstSample;
@@ -406,7 +406,7 @@ RecordingOutput::Settings RecordingOutput::settings() const
 {
     const std::lock_guard lock(m_impl->mutex);
     Settings settings = m_impl->settings;
-    settings.recording = m_impl->state.load() != RecordingState::Idle;
+    settings.recording = m_impl->state.load() != RecordingOutputState::Idle;
     return settings;
 }
 
@@ -474,12 +474,12 @@ EngineExpected<std::unique_ptr<ParameterChange>> RecordingOutput::stage_paramete
 {
     if (id == "recording") {
         const bool on = std::holds_alternative<bool>(value) && std::get<bool>(value);
-        const RecordingState state = m_impl->state.load();
-        if (on && state == RecordingState::Idle) {
+        const RecordingOutputState state = m_impl->state.load();
+        if (on && state == RecordingOutputState::Idle) {
             if (auto started = start(); !started) {
                 return std::unexpected(started.error());
             }
-        } else if (!on && state != RecordingState::Idle) {
+        } else if (!on && state != RecordingOutputState::Idle) {
             if (auto stopped = stop(); !stopped) {
                 return std::unexpected(stopped.error());
             }

@@ -60,7 +60,7 @@ namespace mne
  *
  * @since 3.0.0
  */
-enum class RecordingState : std::uint8_t
+enum class RecordingOutputState : std::uint8_t
 {
     Idle,      /**< Not recording. */
     Recording, /**< Writing the input to the file. */
@@ -75,7 +75,7 @@ enum class RecordingState : std::uint8_t
  *
  * @since 3.0.0
  */
-ENGINESHARED_EXPORT std::string_view to_string(RecordingState state) noexcept;
+ENGINESHARED_EXPORT std::string_view to_string(RecordingOutputState state) noexcept;
 
 //=============================================================================================================
 /**
@@ -87,17 +87,17 @@ ENGINESHARED_EXPORT std::string_view to_string(RecordingState state) noexcept;
  */
 struct ENGINESHARED_EXPORT RecordingStatus
 {
-    RecordingState state = RecordingState::Idle; /**< What the node does now. */
-    std::string file{};                          /**< The file of the current or last recording. */
-    std::vector<std::string> files{};            /**< Its parts, in split order. */
-    std::uint64_t first_sample = 0;              /**< Stream index of its first sample (FIFF first sample). */
-    std::uint64_t samples = 0;                   /**< Samples per channel on disk. */
-    std::uint64_t lost = 0;                      /**< Samples the recorder lost (zeros under BAD_ACQ_SKIP). */
-    std::uint64_t bytes = 0;                     /**< Bytes written. */
-    std::uint64_t annotations = 0;               /**< Text annotations added. */
-    double elapsed = 0.0;                        /**< Seconds recorded, without pauses. */
-    std::uint64_t free_bytes = 0;                /**< Free space on the disk of the file; 0 if unknown. */
-    std::string error{};                         /**< The recorder's first error; empty if none. */
+    RecordingOutputState state = RecordingOutputState::Idle; /**< What the node does now. */
+    std::string file{};                                      /**< The file of the current or last recording. */
+    std::vector<std::string> files{};                        /**< Its parts, in split order. */
+    std::uint64_t first_sample = 0;                          /**< Stream index of its first sample (FIFF first sample). */
+    std::uint64_t samples = 0;                               /**< Samples per channel on disk. */
+    std::uint64_t lost = 0;                                  /**< Samples the recorder lost (zeros under BAD_ACQ_SKIP). */
+    std::uint64_t bytes = 0;                                 /**< Bytes written. */
+    std::uint64_t annotations = 0;                           /**< Text annotations added. */
+    double elapsed = 0.0;                                    /**< Seconds recorded, without pauses. */
+    std::uint64_t free_bytes = 0;                            /**< Free space on the disk of the file; 0 if unknown. */
+    std::string error{};                                     /**< The recorder's first error; empty if none. */
 
     /** @return The status as JSON, with the state as text and the elapsed time and free space in seconds and bytes. */
     [[nodiscard]] JSONObject to_json() const;

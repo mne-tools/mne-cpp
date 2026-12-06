@@ -128,16 +128,16 @@ void TestEngineRecordingOutput::recordsTheInputWithAPauseAndAnnotations()
     const std::filesystem::path file = std::filesystem::path(m_dir.path().toStdString()) / "session" / "paused_raw.fif";
     auto recorder = std::make_shared<RecordingOutput>(RecordingOutput::Settings{.file = {}, .split_size = 2048.0, .recording = false, .ring_seconds = 60.0});
     QCOMPARE(recorder->spec().type, std::string("recording_output"));
-    QCOMPARE(recorder->status().state, RecordingState::Idle);
+    QCOMPARE(recorder->status().state, RecordingOutputState::Idle);
     const auto compiled = graph(recorder);
     QVERIFY(compiled);
 
     QVERIFY(recorder->start(file.string()));
-    QCOMPARE(recorder->status().state, RecordingState::Recording);
+    QCOMPARE(recorder->status().state, RecordingOutputState::Recording);
     run(*compiled, 10); // samples 0-999 recorded
     QVERIFY(recorder->annotate("marker one", 250));
     QVERIFY(recorder->pause());
-    QCOMPARE(recorder->status().state, RecordingState::Paused);
+    QCOMPARE(recorder->status().state, RecordingOutputState::Paused);
     QCOMPARE(recorder->result_summary("status")->value("state").to_std_string(), std::string("paused"));
     run(*compiled, 5); // samples 1000-1499 not recorded
     QVERIFY(recorder->annotate("during the pause", 1200));
@@ -147,7 +147,7 @@ void TestEngineRecordingOutput::recordsTheInputWithAPauseAndAnnotations()
     QVERIFY(recorder->status().elapsed >= 0.0);
     const auto finished = recorder->stop();
     QVERIFY2(finished, finished ? "" : finished.error().message.c_str());
-    QCOMPARE(finished->state, RecordingState::Idle);
+    QCOMPARE(finished->state, RecordingOutputState::Idle);
     QCOMPARE(finished->samples, std::uint64_t{1500});
     QCOMPARE(finished->lost, std::uint64_t{0});
     QCOMPARE(finished->annotations, std::uint64_t{5}); // the three above, the pause and the resumption
@@ -212,12 +212,12 @@ void TestEngineRecordingOutput::startsFromItsSettingsAndItsParameter()
     QCOMPARE(NodeRegistry::instance().parameters("recording_output").size(), std::size_t{3});
     const auto compiled = graph(recorder);
     QVERIFY(compiled);
-    QCOMPARE(recorder->status().state, RecordingState::Recording); // prepare() started it
+    QCOMPARE(recorder->status().state, RecordingOutputState::Recording); // prepare() started it
     QCOMPARE(std::get<bool>(*recorder->parameter("recording")), true);
     run(*compiled, 3);
     // Switching the parameter off stops the recording on the control path
     QVERIFY(compiled->set_parameter("record", "recording", false));
-    QCOMPARE(recorder->status().state, RecordingState::Idle);
+    QCOMPARE(recorder->status().state, RecordingOutputState::Idle);
     QCOMPARE(recorder->status().samples, std::uint64_t{300});
 
     // File and split size apply to the next recording, which the parameter starts

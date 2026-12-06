@@ -15962,6 +15962,243 @@
       "required_data": [
         "mne-cpp-test-data"
       ]
+    },
+    {
+      "name": "SharedMemorySegment",
+      "module": "base",
+      "header": "base/shared_memory.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_base_shared_memory",
+      "example": "ex_base",
+      "example_snippet": [
+        "ex_base/main.cpp#shared_memory_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 102,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
+      "name": "SharedDisplayMemory",
+      "module": "engine",
+      "header": "engine/shared_display_memory.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_control_channel",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_shared_display"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 111,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "SharedDisplayMemoryProvider",
+      "module": "engine",
+      "header": "engine/shared_display_memory.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_control_channel",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_shared_display"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 112,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "ControlServer",
+      "module": "engine",
+      "header": "engine/control_channel.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_control_channel",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_control_channel"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 113,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "ControlClient",
+      "module": "engine",
+      "header": "engine/control_channel.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_control_channel",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_control_channel"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 114,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "ControlClientInfo",
+      "module": "engine",
+      "header": "engine/control_channel.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_control_channel",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_control_channel"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 115,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "ControlChange",
+      "module": "engine",
+      "header": "engine/control_channel.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_control_channel",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_control_channel"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 116,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "ApplicationInstance",
+      "module": "engine",
+      "header": "engine/application_instance.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_control_channel",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_control_channel"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 117,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "RecordingOutput",
+      "module": "engine",
+      "header": "engine/nodes/recording_output.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_recording_output",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_recording"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 118,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "RecordingStatus",
+      "module": "engine",
+      "header": "engine/nodes/recording_output.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_recording_output",
+      "example": "ex_engine_live",
+      "example_snippet": [
+        "ex_engine_live/main.cpp#engine_live_recording"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 119,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
     }
   ],
   "parity": {

@@ -362,8 +362,7 @@ int main(int argc, char* argv[])
     //! [engine_live_control_channel]
     // The same registry over the control channel: JSON-RPC 2.0 on loopback TCP with a random token, which a client
     // finds in the application's instance file; an agent may only observe until the operator grants it to act
-    auto channel = ControlServer::start(registry, ControlServer::Options{.application = "ex_engine_live", .version = "3.0.0", .address = "127.0.0.1",
-                                                                         .port = 0, .token = {}, .agents_may_act = false});
+    auto channel = ControlServer::start(registry, ControlServer::Options{.application = "ex_engine_live", .version = "3.0.0", .address = "127.0.0.1", .port = 0, .token = {}, .agents_may_act = false});
     std::atomic<int> clientChanges{0};
     if (channel) {
         (*channel)->set_change_listener([&clientChanges](const ControlChange& change) {

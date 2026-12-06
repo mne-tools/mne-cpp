@@ -1113,7 +1113,7 @@ void ScanSession::finish_run_locked(const std::string& why)
     if (m_runThread.joinable()) {
         m_runThread.join();
     }
-    if (const std::shared_ptr<RecordingOutput> active = recorder(); active && active->status().state != RecordingState::Idle) {
+    if (const std::shared_ptr<RecordingOutput> active = recorder(); active && active->status().state != RecordingOutputState::Idle) {
         auto finished = active->stop();
         log("recording", finished ? "info" : "high",
             finished ? std::format("Recording stopped with the acquisition: {}", finished->file) : std::format("Recording failed: {}", finished.error().message),
@@ -1273,7 +1273,7 @@ void ScanSession::annotate(const ScanEvent& event)
         return;
     }
     const std::shared_ptr<RecordingOutput> active = recorder();
-    if (active && active->status().state != RecordingState::Idle) {
+    if (active && active->status().state != RecordingOutputState::Idle) {
         const std::string text = event.kind == "marker" && event.data["code"].to_integer(0) != 0
             ? std::format("{} ({})", event.text, event.data["code"].to_integer(0))
             : event.text;

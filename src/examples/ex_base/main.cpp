@@ -355,8 +355,8 @@ int main()
     //! [shared_memory_usage]
     // Qt:   QSharedMemory memory("key"); memory.create(4096); ... QSharedMemory other("key"); other.attach();
     const std::string segmentName = std::format("mnex{}", current_process_id()); // short: macOS allows 31 characters
-    auto segment = SharedMemorySegment::create(segmentName, 4096);              // the creator owns the name
-    auto mapped = SharedMemorySegment::open(segmentName);                       // e.g. in another process
+    auto segment = SharedMemorySegment::create(segmentName, 4096);               // the creator owns the name
+    auto mapped = SharedMemorySegment::open(segmentName);                        // e.g. in another process
     if (segment && mapped) {
         segment->bytes()[0] = std::byte{42};
     }
