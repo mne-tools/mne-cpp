@@ -456,19 +456,22 @@ void RasterImage::fill_contours(std::span<const std::span<const PointF>> polygon
         return l.top < r.top;
     });
 
-    // Coverage per pixel of a row, counted in sub-pixel samples; full pixels of a span go through a difference row
+    // Coverage per pixel of a row, counted in sub-pixel samples; full pixels of a span go through a difference row.
+    // Only the pixel spans the samples touched are visited, so a thin stroke across a wide figure costs its area.
     const std::size_t columns = static_cast<std::size_t>(x1 - x0 + 1);
     std::vector<int> coverage(columns);
     std::vector<int> interior(columns + 1);
+    std::vector<std::pair<long, long>> spans;
     std::vector<std::pair<double, int>> crossings;
     crossings.reserve(sorted.size());
     std::vector<const Edge*> active;
     active.reserve(sorted.size());
     std::size_t next = 0;
+    const auto at = [x0](long pixel) {
+        return static_cast<std::size_t>(pixel - x0);
+    };
     for (int y = y0; y <= y1; ++y) {
-        std::fill(coverage.begin(), coverage.end(), 0);
-        std::fill(interior.begin(), interior.end(), 0);
-        bool covered = false;
+        spans.clear();
         for (int sub = 0; sub < kSamples; ++sub) {
             const double sampleY = y + (sub + 0.5) / kSamples;
             while (next < sorted.size() && sorted[next].top <= sampleY) {
@@ -499,12 +502,9 @@ void RasterImage::fill_contours(std::span<const std::span<const PointF>> polygon
                 if (first > last) {
                     continue;
                 }
-                covered = true;
                 const long firstPixel = first / kSamples;
                 const long lastPixel = last / kSamples;
-                const auto at = [x0](long pixel) {
-                    return static_cast<std::size_t>(pixel - x0);
-                };
+                spans.emplace_back(firstPixel, lastPixel);
                 if (firstPixel == lastPixel) {
                     coverage[at(firstPixel)] += static_cast<int>(last - first + 1);
                     continue;
@@ -515,20 +515,35 @@ void RasterImage::fill_contours(std::span<const std::span<const PointF>> polygon
                 interior[at(lastPixel)] -= kSamples;
             }
         }
-        if (!covered) {
+        if (spans.empty()) {
             continue;
         }
-        int full = 0;
-        for (int x = x0; x <= x1; ++x) {
-            full += interior[static_cast<std::size_t>(x - x0)];
-            const int samples = coverage[static_cast<std::size_t>(x - x0)] + full;
-            if (samples <= 0) {
-                continue;
-            }
-            if (opacity >= 255) {
-                blend(x, y, color, samples);
+        // Overlapping or adjacent spans are visited once; the difference row sums to zero at the end of each
+        std::sort(spans.begin(), spans.end());
+        std::size_t merged = 0;
+        for (std::size_t i = 1; i < spans.size(); ++i) {
+            if (spans[i].first <= spans[merged].second + 1) {
+                spans[merged].second = std::max(spans[merged].second, spans[i].second);
             } else {
-                blend_pixel(x, y, color, (samples * opacity + kFullCoverage / 2) / kFullCoverage);
+                spans[++merged] = spans[i];
+            }
+        }
+        spans.resize(merged + 1);
+        for (const auto& [from, to] : spans) {
+            int full = 0;
+            for (long x = from; x <= to; ++x) {
+                full += interior[at(x)];
+                const int samples = coverage[at(x)] + full;
+                coverage[at(x)] = 0;
+                interior[at(x)] = 0;
+                if (samples <= 0) {
+                    continue;
+                }
+                if (opacity >= 255) {
+                    blend(static_cast<int>(x), y, color, samples);
+                } else {
+                    blend_pixel(static_cast<int>(x), y, color, (samples * opacity + kFullCoverage / 2) / kFullCoverage);
+                }
             }
         }
     }

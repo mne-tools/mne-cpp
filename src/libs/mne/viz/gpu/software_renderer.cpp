@@ -887,33 +887,90 @@ void SoftwareRenderer::draw(Target& target, const GPUDraw& draw, const GPUResour
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
+namespace
+{
+
+Image rgba_image_of(const DisplayList& list, double scale, const FontSource* fonts);
+
+/**
+ * A large figure is rasterized in horizontal bands on the thread pool: every band draws the whole figure moved up by
+ * its first row, into an image of its rows.
+ */
+Image banded_rgba_image(const DisplayList& list, double scale, const FontSource* fonts, int width, int height, std::size_t bands)
+{
+    Image image = Image::transparent(width, height);
+    mne::ThreadPool::global().parallel_for(0, bands, [&](std::size_t band) {
+        const int top = static_cast<int>(static_cast<std::int64_t>(height) * static_cast<std::int64_t>(band) / static_cast<std::int64_t>(bands));
+        const int bottom = static_cast<int>(static_cast<std::int64_t>(height) * static_cast<std::int64_t>(band + 1) / static_cast<std::int64_t>(bands));
+        DisplayList part = list;
+        part.height = (bottom - top) / scale;
+        const Affine2D up = Affine2D::translation(0.0, -top / scale);
+        for (Command& command : part.commands) {
+            command.transform = command.transform * up;
+            for (Clip& clip : command.clips) {
+                clip.transform = clip.transform * up;
+            }
+        }
+        const Image rows = rgba_image_of(part, scale, fonts);
+        const int count = std::min(bottom - top, rows.height);
+        const int columns = std::min(width, rows.width);
+        for (int y = 0; y < count; ++y) {
+            std::memcpy(image.rgba.data() + (static_cast<std::size_t>(top + y) * static_cast<std::size_t>(width)) * 4,
+                        rows.rgba.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(rows.width) * 4, static_cast<std::size_t>(columns) * 4);
+        }
+    });
+    return image;
+}
+
+} // namespace
+
 Image mne::viz::to_rgba_image(const DisplayList& list, double scale, const FontSource* fonts)
+{
+    // The bands share the work of a large figure, e.g. a butterfly plot of hundreds of traces
+    constexpr std::int64_t kPixelsPerBand = std::int64_t{1} << 17;
+    const double s = scale > 0.0 ? scale : 1.0;
+    const auto width = static_cast<int>(std::ceil(list.width * s));
+    const auto height = static_cast<int>(std::ceil(list.height * s));
+    const std::int64_t pixels = static_cast<std::int64_t>(std::max(width, 0)) * static_cast<std::int64_t>(std::max(height, 0));
+    const auto bands = static_cast<std::size_t>(std::clamp<std::int64_t>(std::min<std::int64_t>(pixels / kPixelsPerBand, height / 32), 1, 8));
+    if (bands > 1) {
+        return banded_rgba_image(list, s, fonts, width, height, bands);
+    }
+    return rgba_image_of(list, s, fonts);
+}
+
+//=============================================================================================================
+
+namespace
+{
+
+Image rgba_image_of(const DisplayList& list, double scale, const FontSource* fonts)
 {
     RasterOptions options;
     options.scale = scale;
     options.fonts = fonts;
     if (list.background && list.background->a == 255) {
         // An opaque figure: one pass, every pixel opaque
-        const RasterImage opaque = to_raster(list, options);
+        const mne::RasterImage opaque = to_raster(list, options);
         Image image = Image::transparent(opaque.width(), opaque.height());
         for (int y = 0; y < image.height; ++y) {
             for (int x = 0; x < image.width; ++x) {
-                const RGB c = opaque.pixel(x, y);
+                const mne::RGB c = opaque.pixel(x, y);
                 image.set_pixel(x, y, Color{c.r, c.g, c.b, 255});
             }
         }
         return image;
     }
     options.background = Color::black();
-    const RasterImage onBlack = to_raster(list, options);
+    const mne::RasterImage onBlack = to_raster(list, options);
     options.background = Color::white();
-    const RasterImage onWhite = to_raster(list, options);
+    const mne::RasterImage onWhite = to_raster(list, options);
 
     Image image = Image::transparent(onBlack.width(), onBlack.height());
     for (int y = 0; y < image.height; ++y) {
         for (int x = 0; x < image.width; ++x) {
-            const RGB black = onBlack.pixel(x, y);
-            const RGB white = onWhite.pixel(x, y);
+            const mne::RGB black = onBlack.pixel(x, y);
+            const mne::RGB white = onWhite.pixel(x, y);
             // On black a pixel is c * a, on white c * a + 255 * (1 - a)
             const int alpha = std::clamp(255 - ((white.r - black.r) + (white.g - black.g) + (white.b - black.b)) / 3, 0, 255);
             if (alpha == 0) {
@@ -927,3 +984,5 @@ Image mne::viz::to_rgba_image(const DisplayList& list, double scale, const FontS
     }
     return image;
 }
+
+} // namespace
