@@ -111,11 +111,26 @@ int main(int argc, char* argv[])
 
     // Closing the window while the service records asks first: the loop runs on until the operator decided
     int frames = 0;
+    ScanFrameStatistics statistics;
     for (;;) {
-        frames += host.run(window.root(), [&](std::int64_t now) { window.update(now); });
+        frames += host.run(window.root(), [&](std::int64_t now) {
+            window.update(now);
+            if (arguments.stats) {
+                // Every frame is drawn, also unchanged ones; the time of the last one goes by what it showed
+                if (host.last_frame_ms() > 0.0) {
+                    statistics.add(host.last_frame_ms(), window);
+                }
+                if (RenderSurface* surface = window.root().surface()) {
+                    surface->request_update();
+                }
+            }
+        });
         if (close || (arguments.frames >= 0 && frames >= arguments.frames) || window.request_close()) {
             break;
         }
+    }
+    if (arguments.stats) {
+        std::fputs(statistics.summary(std::format("SDL host, {}", host.renderer_name())).c_str(), stdout);
     }
     return 0;
 }

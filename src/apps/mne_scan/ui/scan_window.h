@@ -252,6 +252,9 @@ public:
      */
     [[nodiscard]] ScanView* view(const std::string& tile) const;
 
+    /** @return Whether the last frame of root() showed nothing new (no damage). @since 3.0.0 */
+    [[nodiscard]] bool last_frame_unchanged() const;
+
     /** @return The modality the layout follows: "meg", "eeg", "hpi", "mri", "rtfmri", "fnirs" or "fus". @since 3.0.0 */
     [[nodiscard]] const std::string& modality() const
     {
@@ -451,6 +454,7 @@ struct ScanWindowArguments
     int width = 1600;              /**< Initial width. */
     int height = 1000;             /**< Initial height. */
     int frames = -1;               /**< Frames to run before quitting, for tests; -1 until the window closes. */
+    bool stats = false;            /**< --stats: draw continuously and print the frame times when the window closes. */
     bool help = false;             /**< --help was given. */
     std::string error{};           /**< What is wrong with the command line; empty if nothing. */
 };
@@ -458,7 +462,7 @@ struct ScanWindowArguments
 //=============================================================================================================
 /**
  * Reads the window's command line:
- *     [<project.mna>] [--dark] [--service PATH] [--attach] [--no-control] [--size WxH] [--frames N] [--help]
+ *     [<project.mna>] [--dark] [--service PATH] [--attach] [--no-control] [--size WxH] [--frames N] [--stats] [--help]
  *
  * @param[in] argc  Argument count.
  * @param[in] argv  Arguments.
@@ -479,6 +483,43 @@ ScanWindowArguments parse_scan_window_arguments(int argc, char* argv[], const st
  * @since 3.0.0
  */
 std::string scan_window_usage(const std::string& program);
+
+//=============================================================================================================
+/**
+ * @brief Frame times of a window host (--stats), by what the frames showed: nothing new, live data of the Record
+ * step, anything else.
+ *
+ * @since 3.0.0
+ */
+class ScanFrameStatistics
+{
+public:
+    //=========================================================================================================
+    /**
+     * Counts a frame.
+     *
+     * @param[in] milliseconds  What the host spent on it.
+     * @param[in] window        The window, for the step, the state of the acquisition and the frame's damage.
+     *
+     * @since 3.0.0
+     */
+    void add(double milliseconds, const ScanWindow& window);
+
+    //=========================================================================================================
+    /**
+     * @param[in] host  The host and its renderer, e.g. "SDL GPU (metal)".
+     *
+     * @return The median and the 99th percentile of each kind of frame, one line each.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::string summary(const std::string& host) const;
+
+private:
+    std::vector<double> m_unchanged;
+    std::vector<double> m_live;
+    std::vector<double> m_other;
+};
 
 } // namespace mne
 

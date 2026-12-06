@@ -238,7 +238,9 @@ GPUFrame ScanWindow::RootView::frame(const GPUFrameTarget& target)
                                    return canvas.take();
                                });
     }
-    return m_compositor.finish();
+    GPUFrame composed = m_compositor.finish();
+    m_unchanged = composed.damage.has_value() && composed.damage->empty();
+    return composed;
 }
 
 //=============================================================================================================
@@ -453,6 +455,13 @@ ScanServiceLink& ScanWindow::link()
 const ScanCommandModel& ScanWindow::commands() const
 {
     return m_commands;
+}
+
+//=============================================================================================================
+
+bool ScanWindow::last_frame_unchanged() const
+{
+    return m_root->unchanged();
 }
 
 //=============================================================================================================
@@ -1861,6 +1870,8 @@ ScanWindowArguments mne::parse_scan_window_arguments(int argc, char* argv[], con
             arguments.options.control = false;
         } else if (arg == "--service" && value) {
             arguments.options.service.executable = args[++i];
+        } else if (arg == "--stats") {
+            arguments.stats = true;
         } else if (arg == "--frames" && value) {
             arguments.frames = number(args[++i]);
         } else if (arg == "--size" && value) {
@@ -1884,7 +1895,7 @@ ScanWindowArguments mne::parse_scan_window_arguments(int argc, char* argv[], con
 
 std::string mne::scan_window_usage(const std::string& program)
 {
-    return std::format("{} [<project.mna>] [--dark] [--service PATH] [--attach] [--no-control] [--size WxH] [--frames N]\n"
+    return std::format("{} [<project.mna>] [--dark] [--service PATH] [--attach] [--no-control] [--size WxH] [--frames N] [--stats]\n"
                        "  The window of MNE Scan 3.0. It attaches to the running acquisition service or starts one\n"
                        "  (mne_scan --headless --control); closing the window never stops a recording.\n"
                        "  <project.mna>   load this project's first setup once connected\n"
@@ -1893,6 +1904,45 @@ std::string mne::scan_window_usage(const std::string& program)
                        "  --attach        attach to a running service only, start none\n"
                        "  --no-control    no control endpoint (ui.inspect, ui.screenshot, ui.invoke) for agents\n"
                        "  --size WxH      initial window size (1600x1000)\n"
-                       "  --frames N      quit after N frames (tests)\n",
+                       "  --frames N      quit after N frames (tests)\n"
+                       "  --stats         draw continuously and print the frame times when the window closes\n",
                        program);
+}
+
+//=============================================================================================================
+// ScanFrameStatistics
+//=============================================================================================================
+
+void ScanFrameStatistics::add(double milliseconds, const ScanWindow& window)
+{
+    if (window.last_frame_unchanged()) {
+        m_unchanged.push_back(milliseconds);
+    } else if (window.step() == "record" && window.status()["state"].to_string() == "running") {
+        m_live.push_back(milliseconds);
+    } else {
+        m_other.push_back(milliseconds);
+    }
+}
+
+//=============================================================================================================
+
+std::string ScanFrameStatistics::summary(const std::string& host) const
+{
+    const auto line = [](const char* name, std::vector<double> times) {
+        if (times.empty()) {
+            return std::format("  {:<26} no frames\n", name);
+        }
+        std::ranges::sort(times);
+        const auto at = [&times](double fraction) {
+            return times[std::min(times.size() - 1, static_cast<std::size_t>(fraction * static_cast<double>(times.size())))];
+        };
+        return std::format("  {:<26} {:6} frames  p50 {:7.2f} ms  p90 {:7.2f} ms  p99 {:7.2f} ms  max {:7.2f} ms\n",
+                           name,
+                           times.size(),
+                           at(0.5),
+                           at(0.9),
+                           at(0.99),
+                           times.back());
+    };
+    return std::format("MNE Scan frame times, {}:\n", host) + line("unchanged", m_unchanged) + line("live data (Record)", m_live) + line("other", m_other);
 }

@@ -137,6 +137,15 @@ public:
 
     //=========================================================================================================
     /**
+     * @return Milliseconds the last renderFrame() took on the CPU: ticking the client, its frame and recording the
+     *         frame's damage for the GPU, e.g. for frame time measurements of an application.
+     *
+     * @since 3.0.0
+     */
+    double lastFrameMs() const;
+
+    //=========================================================================================================
+    /**
      * Replaces showing the file dialogs the client asks for, e.g. in tests: the hook receives each dialog, set up
      * from the request and connected to the client's callback, instead of the dialog being opened. The dialog is a
      * child of the view and deletes itself when it is finished.

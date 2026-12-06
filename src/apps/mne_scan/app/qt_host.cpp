@@ -139,13 +139,27 @@ int mne::run_qt_window(int argc, char* argv[])
     // The window advances with the host's frame clock; views ask for frames themselves
     const auto start = std::chrono::steady_clock::now();
     int frames = 0;
+    ScanFrameStatistics statistics;
+    double lastFrameMs = 0.0;
     QTimer timer;
     QObject::connect(&timer, &QTimer::timeout, [&]() {
         window.update(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count());
+        if (arguments.stats && main.view() != nullptr) {
+            // Every frame is drawn, also unchanged ones; the time of the last one goes by what it showed
+            if (const double ms = main.view()->lastFrameMs(); ms > 0.0 && ms != lastFrameMs) {
+                lastFrameMs = ms;
+                statistics.add(ms, window);
+            }
+            main.view()->update();
+        }
         if (arguments.frames >= 0 && ++frames >= arguments.frames) {
             main.close_now();
         }
     });
     timer.start(16);
-    return QApplication::exec();
+    const int result = QApplication::exec();
+    if (arguments.stats) {
+        std::fputs(statistics.summary("Qt host, QRhi (CPU: frame and recording)").c_str(), stdout);
+    }
+    return result;
 }

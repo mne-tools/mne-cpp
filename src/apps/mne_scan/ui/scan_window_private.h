@@ -51,6 +51,12 @@ public:
     RootView(const RootView&) = delete;
     RootView& operator=(const RootView&) = delete;
 
+    /** @return Whether the last frame had no damage. @since 3.0.0 */
+    [[nodiscard]] bool unchanged() const
+    {
+        return m_unchanged;
+    }
+
     /** Opens the application menu below the brand. @since 3.0.0 */
     void open_menu();
 
@@ -85,6 +91,7 @@ private:
     double m_width = 0.0;
     double m_height = 0.0;
     std::uint64_t m_revision = 1;
+    bool m_unchanged = false;
 };
 
 //=============================================================================================================

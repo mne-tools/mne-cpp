@@ -42,6 +42,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -196,6 +197,7 @@ struct RenderSurfaceView::Impl : public viz::RenderSurface
     QRect caretRect;
     viz::RenderSurfaceClient* client = nullptr;
     RhiFrameRenderer renderer;
+    double lastFrameMs = 0.0;
     std::unique_ptr<QtTextMetrics> metrics;
 };
 
@@ -298,13 +300,22 @@ void RenderSurfaceView::renderFrame(QRhi* rhi, QRhiRenderTarget* target, QRhiCom
     if (!client) {
         return;
     }
+    const auto start = std::chrono::steady_clock::now();
     const bool animating = client->tick(scene_timestamp_ms());
     const qreal ratio = width() > 0 ? static_cast<qreal>(target->pixelSize().width()) / width() : devicePixelRatioF();
     const viz::GPUFrame frame = client->frame(RhiFrameRenderer::frameTarget(rhi, target, ratio));
     m_impl->renderer.render(rhi, target, cb, frame, client->resources());
+    m_impl->lastFrameMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
     if (animating) {
         update();
     }
+}
+
+//=============================================================================================================
+
+double RenderSurfaceView::lastFrameMs() const
+{
+    return m_impl->lastFrameMs;
 }
 
 //=============================================================================================================
