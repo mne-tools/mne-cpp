@@ -122,7 +122,8 @@ struct RenderSurfaceView::Impl : public viz::RenderSurface
     bool show_file_dialog(const FileDialogRequest& request, FileDialogCallback done) override
     {
         // Window-modal, so the views keep drawing; native where the platform has a native dialog
-        auto* dialog = new QFileDialog(&widget, QString::fromStdString(request.title), QString::fromStdString(request.location));
+        auto* parent = &widget;
+        auto* dialog = new QFileDialog(parent, QString::fromStdString(request.title), QString::fromStdString(request.location));
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         if (request.kind == FileDialogRequest::Kind::Save) {
             dialog->setAcceptMode(QFileDialog::AcceptSave);

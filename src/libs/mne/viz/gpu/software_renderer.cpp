@@ -734,18 +734,18 @@ void SoftwareRenderer::draw(Target& target, const GPUDraw& draw, const GPUResour
                 int xs = x0;
                 int xe = x1;
                 bool empty = false;
-                for (const auto& [a, b] : {std::pair{&v1, &v2}, std::pair{&v2, &v0}, std::pair{&v0, &v1}}) {
-                    // edge(a, b, px, py) = c - d * px
-                    const float d = b->y - a->y;
-                    const float c = (b->x - a->x) * (py - a->y) + d * a->x;
+                for (const auto& [from, to] : {std::pair{&v1, &v2}, std::pair{&v2, &v0}, std::pair{&v0, &v1}}) {
+                    // edge(from, to, px, py) = offset - slope * px
+                    const float slope = to->y - from->y;
+                    const float offset = (to->x - from->x) * (py - from->y) + slope * from->x;
                     const auto limit = [&]() {
-                        return std::clamp(c / d - 0.5f, static_cast<float>(x0) - 2.f, static_cast<float>(x1) + 2.f);
+                        return std::clamp(offset / slope - 0.5f, static_cast<float>(x0) - 2.f, static_cast<float>(x1) + 2.f);
                     };
-                    if (d > 0.f) {
+                    if (slope > 0.f) {
                         xe = std::min(xe, static_cast<int>(std::floor(limit())) + 2);
-                    } else if (d < 0.f) {
+                    } else if (slope < 0.f) {
                         xs = std::max(xs, static_cast<int>(std::ceil(limit())) - 2);
-                    } else if (c < 0.f) {
+                    } else if (offset < 0.f) {
                         empty = true;
                     }
                 }

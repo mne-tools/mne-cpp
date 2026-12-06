@@ -106,10 +106,10 @@ public:
         return clipboard;
     }
 
-    void set_text_input(bool active, const Rect& caret) override
+    void set_text_input(bool active, const Rect& caret_rect) override
     {
         textInput = active;
-        this->caret = caret;
+        caret = caret_rect;
     }
 
     std::vector<FileDialogRequest> dialogs;

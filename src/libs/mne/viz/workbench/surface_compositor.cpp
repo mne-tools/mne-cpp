@@ -322,8 +322,8 @@ void SurfaceCompositor::add_client(RenderSurfaceClient& client, const Rect& rect
     Item item{"C" + std::to_string(std::hash<const RenderSurfaceClient*>{}(&client)), area, {}};
     if (frame.damage) {
         m_signatures.erase(&client);
-        for (const GPURect& rect : *frame.damage) {
-            item.changed.push_back(rect_intersection(GPURect{rect.x + area.x, rect.y + area.y, rect.width, rect.height}, area));
+        for (const GPURect& damaged : *frame.damage) {
+            item.changed.push_back(rect_intersection(GPURect{damaged.x + area.x, damaged.y + area.y, damaged.width, damaged.height}, area));
         }
     } else {
         // A child that does not know its damage changed where its frame differs from its last one
