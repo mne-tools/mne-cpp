@@ -859,8 +859,9 @@ void TestUtilsThreadPool::realtimeCallerNeverSleepsUnderLoad()
     }
     const long long switchesAfter = voluntary_switches();
     // Under RealtimeSanitizer every allowed wake-up is matched against the suppressions by symbolizing its stack
-    // through a pipe to llvm-symbolizer, which switches context; there the sanitizer itself checks the wait instead
-    if (switchesBefore >= 0 && !kUnderRealtimeSanitizer) {
+    // through a pipe to llvm-symbolizer, which switches context; there the sanitizer itself checks the wait instead.
+    // ThreadSanitizer and AddressSanitizer runtimes wait on internal locks of their own, so only plain builds count.
+    if (switchesBefore >= 0 && !kUnderRealtimeSanitizer && !kSanitized) {
         QCOMPARE(switchesAfter - switchesBefore, 0LL);
     }
 }
