@@ -26,6 +26,7 @@
 
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 //=============================================================================================================
@@ -148,6 +149,28 @@ std::vector<std::string> scan_read_recent_setups();
 
 /** @param[in] files     Recent setups, newest first, written to <settings>/mne_scan/recent.json. @since 3.0.0 */
 void scan_write_recent_setups(const std::vector<std::string>& files);
+
+//=============================================================================================================
+/**
+ * @param[in] uri   The URI of a source, e.g. "fiff:///data/sub-01/run_raw.fif?realtime=1".
+ *
+ * @return What the window shows of it: the scheme and the file name ("fiff://run_raw.fif") for a URI with a path, so
+ *         no local folder appears on screen; the URI as it is otherwise ("synthetic://?eeg=32").
+ *
+ * @since 3.0.0
+ */
+std::string scan_source_label(std::string_view uri);
+
+//=============================================================================================================
+/**
+ * @param[in] setup     A setup of an MNA project, as JSON.
+ *
+ * @return The modality the setup acquires, from its sources and nodes, as ScanWindow::modality() names it: "mri",
+ *         "rtfmri", "fnirs", "fus", "hpi", "meg" or "eeg".
+ *
+ * @since 3.0.0
+ */
+std::string scan_setup_modality(const JSONObject& setup);
 
 //=============================================================================================================
 /**

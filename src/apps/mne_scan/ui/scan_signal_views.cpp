@@ -1284,20 +1284,8 @@ void ScanTopographyView::paint(Canvas& canvas, const Rect& area, const ChromePai
     for (const Point& p : plane) {
         canvas.draw_ellipse({c.x + p.x / radius * r, c.y - p.y / radius * r}, 1.3, 1.3);
     }
-    const double barWidth = std::min(220.0, area.width - 140.0);
-    const Rect bar{area.x + std::round((area.width - barWidth) / 2.0), head.bottom() + 30.0, barWidth, 8.0};
-    constexpr int kSteps = 64;
-    canvas.set_pen(Pen::none());
-    for (int k = 0; k < kSteps; ++k) {
-        canvas.set_brush(Brush::solid(scan_diverging_color(2.0 * static_cast<double>(k) / (kSteps - 1) - 1.0, t.is_dark)));
-        canvas.draw_rect(Rect{bar.x + bar.width * k / kSteps, bar.y, bar.width / kSteps + 0.6, bar.height});
-    }
-    canvas.set_brush(Brush{});
-    canvas.set_pen(Pen{t.border, 1.0});
-    canvas.draw_rect(bar);
-    const Font tickFont = t.mono_font(t.caption_font_size - 0.5);
-    painter.text(Rect{bar.x - 70.0, bar.y - 4.0, 64.0, 16.0}, std::format("{:+.0f}", -extreme), tickFont, t.subtle_text, Align::Right | Align::VCenter);
-    painter.text(Rect{bar.right() + 6.0, bar.y - 4.0, 90.0, 16.0}, std::format("{:+.0f} {}", extreme, unit), tickFont, t.subtle_text);
+    scan_draw_colour_bar(painter, Rect{area.x + 14.0, head.bottom() + 30.0, area.width - 28.0, 24.0}, 220.0, std::format("\xE2\x88\x92{:.0f}", extreme),
+                         std::format("{:+.0f} {}", extreme, unit), {});
     painter.text(Rect{area.x + 14.0, area.y + top + 10.0, 200.0, 18.0}, std::format("{:.0f} ms", m_latency * 1000.0), t.mono_font(t.font_size), t.text);
     std::string name = type_name(type);
     name.front() = static_cast<char>(std::toupper(static_cast<unsigned char>(name.front())));
@@ -1373,18 +1361,8 @@ void ScanCovarianceView::paint(Canvas& canvas, const Rect& area, const ChromePai
     canvas.draw_rect(target);
     painter.text(Rect{area.x + 14.0, area.y + 12.0, area.width - 28.0, 18.0},
                  std::format("{} channels  \xC2\xB7  {} samples", n, m_result->scalars["nfree"].to_integer(0)), t.font(t.caption_font_size), t.muted_text);
-    const double barWidth = std::min(200.0, area.width - 140.0);
-    const Rect bar{area.x + std::round((area.width - barWidth) / 2.0), target.bottom() + 16.0, barWidth, 8.0};
-    constexpr int kSteps = 48;
-    canvas.set_pen(Pen::none());
-    for (int k = 0; k < kSteps; ++k) {
-        canvas.set_brush(Brush::solid(scan_diverging_color(2.0 * static_cast<double>(k) / (kSteps - 1) - 1.0, t.is_dark)));
-        canvas.draw_rect(Rect{bar.x + bar.width * k / kSteps, bar.y, bar.width / kSteps + 0.6, bar.height});
-    }
-    const Font tickFont = t.mono_font(t.caption_font_size - 0.5);
-    painter.text(Rect{bar.x - 56.0, bar.y - 4.0, 50.0, 16.0}, "\xE2\x88\x92"
-                                                              "1",
-                 tickFont, t.subtle_text, Align::Right | Align::VCenter);
-    painter.text(Rect{bar.right() + 6.0, bar.y - 4.0, 50.0, 16.0}, "+1", tickFont, t.subtle_text);
-    painter.text(Rect{bar.x, bar.bottom() + 2.0, bar.width, 14.0}, "correlation", t.font(t.caption_font_size), t.subtle_text, Align::Center);
+    scan_draw_colour_bar(painter, Rect{area.x + 14.0, target.bottom() + 16.0, area.width - 28.0, 24.0}, 200.0,
+                         "\xE2\x88\x92"
+                         "1",
+                         "+1", "correlation");
 }

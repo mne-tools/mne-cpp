@@ -221,6 +221,19 @@ bool ScanListPanel::handle_key(const KeyEvent& event)
 
 //=============================================================================================================
 
+std::string ScanListPanel::tooltip(double x, double y) const
+{
+    for (const auto& [rect, id] : m_hits) {
+        if (rect.contains({x, y})) {
+            const auto it = std::ranges::find(m_rows, id, &ScanListRow::id);
+            return it == m_rows.end() ? std::string() : it->tooltip;
+        }
+    }
+    return {};
+}
+
+//=============================================================================================================
+
 void ScanListPanel::paint(Canvas& canvas, const Rect& area, const ChromePainter& painter)
 {
     const Theme& t = theme();

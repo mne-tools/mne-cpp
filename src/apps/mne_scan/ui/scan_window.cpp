@@ -785,7 +785,9 @@ void ScanWindow::apply_setup(const JSONObject& setup)
         row.id = std::string(source["id"].to_string());
         row.group = "Sources";
         row.title = row.id;
-        row.detail = std::string(source["attributes"]["uri"].to_string(source["type"].to_string()));
+        const std::string uri(source["attributes"]["uri"].to_string(source["type"].to_string()));
+        row.detail = scan_source_label(uri);
+        row.tooltip = uri;
         row.icon = Icon::Plug;
         row.status = m_serviceState == "running" ? StatusSeverity::Positive : StatusSeverity::Neutral;
         rows.push_back(std::move(row));

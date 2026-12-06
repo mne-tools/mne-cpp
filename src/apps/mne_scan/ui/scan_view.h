@@ -30,6 +30,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -209,6 +210,38 @@ void scan_draw_empty(const viz::ChromePainter& painter, const viz::Rect& area, v
  * @since 3.0.0
  */
 double scan_draw_legend(const viz::ChromePainter& painter, viz::Point origin, std::span<const std::pair<std::string, viz::StatusSeverity>> chips);
+
+//=============================================================================================================
+/**
+ * Draws a diverging colour bar (scan_diverging_color from -1 to +1) with the values of its ends and a caption. The
+ * values sit beside the bar where the area leaves the bar at least 60 units, below its ends otherwise, so they stay
+ * readable in a narrow tile; the caption goes below the bar where it fits.
+ *
+ * @param[in] painter   The painter.
+ * @param[in] area      The area the bar is centred in; its top is the top of the bar.
+ * @param[in] longest   Width of the bar where there is room.
+ * @param[in] low       Value at the left end, e.g. "-487".
+ * @param[in] high      Value at the right end, e.g. "+487 fT".
+ * @param[in] caption   What the colours mean, e.g. "correlation"; empty for none.
+ *
+ * @return The bottom of what was drawn.
+ *
+ * @since 3.0.0
+ */
+double scan_draw_colour_bar(const viz::ChromePainter& painter, const viz::Rect& area, double longest, std::string_view low, std::string_view high, std::string_view caption);
+
+//=============================================================================================================
+/**
+ * @param[in] start     Time at the left end of an axis, in seconds.
+ * @param[in] span      Seconds the axis shows.
+ * @param[in] most      Most ticks wanted.
+ *
+ * @return The times of the ticks of the axis: multiples of a round step (1, 2, 5, 10, 15, 20, 30 s, 1, 2, 5, 10 min)
+ *         between @p start and @p start + @p span, at most @p most of them.
+ *
+ * @since 3.0.0
+ */
+std::vector<double> scan_time_ticks(double start, double span, int most = 7);
 
 //=============================================================================================================
 /**

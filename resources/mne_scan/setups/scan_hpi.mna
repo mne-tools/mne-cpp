@@ -1,0 +1,121 @@
+{
+    "mna_version": "1.0",
+    "name": "Head position",
+    "description": "Continuous head position indicator (cHPI): a MEG recording with four HPI coils is replayed and the head position is fitted live, with the displacement from the reference fit and the coil goodness.",
+    "created": "2026-12-06T00:00:00Z",
+    "modified": "2026-12-06T00:00:00Z",
+    "subjects": [],
+    "pipeline": [],
+    "setups": [
+        {
+            "name": "default",
+            "description": "Replays mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif (four cHPI coils at 154 to 166 Hz) in a loop; head_position_stream fits the coils every 150 samples, a live view shows the traces and a recorder writes the data.",
+            "sources": [
+                {
+                    "id": "meg",
+                    "type": "stream_source",
+                    "attributes": {
+                        "uri": "fiff://mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif?realtime=1&loop=1"
+                    },
+                    "reference": true
+                }
+            ],
+            "graph": {
+                "nodes": [
+                    {
+                        "id": "hpi",
+                        "op_type": "head_position_stream",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "coil_frequencies": [
+                                166,
+                                154,
+                                161,
+                                158
+                            ],
+                            "window": 300,
+                            "hop": 150,
+                            "max_error": 10.0,
+                            "movement_threshold": 3.0
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "meg",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    },
+                    {
+                        "id": "raw_view",
+                        "op_type": "display_output",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "decimation": 1,
+                            "seconds": 60.0
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "meg",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    },
+                    {
+                        "id": "record",
+                        "op_type": "recording_output",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "file": "",
+                            "split_size": 2048.0,
+                            "recording": false
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "meg",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    }
+                ]
+            },
+            "policies": {},
+            "outputs": [],
+            "execution": {
+                "block_size": 100,
+                "parallel": false,
+                "threads": 0,
+                "lanes": 0,
+                "team_size": 0,
+                "block_budget_us": 0.0,
+                "overload_blocks": 3,
+                "recovery_blocks": 100,
+                "timeout_ms": 1000.0,
+                "max_blocks": 0
+            }
+        }
+    ],
+    "applications": {
+        "mne_scan": {
+            "workspace": {
+                "layout": "hpi",
+                "theme": "clinic_light",
+                "tiles": []
+            }
+        }
+    }
+}

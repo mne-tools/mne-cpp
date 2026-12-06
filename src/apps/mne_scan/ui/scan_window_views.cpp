@@ -593,6 +593,7 @@ bool ScanWindow::add_tile(const TileSpec& spec)
         traces->set_window(m_traceWindow);
         traces->set_gain(m_traceGain);
         tile.title = m_modality == "mri" ? "EEG in the scanner" : (m_modality == "fnirs" ? "fNIRS raw" : "Raw data");
+        tile.short_title = m_modality == "mri" ? "EEG" : (m_modality == "fnirs" ? "fNIRS" : "Raw");
         tile.icon = Icon::Wave;
         tile.badge = stream != nullptr ? channel_badge(*stream) : std::string();
         tile.view_kinds = {"Traces", "Spectrum"};
@@ -622,6 +623,7 @@ bool ScanWindow::add_tile(const TileSpec& spec)
         auto spectrum = std::make_unique<ScanSpectrumView>(m_theme, sensors);
         spectrum->set_line_frequency(std::stod(m_settingsForm->get<std::string>("line", "50")));
         tile.title = "Spectrum";
+        tile.short_title = "PSD";
         tile.icon = Icon::Wave;
         tile.badge = "Welch \xC2\xB7 last seconds";
         view = std::move(spectrum);
@@ -639,6 +641,7 @@ bool ScanWindow::add_tile(const TileSpec& spec)
     } else if (spec.kind == "topography") {
         view = std::make_unique<ScanTopographyView>(m_theme, sensors);
         tile.title = "Topography";
+        tile.short_title = "Topo";
         tile.icon = Icon::Topomap;
         tile.badge = "peak \xC2\xB7 field map";
         QuickControl sensorsControl = quick("sensors", QuickControl::Kind::Choice, "Sensors");
@@ -647,6 +650,7 @@ bool ScanWindow::add_tile(const TileSpec& spec)
     } else if (spec.kind == "covariance") {
         view = std::make_unique<ScanCovarianceView>(m_theme);
         tile.title = "Covariance";
+        tile.short_title = "Cov";
         tile.icon = Icon::Grid;
         tile.badge = "running";
     } else if (spec.kind == "head_position") {
@@ -654,6 +658,7 @@ bool ScanWindow::add_tile(const TileSpec& spec)
         hpi->set_limit(m_settingsForm->get<double>("hpi_limit", 5.0));
         view = std::move(hpi);
         tile.title = "Head position";
+        tile.short_title = "HPI";
         tile.icon = Icon::Head;
         tile.badge = "cHPI";
     } else if (spec.kind == "kspace" || spec.kind == "image") {
@@ -668,6 +673,7 @@ bool ScanWindow::add_tile(const TileSpec& spec)
             tile.quick_controls = {scale};
         } else {
             tile.title = "Reconstructed frame";
+            tile.short_title = "Frame";
             tile.icon = Icon::Image;
         }
         tile.badge = result_node("image");
@@ -677,10 +683,11 @@ bool ScanWindow::add_tile(const TileSpec& spec)
         if (spec.kind == "slices") {
             frames->set_plane(spec.view_kind == 1 ? ScanImageView::Plane::Sagittal : (spec.view_kind == 2 ? ScanImageView::Plane::Coronal : ScanImageView::Plane::Axial));
             tile.view_kinds = {"Axial", "Sagittal", "Coronal"};
-            tile.title = "Volume";
+            tile.title = tile.view_kinds.at(static_cast<std::size_t>(std::clamp(spec.view_kind, 0, 2)));
             frames->set_captions({"rt-fMRI \xC2\xB7 BOLD", "activation z > 4", "", ""});
         } else {
             tile.title = "Power Doppler";
+            tile.short_title = "Doppler";
             frames->set_captions({"power Doppler", "", "", ""});
         }
         tile.icon = spec.kind == "doppler" ? Icon::Ultrasound : Icon::Image;
@@ -698,6 +705,7 @@ bool ScanWindow::add_tile(const TileSpec& spec)
     } else if (spec.kind == "haemoglobin") {
         view = std::make_unique<ScanHaemoglobinView>(m_theme, sensors);
         tile.title = "Haemoglobin";
+        tile.short_title = "Hb";
         tile.icon = Icon::Droplet;
         tile.badge = "HbO \xC2\xB7 HbR";
         tile.status = running ? StatusSeverity::Positive : StatusSeverity::Neutral;
@@ -707,6 +715,7 @@ bool ScanWindow::add_tile(const TileSpec& spec)
         block->set_block(task_block_seconds());
         view = std::move(block);
         tile.title = "Block average";
+        tile.short_title = "Blocks";
         tile.icon = Icon::Activity;
         tile.badge = "task blocks";
     } else if (spec.kind == "closed_loop") {
@@ -714,6 +723,7 @@ bool ScanWindow::add_tile(const TileSpec& spec)
         loop->set_loop(closed_loop_stages(), "Sequence feedback \xC2\xB7 flip angle and motion correction", 100.0);
         view = std::move(loop);
         tile.title = "Closed loop";
+        tile.short_title = "Loop";
         tile.icon = Icon::Zap;
         tile.badge = "sequence feedback";
     } else if (spec.kind == "sources") {
@@ -724,6 +734,7 @@ bool ScanWindow::add_tile(const TileSpec& spec)
         }
         view = std::move(sources);
         tile.title = "Source estimate";
+        tile.short_title = "Sources";
         tile.icon = Icon::Brain;
         tile.badge = result_node("estimate").empty() ? std::string("no estimate in the setup") : std::string("waiting");
         tile.view_kinds = {"Left", "Right", "Top", "Free"};
@@ -731,6 +742,7 @@ bool ScanWindow::add_tile(const TileSpec& spec)
     } else if (spec.kind == "connectivity") {
         view = std::make_unique<ScanConnectivityView>(m_theme);
         tile.title = "Connectivity";
+        tile.short_title = "Network";
         tile.icon = Icon::Pipeline;
         tile.badge = result_node("network");
     } else {
@@ -770,6 +782,11 @@ void ScanWindow::on_view_kind(const std::string& tile, int kind)
         m_workspace.update_tile(updated);
     } else if (auto* image = dynamic_cast<ScanImageView*>(view(tile)); image && it->second == "slices") {
         image->set_plane(kind == 1 ? ScanImageView::Plane::Sagittal : (kind == 2 ? ScanImageView::Plane::Coronal : ScanImageView::Plane::Axial));
+        // The tile is named after its plane, also where the header has no room for the switcher
+        WorkbenchTile updated = *m_workspace.tile(tile);
+        updated.view_kind = std::clamp(kind, 0, 2);
+        updated.title = updated.view_kinds.at(static_cast<std::size_t>(updated.view_kind));
+        m_workspace.update_tile(updated);
     } else if (it->second == "traces" || it->second == "spectrum") {
         // The raw tile switches between its traces and their spectrum: a new view in the same place
         ScanStreamData* stream = main_stream();

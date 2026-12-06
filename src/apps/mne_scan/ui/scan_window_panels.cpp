@@ -147,6 +147,61 @@ void mne::scan_write_recent_setups(const std::vector<std::string>& files)
 
 //=============================================================================================================
 
+std::string mne::scan_source_label(std::string_view uri)
+{
+    const std::size_t separator = uri.find("://");
+    const std::string_view scheme = separator == std::string_view::npos ? std::string_view() : uri.substr(0, separator + 3);
+    std::string_view target = uri.substr(scheme.size());
+    target = target.substr(0, target.find_first_of("?#"));
+    while (!target.empty() && (target.back() == '/' || target.back() == '\\')) {
+        target.remove_suffix(1);
+    }
+    const std::size_t slash = target.find_last_of("/\\");
+    if (target.empty() || slash == std::string_view::npos) {
+        return std::string(uri);
+    }
+    return std::string(scheme) + std::string(target.substr(slash + 1));
+}
+
+//=============================================================================================================
+
+std::string mne::scan_setup_modality(const JSONObject& setup)
+{
+    std::string uris;
+    std::string types;
+    for (const JSONValue& source : setup["sources"].to_array()) {
+        uris += std::string(source["attributes"]["uri"].to_string()) + " ";
+        types += std::string(source["type"].to_string()) + " ";
+    }
+    for (const JSONValue& node : setup["graph"]["nodes"].to_array()) {
+        types += std::string(node["op_type"].to_string()) + " ";
+    }
+    const auto has = [](const std::string& text, std::string_view what) {
+        return text.find(what) != std::string::npos;
+    };
+    if (has(uris, "blochsim") || has(types, "mri_reconstruction_stream")) {
+        return "mri";
+    }
+    if (has(types, "volume_folder_source")) {
+        return "rtfmri";
+    }
+    if (has(uris, "fnirs=")) {
+        return "fnirs";
+    }
+    if (has(uris, "fus=")) {
+        return "fus";
+    }
+    if (has(types, "head_position_stream") && !has(types, "evoked_stream")) {
+        return "hpi";
+    }
+    if (has(uris, "sample_audvis") || has(uris, "meg=") || has(uris, "neuromag")) {
+        return "meg";
+    }
+    return "eeg";
+}
+
+//=============================================================================================================
+
 RecentSetup mne::scan_describe_setup(const std::string& file)
 {
     RecentSetup setup;
@@ -161,30 +216,30 @@ RecentSetup mne::scan_describe_setup(const std::string& file)
             setup.title = name;
         }
         const JSONObject first = project["setups"].to_array().size() > 0 ? project["setups"].to_array().at(0).to_object() : JSONObject();
-        std::string uri;
         std::string types;
-        for (const JSONValue& source : first["sources"].to_array()) {
-            uri += std::string(source["attributes"]["uri"].to_string()) + " ";
-        }
         for (const JSONValue& node : first["graph"]["nodes"].to_array()) {
             types += std::string(node["op_type"].to_string()) + " ";
         }
         const auto has = [](const std::string& text, std::string_view what) {
             return text.find(what) != std::string::npos;
         };
-        if (has(uri, "blochsim")) {
+        const std::string modality = scan_setup_modality(first);
+        if (modality == "mri") {
             setup.tags = {"MRI"};
             setup.icon = Icon::Magnet;
-        } else if (has(uri, "fnirs=")) {
+        } else if (modality == "rtfmri") {
+            setup.tags = {"fMRI"};
+            setup.icon = Icon::Image;
+        } else if (modality == "fnirs") {
             setup.tags = {"fNIRS"};
             setup.icon = Icon::Droplet;
-        } else if (has(uri, "fus=")) {
+        } else if (modality == "fus") {
             setup.tags = {"fUS"};
             setup.icon = Icon::Ultrasound;
-        } else if (has(types, "volume_folder_source")) {
-            setup.tags = {"MRI"};
-            setup.icon = Icon::Image;
-        } else if (has(uri, "sample_audvis") || has(uri, "meg=") || has(uri, "neuromag")) {
+        } else if (modality == "hpi") {
+            setup.tags = {"MEG", "HPI"};
+            setup.icon = Icon::Head;
+        } else if (modality == "meg") {
             setup.tags = {"MEG", "EEG"};
             setup.icon = Icon::Head;
         } else {

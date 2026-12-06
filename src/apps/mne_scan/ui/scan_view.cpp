@@ -193,3 +193,77 @@ double mne::scan_draw_legend(const ChromePainter& painter, Point origin, std::sp
     }
     return x;
 }
+
+//=============================================================================================================
+
+double mne::scan_draw_colour_bar(const ChromePainter& painter, const Rect& area, double longest, std::string_view low, std::string_view high, std::string_view caption)
+{
+    const Theme& t = painter.theme();
+    Canvas& canvas = painter.canvas();
+    const Font tickFont = t.mono_font(t.caption_font_size - 0.5);
+    const Font captionFont = t.font(t.caption_font_size);
+    const double lowWidth = painter.text_width(tickFont, low);
+    const double highWidth = painter.text_width(tickFont, high);
+    constexpr double kGap = 6.0;
+    constexpr double kShortest = 60.0;
+    const bool beside = area.width - lowWidth - highWidth - 4.0 * kGap >= kShortest;
+    const double width = std::max(0.0, std::min(longest, beside ? area.width - lowWidth - highWidth - 4.0 * kGap : area.width - 2.0 * kGap));
+    const Rect bar{area.x + std::round((area.width - width) / 2.0), area.y, width, 8.0};
+    constexpr int kSteps = 64;
+    canvas.set_pen(Pen::none());
+    for (int k = 0; k < kSteps; ++k) {
+        canvas.set_brush(Brush::solid(scan_diverging_color(2.0 * static_cast<double>(k) / (kSteps - 1) - 1.0, t.is_dark)));
+        canvas.draw_rect(Rect{bar.x + bar.width * k / kSteps, bar.y, bar.width / kSteps + 0.6, bar.height});
+    }
+    canvas.set_brush(Brush{});
+    canvas.set_pen(Pen{t.border, 1.0});
+    canvas.draw_rect(bar);
+    double bottom = bar.bottom();
+    if (beside) {
+        painter.text(Rect{bar.x - kGap - lowWidth - 1.0, bar.y - 4.0, lowWidth + 1.0, 16.0}, low, tickFont, t.subtle_text, Align::Right | Align::VCenter);
+        painter.text(Rect{bar.right() + kGap, bar.y - 4.0, highWidth + 1.0, 16.0}, high, tickFont, t.subtle_text, Align::Left | Align::VCenter);
+        if (!caption.empty() && painter.text_width(captionFont, caption) <= bar.width + lowWidth + highWidth) {
+            painter.text(Rect{bar.x - lowWidth, bar.bottom() + 2.0, bar.width + lowWidth + highWidth, 14.0}, caption, captionFont, t.subtle_text, Align::Center);
+            bottom = bar.bottom() + 16.0;
+        }
+        return bottom;
+    }
+    // Narrow: the values below the ends of the bar, the caption between them where it fits
+    const double y = bar.bottom() + 3.0;
+    painter.text(Rect{bar.x, y, lowWidth + 1.0, 14.0}, low, tickFont, t.subtle_text, Align::Left | Align::VCenter);
+    painter.text(Rect{bar.right() - highWidth - 1.0, y, highWidth + 1.0, 14.0}, high, tickFont, t.subtle_text, Align::Right | Align::VCenter);
+    const double room = bar.width - lowWidth - highWidth - 2.0 * kGap;
+    if (!caption.empty() && painter.text_width(captionFont, caption) <= room) {
+        painter.text(Rect{bar.x + lowWidth + kGap, y, room, 14.0}, caption, captionFont, t.subtle_text, Align::Center);
+    }
+    return y + 14.0;
+}
+
+//=============================================================================================================
+
+std::vector<double> mne::scan_time_ticks(double start, double span, int most)
+{
+    std::vector<double> ticks;
+    if (!(span > 0.0) || most < 2 || !std::isfinite(start)) {
+        return ticks;
+    }
+    static constexpr std::array<double, 12> kSteps = {1.0, 2.0, 5.0, 10.0, 15.0, 20.0, 30.0, 60.0, 120.0, 300.0, 600.0, 1800.0};
+    double step = kSteps.back();
+    for (const double candidate : kSteps) {
+        if (span / candidate <= static_cast<double>(most - 1)) {
+            step = candidate;
+            break;
+        }
+    }
+    const double end = start + span;
+    ticks.reserve(static_cast<std::size_t>(most) + 1);
+    const double first = std::ceil(start / step - 1e-9);
+    for (int k = 0; k < most; ++k) {
+        const double tick = (first + k) * step;
+        if (tick > end + 1e-9) {
+            break;
+        }
+        ticks.push_back(tick);
+    }
+    return ticks;
+}

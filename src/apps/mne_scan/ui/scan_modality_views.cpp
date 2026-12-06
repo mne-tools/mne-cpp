@@ -919,10 +919,15 @@ void ScanHaemoglobinView::paint(Canvas& canvas, const Rect& area, const ChromePa
     }
     const std::int64_t newest = m_stream.frames() - 1;
     const std::int64_t oldest = m_stream.oldest();
-    const double seconds = static_cast<double>(m_stream.capacity()) / m_stream.sfreq();
+    const double history = static_cast<double>(m_stream.capacity()) / m_stream.sfreq();
     const double tNow = m_stream.time_of(newest);
+    // The traces fill the window from its left end, the window grows in steps of 30 s up to the history, then scrolls:
+    // the axis starts where the data do
+    const double tFirst = m_stream.time_of(oldest);
+    const double seconds = std::min(history, std::max(30.0, 30.0 * std::ceil((tNow - tFirst) / 30.0)));
+    const double tStart = std::max(tFirst, tNow - seconds);
     const auto x_of = [&](double time) {
-        return plot.right() - (tNow - time) / seconds * plot.width;
+        return plot.x + (time - tStart) / seconds * plot.width;
     };
     // Task blocks from the triggers
     for (const ScanStreamData::Trigger& trigger : m_stream.triggers()) {
@@ -982,9 +987,8 @@ void ScanHaemoglobinView::paint(Canvas& canvas, const Rect& area, const ChromePa
         x += 88.0;
     }
     const Font tickFont = t.mono_font(t.caption_font_size - 0.5);
-    for (int k = 0; k <= 6; ++k) {
-        const double time = tNow - seconds + seconds * k / 6.0;
-        painter.text(Rect{plot.x + plot.width * k / 6.0 - 30.0, plot.bottom() + 8.0, 60.0, 14.0}, std::format("{:.0f} s", std::max(0.0, time)), tickFont, t.subtle_text, Align::Center);
+    for (const double time : scan_time_ticks(tStart, seconds, std::clamp(static_cast<int>(plot.width / 70.0), 2, 7))) {
+        painter.text(Rect{x_of(time) - 30.0, plot.bottom() + 8.0, 60.0, 14.0}, std::format("{:.0f} s", time), tickFont, t.subtle_text, Align::Center);
     }
 }
 
@@ -1193,9 +1197,11 @@ void ScanClosedLoopView::paint(Canvas& canvas, const Rect& area, const ChromePai
         return;
     }
     const auto n = static_cast<double>(m_stages.size());
-    const double gap = 34.0;
+    // The arrows between the boxes shorten before the boxes do; a short tile makes the boxes lower, so the loop
+    // latency below them stays in view
+    const double gap = std::clamp((area.width - 40.0 - 130.0 * n) / std::max(1.0, n - 1.0), 22.0, 34.0);
     const double w = (area.width - 40.0 - gap * (n - 1.0)) / n;
-    const double h = 122.0;
+    const double h = std::clamp(area.height - 26.0 - 26.0 - 42.0 - 10.0 - 14.0, 96.0, 122.0);
     const double y = area.y + 26.0;
     if (w < 90.0) {
         // Too narrow for the boxes side by side: the stages as rows
@@ -1237,9 +1243,20 @@ void ScanClosedLoopView::paint(Canvas& canvas, const Rect& area, const ChromePai
             const double cw = painter.chip_width(latency);
             painter.chip(Rect{box.right() - cw - 12.0, box.y + 18.0, cw, 20.0}, latency, s.severity);
         }
-        painter.text(Rect{box.x + 12.0, box.y + 54.0, box.width - 24.0, 18.0}, painter.elided(s.name, t.font(t.font_size, true), box.width - 24.0), t.font(t.font_size, true), t.text);
-        painter.text(Rect{box.x + 12.0, box.y + 74.0, box.width - 24.0, 16.0}, painter.elided(s.detail, t.font(t.caption_font_size), box.width - 24.0), t.font(t.caption_font_size),
-                     t.muted_text);
+        // The name in a smaller size before it is shortened; the detail on up to two lines where the box is high
+        const double room = box.width - 20.0;
+        Font nameFont = t.font(t.font_size, true);
+        if (painter.text_width(nameFont, s.name) > room) {
+            nameFont = t.font(t.caption_font_size + 0.5, true);
+        }
+        const double nameY = box.y + (h >= 110.0 ? 54.0 : 50.0);
+        painter.text(Rect{box.x + 10.0, nameY, room, 18.0}, painter.elided(s.name, nameFont, room), nameFont, t.text);
+        const Font detailFont = t.font(t.caption_font_size);
+        double detailY = nameY + 20.0;
+        for (const std::string& line : painter.wrapped(s.detail, detailFont, room, box.bottom() - detailY >= 36.0 ? 2 : 1)) {
+            painter.text(Rect{box.x + 10.0, detailY, room, 16.0}, line, detailFont, t.muted_text);
+            detailY += 15.0;
+        }
         if (i + 1 < m_stages.size()) {
             const double ax = box.right() + 6.0;
             canvas.set_pen(scan_round_pen(t.border_strong, 1.5));

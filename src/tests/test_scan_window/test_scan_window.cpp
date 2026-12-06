@@ -31,6 +31,7 @@
 #include <scan_view.h>
 #include <scan_window.h>
 #include <scan_window_host.h>
+#include <scan_window_private.h>
 
 #include <mne/base/cbor.h>
 #include <mne/core/constants.h>
@@ -329,6 +330,7 @@ class TestScanWindow : public QObject
 private slots:
     void initTestCase();
     void generatesControlsFromTheRegistry();
+    void describesSetupsSourcesAndAxes();
     void readsStreamsAndResults();
     void parsesTheCommandLine();
     void drawsTheViewsInBothThemes();
@@ -444,6 +446,40 @@ void TestScanWindow::generatesControlsFromTheRegistry()
     QCOMPARE(menus[1].label, std::string("Acquisition"));
     QCOMPARE(menus[2].label, std::string("View"));
     QCOMPARE(menus[2].children.front().label, std::string("Add View"));
+}
+
+//=============================================================================================================
+
+void TestScanWindow::describesSetupsSourcesAndAxes()
+{
+    // The examples are tagged by the modality of their setup, as the Record step lays them out
+    const std::filesystem::path setups = here() / ".." / "resources" / "mne_scan" / "setups";
+    if (!std::filesystem::exists(setups / "scan_rtfmri.mna")) {
+        QSKIP("the bundled setups are missing");
+    }
+    QCOMPARE(scan_describe_setup((setups / "scan_rtfmri.mna").string()).tags, std::vector<std::string>{"fMRI"});
+    QCOMPARE(scan_describe_setup((setups / "scan_mri.mna").string()).tags, std::vector<std::string>{"MRI"});
+    QCOMPARE(scan_describe_setup((setups / "scan_fnirs.mna").string()).tags, std::vector<std::string>{"fNIRS"});
+    QCOMPARE(scan_describe_setup((setups / "scan_fus.mna").string()).tags, std::vector<std::string>{"fUS"});
+    QCOMPARE(scan_describe_setup((setups / "scan_hpi.mna").string()).tags, (std::vector<std::string>{"MEG", "HPI"}));
+    QCOMPARE(scan_describe_setup((setups / "scan_dspm.mna").string()).tags, (std::vector<std::string>{"MEG", "EEG"}));
+    QCOMPARE(scan_describe_setup((setups / "scan_default.mna").string()).tags, std::vector<std::string>{"EEG"});
+    QCOMPARE(scan_setup_modality(JSONObject{{"sources", JSONArray{JSONObject{{"type", "volume_folder_source"}}}}}), std::string("rtfmri"));
+
+    // A source shows its scheme and file name; its folders stay off the screen
+    QCOMPARE(scan_source_label("fiff:///Users/someone/data/sample_audvis_raw.fif?realtime=1"), std::string("fiff://sample_audvis_raw.fif"));
+    QCOMPARE(scan_source_label("fiff://C:\\Data\\run_raw.fif"), std::string("fiff://run_raw.fif"));
+    QCOMPARE(scan_source_label("/home/someone/recordings/"), std::string("recordings"));
+    QCOMPARE(scan_source_label("synthetic://?eeg=32&sfreq=1000"), std::string("synthetic://?eeg=32&sfreq=1000"));
+    QCOMPARE(scan_source_label("blochsim://?matrix=64"), std::string("blochsim://?matrix=64"));
+    QCOMPARE(scan_source_label("volume_folder_source"), std::string("volume_folder_source"));
+
+    // Time axes have round, distinct ticks, also while the window is still filling
+    QCOMPARE(scan_time_ticks(0.0, 60.0), (std::vector<double>{0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0}));
+    QCOMPARE(scan_time_ticks(0.4, 60.0, 4), (std::vector<double>{20.0, 40.0, 60.0}));
+    QCOMPARE(scan_time_ticks(65.3, 60.0), (std::vector<double>{70.0, 80.0, 90.0, 100.0, 110.0, 120.0}));
+    QCOMPARE(scan_time_ticks(3.0, 5.0), (std::vector<double>{3.0, 4.0, 5.0, 6.0, 7.0, 8.0}));
+    QVERIFY(scan_time_ticks(0.0, 0.0).empty());
 }
 
 //=============================================================================================================
@@ -577,7 +613,7 @@ void TestScanWindow::drawsTheViewsInBothThemes()
         views.push_back(std::make_unique<ScanConnectivityView>(theme));
         views.push_back(std::make_unique<ScanImpedanceView>(theme));
         auto list = std::make_unique<ScanListPanel>(theme, "devices", "Filter devices");
-        list->set_rows({ScanListRow{"a", "Amplifiers", "BrainAmp", "brainamp://", Icon::Plug, StatusSeverity::Positive, {}, true}});
+        list->set_rows({ScanListRow{"a", "Amplifiers", "BrainAmp", "brainamp://", Icon::Plug, StatusSeverity::Positive, {}, true, "brainamp://192.168.1.10"}});
         views.push_back(std::move(list));
         views.push_back(std::make_unique<ScanAboutPanel>(theme, nullptr, "3.0.0"));
         static_cast<ScanOptodeView*>(views[2].get())->update_quality();
@@ -623,6 +659,9 @@ void TestScanWindow::drawsTheViewsInBothThemes()
             QCOMPARE(view->paints(), view->kind() == "traces" ? std::uint64_t{0} : std::uint64_t{1});
             QVERIFY(!view->inspect()["kind"].to_string().empty());
         }
+        // A row shows its full text as a tooltip, nothing beside the rows
+        QCOMPARE(views[13]->tooltip(100.0, 90.0), std::string("brainamp://192.168.1.10"));
+        QVERIFY(views[13]->tooltip(100.0, 400.0).empty());
         QCOMPARE(static_cast<ScanImpedanceView*>(views[12].get())->good(), 1);
         QVERIFY(static_cast<ScanBlockAverageView*>(views[4].get())->blocks() >= 2);
         QVERIFY(std::abs(static_cast<ScanHeadPositionView*>(views[8].get())->displacement() - 1.8) < 1e-9);

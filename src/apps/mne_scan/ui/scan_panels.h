@@ -52,6 +52,7 @@ struct ScanListRow
     viz::StatusSeverity status = viz::StatusSeverity::Neutral; /**< Mark on the right; Neutral for none. */
     std::string badge;                                         /**< Short text on the right, e.g. a time; empty for none. */
     bool selected = false;                                     /**< Highlighted. */
+    std::string tooltip;                                       /**< Shown when the pointer rests on the row, e.g. a full URI; empty for none. */
 };
 
 //=============================================================================================================
@@ -106,6 +107,7 @@ public:
     bool handle_pointer(const viz::PointerEvent& event) override;
     bool handle_wheel(const viz::WheelEvent& event) override;
     bool handle_key(const viz::KeyEvent& event) override;
+    std::string tooltip(double x, double y) const override;
 
 protected:
     void paint(viz::Canvas& canvas, const viz::Rect& area, const viz::ChromePainter& painter) override;
