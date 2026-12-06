@@ -621,7 +621,8 @@ InspectorSection ScanWindow::quality_section() const
         }
     }
     const std::int64_t overruns = static_cast<std::int64_t>(stream->overruns());
-    quality.rows.push_back(InspectorRow{"View frames dropped", std::to_string(overruns), overruns > 0 ? StatusSeverity::Warning : StatusSeverity::Neutral, true, -1.0});
+    // Frames the window skipped because it drew too slowly; the recording keeps every sample
+    quality.rows.push_back(InspectorRow{"View frames skipped", std::to_string(overruns), StatusSeverity::Neutral, true, -1.0});
     quality.chip = badCount > 0 ? std::format("{} bad", badCount) : "Good";
     quality.chip_severity = badCount > 0 ? StatusSeverity::Warning : StatusSeverity::Positive;
     return quality;

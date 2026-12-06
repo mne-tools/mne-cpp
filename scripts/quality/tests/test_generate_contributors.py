@@ -48,6 +48,31 @@ class ContributorsTest(unittest.TestCase):
                 {"name": "Someone New", "login": None, "contributions": 2},
             ])
 
+    def test_scan_credits_count_its_paths_and_keep_the_splash_names(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+
+            def commit(name: str, path: str) -> None:
+                (repo / path).parent.mkdir(parents=True, exist_ok=True)
+                with (repo / path).open("a") as f:
+                    f.write("x")
+                subprocess.run(["git", "add", path], cwd=repo, check=True)
+                subprocess.run(["git", "-c", f"user.name={name}", "-c", "user.email=a@b.org", "commit", "-q",
+                                "-m", "x"], cwd=repo, check=True)
+
+            commit("Lorenz Esch", "applications/mne_x/main.cpp")
+            commit("Lorenz Esch", "src/applications/mne_scan/main.cpp")
+            commit("Christoph Dinh", "src/apps/mne_scan/main.cpp")
+            commit("Someone Else", "src/libs/other.cpp")
+            credits = generate.scan_credits(repo)
+            names = [p["name"] for p in credits["contributors"]]
+            self.assertEqual(names[:2], ["Lorenz Esch", "Christoph Dinh"])
+            self.assertNotIn("Someone Else", names)
+            self.assertIn("Daniel Baumgarten", names)
+            self.assertEqual(len(names), len(set(names)))
+            self.assertIn({"name": "Matti S. Hämäläinen"}, credits["scientific"])
+
     def test_every_github_login_belongs_to_a_mailmap_name(self) -> None:
         mailmap = (REPO_ROOT / ".mailmap").read_text(encoding="utf-8")
         canonical = {line.split(" <", 1)[0] for line in mailmap.splitlines() if line and not line.startswith("#")}

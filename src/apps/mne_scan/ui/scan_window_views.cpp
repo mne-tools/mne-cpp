@@ -1066,6 +1066,9 @@ std::optional<Image> ScanWindow::screenshot(const std::string& tile, int width, 
         }
         client = t->client;
         restore = m_workspace.content_rect(tile);
+        if (restore && (restore->width < 1.0 || restore->height < 1.0)) {
+            restore.reset();
+        }
         if (width <= 0 || height <= 0) {
             width = restore ? static_cast<int>(restore->width) : 800;
             height = restore ? static_cast<int>(restore->height) : 600;

@@ -172,7 +172,7 @@ void TestScanHeadless::reportsUsageErrors()
     const auto run = [](std::vector<std::string> args) {
         return run_process(mne_scan(), args, ProcessOptions{.working_dir = {}, .environment = {}, .timeout = 60s, .on_output = {}});
     };
-    QCOMPARE(run({}).exit_code, 2);                                            // no window yet
+    QCOMPARE(run({"--size", "1x1"}).exit_code, 2);                             // a wrong option of the window
     QCOMPARE(run({"--headless"}).exit_code, 2);                                // neither a project nor --control
     QCOMPARE(run({"--headless", "--duration", "soon", "x.mna"}).exit_code, 2); // not a number
     QCOMPARE(run({"--headless", "--unknown"}).exit_code, 2);

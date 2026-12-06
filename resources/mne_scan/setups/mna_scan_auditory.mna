@@ -65,7 +65,13 @@
                                 2,
                                 3,
                                 4
-                            ]
+                            ],
+                            "event_names": {
+                                "1": "Auditory left",
+                                "2": "Auditory right",
+                                "3": "Visual left",
+                                "4": "Visual right"
+                            }
                         },
                         "inputs": [
                             {

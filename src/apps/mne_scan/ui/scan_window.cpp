@@ -32,6 +32,8 @@
 #include <ctime>
 #include <format>
 #include <fstream>
+#include <charconv>
+#include <span>
 #include <utility>
 
 //=============================================================================================================
@@ -172,7 +174,8 @@ bool ScanWindow::RootView::handle_key(const KeyEvent& event)
         }
         return true;
     }
-    return m_window.m_shell.handle_key(event);
+    // Escape never closes the window: hosts close it on an unused Escape
+    return m_window.m_shell.handle_key(event) || event.key == Key::Escape;
 }
 
 //=============================================================================================================
@@ -575,6 +578,10 @@ void ScanWindow::show_error(const std::string& title, const CommandError& error)
 
 void ScanWindow::on_connected()
 {
+    if (!m_options.project.empty()) {
+        load_setup(std::filesystem::absolute(m_options.project).string());
+        m_options.project.clear();
+    }
     refresh_registry();
     refresh_presets();
     call("observe.status", {}, [this](const JSONValue& status) { apply_status(status.to_object()); });
@@ -775,6 +782,7 @@ void ScanWindow::apply_setup(const JSONObject& setup)
     if (!m_setupFile.empty() && !m_setupName.empty()) {
         note_recent_setup(m_setupFile);
     }
+    m_projectTitle = m_setupFile.empty() ? std::string() : scan_describe_setup(m_setupFile).title;
     m_modality = detect_modality();
     update_chrome();
     if (!m_setupName.empty()) {
@@ -823,6 +831,10 @@ void ScanWindow::on_command(const std::string& command)
     } else if (command == "dialog.confirm.stop") {
         call("recording.stop", {}, [this](const JSONValue& result) {
             m_reviewFile = std::string(result["file"].to_string(m_reviewFile));
+            JSONObject recording = result.to_object();
+            recording.insert("state", "idle");
+            m_status.insert("recording", recording);
+            m_shell.set_recording(RecordingState::Idle);
             go_to_step("review");
         });
     } else if (command == "dialog.confirm.close_keep") {
@@ -984,6 +996,10 @@ void ScanWindow::go_to_step(const std::string& step)
         if (m_serviceState == "ready" || m_serviceState == "stopped") {
             call("scan.start", {});
         }
+        if (main_stream() == nullptr) {
+            update_chrome();
+            return;
+        }
         add_view("traces");
         add_view("spectrum", "raw", DockSide::Right);
         m_layoutApplied = true;
@@ -991,6 +1007,13 @@ void ScanWindow::go_to_step(const std::string& step)
         if (m_serviceState == "ready" || m_serviceState == "stopped") {
             call("scan.start", {});
         }
+        // The layout follows the streams: wait for the display rings unless the setup shows only results
+        if (main_stream() == nullptr && main_image_stream() == nullptr && result_node("image").empty()) {
+            update_inspector();
+            update_chrome();
+            return;
+        }
+        m_modality = detect_modality();
         if (!m_savedWorkspace.empty()) {
             restore_workspace(m_savedWorkspace);
         } else {
@@ -1105,6 +1128,8 @@ void ScanWindow::toggle_record()
     } else {
         const auto start_recording = [this]() {
             call("recording.start", {}, [this](const JSONValue& status) {
+                m_status.insert("recording", status.to_object());
+                m_statusAt = m_now;
                 m_recordedFile = std::filesystem::path(std::string(status["file"].to_string())).filename().string();
                 m_shell.set_recording(RecordingState::Recording, 0, m_recordedFile);
                 if (m_step != "record") {
@@ -1418,8 +1443,8 @@ void ScanWindow::update_chrome()
     if (m_setupName.empty()) {
         m_shell.set_identity("MNE Scan", "", "");
     } else {
-        const std::string project = m_setupFile.empty() ? std::string() : std::filesystem::path(m_setupFile).filename().string();
-        m_shell.set_identity("MNE Scan", setup_title(), project);
+        const std::string file = m_setupFile.empty() ? std::string() : std::filesystem::path(m_setupFile).filename().string();
+        m_shell.set_identity("MNE Scan", m_projectTitle.empty() ? setup_title() : m_projectTitle, file.empty() ? setup_title() : setup_title() + " \xC2\xB7 " + file);
     }
     m_shell.set_record_enabled(!m_setupName.empty() && m_linkState == ScanServiceLink::State::Connected);
 }
@@ -1684,4 +1709,69 @@ void ScanWindow::update_welcome()
     }
     welcome.footer = "Every action is also in the command palette";
     m_shell.set_welcome(std::move(welcome));
+}
+
+//=============================================================================================================
+// Command line of the hosts
+//=============================================================================================================
+
+ScanWindowArguments mne::parse_scan_window_arguments(int argc, char* argv[], const std::string& host)
+{
+    ScanWindowArguments arguments;
+    arguments.options.host = host;
+    arguments.options.control = true;
+    arguments.options.drawn_menus = host != "qt";
+    const std::span<char*> args(argv, static_cast<std::size_t>(argc));
+    const auto number = [](std::string_view text) {
+        int result = -1;
+        std::from_chars(text.data(), text.data() + text.size(), result);
+        return result;
+    };
+    for (std::size_t i = 1; i < args.size(); ++i) {
+        const std::string_view arg(args[i]);
+        const bool value = i + 1 < args.size();
+        if (arg == "--help" || arg == "-h") {
+            arguments.help = true;
+        } else if (arg == "--dark") {
+            arguments.options.dark = true;
+        } else if (arg == "--attach") {
+            arguments.options.service.start_service = false;
+        } else if (arg == "--no-control") {
+            arguments.options.control = false;
+        } else if (arg == "--service" && value) {
+            arguments.options.service.executable = args[++i];
+        } else if (arg == "--frames" && value) {
+            arguments.frames = number(args[++i]);
+        } else if (arg == "--size" && value) {
+            const std::string size(args[++i]);
+            const std::size_t x = size.find('x');
+            arguments.width = number(std::string_view(size).substr(0, x));
+            arguments.height = x == std::string::npos ? 0 : number(std::string_view(size).substr(x + 1));
+            if (arguments.width < 320 || arguments.height < 240) {
+                arguments.error = "--size takes WIDTHxHEIGHT, at least 320x240";
+            }
+        } else if (!arg.empty() && arg.front() != '-' && arguments.options.project.empty()) {
+            arguments.options.project = std::string(arg);
+        } else {
+            arguments.error = std::format("unknown option '{}'", arg);
+        }
+    }
+    return arguments;
+}
+
+//=============================================================================================================
+
+std::string mne::scan_window_usage(const std::string& program)
+{
+    return std::format("{} [<project.mna>] [--dark] [--service PATH] [--attach] [--no-control] [--size WxH] [--frames N]\n"
+                       "  The window of MNE Scan 3.0. It attaches to the running acquisition service or starts one\n"
+                       "  (mne_scan --headless --control); closing the window never stops a recording.\n"
+                       "  <project.mna>   load this project's first setup once connected\n"
+                       "  --dark          Recording Dark instead of Clinic Light\n"
+                       "  --service PATH  the mne_scan executable that runs the service\n"
+                       "  --attach        attach to a running service only, start none\n"
+                       "  --no-control    no control endpoint (ui.inspect, ui.screenshot, ui.invoke) for agents\n"
+                       "  --size WxH      initial window size (1600x1000)\n"
+                       "  --frames N      quit after N frames (tests)\n",
+                       program);
 }

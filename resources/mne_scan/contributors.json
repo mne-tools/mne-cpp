@@ -1,0 +1,138 @@
+{
+  "contributors": [
+    {
+      "name": "Lorenz Esch",
+      "login": "LorenzE",
+      "contributions": 1539
+    },
+    {
+      "name": "Christoph Dinh",
+      "login": "chdinh",
+      "contributions": 870
+    },
+    {
+      "name": "Gabriel Motta",
+      "login": "gabrielbmotta",
+      "contributions": 306
+    },
+    {
+      "name": "Viktor Klüber",
+      "login": "ViktorKL",
+      "contributions": 168
+    },
+    {
+      "name": "Juan Garcia-Prieto",
+      "login": "juangpc",
+      "contributions": 103
+    },
+    {
+      "name": "Limin Sun",
+      "login": "limin-sun",
+      "contributions": 78
+    },
+    {
+      "name": "Ruben Dörfel",
+      "login": "RDoerfel",
+      "contributions": 78
+    },
+    {
+      "name": "Seok Lew",
+      "login": null,
+      "contributions": 27
+    },
+    {
+      "name": "Andrey Parfenov",
+      "login": "Andrey1994",
+      "contributions": 25
+    },
+    {
+      "name": "Tim Kunze",
+      "login": "TiKunze",
+      "contributions": 19
+    },
+    {
+      "name": "Louis Eichhorst",
+      "login": "louiseichhorst",
+      "contributions": 14
+    },
+    {
+      "name": "Simon Heinke",
+      "login": "sheinke",
+      "contributions": 14
+    },
+    {
+      "name": "Chiran Doshi",
+      "login": "cdoshi",
+      "contributions": 11
+    },
+    {
+      "name": "Johannes Vorwerk",
+      "login": "johaenns",
+      "contributions": 11
+    },
+    {
+      "name": "Felix Arndt",
+      "login": "farndt",
+      "contributions": 10
+    },
+    {
+      "name": "Ricky Tjen",
+      "login": "rickytjen",
+      "contributions": 7
+    },
+    {
+      "name": "Florian Schlembach",
+      "login": "floschl",
+      "contributions": 4
+    },
+    {
+      "name": "Lars Debor",
+      "login": "1DIce",
+      "contributions": 3
+    },
+    {
+      "name": "Robert Dicamillo",
+      "login": "buildqa",
+      "contributions": 3
+    },
+    {
+      "name": "Alex Rockhill",
+      "login": "alexrockhill",
+      "contributions": 1
+    },
+    {
+      "name": "Andreas Griesshammer",
+      "login": "ag-fieldline",
+      "contributions": 1
+    },
+    {
+      "name": "Erik Hornberger",
+      "login": "er06645810",
+      "contributions": 1
+    },
+    {
+      "name": "Martin Luessi",
+      "login": "mluessi",
+      "contributions": 1
+    },
+    {
+      "name": "Daniel Baumgarten",
+      "login": null,
+      "contributions": 0
+    }
+  ],
+  "scientific": [
+    {
+      "name": "P. Ellen Grant"
+    },
+    {
+      "name": "Yoshio Okada"
+    },
+    {
+      "name": "Jens Haueisen"
+    },
+    {
+      "name": "Matti S. Hämäläinen"
+    }
+  ]
+}

@@ -84,6 +84,7 @@ public:
         std::filesystem::path sample_data{}; /**< MNE-sample-data; empty for resources/data/MNE-sample-data. */
         std::string host{"sdl"};             /**< The host, "qt" or "sdl", for ui.inspect. */
         std::string version{"3.0.0"};        /**< The version shown. */
+        std::string project{};               /**< A project loaded once connected; empty for the welcome screen. */
     };
 
     /** @brief What the window needs from its host; every hook is optional. */
@@ -359,6 +360,7 @@ private:
     JSONObject m_setup;
     std::string m_setupFile;
     std::string m_setupName;
+    std::string m_projectTitle;
     std::string m_serviceState{"idle"};
     std::deque<JSONObject> m_events;
     std::int64_t m_lastEvent = 0;
@@ -431,6 +433,47 @@ private:
     bool m_agentsMayAct = false;
     std::string m_grantText;
 };
+
+//=============================================================================================================
+/**
+ * @brief The command line of the window hosts mne_scan and mne_scan_sdl.
+ *
+ * @since 3.0.0
+ */
+struct ScanWindowArguments
+{
+    ScanWindow::Options options{}; /**< The window's options. */
+    int width = 1600;              /**< Initial width. */
+    int height = 1000;             /**< Initial height. */
+    int frames = -1;               /**< Frames to run before quitting, for tests; -1 until the window closes. */
+    bool help = false;             /**< --help was given. */
+    std::string error{};           /**< What is wrong with the command line; empty if nothing. */
+};
+
+//=============================================================================================================
+/**
+ * Reads the window's command line:
+ *     [<project.mna>] [--dark] [--service PATH] [--attach] [--no-control] [--size WxH] [--frames N] [--help]
+ *
+ * @param[in] argc  Argument count.
+ * @param[in] argv  Arguments.
+ * @param[in] host  "qt" or "sdl".
+ *
+ * @return The arguments; ScanWindowArguments::error says what is wrong.
+ *
+ * @since 3.0.0
+ */
+ScanWindowArguments parse_scan_window_arguments(int argc, char* argv[], const std::string& host);
+
+//=============================================================================================================
+/**
+ * @param[in] program   The executable's name.
+ *
+ * @return The window's usage text.
+ *
+ * @since 3.0.0
+ */
+std::string scan_window_usage(const std::string& program);
 
 } // namespace mne
 
