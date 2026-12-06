@@ -31,6 +31,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <memory>
 #include <cmath>
 #include <cstring>
@@ -76,9 +77,14 @@ int coilType(const StreamChannelInfo& channel, int kind)
             const std::size_t n = std::strlen(suffix);
             return channel.name.size() >= n && channel.name.compare(channel.name.size() - n, n, suffix) == 0;
         };
-        return endsWith("hbo") ? FIFFV_COIL_FNIRS_HBO
-            : endsWith("hbr")  ? FIFFV_COIL_FNIRS_HBR
-                               : FIFFV_COIL_FNIRS_CW_AMPLITUDE;
+        if (endsWith("hbo")) {
+            return FIFFV_COIL_FNIRS_HBO;
+        }
+        if (endsWith("hbr")) {
+            return FIFFV_COIL_FNIRS_HBR;
+        }
+        // Intensities and optical densities name their wavelength; optical density has no unit
+        return channel.unit == StreamUnit::None ? FIFFV_COIL_FNIRS_OD : FIFFV_COIL_FNIRS_CW_AMPLITUDE;
     }
     return FIFFV_COIL_NONE;
 }
@@ -146,6 +152,22 @@ StreamInfo mne::from_info(const Info& info, SampleFormat format)
             fiff.loc[9 + i] = ch.chpos.ez[e];
         }
         channel.fiff = fiff;
+        // MNE-Python's loc of an fNIRS channel: the midpoint, the source, the detector, then the wavelength
+        const bool placed = std::any_of(fiff.loc.begin(), fiff.loc.begin() + 9, [](float v) { return v != 0.0F; });
+        if (ch.kind == FIFFV_FNIRS_CH) {
+            channel.wavelength = ch.chpos.coil_type == FIFFV_COIL_FNIRS_HBO || ch.chpos.coil_type == FIFFV_COIL_FNIRS_HBR ? 0.0 : fiff.loc[9];
+        }
+        if (ch.kind == FIFFV_FNIRS_CH && placed) {
+            StreamChannelLocation location;
+            for (std::size_t i = 0; i < 3; ++i) {
+                location.position[i] = fiff.loc[i];
+                location.source[i] = fiff.loc[3 + i];
+                location.detector[i] = fiff.loc[6 + i];
+            }
+            channel.location = location;
+        } else if (ch.kind == FIFFV_EEG_CH && ch.chpos.r0.norm() > 0.0F) {
+            channel.location = StreamChannelLocation{.position = {fiff.loc[0], fiff.loc[1], fiff.loc[2]}, .source = {}, .detector = {}};
+        }
         stream.channels.push_back(std::move(channel));
     }
     StreamExtension extension;
@@ -214,6 +236,22 @@ StreamExpected<Info> mne::to_info(const StreamInfo& info)
             ch.logNo = index;
             ch.chpos.coil_type = coilType(channel, ch.kind);
             ch.coord_frame = ch.kind == FIFFV_EEG_CH ? FIFFV_COORD_HEAD : FIFFV_COORD_UNKNOWN;
+            if (channel.location) {
+                // The loc of MNE-Python: r0 the position (an fNIRS channel's midpoint), then the source, the detector and the wavelength
+                const StreamChannelLocation& location = *channel.location;
+                for (std::size_t i = 0; i < 3; ++i) {
+                    const auto e = static_cast<Eigen::Index>(i);
+                    ch.chpos.r0[e] = static_cast<float>(location.position[i]);
+                    if (ch.kind == FIFFV_FNIRS_CH) {
+                        ch.chpos.ex[e] = static_cast<float>(location.source[i]);
+                        ch.chpos.ey[e] = static_cast<float>(location.detector[i]);
+                    }
+                }
+                if (ch.kind == FIFFV_FNIRS_CH) {
+                    ch.chpos.ez = Eigen::Vector3f(static_cast<float>(channel.wavelength), 0.0F, 0.0F);
+                }
+                ch.coord_frame = FIFFV_COORD_HEAD;
+            }
             ch.cal = static_cast<float>(channel.scale * std::pow(10.0, channel.unitExponent));
             ch.range = 1.0f;
         }

@@ -193,6 +193,32 @@ struct FIFFChannelExtension
 
 //=============================================================================================================
 /**
+ * Where a channel's sensor is, in metres of the head coordinate frame (FIFF's FIFFV_COORD_HEAD): an EEG electrode at
+ * its position; an fNIRS channel at the midpoint of its source and detector optodes, which are given too, as
+ * MNE-Python stores them in the loc of an fNIRS channel.
+ *
+ * @brief Position of a channel's sensor and, for fNIRS, of its source and detector optodes.
+ *
+ * @snippet ex_acq_devices/main.cpp acq_devices_modalities
+ *
+ * @since 3.0.0
+ */
+struct StreamChannelLocation
+{
+    std::array<double, 3> position{}; /**< Sensor position in m; an fNIRS channel: the midpoint of source and detector. */
+    std::array<double, 3> source{};   /**< fNIRS: position of the source optode in m. */
+    std::array<double, 3> detector{}; /**< fNIRS: position of the detector optode in m. */
+
+    /**
+     * @param[in] other   Another location.
+     *
+     * @return Whether both are the same.
+     */
+    bool operator==(const StreamChannelLocation& other) const = default;
+};
+
+//=============================================================================================================
+/**
  * Description of one channel. For output channels, rangeMin/rangeMax are the safety limits the encoder
  * saturates to.
  *
@@ -210,6 +236,8 @@ struct StreamChannelInfo
     double rangeMax = std::numeric_limits<double>::quiet_NaN(); /**< Physical range, NaN if unknown. */
     std::optional<FIFFChannelExtension> fiff;                   /**< Present for FIFF-described channels. */
     std::uint8_t digitalBits = 0;                               /**< Integer formats: top bits of the word used by bitFields; the analog value is the remaining low bits. */
+    std::optional<StreamChannelLocation> location;              /**< Where the sensor is (an EEG electrode, an fNIRS channel and its optodes); none if unknown. @since 3.0.0 */
+    double wavelength = 0.0;                                    /**< fNIRS intensity and optical density channels: the light's wavelength in nm; 0 for other channels and haemoglobin concentrations. @since 3.0.0 */
 };
 
 //=============================================================================================================

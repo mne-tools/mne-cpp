@@ -30,6 +30,15 @@
  *   group of contacts.
  * - erg (V): the flash ERG: a-wave (-80 uV at 15 ms), b-wave (+160 uV at 40 ms), oscillatory potentials
  *   (120 Hz around 30 ms).
+ * - fnirs, further: short-separation channels (8 mm, fnirs_short) that see the systemic physiology but not the cortex,
+ *   the cardiac pulsation at heart_rate, motion artefacts (fnirs_motion per minute: spikes of 0.25 s and baseline
+ *   shifts that decay over 15 s, on every channel), and the optode positions on a head of 9 cm radius (channel
+ *   location: midpoint, source, detector; long channels 30 mm apart).
+ * - fus (functional ultrasound): power-Doppler frames of fus x fus_depth pixels of 0.1 mm (geometry ImageFrame): a
+ *   seeded vessel tree with multiplicative speckle, the cerebral blood volume of a task region rising by 25 % with a
+ *   haemodynamic response that peaks after 3 s.
+ * With design=blocks, fNIRS and fUS answer blocks of a task (task_block seconds of rest, then of task, alternating), marked
+ * by events with code 3 ("task") on their streams, instead of the trials.
  */
 
 //=============================================================================================================
@@ -106,7 +115,10 @@ enum Stream : std::uint64_t
     EcogNoiseStream = 7,
     ErgNoiseStream = 8,
     ModalityPhaseStream = 9,
-    ImpedanceStream = 10
+    ImpedanceStream = 10,
+    MotionStream = 11,
+    FusNoiseStream = 12,
+    VesselStream = 13
 };
 
 constexpr double kFnirsUnit = 1e-6; // M per model unit (1 uM)
@@ -119,6 +131,12 @@ constexpr double kOscillatoryPotentialHz = 120.0;
 constexpr Component kAWave{-80.0, 0.015, 0.005};
 constexpr Component kBWave{160.0, 0.040, 0.012};
 constexpr Component kHighGamma{6.0, 0.150, 0.050};
+constexpr double kHeadRadius = 0.09;       // m
+constexpr double kLongSeparation = 0.030;  // m between source and detector of a long channel
+constexpr double kShortSeparation = 0.008; // m of a short-separation channel
+constexpr double kFusPixel = 0.1;          // mm
+constexpr double kFusSpeedup = 5.0 / 3.0;  // the CBV response of fUS peaks after 3 s, the HRF after 5 s
+constexpr std::int32_t kTask = 3;          // event code of a task block
 
 constexpr std::uint64_t mix(std::uint64_t x) noexcept
 {
@@ -163,7 +181,34 @@ public:
         return t <= 0.0 ? 0.0 : raw(t) / m_peak;
     }
 
+    /** @return The response to a block that started @p t seconds ago and lasts, normalized to a plateau of 1. */
+    [[nodiscard]] double step(double t) const
+    {
+        if (t <= 0.0) {
+            return 0.0;
+        }
+        if (m_integral.empty()) {
+            m_integral.reserve(kTable + 1);
+            double sum = 0.0;
+            m_integral.push_back(0.0);
+            for (std::size_t i = 1; i <= kTable; ++i) {
+                sum += 0.5 * (at((i - 1) * kTableStep) + at(i * kTableStep)) * kTableStep;
+                m_integral.push_back(sum);
+            }
+        }
+        const double position = t / kTableStep;
+        if (position >= static_cast<double>(kTable)) {
+            return 1.0;
+        }
+        const auto i = static_cast<std::size_t>(position);
+        const double w = position - static_cast<double>(i);
+        return ((1.0 - w) * m_integral[i] + w * m_integral[i + 1]) / m_integral.back();
+    }
+
 private:
+    static constexpr std::size_t kTable = 3200; // 32 s
+    static constexpr double kTableStep = 0.01;  // s
+    mutable std::vector<double> m_integral;
     static double raw(double t) noexcept
     {
         constexpr double kGamma6 = 120.0;
@@ -178,7 +223,8 @@ enum class Modality : std::uint8_t
 {
     Fnirs,
     Ecog,
-    Erg
+    Erg,
+    Fus
 };
 
 //=============================================================================================================
@@ -200,7 +246,15 @@ struct Config
     double targets = 0.2;
     double evoked = 1.0;
     std::uint64_t pulse = 1;
-    std::size_t fnirs = 0; // source-detector pairs, two channels (HbO, HbR) each
+    std::size_t fnirs = 0;      // source-detector pairs, two channels (HbO, HbR) each
+    std::size_t fnirsShort = 0; // short-separation pairs
+    bool blocks = false;        // design=blocks: fNIRS and fUS answer task blocks, not trials
+    double taskBlock = 20.0;    // s of a task block (design=blocks)
+    double heartRate = 60.0;    // beats per minute
+    double fnirsMotion = 0.0;   // motion artefacts per minute
+    std::size_t fus = 0;        // fUS pixels across
+    std::size_t fusDepth = 0;   // fUS pixels in depth
+    double fusSfreq = 5.0;
     std::size_t ecog = 0;
     std::size_t erg = 0;
     double fnirsSfreq = 10.0;
@@ -248,18 +302,38 @@ StreamExpected<Config> parseConfig(const DeviceURI& uri)
     const auto ecogSfreq = paramDouble(uri, "ecog_sfreq", 2000.0, 300.0, 1e6);
     const auto ergSfreq = paramDouble(uri, "erg_sfreq", 2000.0, 300.0, 1e6);
     const auto triggerOut = paramBool(uri, "trigger_out", false);
+    const auto fnirsShort = paramInt(uri, "fnirs_short", 0, 0, 1024);
+    const auto taskBlock = paramDouble(uri, "task_block", 20.0, 1.0, 600.0);
+    const auto heartRate = paramDouble(uri, "heart_rate", 60.0, 30.0, 240.0);
+    const auto fnirsMotion = paramDouble(uri, "fnirs_motion", 0.0, 0.0, 60.0);
+    const auto fus = paramInt(uri, "fus", 0, 0, 256);
+    const auto fusDepth = paramInt(uri, "fus_depth", 0, 0, 256);
+    const auto fusSfreq = paramDouble(uri, "fus_sfreq", 5.0, 1.0, 50.0);
+    const std::string_view design = uri.param("design").value_or("events");
+    if (design != "events" && design != "blocks") {
+        return invalid("design=" + std::string(design) + ": events or blocks");
+    }
     auto thread = paramThreadPolicy(uri);
     for (const StreamError& error :
          {eeg.error(), meg.error(), stim.error(), sfreq.error(), block.error(), realtime.error(), speed.error(),
           duration.error(), seed.error(), noise.error(), alpha.error(), interval.error(), targets.error(),
           evoked.error(), fnirs.error(), ecog.error(), erg.error(), fnirsSfreq.error(), ecogSfreq.error(),
-          ergSfreq.error(), triggerOut.error(), thread.error()}) {
+          ergSfreq.error(), triggerOut.error(), fnirsShort.error(), taskBlock.error(), heartRate.error(), fnirsMotion.error(), fus.error(),
+          fusDepth.error(), fusSfreq.error(), thread.error()}) {
         if (!error.ok()) {
             return error;
         }
     }
     c.thread = std::move(*thread);
     c.fnirs = static_cast<std::size_t>(*fnirs);
+    c.fnirsShort = static_cast<std::size_t>(*fnirsShort);
+    c.blocks = design == "blocks";
+    c.taskBlock = *taskBlock;
+    c.heartRate = *heartRate;
+    c.fnirsMotion = *fnirsMotion;
+    c.fus = static_cast<std::size_t>(*fus);
+    c.fusDepth = *fusDepth > 0 ? static_cast<std::size_t>(*fusDepth) : c.fus;
+    c.fusSfreq = *fusSfreq;
     c.ecog = static_cast<std::size_t>(*ecog);
     c.erg = static_cast<std::size_t>(*erg);
     c.fnirsSfreq = *fnirsSfreq;
@@ -282,6 +356,9 @@ StreamExpected<Config> parseConfig(const DeviceURI& uri)
     c.evoked = *evoked;
     c.pulse = static_cast<std::uint64_t>(std::max(1.0, std::ceil(kPulseSeconds * c.sfreq - 1e-9)));
 
+    if (c.fnirs + c.fnirsShort > 0 && c.fnirsSfreq <= 2.0 * c.heartRate / 60.0) {
+        return invalid("fnirs_sfreq=" + std::to_string(c.fnirsSfreq) + " must lie above twice the heart rate of " + std::to_string(c.heartRate / 60.0) + " Hz");
+    }
     if (c.eeg + c.meg == 0 && !c.stim) {
         return invalid("eeg=0, meg=0 and stim=0 leave synthetic:// without channels");
     }
@@ -293,10 +370,11 @@ StreamExpected<Config> parseConfig(const DeviceURI& uri)
     }
     // One clock domain: every rate a whole number of Hz, the domain tick their least common multiple.
     const std::pair<const char*, double> rates[] = {{"sfreq", c.sfreq},
-                                                    {"fnirs_sfreq", c.fnirs > 0 ? c.fnirsSfreq : 0.0},
+                                                    {"fnirs_sfreq", c.fnirs + c.fnirsShort > 0 ? c.fnirsSfreq : 0.0},
                                                     {"ecog_sfreq", c.ecog > 0 ? c.ecogSfreq : 0.0},
-                                                    {"erg_sfreq", c.erg > 0 ? c.ergSfreq : 0.0}};
-    const bool extra = c.fnirs + c.ecog + c.erg > 0;
+                                                    {"erg_sfreq", c.erg > 0 ? c.ergSfreq : 0.0},
+                                                    {"fus_sfreq", c.fus > 0 ? c.fusSfreq : 0.0}};
+    const bool extra = c.fnirs + c.fnirsShort + c.ecog + c.erg + c.fus > 0;
     std::uint64_t ticks = 1;
     for (const auto& [name, rate] : rates) {
         if (rate == 0.0) {
@@ -464,6 +542,44 @@ private:
 
 //=============================================================================================================
 
+/** @return The rate of a further modality. */
+double modality_rate(const Config& config, Modality modality) noexcept
+{
+    switch (modality) {
+        case Modality::Fnirs:
+            return config.fnirsSfreq;
+        case Modality::Ecog:
+            return config.ecogSfreq;
+        case Modality::Erg:
+            return config.ergSfreq;
+        case Modality::Fus:
+            return config.fusSfreq;
+    }
+    return config.sfreq;
+}
+
+/** @return The units of a further modality: long fNIRS pairs, contacts, electrodes or fUS pixels. */
+std::size_t modality_count(const Config& config, Modality modality) noexcept
+{
+    switch (modality) {
+        case Modality::Fnirs:
+            return config.fnirs;
+        case Modality::Ecog:
+            return config.ecog;
+        case Modality::Erg:
+            return config.erg;
+        case Modality::Fus:
+            return config.fus * config.fusDepth;
+    }
+    return 0;
+}
+
+/** @return The point at polar angle @p theta and azimuth @p phi on the head, in metres (x right, y anterior, z up). */
+std::array<double, 3> on_head(double theta, double phi) noexcept
+{
+    return {kHeadRadius * std::sin(theta) * std::cos(phi), kHeadRadius * std::sin(theta) * std::sin(phi), kHeadRadius * std::cos(theta)};
+}
+
 /**
  * A further modality at its own rate, sampled on the clock domain of the EEG/MEG stream: stream sample s lies at
  * domain tick s * ticksPerSample, EEG/MEG sample k (and so a trial onset) at k * baseTicksPerSample.
@@ -474,15 +590,14 @@ public:
     ModalityModel(const Config& config, Modality modality)
     : m_c(config)
     , m_modality(modality)
-    , m_sfreq(modality == Modality::Fnirs ? config.fnirsSfreq
-                                          : (modality == Modality::Ecog ? config.ecogSfreq : config.ergSfreq))
+    , m_sfreq(modality_rate(config, modality))
     , m_ticksPerSample(config.ticksPerSecond / static_cast<std::uint64_t>(m_sfreq))
     , m_baseTicksPerSample(config.ticksPerSecond / static_cast<std::uint64_t>(config.sfreq))
-    , m_count(modality == Modality::Fnirs ? config.fnirs : (modality == Modality::Ecog ? config.ecog : config.erg))
+    , m_count(modality_count(config, modality))
+    , m_short(modality == Modality::Fnirs ? config.fnirsShort : 0)
     {
-        const double window = modality == Modality::Fnirs ? kFnirsWindowSeconds
-                                                          : (modality == Modality::Ecog ? kEcogWindowSeconds
-                                                                                        : kErgWindowSeconds);
+        const bool haemodynamic = modality == Modality::Fnirs || modality == Modality::Fus;
+        const double window = haemodynamic ? kFnirsWindowSeconds : (modality == Modality::Ecog ? kEcogWindowSeconds : kErgWindowSeconds);
         m_window = static_cast<std::uint64_t>(std::ceil(window * config.sfreq)) + 1;
         m_pulse = static_cast<std::uint64_t>(std::max(1.0, std::ceil(kPulseSeconds * m_sfreq - 1e-9)));
         const auto base = static_cast<std::uint64_t>(modality) * 100000;
@@ -496,6 +611,42 @@ public:
             const double focus = (x - 0.3) / (0.1 + 1.0 / static_cast<double>(m_count));
             m_focal.push_back(std::exp(-0.5 * focus * focus));
         }
+        if (haemodynamic) {
+            static_cast<void>(m_hrf.step(1.0)); // the table of the block response, before the producer thread runs
+        }
+        if (modality == Modality::Fnirs) {
+            layout_optodes();
+        } else if (modality == Modality::Fus) {
+            draw_vessels();
+        }
+    }
+
+    /** @return Where the optodes of pair @p i are (long pairs first, then the short ones). */
+    [[nodiscard]] const StreamChannelLocation& location(std::size_t i) const noexcept
+    {
+        return m_locations[i];
+    }
+
+    /** @return The source and detector numbers of pair @p i, from 1. */
+    [[nodiscard]] std::pair<std::size_t, std::size_t> optodes(std::size_t i) const noexcept
+    {
+        if (i < m_count) {
+            return {i + 1, i + 1};
+        }
+        const std::size_t j = i - m_count;
+        return {m_count > 0 ? j % m_count + 1 : j + 1, m_count + j + 1};
+    }
+
+    /** @return Short-separation pairs. */
+    [[nodiscard]] std::size_t short_pairs() const noexcept
+    {
+        return m_short;
+    }
+
+    /** @return The first sample of this stream at or after @p seconds. */
+    [[nodiscard]] std::uint64_t sampleAtOrAfterTime(double seconds) const noexcept
+    {
+        return static_cast<std::uint64_t>(std::ceil(seconds * m_sfreq - 1e-9));
     }
 
     [[nodiscard]] Modality modality() const noexcept
@@ -515,7 +666,7 @@ public:
 
     [[nodiscard]] std::size_t channels() const noexcept
     {
-        return m_modality == Modality::Fnirs ? 2 * m_count : m_count;
+        return m_modality == Modality::Fnirs ? 2 * (m_count + m_short) : m_count;
     }
 
     /** @return Response length in EEG/MEG samples, for Model::trials(). */
@@ -573,23 +724,49 @@ public:
                             12.0 * std::sin(2.0 * kPi * kOscillatoryPotentialHz * latency) * std::exp(-0.5 * op * op);
                     }
                     break;
+                case Modality::Fus:
+                    slow += latency < kFnirsWindowSeconds ? gain * m_hrf.at(latency * kFusSpeedup) : 0.0;
+                    break;
             }
+        }
+        if (m_c.blocks && (m_modality == Modality::Fnirs || m_modality == Modality::Fus)) {
+            slow = block_response(t, m_modality == Modality::Fus ? kFusSpeedup : 1.0);
         }
         slow *= m_c.evoked;
         fast *= m_c.evoked;
+        if (m_modality == Modality::Fus) {
+            for (std::size_t p = 0; p < m_count; p += 2) {
+                const auto z = m_c.noise > 0.0 ? gaussianPair(hash(m_c.seed, FusNoiseStream, s, p / 2)) : std::array<double, 2>{};
+                for (std::size_t j = 0; j < 2 && p + j < m_count; ++j) {
+                    const std::size_t px = p + j;
+                    out[px] = static_cast<float>(m_baseline[px] * (1.0 + 0.25 * m_region[px] * slow) * (1.0 + m_c.noise * 0.05 * z[j]));
+                }
+            }
+            return;
+        }
 
         if (m_modality == Modality::Fnirs) {
             const std::size_t g = 4 * m_count;
             const double mayer = m_c.noise * 0.2 * std::sin(2.0 * kPi * 0.1 * t + m_phase[g]);
             const double breath = m_c.noise * 0.1 * std::sin(2.0 * kPi * 0.25 * t + m_phase[g + 1]);
-            const double pulse = m_c.noise * 0.15 * std::sin(2.0 * kPi * 1.0 * t + m_phase[g + 2]);
-            for (std::size_t i = 0; i < m_count; ++i) {
+            const double pulse = m_c.noise * 0.15 * std::sin(2.0 * kPi * (m_c.heartRate / 60.0) * t + m_phase[g + 2]);
+            const double moved = motion(t);
+            for (std::size_t i = 0; i < m_count + m_short; ++i) {
                 const auto z = gaussianPair(hash(m_c.seed, FnirsNoiseStream, s, i));
-                const double activation = 0.4 * m_weight[i] * slow;
-                const double hbo = activation + mayer + breath + pulse + m_c.noise * 0.03 * z[0];
-                const double hbr = -0.3 * activation - 0.3 * mayer - 0.1 * breath + 0.1 * pulse + m_c.noise * 0.03 * z[1];
-                out[2 * i] = static_cast<float>(hbo * kFnirsUnit);
-                out[2 * i + 1] = static_cast<float>(hbr * kFnirsUnit);
+                const double artefact = moved * m_motionGain[i];
+                double hbo = 0.0;
+                double hbr = 0.0;
+                if (i < m_count) {
+                    const double activation = 0.4 * m_weight[i] * slow;
+                    hbo = activation + mayer + breath + pulse + m_c.noise * 0.03 * z[0];
+                    hbr = -0.3 * activation - 0.3 * mayer - 0.1 * breath + 0.1 * pulse + m_c.noise * 0.03 * z[1];
+                } else {
+                    // Short channels see the scalp: more systemic physiology, no cortical response
+                    hbo = 1.3 * (mayer + breath + pulse) + m_c.noise * 0.03 * z[0];
+                    hbr = 1.3 * (-0.3 * mayer - 0.1 * breath + 0.1 * pulse) + m_c.noise * 0.03 * z[1];
+                }
+                out[2 * i] = static_cast<float>((hbo + artefact) * kFnirsUnit);
+                out[2 * i + 1] = static_cast<float>((hbr + 0.6 * artefact) * kFnirsUnit);
             }
             return;
         }
@@ -615,12 +792,119 @@ public:
     }
 
 private:
+    /** The response to the task blocks at @p t seconds (rest, then task, block seconds each), the HRF @p speed times faster. */
+    [[nodiscard]] double block_response(double t, double speed) const noexcept
+    {
+        const double period = 2.0 * m_c.taskBlock;
+        const double horizon = 35.0 / speed + period; // the step response is flat after 32 s
+        const auto first = static_cast<std::int64_t>(std::max(0.0, std::floor((t - horizon) / period)));
+        const auto last = static_cast<std::int64_t>(std::floor(t / period));
+        double response = 0.0;
+        for (std::int64_t k = first; k <= last; ++k) {
+            const double on = m_c.taskBlock * static_cast<double>(2 * k + 1);
+            response += m_hrf.step((t - on) * speed) - m_hrf.step((t - on - m_c.taskBlock) * speed);
+        }
+        return response;
+    }
+
+    /** Motion artefacts at @p t seconds in uM: spikes of 0.25 s and baseline shifts that decay over 15 s. */
+    [[nodiscard]] double motion(double t) const noexcept
+    {
+        if (m_c.fnirsMotion <= 0.0) {
+            return 0.0;
+        }
+        const double period = 60.0 / m_c.fnirsMotion;
+        const auto first = static_cast<std::int64_t>(std::max(0.0, std::floor((t - 75.0) / period) - 1.0));
+        const auto last = static_cast<std::int64_t>(std::floor(t / period));
+        double artefact = 0.0;
+        for (std::int64_t k = first; k <= last; ++k) {
+            const auto index = static_cast<std::uint64_t>(k);
+            const double at = (static_cast<double>(k) + 0.5 + 0.4 * (uniform(hash(m_c.seed, MotionStream, index, 0)) - 0.5)) * period;
+            const double dt = t - at;
+            if (dt < 0.0) {
+                continue;
+            }
+            const double amplitude = (3.0 + 3.0 * uniform(hash(m_c.seed, MotionStream, index, 1))) * (uniform(hash(m_c.seed, MotionStream, index, 2)) < 0.5 ? -1.0 : 1.0);
+            if (uniform(hash(m_c.seed, MotionStream, index, 3)) < 0.6) {
+                const double z = dt / 0.1;
+                artefact += amplitude * std::exp(-0.5 * z * z);
+            } else {
+                artefact += 0.5 * amplitude * std::exp(-dt / 15.0);
+            }
+        }
+        return artefact;
+    }
+
+    /** Long pairs in a ring around the vertex, 30 mm source to detector; short pairs 8 mm from their source. */
+    void layout_optodes()
+    {
+        const double theta = 40.0 * kPi / 180.0;
+        const std::size_t pairs = m_count + m_short;
+        m_locations.reserve(pairs);
+        m_motionGain.reserve(pairs);
+        for (std::size_t i = 0; i < pairs; ++i) {
+            const std::size_t ring = i < m_count ? i : (m_count > 0 ? (i - m_count) % m_count : i - m_count);
+            const std::size_t ringSize = std::max<std::size_t>(m_count, 1);
+            const double phi = 2.0 * kPi * static_cast<double>(ring) / static_cast<double>(ringSize);
+            StreamChannelLocation location;
+            location.source = on_head(theta, phi);
+            location.detector = i < m_count ? on_head(theta, phi + kLongSeparation / (kHeadRadius * std::sin(theta)))
+                                            : on_head(theta + kShortSeparation / kHeadRadius, phi);
+            std::array<double, 3> middle{};
+            double norm = 0.0;
+            for (std::size_t k = 0; k < 3; ++k) {
+                middle[k] = 0.5 * (location.source[k] + location.detector[k]);
+                norm += middle[k] * middle[k];
+            }
+            for (std::size_t k = 0; k < 3; ++k) {
+                location.position[k] = middle[k] * kHeadRadius / std::sqrt(norm);
+            }
+            m_locations.push_back(location);
+            m_motionGain.push_back(0.5 + uniform(hash(m_c.seed, MotionStream, 1000000 + i)));
+        }
+    }
+
+    /** A seeded vessel tree of the fUS plane and the task region. */
+    void draw_vessels()
+    {
+        const std::size_t width = m_c.fus;
+        const std::size_t depth = m_c.fusDepth;
+        m_baseline.assign(m_count, 0.2);
+        m_region.assign(m_count, 0.0);
+        for (std::uint64_t v = 0; v < 10; ++v) {
+            const double x0 = uniform(hash(m_c.seed, VesselStream, v, 0)) * static_cast<double>(width);
+            const double swing = 0.1 * static_cast<double>(width) * uniform(hash(m_c.seed, VesselStream, v, 1));
+            const double cycles = 0.5 + 1.5 * uniform(hash(m_c.seed, VesselStream, v, 2));
+            const double phase = 2.0 * kPi * uniform(hash(m_c.seed, VesselStream, v, 3));
+            const double strength = 1.0 + uniform(hash(m_c.seed, VesselStream, v, 4));
+            for (std::size_t y = 0; y < depth; ++y) {
+                const double centre = x0 + swing * std::sin(2.0 * kPi * cycles * static_cast<double>(y) / static_cast<double>(depth) + phase);
+                for (std::size_t x = 0; x < width; ++x) {
+                    const double d = (static_cast<double>(x) - centre) / 0.8;
+                    m_baseline[y * width + x] += strength * std::exp(-0.5 * d * d);
+                }
+            }
+        }
+        for (std::size_t y = 0; y < depth; ++y) {
+            for (std::size_t x = 0; x < width; ++x) {
+                const double dx = (static_cast<double>(x) - 0.65 * static_cast<double>(width)) / (0.12 * static_cast<double>(width));
+                const double dy = (static_cast<double>(y) - 0.45 * static_cast<double>(depth)) / (0.10 * static_cast<double>(depth));
+                m_region[y * width + x] = std::exp(-0.5 * (dx * dx + dy * dy));
+            }
+        }
+    }
+
     Config m_c;
     Modality m_modality;
     double m_sfreq;
     std::uint64_t m_ticksPerSample;
     std::uint64_t m_baseTicksPerSample;
     std::size_t m_count;
+    std::size_t m_short = 0;
+    std::vector<StreamChannelLocation> m_locations;
+    std::vector<double> m_motionGain;
+    std::vector<double> m_baseline;
+    std::vector<double> m_region;
     std::uint64_t m_window = 0;
     std::uint64_t m_pulse = 1;
     std::vector<double> m_phase;
@@ -638,21 +922,55 @@ std::string numbered(const char* prefix, std::size_t i)
     return std::string(prefix) + std::string(digits.size() < 3 ? 3 - digits.size() : 0, '0') + digits;
 }
 
+/** The name of a further modality's stream. */
+const char* modality_name(Modality modality) noexcept
+{
+    switch (modality) {
+        case Modality::Fnirs:
+            return "fnirs";
+        case Modality::Ecog:
+            return "ecog";
+        case Modality::Erg:
+            return "erg";
+        case Modality::Fus:
+            return "fus";
+    }
+    return "";
+}
+
 StreamInfo modalityInfo(const Config& c, const ModalityModel& m)
 {
     StreamInfo info;
-    info.name = m.modality() == Modality::Fnirs ? "fnirs" : (m.modality() == Modality::Ecog ? "ecog" : "erg");
+    info.name = modality_name(m.modality());
     info.sourceId = "synthetic:seed=" + std::to_string(c.seed);
     info.format = SampleFormat::Float32;
     info.sfreq = m.sfreq();
-    info.eventLabels = {"", "standard", "target"};
+    info.eventLabels = {"", "standard", "target", "task"};
+    if (m.modality() == Modality::Fus) {
+        info.geometry.kind = StreamGeometryKind::ImageFrame;
+        info.geometry.shape = {static_cast<std::uint32_t>(c.fus), static_cast<std::uint32_t>(c.fusDepth), 1};
+        info.geometry.voxelSize = {kFusPixel, kFusPixel, 0.4};
+        // x across the probe, y into the tissue (down), one plane 0.4 mm thick
+        const double half = 0.5 * kFusPixel * static_cast<double>(c.fus);
+        info.geometry.affine = {kFusPixel, 0.0, 0.0, -half, 0.0, 0.0, 0.4, 0.0, 0.0, -kFusPixel, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0};
+        info.geometry.frame = "probe";
+    }
+    info.channels.reserve(m.channels());
     for (std::size_t i = 0; i < m.channels(); ++i) {
         StreamChannelInfo channel;
         switch (m.modality()) {
-            case Modality::Fnirs:
-                channel.name = "S" + std::to_string(i / 2 + 1) + "_D" + std::to_string(i / 2 + 1) + (i % 2 == 0 ? " hbo" : " hbr");
+            case Modality::Fnirs: {
+                const auto [source, detector] = m.optodes(i / 2);
+                channel.name = "S" + std::to_string(source) + "_D" + std::to_string(detector) + (i % 2 == 0 ? " hbo" : " hbr");
                 channel.kind = StreamChannelKind::Fnirs;
                 channel.unit = StreamUnit::Molar;
+                channel.location = m.location(i / 2);
+                break;
+            }
+            case Modality::Fus:
+                channel.name = "PX " + std::to_string(i % c.fus) + "," + std::to_string(i / c.fus);
+                channel.kind = StreamChannelKind::Misc;
+                channel.unit = StreamUnit::None;
                 break;
             case Modality::Ecog:
                 channel.name = numbered("ECOG ", i);
@@ -747,8 +1065,9 @@ public:
             return writer.error();
         }
         backend->m_writer = *writer;
-        for (const auto& [modality, count] : {std::pair{Modality::Fnirs, config->fnirs}, std::pair{Modality::Ecog, config->ecog},
-                                              std::pair{Modality::Erg, config->erg}}) {
+        for (const auto& [modality, count] :
+             {std::pair{Modality::Fnirs, config->fnirs + config->fnirsShort}, std::pair{Modality::Ecog, config->ecog}, std::pair{Modality::Erg, config->erg},
+              std::pair{Modality::Fus, config->fus * config->fusDepth}}) {
             if (count == 0) {
                 continue;
             }
@@ -790,8 +1109,9 @@ public:
     {
         std::string text = "Synthetic oddball session, seed " + std::to_string(m_config.seed);
         for (const ModalityStream& stream : m_streams) {
-            text += ", " + std::string(stream.model.modality() == Modality::Fnirs ? "fNIRS" : (stream.model.modality() == Modality::Ecog ? "ECoG" : "ERG")) +
-                " at " + std::to_string(static_cast<long long>(stream.model.sfreq())) + " Hz";
+            constexpr std::array<const char*, 4> names{"fNIRS", "ECoG", "ERG", "fUS"};
+            text += ", " + std::string(names[static_cast<std::size_t>(stream.model.modality())]) + " at " +
+                std::to_string(static_cast<long long>(stream.model.sfreq())) + " Hz";
         }
         return {"synthetic", "", text, m_uri};
     }
@@ -1188,6 +1508,29 @@ private:
             return true;
         }
         const std::uint64_t end = stream.next + stream.pending;
+        const bool haemodynamic = stream.model.modality() == Modality::Fnirs || stream.model.modality() == Modality::Fus;
+        if (m_config.blocks && haemodynamic) {
+            // Task blocks instead of trials: an event at the start of every block of task
+            const double period = 2.0 * m_config.taskBlock;
+            const double from = static_cast<double>(stream.next) / stream.model.sfreq();
+            for (auto k = static_cast<std::int64_t>(std::max(0.0, std::floor(from / period) - 1.0));; ++k) {
+                const std::uint64_t onset = stream.model.sampleAtOrAfterTime(m_config.taskBlock * static_cast<double>(2 * k + 1));
+                if (onset >= end) {
+                    break;
+                }
+                if (onset < stream.next) {
+                    continue;
+                }
+                const auto duration = static_cast<std::uint32_t>(std::llround(m_config.taskBlock * stream.model.sfreq()));
+                if (const StreamError pushed = stream.writer->pushEvent({onset, duration, kTask}); !pushed.ok()) {
+                    reportError(pushed);
+                    return false;
+                }
+            }
+            stream.writer->commit(stream.pending);
+            stream.next = end;
+            return true;
+        }
         for (const Trial& t : stream.trials) {
             const std::uint64_t sample = stream.model.sampleAtOrAfter(t.onset);
             if (sample >= stream.next && sample < end) {
@@ -1341,7 +1684,8 @@ DeviceSchemeInfo schemeInfo()
     DeviceSchemeInfo info;
     info.scheme = "synthetic";
     info.description = "Seeded oddball EEG/MEG session: noise, an alpha rhythm and evoked responses (N100, P200; "
-                       "P300 on targets) with trigger events; optional fNIRS, ECoG and ERG streams at their own "
+                       "P300 on targets) with trigger events; optional fNIRS (with optode positions, short channels, "
+                       "physiology and motion artefacts), functional ultrasound, ECoG and ERG streams at their own "
                        "rates on the same clock.";
     info.exampleUri = "synthetic://";
     info.parameters = {
@@ -1366,7 +1710,16 @@ DeviceSchemeInfo schemeInfo()
         {"targets", "double", "0.2", "Probability that a trial is a target."},
         {"evoked", "double", "1", "Gain of the evoked responses."},
         {"fnirs", "int", "0", "fNIRS source-detector pairs (HbO and HbR in M), stream \"fnirs\"."},
-        {"fnirs_sfreq", "double", "10", "fNIRS sampling rate in whole Hz, at least 3 (cardiac pulsation at 1 Hz)."},
+        {"fnirs_sfreq", "double", "10", "fNIRS sampling rate in whole Hz, above twice the heart rate."},
+        {"fnirs_short", "int", "0", "fNIRS short-separation pairs (8 mm, scalp physiology only), after the long pairs."},
+        {"fnirs_motion", "double", "0", "fNIRS motion artefacts per minute: spikes and decaying baseline shifts on every channel."},
+        {"heart_rate", "double", "60", "Heart rate in beats per minute: the cardiac pulsation of fNIRS."},
+        {"fus", "int", "0", "Functional ultrasound: power-Doppler frames this many pixels of 0.1 mm across, stream \"fus\"."},
+        {"fus_depth", "int", "0", "Pixels of a fUS frame in depth; 0 as many as across."},
+        {"fus_sfreq", "double", "5", "fUS frame rate in whole Hz."},
+        {"design", "enum:events|blocks", "events",
+         "What fNIRS and fUS answer: the trials (events) or task blocks (blocks, marked by events with code 3)."},
+        {"task_block", "double", "20", "design=blocks: seconds of rest, then of task, alternating."},
         {"ecog", "int", "0", "ECoG contacts (V), stream \"ecog\"."},
         {"ecog_sfreq", "double", "2000", "ECoG sampling rate in whole Hz, at least 300 (high gamma up to 140 Hz)."},
         {"erg", "int", "0", "ERG electrodes (V), stream \"erg\"."},

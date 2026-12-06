@@ -17,7 +17,8 @@
  * recording adds it to the recordings, and Play replays the selected one through fiff:// in real time.
  *
  * Run it without arguments; --source <uri> --record <s> [--screenshot <prefix>] records a source for s seconds,
- * plays the recording back as long and saves both views, for unattended runs. With MNE_CPP_FIGURE_DIR set and no
+ * plays the recording back as long and saves both views, for unattended runs. --modalities prints the streams of
+ * simulated fNIRS (optode positions, short channels), functional ultrasound and MRI (blochsim://). With MNE_CPP_FIGURE_DIR set and no
  * --source it opens no window: it records 4 s of synthetic://, reads the FIFF file back and saves its traces there.
  */
 
@@ -822,6 +823,39 @@ int recordSyntheticFigure(const std::filesystem::path& folder)
     return 0;
 }
 
+/** Opens a simulated fNIRS montage, functional ultrasound and an MR scanner and prints what their streams carry. */
+int show_modalities()
+{
+    //! [acq_devices_modalities]
+    // fNIRS: 4 long and 2 short source-detector pairs on the head, motion artefacts and blocks of a task;
+    // functional ultrasound: power-Doppler frames of 32 x 24 pixels; blochsim: a simulated MR scanner.
+    for (const char* uri : {"synthetic://?eeg=1&fnirs=4&fnirs_short=2&fnirs_motion=2&design=blocks&task_block=15&realtime=0&duration=60",
+                            "synthetic://?eeg=1&fus=32&fus_depth=24&design=blocks&task_block=10&realtime=0&duration=40",
+                            "blochsim://?matrix=16&pacing=free&frames=1"}) {
+        auto device = AcquisitionDevice::open(uri);
+        if (!device) {
+            std::fprintf(stderr, "%s: %s\n", uri, device.error().text().c_str());
+            return 1;
+        }
+        std::printf("%s\n", device->description().device.c_str());
+        for (const SampleStream& stream : device->streams()) {
+            const StreamInfo& info = *stream.info();
+            std::printf("  %-12s %8.2f Hz %5zu channels, geometry %u x %u x %u\n", info.name.c_str(), info.sfreq, info.channels.size(),
+                        info.geometry.shape[0], info.geometry.shape[1], info.geometry.shape[2]);
+            for (const StreamChannelInfo& channel : info.channels) {
+                if (channel.location && channel.name.ends_with("hbo")) {
+                    const StreamChannelLocation& at = *channel.location;
+                    const double separation = std::hypot(at.source[0] - at.detector[0], at.source[1] - at.detector[1], at.source[2] - at.detector[2]);
+                    std::printf("    %-10s source-detector %4.1f mm\n", channel.name.c_str(), 1000.0 * separation);
+                }
+            }
+        }
+        device->close();
+    }
+    //! [acq_devices_modalities]
+    return 0;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -838,12 +872,16 @@ int main(int argc, char* argv[])
     const QCommandLineOption recordOpt("record", "Seconds to record, then as long to play back.", "s", "5");
     const QCommandLineOption shotOpt("screenshot", "Prefix of the PNGs of the recording and the playback.", "prefix");
     const QCommandLineOption folderOpt("folder", "Folder of the recordings (default: a temporary folder).", "dir");
-    parser.addOptions({sourceOpt, recordOpt, shotOpt, folderOpt});
+    const QCommandLineOption modalitiesOpt("modalities", "Print the streams of simulated fNIRS, functional ultrasound and MRI, then quit.");
+    parser.addOptions({sourceOpt, recordOpt, shotOpt, folderOpt, modalitiesOpt});
     parser.process(app);
 
     register_fiff_scheme();
     register_lsl_scheme();
     static_cast<void>(register_device_schemes());
+    if (parser.isSet(modalitiesOpt)) {
+        return show_modalities();
+    }
 
     const std::filesystem::path folder = parser.isSet(folderOpt) ? std::filesystem::path(parser.value(folderOpt).toStdString())
                                                                  : std::filesystem::temp_directory_path() / "mne_acq_recordings";

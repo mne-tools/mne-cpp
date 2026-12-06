@@ -610,6 +610,13 @@ void TestFIFFRecorder::refusesInfoWithoutFiff()
     marker.kind = StreamChannelKind::Marker;
     marker.unit = StreamUnit::None;
     info.channels.push_back(marker);
+    StreamChannelInfo od;
+    od.name = "S2_D3 760";
+    od.kind = StreamChannelKind::Fnirs;
+    od.unit = StreamUnit::None;
+    od.wavelength = 760.0;
+    od.location = StreamChannelLocation{.position = {0.01, 0.02, 0.08}, .source = {0.0, 0.02, 0.085}, .detector = {0.02, 0.02, 0.075}};
+    info.channels.push_back(od);
     auto fiff = to_info(info);
     QVERIFY(fiff);
     QCOMPARE(fiff->chs[0].kind, FIFFV_EEG_CH);
@@ -625,6 +632,21 @@ void TestFIFFRecorder::refusesInfoWithoutFiff()
     QCOMPARE(fiff->chs[5].unit, FIFF_UNIT_NONE);
     QCOMPARE(fiff->chs[6].kind, FIFFV_STIM_CH); // a device marker row is a trigger channel
     QCOMPARE(fiff->lowpass, 500.0f);
+
+    // An optical density channel: MNE-Python's loc of midpoint, source, detector and wavelength, in the head frame
+    QCOMPARE(fiff->chs[7].chpos.coil_type, FIFFV_COIL_FNIRS_OD);
+    QCOMPARE(fiff->chs[7].coord_frame, FIFFV_COORD_HEAD);
+    QVERIFY(qFuzzyCompare(fiff->chs[7].chpos.r0[2], 0.08f));
+    QVERIFY(qFuzzyCompare(fiff->chs[7].chpos.ex[2], 0.085f));
+    QVERIFY(qFuzzyCompare(fiff->chs[7].chpos.ey[0], 0.02f));
+    QVERIFY(qFuzzyCompare(fiff->chs[7].chpos.ez[0], 760.0f));
+    QVERIFY(fiff->chs[3].coord_frame != FIFFV_COORD_HEAD); // no location given
+    const StreamInfo back = from_info(*fiff, SampleFormat::Float32);
+    QVERIFY(back.channels[7].location.has_value());
+    QVERIFY(!back.channels[3].location.has_value()); // nor did it come back with one
+    QVERIFY(std::abs(back.channels[7].location->detector[2] - 0.075) < 1e-7);
+    QVERIFY(std::abs(back.channels[7].wavelength - 760.0) < 1e-4);
+    QCOMPARE(back.channels[3].wavelength, 0.0); // HbO has no wavelength
 
     // FIFF has no complex or segmented raw data.
     StreamInfo complex = info;

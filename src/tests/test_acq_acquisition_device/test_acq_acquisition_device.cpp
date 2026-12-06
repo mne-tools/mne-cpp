@@ -35,6 +35,7 @@
 #include <cmath>
 #include <cstring>
 #include <memory>
+#include <numbers>
 #include <set>
 #include <string>
 #include <string_view>
@@ -324,6 +325,8 @@ private slots:
     void testSyntheticInvalidParameters();
     void testSyntheticMultiRateStreams();
     void testSyntheticMultiRateResponses();
+    void testSyntheticFnirsRealism();
+    void testSyntheticFunctionalUltrasound();
     void testRealtimeRecordingIsComplete();
     void testBackpressureReplayIsLossless();
     void testImpedances();
@@ -1055,6 +1058,140 @@ void TestAcquisitionDevice::testSyntheticMultiRateResponses()
 
 //=============================================================================================================
 
+void TestAcquisitionDevice::testSyntheticFnirsRealism()
+{
+    const auto at = [](const Drained& s, std::size_t channels, std::uint64_t sample, std::size_t ch) {
+        return static_cast<double>(s.samples.at(sample * channels + ch));
+    };
+    const auto mean = [&](const Drained& s, std::size_t channels, std::size_t ch, double from, double to) {
+        double sum = 0.0;
+        for (auto i = static_cast<std::uint64_t>(from * 10.0); i < static_cast<std::uint64_t>(to * 10.0); ++i) {
+            sum += at(s, channels, i, ch);
+        }
+        return sum / ((to - from) * 10.0);
+    };
+
+    // The montage: 4 long pairs at 30 mm, 2 short ones at 8 mm on detectors 5 and 6, every optode on the 9 cm head.
+    const std::string blocks = "synthetic://?eeg=1&fnirs=4&fnirs_short=2&realtime=0&duration=120&seed=3&design=blocks&task_block=15";
+    auto device = AcquisitionDevice::open(blocks + "&noise=0&alpha=0");
+    QVERIFY(device);
+    const StreamInfo info = *device->streams()[1].info();
+    QCOMPARE(info.channels.size(), std::size_t(12));
+    QCOMPARE(info.channels[0].name, std::string("S1_D1 hbo"));
+    QCOMPARE(info.channels[9].name, std::string("S1_D5 hbr"));
+    QCOMPARE(info.channels[11].name, std::string("S2_D6 hbr"));
+    const auto distance = [](const std::array<double, 3>& a, const std::array<double, 3>& b) {
+        return std::sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+    };
+    for (std::size_t c = 0; c < info.channels.size(); ++c) {
+        QVERIFY(info.channels[c].location.has_value());
+        const StreamChannelLocation& location = *info.channels[c].location;
+        const double separation = distance(location.source, location.detector);
+        QVERIFY2(std::abs(separation - (c < 8 ? 0.030 : 0.008)) < 0.0005, qPrintable(QString::number(separation)));
+        QVERIFY(std::abs(distance(location.position, {}) - 0.09) < 1e-9);
+        QVERIFY(std::abs(distance(location.source, {}) - 0.09) < 1e-9);
+    }
+    device->close();
+
+    // Task blocks: events with code 3 at 15, 45, 75 and 105 s instead of trials; the long pairs answer the blocks, the
+    // short ones carry no cortical response.
+    const std::vector<Drained> quiet = recordAll(blocks + "&noise=0&alpha=0");
+    QCOMPARE(quiet.size(), std::size_t(2));
+    QCOMPARE(quiet[1].events.size(), std::size_t(4));
+    for (std::size_t k = 0; k < quiet[1].events.size(); ++k) {
+        QCOMPARE(quiet[1].events[k].code, std::uint32_t(3));
+        QCOMPARE(quiet[1].events[k].sample, std::uint64_t(150 + 300 * k));
+    }
+    QVERIFY(std::abs(mean(quiet[1], 12, 0, 0.0, 15.0)) < 1e-12);
+    QVERIFY(mean(quiet[1], 12, 0, 22.0, 30.0) > 0.3e-6);                                  // near the plateau late in the block
+    QVERIFY(mean(quiet[1], 12, 0, 40.0, 45.0) < 0.3 * mean(quiet[1], 12, 0, 22.0, 30.0)); // back after the rest
+    QVERIFY(mean(quiet[1], 12, 1, 22.0, 30.0) < 0.0);                                     // HbR falls
+    for (std::uint64_t i = 0; i < 1200; ++i) {
+        for (std::size_t c = 8; c < 12; ++c) {
+            QCOMPARE(at(quiet[1], 12, i, c), 0.0);
+        }
+    }
+
+    // Systemic physiology: the cardiac pulsation follows heart_rate, and the short channels see 1.3 x more of it.
+    const std::vector<Drained> noisy = recordAll(blocks + "&noise=1&heart_rate=90");
+    const auto power = [&](std::size_t ch, double hz) {
+        double re = 0.0;
+        double im = 0.0;
+        for (std::uint64_t i = 0; i < 1200; ++i) {
+            const double v = at(noisy[1], 12, i, ch) - at(quiet[1], 12, i, ch);
+            re += v * std::cos(2.0 * std::numbers::pi * hz * static_cast<double>(i) / 10.0);
+            im += v * std::sin(2.0 * std::numbers::pi * hz * static_cast<double>(i) / 10.0);
+        }
+        return re * re + im * im;
+    };
+    QVERIFY(power(0, 1.5) > 100.0 * power(0, 1.0));
+    QVERIFY(std::abs(std::sqrt(power(8, 1.5) / power(0, 1.5)) - 1.3) < 0.05);
+
+    // Motion artefacts: the same shapes on every channel with a gain per pair, HbR 0.6 x HbO.
+    const std::vector<Drained> moved = recordAll(blocks + "&noise=0&alpha=0&fnirs_motion=6");
+    double largest = 0.0;
+    for (std::uint64_t i = 0; i < 1200; ++i) {
+        const double hbo = at(moved[1], 12, i, 0) - at(quiet[1], 12, i, 0);
+        const double hbr = at(moved[1], 12, i, 1) - at(quiet[1], 12, i, 1);
+        const double scalp = at(moved[1], 12, i, 8);
+        largest = std::max(largest, std::abs(hbo));
+        QVERIFY(std::abs(hbr - 0.6 * hbo) < 1e-12);
+        QVERIFY(std::abs(hbo) < 1e-12 || std::abs(scalp / hbo) > 0.1);
+    }
+    QVERIFY2(largest > 1e-6, qPrintable(QString::number(largest)));
+    QCOMPARE(moved[1].events.size(), quiet[1].events.size());
+}
+
+//=============================================================================================================
+
+void TestAcquisitionDevice::testSyntheticFunctionalUltrasound()
+{
+    const std::string uri = "synthetic://?eeg=1&fus=24&fus_depth=16&realtime=0&duration=100&seed=3&design=blocks&task_block=10&noise=0&alpha=0";
+    auto device = AcquisitionDevice::open(uri);
+    QVERIFY(device);
+    QCOMPARE(device->streams().size(), std::size_t(2));
+    const StreamInfo info = *device->streams()[1].info();
+    QCOMPARE(info.name, std::string("fus"));
+    QCOMPARE(info.sfreq, 5.0);
+    QCOMPARE(info.geometry.kind, StreamGeometryKind::ImageFrame);
+    QCOMPARE(info.geometry.shape[0], std::uint32_t(24));
+    QCOMPARE(info.geometry.shape[1], std::uint32_t(16));
+    QCOMPARE(info.channels.size(), std::size_t(24 * 16));
+    device->close();
+
+    const std::vector<Drained> d = recordAll(uri);
+    QCOMPARE(d.size(), std::size_t(2));
+    const std::size_t pixels = 24 * 16;
+    QCOMPARE(d[1].samples.size(), std::size_t(500) * pixels);
+    QCOMPARE(d[1].events.size(), std::size_t(5));
+    QCOMPARE(d[1].events[0].sample, std::uint64_t(50));
+    const auto frameMean = [&](std::size_t px, double from, double to) {
+        double sum = 0.0;
+        for (auto i = static_cast<std::size_t>(from * 5.0); i < static_cast<std::size_t>(to * 5.0); ++i) {
+            sum += static_cast<double>(d[1].samples[i * pixels + px]);
+        }
+        return sum / ((to - from) * 5.0);
+    };
+
+    // Vessels stand out of the parenchyma; the task region (right of centre, mid depth) brightens during the blocks.
+    double low = 1e9;
+    double high = 0.0;
+    for (std::size_t px = 0; px < pixels; ++px) {
+        low = std::min(low, frameMean(px, 0.0, 10.0));
+        high = std::max(high, frameMean(px, 0.0, 10.0));
+    }
+    QVERIFY(low > 0.0);
+    QVERIFY2(high > 3.0 * low, qPrintable(QString::number(high / low)));
+    const std::size_t region = 7 * 24 + 16;
+    const std::size_t corner = 0;
+    const double change = frameMean(region, 15.0, 20.0) / frameMean(region, 5.0, 10.0) - 1.0;
+    QVERIFY2(change > 0.15, qPrintable(QString::number(change)));
+    QVERIFY(std::abs(frameMean(corner, 15.0, 20.0) / frameMean(corner, 5.0, 10.0) - 1.0) < 0.01);
+    QVERIFY(frameMean(region, 26.0, 30.0) / frameMean(region, 5.0, 10.0) - 1.0 < 0.3 * change); // back at rest
+}
+
+//=============================================================================================================
+
 /**
  * A live multi-rate session read at the real-time pace, with a stop and restart in the middle: every committed
  * sample of every stream reaches its lossless reader exactly once, and the recording is bit-identical to the same
@@ -1173,6 +1310,10 @@ void TestAcquisitionDevice::testSyntheticInvalidParameters_data()
     QTest::newRow("interval below two pulses") << "synthetic://?interval=0.005" << "interval";
     QTest::newRow("fNIRS below cardiac Nyquist") << "synthetic://?fnirs=2&fnirs_sfreq=2" << "fnirs_sfreq";
     QTest::newRow("fractional fNIRS rate") << "synthetic://?fnirs=2&fnirs_sfreq=7.8125" << "fnirs_sfreq";
+    QTest::newRow("fNIRS below a fast pulse") << "synthetic://?fnirs=2&fnirs_sfreq=4&heart_rate=150" << "fnirs_sfreq";
+    QTest::newRow("unknown design") << "synthetic://?fnirs=2&design=mixed" << "design";
+    QTest::newRow("short task block") << "synthetic://?fnirs=2&design=blocks&task_block=0.5" << "task_block";
+    QTest::newRow("fUS too deep") << "synthetic://?fus=8&fus_depth=1000" << "fus_depth";
     QTest::newRow("fractional EEG rate with ECoG") << "synthetic://?sfreq=512.5&ecog=4" << "sfreq";
     QTest::newRow("ECoG below high gamma") << "synthetic://?ecog=4&ecog_sfreq=200" << "ecog_sfreq";
     QTest::newRow("ERG below oscillatory potentials") << "synthetic://?erg=2&erg_sfreq=250" << "erg_sfreq";
