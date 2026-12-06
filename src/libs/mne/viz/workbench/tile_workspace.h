@@ -120,6 +120,7 @@ struct WorkbenchTile
     StatusSeverity status = StatusSeverity::Neutral; /**< Severity of the status chip. */
     std::string status_text;                         /**< Status chip in the header, e.g. "Live"; empty for none. */
     bool closable = true;                            /**< Whether the tile can be closed. */
+    std::string short_title;                         /**< Title of a narrow tile, e.g. "Topo"; empty to shorten the title. @since 3.0.0 */
 };
 
 //=============================================================================================================

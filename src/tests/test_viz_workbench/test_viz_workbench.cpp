@@ -443,6 +443,16 @@ void test_tab_drag_and_chrome()
     const Rect bContent = *workspace.content_rect("b");
     CHECK(image.pixel(static_cast<int>(bContent.center().x), static_cast<int>(bContent.center().y)) == (Color{0, 200, 0, 255}));
     CHECK(image.pixel(2, 2) == workspace.theme().background);
+
+    // A title without room in a narrow tile degrades; its tooltip names the tile
+    TileWorkspace narrow;
+    narrow.set_view_size(150.0, 300.0);
+    WorkbenchTile topography = tile("t", c);
+    topography.title = "Topography of the evoked response";
+    narrow.add_tile(topography);
+    CHECK(renderer.render(narrow.frame(target_of(150, 300)), narrow.resources()).width == 150);
+    const Rect header = *narrow.region_rect("tab:t");
+    CHECK(narrow.tooltip(header.x + 4.0, header.center().y).starts_with("Topography of the evoked response"));
 }
 
 //=============================================================================================================

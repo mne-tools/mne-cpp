@@ -579,10 +579,17 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
     m_regions.add(HitRegion{menu, "tile:" + activeId + ":menu", "More", true});
     right = menu.x - 2.0;
     const bool maximised = m_layout.maximised() == activeId;
-    const Rect maximise{right - kHeaderButton, by, kHeaderButton, kHeaderButton};
-    painter.icon_button(maximise, maximised ? Icon::Restore : Icon::Maximize, control_state("tile:" + activeId + ":maximise"));
-    m_regions.add(HitRegion{maximise, "tile:" + activeId + ":maximise", maximised ? "Restore" : "Maximise", true});
-    right = maximise.x - 8.0;
+    const Font titleFont = t.font(t.label_font_size, true);
+    const double titleStart = header.x + 12.0 + t.icon_size + 8.0;
+    // A narrow tile gives the room of its maximise button to the title; the overflow menu still maximises it
+    if (maximised || stack.tiles.size() > 1 || titleStart + painter.text_width(titleFont, tile.title) + 1.0 <= right - kHeaderButton - 8.0) {
+        const Rect maximise{right - kHeaderButton, by, kHeaderButton, kHeaderButton};
+        painter.icon_button(maximise, maximised ? Icon::Restore : Icon::Maximize, control_state("tile:" + activeId + ":maximise"));
+        m_regions.add(HitRegion{maximise, "tile:" + activeId + ":maximise", maximised ? "Restore" : "Maximise", true});
+        right = maximise.x - 8.0;
+    } else {
+        right = menu.x - 6.0;
+    }
 
     if (tile.view_kinds.size() > 1) {
         const Font font = t.font(t.font_size, true);
@@ -609,14 +616,32 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
 
     // Left side: tabs, or the title with its badge and status
     double x = header.x + 12.0;
-    const Font titleFont = t.font(t.label_font_size, true);
     if (stack.tiles.size() == 1) {
         const std::string id = "tab:" + activeId;
         painter.icon(tile.icon, Rect{x, header.center().y - t.icon_size / 2.0, t.icon_size, t.icon_size}, focused ? t.accent_foreground : t.muted_text);
         x += t.icon_size + 8.0;
-        const double titleWidth = std::min(painter.text_width(titleFont, tile.title) + 1.0, std::max(0.0, right - x));
-        painter.text(Rect{x, header.y, titleWidth, header.height}, tile.title, titleFont, t.text);
-        m_regions.add(HitRegion{Rect{header.x, header.y, x + titleWidth - header.x, header.height}, id, "Drag to move", false});
+        // A title without room degrades to its first part ("Evoked · Deviant" to "Evoked"), its short title, a few
+        // letters, then the icon alone; the full title is the tooltip then
+        const double room = std::max(0.0, right - x);
+        std::string shown = tile.title;
+        if (painter.text_width(titleFont, shown) + 1.0 > room) {
+            const std::size_t part = shown.find(" \xC2\xB7 ");
+            if (part != std::string::npos && painter.text_width(titleFont, shown.substr(0, part)) + 1.0 <= room) {
+                shown.resize(part);
+            } else if (!tile.short_title.empty() && painter.text_width(titleFont, tile.short_title) + 1.0 <= room) {
+                shown = tile.short_title;
+            } else if (painter.text_width(titleFont, "Abcd\xE2\x80\xA6") + 1.0 <= room) {
+                shown = painter.elided(shown, titleFont, room);
+            } else {
+                shown.clear();
+            }
+        }
+        const double titleWidth = shown.empty() ? 0.0 : painter.text_width(titleFont, shown) + 1.0;
+        if (!shown.empty()) {
+            painter.text(Rect{x, header.y, titleWidth, header.height}, shown, titleFont, t.text);
+        }
+        m_regions.add(HitRegion{Rect{header.x, header.y, std::max(x - header.x, x + titleWidth - header.x), header.height}, id,
+                                shown == tile.title ? std::string("Drag to move") : tile.title + " \xC2\xB7 drag to move", false});
         x += titleWidth + 10.0;
     } else {
         for (std::size_t i = 0; i < stack.tiles.size(); ++i) {
@@ -694,11 +719,18 @@ Rect TileWorkspace::quick_controls_rect(const TileState& s) const
     }
     Canvas scratch(1.0, 1.0);
     const ChromePainter painter(scratch, m_theme, *m_metrics);
+    // The group holds the controls that fit whole, from the first; none in a tile too narrow for the first
     double w = 8.0;
     for (const QuickControl& control : s.tile.quick_controls) {
-        w += quick_control_width(painter, control) + 9.0;
+        const double next = w + quick_control_width(painter, control) + 9.0;
+        if (next > s.content.width - 20.0) {
+            break;
+        }
+        w = next;
     }
-    w = std::min(w, s.content.width - 20.0);
+    if (w <= 8.0) {
+        return Rect{};
+    }
     return Rect{std::round(s.content.right() - w - 10.0), s.content.y + 10.0, w, kQuickHeight + 8.0};
 }
 

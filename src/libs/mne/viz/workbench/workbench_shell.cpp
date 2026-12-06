@@ -2064,8 +2064,14 @@ DisplayList WorkbenchShell::draw_welcome(const Rect& r)
     const double cardHeight = 200.0;
     const double cardGap = 16.0;
     const double rows = std::ceil(static_cast<double>(w.presets.size()) / 2.0);
-    const double contentHeight = 142.0 + 28.0 + std::max(rows * (cardHeight + cardGap), static_cast<double>(w.recent.size()) * 68.0 + 8.0) + 60.0;
-    double y = r.y + std::max(36.0, std::round((r.height - contentHeight) * 0.42));
+    // Below the title: the section headings, the cards and the recent setups, then the footer. The hero between the
+    // subtitle and the headings gives way first, so the footer stays above the bottom of a short window
+    const double listHeight = std::max(1.0, static_cast<double>(w.recent.size())) * 68.0 + 8.0;
+    const double footerTop = 28.0 + std::max(rows * (cardHeight + cardGap) + 18.0, listHeight + 34.0);
+    const double footerHeight = w.footer.empty() ? 0.0 : 22.0;
+    const double hero = std::clamp(r.height - 48.0 - (40.0 + footerTop + footerHeight), 56.0, 100.0);
+    const double contentHeight = 40.0 + hero + footerTop + footerHeight;
+    double y = r.y + std::max(24.0, std::round((r.height - contentHeight) * 0.42));
     {
         canvas.save();
         canvas.clip_rect(r);
@@ -2076,7 +2082,7 @@ DisplayList WorkbenchShell::draw_welcome(const Rect& r)
             canvas.set_brush(Brush{});
             std::vector<Point> curve;
             const double amp = 9.0 + 4.0 * k;
-            const double base = y + 100.0 + 6.0 * k;
+            const double base = y + (62.0 + 40.0 + hero) / 2.0 - 1.0 + 6.0 * k;
             const double width = r.width + 200.0;
             const int waves = 3;
             const double seg = width / (2.0 * waves);
@@ -2096,7 +2102,7 @@ DisplayList WorkbenchShell::draw_welcome(const Rect& r)
     painter.text(Rect{x0, y, columnWidth, 36.0}, w.title, t.font(t.display_font_size + 4.0, true), t.text);
     y += 40.0;
     painter.text(Rect{x0, y, columnWidth, 22.0}, w.subtitle, t.font(t.font_size + 2.0), t.muted_text);
-    y += 100.0;
+    y += hero;
 
     // Left: presets as cards; right: recent setups
     const double gap = 24.0;
@@ -2141,7 +2147,6 @@ DisplayList WorkbenchShell::draw_welcome(const Rect& r)
     // Recent setups as one card of rows
     const double rx = x0 + leftWidth + gap;
     const double rowHeight = 68.0;
-    const double listHeight = std::max(1.0, static_cast<double>(w.recent.size())) * rowHeight + 8.0;
     const Rect list{rx, y, rightWidth, listHeight};
     painter.surface(list, t.radius_large, t.surface, t.border, Theme::Elevation::Raised);
     if (w.recent.empty()) {
