@@ -50,15 +50,12 @@ The documented classes this example uses most:
 
 - [OutputCaptureStats](../../api/acq/output-capture-stats.mdx)
 - [OutputCapture](../../api/acq/output-capture.mdx)
-- [SampleStream](../../api/acq/sample-stream.mdx)
 - [StreamChannelInfo](../../api/acq/stream-channel-info.mdx)
-- [StreamInfo](../../api/acq/stream-info.mdx)
 - [StridedMatrixRef](../../api/acq/strided-matrix-ref.mdx)
 - [CommandLineParser](../../api/base/command-line-parser.mdx)
 - [DurationHistogram](../../api/base/duration-histogram.mdx)
 - [DurationSummary](../../api/base/duration-summary.mdx)
 - [JSONArray](../../api/base/json-array.mdx)
-- [JSONObject](../../api/base/json-object.mdx)
 - [Evoked](../../api/core/evoked.mdx)
 - [IIRFilter](../../api/dsp/iir-filter.mdx)
 - [BlockExecutor](../../api/engine/block-executor.mdx)
@@ -735,5 +732,5 @@ int main(int argc, char* argv[])
 - [Save, load and run an engine setup on a thread pool](../engine/ex_engine_setup.mdx) — An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
 - [Play a signal on a clocked audio output](../engine/ex_engine_audio_output.mdx) — Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream.
 - [Run a stateful ONNX model block by block](../engine/ex_engine_inference.mdx) — A stateful ONNX model as an engine node: tensors bound once, state carried from block to block.
-- [Streaming averaging, covariance and inverse nodes](../engine/ex_engine_streams.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+- [Run the processing of MNE Scan as engine nodes from a setup](../engine/ex_engine_scan.mdx) — The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
 

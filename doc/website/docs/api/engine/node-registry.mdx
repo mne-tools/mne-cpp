@@ -31,10 +31,16 @@ The catalog of the node types an MNA graph can name in streaming mode.
 | covariance_stream | [`CovarianceStream`](/docs/api/engine/covariance-stream) | half_life (seconds), publish_interval (seconds) |
 | noise_psd_stream | [`NoisePSDStream`](/docs/api/engine/noise-psd-stream) | fft_length, blocks |
 | display_output | [`DisplayOutput`](/docs/api/engine/display-output) | decimation, picks, seconds |
+| recording_output | [`RecordingOutput`](/docs/api/engine/recording-output) | file, split_size (MiB), recording, ring_seconds |
+| noise_reduction_stream | [`NoiseReductionStream`](/docs/api/engine/noise-reduction-stream) | ssp, compensator, filter, filter_type, l_freq, h_freq, taps, transition, design, filter_channels, sphara, sphara_system, sphara_first, sphara_second, sphara_dir |
+| head_position_stream | [`HeadPositionStream`](/docs/api/engine/head-position-stream) | digitizer, asynchronous, coil_frequencies, window, hop, continuous, max_error, movement_threshold (mm), rotation_threshold (degrees), ssp, compensator |
+| forward_stream | [`ForwardStream`](/docs/api/engine/forward-stream) | meas, src, bem, mri_head, atlas, head_position_from, recompute, movement_threshold (mm), rotation_threshold (degrees), clustering, cluster_size, seed, include_meg, include_eeg, accurate, mindist |
+| source_estimate_stream | [`SourceEstimateStream`](/docs/api/engine/source-estimate-stream) | forward or forward_from, covariance or covariance_from, evoked_from, method, lambda2, loose, depth, pick_normal, channel_types, time_point, reject_eog, event_code |
+| connectivity_stream | [`ConnectivityStream`](/docs/api/engine/connectivity-stream) | metric, trials, l_freq, h_freq, window, trial_length, channels |
 
 Each type also describes its live parameters (`parameters()`); their ids are attribute names, so a value changed while the graph runs is saved into the setup's [`ParameterTree`](/docs/api/mna/parameter-tree) and a reloaded setup creates the node with it.
 
-The other stream nodes need data, not attributes ([`SourceEstimateStream`](/docs/api/engine/source-estimate-stream) a forward solution, [`HeadPositionStream`](/docs/api/engine/head-position-stream) digitized coils, [`ConnectivityStream`](/docs/api/engine/connectivity-stream) its metrics) and are built in code.
+An attribute that names a file is a path; an attribute "&lt;data&gt;_from" names the node of the graph that publishes the data, which `bind_observers()` hands to the observing node (`Node::observe`) once every node exists.
 
 Creates stream nodes by type; builds a [`NodeGraph`](/docs/api/engine/node-graph) from an MNA [`PipelineGraph`](/docs/api/mna/pipeline-graph).
 
@@ -178,6 +184,8 @@ Builds the node graph of an MNA graph: one node per pipeline node, created by it
 
 A port name the node does not have maps to the node's only port of that direction, so an operation's port names (filter_bandpass: raw_data, filtered) work. A node of `running` with the same id, type and attributes is taken over instead of created, so it keeps its state when the new graph is swapped in; this is how a parameter change replaces only the nodes it touches.
 
+`instantiate()` binds them with `bind_observers()`.
+
 **Parameters:**
 
 - **graph** : *const [PipelineGraph](/docs/api/mna/pipeline-graph) &*
@@ -199,6 +207,23 @@ A port name the node does not have maps to the node's only port of that directio
 **Returns:**
 
 - *[NodeRegistry](/docs/api/engine/node-registry) &* — The process-wide registry with the built-in nodes.
+
+---
+
+### bind_observers(graph)
+
+Lets every node of `graph` observe the published results its attributes "&lt;data&gt;_from" name: for an attribute covariance_from = "cov", `Node::observe`("covariance", the node "cov").
+
+Called by `instantiate()` and when a restarted node replaces another, so observers follow the new node.
+
+**Parameters:**
+
+- **graph** : *const [NodeGraph](/docs/api/engine/node-graph) &*
+  A node graph with the attributes its nodes were created from.
+
+**Returns:**
+
+- *EngineExpected&lt; void &gt;* — Nothing, or InvalidGraph (an unknown node) or the observer's error.
 
 ---
 
@@ -230,6 +255,27 @@ options.block_size = kBlock;
 auto compiled = CompiledGraph::compile(graph, options); // prepare(): binds the tensors, measures the placements
 if (!compiled) {
     std::println("compile: {}", compiled.error().message);
+````
+
+### [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx)
+
+The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
+
+````cpp title="src/examples/ex_engine_scan/main.cpp, line 149"
+Eigen::MatrixXd samples;
+Eigen::MatrixXd times;
+ok &= raw->read_raw_segment(samples, times, raw->first_samp, raw->first_samp + 1199);
+auto created = NodeRegistry::instance().create("noise_reduction_stream", JSONObject{{"ssp", true}, {"filter", true}, {"l_freq", 1.0}, {"h_freq", 40.0}});
+auto clean = std::dynamic_pointer_cast<NoiseReductionStream>(*created);
+const std::array signal{SignalInfo{.channels = info->nchan, .sfreq = info->sfreq, .info = info, .geometry = {}}};
+ok &= clean->prepare(signal, 100).has_value();
+Eigen::MatrixXd cleaned(samples.rows(), samples.cols());
+for (Eigen::Index start = 0; start < samples.cols(); start += 100) {
+    const auto in = samples.middleCols(start, 100);
+    auto out = cleaned.middleCols(start, 100);
+    const std::array inputs{BlockView(in.data(), in.rows(), 100, static_cast<std::uint64_t>(start), info->sfreq)};
+    const std::array outputs{BlockWriteView(out.data(), out.rows(), 100, static_cast<std::uint64_t>(start), info->sfreq)};
+    ok &= clean->process(inputs, outputs).has_value(); // allocates nothing
 ````
 
 ## Authors of this file

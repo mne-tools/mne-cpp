@@ -1,0 +1,201 @@
+---
+id: k-space-reconstruction
+title: "mne::KSpaceReconstruction"
+sidebar_label: KSpaceReconstruction
+sidebar_position: 9
+---
+
+# KSpaceReconstruction
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MRI Library &nbsp;·&nbsp; **Source:** [`mri/kspace_reconstruction.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/kspace_reconstruction.h)
+
+`#include <mne/mri/mri.h>`
+
+Minimal include: `#include <mne/mri/kspace_reconstruction.h>`
+
+```cpp
+class mne::KSpaceReconstruction
+```
+
+Reconstructs a 2-D image from Cartesian k-space as the lines arrive: each line is transformed along the readout by a 1-D inverse Fourier transform (a radix-2 FFT for a power-of-two matrix, a DFT on precomputed twiddles otherwise) and added, with the phase of its phase-encode step, to every row of the image of its coil.
+
+After the last line the image is the full centred inverse DFT, image(y, x) = 1 / (nx ny) sum_ky sum_kx K(ky, kx) exp(i 2 pi ((kx - nx/2)(x - nx/2) / nx + (ky - ny/2)(y - ny/2) / ny)),
+
+so pixel (y, x) lies at ((x - nx/2), (y - ny/2)) times the voxel size. A line costs O(nx log nx + nx ny) per coil; the constructor allocates everything, `add_line()` and the readers allocate nothing. Coils are combined as the root of the sum of squares.
+
+Line-by-line Cartesian k-space reconstruction: per-line inverse FFT along the readout, incremental image update.
+
+```cpp title="src/examples/ex_acq_mri/main.cpp"
+KSpaceReconstruction reconstruction(kMatrix, kMatrix);
+std::vector<std::complex<double>> line(kMatrix);
+for (std::size_t tr = 0; tr < kTRs; ++tr) {
+    auto view = reader.acquire(kMatrix, 10s, kMatrix);
+    if (!view || !decoder.decode(*view, StridedMatrixRef<double>::columnMajor(rows.data(), decoder.rows(), kMatrix)).ok()) {
+        return {};
+    }
+    static_cast<void>(reader.release(*view));
+    for (Index s = 0; s < kMatrix; ++s) {
+        line[static_cast<std::size_t>(s)] = {rows(0, s), rows(1, s)};
+    }
+    const auto ky = static_cast<Index>(std::llround(rows(3, 0) + 0.5 * kMatrix));
+    reconstruction.add_line(ky, 0, line);
+    reconstruction.finish_line();
+}
+MatrixXd magnitude(kMatrix, kMatrix);
+reconstruction.magnitude(magnitude);
+```
+
+---
+
+## Public Methods
+
+### KSpaceReconstruction()
+
+An empty reconstruction (no matrix).
+
+---
+
+### KSpaceReconstruction(nx, ny, coils)
+
+Allocates the twiddles, the line buffer and the images.
+
+**Parameters:**
+
+- **nx** : *Eigen::Index*
+  Readout samples per line (columns of the image).
+
+- **ny** : *Eigen::Index*
+  Phase-encode lines (rows of the image).
+
+- **coils** : *Eigen::Index*
+  Receive coils.
+
+---
+
+### nx()
+
+**Returns:**
+
+- *Eigen::Index* — Readout samples per line.
+
+---
+
+### ny()
+
+**Returns:**
+
+- *Eigen::Index* — Phase-encode lines.
+
+---
+
+### coils()
+
+**Returns:**
+
+- *Eigen::Index* — Receive coils.
+
+---
+
+### uses_fft()
+
+**Returns:**
+
+- *bool* — Whether the readout is transformed by a radix-2 FFT (a power-of-two nx).
+
+---
+
+### lines()
+
+**Returns:**
+
+- *Eigen::Index* — Lines added since the last `reset()`, a repeated line counted again.
+
+---
+
+### reset()
+
+Clears the images, for the next frame; allocates nothing.
+
+---
+
+### add_line(line, coil, samples)
+
+Adds one line of one coil.
+
+**Parameters:**
+
+- **line** : *Eigen::Index*
+  Phase-encode index, 0 to ny - 1 (ky = line - ny/2).
+
+- **coil** : *Eigen::Index*
+  Coil, 0 to coils - 1.
+
+- **samples** : *std::span&lt; const std::complex&lt; double &gt; &gt;*
+  nx samples, sample s at kx = s - nx/2.
+
+**Returns:**
+
+- *bool* — Whether the line was added; false for an index or size out of range.
+
+---
+
+### finish_line()
+
+Counts a line of every coil as added; call once after `add_line()` for each coil of the line.
+
+---
+
+### image(coil)
+
+**Parameters:**
+
+- **coil** : *Eigen::Index*
+  Coil.
+
+**Returns:**
+
+- *const Eigen::MatrixXcd &* — The complex image of `coil`, ny rows by nx columns.
+
+---
+
+### magnitude(out)
+
+Writes the magnitude of the coil-combined image (root of the sum of squares) into `out`.
+
+**Parameters:**
+
+- **out** : *Eigen::Ref&lt; Eigen::MatrixXd &gt;*
+  ny by nx, allocated by the caller.
+
+---
+
+## Example
+
+- Start here: [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx) — Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+- Full source: [`src/examples/ex_acq_mri/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_mri/main.cpp)
+- Build target: `ex_acq_mri` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx)
+
+Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 128"
+MatrixXd rows(static_cast<Index>(decoder.rows()), kMatrix);
+KSpaceReconstruction reconstruction(kMatrix, kMatrix);
+std::vector<std::complex<double>> line(kMatrix);
+for (std::size_t tr = 0; tr < kTRs; ++tr) {
+    auto view = reader.acquire(kMatrix, 10s, kMatrix);
+    if (!view || !decoder.decode(*view, StridedMatrixRef<double>::columnMajor(rows.data(), decoder.rows(), kMatrix)).ok()) {
+        return {};
+    }
+    static_cast<void>(reader.release(*view));
+    for (Index s = 0; s < kMatrix; ++s) {
+        line[static_cast<std::size_t>(s)] = {rows(0, s), rows(1, s)};
+    }
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

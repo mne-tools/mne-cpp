@@ -92,7 +92,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/io/bids-coordinate-system',
         'api/io/bids-dataset-description',
         'api/io/bids-electrode',
-        'api/io/bids-event'
+        'api/io/bids-event',
+        'api/io/dicom-image',
+        'api/io/dicom-write-options'
       ],
     },
     {
@@ -378,7 +380,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/mri/mri-slicer',
         'api/mri/mri-volume',
         'api/mri/mri-slice',
-        'api/mri/mri-slice-image'
+        'api/mri/mri-slice-image',
+        'api/mri/k-space-reconstruction'
       ],
     },
     {
@@ -423,7 +426,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/base/duration-histogram',
         'api/base/duration-summary',
         'api/base/denormal-flush-scope',
-        'api/base/latest-value'
+        'api/base/latest-value',
+        'api/base/shared-memory-segment'
       ],
     },
     {
@@ -573,7 +577,22 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/engine/display-memory-provider',
         'api/engine/command-registry',
         'api/engine/command-entry',
-        'api/engine/command-error'
+        'api/engine/command-error',
+        'api/engine/shared-display-memory',
+        'api/engine/shared-display-memory-provider',
+        'api/engine/control-server',
+        'api/engine/control-client',
+        'api/engine/control-client-info',
+        'api/engine/control-change',
+        'api/engine/application-instance',
+        'api/engine/recording-output',
+        'api/engine/recording-status',
+        'api/engine/mri-image-frame',
+        'api/engine/mri-reconstruction-stream',
+        'api/engine/sequence-feedback-output',
+        'api/engine/volume-folder-source',
+        'api/engine/noise-reduction-stream',
+        'api/engine/forward-stream'
       ],
     },
     {
@@ -961,7 +980,10 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/acq/lsl-channel-description',
         'api/acq/output-capture',
         'api/acq/output-capture-stats',
-        'api/acq/stream-geometry'
+        'api/acq/stream-geometry',
+        'api/acq/mr-readout-header',
+        'api/acq/mr-readout-decoder',
+        'api/acq/stream-channel-location'
       ],
     },
     {type: 'doc', id: 'api/acq-fiff/index', label: "Acquisition: FIFF Bridge"}

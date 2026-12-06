@@ -1,0 +1,238 @@
+---
+id: mri-reconstruction-stream
+title: "mne::MRIReconstructionStream"
+sidebar_label: MRIReconstructionStream
+sidebar_position: 121
+---
+
+# MRIReconstructionStream
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/mri_reconstruction_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/mri_reconstruction_stream.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/mri_reconstruction_stream.h>`
+
+```cpp
+class mne::MRIReconstructionStream
+```
+
+Reconstructs MR images from a k-space signal as [`StreamSource`](/docs/api/engine/stream-source) delivers it (mne_acq's [`MRReadoutDecoder`](/docs/api/acq/mr-readout-decoder): the real and imaginary part of every coil, then the trajectory of every sample).
+
+Samples are collected into the line of their readout at their declared kx; a complete readout is transformed along the readout and added to the image at its ky ([`KSpaceReconstruction`](/docs/api/mri/k-space-reconstruction) of mne_mri: a radix-2 FFT for power-of-two matrices, no allocation per line), and the image is published into a latest-value slot ("image", `ResultKind::ImageFrame`): after every line when publish_every_line is set, else when the readout flagged as the last of its image arrives. The readout flagged as the first of an image starts the next one. Every readout's trajectory is checked: the declared k must lie on the Cartesian grid and the k the gradient monitor measured must agree with it within trajectory_tolerance (in cycles per field of view); `trajectory_check()` counts the lines that pass and fail. Images come at the rate of the readouts' images, not of the samples, so the node has no output port; `frame_geometry()` is the ImageFrame geometry of the published images.
+
+[`Node`](/docs/api/engine/node): MR images reconstructed line by line from live k-space, published as the latest frame, with a trajectory check.
+
+```cpp title="src/examples/ex_acq_mri/main.cpp"
+// k-space as the engine sees it: coils and trajectory as rows; the node publishes the image after every line
+const StreamSource::Settings gating{.gating = true, .low_latency = false};
+auto kspace = std::make_shared<StreamSource>(mr->findStream("kspace"), nullptr, gating);
+auto reconstruction = std::make_shared<MRIReconstructionStream>();
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- MRIReconstructionStream
+    click Node href "../../engine/node/"
+```
+
+---
+
+## Public Methods
+
+### MRIReconstructionStream()
+
+A reconstruction that publishes after every line, with a trajectory tolerance of 1e-3.
+
+---
+
+### MRIReconstructionStream(settings)
+
+**Parameters:**
+
+- **settings** : *Settings*
+  Publication and trajectory tolerance.
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "mri_reconstruction_stream", input "in", no output; `process()` allocates nothing.
+
+---
+
+### prepare(inputs, max_samples)
+
+Allocates the reconstruction, the line buffer and the latest-value slot.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  One k-space signal (`SignalGeometryKind::KSpace`) of 2 rows per coil plus trajectory_rows.
+
+- **max_samples** : *Eigen::Index*
+  Most samples per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — No outputs, or ShapeMismatch (not k-space, rows that are no coils plus trajectory).
+
+---
+
+### process(inputs, outputs)
+
+Collects the block's samples into their lines, adds complete lines to the image and publishes it.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One k-space block.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  None.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch.
+
+---
+
+### reset()
+
+Forgets the image and the line being collected; keeps the trajectory counts.
+
+---
+
+### parameters()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — `parameter_infos()`.
+
+---
+
+### parameter(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "publish_every_line" or "trajectory_tolerance".
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — The value set last, or InvalidParameter.
+
+---
+
+### stage_parameter(id, value)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "publish_every_line" or "trajectory_tolerance".
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+**Returns:**
+
+- *EngineExpected&lt; std::unique_ptr&lt; [ParameterChange](/docs/api/engine/parameter-change) &gt; &gt;* — The change, nullptr before `prepare()`, or InvalidParameter.
+
+---
+
+### published_results()
+
+**Returns:**
+
+- *std::vector&lt; [PublishedResultInfo](/docs/api/engine/published-result-info) &gt;* — One result, "image" (`ResultKind::ImageFrame`).
+
+---
+
+### result_summary(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  "image".
+
+**Returns:**
+
+- *EngineExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — name, kind, version, sample, frame, lines, complete, the matrix and the trajectory check, or UnknownData.
+
+---
+
+### latest(frame)
+
+Reads the image the node published last, on any thread while the graph runs.
+
+**Parameters:**
+
+- **frame** : *[MRIImageFrame](/docs/api/engine/mri-image-frame) &*
+  Receives the image.
+
+**Returns:**
+
+- *std::uint64_t* — The version of the publication, or 0 before the first.
+
+---
+
+### frame_geometry()
+
+**Returns:**
+
+- *const [SignalGeometry](/docs/api/engine/signal-geometry) &* — The geometry of the published images (`SignalGeometryKind::ImageFrame`, nx by ny), after `prepare()`.
+
+---
+
+### trajectory_check()
+
+**Returns:**
+
+- *TrajectoryCheck* — The trajectory check so far; any thread.
+
+---
+
+### settings()
+
+**Returns:**
+
+- *const Settings &* — The settings.
+
+---
+
+## Static Methods
+
+### parameter_infos()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — The live parameters: publish_every_line and trajectory_tolerance (both immediate); the descriptions [`NodeRegistry`](/docs/api/engine/node-registry) gives for "mri_reconstruction_stream".
+
+---
+
+## Example
+
+- Start here: [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx) — Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+- Full source: [`src/examples/ex_acq_mri/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_mri/main.cpp)
+- Build target: `ex_acq_mri` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx)
+
+Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 173"
+// k-space as the engine sees it: coils and trajectory as rows; the node publishes the image after every line
+const StreamSource::Settings gating{.gating = true, .low_latency = false};
+auto kspace = std::make_shared<StreamSource>(mr->findStream("kspace"), nullptr, gating);
+auto reconstruction = std::make_shared<MRIReconstructionStream>();
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

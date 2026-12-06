@@ -343,7 +343,7 @@ const auto make_graph = [](std::shared_ptr<SourceNode> source, std::shared_ptr<F
 
 The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_engine_live/main.cpp, line 170"
+````cpp title="src/examples/ex_engine_live/main.cpp, line 174"
 auto filter = std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0, .picks = {}});
 EvokedStream::Settings epochs;
 epochs.pre_stim = static_cast<int>(std::lround(0.1 * sfreq));

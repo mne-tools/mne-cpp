@@ -39,6 +39,29 @@ for (Index start = 0; start < hpiData.cols(); start += 100) {
 - Build target: `ex_engine_streams` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
+## Used in examples
+
+### [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx)
+
+The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
+
+````cpp title="src/examples/ex_engine_scan/main.cpp, line 287"
+HeadPositionStream::Published position;
+const std::uint64_t accepted = positions->latest(position);
+const std::vector<HeadPositionFit> fits = positions->take_fits();
+const auto solution = *forward->result_summary("forward");
+ok &= expect(tracked && tracked->errors == 0 && accepted > 0 && solution["computation"].to_integer() >= 2,
+             std::format("head_tracking: {} head positions accepted, the last {:.1f} mm from the reference; forward_stream computed its solution of "
+                         "{} sources {} times as the head moved",
+                         accepted, 1000.0 * position.movement, solution["nsource"].to_integer(), solution["computation"].to_integer()));
+auto connectivity = headTracking->graph->node_as<ConnectivityStream>("coh");
+ok &= connectivity->wait_for_trials(std::chrono::minutes(1));
+const auto network = *connectivity->result_summary("network");
+ok &= expect(network["version"].to_integer() > 0 && network["metric"].to_std_string() == "COH",
+             std::format("connectivity_stream published {} coherence networks of {} gradiometers", network["version"].to_integer(), network["nodes"].to_integer()));
+std::vector<double> seconds;
+````
+
 ## Authors of this file
 
 - Chiran Doshi &lt;chiran.doshi@childrens.harvard.edu&gt;

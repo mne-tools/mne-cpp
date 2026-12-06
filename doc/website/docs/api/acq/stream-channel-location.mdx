@@ -1,0 +1,96 @@
+---
+id: stream-channel-location
+title: "mne::StreamChannelLocation"
+sidebar_label: StreamChannelLocation
+sidebar_position: 68
+---
+
+# StreamChannelLocation
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/stream_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/stream_info.h)
+
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/stream_info.h>`
+
+```cpp
+struct mne::StreamChannelLocation
+```
+
+Where a channel's sensor is, in metres of the head coordinate frame (FIFF's FIFFV_COORD_HEAD): an EEG electrode at its position; an fNIRS channel at the midpoint of its source and detector optodes, which are given too, as MNE-Python stores them in the loc of an fNIRS channel.
+
+Position of a channel's sensor and, for fNIRS, of its source and detector optodes.
+
+```cpp title="src/examples/ex_acq_devices/main.cpp"
+// fNIRS: 4 long and 2 short source-detector pairs on the head, motion artefacts and blocks of a task;
+// functional ultrasound: power-Doppler frames of 32 x 24 pixels; blochsim: a simulated MR scanner.
+for (const char* uri : {"synthetic://?eeg=1&fnirs=4&fnirs_short=2&fnirs_motion=2&design=blocks&task_block=15&realtime=0&duration=60",
+                        "synthetic://?eeg=1&fus=32&fus_depth=24&design=blocks&task_block=10&realtime=0&duration=40",
+                        "blochsim://?matrix=16&pacing=free&frames=1"}) {
+    auto device = AcquisitionDevice::open(uri);
+    if (!device) {
+        std::fprintf(stderr, "%s: %s\n", uri, device.error().text().c_str());
+        return 1;
+    }
+    std::printf("%s\n", device->description().device.c_str());
+    for (const SampleStream& stream : device->streams()) {
+        const StreamInfo& info = *stream.info();
+        std::printf("  %-12s %8.2f Hz %5zu channels, geometry %u x %u x %u\n", info.name.c_str(), info.sfreq, info.channels.size(),
+                    info.geometry.shape[0], info.geometry.shape[1], info.geometry.shape[2]);
+        for (const StreamChannelInfo& channel : info.channels) {
+            if (channel.location && channel.name.ends_with("hbo")) {
+                const StreamChannelLocation& at = *channel.location;
+                const double separation = std::hypot(at.source[0] - at.detector[0], at.source[1] - at.detector[1], at.source[2] - at.detector[2]);
+                std::printf("    %-10s source-detector %4.1f mm\n", channel.name.c_str(), 1000.0 * separation);
+            }
+        }
+    }
+    device->close();
+}
+```
+
+---
+
+## Public Methods
+
+### operator==(other)
+
+**Parameters:**
+
+- **other** : *const [StreamChannelLocation](/docs/api/acq/stream-channel-location) &*
+  Another location.
+
+**Returns:**
+
+- *bool* — Whether both are the same.
+
+---
+
+## Example
+
+- Start here: [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx) — Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+- Full source: [`src/examples/ex_acq_devices/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_devices/main.cpp)
+- Build target: `ex_acq_devices` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 847"
+                    const StreamChannelLocation& at = *channel.location;
+                    const double separation = std::hypot(at.source[0] - at.detector[0], at.source[1] - at.detector[1], at.source[2] - at.detector[2]);
+                    std::printf("    %-10s source-detector %4.1f mm\n", channel.name.c_str(), 1000.0 * separation);
+                }
+            }
+        }
+        device->close();
+    }
+    return 0;
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

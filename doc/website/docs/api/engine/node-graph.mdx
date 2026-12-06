@@ -280,6 +280,25 @@ The engine: one replay -&gt; filter -&gt; average graph, offline and in real tim
 };
 ````
 
+### [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx)
+
+Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 192"
+NodeGraph graph;
+graph.add("kspace", kspace).add("tracker", tracker).add("eeg", trigger);
+graph.add("image", reconstruction).add("pose", pose).add("flip", flip);
+graph.connect("kspace", "image").connect("tracker", "pose").connect("eeg", "flip");
+auto compiled = CompiledGraph::compile(graph, {.block_size = kMatrix});
+if (!compiled) {
+    std::println(stderr, "the graph does not compile: {}", compiled.error().message);
+    return result;
+}
+if (!eeg->start().ok() || !mr->start().ok() || !BlockExecutor(*compiled).run()) {
+    return result;
+}
+````
+
 ### [ex_engine_audio_output](../../examples/engine/ex_engine_audio_output.mdx)
 
 Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream.
@@ -294,28 +313,7 @@ if (!compiled || !BlockExecutor(*compiled).run()) {
 }
 ````
 
-### [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx)
-
-A stateful ONNX model as an engine node: tensors bound once, state carried from block to block.
-
-````cpp title="src/examples/ex_engine_inference/main.cpp, line 107"
-NodeGraph graph;
-graph.add("source", std::make_shared<RecordingSource>(recording, nullptr, kSfreq)).add("model", *node).connect("source", "model");
-CompileOptions options;
-options.block_size = kBlock;
-auto compiled = CompiledGraph::compile(graph, options); // prepare(): binds the tensors, measures the placements
-if (!compiled) {
-    std::println("compile: {}", compiled.error().message);
-    return EXIT_FAILURE;
-}
-Eigen::MatrixXd streamed(kChannels, kSamples);
-Eigen::Index done = 0;
-while ((*compiled)->acquire(0ns) && (*compiled)->process()) {
-    const BlockView out = (*compiled)->output("model");
-    streamed.middleCols(done, out.samples()) = out.data();
-````
-
-Also used in [ex_engine_live](../../examples/engine/ex_engine_live.mdx).
+Also used in [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx), [ex_engine_live](../../examples/engine/ex_engine_live.mdx).
 
 ## Authors of this file
 

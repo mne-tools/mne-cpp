@@ -382,7 +382,7 @@ void acquire(StreamReader& input, std::vector<StreamReader>& others, StreamWrite
 
 The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_engine_live/main.cpp, line 326"
+````cpp title="src/examples/ex_engine_live/main.cpp, line 330"
 volume.geometry.voxelSize = {3.0, 3.0, 4.0};
 volume.geometry.affine = {3.0, 0.0, 0.0, -96.0, 0.0, 3.0, 0.0, -96.0, 0.0, 0.0, 4.0, -60.0, 0.0, 0.0, 0.0, 1.0};
 volume.geometry.frame = "scanner";

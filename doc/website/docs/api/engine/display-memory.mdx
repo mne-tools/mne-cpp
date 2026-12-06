@@ -28,6 +28,14 @@ Memory of a display ring, as a [`DisplayMemoryProvider`](/docs/api/engine/displa
 auto display = std::make_shared<DisplayOutput>(DisplayOutput::Settings{.decimation = 4, .picks = {eeg, trigger}, .seconds = 10.0, .name = "eeg", .memory = nullptr});
 ```
 
+### Inheritance
+
+```mermaid
+classDiagram
+    DisplayMemory <|-- SharedDisplayMemory
+    click SharedDisplayMemory href "../../engine/shared-display-memory/"
+```
+
 ---
 
 ## Public Methods

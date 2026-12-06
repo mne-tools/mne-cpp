@@ -8,19 +8,19 @@ sidebar_label: Traceability
 
 # Class-to-test traceability
 
-638 of 747 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
+660 of 769 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
 
 | Library | Safety-relevant | Classes | With a test | Share |
 |---|---|---:|---:|---:|
-| acq | yes | 62 | 62 | 100 % |
-| base | yes | 36 | 36 | 100 % |
+| acq | yes | 65 | 65 | 100 % |
+| base | yes | 37 | 37 | 100 % |
 | channels | yes | 14 | 13 | 93 % |
 | core | yes | 30 | 12 | 40 % |
 | dsp | yes | 56 | 54 | 96 % |
-| engine | yes | 64 | 64 | 100 % |
+| engine | yes | 79 | 79 | 100 % |
 | fwd | yes | 26 | 7 | 27 % |
 | inv | yes | 46 | 30 | 65 % |
-| io | yes | 28 | 10 | 36 % |
+| io | yes | 30 | 12 | 40 % |
 | math | yes | 10 | 10 | 100 % |
 | network | yes | 4 | 4 | 100 % |
 | stats | yes | 8 | 8 | 100 % |
@@ -29,7 +29,7 @@ sidebar_label: Traceability
 | ml | no | 12 | 12 | 100 % |
 | ml_onnx | no | 1 | 1 | 100 % |
 | mna | no | 20 | 20 | 100 % |
-| mri | no | 8 | 0 | 0 % |
+| mri | no | 9 | 1 | 11 % |
 | pybridge | no | 3 | 3 | 100 % |
 | viz | no | 232 | 223 | 96 % |
 | viz_qt | no | 57 | 54 | 95 % |

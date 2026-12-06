@@ -61,7 +61,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 116,
+      "files": 127,
       "modules": []
     },
     "acq/fiff": {
@@ -77,7 +77,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 37,
+      "files": 39,
       "modules": []
     },
     "channels": {
@@ -117,7 +117,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 64,
+      "files": 82,
       "modules": []
     },
     "fs": {
@@ -149,7 +149,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 66,
+      "files": 68,
       "modules": []
     },
     "math": {
@@ -157,7 +157,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 18,
+      "files": 19,
       "modules": []
     },
     "ml": {
@@ -189,7 +189,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 15,
+      "files": 17,
       "modules": []
     },
     "network": {
@@ -259,7 +259,7 @@
     "scan_root": "src/tools",
     "kept": {},
     "summary": {
-      "units": 85,
+      "units": 86,
       "with_qt": [
         "acquisition/mne_acq",
         "visualization/mne_screenshot_regression"
@@ -269,7 +269,7 @@
       "ui_replaceable_tokens": 0,
       "ui_files": 2,
       "non_ui_files": 0,
-      "files": 160
+      "files": 167
     },
     "units": {
       "acquisition/mne_acq": {
@@ -1029,6 +1029,16 @@
         "non_ui_files": 0,
         "modules": []
       },
+      "server/mne_mcp": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 7,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
       "server/mne_rt_server": {
         "tokens": 0,
         "by_category": {},
@@ -1176,7 +1186,7 @@
       "ui_replaceable_tokens": 3273,
       "ui_files": 282,
       "non_ui_files": 149,
-      "files": 499
+      "files": 510
     },
     "units": {
       "mne_align": {
@@ -1353,7 +1363,7 @@
         },
         "non_ui_tokens": 278,
         "ui_replaceable_tokens": 270,
-        "files": 82,
+        "files": 93,
         "ui_files": 50,
         "non_ui_files": 31,
         "modules": [

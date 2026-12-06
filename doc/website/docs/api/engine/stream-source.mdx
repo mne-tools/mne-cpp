@@ -19,7 +19,7 @@ class mne::StreamSource
 
 Reads one input stream of mne_acq losslessly and delivers it in blocks of the graph's block length, decoded from the device's native format into physical units (D1).
 
-`acquire()` waits until a full block is committed (at the end of a stream: the rest), so the blocks do not depend on how the device commits. A fiff:// replay delivers the values of `Raw::read_raw_segment` bit for bit, so a graph fed by a replay computes what the same graph fed by a [`RecordingSource`](/docs/api/engine/recording-source) of the file computes, in real time (realtime=1) or as fast as possible (realtime=0, with a gating reader).
+`acquire()` waits until a full block is committed (at the end of a stream: the rest), so the blocks do not depend on how the device commits. A fiff:// replay delivers the values of `Raw::read_raw_segment` bit for bit, so a graph fed by a replay computes what the same graph fed by a [`RecordingSource`](/docs/api/engine/recording-source) of the file computes, in real time (realtime=1) or as fast as possible (realtime=0, with a gating reader). A k-space stream with MR readout headers (mne_acq's [`MRReadoutDecoder`](/docs/api/acq/mr-readout-decoder), e.g. blochsim://) has no measurement info; its rows are the real and imaginary part of every coil followed by the trajectory of every sample (declared and measured k in cycles per field of view, readout, index in the readout, readout length, flags), the input of [`MRIReconstructionStream`](/docs/api/engine/mri-reconstruction-stream). Other complex streams are refused in `prepare()`.
 
 Source node of an mne_acq stream: lossless reader, native samples decoded into physical blocks.
 
@@ -263,6 +263,17 @@ Registers the fiff:// scheme; other schemes are registered by the caller.
 
 ## Used in examples
 
+### [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx)
+
+Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 173"
+// k-space as the engine sees it: coils and trajectory as rows; the node publishes the image after every line
+const StreamSource::Settings gating{.gating = true, .low_latency = false};
+auto kspace = std::make_shared<StreamSource>(mr->findStream("kspace"), nullptr, gating);
+auto reconstruction = std::make_shared<MRIReconstructionStream>();
+````
+
 ### [ex_engine](../../examples/engine/ex_engine.mdx)
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
@@ -288,7 +299,7 @@ BlockExecutor executor(*live);
 
 The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_engine_live/main.cpp, line 164"
+````cpp title="src/examples/ex_engine_live/main.cpp, line 168"
 // replay -> band-pass 1-40 Hz -> moving average of the newest 20 epochs per event code, and -> a view
 auto replay = StreamSource::open(std::format("fiff://{}?realtime=1&speed={}", path, parser.value("speed")));
 if (!replay) {
@@ -305,25 +316,7 @@ epochs.baseline = std::pair(-0.1f, 0.0f);
 epochs.event_codes = codes;
 ````
 
-### [ex_engine_audio_output](../../examples/engine/ex_engine_audio_output.mdx)
-
-Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream.
-
-````cpp title="src/examples/ex_engine_audio_output/main.cpp, line 105"
-// The graph: two seconds of EEG in real time, played at 1 V per 100 uV with 30 ms of margin
-auto source = StreamSource::open("synthetic://?eeg=1&stim=0&sfreq=1000&block=10&duration=2");
-if (!source) {
-    std::println("{}", source.error().message);
-    return EXIT_FAILURE;
-}
-auto output = std::make_shared<SignalOutput>(device->findStream("audio"), SignalOutput::Settings{.gain = 1e4, .output = {.lead_samples = 30}});
-NodeGraph graph;
-graph.add("eeg", *source).add("audio", output).connect("eeg", "audio");
-auto compiled = CompiledGraph::compile(graph, {.block_size = 10});
-if (!compiled || !BlockExecutor(*compiled).run()) {
-    return EXIT_FAILURE;
-}
-````
+Also used in [ex_engine_audio_output](../../examples/engine/ex_engine_audio_output.mdx).
 
 ## Authors of this file
 

@@ -1,0 +1,279 @@
+---
+id: volume-folder-source
+title: "mne::VolumeFolderSource"
+sidebar_label: VolumeFolderSource
+sidebar_position: 123
+---
+
+# VolumeFolderSource
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/volume_folder_source.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/volume_folder_source.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/volume_folder_source.h>`
+
+```cpp
+class mne::VolumeFolderSource
+```
+
+Watches a folder into which an MR scanner exports the volumes of a real-time fMRI run and delivers each new volume as one sample of a volume signal: channels are voxels (x fastest, then y, then z), the geometry is the volume's shape, voxel size and affine (voxel to scanner RAS millimetres), the rate 1 / TR.
+
+It reads DICOM (mne_io's `read_dicom()`: Siemens mosaics as whole volumes, single slices grouped by series and acquisition number into volumes of their Images in Acquisition, or of slices_per_volume) and NIfTI-1 (.nii, .nii.gz through mne_mri's [`NIfTIReader`](/docs/api/mri/n-if-ti-reader), one 3-D volume per file). A thread of its own polls the folder, takes the files in name order, skips hidden and temporary (.tmp, .part) files and reads a file again at the next poll while it is still being written; `acquire()` waits for the volumes, `process()` copies them without allocating. The acquisition time of every volume and, for single-slice DICOM, the times of its slices are kept with it (`volume_record()`, the published result "volume").
+
+The files do not live in acq: a folder of files is data at rest read as it grows (D35), so the node reads them with the readers of io and mri, which acq, standard C++ without the data model, does not have.
+
+Source node of real-time fMRI: DICOM or NIfTI volumes exported into a folder, one volume per sample.
+
+```cpp title="src/examples/ex_acq_mri/main.cpp"
+// The folder the scanner exports into: every new volume one sample of a volume signal, at 1 / TR
+VolumeFolderSource::Settings settings;
+settings.folder = folder;
+settings.volumes = kFmriVolumes;
+settings.poll = 10ms;
+auto source = VolumeFolderSource::open(settings);
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    SourceNode <|-- VolumeFolderSource
+    click SourceNode href "../../engine/source-node/"
+```
+
+---
+
+## Public Methods
+
+### ~VolumeFolderSource()
+
+---
+
+### VolumeFolderSource()
+
+---
+
+### operator=()
+
+---
+
+### VolumeFolderSource()
+
+---
+
+### operator=()
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "volume_folder_source", no input, output "out", allocation-free.
+
+---
+
+### prepare(inputs, max_samples)
+
+Allocates the block of volumes.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  None.
+
+- **max_samples** : *Eigen::Index*
+  Volumes per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — The volume signal (`SignalGeometryKind::Volume`), or ShapeMismatch (inputs given).
+
+---
+
+### acquire(timeout)
+
+Waits for the next block of volumes.
+
+**Parameters:**
+
+- **timeout** : *std::chrono::nanoseconds*
+  Longest wait.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or Timeout, EndOfStream (after volumes or `stop()`) or NotPrepared.
+
+---
+
+### acquire_samples(samples, timeout)
+
+Waits for the next `samples` volumes, following the reference source of a graph.
+
+**Parameters:**
+
+- **samples** : *Eigen::Index*
+  Volumes, at most the prepared block length.
+
+- **timeout** : *std::chrono::nanoseconds*
+  Longest wait.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or Timeout, EndOfStream, NotPrepared or InvalidParameter.
+
+---
+
+### process(inputs, outputs)
+
+Copies the acquired volumes into the output, one column per volume.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  None.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  One block.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or NotPrepared.
+
+---
+
+### reset()
+
+Keeps the position: a folder cannot be rewound.
+
+---
+
+### acquired_samples()
+
+**Returns:**
+
+- *Eigen::Index* — Volumes of the acquired block.
+
+---
+
+### acquired_first_sample()
+
+**Returns:**
+
+- *std::uint64_t* — Sample of its first volume.
+
+---
+
+### lost_samples()
+
+**Returns:**
+
+- *std::uint64_t* — Volumes lost: skipped for another shape, unreadable, or dropped from a full queue.
+
+---
+
+### published_results()
+
+**Returns:**
+
+- *std::vector&lt; [PublishedResultInfo](/docs/api/engine/published-result-info) &gt;* — One result, "volume" (`ResultKind::Other`): the newest volume delivered.
+
+---
+
+### result_summary(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  "volume".
+
+**Returns:**
+
+- *EngineExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — name, kind, version (volumes delivered), sample, file, acquisition_time and slices, or UnknownData.
+
+---
+
+### volume_record(index)
+
+**Parameters:**
+
+- **index** : *std::uint64_t*
+  Sample of a delivered volume.
+
+**Returns:**
+
+- *std::optional&lt; VolumeRecord &gt;* — What is known of it, or nothing if it was not delivered.
+
+---
+
+### geometry()
+
+**Returns:**
+
+- *const [SignalGeometry](/docs/api/engine/signal-geometry) &* — The geometry of the volumes.
+
+---
+
+### repetition_time()
+
+**Returns:**
+
+- *double* — The TR in seconds the signal has.
+
+---
+
+### stop()
+
+Ends the stream: `acquire()` returns EndOfStream once the volumes already read are delivered.
+
+---
+
+## Static Methods
+
+### open(settings)
+
+Starts watching the folder and waits for its first volume, whose shape, voxel size, affine and TR the signal takes; later volumes of another shape are skipped and counted as lost.
+
+**Parameters:**
+
+- **settings** : *Settings*
+  Folder, TR, slices, polling.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; VolumeFolderSource &gt; &gt;* — The source, or Source (no folder, no volume within first_volume).
+
+---
+
+## Example
+
+- Start here: [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx) — Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+- Full source: [`src/examples/ex_acq_mri/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_mri/main.cpp)
+- Build target: `ex_acq_mri` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx)
+
+Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 313"
+// The folder the scanner exports into: every new volume one sample of a volume signal, at 1 / TR
+VolumeFolderSource::Settings settings;
+settings.folder = folder;
+settings.volumes = kFmriVolumes;
+settings.poll = 10ms;
+auto source = VolumeFolderSource::open(settings);
+if (!source || !(*source)->prepare({}, 1)) {
+    std::filesystem::remove_all(folder, error);
+    return expect(false, "the folder watch opens on the first volume");
+}
+std::thread scanner([&folder] {
+    for (int v = 1; v < kFmriVolumes; ++v) {
+        std::this_thread::sleep_for(15ms);
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

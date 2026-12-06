@@ -1,0 +1,133 @@
+---
+id: dicom-image
+title: "mne::DICOMImage"
+sidebar_label: DICOMImage
+sidebar_position: 56
+---
+
+# DICOMImage
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/dicom/dicom_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/dicom/dicom_file.h)
+
+`#include <mne/io/io.h>`
+
+Minimal include: `#include <mne/io/dicom/dicom_file.h>`
+
+```cpp
+struct mne::DICOMImage
+```
+
+One DICOM image: its plane in the patient coordinate system (LPS, millimetres), the acquisition it belongs to and its pixels as rescaled numbers.
+
+A Siemens mosaic holds mosaic_images slices of `slice_rows()` x `slice_columns()` pixels tiled row by row into one image; `voxels()` and `affine()` unpack it into a volume.
+
+A DICOM MR image: plane geometry, acquisition counters and times, rescaled pixels.
+
+```cpp title="src/examples/ex_acq_mri/main.cpp"
+DICOMImage image;
+image.mosaic_images = kFmriZ; // six 16 x 16 slices tiled 3 x 3 into one 48 x 48 image, as a Siemens scanner exports them
+image.rows = static_cast<std::uint16_t>(3 * kFmriY);
+image.columns = static_cast<std::uint16_t>(3 * kFmriX);
+image.pixel_spacing = {3.0, 3.0};
+image.slice_thickness = 4.0;
+image.image_position = std::array<double, 3>{-72.0, -72.0, -10.0};
+image.image_orientation = std::array<double, 6>{1.0, 0.0, 0.0, 0.0, 1.0, 0.0};
+image.repetition_time = 1000.0;
+image.acquisition_number = v + 1;
+image.acquisition_time = 9.0 * 3600.0 + v; // 09:00:00 plus one TR per volume
+image.pixels.assign(std::size_t{image.rows} * image.columns, 0.0F);
+```
+
+---
+
+## Public Methods
+
+### is_mosaic()
+
+**Returns:**
+
+- *bool* — Whether the image is a Siemens mosaic.
+
+---
+
+### mosaic_tiles()
+
+**Returns:**
+
+- *std::uint32_t* — The tiles per side of a mosaic (ceil(sqrt(mosaic_images))); 1 otherwise.
+
+---
+
+### slice_count()
+
+**Returns:**
+
+- *std::uint32_t* — Slices of the volume: mosaic_images of a mosaic, the frames otherwise.
+
+---
+
+### slice_rows()
+
+**Returns:**
+
+- *std::uint32_t* — Rows of one slice.
+
+---
+
+### slice_columns()
+
+**Returns:**
+
+- *std::uint32_t* — Columns of one slice.
+
+---
+
+### voxels()
+
+**Returns:**
+
+- *std::vector&lt; float &gt;* — The voxels of the slices, x (along a row) fastest, then y (down the columns), then the slice: a mosaic unpacked, the frames of a multi-frame image as they are.
+
+---
+
+### affine()
+
+The affine from voxel indices (x, y, slice, 1) of `voxels()` to millimetres of the scanner in RAS (the DICOM LPS with x and y negated, as NIfTI), row major: x along the row direction by the column spacing, y along the column direction by the row spacing, slices along their normal by the spacing between slices (else the thickness), from the first voxel; for a mosaic from the first slice, not from the corner of the mosaic.
+
+**Returns:**
+
+- *std::array&lt; double, 16 &gt;* — The affine; the identity scaled by the spacings without image position and orientation.
+
+---
+
+## Example
+
+- Start here: [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx) — Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+- Full source: [`src/examples/ex_acq_mri/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_mri/main.cpp)
+- Build target: `ex_acq_mri` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx)
+
+Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 271"
+/** Volume @p v of a block-design BOLD run as a Siemens mosaic of 3 x 3 tiles: 1000 at rest, +40 in the region during the task. */
+DICOMImage bold_mosaic(int v)
+{
+    DICOMImage image;
+    image.mosaic_images = kFmriZ; // six 16 x 16 slices tiled 3 x 3 into one 48 x 48 image, as a Siemens scanner exports them
+    image.rows = static_cast<std::uint16_t>(3 * kFmriY);
+    image.columns = static_cast<std::uint16_t>(3 * kFmriX);
+    image.pixel_spacing = {3.0, 3.0};
+    image.slice_thickness = 4.0;
+    image.image_position = std::array<double, 3>{-72.0, -72.0, -10.0};
+    image.image_orientation = std::array<double, 6>{1.0, 0.0, 0.0, 0.0, 1.0, 0.0};
+    image.repetition_time = 1000.0;
+    image.acquisition_number = v + 1;
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

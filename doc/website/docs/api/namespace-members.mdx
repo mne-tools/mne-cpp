@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 493 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 511 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -16,6 +16,7 @@ Index of 493 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **add_node_parameters** `[fn]` in [mne](/docs/api/core/) — Adds one entry per live parameter of every node of the graph an executor runs, "&lt;prefix&gt;/&lt;node&gt;/&lt;parameter&gt;": read when invoked without "value", set with it through the graph's mailbox at a block boundary or, for a restart parameter, by a rebuilt graph (`BlockExecutor::set_parameter()`), from the sample "at" ("now" or a sample index).
 - **add_operations** `[fn]` in [mne](/docs/api/core/) — Adds one entry per operation of an [`OperationRegistry`](/docs/api/engine/operation-registry), "operations/&lt;op_type&gt;", run through `engine` (`Engine::dispatch()`): parameters \{"attributes": \{...\}, "inputs": \{"&lt;port&gt;": "&lt;data handle&gt;"\}, "id"\}, result \{"id", "outputs": \{"&lt;port&gt;": "&lt;data handle&gt;"\}\}.
 - **add_reference_channels** `[fn]` in [mne](/docs/api/core/) — Add reference channel(s) back as zero-filled rows.
+- **add_tiled_product** `[fn]` in [mne](/docs/api/core/) — result += lhs * rhs, tile by tile, without allocating: the real-time counterpart of result.noalias() += lhs * rhs.
 - **annotate_amplitude** `[fn]` in [mne](/docs/api/core/) — Annotate spans where consecutive samples jump or stay flat, as mne.preprocessing.annotate_amplitude.
 - **annotate_muscle_zscore** `[fn]` in [mne](/docs/api/core/) — Detect muscle artifacts via high-frequency z-score and annotate bad segments.
 - **annotations_from_events** `[fn]` in [mne](/docs/api/core/) — Converts events to annotations, like `mne.annotations_from_events`.
@@ -77,6 +78,7 @@ Index of 493 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **compute_source_band_power** `[fn]` in [mne](/docs/api/core/) — Compute band power for source estimate.
 - **compute_source_psd** `[fn]` in [mne](/docs/api/core/) — Compute PSD for a source estimate using Welch's method.
 - **compute_whitener** `[fn]` in [mne](/docs/api/core/) — Compute whitening matrix from a noise covariance.
+- **ControlClientKind** `[enum]` in [mne](/docs/api/core/) — Who is on the other side of a control connection.
 - **ControlSeverity** `[enum]` in [mne](/docs/api/core/) — Severity of an alert.
 - **ControlValue** `[type]` in [mne](/docs/api/core/) — A control's value: nothing, a flag, an integer, a number or a text (enum values are texts).
 - **ControlValueType** `[enum]` in [mne](/docs/api/core/) — Type of a control's value, or of a command's result and arguments.
@@ -88,6 +90,7 @@ Index of 493 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **count_annotations** `[fn]` in [mne](/docs/api/core/) — Counts annotations by description, like `mne.count_annotations`.
 - **cpu_architecture** `[fn]` in [mne](/docs/api/core/)
 - **current_cpu** `[fn]` in [mne](/docs/api/core/)
+- **current_process_id** `[fn]` in [mne](/docs/api/core/)
 - **data_kind_from_string** `[fn]` in [mne](/docs/api/core/)
 - **data_kind_key** `[fn]` in [mne](/docs/api/core/)
 - **DATA_TYPE** `[var]` in [mne](/docs/api/core/) — DATA_TYPE encoding 0000ffff.
@@ -167,6 +170,7 @@ Index of 493 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **filter_file** `[fn]` in [mne](/docs/api/core/) — Creates a user designed filter kernel, filters data from an input file and writes the filtered data to a file.
 - **filter_file** `[fn]` in [mne](/docs/api/core/) — Filters data from an input file based on an existing filter kernel and writes the filtered data to a file.
 - **find_bad_channels_lof** `[fn]` in [mne](/docs/api/core/) — Detect bad channels using Local Outlier Factor (LOF).
+- **find_instances** `[fn]` in [mne](/docs/api/core/) — Reads the instance files of running applications, newest first; removes files whose process no longer runs and skips files that cannot be read.
 - **find_trigger_flanks_grad** `[fn]` in [mne](/docs/api/core/) — Finds the samples of one channel whose change from the previous sample reaches a threshold, into caller-owned storage; allocates nothing.
 - **find_trigger_flanks_max** `[fn]` in [mne](/docs/api/core/) — Finds the samples of one channel whose value reaches a threshold, into caller-owned storage; allocates nothing.
 - **fir_filter_causal** `[fn]` in [mne](/docs/api/core/) — Filters every row of `data` causally with `coefficients` over the whole recording, starting at rest: y[n] = sum over k of h[k] x[n - k], with x[n] = 0 before the first sample.
@@ -206,6 +210,7 @@ Index of 493 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **IEEGSurfaceMapMode** `[enum]` in [mne](/docs/api/core/) — How the weights of contacts near one vertex combine; the modes of MNE-Python's stc_near_sensors.
 - **iequals** `[fn]` in [mne](/docs/api/core/)
 - **index_of** `[fn]` in [mne](/docs/api/core/)
+- **instances_dir** `[fn]` in [mne](/docs/api/core/)
 - **inverse_rank_one_update** `[fn]` in [mne](/docs/api/core/) — Turns the inverse of a symmetric matrix A into the inverse of A + alpha u uᵀ in place, by the Sherman-Morrison formula: A⁻¹ - alpha (A⁻¹u)(A⁻¹u)ᵀ / (1 + alpha uᵀA⁻¹u).
 - **InverseMethod** `[enum]` in [mne](/docs/api/core/) — Enumerates the inverse estimation method that produced a source estimate.
 - **is_complex** `[fn]` in [mne](/docs/api/core/)
@@ -217,6 +222,7 @@ Index of 493 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **KMeansDistance** `[enum]` in [mne](/docs/api/core/) — Distance metric for K-Means clustering.
 - **KMeansEmptyAction** `[enum]` in [mne](/docs/api/core/) — Action to take when a K-Means cluster becomes empty.
 - **KMeansStart** `[enum]` in [mne](/docs/api/core/) — Initialization strategy for K-Means clustering.
+- **kProductTile** `[var]` in [mne](/docs/api/core/) — Side of the tiles `add_tiled_product()` multiplies; Eigen packs a tile's two operands on the stack (32 kB each).
 - **latin1_to_utf8** `[fn]` in [mne](/docs/api/core/)
 - **ledoit_wolf_covariance** `[fn]` in [mne](/docs/api/core/) — Ledoit-Wolf shrinkage with the analytic coefficient of Ledoit & Wolf (2004), as scikit-learn's `LedoitWolf`(assume_centered=True) computes it.
 - **list_serial_ports** `[fn]` in [mne](/docs/api/core/)
@@ -257,6 +263,7 @@ Index of 493 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **MNE_SOURCE_SPACE_VOLUME** `[var]` in [mne](/docs/api/core/) — Volumetric (3-D grid) source space.
 - **ModelStimulationRule** `[enum]` in [mne](/docs/api/core/) — What compile() does with a path from a model node to a stimulation output.
 - **ModelTask** `[enum]` in [mne](/docs/api/core/) — ML task categories.
+- **mr_readout_schema** `[var]` in [mne](/docs/api/core/) — `StreamSegmentation::headerSchema` of streams whose segment payload is an [`MRReadoutHeader`](/docs/api/acq/mr-readout-header).
 - **MRI_ALL_FRAMES** `[var]` in [mne](/docs/api/core/) — Load all frames.
 - **MRI_BITMAP** `[var]` in [mne](/docs/api/core/) — Bitmap (unused in practice).
 - **MRI_FLOAT** `[var]` in [mne](/docs/api/core/) — 32-bit float.
@@ -319,6 +326,7 @@ Index of 493 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **PortDataKind** `[enum]` in [mne](/docs/api/core/) — Describes the kind of data flowing through a graph port.
 - **PortDirection** `[enum]` in [mne](/docs/api/core/) — Direction of a port on a graph node.
 - **PortValues** `[type]` in [mne](/docs/api/core/) — Run-time values flowing between graph nodes, keyed by port name (or "nodeId::portName" in an execution context).
+- **process_running** `[fn]` in [mne](/docs/api/core/)
 - **ProcessChannel** `[enum]` in [mne](/docs/api/core/) — The output streams of a child process.
 - **ProjectFileRole** `[enum]` in [mne](/docs/api/core/) — Describes the role a file plays within an MNA project.
 - **PythonChannel** `[enum]` in [mne](/docs/api/core/) — Output stream of the child process a line came from.
@@ -332,6 +340,7 @@ Index of 493 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **read_annotations_json** `[fn]` in [mne](/docs/api/core/) — Reads annotations from a JSON file (\{"annotations": [\{"onset", "duration", "description", "channel_names", "comment", "extras"\}, ...]\}).
 - **read_bad_channels_file** `[fn]` in [mne](/docs/api/core/) — Read bad channel names from a plain text file (one name per line, '#' comments skipped).
 - **read_cov** `[fn]` in [mne](/docs/api/core/) — Reads the noise covariance stored in a FIFF file, like `mne.read_cov`.
+- **read_dicom** `[fn]` in [mne](/docs/api/core/) — Reads a DICOM image with uncompressed little-endian pixels.
 - **read_dig_captrak** `[fn]` in [mne](/docs/api/core/) — Reads a BrainVision CapTrak .bvct file, as mne.channels.read_dig_captrak does: the electrodes named Nasion, LPA and RPA are the cardinal points, every other one an EEG electrode.
 - **read_dig_dat** `[fn]` in [mne](/docs/api/core/) — Reads a Neuroscan .dat electrode file ("name number x y z" per line), as mne.channels.read_dig_dat does: point numbers 78, 76 and 82 are the nasion, LPA and RPA, 67 (the centroid) is skipped, and the coordinates are kept as they are.
 - **read_dig_egi** `[fn]` in [mne](/docs/api/core/) — Reads the coordinates.xml of an EGI MFF recording, as mne.channels.read_dig_egi does.
@@ -366,9 +375,11 @@ Index of 493 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **read_trans_ascii** `[fn]` in [mne](/docs/api/core/) — Reads a transform from a text file of four rows, rotation and translation in mm, as MNE-C writes it.
 - **read_trans_chain** `[fn]` in [mne](/docs/api/core/) — Takes every transform of the chain stored in a FIFF file, such as a `-trans.fif` file or a `COR.fif` MRI set (MNE-C mne_collect_transforms), into a transform set.
 - **read_xml_file** `[fn]` in [mne](/docs/api/core/) — Reads and parses an XML file.
+- **RecordingOutputState** `[enum]` in [mne](/docs/api/core/) — What a [`RecordingOutput`](/docs/api/engine/recording-output) does now.
 - **ref** `[fn]` in [mne](/docs/api/core/)
 - **ref** `[fn]` in [mne](/docs/api/core/)
 - **register_babymeg_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the babymeg:// scheme (the acquisition server of a BabyMEG system) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
+- **register_blochsim_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the blochsim:// scheme (an MR scanner simulated by the Bloch equations: a reactive FLASH sequence on a brain phantom with k-space, tracker and sequence streams and the feedback output streams pmc and rf) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
 - **register_brainamp_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainamp:// scheme (Brain Products BrainAmp) with `DeviceRegistry::instance()`.
 - **register_brainflow_file_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainflow_file:// scheme (a file BrainFlow wrote, replayed without BrainFlow) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
 - **register_brainflow_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainflow:// scheme (any board BrainFlow supports, through BrainFlow's library loaded at run time) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
@@ -386,6 +397,7 @@ Index of 493 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **register_simulated_audio_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the simulated-audio:// scheme (a clocked audio output simulated in software, optionally played into a file) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
 - **register_streaming_board_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the streaming_board:// scheme (what a BrainFlow session streams with add_streamer, received without BrainFlow) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
 - **register_tmsi_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the tmsi:// scheme (TMSi Refa and Porti) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
+- **remove_instance_file** `[fn]` in [mne](/docs/api/core/)
 - **resolve_stream** `[fn]` in [mne](/docs/api/core/) — Resolve streams by a specific property value.
 - **resolve_streams** `[fn]` in [mne](/docs/api/core/) — Resolve all streams currently available on the network.
 - **resource_path** `[fn]` in [mne](/docs/api/core/)
@@ -419,6 +431,7 @@ Index of 493 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **SourceTokenId** `[enum]` in [mne](/docs/api/core/) — Token vocabulary for the [`SourceEstimate`](/docs/api/inv/source-estimate) tokenization format.
 - **split** `[fn]` in [mne](/docs/api/core/)
 - **split_whitespace** `[fn]` in [mne](/docs/api/core/)
+- **start_detached_process** `[fn]` in [mne](/docs/api/core/) — Starts a program that outlives the caller, e.g.
 - **start_thread** `[fn]` in [mne](/docs/api/core/) — Starts a thread that applies `policy` and then runs `body`, e.g.
 - **StimArtifactMode** `[enum]` in [mne](/docs/api/core/) — Mode for stimulus artifact repair.
 - **stream_error_info** `[fn]` in [mne](/docs/api/core/)
@@ -473,12 +486,15 @@ Index of 493 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **to_string** `[fn]` in [mne](/docs/api/core/)
 - **to_string** `[fn]` in [mne](/docs/api/core/)
 - **to_string** `[fn]` in [mne](/docs/api/core/)
+- **to_string** `[fn]` in [mne](/docs/api/core/)
+- **to_string** `[fn]` in [mne](/docs/api/core/)
 - **token_ids** `[fn]` in [mne](/docs/api/core/) — Extract just the integer token IDs from a token sequence (discarding continuous values).
 - **token_values** `[fn]` in [mne](/docs/api/core/) — Extract just the continuous values from a token sequence (discarding IDs).
 - **tokenize** `[fn]` in [mne](/docs/api/core/) — Serialise an [`SourceEstimate`](/docs/api/inv/source-estimate) into a flat token sequence.
 - **TriggerEdgeDirection** `[enum]` in [mne](/docs/api/core/) — Which flanks the gradient detector finds.
 - **trimmed** `[fn]` in [mne](/docs/api/core/)
 - **UnderrunFill** `[enum]` in [mne](/docs/api/core/) — What an output device emits when the writer has not committed the sample it has to play.
+- **user_settings_dir** `[fn]` in [mne](/docs/api/core/) — The per-user folder of MNE-CPP's settings and run-time files (instance files of running applications): the variable MNE_CPP_SETTINGS_DIR if it is set (tests point it at a temporary folder), else APPDATA%\MNE-CPP on Windows, ~/Library/Application Support/MNE-CPP on macOS and $XDG_CONFIG_HOME/mne-cpp (default ~/.config/mne-cpp) elsewhere.
 - **UtcTime** `[type]` in [mne](/docs/api/core/) — A UTC time point with millisecond resolution, e.g.
 - **utf8_from_path** `[fn]` in [mne](/docs/api/core/)
 - **verify** `[fn]` in [mne](/docs/api/core/) — Determines the origin of `target` from loop-back markers against `reference` and verifies the declared clock relation: every marker must imply the same origin within `toleranceTicks`, so drift (a missing or wrong clock connection) is detected instead of producing wrong samples.
@@ -488,6 +504,7 @@ Index of 493 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **write_annotations_csv** `[fn]` in [mne](/docs/api/core/) — Writes onset, duration and description of the annotations to a CSV file.
 - **write_annotations_json** `[fn]` in [mne](/docs/api/core/) — Writes the annotations to a JSON file.
 - **write_cov** `[fn]` in [mne](/docs/api/core/) — Writes a covariance to a new FIFF file, like `mne.write_cov`.
+- **write_dicom** `[fn]` in [mne](/docs/api/core/) — Writes an MR image as a DICOM file with 16-bit signed pixels, raw = round((value - intercept) / slope) clamped to the 16-bit range, with the tags [`DICOMImage`](/docs/api/io/dicom-image) holds (a mosaic with Siemens' private tag), e.g.
 - **write_dig** `[fn]` in [mne](/docs/api/core/) — Writes digitizer points to a new FIFF file, in a measurement info block, as mne.io.write_dig.
 - **write_dig** `[fn]` in [mne](/docs/api/core/) — Writes digitizer points to a FIFF stream: a measurement info block with the FIFFB_ISOTRAK block of the points.
 - **write_events** `[fn]` in [mne](/docs/api/core/) — Writes events, like `mne.write_events`: to FIFF if the name holds ".fif", as text otherwise.
@@ -495,6 +512,7 @@ Index of 493 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **write_events_fif** `[fn]` in [mne](/docs/api/core/) — Writes events to a FIFF file.
 - **write_evokeds** `[fn]` in [mne](/docs/api/core/) — Writes evoked data sets to a FIFF file, like `mne.write_evokeds`.
 - **write_file_bytes** `[fn]` in [mne](/docs/api/core/) — Replaces a file with the given bytes.
+- **write_instance_file** `[fn]` in [mne](/docs/api/core/) — Writes the instance file instances/&lt;application&gt;-&lt;pid&gt;.json (atomically: a temporary file renamed), readable and writable by the owner only; creates the folder.
 - **write_mat_file** `[fn]` in [mne](/docs/api/core/) — Writes matrices as double arrays to an uncompressed MATLAB Level 5 MAT-file.
 - **write_matrix** `[fn]` in [mne](/docs/api/core/) — Writes a dense matrix as whitespace-separated text, one row per line.
 - **write_meas_info** `[fn]` in [mne](/docs/api/core/) — Writes the measurement info to a FIFF stream: the FIFFB_MEAS block with its FIFFB_MEAS_INFO, as mne._fiff.meas_info.write_meas_info.

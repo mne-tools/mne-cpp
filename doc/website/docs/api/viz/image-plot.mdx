@@ -341,28 +341,27 @@ ImagePlot matrixPlot(const ConnectivityNetwork& network, const std::string& titl
     plot.set_y_label("node");
 ````
 
-### [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx)
+### [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx)
 
-DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
+Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
 
-````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 246"
-    const MatrixXd rowMajor = matrix->transpose(); // Eigen stores columns; ImagePlot reads rows
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 376"
     viz::ImagePlot plot;
-    plot.set_data(3, 3, std::vector<double>(rowMajor.data(), rowMajor.data() + rowMajor.size()));
-    plot.set_colormap("RedBlue");
-    plot.set_color_range(-1.0, 1.0);
-    plot.set_title(title);
-    plot.set_x_label("signal (0 = a, 1 = b, 2 = c)");
-    plot.set_y_label("signal");
-    plot.set_colorbar_label("r");
-    place(matrices, plot.render(450, 450, metrics, font), x, 0.0);
+    plot.set_data(kFmriY, kFmriX, std::move(slice));
+    plot.set_colormap("Hot");
+    plot.set_color_range(0.0, 45.0);
+    plot.set_title("task - rest, slice 4 of the real-time fMRI run");
+    plot.set_colorbar_label("BOLD difference");
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    viz::FigureWriter::save(plot.render(520, 460, metrics, viz::Font{"", 0.0, 13.0}), "rt_fmri_activation",
+                            std::format("Real-time fMRI by folder watch: {} Siemens mosaics exported by a simulated scanner into a folder, streamed by "
+                                        "VolumeFolderSource while they were written; the block-design contrast in the middle slice.",
+                                        delivered));
+    return ok;
 }
-viz::FigureWriter::save(matrices, "envelope_correlation",
-                        std::format("Amplitude envelope correlation of three signals: a and b share an envelope (r = {:.2f}), c has its own (r = {:.2f}); "
-                                    "after orthogonalization (right) the a-b coupling stays at r = {:.2f}.",
 ````
 
-Also used in [ex_stats](../../examples/stats/ex_stats.mdx).
+Also used in [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_stats](../../examples/stats/ex_stats.mdx).
 
 ## Authors of this file
 

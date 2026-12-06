@@ -80,6 +80,28 @@ std::println("{}", JSONDocument(registry.find("pipeline/filter/h_freq")->to_json
 - Build target: `ex_engine_live` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
+## Used in examples
+
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 377"
+instance.port = channel ? (*channel)->port() : 0;
+instance.token = channel ? (*channel)->token() : std::string();
+auto agent = ControlClient::connect(instance, "assistant", ControlClientKind::Agent);
+const CommandOutcome observed = agent ? (*agent)->call("pipeline/filter/h_freq") : CommandOutcome(std::unexpected(CommandError{}));
+const CommandOutcome forbidden = agent ? (*agent)->call("pipeline/filter/h_freq", JSONObject{{"value", 30.0}}) : CommandOutcome(std::unexpected(CommandError{}));
+if (channel) {
+    (*channel)->grant_agents(true); // what the operator's control.grant does
+}
+const CommandOutcome granted = agent ? (*agent)->call("pipeline/filter/h_freq", JSONObject{{"value", 30.0}}) : CommandOutcome(std::unexpected(CommandError{}));
+const std::vector<ControlClientInfo> connected = channel ? (*channel)->clients() : std::vector<ControlClientInfo>{};
+ok &= expect(observed && !forbidden && forbidden.error().code == "forbidden" && granted && clientChanges.load() == 2 && connected.size() == 1,
+             std::format("Over the control channel an agent read the cut-off, was refused to change it ({}), and changed it once granted",
+                         forbidden ? std::string() : forbidden.error().message));
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

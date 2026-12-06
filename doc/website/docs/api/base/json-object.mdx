@@ -325,6 +325,48 @@ Removes all members.
 
 ## Used in examples
 
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 215"
+    return executor->running();
+};
+stop.handler = [executor](const JSONObject& /*params*/) -> CommandOutcome {
+    executor->stop();
+    return JSONValue(JSONObject{{"stopped", true}});
+};
+ok &= expect(registry.add(std::move(stop)).has_value(), "Application command scan.stop added");
+Engine engine;
+const auto operations = add_operations(registry, OperationRegistry::instance(), engine);
+auto amplifier = AcquisitionDevice::open("synthetic://?eeg=4&meg=0&realtime=false&duration=1");
+std::shared_ptr<AcquisitionDevice> device = amplifier ? std::make_shared<AcquisitionDevice>(std::move(*amplifier)) : nullptr;
+const auto controls = add_device_controls(registry, "amp", device);
+const auto parameters = add_node_parameters(registry, executor);
+ok &= expect(operations && controls && parameters && changes.load() == 4,
+````
+
+### [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx)
+
+The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
+
+````cpp title="src/examples/ex_engine_scan/main.cpp, line 82"
+constexpr std::string_view kVariable = "${TEST_DATA}";
+const auto resolve = [&data, kVariable](JSONObject& attributes) {
+    for (const std::string& key : attributes.keys()) {
+        const std::string text = attributes[key].to_std_string();
+        if (attributes[key].is_string() && text.starts_with(kVariable)) {
+            attributes.insert(key, data + text.substr(kVariable.size()));
+        }
+    }
+};
+for (SetupSource& source : setup.sources) {
+    resolve(source.attributes);
+}
+for (const PipelineNode& node : setup.graph.nodes()) {
+    resolve(setup.graph.node(node.id).attributes);
+````
+
 ### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
 
 An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
@@ -346,49 +388,7 @@ PipelineNode stream_node(std::string id, std::string type, JSONObject attributes
     node.inputs.push_back(std::move(input));
 ````
 
-### [ex_engine](../../examples/engine/ex_engine.mdx)
-
-The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
-
-````cpp title="src/examples/ex_engine/main.cpp, line 391"
-PipelineNode source;
-source.id = "source";
-source.op_type = "recording_source";
-source.attributes = JSONObject{{"path", path}};
-source.outputs.push_back(stream_port("out", PortDirection::Output));
-PipelineNode band;
-band.id = "filter";
-band.op_type = "filter_bandpass";
-band.attributes = JSONObject{{"l_freq", 1.0}, {"h_freq", 40.0}};
-band.inputs.push_back(stream_port("raw_data", PortDirection::Input, "source", "out"));
-band.outputs.push_back(stream_port("filtered", PortDirection::Output));
-JSONArray eventCodes;
-for (const int code : codes) {
-    eventCodes.push_back(code);
-````
-
-### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
-
-The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
-
-````cpp title="src/examples/ex_engine_live/main.cpp, line 211"
-    return executor->running();
-};
-stop.handler = [executor](const JSONObject& /*params*/) -> CommandOutcome {
-    executor->stop();
-    return JSONValue(JSONObject{{"stopped", true}});
-};
-ok &= expect(registry.add(std::move(stop)).has_value(), "Application command scan.stop added");
-Engine engine;
-const auto operations = add_operations(registry, OperationRegistry::instance(), engine);
-auto amplifier = AcquisitionDevice::open("synthetic://?eeg=4&meg=0&realtime=false&duration=1");
-std::shared_ptr<AcquisitionDevice> device = amplifier ? std::make_shared<AcquisitionDevice>(std::move(*amplifier)) : nullptr;
-const auto controls = add_device_controls(registry, "amp", device);
-const auto parameters = add_node_parameters(registry, executor);
-ok &= expect(operations && controls && parameters && changes.load() == 4,
-````
-
-Also used in [ex_base](../../examples/base/ex_base.mdx), [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx).
+Also used in [ex_engine](../../examples/engine/ex_engine.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx).
 
 ## Authors of this file
 

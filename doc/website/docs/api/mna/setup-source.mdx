@@ -85,6 +85,21 @@ setup.sources = {meg, aux};
 
 ## Used in examples
 
+### [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx)
+
+The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
+
+````cpp title="src/examples/ex_engine_scan/main.cpp, line 90"
+    };
+    for (SetupSource& source : setup.sources) {
+        resolve(source.attributes);
+    }
+    for (const PipelineNode& node : setup.graph.nodes()) {
+        resolve(setup.graph.node(node.id).attributes);
+    }
+}
+````
+
 ### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
 
 An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.

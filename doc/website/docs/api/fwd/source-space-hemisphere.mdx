@@ -57,6 +57,19 @@ Copy constructor.
 
 ---
 
+### SourceSpaceHemisphere(space)
+
+A hemisphere of the fields of a plain source space (points, normals, triangles, the sources in use), e.g.
+
+one [`ForwardSolver`](/docs/api/fwd/forward-solver) read; the patch, triangle and cluster information stays empty until it is computed. With it a computed forward solution holds hemispheres like one read from a file, so it can be clustered.
+
+**Parameters:**
+
+- **space** : *const [SourceSpace](/docs/api/fwd/source-space) &*
+  The source space.
+
+---
+
 ### SourceSpaceHemisphere(other)
 
 Move constructor: takes over the fields the copy constructor copies.

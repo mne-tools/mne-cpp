@@ -1,0 +1,82 @@
+---
+id: control-change
+title: "mne::ControlChange"
+sidebar_label: ControlChange
+sidebar_position: 116
+---
+
+# ControlChange
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/control_channel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/control_channel.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/control_channel.h>`
+
+```cpp
+struct mne::ControlChange
+```
+
+A successful call of a command that changes something, as the server reports it to the application.
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+// The same registry over the control channel: JSON-RPC 2.0 on loopback TCP with a random token, which a client
+// finds in the application's instance file; an agent may only observe until the operator grants it to act
+auto channel = ControlServer::start(registry, ControlServer::Options{.application = "ex_engine_live", .version = "3.0.0", .address = "127.0.0.1", .port = 0, .token = {}, .agents_may_act = false});
+std::atomic<int> clientChanges{0};
+if (channel) {
+    (*channel)->set_change_listener([&clientChanges](const ControlChange& change) {
+        std::println("  {} '{}' changed {}", to_string(change.client.kind), change.client.name, change.method);
+        clientChanges.fetch_add(1);
+    });
+}
+ApplicationInstance instance; // as find_instances() reads it from instances/<application>-<pid>.json
+instance.application = "ex_engine_live";
+instance.pid = current_process_id();
+instance.port = channel ? (*channel)->port() : 0;
+instance.token = channel ? (*channel)->token() : std::string();
+auto agent = ControlClient::connect(instance, "assistant", ControlClientKind::Agent);
+const CommandOutcome observed = agent ? (*agent)->call("pipeline/filter/h_freq") : CommandOutcome(std::unexpected(CommandError{}));
+const CommandOutcome forbidden = agent ? (*agent)->call("pipeline/filter/h_freq", JSONObject{{"value", 30.0}}) : CommandOutcome(std::unexpected(CommandError{}));
+if (channel) {
+    (*channel)->grant_agents(true); // what the operator's control.grant does
+}
+const CommandOutcome granted = agent ? (*agent)->call("pipeline/filter/h_freq", JSONObject{{"value", 30.0}}) : CommandOutcome(std::unexpected(CommandError{}));
+const std::vector<ControlClientInfo> connected = channel ? (*channel)->clients() : std::vector<ControlClientInfo>{};
+```
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 369"
+    (*channel)->set_change_listener([&clientChanges](const ControlChange& change) {
+        std::println("  {} '{}' changed {}", to_string(change.client.kind), change.client.name, change.method);
+        clientChanges.fetch_add(1);
+    });
+}
+ApplicationInstance instance; // as find_instances() reads it from instances/<application>-<pid>.json
+instance.application = "ex_engine_live";
+instance.pid = current_process_id();
+instance.port = channel ? (*channel)->port() : 0;
+instance.token = channel ? (*channel)->token() : std::string();
+auto agent = ControlClient::connect(instance, "assistant", ControlClientKind::Agent);
+const CommandOutcome observed = agent ? (*agent)->call("pipeline/filter/h_freq") : CommandOutcome(std::unexpected(CommandError{}));
+const CommandOutcome forbidden = agent ? (*agent)->call("pipeline/filter/h_freq", JSONObject{{"value", 30.0}}) : CommandOutcome(std::unexpected(CommandError{}));
+if (channel) {
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

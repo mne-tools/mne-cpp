@@ -1,0 +1,233 @@
+---
+id: control-server
+title: "mne::ControlServer"
+sidebar_label: ControlServer
+sidebar_position: 113
+---
+
+# ControlServer
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/control_channel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/control_channel.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/control_channel.h>`
+
+```cpp
+class mne::ControlServer
+```
+
+The server side of a control channel: listens on loopback TCP, authenticates clients by token, serves the registry's entries and the built-in control.
+
+- methods, pushes notifications to subscribers, and applies the agent policy. Every connection has a thread of its own; registry handlers run on it.
+
+JSON-RPC 2.0 control channel of an application over its [`CommandRegistry`](/docs/api/engine/command-registry), with token, client kinds and subscriptions.
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+// The same registry over the control channel: JSON-RPC 2.0 on loopback TCP with a random token, which a client
+// finds in the application's instance file; an agent may only observe until the operator grants it to act
+auto channel = ControlServer::start(registry, ControlServer::Options{.application = "ex_engine_live", .version = "3.0.0", .address = "127.0.0.1", .port = 0, .token = {}, .agents_may_act = false});
+std::atomic<int> clientChanges{0};
+if (channel) {
+    (*channel)->set_change_listener([&clientChanges](const ControlChange& change) {
+        std::println("  {} '{}' changed {}", to_string(change.client.kind), change.client.name, change.method);
+        clientChanges.fetch_add(1);
+    });
+}
+ApplicationInstance instance; // as find_instances() reads it from instances/<application>-<pid>.json
+instance.application = "ex_engine_live";
+instance.pid = current_process_id();
+instance.port = channel ? (*channel)->port() : 0;
+instance.token = channel ? (*channel)->token() : std::string();
+auto agent = ControlClient::connect(instance, "assistant", ControlClientKind::Agent);
+const CommandOutcome observed = agent ? (*agent)->call("pipeline/filter/h_freq") : CommandOutcome(std::unexpected(CommandError{}));
+const CommandOutcome forbidden = agent ? (*agent)->call("pipeline/filter/h_freq", JSONObject{{"value", 30.0}}) : CommandOutcome(std::unexpected(CommandError{}));
+if (channel) {
+    (*channel)->grant_agents(true); // what the operator's control.grant does
+}
+const CommandOutcome granted = agent ? (*agent)->call("pipeline/filter/h_freq", JSONObject{{"value", 30.0}}) : CommandOutcome(std::unexpected(CommandError{}));
+const std::vector<ControlClientInfo> connected = channel ? (*channel)->clients() : std::vector<ControlClientInfo>{};
+```
+
+---
+
+## Public Methods
+
+### ~ControlServer()
+
+Closes every connection and the channel; equals `stop()`.
+
+---
+
+### ControlServer()
+
+---
+
+### operator=()
+
+---
+
+### ControlServer()
+
+---
+
+### operator=()
+
+---
+
+### stop()
+
+Closes every connection and the channel and waits for their threads; idempotent.
+
+---
+
+### port()
+
+**Returns:**
+
+- *std::uint16_t* — The port the server listens on.
+
+---
+
+### address()
+
+**Returns:**
+
+- *const std::string &* — The address the server listens on.
+
+---
+
+### token()
+
+**Returns:**
+
+- *const std::string &* — The token clients present.
+
+---
+
+### publish(topic, params)
+
+Sends a notification to every client subscribed to `topic` (or to "*"); a client that does not take it within a short time is disconnected, so a stalled client never holds the application.
+
+**Parameters:**
+
+- **topic** : *std::string_view*
+  The notification's method, e.g. "observe.status".
+
+- **params** : *const [JSONObject](/docs/api/base/json-object) &*
+  Its parameters.
+
+**Returns:**
+
+- *std::size_t* — Clients it was sent to.
+
+---
+
+### set_change_listener(listener)
+
+**Parameters:**
+
+- **listener** : *ChangeListener*
+  Receives every change a client made; null for none.
+
+---
+
+### set_client_listener(listener)
+
+**Parameters:**
+
+- **listener** : *ClientListener*
+  Receives clients that connect and disconnect; null for none.
+
+---
+
+### grant_agents(act)
+
+Lets agents act in this session, or makes them observe-only again; what an operator's control.grant and control.revoke do.
+
+Applies to connected and future agents.
+
+**Parameters:**
+
+- **act** : *bool*
+  Whether agents may call commands that change something.
+
+---
+
+### agents_may_act()
+
+**Returns:**
+
+- *bool* — Whether agents may act.
+
+---
+
+### clients()
+
+**Returns:**
+
+- *std::vector&lt; [ControlClientInfo](/docs/api/engine/control-client-info) &gt;* — The connected clients that have said hello.
+
+---
+
+## Static Methods
+
+### start(registry, options)
+
+Opens the channel.
+
+**Parameters:**
+
+- **registry** : *[CommandRegistry](/docs/api/engine/command-registry) &*
+  The application's registry; it must outlive the server.
+
+- **options** : *Options*
+  Address, port, token and the name of the application.
+
+**Returns:**
+
+- *EngineExpected&lt; std::unique_ptr&lt; ControlServer &gt; &gt;* — The listening server, or Failed (the port cannot be opened).
+
+---
+
+### random_token()
+
+**Returns:**
+
+- *std::string* — A new random token of 32 hexadecimal digits.
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 364"
+// The same registry over the control channel: JSON-RPC 2.0 on loopback TCP with a random token, which a client
+// finds in the application's instance file; an agent may only observe until the operator grants it to act
+auto channel = ControlServer::start(registry, ControlServer::Options{.application = "ex_engine_live", .version = "3.0.0", .address = "127.0.0.1", .port = 0, .token = {}, .agents_may_act = false});
+std::atomic<int> clientChanges{0};
+if (channel) {
+    (*channel)->set_change_listener([&clientChanges](const ControlChange& change) {
+        std::println("  {} '{}' changed {}", to_string(change.client.kind), change.client.name, change.method);
+        clientChanges.fetch_add(1);
+    });
+}
+ApplicationInstance instance; // as find_instances() reads it from instances/<application>-<pid>.json
+instance.application = "ex_engine_live";
+instance.pid = current_process_id();
+instance.port = channel ? (*channel)->port() : 0;
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

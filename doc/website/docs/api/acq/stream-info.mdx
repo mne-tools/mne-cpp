@@ -101,28 +101,27 @@ Trace(const StreamInfo& info, std::size_t extraRows)
 }
 ````
 
-### [ex_engine](../../examples/engine/ex_engine.mdx)
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
 
-The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 485"
-// An output stream recorded back: every sample the device emits, fill included, lands in "<name>_capture" at
-// the same sample index (a backend creates it with DeviceBackend::addCapturedOutputStream())
-StreamInfo lineInfo;
-lineInfo.name = "stim_out";
-lineInfo.direction = StreamDirection::Output;
-lineInfo.format = SampleFormat::Float32;
-lineInfo.sfreq = 1000.0;
-StreamChannelInfo lineChannel;
-lineChannel.name = "TRG OUT";
-lineChannel.kind = StreamChannelKind::TriggerOut;
-lineInfo.channels.push_back(lineChannel);
-auto line = OutputCapture::create(lineInfo);
-auto lineWriter = line->output().writer();
-auto recorded = line->capture().reader(StreamReader::ReadMode::Lossless);
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 842"
+        const StreamInfo& info = *stream.info();
+        std::printf("  %-12s %8.2f Hz %5zu channels, geometry %u x %u x %u\n", info.name.c_str(), info.sfreq, info.channels.size(),
+                    info.geometry.shape[0], info.geometry.shape[1], info.geometry.shape[2]);
+        for (const StreamChannelInfo& channel : info.channels) {
+            if (channel.location && channel.name.ends_with("hbo")) {
+                const StreamChannelLocation& at = *channel.location;
+                const double separation = std::hypot(at.source[0] - at.detector[0], at.source[1] - at.detector[1], at.source[2] - at.detector[2]);
+                std::printf("    %-10s source-detector %4.1f mm\n", channel.name.c_str(), 1000.0 * separation);
+            }
+        }
+    }
+    device->close();
+}
 ````
 
-Also used in [ex_engine_live](../../examples/engine/ex_engine_live.mdx).
+Also used in [ex_engine](../../examples/engine/ex_engine.mdx), [ex_engine_live](../../examples/engine/ex_engine_live.mdx).
 
 ## Authors of this file
 

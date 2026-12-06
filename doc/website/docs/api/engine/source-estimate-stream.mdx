@@ -19,9 +19,11 @@ Minimal include: `#include <mne/engine/nodes/source_estimate_stream.h>`
 class mne::SourceEstimateStream
 ```
 
-Minimum-norm source estimates of streaming data with an operator that follows the noise covariance.
-
 The estimates equal `mne::MinimumNorm::calculateInverse` of an operator built by [`InverseOperator`](/docs/api/inv/inverse-operator) with the same covariance: one row per source, for a free-orientation forward solution either the component normal to the cortex or the magnitude of the current.
+
+As an engine node (since 3.0.0), created from `Settings`, it takes the measurement info from its input, the forward solution from a file (`set_forward()`) or an observed [`ForwardStream`](/docs/api/engine/forward-stream) (observe("forward", ...), the attribute forward_from), and the noise covariance from a file (`set_covariance()`) or an observed [`CovarianceStream`](/docs/api/engine/covariance-stream) (covariance_from). A side thread of the node builds the operator whenever one of them or a setting changes and hands it to `process()` at a block boundary; until the first operator the output is zero. The forward solution is reduced to channel_types (2.x always used MEG). Every block is estimated into the output; the estimate at time_point seconds after the block start is published as "estimate", unless an EOG channel's peak-to-peak exceeds reject_eog (2.x dropped those blocks). Observing an [`EvokedStream`](/docs/api/engine/evoked-stream) (evoked_from), each new average of event_code is estimated on the side thread with its number of averages and published as "evoked_estimate", at time_point seconds after the start of the epoch. The method is chosen explicitly (2.x showed MNE but computed dSPM); its default, dSPM, is what 2.x computed.
+
+Minimum-norm source estimates of streaming data with an operator that follows the noise covariance.
 
 ```cpp title="src/examples/ex_engine_streams/main.cpp"
 CovarianceStream rtNoise(*rawInfo, 2.0);                                         // noise covariance with a 2 s half-life
@@ -74,6 +76,31 @@ Uses dSPM with the default regularization.
 
 - **settings** : *Settings*
   Inverse method and regularization.
+
+---
+
+### SourceEstimateStream(settings)
+
+A source estimate node that takes the measurement info from its input in `prepare()`, the forward solution from `set_forward()` or an observed [`ForwardStream`](/docs/api/engine/forward-stream) and the covariance from `set_covariance()` or an observed [`CovarianceStream`](/docs/api/engine/covariance-stream), as [`NodeRegistry`](/docs/api/engine/node-registry) creates it.
+
+**Parameters:**
+
+- **settings** : *Settings*
+  Inverse method, regularization and what is published.
+
+---
+
+### ~SourceEstimateStream()
+
+Stops and joins the side thread.
+
+---
+
+### SourceEstimateStream()
+
+---
+
+### operator=()
 
 ---
 
@@ -140,6 +167,43 @@ Rebuilds the operator for a new noise covariance.
 
 ---
 
+### set_forward(forward)
+
+Sets the forward solution of a node created from `Settings`, before `prepare()`; reduced to channel_types.
+
+**Parameters:**
+
+- **forward** : *std::shared_ptr&lt; const [Forward](/docs/api/fwd/forward) &gt;*
+  The forward solution, shared, not copied.
+
+---
+
+### set_covariance(noiseCov)
+
+Sets the noise covariance; before `prepare()` the operator is built with it in `prepare()`, afterwards by the side thread.
+
+**Parameters:**
+
+- **noiseCov** : *const [Covariance](/docs/api/core/covariance) &*
+  Noise covariance of the data.
+
+---
+
+### wait_until_idle(timeout)
+
+Waits until the side thread has built the operator of every change it was given and estimated every average.
+
+**Parameters:**
+
+- **timeout** : *std::chrono::nanoseconds*
+  Longest wait.
+
+**Returns:**
+
+- *bool* — Whether the side thread is idle and `process()` took the newest operator.
+
+---
+
 ### reset()
 
 Keeps the operator; the estimate has no state between blocks.
@@ -156,7 +220,7 @@ Keeps the operator; the estimate has no state between blocks.
 
 ### prepare(inputs, max_samples)
 
-Checks that the operator is ready (`update()` had a noise covariance) and that the input has the channels of the measurement info; allocates the intermediate products of a block.
+Takes the measurement info from the input (node created from `Settings`), builds the operator if a covariance is known, allocates the intermediate products of a block and starts the side thread.
 
 **Parameters:**
 
@@ -168,13 +232,13 @@ Checks that the operator is ready (`update()` had a noise covariance) and that t
 
 **Returns:**
 
-- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — The source signal (one row per estimated source), or NotReady (no noise covariance yet) or ShapeMismatch.
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — The source signal (one row per source), or NotReady (no forward solution) or ShapeMismatch.
 
 ---
 
 ### process(inputs, outputs)
 
-Applies the operator to the block like `apply()`, in the memory `prepare()` allocated.
+Takes a new operator from the side thread, applies the operator to the block like `apply()` in the memory `prepare()` allocated (zero before the first operator) and publishes the estimate at the time point.
 
 **Parameters:**
 
@@ -186,7 +250,119 @@ Applies the operator to the block like `apply()`, in the memory `prepare()` allo
 
 **Returns:**
 
-- *BlockResult* — Nothing, or NotReady / NotPrepared / ShapeMismatch.
+- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch.
+
+---
+
+### observe(data, publisher)
+
+**Parameters:**
+
+- **data** : *std::string_view*
+  "covariance" (a [`CovarianceStream`](/docs/api/engine/covariance-stream)), "forward" (a [`ForwardStream`](/docs/api/engine/forward-stream)) or "evoked" (an [`EvokedStream`](/docs/api/engine/evoked-stream)).
+
+- **publisher** : *const std::shared_ptr&lt; [Node](/docs/api/engine/node) &gt; &*
+  The node that publishes it.
+
+**Returns:**
+
+- *EngineExpected&lt; void &gt;* — Nothing, or InvalidParameter.
+
+---
+
+### parameters()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — `parameter_infos()`.
+
+---
+
+### parameter(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A parameter of `parameter_infos()`.
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — The value set last, or InvalidParameter.
+
+---
+
+### stage_parameter(id, value)
+
+Stages time_point or reject_eog for a block boundary; the others are handed to the side thread.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A parameter of `parameter_infos()`.
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+**Returns:**
+
+- *EngineExpected&lt; std::unique_ptr&lt; [ParameterChange](/docs/api/engine/parameter-change) &gt; &gt;* — The change, nullptr for one the side thread applies, or InvalidParameter.
+
+---
+
+### published_results()
+
+**Returns:**
+
+- *std::vector&lt; [PublishedResultInfo](/docs/api/engine/published-result-info) &gt;* — Two results, "estimate" and "evoked_estimate" ([`SourceEstimate`](/docs/api/inv/source-estimate)).
+
+---
+
+### result_summary(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  "estimate" or "evoked_estimate".
+
+**Returns:**
+
+- *EngineExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — name, kind, version, sample, sources, nave, the largest magnitude and its source, the blocks rejected and the method; or UnknownData.
+
+---
+
+### latest(estimate, name)
+
+Reads the estimate the node published last, on any thread.
+
+**Parameters:**
+
+- **estimate** : *Published &*
+  Receives the estimate.
+
+- **name** : *std::string_view*
+  "estimate" or "evoked_estimate".
+
+**Returns:**
+
+- *std::uint64_t* — The version of the publication (1 for the first), or 0 before the first.
+
+---
+
+### rejected_blocks()
+
+**Returns:**
+
+- *std::uint64_t* — Blocks not published because of their EOG.
+
+---
+
+## Static Methods
+
+### parameter_infos()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — The live parameters: method, lambda2, loose, depth, pick_normal and channel_types rebuild the operator on the side thread; time_point and reject_eog apply at a block boundary; event_code with the next average. The descriptions [`NodeRegistry`](/docs/api/engine/node-registry) gives for "source_estimate_stream".
 
 ---
 
@@ -198,6 +374,26 @@ Applies the operator to the block like `apply()`, in the memory `prepare()` allo
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
+
+### [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx)
+
+The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
+
+````cpp title="src/examples/ex_engine_scan/main.cpp, line 213"
+const std::shared_ptr<CompiledGraph>& graph = compiled->graph;
+ok &= graph->set_parameter("clean", "h_freq", 35.0).has_value(); // committed at the first block boundary
+const auto stats = compiled->run();
+auto inverse = graph->node_as<SourceEstimateStream>("inv");
+ok &= inverse->wait_until_idle(std::chrono::minutes(2));
+SourceEstimateStream::Published estimate;
+const std::uint64_t estimates = inverse->latest(estimate, "evoked_estimate");
+const auto summary = *graph->node("cov")->result_summary("covariance");
+ok &= expect(stats && stats->errors == 0 && summary["version"].to_integer() > 0,
+             std::format("{}: {} blocks; {} covariances published, the last of {} degrees of freedom", dspm.name, stats ? stats->blocks : 0,
+                         summary["version"].to_integer(), summary["nfree"].to_integer()));
+ok &= expect(estimates > 0 && estimate.values.size() > 0,
+             std::format("source_estimate_stream localized {} averages of event 1 with the operator of the newest covariance; the last of {} "
+````
 
 ### [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx)
 

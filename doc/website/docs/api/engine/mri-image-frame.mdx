@@ -1,0 +1,62 @@
+---
+id: mri-image-frame
+title: "mne::MRIImageFrame"
+sidebar_label: MRIImageFrame
+sidebar_position: 120
+---
+
+# MRIImageFrame
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/mri_reconstruction_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/mri_reconstruction_stream.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/mri_reconstruction_stream.h>`
+
+```cpp
+struct mne::MRIImageFrame
+```
+
+An image reconstructed from k-space: magnitude and complex image, which image of the stream and how complete.
+
+```cpp title="src/examples/ex_acq_mri/main.cpp"
+// k-space as the engine sees it: coils and trajectory as rows; the node publishes the image after every line
+const StreamSource::Settings gating{.gating = true, .low_latency = false};
+auto kspace = std::make_shared<StreamSource>(mr->findStream("kspace"), nullptr, gating);
+auto reconstruction = std::make_shared<MRIReconstructionStream>();
+```
+
+---
+
+## Example
+
+- Start here: [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx) — Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+- Full source: [`src/examples/ex_acq_mri/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_mri/main.cpp)
+- Build target: `ex_acq_mri` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx)
+
+Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 205"
+MRIImageFrame frame;
+const std::vector<double> played = read_doubles(*sequence, kTRs, 8);
+if (reconstruction->latest(frame) == 0 || !frame.complete || played.size() != kTRs * 8) {
+    return result;
+}
+result.image = frame.magnitude;
+result.direct = reconstruct_directly(*readouts, decoder);
+for (std::size_t tr = 0; tr < kTRs; ++tr) {
+    result.flip.push_back(played[tr * 8]);
+    result.yaw.push_back(played[tr * 8 + 5]);
+    result.late += played[tr * 8 + 7] > 0.5 ? 1 : 0;
+}
+result.verified = reconstruction->trajectory_check().lines_verified;
+result.triggers = flip->triggers();
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

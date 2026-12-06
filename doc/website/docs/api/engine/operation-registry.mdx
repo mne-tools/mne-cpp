@@ -184,7 +184,7 @@ const double* peakValue = peak ? engine.get_as<double>(peak->outputs.at("peak"))
 
 The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_engine_live/main.cpp, line 216"
+````cpp title="src/examples/ex_engine_live/main.cpp, line 220"
 };
 ok &= expect(registry.add(std::move(stop)).has_value(), "Application command scan.stop added");
 Engine engine;

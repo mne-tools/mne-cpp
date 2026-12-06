@@ -82,7 +82,7 @@ Initializes the MNE forward solution.
 
 ---
 
-### cluster_forward_solution(p_AnnotationSet, p_iClusterSize, p_D, p_pNoise_cov, p_pInfo, p_sMethod)
+### cluster_forward_solution(p_AnnotationSet, p_iClusterSize, p_D, p_pNoise_cov, p_pInfo, p_sMethod, seed)
 
 Cluster the forward solution and stores the result to p_fwdOut.
 
@@ -107,6 +107,9 @@ The clustering is done by using the provided annotations
 
 - **p_sMethod** : *const std::string &*
   "cityblock" or "sqeuclidean".
+
+- **seed** : *std::uint32_t*
+  Seed of the k-means starting centroids (since 3.0.0); each region seeds its own k-means from it and its label, so equal seeds give equal clusters whatever the threads do. Before 3.0.0 every call drew a random seed.
 
 **Returns:**
 

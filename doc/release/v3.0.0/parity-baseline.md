@@ -20,7 +20,7 @@ tested, not that its output was compared with MNE-Python.
 |---|---:|
 | equivalent | 135 |
 | exceeds | 0 |
-| implemented | 143 |
+| implemented | 144 |
 | partial | 95 |
 
 Equivalence claims without static cross-validation: none
@@ -31,9 +31,9 @@ Equivalence claims without static cross-validation: none
 |---|---:|---:|---:|
 | cross-validated-static | 37 | 152 | 189 |
 | cross-validated-live | 0 | 1 | 1 |
-| tested | 71 | 110 | 181 |
+| tested | 72 | 110 | 182 |
 | unverified | 2 | 0 | 2 |
-| **all claims** | 110 | 263 | 373 |
+| **all claims** | 111 | 263 | 374 |
 
 `cross-validated-live` tests call whatever `mne` is installed, so they are neither pinned nor deterministic.
 

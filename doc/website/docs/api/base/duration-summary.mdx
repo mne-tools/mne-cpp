@@ -42,7 +42,7 @@ Log::info("p50 {} ns, p99 {} ns, p99.9 {} ns of {} durations", summary.p50.count
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.
 
-````cpp title="src/examples/ex_base/main.cpp, line 384"
+````cpp title="src/examples/ex_base/main.cpp, line 395"
 const DurationSummary summary = durations.summary();
 Log::info("p50 {} ns, p99 {} ns, p99.9 {} ns of {} durations", summary.p50.count(), summary.p99.count(), summary.p999.count(), summary.count);
 const auto within = [](std::chrono::nanoseconds value, double expected) {

@@ -1,0 +1,181 @@
+---
+id: shared-memory-segment
+title: "mne::SharedMemorySegment"
+sidebar_label: SharedMemorySegment
+sidebar_position: 102
+---
+
+# SharedMemorySegment
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/shared_memory.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/shared_memory.h)
+
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/shared_memory.h>`
+
+```cpp
+class mne::SharedMemorySegment
+```
+
+A named block of memory shared between processes; move-only.
+
+The creator's object owns the name and removes it on destruction; an opened segment only unmaps. The bytes are zero-filled when created and aligned to the page size.
+
+Named shared memory: create under a name in one process, open by the name in another.
+
+```cpp title="src/examples/ex_base/main.cpp"
+// Qt:   QSharedMemory memory("key"); memory.create(4096); ... QSharedMemory other("key"); other.attach();
+const std::string segmentName = std::format("mnex{}", current_process_id()); // short: macOS allows 31 characters
+auto segment = SharedMemorySegment::create(segmentName, 4096);               // the creator owns the name
+auto mapped = SharedMemorySegment::open(segmentName);                        // e.g. in another process
+if (segment && mapped) {
+    segment->bytes()[0] = std::byte{42};
+}
+```
+
+---
+
+## Public Methods
+
+### SharedMemorySegment()
+
+An empty segment that maps nothing.
+
+---
+
+### ~SharedMemorySegment()
+
+Unmaps the memory; the creator also removes the name.
+
+---
+
+### SharedMemorySegment(other)
+
+---
+
+### operator=(other)
+
+---
+
+### SharedMemorySegment()
+
+---
+
+### operator=()
+
+---
+
+### bytes()
+
+**Returns:**
+
+- *std::span&lt; std::byte &gt;* — The mapped bytes; empty for an empty segment.
+
+---
+
+### bytes()
+
+**Returns:**
+
+- *std::span&lt; const std::byte &gt;* — The mapped bytes; empty for an empty segment.
+
+---
+
+### name()
+
+**Returns:**
+
+- *const std::string &* — Its name; empty for an empty segment.
+
+---
+
+### owner()
+
+**Returns:**
+
+- *bool* — Whether this object created the segment and removes its name.
+
+---
+
+### valid()
+
+**Returns:**
+
+- *bool* — Whether it maps memory.
+
+---
+
+## Static Methods
+
+### create(name, bytes)
+
+Creates a segment and maps it.
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  Its name (`valid_name()`); no segment of this name may exist.
+
+- **bytes** : *std::size_t*
+  Its size, at least one byte.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [SharedMemorySegment](/docs/api/base/shared-memory-segment) &gt;* — The segment, zero-filled, or Format (an invalid name or size), Io (the name is taken or the system refuses) or Unsupported (WebAssembly).
+
+---
+
+### open(name)
+
+Maps a segment another process created, readable and writable.
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  Its name.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [SharedMemorySegment](/docs/api/base/shared-memory-segment) &gt;* — The segment, or Format (an invalid name), NotFound (no segment of this name), Io or Unsupported.
+
+---
+
+### valid_name(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  A name.
+
+**Returns:**
+
+- *bool* — Whether it is a valid segment name: 1 to kMaxNameLength letters, digits, '.', '_' or '-'.
+
+---
+
+## Example
+
+- Start here: [ex_base](../../examples/base/ex_base.mdx) — Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.
+- Full source: [`src/examples/ex_base/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_base/main.cpp)
+- Build target: `ex_base` (runs under CTest)
+
+## Used in examples
+
+### [ex_base](../../examples/base/ex_base.mdx)
+
+Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.
+
+````cpp title="src/examples/ex_base/main.cpp, line 356"
+// Qt:   QSharedMemory memory("key"); memory.create(4096); ... QSharedMemory other("key"); other.attach();
+const std::string segmentName = std::format("mnex{}", current_process_id()); // short: macOS allows 31 characters
+auto segment = SharedMemorySegment::create(segmentName, 4096);               // the creator owns the name
+auto mapped = SharedMemorySegment::open(segmentName);                        // e.g. in another process
+if (segment && mapped) {
+    segment->bytes()[0] = std::byte{42};
+}
+ok &= expect(segment && mapped && mapped->bytes()[0] == std::byte{42} && !mapped->owner(), "SharedMemorySegment shared its bytes under a name");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

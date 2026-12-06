@@ -85,12 +85,20 @@ classDiagram
     click EvokedStream href "../../engine/evoked-stream/"
     Node <|-- FilterStream
     click FilterStream href "../../engine/filter-stream/"
+    Node <|-- ForwardStream
+    click ForwardStream href "../../engine/forward-stream/"
     Node <|-- HeadPositionStream
     click HeadPositionStream href "../../engine/head-position-stream/"
     Node <|-- InferenceStream
     click InferenceStream href "../../engine/inference-stream/"
+    Node <|-- MRIReconstructionStream
+    click MRIReconstructionStream href "../../engine/mri-reconstruction-stream/"
     Node <|-- NoisePSDStream
     click NoisePSDStream href "../../engine/noise-psd-stream/"
+    Node <|-- NoiseReductionStream
+    click NoiseReductionStream href "../../engine/noise-reduction-stream/"
+    Node <|-- RecordingOutput
+    click RecordingOutput href "../../engine/recording-output/"
     Node <|-- SourceEstimateStream
     click SourceEstimateStream href "../../engine/source-estimate-stream/"
     Node <|-- SourceNode
@@ -284,6 +292,26 @@ A JSON summary of the newest value of a published result, readable on any thread
 **Returns:**
 
 - *EngineExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — The summary, or UnknownData if the node publishes no such result.
+
+---
+
+### observe(data, publisher)
+
+Lets the node follow a result another node of the graph publishes (`published_results()`), e.g.
+
+a source estimate the covariance of a [`CovarianceStream`](/docs/api/engine/covariance-stream). A setup names the publisher with the attribute "&lt;data&gt;_from" of the observing node; `NodeRegistry::instantiate()` calls observe(&lt;data&gt;, publisher) after it created every node of the graph and before any is prepared, also for a node it keeps from the running graph. The observer reads the publication on a thread of its own, never on the real-time thread, and hands what it derives from it (an operator, a forward solution) to `process()` at a block boundary.
+
+**Parameters:**
+
+- **data** : *std::string_view*
+  What the node observes, e.g. "covariance", "forward", "head_position", "evoked".
+
+- **publisher** : *const std::shared_ptr&lt; Node &gt; &*
+  The node of the graph that publishes it.
+
+**Returns:**
+
+- *EngineExpected&lt; void &gt;* — Nothing, or InvalidParameter: the node observes no such data, or the publisher does not publish it.
 
 ---
 

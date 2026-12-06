@@ -1,0 +1,337 @@
+---
+id: forward-stream
+title: "mne::ForwardStream"
+sidebar_label: ForwardStream
+sidebar_position: 250
+---
+
+# ForwardStream
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/forward_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/forward_stream.h)
+
+:::info[Python equivalent]
+`mne.make_forward_solution` in MNE-Python.
+:::
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/forward_stream.h>`
+
+```cpp
+class mne::ForwardStream
+```
+
+The forward solution of a streaming measurement, kept current with the head position.
+
+The first solution is computed by `compute()`: by [`NodeRegistry`](/docs/api/engine/node-registry) when the setup names the measurement file ("meas"), otherwise in `prepare()` from the input's measurement info. A node that observes a [`HeadPositionStream`](/docs/api/engine/head-position-stream) (observe("head_position", ...), the attribute head_position_from) follows its accepted fits on a thread of its own: when the head moved more than movement_threshold (mm) or rotated more than rotation_threshold (degrees) since the head position of the current solution, and recompute is on, the MEG part is computed again for the new head position (`ForwardSolver::updateHeadPos()`) into a new solution, which is published; consumers keep the one they hold (2.x changed the emitted solution in place). With clustering on, every solution is clustered by the cortical parcellation of atlas (aparc.a2009s) into clusters of at most cluster_size sources, with the k-means seeded by seed (2.x seeded randomly and crashed on computed solutions). `process()` does nothing on the real-time thread.
+
+A forward solution that follows the head position, recomputed on a side thread and published.
+
+```cpp title="src/examples/ex_engine_scan/main.cpp"
+// Head tracking: the forward solution follows the head position the HPI node publishes, on a side thread
+EngineSetup tracking;
+tracking.name = "head_tracking";
+SetupSource hpiRecording;
+hpiRecording.id = "meg";
+hpiRecording.type = "recording_source";
+hpiRecording.attributes = JSONObject{{"path", data + "/MEG/sample/test_hpiFit_raw.fif"}};
+hpiRecording.reference = true;
+tracking.sources = {hpiRecording};
+JSONObject coils{{"window", 300}, {"hop", 150}, {"max_error", 10.0}, {"movement_threshold", 3.0}};
+coils.insert("coil_frequencies", JSONArray{166, 154, 161, 158});
+// Offline the recording is read faster than the coils are fitted: fit on the engine's thread, every window
+coils.insert("asynchronous", false);
+tracking.graph.add_node(stream_node("hpi", "head_position_stream", coils, "meg"));
+tracking.graph.add_node(stream_node("fwd", "forward_stream",
+                                    JSONObject{{"bem", data + "/subjects/sample/bem/sample-5120-bem.fif"},
+                                               {"src", data + "/subjects/sample/bem/sample-oct-6-src.fif"},
+                                               {"mri_head", data + "/MEG/sample/all-trans.fif"},
+                                               {"meas", data + "/MEG/sample/test_hpiFit_raw.fif"},
+                                               {"include_eeg", false},
+                                               {"movement_threshold", 2.0},
+                                               {"head_position_from", "hpi"}},
+                                    "meg"));
+tracking.graph.add_node(stream_node("coh", "connectivity_stream", JSONObject{{"metric", "COR"}, {"trials", 5}, {"channels", "grad"}}, "meg"));
+tracking.execution.block_size = 200;
+auto headTracking = engine.load_setup(tracking);
+if (!headTracking) {
+    std::println(stderr, "{}", headTracking.error().message);
+    return EXIT_FAILURE;
+}
+ok &= headTracking->graph->set_parameter("coh", "metric", std::string("COH")).has_value();
+const auto tracked = headTracking->run();
+auto positions = headTracking->graph->node_as<HeadPositionStream>("hpi");
+auto forward = headTracking->graph->node_as<ForwardStream>("fwd");
+ok &= forward->wait_until_idle(std::chrono::minutes(5));
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- ForwardStream
+    click Node href "../../engine/node/"
+```
+
+---
+
+## Public Methods
+
+### ForwardStream(settings)
+
+**Parameters:**
+
+- **settings** : *Settings*
+  Model files and settings.
+
+---
+
+### ~ForwardStream()
+
+Stops and joins the side thread.
+
+---
+
+### ForwardStream()
+
+---
+
+### operator=()
+
+---
+
+### compute(info)
+
+Computes the first solution, on the calling thread, and publishes it; does nothing if there is one.
+
+**Parameters:**
+
+- **info** : *std::shared_ptr&lt; const [Info](/docs/api/core/info) &gt;*
+  Measurement info of the sensors; null to read it from `Settings::meas`.
+
+**Returns:**
+
+- *EngineExpected&lt; void &gt;* — Nothing, or InvalidParameter (no measurement, a model file that cannot be read) / Failed.
+
+---
+
+### forward()
+
+**Returns:**
+
+- *std::shared_ptr&lt; const [Forward](/docs/api/fwd/forward) &gt;* — The newest solution, clustered if clustering is on; null before `compute()`.
+
+---
+
+### set_head_position(dev_head_t)
+
+Hands a head position to the side thread, as an observed [`HeadPositionStream`](/docs/api/engine/head-position-stream) does; the solution is computed again if it moved more than the thresholds.
+
+**Parameters:**
+
+- **dev_head_t** : *const Eigen::Matrix4d &*
+  Device to head transformation.
+
+---
+
+### wait_until_idle(timeout)
+
+Waits until the side thread has handled every head position and setting it was given.
+
+**Parameters:**
+
+- **timeout** : *std::chrono::nanoseconds*
+  Longest wait.
+
+**Returns:**
+
+- *bool* — Whether the side thread is idle.
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "forward_stream", input "in", no output, allocation-free (it computes on its side thread).
+
+---
+
+### prepare(inputs, max_samples)
+
+Computes the first solution from the input's measurement info if there is none, and starts the side thread.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  One signal.
+
+- **max_samples** : *Eigen::Index*
+  Most samples per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — No outputs, or ShapeMismatch / InvalidParameter / Failed.
+
+---
+
+### process(inputs, outputs)
+
+Does nothing: the solution follows the head position on the side thread.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One block.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  None.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or NotPrepared.
+
+---
+
+### reset()
+
+Keeps the solution.
+
+---
+
+### observe(data, publisher)
+
+**Parameters:**
+
+- **data** : *std::string_view*
+  "head_position".
+
+- **publisher** : *const std::shared_ptr&lt; [Node](/docs/api/engine/node) &gt; &*
+  A [`HeadPositionStream`](/docs/api/engine/head-position-stream).
+
+**Returns:**
+
+- *EngineExpected&lt; void &gt;* — Nothing, or InvalidParameter.
+
+---
+
+### parameters()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — `parameter_infos()`.
+
+---
+
+### parameter(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A parameter of `parameter_infos()`.
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — The value set last, or InvalidParameter.
+
+---
+
+### stage_parameter(id, value)
+
+Applies a parameter for the side thread: clustering, cluster_size and seed republish the solution; include_meg, include_eeg, accurate and mindist compute it anew.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A parameter of `parameter_infos()`.
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+**Returns:**
+
+- *EngineExpected&lt; std::unique_ptr&lt; [ParameterChange](/docs/api/engine/parameter-change) &gt; &gt;* — nullptr (applied), or InvalidParameter.
+
+---
+
+### published_results()
+
+**Returns:**
+
+- *std::vector&lt; [PublishedResultInfo](/docs/api/engine/published-result-info) &gt;* — One result, "forward" (`ResultKind::Other`).
+
+---
+
+### result_summary(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  "forward".
+
+**Returns:**
+
+- *EngineExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — name, kind, version, sample, nchan, nsource, clustered, computation and dev_head_t (16 numbers, row major) of the newest solution, or UnknownData.
+
+---
+
+### latest(published)
+
+Reads the solution the node published last, on any thread.
+
+**Parameters:**
+
+- **published** : *Published &*
+  Receives the solution.
+
+**Returns:**
+
+- *std::uint64_t* — The version of the publication (1 for the first), or 0 before the first.
+
+---
+
+## Static Methods
+
+### parameter_infos()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — The live parameters, all applied by the side thread: recompute, movement_threshold (mm), rotation_threshold (degrees), clustering, cluster_size and seed republish or recompute when they matter; include_meg, include_eeg, accurate and mindist (mm) compute the solution anew. The descriptions [`NodeRegistry`](/docs/api/engine/node-registry) gives for "forward_stream".
+
+---
+
+## Example
+
+- Start here: [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx) — The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
+- Full source: [`src/examples/ex_engine_scan/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_scan/main.cpp)
+- Build target: `ex_engine_scan` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx)
+
+The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
+
+````cpp title="src/examples/ex_engine_scan/main.cpp, line 281"
+ok &= headTracking->graph->set_parameter("coh", "metric", std::string("COH")).has_value();
+const auto tracked = headTracking->run();
+auto positions = headTracking->graph->node_as<HeadPositionStream>("hpi");
+auto forward = headTracking->graph->node_as<ForwardStream>("fwd");
+ok &= forward->wait_until_idle(std::chrono::minutes(5));
+HeadPositionStream::Published position;
+const std::uint64_t accepted = positions->latest(position);
+const std::vector<HeadPositionFit> fits = positions->take_fits();
+const auto solution = *forward->result_summary("forward");
+ok &= expect(tracked && tracked->errors == 0 && accepted > 0 && solution["computation"].to_integer() >= 2,
+             std::format("head_tracking: {} head positions accepted, the last {:.1f} mm from the reference; forward_stream computed its solution of "
+                         "{} sources {} times as the head moved",
+                         accepted, 1000.0 * position.movement, solution["nsource"].to_integer(), solution["computation"].to_integer()));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Ruben Dörfel &lt;ruben.doerfel@tu-ilmenau.de&gt;
+- Johannes Vorwerk &lt;j.vorw01@gmail.com&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;

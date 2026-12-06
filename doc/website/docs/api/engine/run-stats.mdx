@@ -76,7 +76,7 @@ std::thread runner([&] { liveStats = executor.run({.timeout = 2s}); }); // the r
 
 The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_engine_live/main.cpp, line 299"
+````cpp title="src/examples/ex_engine_live/main.cpp, line 303"
 const RunStats stats = executor->stats();
 const auto changed = std::ranges::find(commits, std::string("h_freq"), &ParameterCommit::parameter);
 ok &= expect(lowered && fewer && longer && commits.size() == 3 && changed != commits.end(),

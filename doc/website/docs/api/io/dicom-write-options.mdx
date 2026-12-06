@@ -1,0 +1,49 @@
+---
+id: dicom-write-options
+title: "mne::DICOMWriteOptions"
+sidebar_label: DICOMWriteOptions
+sidebar_position: 57
+---
+
+# DICOMWriteOptions
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/dicom/dicom_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/dicom/dicom_file.h)
+
+`#include <mne/io/io.h>`
+
+Minimal include: `#include <mne/io/dicom/dicom_file.h>`
+
+```cpp
+struct mne::DICOMWriteOptions
+```
+
+How `write_dicom()` encodes an image.
+
+Encoding options of `write_dicom()`.
+
+```cpp title="src/examples/ex_acq_mri/main.cpp"
+DICOMImage image;
+image.mosaic_images = kFmriZ; // six 16 x 16 slices tiled 3 x 3 into one 48 x 48 image, as a Siemens scanner exports them
+image.rows = static_cast<std::uint16_t>(3 * kFmriY);
+image.columns = static_cast<std::uint16_t>(3 * kFmriX);
+image.pixel_spacing = {3.0, 3.0};
+image.slice_thickness = 4.0;
+image.image_position = std::array<double, 3>{-72.0, -72.0, -10.0};
+image.image_orientation = std::array<double, 6>{1.0, 0.0, 0.0, 0.0, 1.0, 0.0};
+image.repetition_time = 1000.0;
+image.acquisition_number = v + 1;
+image.acquisition_time = 9.0 * 3600.0 + v; // 09:00:00 plus one TR per volume
+image.pixels.assign(std::size_t{image.rows} * image.columns, 0.0F);
+```
+
+---
+
+## Example
+
+- Start here: [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx) — Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+- Full source: [`src/examples/ex_acq_mri/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_mri/main.cpp)
+- Build target: `ex_acq_mri` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

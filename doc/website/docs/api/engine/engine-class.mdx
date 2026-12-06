@@ -309,7 +309,7 @@ ok &= expect(written && readBack && readBack->setups.size() == 2 && readBack->to
 
 The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_engine_live/main.cpp, line 215"
+````cpp title="src/examples/ex_engine_live/main.cpp, line 219"
     return JSONValue(JSONObject{{"stopped", true}});
 };
 ok &= expect(registry.add(std::move(stop)).has_value(), "Application command scan.stop added");
@@ -325,6 +325,8 @@ ok &= expect(operations && controls && parameters && changes.load() == 4,
 const CommandOutcome gain = registry.invoke("devices/amp/gain", JSONObject{{"value", 2.0}});
 ok &= expect(gain && gain->to_object()["value"].to_double() == 2.0, "devices/amp/gain set to 2 through the registry and read back");
 ````
+
+Also used in [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx).
 
 ## Authors of this file
 

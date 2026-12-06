@@ -3,46 +3,46 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 526,
-    "exported_free_functions": 327,
-    "registered_classes": 747,
+    "exported_classes": 543,
+    "exported_free_functions": 338,
+    "registered_classes": 769,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
-    "registered_header_only": 213,
+    "registered_header_only": 218,
     "registered_stale": 0,
-    "registered_with_test": 638,
+    "registered_with_test": 660,
     "registered_test_unresolved": 0,
-    "registered_with_example": 534,
+    "registered_with_example": 556,
     "registered_example_not_built": 0,
-    "registered_with_python_equiv": 110,
+    "registered_with_python_equiv": 111,
     "registered_without_api_page": 0,
-    "with_snippet": 567,
-    "public_api_units": 752,
-    "example_eligible": 537,
+    "with_snippet": 589,
+    "public_api_units": 774,
+    "example_eligible": 559,
     "example_exempt": 215,
-    "eligible_backed_by_registry_example": 532,
+    "eligible_backed_by_registry_example": 554,
     "eligible_used_by_some_example": 3,
-    "examples_on_disk": 90,
-    "examples_built": 90
+    "examples_on_disk": 92,
+    "examples_built": 92
   },
   "by_library": {
     "acq": {
-      "public": 64,
-      "registered": 62,
-      "with_test": 62,
-      "eligible": 47,
-      "eligible_with_registry_example": 45,
+      "public": 67,
+      "registered": 65,
+      "with_test": 65,
+      "eligible": 50,
+      "eligible_with_registry_example": 48,
       "eligible_used_by_example": 3,
-      "with_snippet": 58
+      "with_snippet": 61
     },
     "base": {
-      "public": 36,
-      "registered": 36,
-      "with_test": 36,
-      "eligible": 35,
-      "eligible_with_registry_example": 35,
+      "public": 37,
+      "registered": 37,
+      "with_test": 37,
+      "eligible": 36,
+      "eligible_with_registry_example": 36,
       "eligible_used_by_example": 0,
-      "with_snippet": 35
+      "with_snippet": 36
     },
     "channels": {
       "public": 14,
@@ -81,13 +81,13 @@
       "with_snippet": 56
     },
     "engine": {
-      "public": 64,
-      "registered": 64,
-      "with_test": 64,
-      "eligible": 61,
-      "eligible_with_registry_example": 61,
+      "public": 79,
+      "registered": 79,
+      "with_test": 79,
+      "eligible": 76,
+      "eligible_with_registry_example": 76,
       "eligible_used_by_example": 0,
-      "with_snippet": 62
+      "with_snippet": 77
     },
     "fs": {
       "public": 8,
@@ -117,13 +117,13 @@
       "with_snippet": 44
     },
     "io": {
-      "public": 28,
-      "registered": 28,
-      "with_test": 10,
-      "eligible": 27,
-      "eligible_with_registry_example": 27,
+      "public": 30,
+      "registered": 30,
+      "with_test": 12,
+      "eligible": 29,
+      "eligible_with_registry_example": 29,
       "eligible_used_by_example": 0,
-      "with_snippet": 27
+      "with_snippet": 29
     },
     "math": {
       "public": 10,
@@ -153,13 +153,13 @@
       "with_snippet": 20
     },
     "mri": {
-      "public": 8,
-      "registered": 8,
-      "with_test": 0,
-      "eligible": 8,
-      "eligible_with_registry_example": 8,
+      "public": 9,
+      "registered": 9,
+      "with_test": 1,
+      "eligible": 9,
+      "eligible_with_registry_example": 9,
       "eligible_used_by_example": 0,
-      "with_snippet": 8
+      "with_snippet": 9
     },
     "network": {
       "public": 4,
@@ -331,6 +331,11 @@
     },
     {
       "name": "register_simulated_audio_scheme",
+      "header": "acq/devices/device_schemes.h",
+      "library": "acq"
+    },
+    {
+      "name": "register_blochsim_scheme",
       "header": "acq/devices/device_schemes.h",
       "library": "acq"
     },
@@ -785,6 +790,26 @@
       "library": "base"
     },
     {
+      "name": "start_detached_process",
+      "header": "base/process.h",
+      "library": "base"
+    },
+    {
+      "name": "current_process_id",
+      "header": "base/process.h",
+      "library": "base"
+    },
+    {
+      "name": "process_running",
+      "header": "base/process.h",
+      "library": "base"
+    },
+    {
+      "name": "user_settings_dir",
+      "header": "base/process.h",
+      "library": "base"
+    },
+    {
       "name": "host_name",
       "header": "base/process.h",
       "library": "base"
@@ -1165,6 +1190,26 @@
       "library": "dsp"
     },
     {
+      "name": "instances_dir",
+      "header": "engine/application_instance.h",
+      "library": "engine"
+    },
+    {
+      "name": "write_instance_file",
+      "header": "engine/application_instance.h",
+      "library": "engine"
+    },
+    {
+      "name": "remove_instance_file",
+      "header": "engine/application_instance.h",
+      "library": "engine"
+    },
+    {
+      "name": "find_instances",
+      "header": "engine/application_instance.h",
+      "library": "engine"
+    },
+    {
       "name": "to_string",
       "header": "engine/command_registry.h",
       "library": "engine"
@@ -1207,6 +1252,11 @@
     {
       "name": "apply_schema_defaults",
       "header": "engine/command_schema.h",
+      "library": "engine"
+    },
+    {
+      "name": "to_string",
+      "header": "engine/control_channel.h",
       "library": "engine"
     },
     {
@@ -1282,6 +1332,11 @@
     {
       "name": "to_string",
       "header": "engine/node_policy.h",
+      "library": "engine"
+    },
+    {
+      "name": "to_string",
+      "header": "engine/nodes/recording_output.h",
       "library": "engine"
     },
     {
@@ -2419,6 +2474,52 @@
       "exempt_reason": null
     },
     {
+      "name": "MRReadoutDecoder",
+      "header": "acq/mr_readout.h",
+      "library": "acq",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_blochsim",
+      "test_resolves": true,
+      "example": "ex_acq_mri",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_mri/main.cpp#acq_mri_readout",
+        "ex_acq_mri/main.cpp#acq_mri_readout",
+        "ex_acq_mri/main.cpp#acq_mri_readout"
+      ],
+      "api_page": "doc/website/docs/api/acq/mr-readout-decoder.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "MRReadoutHeader",
+      "header": "acq/mr_readout.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_blochsim",
+      "test_resolves": true,
+      "example": "ex_acq_mri",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_mri/main.cpp#acq_mri_readout",
+        "ex_acq_mri/main.cpp#acq_mri_readout",
+        "ex_acq_mri/main.cpp#acq_mri_readout"
+      ],
+      "api_page": "doc/website/docs/api/acq/mr-readout-header.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "OutputCapture",
       "header": "acq/output_capture.h",
       "library": "acq",
@@ -2994,6 +3095,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
+        "ex_acq_devices/main.cpp#acq_devices_modalities",
         "ex_acq_performance/main.cpp#acq_stream_info",
         "ex_engine_live/main.cpp#engine_live_geometry",
         "ex_acq_performance/main.cpp#acq_stream_info"
@@ -3017,11 +3119,36 @@
       "example_state": "built",
       "including_examples": [],
       "snippets": [
+        "ex_acq_devices/main.cpp#acq_devices_modalities",
         "ex_acq_performance/main.cpp#acq_stream_info",
         "ex_engine_live/main.cpp#engine_live_geometry",
         "ex_acq_performance/main.cpp#acq_stream_info"
       ],
       "api_page": "doc/website/docs/api/acq/stream-channel-info.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "StreamChannelLocation",
+      "header": "acq/stream_info.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_acquisition_device",
+      "test_resolves": true,
+      "example": "ex_acq_devices",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_devices/main.cpp#acq_devices_modalities",
+        "ex_acq_performance/main.cpp#acq_stream_info",
+        "ex_engine_live/main.cpp#engine_live_geometry",
+        "ex_acq_performance/main.cpp#acq_stream_info"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-channel-location.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -3040,6 +3167,7 @@
       "example_state": "built",
       "including_examples": [],
       "snippets": [
+        "ex_acq_devices/main.cpp#acq_devices_modalities",
         "ex_acq_performance/main.cpp#acq_stream_info",
         "ex_engine_live/main.cpp#engine_live_geometry",
         "ex_acq_performance/main.cpp#acq_stream_info"
@@ -3063,6 +3191,7 @@
       "example_state": "built",
       "including_examples": [],
       "snippets": [
+        "ex_acq_devices/main.cpp#acq_devices_modalities",
         "ex_acq_performance/main.cpp#acq_stream_info",
         "ex_engine_live/main.cpp#engine_live_geometry",
         "ex_acq_performance/main.cpp#acq_stream_info"
@@ -3086,6 +3215,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
+        "ex_acq_devices/main.cpp#acq_devices_modalities",
         "ex_acq_performance/main.cpp#acq_stream_info",
         "ex_engine_live/main.cpp#engine_live_geometry",
         "ex_acq_performance/main.cpp#acq_stream_info"
@@ -4081,6 +4211,27 @@
         "ex_base/main.cpp#sha256_usage"
       ],
       "api_page": "doc/website/docs/api/base/sha256.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SharedMemorySegment",
+      "header": "base/shared_memory.h",
+      "library": "base",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_base_shared_memory",
+      "test_resolves": true,
+      "example": "ex_base",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_base/main.cpp#shared_memory_usage"
+      ],
+      "api_page": "doc/website/docs/api/base/shared-memory-segment.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -6766,6 +6917,27 @@
       "exempt_reason": null
     },
     {
+      "name": "ApplicationInstance",
+      "header": "engine/application_instance.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_control_channel",
+      "test_resolves": true,
+      "example": "ex_engine_live",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_live/main.cpp#engine_live_control_channel"
+      ],
+      "api_page": "doc/website/docs/api/engine/application-instance.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "BlockExecutor",
       "header": "engine/block_executor.h",
       "library": "engine",
@@ -7029,6 +7201,102 @@
         "ex_engine/main.cpp#engine_safety"
       ],
       "api_page": "doc/website/docs/api/engine/source-stats.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ControlChange",
+      "header": "engine/control_channel.h",
+      "library": "engine",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_control_channel",
+      "test_resolves": true,
+      "example": "ex_engine_live",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_live/main.cpp#engine_live_control_channel",
+        "ex_engine_live/main.cpp#engine_live_control_channel",
+        "ex_engine_live/main.cpp#engine_live_control_channel",
+        "ex_engine_live/main.cpp#engine_live_control_channel"
+      ],
+      "api_page": "doc/website/docs/api/engine/control-change.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ControlClient",
+      "header": "engine/control_channel.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_control_channel",
+      "test_resolves": true,
+      "example": "ex_engine_live",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_live/main.cpp#engine_live_control_channel",
+        "ex_engine_live/main.cpp#engine_live_control_channel",
+        "ex_engine_live/main.cpp#engine_live_control_channel",
+        "ex_engine_live/main.cpp#engine_live_control_channel"
+      ],
+      "api_page": "doc/website/docs/api/engine/control-client.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ControlClientInfo",
+      "header": "engine/control_channel.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_control_channel",
+      "test_resolves": true,
+      "example": "ex_engine_live",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_live/main.cpp#engine_live_control_channel",
+        "ex_engine_live/main.cpp#engine_live_control_channel",
+        "ex_engine_live/main.cpp#engine_live_control_channel",
+        "ex_engine_live/main.cpp#engine_live_control_channel"
+      ],
+      "api_page": "doc/website/docs/api/engine/control-client-info.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ControlServer",
+      "header": "engine/control_channel.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_control_channel",
+      "test_resolves": true,
+      "example": "ex_engine_live",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_live/main.cpp#engine_live_control_channel",
+        "ex_engine_live/main.cpp#engine_live_control_channel",
+        "ex_engine_live/main.cpp#engine_live_control_channel",
+        "ex_engine_live/main.cpp#engine_live_control_channel"
+      ],
+      "api_page": "doc/website/docs/api/engine/control-server.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -7937,6 +8205,27 @@
       "exempt_reason": null
     },
     {
+      "name": "ForwardStream",
+      "header": "engine/nodes/forward_stream.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_scan2x_equivalence",
+      "test_resolves": true,
+      "example": "ex_engine_scan",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_scan/main.cpp#forward_stream_usage"
+      ],
+      "api_page": "doc/website/docs/api/engine/forward-stream.mdx",
+      "python_equiv": "mne.make_forward_solution",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "HeadPositionFit",
       "header": "engine/nodes/head_position_stream.h",
       "library": "engine",
@@ -8002,6 +8291,50 @@
       "exempt_reason": null
     },
     {
+      "name": "MRIImageFrame",
+      "header": "engine/nodes/mri_reconstruction_stream.h",
+      "library": "engine",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_mri",
+      "test_resolves": true,
+      "example": "ex_acq_mri",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_mri/main.cpp#engine_mri_reconstruction",
+        "ex_acq_mri/main.cpp#engine_mri_reconstruction"
+      ],
+      "api_page": "doc/website/docs/api/engine/mri-image-frame.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "MRIReconstructionStream",
+      "header": "engine/nodes/mri_reconstruction_stream.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_mri",
+      "test_resolves": true,
+      "example": "ex_acq_mri",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_mri/main.cpp#engine_mri_reconstruction",
+        "ex_acq_mri/main.cpp#engine_mri_reconstruction"
+      ],
+      "api_page": "doc/website/docs/api/engine/mri-reconstruction-stream.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "NoisePSDStream",
       "header": "engine/nodes/noise_psd_stream.h",
       "library": "engine",
@@ -8018,6 +8351,27 @@
         "ex_engine_streams/main.cpp#rt_noise_usage"
       ],
       "api_page": "doc/website/docs/api/engine/noise-psd-stream.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "NoiseReductionStream",
+      "header": "engine/nodes/noise_reduction_stream.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_scan_nodes",
+      "test_resolves": true,
+      "example": "ex_engine_scan",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_scan/main.cpp#noise_reduction_usage"
+      ],
+      "api_page": "doc/website/docs/api/engine/noise-reduction-stream.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -8042,6 +8396,50 @@
       "exempt_reason": "registry: Display pre-processing of the real-time raw view; driven by viz::qt::RtFiffRawViewModel and exercised by test_engine_raw_display_buffer, it has no standalone use without a real-time host."
     },
     {
+      "name": "RecordingOutput",
+      "header": "engine/nodes/recording_output.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_recording_output",
+      "test_resolves": true,
+      "example": "ex_engine_live",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_live/main.cpp#engine_live_recording",
+        "ex_engine_live/main.cpp#engine_live_recording"
+      ],
+      "api_page": "doc/website/docs/api/engine/recording-output.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "RecordingStatus",
+      "header": "engine/nodes/recording_output.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_recording_output",
+      "test_resolves": true,
+      "example": "ex_engine_live",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_live/main.cpp#engine_live_recording",
+        "ex_engine_live/main.cpp#engine_live_recording"
+      ],
+      "api_page": "doc/website/docs/api/engine/recording-status.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "RecordingSource",
       "header": "engine/nodes/recording_source.h",
       "library": "engine",
@@ -8058,6 +8456,27 @@
         "ex_engine/main.cpp#engine_graph"
       ],
       "api_page": "doc/website/docs/api/engine/recording-source.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SequenceFeedbackOutput",
+      "header": "engine/nodes/sequence_feedback_output.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_mri",
+      "test_resolves": true,
+      "example": "ex_acq_mri",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_mri/main.cpp#engine_sequence_feedback"
+      ],
+      "api_page": "doc/website/docs/api/engine/sequence-feedback-output.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -8191,6 +8610,27 @@
       "exempt_reason": null
     },
     {
+      "name": "VolumeFolderSource",
+      "header": "engine/nodes/volume_folder_source.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_volume_folder_source",
+      "test_resolves": true,
+      "example": "ex_acq_mri",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_mri/main.cpp#engine_volume_folder_source"
+      ],
+      "api_page": "doc/website/docs/api/engine/volume-folder-source.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "OperationRegistry",
       "header": "engine/operation_registry.h",
       "library": "engine",
@@ -8297,6 +8737,50 @@
         "ex_mna/main.cpp#mna_registry_loader_usage"
       ],
       "api_page": "doc/website/docs/api/engine/registry-loader.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SharedDisplayMemory",
+      "header": "engine/shared_display_memory.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_control_channel",
+      "test_resolves": true,
+      "example": "ex_engine_live",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_live/main.cpp#engine_live_shared_display",
+        "ex_engine_live/main.cpp#engine_live_shared_display"
+      ],
+      "api_page": "doc/website/docs/api/engine/shared-display-memory.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SharedDisplayMemoryProvider",
+      "header": "engine/shared_display_memory.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_control_channel",
+      "test_resolves": true,
+      "example": "ex_engine_live",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine_live/main.cpp#engine_live_shared_display",
+        "ex_engine_live/main.cpp#engine_live_shared_display"
+      ],
+      "api_page": "doc/website/docs/api/engine/shared-display-memory-provider.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -10274,6 +10758,54 @@
       "exempt_reason": null
     },
     {
+      "name": "DICOMImage",
+      "header": "io/dicom/dicom_file.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_dicom",
+      "test_resolves": true,
+      "example": "ex_acq_mri",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_mri/main.cpp#io_dicom_write",
+        "ex_acq_mri/main.cpp#io_dicom_write",
+        "ex_acq_mri/main.cpp#io_dicom_write",
+        "ex_acq_mri/main.cpp#io_dicom_write"
+      ],
+      "api_page": "doc/website/docs/api/io/dicom-image.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DICOMWriteOptions",
+      "header": "io/dicom/dicom_file.h",
+      "library": "io",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_dicom",
+      "test_resolves": true,
+      "example": "ex_acq_mri",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_mri/main.cpp#io_dicom_write",
+        "ex_acq_mri/main.cpp#io_dicom_write",
+        "ex_acq_mri/main.cpp#io_dicom_write",
+        "ex_acq_mri/main.cpp#io_dicom_write"
+      ],
+      "api_page": "doc/website/docs/api/io/dicom-write-options.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "EDFChannelInfo",
       "header": "io/edf/edf_reader.h",
       "library": "io",
@@ -11611,6 +12143,27 @@
         "ex_mri/main.cpp#freesurfer_cor_reader_read"
       ],
       "api_page": "doc/website/docs/api/mri/free-surfer-cor-reader.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "KSpaceReconstruction",
+      "header": "mri/kspace_reconstruction.h",
+      "library": "mri",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_mri",
+      "test_resolves": true,
+      "example": "ex_acq_mri",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_mri/main.cpp#mri_kspace_reconstruction"
+      ],
+      "api_page": "doc/website/docs/api/mri/k-space-reconstruction.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null

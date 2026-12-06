@@ -28,6 +28,14 @@ Allocates the memory of display rings: on the heap or, in an implementation of t
 auto display = std::make_shared<DisplayOutput>(DisplayOutput::Settings{.decimation = 4, .picks = {eeg, trigger}, .seconds = 10.0, .name = "eeg", .memory = nullptr});
 ```
 
+### Inheritance
+
+```mermaid
+classDiagram
+    DisplayMemoryProvider <|-- SharedDisplayMemoryProvider
+    click SharedDisplayMemoryProvider href "../../engine/shared-display-memory-provider/"
+```
+
 ---
 
 ## Public Methods

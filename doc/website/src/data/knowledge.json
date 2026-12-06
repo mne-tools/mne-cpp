@@ -77,6 +77,32 @@
       "topics": []
     },
     {
+      "name": "ex_acq_mri",
+      "title": "MRI from a simulated scanner: reconstruction, sequence feedback and real-time fMRI",
+      "brief": "Closed-loop MRI on the libraries: blochsim:// -> MRIReconstructionStream, tracker and EEG trigger -> sequence feedback",
+      "url": "/docs/examples/acq/ex_acq_mri/",
+      "library": "acq",
+      "libraries": [
+        "acq",
+        "viz",
+        "engine",
+        "mri",
+        "io"
+      ],
+      "tasks": [
+        "real-time",
+        "anatomy"
+      ],
+      "modalities": [
+        "mri",
+        "eeg"
+      ],
+      "level": "advanced",
+      "topics": [
+        "real-time"
+      ]
+    },
+    {
       "name": "ex_acq_oddball",
       "title": "Recover the P300 from a streaming oddball session",
       "brief": "Recover the P300 from a streaming oddball session by trigger-locked averaging",
@@ -3155,6 +3181,13 @@
           "title": "Play a signal on a clocked audio output",
           "brief": "Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream",
           "url": "/docs/examples/engine/ex_engine_audio_output/"
+        },
+        {
+          "name": "ex_acq_mri",
+          "start": false,
+          "title": "MRI from a simulated scanner: reconstruction, sequence feedback and real-time fMRI",
+          "brief": "Closed-loop MRI on the libraries: blochsim:// -> MRIReconstructionStream, tracker and EEG trigger -> sequence feedback",
+          "url": "/docs/examples/acq/ex_acq_mri/"
         }
       ]
     }

@@ -66,6 +66,26 @@ ChannelStyle channelStyle(const StreamChannelInfo& channel)
         case StreamUnit::Molar:
 ````
 
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 842"
+        const StreamInfo& info = *stream.info();
+        std::printf("  %-12s %8.2f Hz %5zu channels, geometry %u x %u x %u\n", info.name.c_str(), info.sfreq, info.channels.size(),
+                    info.geometry.shape[0], info.geometry.shape[1], info.geometry.shape[2]);
+        for (const StreamChannelInfo& channel : info.channels) {
+            if (channel.location && channel.name.ends_with("hbo")) {
+                const StreamChannelLocation& at = *channel.location;
+                const double separation = std::hypot(at.source[0] - at.detector[0], at.source[1] - at.detector[1], at.source[2] - at.detector[2]);
+                std::printf("    %-10s source-detector %4.1f mm\n", channel.name.c_str(), 1000.0 * separation);
+            }
+        }
+    }
+    device->close();
+}
+````
+
 ### [ex_engine](../../examples/engine/ex_engine.mdx)
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.

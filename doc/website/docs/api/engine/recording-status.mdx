@@ -1,0 +1,75 @@
+---
+id: recording-status
+title: "mne::RecordingStatus"
+sidebar_label: RecordingStatus
+sidebar_position: 119
+---
+
+# RecordingStatus
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/recording_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/recording_output.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/recording_output.h>`
+
+```cpp
+struct mne::RecordingStatus
+```
+
+Progress of a recording: state, files, samples, elapsed time and free disk space.
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+// RecordingOutput records its input to FIFF on threads of its own (FIFFRecorder); markers and changes by clients
+// go into the file as annotations at their samples
+const std::filesystem::path recordingDir = std::filesystem::temp_directory_path() / std::format("ex_engine_live_{}", current_process_id());
+RecordingOutput recorder(RecordingOutput::Settings{.file = (recordingDir / "live_raw.fif").string(), .split_size = 2048.0, .recording = true, .ring_seconds = 10.0});
+const std::vector<SignalInfo> recorderInput{{.channels = data.rows(), .sfreq = sfreq, .info = std::make_shared<Info>(raw->info), .geometry = {}}};
+const bool recorderPrepared = recorder.prepare(recorderInput, 100).has_value(); // starts recording: Settings::recording
+for (Eigen::Index first = 0; recorderPrepared && first + 100 <= 1000; first += 100) {
+    const std::vector<BlockView> block{BlockView(data.col(first).data(), data.rows(), 100, static_cast<std::uint64_t>(first), sfreq)};
+    std::ignore = recorder.process(block, {});
+}
+std::ignore = recorder.annotate("operator: eyes closed", 500);
+const auto recorded = recorder.stop();
+const RecordingStatus finished = recorded ? *recorded : RecordingStatus{};
+```
+
+---
+
+## Public Methods
+
+### to_json()
+
+**Returns:**
+
+- *[JSONObject](/docs/api/base/json-object)* — The status as JSON, with the state as text and the elapsed time and free space in seconds and bytes.
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 409"
+std::ignore = recorder.annotate("operator: eyes closed", 500);
+const auto recorded = recorder.stop();
+const RecordingStatus finished = recorded ? *recorded : RecordingStatus{};
+ok &= expect(recorded && finished.samples == 1000 && finished.annotations == 1,
+             std::format("RecordingOutput wrote {} samples and {} annotation to {}", finished.samples, finished.annotations, finished.file));
+std::error_code removed;
+std::filesystem::remove_all(recordingDir, removed);
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

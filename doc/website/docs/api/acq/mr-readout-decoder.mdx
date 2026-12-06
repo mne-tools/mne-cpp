@@ -1,0 +1,135 @@
+---
+id: mr-readout-decoder
+title: "mne::MRReadoutDecoder"
+sidebar_label: MRReadoutDecoder
+sidebar_position: 67
+---
+
+# MRReadoutDecoder
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/mr_readout.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/mr_readout.h)
+
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/mr_readout.h>`
+
+```cpp
+class mne::MRReadoutDecoder
+```
+
+Writes blocks of a k-space stream into real matrices, as the engine and analysis code take them: rows 2c and 2c + 1 hold the real and imaginary part of coil c (physical units), then kTrajectoryRows rows per sample: the declared k (read, phase, slice) and the measured k (projected onto the readout's read, phase and slice directions), both in cycles per field of view (k times the field of view of the stream's geometry, so a Cartesian sample lies at its integer offset from the centre of the matrix), the readout's scan counter, the index of the sample within the readout, the readout's sample count and its flags.
+
+Samples before the first segment header get scan counter -1. The decoder carries the last header across blocks, so readouts may span blocks; `decode()` neither allocates nor locks.
+
+Decodes k-space blocks with [`MRReadoutHeader`](/docs/api/acq/mr-readout-header) segments into real rows: coils, then the trajectory of every sample.
+
+```cpp title="src/examples/ex_acq_mri/main.cpp"
+// Every readout as rows: real and imaginary part of the coil, then kx, ky, kz in cycles per field of view, ...
+MatrixXd rows(static_cast<Index>(decoder.rows()), kMatrix);
+```
+
+---
+
+## Public Methods
+
+### MRReadoutDecoder()
+
+A decoder of no stream; `decode()` fails.
+
+---
+
+### MRReadoutDecoder(info)
+
+**Parameters:**
+
+- **info** : *const [StreamInfo](/docs/api/acq/stream-info) &*
+  A k-space stream: complex format, `StreamGeometryKind::KSpace`, header schema mr_readout_schema.
+
+---
+
+### isValid()
+
+**Returns:**
+
+- *bool* — Whether the stream is a k-space stream with [`MRReadoutHeader`](/docs/api/acq/mr-readout-header) segments.
+
+---
+
+### rows()
+
+**Returns:**
+
+- *std::size_t* — Rows of a decoded block: 2 per coil plus kTrajectoryRows.
+
+---
+
+### decode(view, out)
+
+Decodes `view` into `out`.
+
+**Parameters:**
+
+- **view** : *const [SampleBlock](/docs/api/acq/sample-block) &*
+  A block of the stream.
+
+- **out** : *const [StridedMatrixRef](/docs/api/acq/strided-matrix-ref)&lt; double &gt; &*
+  `rows()` by at least view.sampleCount().
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — Success, InvalidState (no k-space stream), ShapeMismatch or UnsupportedFormat.
+
+---
+
+### reset()
+
+Forgets the last header, e.g.
+
+after a gap.
+
+---
+
+## Static Methods
+
+### decodes(info)
+
+**Parameters:**
+
+- **info** : *const [StreamInfo](/docs/api/acq/stream-info) &*
+  A stream description.
+
+**Returns:**
+
+- *bool* — Whether `decode()` takes the stream's blocks.
+
+---
+
+## Example
+
+- Start here: [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx) — Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+- Full source: [`src/examples/ex_acq_mri/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_mri/main.cpp)
+- Build target: `ex_acq_mri` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx)
+
+Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 123"
+/** Reconstructs the readouts of @p reader without the engine: decoded into rows, then line by line. */
+MatrixXd reconstruct_directly(StreamReader& reader, MRReadoutDecoder& decoder)
+{
+    // Every readout as rows: real and imaginary part of the coil, then kx, ky, kz in cycles per field of view, ...
+    MatrixXd rows(static_cast<Index>(decoder.rows()), kMatrix);
+    KSpaceReconstruction reconstruction(kMatrix, kMatrix);
+    std::vector<std::complex<double>> line(kMatrix);
+    for (std::size_t tr = 0; tr < kTRs; ++tr) {
+        auto view = reader.acquire(kMatrix, 10s, kMatrix);
+        if (!view || !decoder.decode(*view, StridedMatrixRef<double>::columnMajor(rows.data(), decoder.rows(), kMatrix)).ok()) {
+            return {};
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

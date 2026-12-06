@@ -106,6 +106,27 @@ setup.execution.parallel = true;
 
 ## Used in examples
 
+### [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx)
+
+The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
+
+````cpp title="src/examples/ex_engine_scan/main.cpp, line 79"
+/** Replaces ${TEST_DATA} at the start of every text attribute of the setup's sources and nodes by @p data. */
+void resolve_paths(EngineSetup& setup, const std::string& data)
+{
+    constexpr std::string_view kVariable = "${TEST_DATA}";
+    const auto resolve = [&data, kVariable](JSONObject& attributes) {
+        for (const std::string& key : attributes.keys()) {
+            const std::string text = attributes[key].to_std_string();
+            if (attributes[key].is_string() && text.starts_with(kVariable)) {
+                attributes.insert(key, data + text.substr(kVariable.size()));
+            }
+        }
+    };
+    for (SetupSource& source : setup.sources) {
+        resolve(source.attributes);
+````
+
 ### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
 
 An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.

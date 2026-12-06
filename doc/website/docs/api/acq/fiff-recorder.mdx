@@ -121,6 +121,29 @@ Idempotent.
 
 ---
 
+### annotate(sample, duration, description)
+
+Adds a text annotation, e.g.
+
+a marker or a change an operator or agent made, written into the file with the events when the recording stops (and into events.tsv of a BIDS recording). Thread-safe.
+
+**Parameters:**
+
+- **sample** : *std::uint64_t*
+  Stream sample index of the onset; one before the first recorded sample counts as the first.
+
+- **duration** : *std::uint64_t*
+  Duration in samples; 0 for an instant.
+
+- **description** : *std::string*
+  The annotation's text.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — Success, or InvalidState (not recording, or the annotations are written already).
+
+---
+
 ### stats()
 
 **Returns:**
@@ -195,7 +218,7 @@ BIDS stores FIFF under the meg datatype, whatever the channel types: the file is
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 502"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 503"
     m_path = m_folder / name;
     FIFFRecorderOptions options;
     options.device = device->description();

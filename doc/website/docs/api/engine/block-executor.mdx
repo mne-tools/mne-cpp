@@ -230,6 +230,16 @@ ok &= expect(offlineStats && offlineStats->samples == static_cast<std::uint64_t>
                          offlineSeconds));
 ````
 
+### [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx)
+
+Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 201"
+if (!eeg->start().ok() || !mr->start().ok() || !BlockExecutor(*compiled).run()) {
+    return result;
+}
+````
+
 ### [ex_engine_audio_output](../../examples/engine/ex_engine_audio_output.mdx)
 
 Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream.
@@ -243,26 +253,7 @@ if (!compiled || !BlockExecutor(*compiled).run()) {
 }
 ````
 
-### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
-
-The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
-
-````cpp title="src/examples/ex_engine_live/main.cpp, line 194"
-// One registry: an application command, the operations, the controls of a device, the parameters of the graph
-auto executor = std::make_shared<BlockExecutor>(*compiled);
-CommandRegistry registry;
-std::atomic<std::uint64_t> changes{0};
-registry.subscribe([&changes](std::uint64_t /*version*/) { changes.fetch_add(1); });
-CommandEntry stop;
-stop.id = "scan.stop";
-stop.label = "Stop";
-stop.group = "Acquisition";
-stop.menu_path = "Acquisition/Stop";
-stop.default_shortcut = "Ctrl+.";
-stop.description = "Stops the running graph after the current block.";
-stop.kind = CommandKind::Instant;
-stop.effects = EffectAcquire;
-````
+Also used in [ex_engine_live](../../examples/engine/ex_engine_live.mdx).
 
 ## Authors of this file
 

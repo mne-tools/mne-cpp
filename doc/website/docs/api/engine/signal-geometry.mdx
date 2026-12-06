@@ -71,6 +71,29 @@ const auto signal = frames.prepare({}, 2);
 - Build target: `ex_engine_live` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
+## Used in examples
+
+### [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx)
+
+Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 329"
+});
+const SignalGeometry& geometry = (*source)->geometry();
+const auto voxels = static_cast<Index>(geometry.voxel_count());
+MatrixXd volume(voxels, 1);
+const std::vector<BlockWriteView> outputs{BlockWriteView(volume.data(), voxels, 1, 0, 1.0 / (*source)->repetition_time())};
+VectorXd task = VectorXd::Zero(voxels);
+VectorXd rest = VectorXd::Zero(voxels);
+int delivered = 0;
+std::vector<double> times;
+while ((*source)->acquire(5s) && (*source)->process({}, outputs)) {
+    (task_block(delivered) ? task : rest) += volume.col(0) / (kFmriVolumes / 2.0);
+    times.push_back((*source)->volume_record(static_cast<std::uint64_t>(delivered))->acquisition_time.value_or(0.0));
+    ++delivered;
+}
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -44,7 +44,7 @@ for (const ParameterCommit& commit : commits) {
 
 The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_engine_live/main.cpp, line 293"
+````cpp title="src/examples/ex_engine_live/main.cpp, line 297"
 std::vector<ParameterCommit> commits = executor->retire_parameters();
 for (const ParameterCommit& commit : commits) {
     std::println("  {}/{} = {} from sample {} (block {}{})", commit.node, commit.parameter, value_text(commit.value), commit.sample,

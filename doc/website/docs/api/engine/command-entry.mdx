@@ -90,7 +90,7 @@ std::println("{}", JSONDocument(registry.find("pipeline/filter/h_freq")->to_json
 
 The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_engine_live/main.cpp, line 196"
+````cpp title="src/examples/ex_engine_live/main.cpp, line 200"
 CommandRegistry registry;
 std::atomic<std::uint64_t> changes{0};
 registry.subscribe([&changes](std::uint64_t /*version*/) { changes.fetch_add(1); });

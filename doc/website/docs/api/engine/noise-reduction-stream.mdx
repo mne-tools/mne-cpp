@@ -1,0 +1,235 @@
+---
+id: noise-reduction-stream
+title: "mne::NoiseReductionStream"
+sidebar_label: NoiseReductionStream
+sidebar_position: 249
+---
+
+# NoiseReductionStream
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/noise_reduction_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/noise_reduction_stream.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/noise_reduction_stream.h>`
+
+```cpp
+class mne::NoiseReductionStream
+```
+
+Reduces the noise of a stream with the steps of the 2.x noisereduction plugin, each switched on and off live:
+
+ssp, compensator: the SSP projectors of the measurement info (every one on), with the columns of bad channels zeroed, times the compensator of a grade, applied as P * C * x.
+
+
+filter: a causal FIR filter designed with [`FilterKernel`](/docs/api/dsp/filter-kernel) (filter_type, l_freq, h_freq, taps, transition, design) on the MEG, EEG, EOG, ECG and EMG channels of filter_channels; the other channels are delayed by the filter's group delay (taps / 2 samples), so all channels stay aligned. The filter continues across blocks of any size ([`FIRStreamFilter`](/docs/api/dsp/fir-stream-filter), FFT overlap-add), so its output does not depend on the block size.
+
+
+sphara: the SPHARA operator of sphara_system with sphara_first and sphara_second basis functions, after the rows of bad channels were zeroed.
+
+Every change is staged on the control side (new operators, a new filter starting at rest) and swapped in at a block boundary. The node has no published result; its output is the corrected stream. Unlike 2.x, filter_channels selects channels by their kind, not by a part of their name, and SPHARA defaults to VectorView (2.x defaulted to BabyMEG).
+
+SSP, compensation, a causal FIR filter and SPHARA on a stream, each switchable at a block boundary.
+
+```cpp title="src/examples/ex_engine_scan/main.cpp"
+// A node by its registered type and the attributes a setup gives it: SSP and the 2.x default band pass
+auto raw = read_raw_fif(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
+if (!raw) {
+    std::println(stderr, "Cannot read the sample recording: {}", raw.error().what());
+    return EXIT_FAILURE;
+}
+const auto info = std::make_shared<Info>(raw->info);
+Eigen::MatrixXd samples;
+Eigen::MatrixXd times;
+ok &= raw->read_raw_segment(samples, times, raw->first_samp, raw->first_samp + 1199);
+auto created = NodeRegistry::instance().create("noise_reduction_stream", JSONObject{{"ssp", true}, {"filter", true}, {"l_freq", 1.0}, {"h_freq", 40.0}});
+auto clean = std::dynamic_pointer_cast<NoiseReductionStream>(*created);
+const std::array signal{SignalInfo{.channels = info->nchan, .sfreq = info->sfreq, .info = info, .geometry = {}}};
+ok &= clean->prepare(signal, 100).has_value();
+Eigen::MatrixXd cleaned(samples.rows(), samples.cols());
+for (Eigen::Index start = 0; start < samples.cols(); start += 100) {
+    const auto in = samples.middleCols(start, 100);
+    auto out = cleaned.middleCols(start, 100);
+    const std::array inputs{BlockView(in.data(), in.rows(), 100, static_cast<std::uint64_t>(start), info->sfreq)};
+    const std::array outputs{BlockWriteView(out.data(), out.rows(), 100, static_cast<std::uint64_t>(start), info->sfreq)};
+    ok &= clean->process(inputs, outputs).has_value(); // allocates nothing
+}
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- NoiseReductionStream
+    click Node href "../../engine/node/"
+```
+
+---
+
+## Public Methods
+
+### NoiseReductionStream(settings)
+
+A node that takes the measurement info from its input in `prepare()`.
+
+**Parameters:**
+
+- **settings** : *Settings*
+  The steps and their settings.
+
+---
+
+### ~NoiseReductionStream()
+
+---
+
+### NoiseReductionStream()
+
+---
+
+### operator=()
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "noise_reduction_stream", input "in", output "out"; `process()` allocates nothing.
+
+---
+
+### prepare(inputs, max_samples)
+
+Takes the measurement info of the input, builds the operators of the active steps and allocates the memory of a block.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  One signal with measurement info.
+
+- **max_samples** : *Eigen::Index*
+  Most samples per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — The output signal, shaped like the input, or ShapeMismatch.
+
+---
+
+### process(inputs, outputs)
+
+Applies the active steps to a block, without allocating.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One block.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  One block of the same shape.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch.
+
+---
+
+### reset()
+
+Returns the filter and the delay line to rest.
+
+---
+
+### settings()
+
+**Returns:**
+
+- *const Settings &* — The settings as set last.
+
+---
+
+### parameters()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — `parameter_infos()`.
+
+---
+
+### parameter(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A parameter of `parameter_infos()`.
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — The value set last, or InvalidParameter.
+
+---
+
+### stage_parameter(id, value)
+
+Builds the operators of the changed step for the measurement info of `prepare()` and stages them; before `prepare()` the setting is only stored.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A parameter of `parameter_infos()`.
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+**Returns:**
+
+- *EngineExpected&lt; std::unique_ptr&lt; [ParameterChange](/docs/api/engine/parameter-change) &gt; &gt;* — The change, nullptr before `prepare()`, or InvalidParameter (e.g. a filter edge above Nyquist).
+
+---
+
+## Static Methods
+
+### parameter_infos()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — The live parameters, each applied at a block boundary: ssp, compensator, filter, filter_type, l_freq, h_freq, taps, transition, design, filter_channels, sphara, sphara_system, sphara_first, sphara_second. The descriptions [`NodeRegistry`](/docs/api/engine/node-registry) gives for "noise_reduction_stream".
+
+---
+
+## Example
+
+- Start here: [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx) — The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
+- Full source: [`src/examples/ex_engine_scan/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_scan/main.cpp)
+- Build target: `ex_engine_scan` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx)
+
+The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
+
+````cpp title="src/examples/ex_engine_scan/main.cpp, line 150"
+Eigen::MatrixXd times;
+ok &= raw->read_raw_segment(samples, times, raw->first_samp, raw->first_samp + 1199);
+auto created = NodeRegistry::instance().create("noise_reduction_stream", JSONObject{{"ssp", true}, {"filter", true}, {"l_freq", 1.0}, {"h_freq", 40.0}});
+auto clean = std::dynamic_pointer_cast<NoiseReductionStream>(*created);
+const std::array signal{SignalInfo{.channels = info->nchan, .sfreq = info->sfreq, .info = info, .geometry = {}}};
+ok &= clean->prepare(signal, 100).has_value();
+Eigen::MatrixXd cleaned(samples.rows(), samples.cols());
+for (Eigen::Index start = 0; start < samples.cols(); start += 100) {
+    const auto in = samples.middleCols(start, 100);
+    auto out = cleaned.middleCols(start, 100);
+    const std::array inputs{BlockView(in.data(), in.rows(), 100, static_cast<std::uint64_t>(start), info->sfreq)};
+    const std::array outputs{BlockWriteView(out.data(), out.rows(), 100, static_cast<std::uint64_t>(start), info->sfreq)};
+    ok &= clean->process(inputs, outputs).has_value(); // allocates nothing
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;

@@ -172,6 +172,27 @@ BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWrit
 }
 ````
 
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 345"
+DisplayOutput sharedView(DisplayOutput::Settings{.decimation = 1, .picks = {eeg}, .seconds = 1.0, .name = "service/eeg", .memory = sharedMemory});
+const std::vector<SignalInfo> sharedInput{{.channels = data.rows(), .sfreq = sfreq, .info = nullptr, .geometry = {}}};
+const bool sharedPrepared = sharedView.prepare(sharedInput, 64).has_value();
+const std::vector<BlockView> sharedBlock{BlockView(data.data(), data.rows(), 64, 0, sfreq)};
+const bool sharedWritten = sharedPrepared && sharedView.process(sharedBlock, {}).has_value();
+const std::string segmentName = sharedPrepared ? std::string(sharedView.ring()->memory()->name()) : std::string();
+Eigen::MatrixXd windowFrames;
+std::vector<std::uint64_t> windowSamples;
+Eigen::Index windowRead = 0;
+if (auto windowMemory = SharedDisplayMemory::attach(segmentName)) { // in the window's process
+    if (auto windowRing = DisplayRing::attach(*windowMemory)) {
+        windowRead = (*windowRing)->read(windowFrames, windowSamples);
+    }
+}
+````
+
 ### [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx)
 
 A stateful ONNX model as an engine node: tensors bound once, state carried from block to block.
@@ -182,6 +203,8 @@ A stateful ONNX model as an engine node: tensors bound once, state carried from 
     done += out.samples();
 }
 ````
+
+Also used in [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx).
 
 ## Authors of this file
 

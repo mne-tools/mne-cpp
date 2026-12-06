@@ -89,6 +89,26 @@ const Expected<Project> fromCbor = Project::read(cborPath);
 
 ## Used in examples
 
+### [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx)
+
+The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
+
+````cpp title="src/examples/ex_engine_scan/main.cpp, line 198"
+// The setup and its nodes are released before the second one runs
+// The dSPM setup: paths relative to the test data, a live parameter, run offline to the end of the recording
+auto project = MnaFile::read(file);
+if (!project || project->setups.empty()) {
+    std::println(stderr, "Cannot read the setup {}", file.string());
+    return EXIT_FAILURE;
+}
+EngineSetup dspm = project->setups.front();
+resolve_paths(dspm, data);
+auto compiled = engine.load_setup(dspm);
+if (!compiled) {
+    std::println(stderr, "{}", compiled.error().message);
+    return EXIT_FAILURE;
+````
+
 ### [ex_mna](../../examples/viz/ex_mna.mdx)
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.

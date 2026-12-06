@@ -428,7 +428,7 @@ ok &= expect(cborError.error == CBORParseError::NoError && sfreq == 600 && decod
 
 The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_engine_live/main.cpp, line 214"
+````cpp title="src/examples/ex_engine_live/main.cpp, line 218"
     executor->stop();
     return JSONValue(JSONObject{{"stopped", true}});
 };

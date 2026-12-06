@@ -230,7 +230,7 @@ ok &= expect(parseError.error == JSONParseError::NoError && rate == 600 && !hasG
 
 The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_engine_live/main.cpp, line 229"
+````cpp title="src/examples/ex_engine_live/main.cpp, line 233"
 const CommandOutcome refused = registry.invoke("pipeline/filter/order", JSONObject{{"value", 99}});
 ok &= expect(!refused && refused.error().code == "invalid_params",
              std::format("An order of 99 is refused: {} ({})", refused ? std::string() : refused.error().message, refused ? std::string() : refused.error().hint));

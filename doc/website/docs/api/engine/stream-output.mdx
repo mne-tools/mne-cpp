@@ -64,6 +64,8 @@ if (!compiled || !BlockExecutor(*compiled).run()) {
 classDiagram
     Node <|-- StreamOutput
     click Node href "../../engine/node/"
+    StreamOutput <|-- SequenceFeedbackOutput
+    click SequenceFeedbackOutput href "../../engine/sequence-feedback-output/"
     StreamOutput <|-- SignalOutput
     click SignalOutput href "../../engine/signal-output/"
     StreamOutput <|-- TriggerOutput

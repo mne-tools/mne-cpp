@@ -172,6 +172,47 @@ BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWrit
 }
 ````
 
+### [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx)
+
+Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 330"
+const SignalGeometry& geometry = (*source)->geometry();
+const auto voxels = static_cast<Index>(geometry.voxel_count());
+MatrixXd volume(voxels, 1);
+const std::vector<BlockWriteView> outputs{BlockWriteView(volume.data(), voxels, 1, 0, 1.0 / (*source)->repetition_time())};
+VectorXd task = VectorXd::Zero(voxels);
+VectorXd rest = VectorXd::Zero(voxels);
+int delivered = 0;
+std::vector<double> times;
+while ((*source)->acquire(5s) && (*source)->process({}, outputs)) {
+    (task_block(delivered) ? task : rest) += volume.col(0) / (kFmriVolumes / 2.0);
+    times.push_back((*source)->volume_record(static_cast<std::uint64_t>(delivered))->acquisition_time.value_or(0.0));
+    ++delivered;
+}
+scanner.join();
+````
+
+### [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx)
+
+The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
+
+````cpp title="src/examples/ex_engine_scan/main.cpp, line 158"
+    const auto in = samples.middleCols(start, 100);
+    auto out = cleaned.middleCols(start, 100);
+    const std::array inputs{BlockView(in.data(), in.rows(), 100, static_cast<std::uint64_t>(start), info->sfreq)};
+    const std::array outputs{BlockWriteView(out.data(), out.rows(), 100, static_cast<std::uint64_t>(start), info->sfreq)};
+    ok &= clean->process(inputs, outputs).has_value(); // allocates nothing
+}
+const auto eeg = static_cast<Eigen::Index>(index_of(info->ch_names, "EEG 001"));
+const Eigen::Index delay = 64; // half the order of 128: the filtered channels lag by the FIR's group delay
+// The band pass removes what changes from sample to sample faster than 40 Hz
+const auto roughness = [](const Eigen::RowVectorXd& trace) {
+    return (trace.tail(trace.size() - 1) - trace.head(trace.size() - 1)).norm() / std::sqrt(static_cast<double>(trace.size() - 1));
+};
+const double before = roughness(samples.row(eeg).segment(600, 400));
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

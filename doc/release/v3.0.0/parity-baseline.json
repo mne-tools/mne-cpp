@@ -25,17 +25,17 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 373,
+    "claims": 374,
     "by_evidence": {
       "cross-validated-static": 189,
       "cross-validated-live": 1,
-      "tested": 181,
+      "tested": 182,
       "unverified": 2
     },
     "by_claim": {
       "equivalent": 135,
       "exceeds": 0,
-      "implemented": 143,
+      "implemented": 144,
       "partial": 95
     },
     "equivalence_without_static_evidence": [],
@@ -43,7 +43,7 @@
       "classes": {
         "cross-validated-static": 37,
         "cross-validated-live": 0,
-        "tested": 71,
+        "tested": 72,
         "unverified": 2
       },
       "parity": {
@@ -1198,6 +1198,15 @@
       "claimed": "implemented",
       "equivalence": null,
       "test": "test_viz_topomap_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "ForwardStream",
+      "python": "mne.make_forward_solution",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_engine_scan2x_equivalence",
       "evidence": "tested"
     },
     {

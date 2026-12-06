@@ -20,7 +20,7 @@ The device list holds every registered URI scheme. A device that needs hardware 
 
 Start shows the source in a sweep display; Record also writes it to a FIFF file with FIFFRecorder. Stopping a recording adds it to the recordings, and Play replays the selected one through fiff:// in real time.
 
-Run it without arguments; --source &lt;uri&gt; --record &lt;s&gt; [--screenshot &lt;prefix&gt;] records a source for s seconds, plays the recording back as long and saves both views, for unattended runs. With MNE_CPP_FIGURE_DIR set and no --source it opens no window: it records 4 s of synthetic://, reads the FIFF file back and saves its traces there.
+Run it without arguments; --source &lt;uri&gt; --record &lt;s&gt; [--screenshot &lt;prefix&gt;] records a source for s seconds, plays the recording back as long and saves both views, for unattended runs. --modalities prints the streams of simulated fNIRS (optode positions, short channels), functional ultrasound and MRI (blochsim://). With MNE_CPP_FIGURE_DIR set and no --source it opens no window: it records 4 s of synthetic://, reads the FIFF file back and saves its traces there.
 
 ## Results
 
@@ -41,6 +41,7 @@ cmake --build build/developer-dynamic --target ex_acq_devices
 | `--record` | Seconds to record, then as long to play back. |
 | `--screenshot` | Prefix of the PNGs of the recording and the playback. |
 | `--folder` | Folder of the recordings (default: a temporary folder). |
+| `--modalities` | Print the streams of simulated fNIRS, functional ultrasound and MRI, then quit. |
 
 ## Key API
 
@@ -49,10 +50,10 @@ The documented classes this example uses most:
 | Class | Library |
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
+| [`AcquisitionDevice`](../../api/acq/acquisition-device.mdx) | Acquisition |
 | [`DeviceURI`](../../api/acq/device-uri.mdx) | Acquisition |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`StreamEvent`](../../api/acq/stream-event.mdx) | Acquisition |
-| [`AcquisitionDevice`](../../api/acq/acquisition-device.mdx) | Acquisition |
 | [`DeviceSchemeInfo`](../../api/acq/device-scheme-info.mdx) | Acquisition |
 | [`FIFFRecorder`](../../api/acq/fiff-recorder.mdx) | Acquisition |
 | [`TraceBuffer`](../../api/viz/trace-buffer.mdx) | Visualization |
@@ -67,9 +68,12 @@ The documented classes this example uses most:
 - [FIFFRecorderOptions](../../api/acq/fiff-recorder-options.mdx)
 - [FIFFRecorderStats](../../api/acq/fiff-recorder-stats.mdx)
 - [FIFFRecorder](../../api/acq/fiff-recorder.mdx)
+- [SampleStream](../../api/acq/sample-stream.mdx)
+- [StreamChannelInfo](../../api/acq/stream-channel-info.mdx)
+- [StreamChannelLocation](../../api/acq/stream-channel-location.mdx)
 - [StreamError](../../api/acq/stream-error.mdx)
 - [StreamEvent](../../api/acq/stream-event.mdx)
-- [StreamReader](../../api/acq/stream-reader.mdx)
+- [StreamInfo](../../api/acq/stream-info.mdx)
 - [Affine2D](../../api/viz/affine2-d.mdx)
 - [Canvas](../../api/viz/canvas.mdx)
 - [Command](../../api/viz/command.mdx)
@@ -101,7 +105,8 @@ The documented classes this example uses most:
  * recording adds it to the recordings, and Play replays the selected one through fiff:// in real time.
  *
  * Run it without arguments; --source <uri> --record <s> [--screenshot <prefix>] records a source for s seconds,
- * plays the recording back as long and saves both views, for unattended runs. With MNE_CPP_FIGURE_DIR set and no
+ * plays the recording back as long and saves both views, for unattended runs. --modalities prints the streams of
+ * simulated fNIRS (optode positions, short channels), functional ultrasound and MRI (blochsim://). With MNE_CPP_FIGURE_DIR set and no
  * --source it opens no window: it records 4 s of synthetic://, reads the FIFF file back and saves its traces there.
  */
 
@@ -906,6 +911,39 @@ int recordSyntheticFigure(const std::filesystem::path& folder)
     return 0;
 }
 
+/** Opens a simulated fNIRS montage, functional ultrasound and an MR scanner and prints what their streams carry. */
+int show_modalities()
+{
+    //! [acq_devices_modalities]
+    // fNIRS: 4 long and 2 short source-detector pairs on the head, motion artefacts and blocks of a task;
+    // functional ultrasound: power-Doppler frames of 32 x 24 pixels; blochsim: a simulated MR scanner.
+    for (const char* uri : {"synthetic://?eeg=1&fnirs=4&fnirs_short=2&fnirs_motion=2&design=blocks&task_block=15&realtime=0&duration=60",
+                            "synthetic://?eeg=1&fus=32&fus_depth=24&design=blocks&task_block=10&realtime=0&duration=40",
+                            "blochsim://?matrix=16&pacing=free&frames=1"}) {
+        auto device = AcquisitionDevice::open(uri);
+        if (!device) {
+            std::fprintf(stderr, "%s: %s\n", uri, device.error().text().c_str());
+            return 1;
+        }
+        std::printf("%s\n", device->description().device.c_str());
+        for (const SampleStream& stream : device->streams()) {
+            const StreamInfo& info = *stream.info();
+            std::printf("  %-12s %8.2f Hz %5zu channels, geometry %u x %u x %u\n", info.name.c_str(), info.sfreq, info.channels.size(),
+                        info.geometry.shape[0], info.geometry.shape[1], info.geometry.shape[2]);
+            for (const StreamChannelInfo& channel : info.channels) {
+                if (channel.location && channel.name.ends_with("hbo")) {
+                    const StreamChannelLocation& at = *channel.location;
+                    const double separation = std::hypot(at.source[0] - at.detector[0], at.source[1] - at.detector[1], at.source[2] - at.detector[2]);
+                    std::printf("    %-10s source-detector %4.1f mm\n", channel.name.c_str(), 1000.0 * separation);
+                }
+            }
+        }
+        device->close();
+    }
+    //! [acq_devices_modalities]
+    return 0;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -922,12 +960,16 @@ int main(int argc, char* argv[])
     const QCommandLineOption recordOpt("record", "Seconds to record, then as long to play back.", "s", "5");
     const QCommandLineOption shotOpt("screenshot", "Prefix of the PNGs of the recording and the playback.", "prefix");
     const QCommandLineOption folderOpt("folder", "Folder of the recordings (default: a temporary folder).", "dir");
-    parser.addOptions({sourceOpt, recordOpt, shotOpt, folderOpt});
+    const QCommandLineOption modalitiesOpt("modalities", "Print the streams of simulated fNIRS, functional ultrasound and MRI, then quit.");
+    parser.addOptions({sourceOpt, recordOpt, shotOpt, folderOpt, modalitiesOpt});
     parser.process(app);
 
     register_fiff_scheme();
     register_lsl_scheme();
     static_cast<void>(register_device_schemes());
+    if (parser.isSet(modalitiesOpt)) {
+        return show_modalities();
+    }
 
     const std::filesystem::path folder = parser.isSet(folderOpt) ? std::filesystem::path(parser.value(folderOpt).toStdString())
                                                                  : std::filesystem::temp_directory_path() / "mne_acq_recordings";
@@ -967,9 +1009,9 @@ int main(int argc, char* argv[])
 
 ## Related examples
 
+- [MRI from a simulated scanner: reconstruction, sequence feedback and real-time fMRI](../acq/ex_acq_mri.mdx) — Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
 - [Recover the P300 from a streaming oddball session](../acq/ex_acq_oddball.mdx) — Recover the P300 from a streaming oddball session by trigger-locked averaging.
 - [Closed-loop acquisition and stimulation at full rate](../acq/ex_acq_performance.mdx) — Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 - [Record a running source to FIFF and BIDS](../acq/ex_acq_record.mdx) — Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
 - [Watch a multi-channel stream live with a closed-loop stimulator](../acq/ex_acq_scope.mdx) — Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
-- [Stream data with Lab Streaming Layer](../acq/ex_lsl.mdx) — LSL in acq: publish a stream, discover it and receive its samples over loopback.
 

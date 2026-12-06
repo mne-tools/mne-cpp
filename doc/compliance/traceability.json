@@ -3,8 +3,8 @@
   "source": "doc/api_registry.json",
   "modules": {
     "acq": {
-      "classes": 62,
-      "tested": 62,
+      "classes": 65,
+      "tested": 65,
       "untested": [],
       "missing_tests": []
     },
@@ -74,8 +74,8 @@
       "missing_tests": []
     },
     "engine": {
-      "classes": 73,
-      "tested": 73,
+      "classes": 79,
+      "tested": 79,
       "untested": [],
       "missing_tests": []
     },
@@ -140,8 +140,8 @@
       "missing_tests": []
     },
     "io": {
-      "classes": 28,
-      "tested": 10,
+      "classes": 30,
+      "tested": 12,
       "untested": [
         "BIDSChannel",
         "BIDSCoordinateSystem",
@@ -189,8 +189,8 @@
       "missing_tests": []
     },
     "mri": {
-      "classes": 8,
-      "tested": 0,
+      "classes": 9,
+      "tested": 1,
       "untested": [
         "CORFIFFWriter",
         "FreeSurferCORReader",

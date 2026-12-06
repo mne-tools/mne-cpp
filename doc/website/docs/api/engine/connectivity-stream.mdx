@@ -19,9 +19,11 @@ Minimal include: `#include <mne/engine/nodes/connectivity_stream.h>`
 class mne::ConnectivityStream
 ```
 
-Connectivity networks of the newest trials of a stream, updated trial by trial.
-
 The networks equal those `mne::compute_connectivity` computes from the trials in the window.
+
+As an engine node (since 3.0.0), created from `Settings`, it takes its nodes from the measurement info of its input (by default the first gradiometer of each pair that is not bad, as 2.x) and cuts the stream into trials of trial_length seconds, whatever the block size. `process()` only copies the block into the trial being filled and, when it is full, swaps it into a ring of trials that a worker thread of the node drains in order: the worker estimates the network of the newest trials, restricts a spectral metric to the frequency band, normalizes it to its largest weight and publishes it as "network" into a latest-value slot. A trial that finds the ring full is dropped and counted (`dropped_trials()`). Live parameters: metric, trials, l_freq and h_freq with the next network (a new metric republishes the window at once); window, trial_length and channels by restart.
+
+Connectivity networks of the newest trials of a stream, updated trial by trial.
 
 ```cpp title="src/examples/ex_engine_streams/main.cpp"
 ConnectivityStream rtConnectivity(settings, 5); // networks of the five newest trials
@@ -52,6 +54,31 @@ classDiagram
 
 - **trials** : *int*
   Number of newest trials the networks are estimated from; 0 keeps every trial.
+
+---
+
+### ConnectivityStream(settings)
+
+A connectivity node that takes its nodes and sampling rate from its input in `prepare()`, as [`NodeRegistry`](/docs/api/engine/node-registry) creates it.
+
+**Parameters:**
+
+- **settings** : *Settings*
+  Metric, window, trials, trial length, band and channels.
+
+---
+
+### ~ConnectivityStream()
+
+Stops and joins the worker thread.
+
+---
+
+### ConnectivityStream()
+
+---
+
+### operator=()
 
 ---
 
@@ -99,7 +126,7 @@ A trial of another size than those in the window starts the window over.
 
 ### reset()
 
-Forgets every trial.
+Forgets every trial; in a graph, the trial being filled too.
 
 ---
 
@@ -107,31 +134,33 @@ Forgets every trial.
 
 **Returns:**
 
-- *[NodeSpec](/docs/api/engine/node-spec)* — Type "connectivity_stream", input "in", no output; not allocation-free: the metrics keep running sums over the window, so each trial is transformed, with allocations, when it arrives.
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "connectivity_stream", input "in", no output; allocation-free (since 3.0.0): the networks are estimated on the node's worker thread.
 
 ---
 
 ### prepare(inputs, max_samples)
 
-Checks the input; the trials keep their shape from the first block on.
+For a node created from `Settings`: picks the nodes and sets up the estimate from the input's measurement info.
+
+Allocates the trial being filled and the ring of trials, and starts the worker thread.
 
 **Parameters:**
 
 - **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
-  One signal.
+  One signal (with measurement info for a node created from `Settings`).
 
 - **max_samples** : *Eigen::Index*
   Most samples per block.
 
 **Returns:**
 
-- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — No outputs, or ShapeMismatch (not one input).
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — No outputs, or ShapeMismatch (not one input, no measurement info, no node).
 
 ---
 
 ### process(inputs, outputs)
 
-Adds the block as one trial with `update()`; the networks are read with `networks()`.
+Copies the block's node channels into the trial being filled and hands every completed trial to the worker; allocates nothing.
 
 **Parameters:**
 
@@ -143,7 +172,139 @@ Adds the block as one trial with `update()`; the networks are read with `network
 
 **Returns:**
 
-- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch / Failed.
+- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch.
+
+---
+
+### wait_for_trials(timeout)
+
+Waits until the worker has estimated every trial handed to it.
+
+**Parameters:**
+
+- **timeout** : *std::chrono::nanoseconds*
+  Longest wait.
+
+**Returns:**
+
+- *bool* — Whether the worker is idle.
+
+---
+
+### dropped_trials()
+
+**Returns:**
+
+- *std::uint64_t* — Trials dropped because the worker's ring was full.
+
+---
+
+### picks()
+
+**Returns:**
+
+- *const std::vector&lt; int &gt; &* — The rows of the input that are the network's nodes, after `prepare()`.
+
+---
+
+### parameters()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — `parameter_infos()`.
+
+---
+
+### parameter(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A parameter of `parameter_infos()`.
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — The value set last, or InvalidParameter.
+
+---
+
+### stage_parameter(id, value)
+
+Applies metric, trials, l_freq or h_freq for the worker's next network, under its lock.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  metric, trials, l_freq or h_freq.
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+**Returns:**
+
+- *EngineExpected&lt; std::unique_ptr&lt; [ParameterChange](/docs/api/engine/parameter-change) &gt; &gt;* — nullptr (applied), or InvalidParameter.
+
+---
+
+### replacement(id, value)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  window, trial_length or channels.
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; [Node](/docs/api/engine/node) &gt; &gt;* — A new node with the other settings of this one, or InvalidParameter.
+
+---
+
+### published_results()
+
+**Returns:**
+
+- *std::vector&lt; [PublishedResultInfo](/docs/api/engine/published-result-info) &gt;* — One result, "network" (`ResultKind::Connectivity`).
+
+---
+
+### result_summary(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  "network".
+
+**Returns:**
+
+- *EngineExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — name, kind, version, sample, metric, nodes, used_freq_bins and trial of the newest network, or UnknownData.
+
+---
+
+### latest(network)
+
+Reads the network the worker published last, on any thread while the graph runs.
+
+**Parameters:**
+
+- **network** : *Published &*
+  Receives the network.
+
+**Returns:**
+
+- *std::uint64_t* — The version of the publication (1 for the first), or 0 before the first network or `prepare()`.
+
+---
+
+## Static Methods
+
+### parameter_infos()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — The live parameters: metric, trials, l_freq and h_freq with the next network; window, trial_length and channels by restart. The descriptions [`NodeRegistry`](/docs/api/engine/node-registry) gives for "connectivity_stream".
 
 ---
 
@@ -172,6 +333,27 @@ const MatrixXd offline = compute_connectivity(newest).front().connectivity_matri
 const MatrixXd online = networks.front().connectivity_matrix();
 ok &= expect(online.isApprox(offline),
              std::format("ConnectivityStream equals compute_connectivity of the newest trials (coherence {:.3f})", online(0, 1)));
+````
+
+### [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx)
+
+The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
+
+````cpp title="src/examples/ex_engine_scan/main.cpp, line 292"
+             std::format("head_tracking: {} head positions accepted, the last {:.1f} mm from the reference; forward_stream computed its solution of "
+                         "{} sources {} times as the head moved",
+                         accepted, 1000.0 * position.movement, solution["nsource"].to_integer(), solution["computation"].to_integer()));
+auto connectivity = headTracking->graph->node_as<ConnectivityStream>("coh");
+ok &= connectivity->wait_for_trials(std::chrono::minutes(1));
+const auto network = *connectivity->result_summary("network");
+ok &= expect(network["version"].to_integer() > 0 && network["metric"].to_std_string() == "COH",
+             std::format("connectivity_stream published {} coherence networks of {} gradiometers", network["version"].to_integer(), network["nodes"].to_integer()));
+std::vector<double> seconds;
+std::vector<double> movement;
+std::vector<double> rotation;
+for (const HeadPositionFit& fit : fits) {
+    if (fit.accepted) {
+        seconds.push_back(static_cast<double>(fit.end_sample) / positions->prepared_inputs().front().sfreq);
 ````
 
 ## Authors of this file

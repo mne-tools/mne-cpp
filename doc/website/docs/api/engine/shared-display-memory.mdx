@@ -1,0 +1,157 @@
+---
+id: shared-display-memory
+title: "mne::SharedDisplayMemory"
+sidebar_label: SharedDisplayMemory
+sidebar_position: 111
+---
+
+# SharedDisplayMemory
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/shared_display_memory.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/shared_display_memory.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/shared_display_memory.h>`
+
+```cpp
+class mne::SharedDisplayMemory
+```
+
+The memory of a display ring in a named shared-memory segment: created by the provider of the writing process, or attached by name in a reading process.
+
+[`DisplayMemory`](/docs/api/engine/display-memory) in a named shared-memory segment that another process attaches to by its name.
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+// The acquisition service puts its display rings in named shared memory; a window in another process maps a ring
+// by its name and reads it, without the samples passing the control channel
+auto sharedMemory = std::make_shared<SharedDisplayMemoryProvider>();
+DisplayOutput sharedView(DisplayOutput::Settings{.decimation = 1, .picks = {eeg}, .seconds = 1.0, .name = "service/eeg", .memory = sharedMemory});
+const std::vector<SignalInfo> sharedInput{{.channels = data.rows(), .sfreq = sfreq, .info = nullptr, .geometry = {}}};
+const bool sharedPrepared = sharedView.prepare(sharedInput, 64).has_value();
+const std::vector<BlockView> sharedBlock{BlockView(data.data(), data.rows(), 64, 0, sfreq)};
+const bool sharedWritten = sharedPrepared && sharedView.process(sharedBlock, {}).has_value();
+const std::string segmentName = sharedPrepared ? std::string(sharedView.ring()->memory()->name()) : std::string();
+Eigen::MatrixXd windowFrames;
+std::vector<std::uint64_t> windowSamples;
+Eigen::Index windowRead = 0;
+if (auto windowMemory = SharedDisplayMemory::attach(segmentName)) { // in the window's process
+    if (auto windowRing = DisplayRing::attach(*windowMemory)) {
+        windowRead = (*windowRing)->read(windowFrames, windowSamples);
+    }
+}
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    DisplayMemory <|-- SharedDisplayMemory
+    click DisplayMemory href "../../engine/display-memory/"
+```
+
+---
+
+## Public Methods
+
+### bytes()
+
+**Returns:**
+
+- *std::span&lt; std::byte &gt;* — The mapped bytes, aligned to the page size.
+
+---
+
+### name()
+
+**Returns:**
+
+- *std::string_view* — The name of the segment.
+
+---
+
+### ~SharedDisplayMemory()
+
+Unmaps the segment; the creator also removes its name.
+
+---
+
+### SharedDisplayMemory()
+
+---
+
+### operator=()
+
+---
+
+### SharedDisplayMemory()
+
+---
+
+### operator=()
+
+---
+
+## Static Methods
+
+### create(segment, bytes)
+
+Creates a segment for a ring; the writer's side.
+
+**Parameters:**
+
+- **segment** : *std::string_view*
+  Name of the segment (`SharedMemorySegment::valid_name()`).
+
+- **bytes** : *std::size_t*
+  Its size.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; SharedDisplayMemory &gt; &gt;* — The memory, zero-filled, or Failed (the segment cannot be created).
+
+---
+
+### attach(segment)
+
+Maps the segment of a ring another process writes; the reader's side, followed by `DisplayRing::attach()`.
+
+**Parameters:**
+
+- **segment** : *std::string_view*
+  Name of the segment, e.g. from the service's stream.list.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; SharedDisplayMemory &gt; &gt;* — The memory, or UnknownData (no segment of this name) or Failed.
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 351"
+Eigen::MatrixXd windowFrames;
+std::vector<std::uint64_t> windowSamples;
+Eigen::Index windowRead = 0;
+if (auto windowMemory = SharedDisplayMemory::attach(segmentName)) { // in the window's process
+    if (auto windowRing = DisplayRing::attach(*windowMemory)) {
+        windowRead = (*windowRing)->read(windowFrames, windowSamples);
+    }
+}
+ok &= expect(sharedWritten && windowRead == 64 && windowFrames(0, 63) == data(eeg, 63),
+             std::format("A reader attached to the shared ring '{}' by its name and read {} frames", segmentName, windowRead));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

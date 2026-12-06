@@ -294,28 +294,28 @@ void drainInto(StreamReader& reader, std::size_t index, std::vector<float>& bloc
         const bool decoded = n > 0 && decode(*view, StridedMatrixRef<float>::columnMajor(block.data(), channels, n)).ok();
 ````
 
-### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+### [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx)
 
-Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 490"
-auto reader = device->stream().reader(StreamReader::ReadMode::Lossless);
-if (!reader) {
-    return fail(reader.error().text());
-}
-auto fiffInfo = to_info(*device->stream().info());
-if (!fiffInfo) {
-    return fail(fiffInfo.error().text());
-}
-if (mode == Mode::Recording) {
-    const std::string name = std::format("{}{}_{}_raw.fif", m_schemes[static_cast<std::size_t>(m_devices->currentRow())].scheme,
-                                         m_hasSimulator && m_simulate->isChecked() ? "_sim" : "",
-                                         QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss").toStdString());
-    m_path = m_folder / name;
-    FIFFRecorderOptions options;
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 99"
+/** Reads @p count Float64 samples of @p channels channels. */
+std::vector<double> read_doubles(StreamReader& reader, std::size_t count, std::size_t channels)
+{
+    std::vector<double> out;
+    out.reserve(count * channels);
+    while (out.size() < count * channels) {
+        auto view = reader.acquire(1, 10s, count - out.size() / channels);
+        if (!view) {
+            return out;
+        }
+        for (std::size_t p = 0; p < view->partCount(); ++p) {
+            for (std::size_t s = 0; s < view->part(p).samples; ++s) {
+                for (std::size_t c = 0; c < channels; ++c) {
+                    double value = 0.0;
 ````
 
-Also used in [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx), [ex_engine](../../examples/engine/ex_engine.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx), [ex_acq_record](../../examples/acq/ex_acq_record.mdx).
+Also used in [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx), [ex_engine](../../examples/engine/ex_engine.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx), [ex_acq_record](../../examples/acq/ex_acq_record.mdx).
 
 ## Authors of this file
 

@@ -262,7 +262,7 @@ No example of its own: Event, epoch and annotation markers of the trace view; dr
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 604"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 605"
     const auto width = static_cast<std::uint64_t>(m_width);
     std::erase_if(m_events, [&](const StreamEvent& e) { return e.sample + width < m_next; }); // overwritten
     std::vector<TraceMarkers::Event> markers;

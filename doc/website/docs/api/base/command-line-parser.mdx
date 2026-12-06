@@ -257,7 +257,7 @@ bool ok = true;
 
 The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_engine_live/main.cpp, line 132"
+````cpp title="src/examples/ex_engine_live/main.cpp, line 136"
 CommandLineParser parser("Changes parameters of a running graph, feeds a view and publishes everything in a command registry.");
 parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", (executable_dir() / ".." / "resources" / "data" / "mne-cpp-test-data").string()});
 parser.add_option({{"speed"}, "Pace of the real-time replay relative to the recording.", "factor", "10"});
@@ -270,7 +270,7 @@ const std::string path = (std::filesystem::path(parser.value("data")) / "MEG" / 
 bool ok = true;
 ````
 
-Also used in [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx).
+Also used in [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx), [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx).
 
 ## Authors of this file
 

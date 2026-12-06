@@ -1,0 +1,316 @@
+---
+id: recording-output
+title: "mne::RecordingOutput"
+sidebar_label: RecordingOutput
+sidebar_position: 118
+---
+
+# RecordingOutput
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/recording_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/recording_output.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/recording_output.h>`
+
+```cpp
+class mne::RecordingOutput
+```
+
+A sink that records its input to FIFF (D39).
+
+[`Recording`](/docs/api/mna/recording) is controlled on the control path, thread-safe: `start()`, `pause()`, `resume()`, `stop()`, or the live parameter "recording". `process()` only copies the block into a ring and never waits; it allocates nothing.
+
+Sink that records its input to a FIFF file through [`FIFFRecorder`](/docs/api/acq/fiff-recorder), with pause, split size and annotations.
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+// RecordingOutput records its input to FIFF on threads of its own (FIFFRecorder); markers and changes by clients
+// go into the file as annotations at their samples
+const std::filesystem::path recordingDir = std::filesystem::temp_directory_path() / std::format("ex_engine_live_{}", current_process_id());
+RecordingOutput recorder(RecordingOutput::Settings{.file = (recordingDir / "live_raw.fif").string(), .split_size = 2048.0, .recording = true, .ring_seconds = 10.0});
+const std::vector<SignalInfo> recorderInput{{.channels = data.rows(), .sfreq = sfreq, .info = std::make_shared<Info>(raw->info), .geometry = {}}};
+const bool recorderPrepared = recorder.prepare(recorderInput, 100).has_value(); // starts recording: Settings::recording
+for (Eigen::Index first = 0; recorderPrepared && first + 100 <= 1000; first += 100) {
+    const std::vector<BlockView> block{BlockView(data.col(first).data(), data.rows(), 100, static_cast<std::uint64_t>(first), sfreq)};
+    std::ignore = recorder.process(block, {});
+}
+std::ignore = recorder.annotate("operator: eyes closed", 500);
+const auto recorded = recorder.stop();
+const RecordingStatus finished = recorded ? *recorded : RecordingStatus{};
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- RecordingOutput
+    click Node href "../../engine/node/"
+```
+
+---
+
+## Public Methods
+
+### RecordingOutput(settings)
+
+**Parameters:**
+
+- **settings** : *Settings*
+  File, split size, whether it records from the start, ring length.
+
+---
+
+### ~RecordingOutput()
+
+Stops a recording.
+
+---
+
+### RecordingOutput()
+
+---
+
+### operator=()
+
+---
+
+### RecordingOutput()
+
+---
+
+### operator=()
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "recording_output", input "in", no output, allocation-free, no output to a person.
+
+---
+
+### prepare(inputs, max_samples)
+
+Creates the ring for the input's channels (the measurement info of the input, or channels "CH 001", ... of unknown kind) and, if `Settings::recording`, starts recording.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  One signal.
+
+- **max_samples** : *Eigen::Index*
+  Most samples per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — No outputs, or ShapeMismatch (not one input), InvalidParameter (no sampling rate) or Failed (the ring or the recording cannot be created).
+
+---
+
+### process(inputs, outputs)
+
+Copies the block into the ring unless paused; never waits.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One block.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  None.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or NotPrepared.
+
+---
+
+### reset()
+
+Keeps the ring and the recording; a new stream continues the file.
+
+---
+
+### start(file)
+
+Starts recording with the next sample; control path.
+
+**Parameters:**
+
+- **file** : *std::string*
+  The FIFF file; empty for `Settings::file`.
+
+**Returns:**
+
+- *EngineExpected&lt; void &gt;* — Nothing, or NotPrepared (before `prepare()`), Busy (it records already), InvalidParameter (no file) or Failed (the recorder's error).
+
+---
+
+### pause()
+
+**Returns:**
+
+- *EngineExpected&lt; void &gt;* — Nothing, or InvalidParameter (it does not record). Stops writing; the recording stays open.
+
+---
+
+### resume()
+
+**Returns:**
+
+- *EngineExpected&lt; void &gt;* — Nothing, or InvalidParameter (it is not paused). Writes again from the next block.
+
+---
+
+### stop()
+
+Writes everything recorded until now, the annotations, and closes the files; control path.
+
+**Returns:**
+
+- *EngineExpected&lt; [RecordingStatus](/docs/api/engine/recording-status) &gt;* — The status of the finished recording, or InvalidParameter (it does not record) or Failed (the recorder's error; the files hold what was written).
+
+---
+
+### annotate(text, sample, duration)
+
+Adds a text annotation to the recording; control path, thread-safe.
+
+**Parameters:**
+
+- **text** : *std::string*
+  Its text, e.g. "marker 1" or "agent set pipeline/filter/h_freq = 30".
+
+- **sample** : *std::uint64_t*
+  Sample index of the input (`BlockView::first_sample()`) it refers to; kLatest for the newest sample taken. A sample of a pause refers to where the file continues.
+
+- **duration** : *std::uint64_t*
+  Duration in samples; 0 for an instant.
+
+**Returns:**
+
+- *EngineExpected&lt; void &gt;* — Nothing, or InvalidParameter (it does not record) or Failed.
+
+---
+
+### status()
+
+**Returns:**
+
+- *[RecordingStatus](/docs/api/engine/recording-status)* — The state, files and progress; control path.
+
+---
+
+### settings()
+
+**Returns:**
+
+- *Settings* — The settings it was created with, and the file, split size and recording changed since.
+
+---
+
+### parameters()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — `parameter_infos()`.
+
+---
+
+### parameter(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "file", "split_size" or "recording".
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — Its value, or InvalidParameter.
+
+---
+
+### stage_parameter(id, value)
+
+Applies a parameter on the control path: "recording" starts or stops the recording at once, "file" and "split_size" apply to the next recording.
+
+Nothing is posted to the real-time thread.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "file", "split_size" or "recording".
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+**Returns:**
+
+- *EngineExpected&lt; std::unique_ptr&lt; [ParameterChange](/docs/api/engine/parameter-change) &gt; &gt;* — No change for the mailbox, or InvalidParameter or the error of `start()` / `stop()`.
+
+---
+
+### published_results()
+
+**Returns:**
+
+- *std::vector&lt; [PublishedResultInfo](/docs/api/engine/published-result-info) &gt;* — One result, "status" (`ResultKind::Other`).
+
+---
+
+### result_summary(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  "status".
+
+**Returns:**
+
+- *EngineExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — `status()` as JSON, or InvalidParameter.
+
+---
+
+## Static Methods
+
+### parameter_infos()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — The live parameters file, split_size and recording, all immediate; the descriptions [`NodeRegistry`](/docs/api/engine/node-registry) gives for "recording_output".
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 399"
+// RecordingOutput records its input to FIFF on threads of its own (FIFFRecorder); markers and changes by clients
+// go into the file as annotations at their samples
+const std::filesystem::path recordingDir = std::filesystem::temp_directory_path() / std::format("ex_engine_live_{}", current_process_id());
+RecordingOutput recorder(RecordingOutput::Settings{.file = (recordingDir / "live_raw.fif").string(), .split_size = 2048.0, .recording = true, .ring_seconds = 10.0});
+const std::vector<SignalInfo> recorderInput{{.channels = data.rows(), .sfreq = sfreq, .info = std::make_shared<Info>(raw->info), .geometry = {}}};
+const bool recorderPrepared = recorder.prepare(recorderInput, 100).has_value(); // starts recording: Settings::recording
+for (Eigen::Index first = 0; recorderPrepared && first + 100 <= 1000; first += 100) {
+    const std::vector<BlockView> block{BlockView(data.col(first).data(), data.rows(), 100, static_cast<std::uint64_t>(first), sfreq)};
+    std::ignore = recorder.process(block, {});
+}
+std::ignore = recorder.annotate("operator: eyes closed", 500);
+const auto recorded = recorder.stop();
+const RecordingStatus finished = recorded ? *recorded : RecordingStatus{};
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

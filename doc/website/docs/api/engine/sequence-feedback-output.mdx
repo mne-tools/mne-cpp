@@ -1,0 +1,236 @@
+---
+id: sequence-feedback-output
+title: "mne::SequenceFeedbackOutput"
+sidebar_label: SequenceFeedbackOutput
+sidebar_position: 122
+---
+
+# SequenceFeedbackOutput
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/sequence_feedback_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/sequence_feedback_output.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/sequence_feedback_output.h>`
+
+```cpp
+class mne::SequenceFeedbackOutput
+```
+
+The controller of a closed-loop MR acquisition: writes the sequence feedback of an MR device (blochsim:// of mne_acq, D13) from a live signal.
+
+The output stream decides what it controls; its channel 0 is "valid" (1 for every sample the node writes, so the device tells feedback from underrun):
+
+- a stream with an MR transmit channel (blochsim's "rf": valid, flip_deg) takes a flip-angle request: a rising edge of the input row trigger_channel over threshold requests flip_deg, for hold seconds or, with hold 0, until `reset()`; without a trigger the request is 0, the protocol's flip angle. It reaches a person: `PersonOutput::Stimulation`.
+- any other stream (blochsim's "pmc": valid, q1, q2, q3, x, y, z) takes the head pose of the newest input sample, rows pose_channels (q1, q2, q3 of a unit quaternion and x, y, z in metres, as [`HeadPositionStream`](/docs/api/engine/head-position-stream) and the tracker give them); with correct_motion off it sends the identity pose.
+
+Feedback is a state, not a signal: every block writes the current state for the next sample the device reads (`StreamOutput::write_state()`), so the sequence applies it at its next TR boundary and never waits for the graph; `prepare()` writes the first state, so a lockstep simulation knows the client. The input may run at any rate, e.g. EEG at 1 kHz for TRs of 10 ms.
+
+Sink node: the closed-loop controller of an MR sequence - EEG triggers to flip-angle requests, head poses to prospective motion correction.
+
+```cpp title="src/examples/ex_acq_mri/main.cpp"
+// The head pose of the scanner's tracker back to the sequence, and the EEG trigger (row 2, STI 014) as a flip request
+auto tracker = std::make_shared<StreamSource>(mr->findStream("tracker"), nullptr, gating);
+auto trigger = std::make_shared<StreamSource>(eeg->findStream("synthetic"), nullptr, gating);
+SequenceFeedbackOutput::Settings poseSettings;
+poseSettings.correct_motion = correct_motion;
+auto pose = std::make_shared<SequenceFeedbackOutput>(mr->findStream("pmc"), poseSettings);
+SequenceFeedbackOutput::Settings flipSettings;
+flipSettings.trigger_channel = 2;
+flipSettings.flip_deg = 30.0;
+auto flip = std::make_shared<SequenceFeedbackOutput>(mr->findStream("rf"), flipSettings);
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    StreamOutput <|-- SequenceFeedbackOutput
+    click StreamOutput href "../../engine/stream-output/"
+```
+
+---
+
+## Public Methods
+
+### SequenceFeedbackOutput(output, settings)
+
+**Parameters:**
+
+- **output** : *const [SampleStream](/docs/api/acq/sample-stream) &*
+  A feedback output stream (channel 0 "valid"), its writer free or held by the [`StreamOutput`](/docs/api/engine/stream-output) family.
+
+- **settings** : *Settings*
+  Trigger, flip angle, pose rows, margin.
+
+---
+
+### ~SequenceFeedbackOutput()
+
+---
+
+### SequenceFeedbackOutput()
+
+---
+
+### operator=()
+
+---
+
+### SequenceFeedbackOutput()
+
+---
+
+### operator=()
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "sequence_feedback_output", input "in", no output, allocation-free, what it delivers to a person.
+
+---
+
+### prepare(inputs, max_samples)
+
+Takes or shares the writer of the feedback stream, checks the rows it reads and writes the first state.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  One signal at any rate.
+
+- **max_samples** : *Eigen::Index*
+  Most samples per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — No signal, or ShapeMismatch (not one input, a row out of range), InvalidParameter (a stream without a "valid" channel 0, a pose stream without six pose channels) or Source (no output stream, its writer is taken).
+
+---
+
+### process(inputs, outputs)
+
+Updates the state from the block and writes it for the device's next sample; never waits, allocates nothing.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One block.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  None.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch.
+
+---
+
+### reset()
+
+Ends a latched flip request and forgets the last trigger level.
+
+---
+
+### parameters()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — `parameter_infos()`.
+
+---
+
+### parameter(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "flip_deg", "hold" or "correct_motion".
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — The value set last, or InvalidParameter.
+
+---
+
+### stage_parameter(id, value)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "flip_deg", "hold" or "correct_motion".
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+**Returns:**
+
+- *EngineExpected&lt; std::unique_ptr&lt; [ParameterChange](/docs/api/engine/parameter-change) &gt; &gt;* — The change, nullptr before `prepare()`, or InvalidParameter.
+
+---
+
+### controls_flip()
+
+**Returns:**
+
+- *bool* — Whether the node writes flip-angle requests (an MR transmit stream), after `prepare()`.
+
+---
+
+### triggers()
+
+**Returns:**
+
+- *std::uint64_t* — Triggers that started a flip request; thread-safe.
+
+---
+
+### settings()
+
+**Returns:**
+
+- *const Settings &* — The settings.
+
+---
+
+## Static Methods
+
+### parameter_infos()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — The live parameters: flip_deg, hold and correct_motion (all at the next block); the descriptions [`NodeRegistry`](/docs/api/engine/node-registry) gives for "sequence_feedback_output".
+
+---
+
+## Example
+
+- Start here: [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx) — Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+- Full source: [`src/examples/ex_acq_mri/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_mri/main.cpp)
+- Build target: `ex_acq_mri` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx)
+
+Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+
+````cpp title="src/examples/ex_acq_mri/main.cpp, line 180"
+// The head pose of the scanner's tracker back to the sequence, and the EEG trigger (row 2, STI 014) as a flip request
+auto tracker = std::make_shared<StreamSource>(mr->findStream("tracker"), nullptr, gating);
+auto trigger = std::make_shared<StreamSource>(eeg->findStream("synthetic"), nullptr, gating);
+SequenceFeedbackOutput::Settings poseSettings;
+poseSettings.correct_motion = correct_motion;
+auto pose = std::make_shared<SequenceFeedbackOutput>(mr->findStream("pmc"), poseSettings);
+SequenceFeedbackOutput::Settings flipSettings;
+flipSettings.trigger_channel = 2;
+flipSettings.flip_deg = 30.0;
+auto flip = std::make_shared<SequenceFeedbackOutput>(mr->findStream("rf"), flipSettings);
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

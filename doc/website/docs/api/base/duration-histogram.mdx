@@ -137,7 +137,7 @@ Forgets every duration.
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.
 
-````cpp title="src/examples/ex_base/main.cpp, line 380"
+````cpp title="src/examples/ex_base/main.cpp, line 391"
 DurationHistogram durations; // fixed memory, allocated once
 for (int i = 1; i <= 1000; ++i) {
     durations.record(std::chrono::microseconds(i)); // allocation-free

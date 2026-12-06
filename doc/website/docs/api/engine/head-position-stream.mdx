@@ -25,6 +25,8 @@ Head position of a streaming MEG recording, fitted from its HPI coils over a sli
 
 Asynchronous fitting (`Settings::asynchronous`, the default in a graph): `process()` writes the block into the window, a ring `prepare()` allocated, and when a fit is due and the node's fit thread is idle, copies the window into a buffer of that thread and posts it, all without allocating or waiting; the fit thread polls for posted windows, fits them like `update()` and queues the results, which `take_fits()` returns. A fit that falls due while the previous one still runs waits for the next block, so on a busy machine the node fits less often (counted in `skipped_fits()`) but never delays the block. The head position is then current to within the time of a fit plus one hop. Each fit starts from the last accepted one, as in `update()`; asynchronous results depend on which windows were fitted, so offline runs that must be reproducible set `Settings::asynchronous` to false, which fits on the engine's thread like `update()` (and, the fit allocating, makes the node not allocation-free). The engine's event ring (`CompiledGraph::take_events()`) is the graph's; results come from the node.
 
+As a node (since 3.0.0) it replaces the MNE Scan 2.x hpi plugin: every accepted fit is published as "head_position" into a latest-value slot (`latest()`, `result_summary()`), with the movement and rotation since the reference position and whether they exceed their thresholds, after which the fit becomes the new reference. The live parameters are the 2.x settings: coil_frequencies, window, hop, continuous, max_error, movement_threshold, rotation_threshold, ssp and compensator. Unlike 2.x, the movement threshold is compared in the unit it is given in (mm): 2.x compared the movement in m with the threshold in mm, so only rotations could flag a large head movement.
+
 Head position of a streaming MEG recording, fitted from its HPI coils over a sliding window.
 
 ```cpp title="src/examples/ex_engine_streams/main.cpp"
@@ -59,6 +61,17 @@ classDiagram
 
 - **settings** : *Settings*
   Coil frequencies and the sliding window.
+
+---
+
+### HeadPositionStream(settings)
+
+A head position node that takes the measurement info from its input in `prepare()`, as [`NodeRegistry`](/docs/api/engine/node-registry) creates it.
+
+**Parameters:**
+
+- **settings** : *Settings*
+  Coil frequencies, the sliding window and the thresholds.
 
 ---
 
@@ -230,7 +243,7 @@ Adds the block to the window and hands a due fit to the fit thread (asynchronous
 
 **Returns:**
 
-- *std::vector&lt; [HeadPositionFit](/docs/api/engine/head-position-fit) &gt;* — The fits the fit thread made since the last call, oldest first; at most the newest 256 are kept. Thread-safe; allocates.
+- *std::vector&lt; [HeadPositionFit](/docs/api/engine/head-position-fit) &gt;* — The fits made since the last call, oldest first, by the fit thread or, fitting synchronously, by `process()`; at most the newest 256 are kept. Thread-safe; allocates.
 
 ---
 
@@ -265,6 +278,120 @@ Waits until the fit thread has no posted or running fit.
 
 ---
 
+### set_digitizers(points)
+
+Replaces the digitized points (HPI coils, fiducials) of the measurement info, e.g.
+
+from a digitizer file; before `prepare()` they are applied to the info the node takes from its input.
+
+**Parameters:**
+
+- **points** : *[DigPointSet](/docs/api/core/dig-point-set)*
+  The digitized points.
+
+---
+
+### parameters()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — `parameter_infos()`.
+
+---
+
+### parameter(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A parameter of `parameter_infos()`.
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — The value set last, in the parameter's unit, or InvalidParameter.
+
+---
+
+### stage_parameter(id, value)
+
+Applies a parameter of the next fit at once (on the fit thread's side, under its lock) or stages hop or continuous for a block boundary.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A parameter of `parameter_infos()` other than window.
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+**Returns:**
+
+- *EngineExpected&lt; std::unique_ptr&lt; [ParameterChange](/docs/api/engine/parameter-change) &gt; &gt;* — The change, nullptr for one already applied, or InvalidParameter.
+
+---
+
+### replacement(id, value)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "window".
+
+- **value** : *const NodeParameterValue &*
+  Samples per fit.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; [Node](/docs/api/engine/node) &gt; &gt;* — A new node with the other settings of this one and a new window, or InvalidParameter.
+
+---
+
+### published_results()
+
+**Returns:**
+
+- *std::vector&lt; [PublishedResultInfo](/docs/api/engine/published-result-info) &gt;* — One result, "head_position" ([`HeadPosition`](/docs/api/dsp/head-position)).
+
+---
+
+### result_summary(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  "head_position".
+
+**Returns:**
+
+- *EngineExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — name, kind, version, sample, dev_head_t (16 numbers, row major), mean_error (mm), movement (mm), rotation (degrees) and large_movement of the newest accepted fit, or UnknownData.
+
+---
+
+### latest(position)
+
+Reads the accepted fit the node published last, on any thread while the graph runs.
+
+**Parameters:**
+
+- **position** : *Published &*
+  Receives the fit.
+
+**Returns:**
+
+- *std::uint64_t* — The version of the publication (1 for the first), or 0 before the first accepted fit or `prepare()`.
+
+---
+
+## Static Methods
+
+### parameter_infos()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — The live parameters: coil_frequencies, max_error (mm), movement_threshold (mm), rotation_threshold (degrees), ssp and compensator take effect with the next fit; hop and continuous at a block boundary; window by restart. The descriptions [`NodeRegistry`](/docs/api/engine/node-registry) gives for "head_position_stream".
+
+---
+
 ## Example
 
 - Start here: [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
@@ -273,6 +400,26 @@ Waits until the fit thread has no posted or running fit.
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
+
+### [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx)
+
+The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
+
+````cpp title="src/examples/ex_engine_scan/main.cpp, line 281"
+ok &= headTracking->graph->set_parameter("coh", "metric", std::string("COH")).has_value();
+const auto tracked = headTracking->run();
+auto positions = headTracking->graph->node_as<HeadPositionStream>("hpi");
+auto forward = headTracking->graph->node_as<ForwardStream>("fwd");
+ok &= forward->wait_until_idle(std::chrono::minutes(5));
+HeadPositionStream::Published position;
+const std::uint64_t accepted = positions->latest(position);
+const std::vector<HeadPositionFit> fits = positions->take_fits();
+const auto solution = *forward->result_summary("forward");
+ok &= expect(tracked && tracked->errors == 0 && accepted > 0 && solution["computation"].to_integer() >= 2,
+             std::format("head_tracking: {} head positions accepted, the last {:.1f} mm from the reference; forward_stream computed its solution of "
+                         "{} sources {} times as the head moved",
+                         accepted, 1000.0 * position.movement, solution["nsource"].to_integer(), solution["computation"].to_integer()));
+````
 
 ### [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx)
 

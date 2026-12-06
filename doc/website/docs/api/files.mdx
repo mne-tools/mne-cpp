@@ -7,7 +7,7 @@ sidebar_position: 3
 
 # File List
 
-All 601 documented header and source files in the MNE-CPP library tree, grouped by library directory.
+All 620 documented header and source files in the MNE-CPP library tree, grouped by library directory.
 
 ### Acquisition Library (`acq/`)
 
@@ -21,6 +21,11 @@ All 601 documented header and source files in the MNE-CPP library tree, grouped 
 | [`device_control.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/device_control.h) | `acq/device_control.h` |
 | [`device_registry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/device_registry.h) | `acq/device_registry.h` |
 | [`babymeg_transport.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/devices/babymeg/babymeg_transport.h) | `acq/devices/babymeg/babymeg_transport.h` |
+| [`bloch_simulator.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/devices/blochsim/bloch_simulator.h) | `acq/devices/blochsim/bloch_simulator.h` |
+| [`flash_sequence.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/devices/blochsim/flash_sequence.h) | `acq/devices/blochsim/flash_sequence.h` |
+| [`gradient_solver.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/devices/blochsim/gradient_solver.h) | `acq/devices/blochsim/gradient_solver.h` |
+| [`mr_units.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/devices/blochsim/mr_units.h) | `acq/devices/blochsim/mr_units.h` |
+| [`signal_graph.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/devices/blochsim/signal_graph.h) | `acq/devices/blochsim/signal_graph.h` |
 | [`brainamp_transport.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/devices/brainamp/brainamp_transport.h) | `acq/devices/brainamp/brainamp_transport.h` |
 | [`brainflow_library.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/devices/brainflow/brainflow_library.h) | `acq/devices/brainflow/brainflow_library.h` |
 | [`brainflow_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/devices/brainflow/brainflow_stream.h) | `acq/devices/brainflow/brainflow_stream.h` |
@@ -52,6 +57,7 @@ All 601 documented header and source files in the MNE-CPP library tree, grouped 
 | [`lsl_stream_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/lsl/lsl_stream_info.h) | `acq/lsl/lsl_stream_info.h` |
 | [`lsl_stream_inlet.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/lsl/lsl_stream_inlet.h) | `acq/lsl/lsl_stream_inlet.h` |
 | [`lsl_stream_outlet.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/lsl/lsl_stream_outlet.h) | `acq/lsl/lsl_stream_outlet.h` |
+| [`mr_readout.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/mr_readout.h) | `acq/mr_readout.h` |
 | [`output_capture.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/output_capture.h) | `acq/output_capture.h` |
 | [`ring_memory_location.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/ring_memory_location.h) | `acq/ring_memory_location.h` |
 | [`sample_block.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_block.h) | `acq/sample_block.h` |
@@ -87,6 +93,7 @@ All 601 documented header and source files in the MNE-CPP library tree, grouped 
 | [`raster_image.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/raster_image.h) | `base/raster_image.h` |
 | [`realtime.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/realtime.h) | `base/realtime.h` |
 | [`sha256.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/sha256.h) | `base/sha256.h` |
+| [`shared_memory.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/shared_memory.h) | `base/shared_memory.h` |
 | [`string_utils.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/string_utils.h) | `base/string_utils.h` |
 | [`thread_pool.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/thread_pool.h) | `base/thread_pool.h` |
 | [`xml.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/xml.h) | `base/xml.h` |
@@ -218,10 +225,12 @@ All 601 documented header and source files in the MNE-CPP library tree, grouped 
 
 | File | Path |
 |------|------|
+| [`application_instance.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/application_instance.h) | `engine/application_instance.h` |
 | [`block_executor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/block_executor.h) | `engine/block_executor.h` |
 | [`command_registry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/command_registry.h) | `engine/command_registry.h` |
 | [`command_schema.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/command_schema.h) | `engine/command_schema.h` |
 | [`compiled_graph.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/compiled_graph.h) | `engine/compiled_graph.h` |
+| [`control_channel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/control_channel.h) | `engine/control_channel.h` |
 | [`engine.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/engine.h) | `engine/engine.h` |
 | [`engine_api.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/engine_api.h) | `engine/engine_api.h` |
 | [`engine_error.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/engine_error.h) | `engine/engine_error.h` |
@@ -238,19 +247,26 @@ All 601 documented header and source files in the MNE-CPP library tree, grouped 
 | [`display_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/display_output.h) | `engine/nodes/display_output.h` |
 | [`evoked_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/evoked_stream.h) | `engine/nodes/evoked_stream.h` |
 | [`filter_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/filter_stream.h) | `engine/nodes/filter_stream.h` |
+| [`forward_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/forward_stream.h) | `engine/nodes/forward_stream.h` |
 | [`head_position_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/head_position_stream.h) | `engine/nodes/head_position_stream.h` |
 | [`inference_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/inference_stream.h) | `engine/nodes/inference_stream.h` |
+| [`mri_reconstruction_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/mri_reconstruction_stream.h) | `engine/nodes/mri_reconstruction_stream.h` |
 | [`noise_psd_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/noise_psd_stream.h) | `engine/nodes/noise_psd_stream.h` |
+| [`noise_reduction_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/noise_reduction_stream.h) | `engine/nodes/noise_reduction_stream.h` |
 | [`raw_display_buffer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/raw_display_buffer.h) | `engine/nodes/raw_display_buffer.h` |
+| [`recording_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/recording_output.h) | `engine/nodes/recording_output.h` |
 | [`recording_source.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/recording_source.h) | `engine/nodes/recording_source.h` |
+| [`sequence_feedback_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/sequence_feedback_output.h) | `engine/nodes/sequence_feedback_output.h` |
 | [`signal_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/signal_output.h) | `engine/nodes/signal_output.h` |
 | [`source_estimate_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/source_estimate_stream.h) | `engine/nodes/source_estimate_stream.h` |
 | [`stream_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/stream_output.h) | `engine/nodes/stream_output.h` |
 | [`stream_source.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/stream_source.h) | `engine/nodes/stream_source.h` |
 | [`trigger_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/trigger_output.h) | `engine/nodes/trigger_output.h` |
+| [`volume_folder_source.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/volume_folder_source.h) | `engine/nodes/volume_folder_source.h` |
 | [`operation_registry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/operation_registry.h) | `engine/operation_registry.h` |
 | [`operation_schema.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/operation_schema.h) | `engine/operation_schema.h` |
 | [`registry_loader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/registry_loader.h) | `engine/registry_loader.h` |
+| [`shared_display_memory.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/shared_display_memory.h) | `engine/shared_display_memory.h` |
 
 ### FreeSurfer Library (`fs/`)
 
@@ -365,6 +381,7 @@ All 601 documented header and source files in the MNE-CPP library tree, grouped 
 | [`bids_raw_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_raw_data.h) | `io/bids/bids_raw_data.h` |
 | [`bids_tsv_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_tsv_file.h) | `io/bids/bids_tsv_file.h` |
 | [`brainvision_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/brainvision/brainvision_reader.h) | `io/brainvision/brainvision_reader.h` |
+| [`dicom_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/dicom/dicom_file.h) | `io/dicom/dicom_file.h` |
 | [`edf_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/edf/edf_reader.h) | `io/edf/edf_reader.h` |
 | [`fiff_annotations_io.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_annotations_io.h) | `io/fiff/fiff_annotations_io.h` |
 | [`fiff_annotations_json.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_annotations_json.h) | `io/fiff/fiff_annotations_json.h` |
@@ -409,6 +426,7 @@ All 601 documented header and source files in the MNE-CPP library tree, grouped 
 | [`numerics.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/numerics.h) | `math/numerics.h` |
 | [`simplex_algorithm.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/simplex_algorithm.h) | `math/simplex_algorithm.h` |
 | [`sphere.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/sphere.h) | `math/sphere.h` |
+| [`tiled_product.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/tiled_product.h) | `math/tiled_product.h` |
 | [`warp.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/warp.h) | `math/warp.h` |
 
 ### Machine Learning Library (`ml/`)
@@ -460,6 +478,7 @@ All 601 documented header and source files in the MNE-CPP library tree, grouped 
 |------|------|
 | [`cor_fiff_writer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/cor_fiff_writer.h) | `mri/cor_fiff_writer.h` |
 | [`freesurfer_cor_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/freesurfer_cor_reader.h) | `mri/freesurfer_cor_reader.h` |
+| [`kspace_reconstruction.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/kspace_reconstruction.h) | `mri/kspace_reconstruction.h` |
 | [`mgh_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/mgh_reader.h) | `mri/mgh_reader.h` |
 | [`mri.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/mri.h) | `mri/mri.h` |
 | [`mri_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/mri_global.h) | `mri/mri_global.h` |

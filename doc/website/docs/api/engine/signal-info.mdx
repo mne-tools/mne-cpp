@@ -106,6 +106,47 @@ EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inpu
 }
 ````
 
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 343"
+// by its name and reads it, without the samples passing the control channel
+auto sharedMemory = std::make_shared<SharedDisplayMemoryProvider>();
+DisplayOutput sharedView(DisplayOutput::Settings{.decimation = 1, .picks = {eeg}, .seconds = 1.0, .name = "service/eeg", .memory = sharedMemory});
+const std::vector<SignalInfo> sharedInput{{.channels = data.rows(), .sfreq = sfreq, .info = nullptr, .geometry = {}}};
+const bool sharedPrepared = sharedView.prepare(sharedInput, 64).has_value();
+const std::vector<BlockView> sharedBlock{BlockView(data.data(), data.rows(), 64, 0, sfreq)};
+const bool sharedWritten = sharedPrepared && sharedView.process(sharedBlock, {}).has_value();
+const std::string segmentName = sharedPrepared ? std::string(sharedView.ring()->memory()->name()) : std::string();
+Eigen::MatrixXd windowFrames;
+std::vector<std::uint64_t> windowSamples;
+Eigen::Index windowRead = 0;
+if (auto windowMemory = SharedDisplayMemory::attach(segmentName)) { // in the window's process
+    if (auto windowRing = DisplayRing::attach(*windowMemory)) {
+        windowRead = (*windowRing)->read(windowFrames, windowSamples);
+````
+
+### [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx)
+
+The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
+
+````cpp title="src/examples/ex_engine_scan/main.cpp, line 151"
+ok &= raw->read_raw_segment(samples, times, raw->first_samp, raw->first_samp + 1199);
+auto created = NodeRegistry::instance().create("noise_reduction_stream", JSONObject{{"ssp", true}, {"filter", true}, {"l_freq", 1.0}, {"h_freq", 40.0}});
+auto clean = std::dynamic_pointer_cast<NoiseReductionStream>(*created);
+const std::array signal{SignalInfo{.channels = info->nchan, .sfreq = info->sfreq, .info = info, .geometry = {}}};
+ok &= clean->prepare(signal, 100).has_value();
+Eigen::MatrixXd cleaned(samples.rows(), samples.cols());
+for (Eigen::Index start = 0; start < samples.cols(); start += 100) {
+    const auto in = samples.middleCols(start, 100);
+    auto out = cleaned.middleCols(start, 100);
+    const std::array inputs{BlockView(in.data(), in.rows(), 100, static_cast<std::uint64_t>(start), info->sfreq)};
+    const std::array outputs{BlockWriteView(out.data(), out.rows(), 100, static_cast<std::uint64_t>(start), info->sfreq)};
+    ok &= clean->process(inputs, outputs).has_value(); // allocates nothing
+}
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -1,0 +1,41 @@
+---
+id: mr-readout-header
+title: "mne::MRReadoutHeader"
+sidebar_label: MRReadoutHeader
+sidebar_position: 66
+---
+
+# MRReadoutHeader
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/mr_readout.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/mr_readout.h)
+
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/mr_readout.h>`
+
+```cpp
+struct mne::MRReadoutHeader
+```
+
+The payload of a readout segment: what an ISMRMRD AcquisitionHeader says about the readout, the trajectory the sequence declared and the trajectory a gradient monitor measured.
+
+Trivially copyable, little endian as the host writes it; the stream's `StreamSegmentation::headerBytes` is sizeof(MRReadoutHeader).
+
+Segment header of one MR readout: encoding counters, flags, directions and the declared and measured trajectory.
+
+```cpp title="src/examples/ex_acq_mri/main.cpp"
+// Every readout as rows: real and imaginary part of the coil, then kx, ky, kz in cycles per field of view, ...
+MatrixXd rows(static_cast<Index>(decoder.rows()), kMatrix);
+```
+
+---
+
+## Example
+
+- Start here: [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx) — Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
+- Full source: [`src/examples/ex_acq_mri/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_mri/main.cpp)
+- Build target: `ex_acq_mri` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

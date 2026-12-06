@@ -7,7 +7,7 @@ sidebar_position: 2
 
 # Class List
 
-All 747 documented public classes in MNE-CPP, sorted alphabetically.
+All 769 documented public classes in MNE-CPP, sorted alphabetically.
 
 | Class | Library | Header |
 |-------|---------|--------|
@@ -24,6 +24,7 @@ All 747 documented public classes in MNE-CPP, sorted alphabetically.
 | [Annotation](/docs/api/core/annotation) | Core Library | `core/annotations.h` |
 | [AnnotationEventUtils](/docs/api/core/annotation-event-utils) | Core Library | `core/annotation_event_utils.h` |
 | [Annotations](/docs/api/core/annotations) | Core Library | `core/annotations.h` |
+| [ApplicationInstance](/docs/api/engine/application-instance) | Engine Library | `engine/application_instance.h` |
 | [ApplyToPanel](/docs/api/viz/apply-to-panel) | Visualization Library | `viz/panels/apply_to_panel.h` |
 | [ApproximateTextMetrics](/docs/api/viz/approximate-text-metrics) | Visualization Library | `viz/figures/text_metrics.h` |
 | [ArtifactDetector](/docs/api/dsp/artifact-detector) | DSP Library | `dsp/artifacts/artifact_detector.h` |
@@ -152,7 +153,11 @@ All 747 documented public classes in MNE-CPP, sorted alphabetically.
 | [ConnectivityPanel](/docs/api/viz/connectivity-panel) | Visualization Library | `viz/panels/connectivity_panel.h` |
 | [ConnectivityStream](/docs/api/engine/connectivity-stream) | Engine Library | `engine/nodes/connectivity_stream.h` |
 | [Control3DPanel](/docs/api/viz/control3-d-panel) | Visualization Library | `viz/panels/control_3d_panel.h` |
+| [ControlChange](/docs/api/engine/control-change) | Engine Library | `engine/control_channel.h` |
+| [ControlClient](/docs/api/engine/control-client) | Engine Library | `engine/control_channel.h` |
+| [ControlClientInfo](/docs/api/engine/control-client-info) | Engine Library | `engine/control_channel.h` |
 | [ControlDescription](/docs/api/viz/control-description) | Visualization Library | `viz/forms/control_description.h` |
+| [ControlServer](/docs/api/engine/control-server) | Engine Library | `engine/control_channel.h` |
 | [ControlState](/docs/api/viz/control-state) | Visualization Library | `viz/workbench/chrome_painter.h` |
 | [Coregistration](/docs/api/fwd/coregistration) | Forward Library | `fwd/surface/coregistration.h` |
 | [CoregistrationPanel](/docs/api/viz/coregistration-panel) | Visualization Library | `viz/panels/coregistration_panel.h` |
@@ -184,6 +189,8 @@ All 747 documented public classes in MNE-CPP, sorted alphabetically.
 | [DeviceSchemeInfo](/docs/api/acq/device-scheme-info) | Acquisition Library | `acq/device_registry.h` |
 | [DeviceStats](/docs/api/acq/device-stats) | Acquisition Library | `acq/acquisition_device.h` |
 | [DeviceURI](/docs/api/acq/device-uri) | Acquisition Library | `acq/device_registry.h` |
+| [DICOMImage](/docs/api/io/dicom-image) | IO Library | `io/dicom/dicom_file.h` |
+| [DICOMWriteOptions](/docs/api/io/dicom-write-options) | IO Library | `io/dicom/dicom_file.h` |
 | [DICS](/docs/api/inv/dics) | Inverse Library | `inv/beamformer/dics.h` |
 | [DigitizedPoint](/docs/api/acq/digitized-point) | Acquisition Library | `acq/devices/polhemus/digitized_point_set.h` |
 | [DigitizedPointSet](/docs/api/acq/digitized-point-set) | Acquisition Library | `acq/devices/polhemus/digitized_point_set.h` |
@@ -296,6 +303,7 @@ All 747 documented public classes in MNE-CPP, sorted alphabetically.
 | [ForwardPanel](/docs/api/viz/forward-panel) | Visualization Library | `viz/panels/forward_panel.h` |
 | [ForwardSolver](/docs/api/fwd/forward-solver) | Forward Library | `fwd/compute/forward_solver.h` |
 | [ForwardSolverSettings](/docs/api/fwd/forward-solver-settings) | Forward Library | `fwd/compute/forward_solver_settings.h` |
+| [ForwardStream](/docs/api/engine/forward-stream) | Engine Library | `engine/nodes/forward_stream.h` |
 | [FreeSurferAnnotation](/docs/api/fs/free-surfer-annotation) | FreeSurfer Library | `fs/freesurfer_annotation.h` |
 | [FreeSurferAnnotationSet](/docs/api/fs/free-surfer-annotation-set) | FreeSurfer Library | `fs/freesurfer_annotation_set.h` |
 | [FreeSurferColorTable](/docs/api/fs/free-surfer-color-table) | FreeSurfer Library | `fs/freesurfer_color_table.h` |
@@ -380,6 +388,7 @@ All 747 documented public classes in MNE-CPP, sorted alphabetically.
 | [JSONValue](/docs/api/base/json-value) | Base Library | `base/json.h` |
 | [KeyEvent](/docs/api/viz/key-event) | Visualization Library | `viz/views/input_event.h` |
 | [KMeans](/docs/api/math/k-means) | Math Library | `math/kmeans.h` |
+| [KSpaceReconstruction](/docs/api/mri/k-space-reconstruction) | MRI Library | `mri/kspace_reconstruction.h` |
 | [Label](/docs/api/fs/label) | FreeSurfer Library | `fs/label.h` |
 | [LabelTimeCourse](/docs/api/inv/label-time-course) | Inverse Library | `inv/label_time_course.h` |
 | [LabelUtils](/docs/api/fs/label-utils) | FreeSurfer Library | `fs/label_utils.h` |
@@ -422,10 +431,14 @@ All 747 documented public classes in MNE-CPP, sorted alphabetically.
 | [MorphMap](/docs/api/fwd/morph-map) | Forward Library | `fwd/surface/morph_map.h` |
 | [MovementCompensation](/docs/api/dsp/movement-compensation) | DSP Library | `dsp/sss/movement_compensation.h` |
 | [MovementCompensationParams](/docs/api/dsp/movement-compensation-params) | DSP Library | `dsp/sss/movement_compensation.h` |
+| [MRIImageFrame](/docs/api/engine/mri-image-frame) | Engine Library | `engine/nodes/mri_reconstruction_stream.h` |
+| [MRIReconstructionStream](/docs/api/engine/mri-reconstruction-stream) | Engine Library | `engine/nodes/mri_reconstruction_stream.h` |
 | [MRISlice](/docs/api/mri/mri-slice) | MRI Library | `mri/mri_volume.h` |
 | [MRISliceImage](/docs/api/mri/mri-slice-image) | MRI Library | `mri/mri_slicer.h` |
 | [MRISlicer](/docs/api/mri/mri-slicer) | MRI Library | `mri/mri_slicer.h` |
 | [MRIVolume](/docs/api/mri/mri-volume) | MRI Library | `mri/mri_volume.h` |
+| [MRReadoutDecoder](/docs/api/acq/mr-readout-decoder) | Acquisition Library | `acq/mr_readout.h` |
+| [MRReadoutHeader](/docs/api/acq/mr-readout-header) | Acquisition Library | `acq/mr_readout.h` |
 | [MultimodalScene](/docs/api/viz-qt/multimodal-scene) | Visualization: Qt Backend | `viz/backends/qt/3d/scene/multimodalscene.h` |
 | [MultipleComparisonCorrection](/docs/api/stats/multiple-comparison-correction) | Statistics Library | `stats/multiple_comparison_correction.h` |
 | [Multitaper](/docs/api/math/multitaper) | Math Library | `math/multitaper.h` |
@@ -452,6 +465,7 @@ All 747 documented public classes in MNE-CPP, sorted alphabetically.
 | [NodeSpec](/docs/api/engine/node-spec) | Engine Library | `engine/node.h` |
 | [NodeStats](/docs/api/engine/node-stats) | Engine Library | `engine/node_policy.h` |
 | [NoisePSDStream](/docs/api/engine/noise-psd-stream) | Engine Library | `engine/nodes/noise_psd_stream.h` |
+| [NoiseReductionStream](/docs/api/engine/noise-reduction-stream) | Engine Library | `engine/nodes/noise_reduction_stream.h` |
 | [Numerics](/docs/api/math/numerics) | Math Library | `math/numerics.h` |
 | [ONNXModel](/docs/api/ml-onnx/onnx-model) | Machine Learning: ONNX Backend | `ml/backends/onnx/onnx_model.h` |
 | [OperationRegistry](/docs/api/engine/operation-registry) | Engine Library | `engine/operation_registry.h` |
@@ -540,7 +554,9 @@ All 747 documented public classes in MNE-CPP, sorted alphabetically.
 | [RealtimeExemption](/docs/api/base/realtime-exemption) | Base Library | `base/realtime.h` |
 | [RecentSetup](/docs/api/viz/recent-setup) | Visualization Library | `viz/workbench/workbench_shell.h` |
 | [Recording](/docs/api/mna/recording) | MNA Library | `mna/recording.h` |
+| [RecordingOutput](/docs/api/engine/recording-output) | Engine Library | `engine/nodes/recording_output.h` |
 | [RecordingSource](/docs/api/engine/recording-source) | Engine Library | `engine/nodes/recording_source.h` |
+| [RecordingStatus](/docs/api/engine/recording-status) | Engine Library | `engine/nodes/recording_output.h` |
 | [Rect](/docs/api/viz/rect) | Visualization Library | `viz/figures/geometry.h` |
 | [RectShape](/docs/api/viz/rect-shape) | Visualization Library | `viz/figures/display_list.h` |
 | [RecursiveCovariance](/docs/api/dsp/recursive-covariance) | DSP Library | `dsp/recursive_covariance.h` |
@@ -592,6 +608,7 @@ All 747 documented public classes in MNE-CPP, sorted alphabetically.
 | [SensorStreamManager](/docs/api/viz-qt/sensor-stream-manager) | Visualization: Qt Backend | `viz/backends/qt/3d/scene/sensor_stream_manager.h` |
 | [SensorStreamSession](/docs/api/viz/sensor-stream-session) | Visualization Library | `viz/brain/streams/sensorstreamsession.h` |
 | [SensorTreeItem](/docs/api/viz-qt/sensor-tree-item) | Visualization: Qt Backend | `viz/backends/qt/3d/model/items/sensortreeitem.h` |
+| [SequenceFeedbackOutput](/docs/api/engine/sequence-feedback-output) | Engine Library | `engine/nodes/sequence_feedback_output.h` |
 | [SerialPort](/docs/api/acq/serial-port) | Acquisition Library | `acq/devices/serial_port.h` |
 | [Session](/docs/api/mna/session) | MNA Library | `mna/session.h` |
 | [SettingChoice](/docs/api/viz/setting-choice) | Visualization Library | `viz/forms/settings_form.h` |
@@ -603,6 +620,9 @@ All 747 documented public classes in MNE-CPP, sorted alphabetically.
 | [SetupOutput](/docs/api/mna/setup-output) | MNA Library | `mna/engine_setup.h` |
 | [SetupSource](/docs/api/mna/setup-source) | MNA Library | `mna/engine_setup.h` |
 | [SHA256](/docs/api/base/sha256) | Base Library | `base/sha256.h` |
+| [SharedDisplayMemory](/docs/api/engine/shared-display-memory) | Engine Library | `engine/shared_display_memory.h` |
+| [SharedDisplayMemoryProvider](/docs/api/engine/shared-display-memory-provider) | Engine Library | `engine/shared_display_memory.h` |
+| [SharedMemorySegment](/docs/api/base/shared-memory-segment) | Base Library | `base/shared_memory.h` |
 | [ShrunkCovariance](/docs/api/stats/shrunk-covariance) | Statistics Library | `stats/covariance_estimator.h` |
 | [SignalGeometry](/docs/api/engine/signal-geometry) | Engine Library | `engine/node.h` |
 | [SignalInfo](/docs/api/engine/signal-info) | Engine Library | `engine/node.h` |
@@ -655,6 +675,7 @@ All 747 documented public classes in MNE-CPP, sorted alphabetically.
 | [STCLoadingWorker](/docs/api/viz/stc-loading-worker) | Visualization Library | `viz/brain/streams/stc_loading_worker.h` |
 | [StimArtifact](/docs/api/dsp/stim-artifact) | DSP Library | `dsp/artifacts/stim_artifact.h` |
 | [StreamChannelInfo](/docs/api/acq/stream-channel-info) | Acquisition Library | `acq/stream_info.h` |
+| [StreamChannelLocation](/docs/api/acq/stream-channel-location) | Acquisition Library | `acq/stream_info.h` |
 | [StreamError](/docs/api/acq/stream-error) | Acquisition Library | `acq/stream_error.h` |
 | [StreamErrorInfo](/docs/api/acq/stream-error-info) | Acquisition Library | `acq/stream_error.h` |
 | [StreamEvent](/docs/api/acq/stream-event) | Acquisition Library | `acq/sample_block.h` |
@@ -748,6 +769,7 @@ All 747 documented public classes in MNE-CPP, sorted alphabetically.
 | [ViewAnimator](/docs/api/viz/view-animator) | Visualization Library | `viz/views/view_animator.h` |
 | [ViewVisibilityProfile](/docs/api/viz/view-visibility-profile) | Visualization Library | `viz/brain/viewstate.h` |
 | [VolSourceEstimate](/docs/api/inv/vol-source-estimate) | Inverse Library | `inv/vol_source_estimate.h` |
+| [VolumeFolderSource](/docs/api/engine/volume-folder-source) | Engine Library | `engine/nodes/volume_folder_source.h` |
 | [Warp](/docs/api/math/warp) | Math Library | `math/warp.h` |
 | [WeightedPhaseLagIndex](/docs/api/connectivity/weighted-phase-lag-index) | Connectivity Library | `connectivity/metrics/weighted_phase_lag_index.h` |
 | [WelcomeContent](/docs/api/viz/welcome-content) | Visualization Library | `viz/workbench/workbench_shell.h` |

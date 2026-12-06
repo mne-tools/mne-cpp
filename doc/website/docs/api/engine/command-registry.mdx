@@ -279,7 +279,7 @@ Runs an entry: checks that it exists, has a handler and is enabled, validates th
 
 The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_engine_live/main.cpp, line 194"
+````cpp title="src/examples/ex_engine_live/main.cpp, line 198"
 // One registry: an application command, the operations, the controls of a device, the parameters of the graph
 auto executor = std::make_shared<BlockExecutor>(*compiled);
 CommandRegistry registry;

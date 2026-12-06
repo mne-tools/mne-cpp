@@ -68,7 +68,7 @@ for (const NodeParameterInfo& info : filter->parameters()) {
 
 The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_engine_live/main.cpp, line 187"
+````cpp title="src/examples/ex_engine_live/main.cpp, line 191"
 for (const NodeParameterInfo& info : filter->parameters()) {
     std::println("  filter/{} ({}, {}, {}): {}", info.id, to_string(info.type), info.unit.empty() ? std::string("-") : info.unit, to_string(info.apply),
                  value_text(*filter->parameter(info.id)));
