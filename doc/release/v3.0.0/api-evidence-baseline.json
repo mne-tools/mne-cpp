@@ -3,24 +3,24 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 543,
-    "exported_free_functions": 338,
-    "registered_classes": 769,
+    "exported_classes": 544,
+    "exported_free_functions": 341,
+    "registered_classes": 773,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
-    "registered_header_only": 218,
+    "registered_header_only": 221,
     "registered_stale": 0,
-    "registered_with_test": 660,
+    "registered_with_test": 665,
     "registered_test_unresolved": 0,
-    "registered_with_example": 556,
+    "registered_with_example": 557,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 111,
     "registered_without_api_page": 0,
-    "with_snippet": 589,
-    "public_api_units": 774,
-    "example_eligible": 559,
-    "example_exempt": 215,
-    "eligible_backed_by_registry_example": 554,
+    "with_snippet": 590,
+    "public_api_units": 778,
+    "example_eligible": 560,
+    "example_exempt": 218,
+    "eligible_backed_by_registry_example": 555,
     "eligible_used_by_some_example": 3,
     "examples_on_disk": 92,
     "examples_built": 92
@@ -189,13 +189,13 @@
       "with_snippet": 8
     },
     "viz": {
-      "public": 290,
-      "registered": 290,
-      "with_test": 277,
-      "eligible": 110,
-      "eligible_with_registry_example": 110,
+      "public": 294,
+      "registered": 294,
+      "with_test": 282,
+      "eligible": 111,
+      "eligible_with_registry_example": 111,
       "eligible_used_by_example": 0,
-      "with_snippet": 127
+      "with_snippet": 128
     }
   },
   "exported_free_functions": [
@@ -1732,6 +1732,21 @@
     {
       "name": "setting_color",
       "header": "viz/forms/settings_form.h",
+      "library": "viz"
+    },
+    {
+      "name": "rect_intersection",
+      "header": "viz/gpu/gpu_frame.h",
+      "library": "viz"
+    },
+    {
+      "name": "rect_union",
+      "header": "viz/gpu/gpu_frame.h",
+      "library": "viz"
+    },
+    {
+      "name": "add_damage",
+      "header": "viz/gpu/gpu_frame.h",
       "library": "viz"
     },
     {
@@ -13747,6 +13762,27 @@
       "exempt_reason": "header prefix 'viz/backends/qt/viewers/': Qt widget or view; evidenced by a screenshot scenario and GUI test (G4), not by a compiled console example."
     },
     {
+      "name": "SDLGPURenderer",
+      "header": "viz/backends/sdl/sdl_gpu_renderer.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_sdl",
+      "test_resolves": true,
+      "example": "ex_viz_workbench",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_workbench/main.cpp#sdl_gpu_renderer_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz-sdl/sdlgpu-renderer.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "SDLHost",
       "header": "viz/backends/sdl/sdl_host.h",
       "library": "viz",
@@ -13754,8 +13790,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_viz_sdl",
+      "test_resolves": true,
       "example": "ex_viz_sdl",
       "example_state": "built",
       "including_examples": [],
@@ -16249,6 +16285,44 @@
       "exempt_reason": "registry: Real-time raw browser of mne_scan's display widget, hosted in qt::RenderSurfaceView; covered by test_viz_raw_stream_browser and test_viz_qt_viewers2."
     },
     {
+      "name": "FileDialogFilter",
+      "header": "viz/host/render_surface.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_workbench",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/file-dialog-filter.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Value type of a filter of FileDialogRequest; exercised by test_viz_workbench."
+    },
+    {
+      "name": "FileDialogRequest",
+      "header": "viz/host/render_surface.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_workbench",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/file-dialog-request.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Value type of what a view asks of the host's native file dialog through RenderSurface::show_file_dialog(); exercised by test_viz_workbench."
+    },
+    {
       "name": "RenderSurface",
       "header": "viz/host/render_surface.h",
       "library": "viz",
@@ -17288,6 +17362,25 @@
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "registry: Toolkit-neutral input value type passed to TraceView::handle_pointer(); hosts convert their native events to it."
+    },
+    {
+      "name": "TextEditingEvent",
+      "header": "viz/views/input_event.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_sdl",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/text-editing-event.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Toolkit-neutral value type of an input method composition; SDLHost and qt::RenderSurfaceView convert their native events to it."
     },
     {
       "name": "WheelEvent",

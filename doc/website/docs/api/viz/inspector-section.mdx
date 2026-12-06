@@ -33,7 +33,8 @@ GPUFrameTarget target;
 target.pixel_width = size.pixel_width;
 target.pixel_height = size.pixel_height;
 target.device_pixel_ratio = ratio;
-return renderer.render(shell.frame(target), shell.resources());
+// Only the damage of the frame is drawn again into the image of the last one
+return renderer.redraw(shell.frame(target), shell.resources());
 ```
 
 ---
@@ -50,7 +51,7 @@ return renderer.render(shell.frame(target), shell.resources());
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 1881"
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 1950"
                                                     toggle("reject", "Reject EOG artifacts", "", true)};
 add_controls(averaging, parameters);
 FormView& averagingView = form_view(averaging, true);

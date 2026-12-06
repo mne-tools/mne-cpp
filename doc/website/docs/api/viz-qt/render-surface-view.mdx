@@ -96,6 +96,19 @@ Ticks the client's animations and records its frame into a render target; `rende
 
 ---
 
+### setFileDialogHook(hook)
+
+Replaces showing the file dialogs the client asks for, e.g.
+
+in tests: the hook receives each dialog, set up from the request and connected to the client's callback, instead of the dialog being opened. The dialog is a child of the view and deletes itself when it is finished.
+
+**Parameters:**
+
+- **hook** : *FileDialogHook*
+  The hook; an empty one opens the dialogs again.
+
+---
+
 ## Example
 
 No example of its own: Qt host of any viz::RenderSurfaceClient; exercised by test_viz_qt_render_surface_view and used by the raw data browsers.

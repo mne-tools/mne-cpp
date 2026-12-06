@@ -109,11 +109,13 @@ The documented classes this example uses most:
 - [TimelineMarker](../../api/viz/timeline-marker.mdx)
 - [ToastMessage](../../api/viz/toast-message.mdx)
 - [TopoInterpolator](../../api/viz/topo-interpolator.mdx)
+- [TraceViewClient](../../api/viz/trace-view-client.mdx)
 - [WelcomeContent](../../api/viz/welcome-content.mdx)
 - [WorkbenchShell](../../api/viz/workbench-shell.mdx)
 - [WorkbenchTile](../../api/viz/workbench-tile.mdx)
 - [WorkflowStep](../../api/viz/workflow-step.mdx)
 - [WorkbenchWindow](../../api/viz-qt/workbench-window.mdx)
+- [SDLGPURenderer](../../api/viz-sdl/sdlgpu-renderer.mdx)
 
 ## Source
 
@@ -619,11 +621,11 @@ int main(int argc, char* argv[])
     std::filesystem::path mockups;
     bool window = false;
     bool qt = false;
-    bool dark = false;
+    [[maybe_unused]] bool dark = false; // only read with a window host (SDL or Qt)
     int frames = -1;
     bool bench = false;
     std::string detach;
-    Screen screen = Screen::Record;
+    [[maybe_unused]] Screen screen = Screen::Record; // only read with a window host (SDL or Qt)
     for (int i = 1; i < argc; ++i) {
         const std::string_view arg = argv[i];
         const bool hasValue = i + 1 < argc;

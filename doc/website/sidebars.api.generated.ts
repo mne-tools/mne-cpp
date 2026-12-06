@@ -833,7 +833,10 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/toast-message',
         'api/viz/welcome-content',
         'api/viz/workbench-tile',
-        'api/viz/workflow-step'
+        'api/viz/workflow-step',
+        'api/viz/text-editing-event',
+        'api/viz/file-dialog-filter',
+        'api/viz/file-dialog-request'
       ],
     },
     {
@@ -909,7 +912,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       collapsed: true,
       link: {type: 'doc', id: 'api/viz-sdl/index'},
       items: [
-        'api/viz-sdl/sdl-host'
+        'api/viz-sdl/sdl-host',
+        'api/viz-sdl/sdlgpu-renderer'
       ],
     },
     {

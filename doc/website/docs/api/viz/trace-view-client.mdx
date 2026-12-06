@@ -252,6 +252,27 @@ Describes the next frame.
 
 ## Used in examples
 
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 1650"
+m_liveBuffer->set_channels(std::move(specs));
+m_liveBuffer->set_sample_rate(static_cast<float>(set.sfreq));
+m_liveBuffer->set_capacity(30 * static_cast<int>(set.sfreq));
+m_liveTraces = std::make_unique<TraceViewClient>();
+m_liveTraces->style().background = m_theme.surface;
+TraceView& view = m_liveTraces->view();
+view.set_sfreq(set.sfreq);
+view.set_first_file_sample(0);
+view.set_visible_channel_count(static_cast<int>(set.channels.size()));
+view.set_samples_per_pixel(5.0);
+m_streamed = static_cast<int>(10.0 * set.sfreq);
+m_liveBuffer->set_data(samples(0, m_streamed), 0);
+m_liveTraces->set_source(m_liveBuffer.get());
+return *m_liveTraces;
+````
+
 ### [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx)
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.

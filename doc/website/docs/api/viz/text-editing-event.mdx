@@ -1,0 +1,30 @@
+---
+id: text-editing-event
+title: "mne::viz::TextEditingEvent"
+sidebar_label: TextEditingEvent
+sidebar_position: 249
+---
+
+# TextEditingEvent
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/views/input_event.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/views/input_event.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/views/input_event.h>`
+
+```cpp
+struct mne::viz::TextEditingEvent
+```
+
+Text being composed with an input method (IME), shown at the caret until it is committed; the committed text arrives as [`KeyEvent`](/docs/api/viz/key-event) characters.
+
+---
+
+## Example
+
+No example of its own: Toolkit-neutral value type of an input method composition; SDLHost and qt::RenderSurfaceView convert their native events to it.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

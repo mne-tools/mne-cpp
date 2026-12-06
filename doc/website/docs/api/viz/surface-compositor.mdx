@@ -21,6 +21,8 @@ Composes one frame from drawn layers and the frames of child clients, each in a 
 
 Layers are display lists rasterised as textures; a layer is drawn again only when its revision or size changes. The buffers, textures and pipelines of child frames are copied into the compositor's resources when their revision changes; their draws get viewports and scissors inside the child's rectangle, and a child pass that clears is drawn as a fill of its rectangle, so children of any kind (2-D figures, trace views, 3-D views) share one target. Compositors nest: a composing client may itself be a child.
 
+The composed frame carries its damage (`GPUFrame::damage`): the rectangles of layers drawn again, of items that appeared, went, moved or changed their order, and of children whose frames changed - the child's own damage when it reports one, else its whole rectangle when its draws, uniforms or resource revisions differ from its last frame. The first frame and frames after a change of size, pixel ratio or clear colour have no damage, so they are drawn whole.
+
 ---
 
 ## Public Methods
@@ -136,6 +138,19 @@ Releases a layer.
 
 - **key** : *std::string_view*
   The layer's key.
+
+---
+
+### add_damage_rect(rect)
+
+Marks a rectangle of the next composed frame as changed, e.g.
+
+for content the compositor cannot see change.
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  The rectangle in logical units.
 
 ---
 

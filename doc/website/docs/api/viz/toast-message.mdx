@@ -33,7 +33,8 @@ GPUFrameTarget target;
 target.pixel_width = size.pixel_width;
 target.pixel_height = size.pixel_height;
 target.device_pixel_ratio = ratio;
-return renderer.render(shell.frame(target), shell.resources());
+// Only the damage of the frame is drawn again into the image of the last one
+return renderer.redraw(shell.frame(target), shell.resources());
 ```
 
 ---
@@ -50,7 +51,7 @@ return renderer.render(shell.frame(target), shell.resources());
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 260"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 454"
         ToastMessage toast;
         toast.id = "marker";
         toast.title = "Event added";
@@ -62,9 +63,9 @@ The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palett
 };
 shell.set_callbacks(commands);
 // ex_viz_workbench --window ends with Escape when nothing else takes it
-return host.run(shell, [&](std::int64_t now) {
-    screen->advance(now);
-}) >= 0
+std::vector<double> frameTimes;
+const int drawn = host.run(shell, [&](std::int64_t now) {
+    if (host.last_frame_ms() > 0.0) {
 ````
 
 ## Authors of this file

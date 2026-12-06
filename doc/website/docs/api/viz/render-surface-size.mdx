@@ -31,7 +31,7 @@ No example of its own: Size value of RenderSurface; passed by every backend to R
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 99"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 103"
 WorkbenchShell& shell = screen.shell();
 shell.set_text_metrics(&metrics);
 RenderSurfaceSize size;
@@ -45,7 +45,7 @@ GPUFrameTarget target;
 target.pixel_width = size.pixel_width;
 target.pixel_height = size.pixel_height;
 target.device_pixel_ratio = ratio;
-return renderer.render(shell.frame(target), shell.resources());
+// Only the damage of the frame is drawn again into the image of the last one
 ````
 
 ## Authors of this file

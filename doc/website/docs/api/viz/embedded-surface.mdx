@@ -67,6 +67,68 @@ Forwards the cursor to the owner's surface.
 
 ---
 
+### show_file_dialog(request, done)
+
+Forwards the dialog to the owner's surface.
+
+**Parameters:**
+
+- **request** : *const [FileDialogRequest](/docs/api/viz/file-dialog-request) &*
+  What to choose.
+
+- **done** : *FileDialogCallback*
+  Called with the chosen paths.
+
+**Returns:**
+
+- *bool* — Whether the owner's host shows dialogs.
+
+---
+
+### set_clipboard_text(text)
+
+Forwards the text to the owner's surface.
+
+**Parameters:**
+
+- **text** : *const std::string &*
+  UTF-8 text.
+
+---
+
+### clipboard_text()
+
+**Returns:**
+
+- *std::string* — The clipboard text of the owner's surface.
+
+---
+
+### set_text_input(active, caret)
+
+Forwards text input to the owner's surface, with the caret moved by the child's offset.
+
+**Parameters:**
+
+- **active** : *bool*
+  Whether text is being edited.
+
+- **caret** : *const [Rect](/docs/api/viz/rect) &*
+  The caret in the child's logical units.
+
+---
+
+### set_offset(offset)
+
+Sets where the child lies in the owner, so positions the child reports reach the owner's surface in its units; `SurfaceCompositor::add_client()` keeps it up to date.
+
+**Parameters:**
+
+- **offset** : *const [Point](/docs/api/viz/point) &*
+  Top left corner of the child in the owner's logical units.
+
+---
+
 ### take_update()
 
 **Returns:**

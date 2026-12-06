@@ -14,8 +14,8 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 342,
-      "conditional": 10,
+      "registered": 343,
+      "conditional": 11,
       "unregistered": 3,
       "without_labels": 0,
       "without_timeout": 0,
@@ -145,6 +145,7 @@
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
+          "test_viz_sdl",
           "test_viz_workbench"
         ],
         "macos-26-qt-min": [
@@ -256,6 +257,7 @@
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
+          "test_viz_sdl",
           "test_viz_workbench"
         ],
         "ubuntu-24.04": [
@@ -367,6 +369,7 @@
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
+          "test_viz_sdl",
           "test_viz_workbench"
         ],
         "ubuntu-24.04-qt-min": [
@@ -478,6 +481,7 @@
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
+          "test_viz_sdl",
           "test_viz_workbench"
         ],
         "windows-2025-vs2026": [
@@ -589,6 +593,7 @@
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
+          "test_viz_sdl",
           "test_viz_workbench"
         ],
         "windows-2025-vs2026-qt-min": [
@@ -700,6 +705,7 @@
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
+          "test_viz_sdl",
           "test_viz_workbench"
         ]
       },
@@ -724,12 +730,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 774,
+      "public_api_units": 778,
       "exported_not_registered": 5,
-      "example_eligible": 559,
+      "example_eligible": 560,
       "eligible_backed_percent": 99.11,
-      "snippets": 589,
-      "registered_test_percent": 85.83
+      "snippets": 590,
+      "registered_test_percent": 86.03
     },
     "G4_screenshots": {
       "referenced_images": 19,
@@ -747,7 +753,7 @@
       "raw_delete": 0,
       "console_io": 0,
       "numeric_define": 0,
-      "qt_new_unparented": 0
+      "qt_new_unparented": 1
     },
     "G6_parity": {
       "reference": "1.11.0",
@@ -783,7 +789,7 @@
         "qt_by_design": [
           "viz/backends/qt"
         ],
-        "tokens_by_design": 2498,
+        "tokens_by_design": 2538,
         "with_qt_outside_design": []
       },
       "tools": {

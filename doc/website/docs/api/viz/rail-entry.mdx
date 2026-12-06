@@ -33,7 +33,8 @@ GPUFrameTarget target;
 target.pixel_width = size.pixel_width;
 target.pixel_height = size.pixel_height;
 target.device_pixel_ratio = ratio;
-return renderer.render(shell.frame(target), shell.resources());
+// Only the damage of the frame is drawn again into the image of the last one
+return renderer.redraw(shell.frame(target), shell.resources());
 ```
 
 ---

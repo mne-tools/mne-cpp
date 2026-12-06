@@ -64,6 +64,57 @@ Shows another pointer shape over the surface.
 
 ---
 
+### show_file_dialog(request, done)
+
+Shows the host's native file dialog without blocking.
+
+**Parameters:**
+
+- **request** : *const [FileDialogRequest](/docs/api/viz/file-dialog-request) &*
+  What to choose.
+
+- **done** : *FileDialogCallback*
+  Called once on the thread that draws the client, with the chosen paths.
+
+**Returns:**
+
+- *bool* — Whether the host shows dialogs; false (the default) when `done` is never called.
+
+---
+
+### set_clipboard_text(text)
+
+Puts text on the system clipboard; the default does nothing.
+
+**Parameters:**
+
+- **text** : *const std::string &*
+  UTF-8 text.
+
+---
+
+### clipboard_text()
+
+**Returns:**
+
+- *std::string* — The text on the system clipboard in UTF-8; empty when there is none (the default).
+
+---
+
+### set_text_input(active, caret)
+
+Tells the host whether a text field has the focus, so it turns on its input methods (IME, on-screen keyboards) and places their candidate window at the caret; the default does nothing.
+
+**Parameters:**
+
+- **active** : *bool*
+  Whether text is being edited.
+
+- **caret** : *const [Rect](/docs/api/viz/rect) &*
+  The caret (or the field) in logical units of the surface.
+
+---
+
 ## Example
 
 No example of its own: Interface a backend implements to host a view; mne::viz::sdl::SDLHost implements it and ex_viz_sdl uses it.
@@ -74,7 +125,7 @@ No example of its own: Interface a backend implements to host a view; mne::viz::
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 64"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 68"
 /** A surface without a window, for headless frames. */
 class HeadlessSurface : public RenderSurface
 {

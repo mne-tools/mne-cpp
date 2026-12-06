@@ -6,10 +6,10 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 345,
+    "directories": 346,
     "registration": {
       "unconditional": 332,
-      "conditional": 10,
+      "conditional": 11,
       "unregistered": 3
     },
     "missing_directories": [],
@@ -23,7 +23,7 @@
       "test-data": 136
     },
     "gui": 51,
-    "with_qskip": 119,
+    "with_qskip": 120,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -140,6 +140,7 @@
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
+          "test_viz_sdl",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -381,6 +382,7 @@
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
+          "test_viz_sdl",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -622,6 +624,7 @@
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
+          "test_viz_sdl",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -863,6 +866,7 @@
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
+          "test_viz_sdl",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -1104,6 +1108,7 @@
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
+          "test_viz_sdl",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -1345,6 +1350,7 @@
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
+          "test_viz_sdl",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -13214,7 +13220,7 @@
       "timeout": 60,
       "requirements": [],
       "gui": true,
-      "qskip_sites": 0,
+      "qskip_sites": 1,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
@@ -13530,6 +13536,45 @@
       ]
     },
     {
+      "name": "test_viz_sdl",
+      "cmake": "src/tests/test_viz_sdl/CMakeLists.txt",
+      "registration": {
+        "state": "conditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [
+          "TARGET mne_viz_sdl"
+        ],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_viz_sdl",
+        "test_viz_sdl_gpu"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "SDLGPURenderer",
+        "SDLHost",
+        "TextEditingEvent"
+      ]
+    },
+    {
       "name": "test_viz_settings_form",
       "cmake": "src/tests/test_viz_settings_form/CMakeLists.txt",
       "registration": {
@@ -13826,6 +13871,8 @@
         "DetachedTileView",
         "EmbeddedSurface",
         "EventStripContent",
+        "FileDialogFilter",
+        "FileDialogRequest",
         "HealthIndicator",
         "HitRegion",
         "HitRegions",

@@ -8,7 +8,7 @@ sidebar_label: Traceability
 
 # Class-to-test traceability
 
-660 of 769 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
+665 of 773 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
 
 | Library | Safety-relevant | Classes | With a test | Share |
 |---|---|---:|---:|---:|
@@ -31,9 +31,9 @@ sidebar_label: Traceability
 | mna | no | 20 | 20 | 100 % |
 | mri | no | 9 | 1 | 11 % |
 | pybridge | no | 3 | 3 | 100 % |
-| viz | no | 232 | 223 | 96 % |
+| viz | no | 235 | 226 | 96 % |
 | viz_qt | no | 57 | 54 | 95 % |
-| viz_sdl | no | 1 | 0 | 0 % |
+| viz_sdl | no | 2 | 2 | 100 % |
 
 ## Classes without a named test
 
@@ -48,4 +48,3 @@ sidebar_label: Traceability
 - **mri**: `CORFIFFWriter`, `FreeSurferCORReader`, `MGHReader`, `MRISlice`, `MRISliceImage`, `MRISlicer`, `MRIVolume`, `NIfTIReader`
 - **viz**: `ElectrodeObject`, `GeometryInfo`, `MeshInterpolation`, `PickResult`, `SceneLayer`, `SensorInterpolationMatrixWorker`, `SourceDataWorker`, `SourceInterpolationMatrixWorker`, `VertexData`
 - **viz_qt**: `DraggableFramelessWidget`, `MultiViewWindow`, `SensorTreeItem`
-- **viz_sdl**: `SDLHost`

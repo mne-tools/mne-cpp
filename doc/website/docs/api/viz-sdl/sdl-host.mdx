@@ -76,6 +76,22 @@ Closes the window and shuts SDL down.
 
 ---
 
+### uses_gpu()
+
+**Returns:**
+
+- *bool* — Whether frames are drawn with the GPU ([`SDLGPURenderer`](/docs/api/viz-sdl/sdlgpu-renderer)) rather than the software renderer.
+
+---
+
+### renderer_name()
+
+**Returns:**
+
+- *std::string* — What draws the frames, e.g. "gpu metal/msl" or "software".
+
+---
+
 ### error()
 
 **Returns:**
@@ -191,6 +207,14 @@ from `before_frame` when the application is done; the window stays open until th
 
 ---
 
+### last_frame_ms()
+
+**Returns:**
+
+- *double* — The milliseconds the last frame of the main window took to build, draw and present.
+
+---
+
 ### request_update()
 
 Asks for a new frame; the host calls `RenderSurfaceClient::frame()` soon, at most once per display refresh.
@@ -213,6 +237,59 @@ Shows another pointer shape over the surface.
 **Returns:**
 
 - *std::int64_t* — Milliseconds of a monotonic clock, the time base of the input events and animations.
+
+---
+
+### show_file_dialog(request, done)
+
+Shows SDL's native file dialog (SDL_ShowFileDialogWithProperties), modal for the main window.
+
+**Parameters:**
+
+- **request** : *const [FileDialogRequest](/docs/api/viz/file-dialog-request) &*
+  What to choose.
+
+- **done** : *FileDialogCallback*
+  Called from the event loop of `run()` with the chosen paths.
+
+**Returns:**
+
+- *bool* — Whether the dialog was asked for; false before the window opened.
+
+---
+
+### set_clipboard_text(text)
+
+Puts text on the system clipboard (SDL_SetClipboardText).
+
+**Parameters:**
+
+- **text** : *const std::string &*
+  UTF-8 text.
+
+---
+
+### clipboard_text()
+
+**Returns:**
+
+- *std::string* — The text on the system clipboard.
+
+---
+
+### set_text_input(active, caret)
+
+Turns the input methods of the main window on or off and places their candidate window at the caret.
+
+Text input is on while `run()` runs, so typed characters arrive as text; turning it off sends printable keys as key presses.
+
+**Parameters:**
+
+- **active** : *bool*
+  Whether text is being edited.
+
+- **caret** : *const [Rect](/docs/api/viz/rect) &*
+  The caret in logical units.
 
 ---
 

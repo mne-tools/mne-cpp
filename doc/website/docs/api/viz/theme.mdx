@@ -121,21 +121,21 @@ No example of its own: Plain style values (colours, sizes, spacing) handed to Fo
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 118"
-std::filesystem::create_directories(out);
-const FontTextMetrics metrics(FontLibrary::shared());
-int written = 0;
-for (const Theme& theme : {Theme::light(), Theme::dark()}) {
-    for (const Screen s : kScreens) {
-        const auto start = std::chrono::steady_clock::now();
-        std::unique_ptr<ScanScreen> screen = make_screen(s, theme, data);
-        // A renderer per client: its texture cache is keyed by the client's resource handles
-        SoftwareRenderer renderer;
-        renderer.set_fonts(FontLibrary::shared());
-        const Image image = render(*screen, 1600, 1000, 2.0, renderer, metrics);
-        const std::filesystem::path file = out / ("scan_" + screen_name(s) + (theme.is_dark ? "_dark" : "_light") + ".png");
-        if (to_rgb(image).save_png(file)) {
-            ++written;
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 157"
+std::unique_ptr<ScanScreen> screen = make_screen(Screen::Record, Theme::light(), data, true);
+HeadlessSurface surface;
+WorkbenchShell& shell = screen->shell();
+shell.attach(&surface);
+shell.set_text_metrics(&metrics);
+RenderSurfaceSize size;
+size.width = 1600;
+size.height = 1000;
+size.pixel_width = static_cast<int>(std::lround(1600 * ratio));
+size.pixel_height = static_cast<int>(std::lround(1000 * ratio));
+size.device_pixel_ratio = ratio;
+shell.resize(size);
+// The producer builds its frame for the SDL GPU API's clip space; only the damage is drawn again
+const GPUFrameTarget target = sdl::SDLGPURenderer::frame_target(size.pixel_width, size.pixel_height, ratio);
 ````
 
 ## Authors of this file

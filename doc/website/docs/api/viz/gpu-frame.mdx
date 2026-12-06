@@ -33,21 +33,20 @@ No example of its own: Value type of one frame's passes and draws, built by Trac
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 468"
-GPUFrame frame(const GPUFrameTarget& target) override
-{
-    const double ratio = target.device_pixel_ratio > 0.0 ? target.device_pixel_ratio : 1.0;
-    if (m_width <= 0.0) {
-        m_width = target.pixel_width / ratio;
-        m_height = target.pixel_height / ratio;
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 180"
+    GPUFrame frame = shell.frame(target);
+    if (whole) {
+        frame.damage.reset();
     }
-    m_compositor.begin(target, m_theme.surface);
-    m_compositor.add_layer("content", Rect{0.0, 0.0, m_width, m_height}, m_revision, [this]() {
-        Canvas canvas(m_width, m_height, m_theme.surface);
-        canvas.set_antialiasing(true);
-        m_paint(canvas, Rect{0.0, 0.0, m_width, m_height}, m_theme, *m_metrics);
-        return canvas.take();
-    });
+    SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(device);
+    renderer.render(commands, frame, shell.resources());
+    SDL_GPUFence* fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
+    SDL_WaitForGPUFences(device, true, &fence, 1);
+    SDL_ReleaseGPUFence(device, fence);
+    return milliseconds_since(start);
+};
+screen->advance(now);
+const double first = timed(false, false);
 ````
 
 ## Authors of this file
