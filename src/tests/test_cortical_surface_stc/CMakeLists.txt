@@ -70,12 +70,17 @@ endif()
 # test runner launches the test executable directly (not through CTest), so the
 # CTest ENVIRONMENT property below is not honoured in that path; on Windows the
 # loader then fails with STATUS_DLL_NOT_FOUND. Copy the plugin next to the test
-# binary so the loader resolves it regardless of how the test is launched.
-add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_FILE:analyze_cortical_surface>
-        $<TARGET_FILE_DIR:${PROJECT_NAME}>
-)
+# binary so the loader resolves it regardless of how the test is launched. Both cortical-surface tests share
+# one copy step: two parallel copies of the same file into the same folder fail now and then.
+if(NOT TARGET analyze_cortical_surface_beside_tests)
+    add_custom_target(analyze_cortical_surface_beside_tests
+        COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:${PROJECT_NAME}>
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_FILE:analyze_cortical_surface>
+            $<TARGET_FILE_DIR:${PROJECT_NAME}>/$<TARGET_FILE_NAME:analyze_cortical_surface>
+        DEPENDS analyze_cortical_surface)
+endif()
+add_dependencies(${PROJECT_NAME} analyze_cortical_surface_beside_tests)
 
 
 # Ensure the dynamically-loaded plugin lib and shared libs are resolvable at test time.
