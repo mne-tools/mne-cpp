@@ -16,6 +16,7 @@
 
 #include "sdl_host.h"
 #include "sdl_gpu_renderer.h"
+#include <mne/viz/gpu/software_renderer.h>
 
 #include <SDL3/SDL.h>
 
@@ -24,7 +25,9 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <format>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -239,6 +242,16 @@ SDLHost::Rendering rendering_of(SDLHost::Rendering requested)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
+/** The SDL objects of the host, kept out of its header: the GPU device, the main window and the cursors. */
+struct SDLHost::Native
+{
+    SDL_GPUDevice* device = nullptr;
+    SDL_Window* window = nullptr;
+    std::array<SDL_Cursor*, 12> cursors{}; // one per CursorShape, created on first use
+};
+
+//=============================================================================================================
+
 /** A window and what draws into it: SDLGPURenderer on the host's GPU device, or the software renderer and an SDL texture. */
 struct SDLHost::Output
 {
@@ -320,7 +333,7 @@ struct SDLHost::ExtraWindow : public RenderSurface
 
     void set_text_input(bool active, const Rect& caret) override
     {
-        host.set_text_input_of(output.window, active, caret);
+        host.set_text_input_of(output, active, caret);
     }
 
     SDLHost& host;
@@ -362,6 +375,7 @@ struct SDLHost::PendingDialog
 
 SDLHost::SDLHost(Options options)
 : m_options(std::move(options))
+, m_native(std::make_unique<Native>())
 {
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         m_error = SDL_GetError();
@@ -369,17 +383,17 @@ SDLHost::SDLHost(Options options)
     }
     const Rendering rendering = rendering_of(m_options.rendering);
     if (rendering != Rendering::Software) {
-        m_device = SDL_CreateGPUDevice(SDLGPURenderer::shader_formats(), false, nullptr);
+        m_native->device = SDL_CreateGPUDevice(SDLGPURenderer::shader_formats(), false, nullptr);
     }
     m_main = std::make_unique<Output>();
-    if (!open_output(*m_main, m_options.title, m_options.width, m_options.height) && m_device && rendering != Rendering::GPU) {
+    if (!open_output(*m_main, m_options.title, m_options.width, m_options.height) && m_native->device && rendering != Rendering::GPU) {
         // No GPU for the window, e.g. on the dummy video driver: the software renderer draws
         m_main = std::make_unique<Output>();
-        SDL_DestroyGPUDevice(m_device);
-        m_device = nullptr;
+        SDL_DestroyGPUDevice(m_native->device);
+        m_native->device = nullptr;
         open_output(*m_main, m_options.title, m_options.width, m_options.height);
     }
-    m_window = m_main->window;
+    m_native->window = m_main->window;
     if (!is_open()) {
         m_error = SDL_GetError();
     }
@@ -391,11 +405,11 @@ SDLHost::~SDLHost()
 {
     m_extraWindows.clear();
     m_main.reset();
-    for (SDL_Cursor* cursor : m_cursors) {
+    for (SDL_Cursor* cursor : m_native->cursors) {
         SDL_DestroyCursor(cursor);
     }
-    if (m_device) {
-        SDL_DestroyGPUDevice(m_device);
+    if (m_native->device) {
+        SDL_DestroyGPUDevice(m_native->device);
     }
     {
         // Dialogs SDL has not answered keep their state, as SDL may still call back
@@ -415,6 +429,21 @@ SDLHost::~SDLHost()
 bool SDLHost::is_open() const
 {
     return m_main && m_main->window && (m_main->renderer || m_main->gpu);
+}
+
+//=============================================================================================================
+
+bool SDLHost::uses_gpu() const
+{
+    return m_native->device != nullptr;
+}
+
+//=============================================================================================================
+
+std::string SDLHost::sdl_version()
+{
+    const int version = SDL_GetVersion();
+    return std::format("{}.{}.{}", SDL_VERSIONNUM_MAJOR(version), SDL_VERSIONNUM_MINOR(version), SDL_VERSIONNUM_MICRO(version));
 }
 
 //=============================================================================================================
@@ -442,12 +471,12 @@ bool SDLHost::open_output(Output& output, const std::string& title, int width, i
             SDL_DestroySurface(surface);
         }
     }
-    if (m_device) {
-        if (!SDL_ClaimWindowForGPUDevice(m_device, output.window)) {
+    if (m_native->device) {
+        if (!SDL_ClaimWindowForGPUDevice(m_native->device, output.window)) {
             return false;
         }
-        output.device = m_device;
-        output.gpu = std::make_unique<SDLGPURenderer>(m_device);
+        output.device = m_native->device;
+        output.gpu = std::make_unique<SDLGPURenderer>(m_native->device);
         output.gpu->set_fonts(m_options.fonts);
         return true;
     }
@@ -529,7 +558,7 @@ int SDLHost::run(RenderSurfaceClient& client, const std::function<void(std::int6
 
     client.attach(this);
     // Typed text arrives as SDL_EVENT_TEXT_INPUT, in its case and with shifted and composed characters
-    SDL_StartTextInput(m_window);
+    SDL_StartTextInput(m_native->window);
     m_size = RenderSurfaceSize{};
     m_updateRequested = true;
     m_closeRequested = false;
@@ -549,7 +578,7 @@ int SDLHost::run(RenderSurfaceClient& client, const std::function<void(std::int6
         }
 
         // A window moved to a display of another pixel density gets another pixel size here
-        const RenderSurfaceSize size = size_of(m_window);
+        const RenderSurfaceSize size = size_of(m_native->window);
         if (size.width != m_size.width || size.height != m_size.height || size.pixel_width != m_size.pixel_width) {
             m_size = size;
             client.resize(m_size);
@@ -575,7 +604,7 @@ int SDLHost::run(RenderSurfaceClient& client, const std::function<void(std::int6
         ++frames;
     }
 
-    SDL_StopTextInput(m_window);
+    SDL_StopTextInput(m_native->window);
     client.attach(nullptr);
     return frames;
 }
@@ -592,13 +621,13 @@ void SDLHost::request_update()
 void SDLHost::set_cursor(CursorShape shape)
 {
     const auto index = static_cast<std::size_t>(shape);
-    if (index >= m_cursors.size()) {
+    if (index >= m_native->cursors.size()) {
         return;
     }
-    if (!m_cursors[index]) {
-        m_cursors[index] = SDL_CreateSystemCursor(system_cursor_of(shape));
+    if (!m_native->cursors[index]) {
+        m_native->cursors[index] = SDL_CreateSystemCursor(system_cursor_of(shape));
     }
-    SDL_SetCursor(m_cursors[index]);
+    SDL_SetCursor(m_native->cursors[index]);
 }
 
 //=============================================================================================================
@@ -635,7 +664,7 @@ bool SDLHost::show_file_dialog(const FileDialogRequest& request, FileDialogCallb
         SDL_SetPointerProperty(props, SDL_PROP_FILE_DIALOG_FILTERS_POINTER, dialog->filters.data());
         SDL_SetNumberProperty(props, SDL_PROP_FILE_DIALOG_NFILTERS_NUMBER, static_cast<Sint64>(dialog->filters.size()));
     }
-    SDL_SetPointerProperty(props, SDL_PROP_FILE_DIALOG_WINDOW_POINTER, m_window);
+    SDL_SetPointerProperty(props, SDL_PROP_FILE_DIALOG_WINDOW_POINTER, m_native->window);
     if (!dialog->location.empty()) {
         SDL_SetStringProperty(props, SDL_PROP_FILE_DIALOG_LOCATION_STRING, dialog->location.c_str());
     }
@@ -698,13 +727,16 @@ std::string SDLHost::clipboard_text() const
 
 void SDLHost::set_text_input(bool active, const Rect& caret)
 {
-    set_text_input_of(m_window, active, caret);
+    if (m_main) {
+        set_text_input_of(*m_main, active, caret);
+    }
 }
 
 //=============================================================================================================
 
-bool SDLHost::set_text_input_of(SDL_Window* window, bool active, const Rect& caret)
+bool SDLHost::set_text_input_of(Output& output, bool active, const Rect& caret)
 {
+    SDL_Window* window = output.window;
     if (!window) {
         return false;
     }
@@ -733,8 +765,8 @@ bool SDLHost::dispatch(RenderSurfaceClient& mainClient)
             : event.type == SDL_EVENT_TEXT_INPUT                                                                  ? event.text.windowID
             : event.type == SDL_EVENT_TEXT_EDITING                                                                ? event.edit.windowID
                                                                                                                   : 0;
-        ExtraWindow* extra = windowId != 0 && windowId != SDL_GetWindowID(m_window) ? extra_window(windowId) : nullptr;
-        if (windowId != 0 && windowId != SDL_GetWindowID(m_window) && (!extra || !extra->client)) {
+        ExtraWindow* extra = windowId != 0 && windowId != SDL_GetWindowID(m_native->window) ? extra_window(windowId) : nullptr;
+        if (windowId != 0 && windowId != SDL_GetWindowID(m_native->window) && (!extra || !extra->client)) {
             continue;
         }
         RenderSurfaceClient& client = extra ? *extra->client : mainClient;
@@ -800,7 +832,7 @@ bool SDLHost::dispatch(RenderSurfaceClient& mainClient)
                 // Printable keys without shortcut modifiers come again as text input
                 const bool shortcut = has_flag(key.modifiers, Modifier::Ctrl) || has_flag(key.modifiers, Modifier::Alt) ||
                     has_flag(key.modifiers, Modifier::Meta);
-                SDL_Window* keyWindow = extra ? extra->output.window : m_window;
+                SDL_Window* keyWindow = extra ? extra->output.window : m_native->window;
                 if (key.key == Key::Character && !shortcut && SDL_TextInputActive(keyWindow)) {
                     break;
                 }

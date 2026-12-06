@@ -13854,9 +13854,9 @@
       ]
     },
     {
-      "name": "SDLGPURenderer",
+      "name": "SDLOffscreenRenderer",
       "module": "viz_sdl",
-      "header": "viz/backends/sdl/sdl_gpu_renderer.h",
+      "header": "viz/backends/sdl/sdl_offscreen_renderer.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -13871,7 +13871,7 @@
       "example": "ex_viz_workbench",
       "example_mode": "compile",
       "example_snippet": [
-        "ex_viz_workbench/main.cpp#sdl_gpu_renderer_usage"
+        "ex_viz_workbench/main.cpp#sdl_offscreen_renderer_usage"
       ]
     },
     {

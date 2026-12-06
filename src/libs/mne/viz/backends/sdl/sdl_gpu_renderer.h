@@ -7,7 +7,8 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    SDLGPURenderer executes a GPUFrame with the SDL3 GPU API (Metal, Vulkan), drawing only its damage.
+ * @brief    SDLGPURenderer executes a GPUFrame with the SDL3 GPU API (Metal, Vulkan), drawing only its damage;
+ *           internal to mne_viz_sdl.
  *
  * The SDL counterpart of the QRhi backend (qt::RhiFrameRenderer): buffers, textures and pipelines of a
  * GPUResources store become SDL GPU objects that are uploaded again when their revision changes; figure textures
@@ -63,11 +64,12 @@ namespace mne::viz::sdl
  * pass that clears and every draw is scissored to them; the rest keeps the last frame. present() copies the target
  * into a window's swapchain texture, download() reads it back, e.g. for tests.
  *
- * @snippet ex_viz_workbench/main.cpp sdl_gpu_renderer_usage
+ * Internal to mne_viz_sdl (the header is not installed): it records into SDL command buffers of SDLHost's windows
+ * and of SDLOffscreenRenderer, which consumers use instead.
  *
  * @since 3.0.0
  */
-class VIZSDLSHARED_EXPORT SDLGPURenderer
+class SDLGPURenderer
 {
 public:
     //=========================================================================================================

@@ -39,8 +39,6 @@
 #include <mne/viz/backends/sdl/viz_sdl.h>
 #include <mne/viz/viz.h>
 
-#include <SDL3/SDL_version.h>
-
 //=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
@@ -479,6 +477,6 @@ int main(int argc, char* argv[])
         }
     });
 
-    std::printf("Rendered %d frames with the SDL3 backend of mne_viz (SDL %d.%d.%d)\n", frames, SDL_MAJOR_VERSION, SDL_MINOR_VERSION, SDL_MICRO_VERSION);
+    std::printf("Rendered %d frames with the SDL3 backend of mne_viz (SDL %s)\n", frames, sdl::SDLHost::sdl_version().c_str());
     return 0;
 }

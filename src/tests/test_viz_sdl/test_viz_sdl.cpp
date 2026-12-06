@@ -8,7 +8,7 @@
  * @since    3.0.0
  * @date     December 2026
  * @brief    Tests the SDL3 backend of mne_viz: SDLHost on SDL's dummy video driver (software fallback, input, text
- *           editing, cursors, clipboard, windows) and SDLGPURenderer against the software renderer where a GPU
+ *           editing, cursors, clipboard, windows) and SDLOffscreenRenderer against the software renderer where a GPU
  *           device exists without a window.
  */
 
@@ -16,8 +16,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/backends/sdl/sdl_gpu_renderer.h>
 #include <mne/viz/backends/sdl/sdl_host.h>
+#include <mne/viz/backends/sdl/sdl_offscreen_renderer.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/gpu/brain_frame.h>
@@ -152,19 +152,6 @@ double differing(const Image& a, const Image& b, int tolerance)
     return 4.0 * static_cast<double>(count) / static_cast<double>(a.rgba.size());
 }
 
-/** Records a frame with @p renderer, submits it and waits for the device. */
-bool render_and_wait(SDL_GPUDevice* device, SDLGPURenderer& renderer, const GPUFrame& frame, const GPUResources& resources)
-{
-    SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(device);
-    if (!commands || !renderer.render(commands, frame, resources)) {
-        return false;
-    }
-    SDL_GPUFence* fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
-    const bool done = fence && SDL_WaitForGPUFences(device, true, &fence, 1);
-    SDL_ReleaseGPUFence(device, fence);
-    return done;
-}
-
 /** An icosphere with the vertex streams of a brain surface. */
 struct Sphere
 {
@@ -263,6 +250,7 @@ void test_host_on_dummy_driver()
     }
     // The dummy driver has no GPU surface: the software renderer draws
     CHECK(!host.uses_gpu() && host.renderer_name() == "software");
+    CHECK(SDLHost::sdl_version().starts_with("3."));
 
     // Pointer, text and the composition of an input method reach the client in the event loop
     SDL_Event motion{};
@@ -316,27 +304,22 @@ void test_host_on_dummy_driver()
 void test_gpu_renderer_matches_software()
 {
     // The GPU device needs the platform's video driver (not the dummy one) but no window
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
-        std::printf("SKIP gpu_renderer_matches_software: no video (%s)\n", SDL_GetError());
-        return;
-    }
-    SDL_GPUDevice* device = SDL_CreateGPUDevice(SDLGPURenderer::shader_formats(), false, nullptr);
-    if (!device) {
-        std::printf("SKIP gpu_renderer_matches_software: no GPU device (%s)\n", SDL_GetError());
-        SDL_Quit();
+    if (!SDLOffscreenRenderer().is_available()) {
+        std::printf("SKIP gpu_renderer_matches_software: no GPU device (%s)\n", SDLOffscreenRenderer().error().c_str());
         return;
     }
     {
         // Composed layers at twice the pixel density: the same pixels as the software renderer
         CardClient client;
-        SDLGPURenderer renderer(device);
+        SDLOffscreenRenderer renderer;
+        CHECK(!renderer.backend_name().empty());
         renderer.set_fonts(FontLibrary::shared());
         SoftwareRenderer software;
         software.set_fonts(FontLibrary::shared());
-        const GPUFrameTarget target = SDLGPURenderer::frame_target(640, 400, 2.0);
+        const GPUFrameTarget target = SDLOffscreenRenderer::frame_target(640, 400, 2.0);
         GPUFrame frame = client.frame(target);
-        CHECK(SDLGPURenderer::missing_shaders(frame, client.resources()).empty());
-        CHECK(render_and_wait(device, renderer, frame, client.resources()));
+        CHECK(SDLOffscreenRenderer::missing_shaders(frame, client.resources()).empty());
+        CHECK(renderer.render(frame, client.resources()));
         CHECK(renderer.redrawn().size() == 1 && (renderer.redrawn().front() == GPURect{0, 0, 640, 400}));
         Image gpu = renderer.download();
         CHECK(gpu.width == 640 && gpu.height == 400);
@@ -345,10 +328,10 @@ void test_gpu_renderer_matches_software()
         // An unchanged frame draws nothing; a moved card only its old and new pixels, and the result still equals
         // a whole software repaint
         frame = client.frame(target);
-        CHECK(render_and_wait(device, renderer, frame, client.resources()) && renderer.redrawn().empty());
+        CHECK(renderer.render(frame, client.resources()) && renderer.redrawn().empty());
         client.card_x = 90.0;
         frame = client.frame(target);
-        CHECK(render_and_wait(device, renderer, frame, client.resources()));
+        CHECK(renderer.render(frame, client.resources()));
         CHECK(renderer.redrawn().size() == 1 && renderer.redrawn().front().width < 640 && renderer.redrawn().front().y == 160);
         gpu = renderer.download();
         CHECK(differing(gpu, software.render(frame, client.resources()), 2) < 0.002);
@@ -358,12 +341,12 @@ void test_gpu_renderer_matches_software()
         const Sphere sphere(0.05f);
         BrainFrameBuilder gpuBuilder;
         BrainFrameBuilder softwareBuilder;
-        SDLGPURenderer renderer(device);
+        SDLOffscreenRenderer renderer;
         GPUFrameTarget plain;
         plain.pixel_width = 320;
         plain.pixel_height = 240;
-        const GPUFrame frame = spheres_frame(gpuBuilder, sphere, SDLGPURenderer::frame_target(320, 240, 1.0));
-        CHECK(render_and_wait(device, renderer, frame, gpuBuilder.resources()));
+        const GPUFrame frame = spheres_frame(gpuBuilder, sphere, SDLOffscreenRenderer::frame_target(320, 240, 1.0));
+        CHECK(renderer.render(frame, gpuBuilder.resources()));
         const Image gpu = renderer.download();
         SoftwareRenderer software;
         const Image reference = software.render(spheres_frame(softwareBuilder, sphere, plain), softwareBuilder.resources());
@@ -371,8 +354,6 @@ void test_gpu_renderer_matches_software()
         CHECK(differing(gpu, reference, 24) < 0.02);
         CHECK(differing(gpu, Image::transparent(320, 240), 24) > 0.1);
     }
-    SDL_DestroyGPUDevice(device);
-    SDL_Quit();
 }
 
 } // namespace

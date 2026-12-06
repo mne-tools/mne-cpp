@@ -32,8 +32,6 @@
 #include <mne/viz/viz.h>
 #ifdef MNE_WORKBENCH_SDL
 #include <mne/viz/backends/sdl/viz_sdl.h>
-
-#include <SDL3/SDL.h>
 #endif
 
 //=============================================================================================================
@@ -139,21 +137,20 @@ FrameTimes percentiles(std::vector<double> ms)
 
 #ifdef MNE_WORKBENCH_SDL
 /**
- * The same frame times with SDLGPURenderer on a GPU device without a window: every frame is recorded, submitted
- * and waited for. The first frames are compared with the software renderer.
+ * The same frame times with the SDL3 GPU API without a window (SDLOffscreenRenderer): every frame is recorded,
+ * submitted and waited for. The first frames are compared with the software renderer.
  */
 void bench_sdl_gpu(const std::filesystem::path& data, int frames)
 {
-    SDL_Init(SDL_INIT_VIDEO);
-    //! [sdl_gpu_renderer_usage]
-    SDL_GPUDevice* device = SDL_CreateGPUDevice(sdl::SDLGPURenderer::shader_formats(), false, nullptr);
-    if (!device) {
-        std::printf("SDL GPU: no device (%s)\n", SDL_GetError());
-        SDL_Quit();
-        return;
-    }
     const FontTextMetrics metrics(FontLibrary::shared());
     for (const double ratio : {1.0, 2.0}) {
+        //! [sdl_offscreen_renderer_usage]
+        sdl::SDLOffscreenRenderer renderer;
+        if (!renderer.is_available()) {
+            std::printf("SDL GPU: no device (%s)\n", renderer.error().c_str());
+            return;
+        }
+        renderer.set_fonts(FontLibrary::shared());
         std::unique_ptr<ScanScreen> screen = make_screen(Screen::Record, Theme::light(), data, true);
         HeadlessSurface surface;
         WorkbenchShell& shell = screen->shell();
@@ -167,9 +164,7 @@ void bench_sdl_gpu(const std::filesystem::path& data, int frames)
         size.device_pixel_ratio = ratio;
         shell.resize(size);
         // The producer builds its frame for the SDL GPU API's clip space; only the damage is drawn again
-        const GPUFrameTarget target = sdl::SDLGPURenderer::frame_target(size.pixel_width, size.pixel_height, ratio);
-        sdl::SDLGPURenderer renderer(device);
-        renderer.set_fonts(FontLibrary::shared());
+        const GPUFrameTarget target = sdl::SDLOffscreenRenderer::frame_target(size.pixel_width, size.pixel_height, ratio);
         std::int64_t now = 0;
         const auto timed = [&](bool advance, bool whole) {
             const auto start = std::chrono::steady_clock::now();
@@ -181,14 +176,10 @@ void bench_sdl_gpu(const std::filesystem::path& data, int frames)
             if (whole) {
                 frame.damage.reset();
             }
-            SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(device);
-            renderer.render(commands, frame, shell.resources());
-            SDL_GPUFence* fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
-            SDL_WaitForGPUFences(device, true, &fence, 1);
-            SDL_ReleaseGPUFence(device, fence);
+            renderer.render(frame, shell.resources());
             return milliseconds_since(start);
         };
-        //! [sdl_gpu_renderer_usage]
+        //! [sdl_offscreen_renderer_usage]
         screen->advance(now);
         const double first = timed(false, false);
         // The GPU image against the software renderer's
@@ -230,8 +221,6 @@ void bench_sdl_gpu(const std::filesystem::path& data, int frames)
                     gpu.rgba.empty() ? 100.0 : 100.0 * differing / (gpu.width * gpu.height), largest);
         shell.attach(nullptr);
     }
-    SDL_DestroyGPUDevice(device);
-    SDL_Quit();
 }
 #endif
 

@@ -13,7 +13,7 @@ toolkit or graphics API. It provides one or both of:
 | Backend | Library | Namespace | Provides |
 |---|---|---|---|
 | `qt/` | `mne_viz_qt` | `mne::viz::qt` | host (Qt windows and widgets) and renderer (QRhi: Metal, Vulkan, Direct3D, OpenGL) |
-| `sdl/` | `mne_viz_sdl` | `mne::viz::sdl` | host (SDL3 window and input); frames drawn by the software renderer of mne_viz. Built with `-DBUILD_VIZ_SDL=ON` |
+| `sdl/` | `mne_viz_sdl` | `mne::viz::sdl` | host (SDL3 window and input) and an offscreen GPU renderer; frames drawn with the SDL3 GPU API or the software renderer of mne_viz. The only user of SDL: its public headers name no SDL type. Built with `-DBUILD_VIZ_SDL=ON` |
 
 Rules, enforced by `scripts/quality/audit_dependencies.py` through `scripts/quality/dependency_policy.json`:
 

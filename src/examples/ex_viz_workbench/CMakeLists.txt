@@ -19,8 +19,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../..")
 
 if(TARGET mne_viz_sdl)
-  find_package(SDL3 CONFIG REQUIRED)
-  target_link_libraries(${PROJECT_NAME} PRIVATE mne_viz_sdl SDL3::SDL3)
+  target_link_libraries(${PROJECT_NAME} PRIVATE mne_viz_sdl)
   target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_WORKBENCH_SDL)
 endif()
 

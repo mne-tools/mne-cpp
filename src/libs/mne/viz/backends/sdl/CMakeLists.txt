@@ -17,13 +17,20 @@ endif()
 set(SOURCES
   sdl_gpu_renderer.cpp
   sdl_host.cpp
+  sdl_offscreen_renderer.cpp
 )
 
+# The public headers: free of SDL, so that consumers use SDL only through mne_viz_sdl
 set(HEADERS
   viz_sdl.h
   viz_sdl_global.h
-  sdl_gpu_renderer.h
   sdl_host.h
+  sdl_offscreen_renderer.h
+)
+
+# Internal: SDLGPURenderer records into SDL command buffers of the hosts and the offscreen renderer
+set(PRIVATE_HEADERS
+  sdl_gpu_renderer.h
 )
 
 # The shaders of SDLGPURenderer, precompiled by scripts/viz/generate_sdl_shaders.py (SPIR-V and MSL)
@@ -31,13 +38,14 @@ set(GENERATED
   sdl_gpu_shaders.inc
 )
 
-add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${GENERATED})
+add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${PRIVATE_HEADERS} ${GENERATED})
 include(${CMAKE_CURRENT_LIST_DIR}/../../../../../../cmake/MneWarnings.cmake)
 mne_warn_on_narrowing(${PROJECT_NAME})
 
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../../..> $<INSTALL_INTERFACE:include>)
 
-# The public headers include mne_viz; SDL stays private behind forward declarations
+# The public headers include mne_viz; SDL stays private. The only target that links SDL3::SDL3
+# (scripts/quality/check_headers.py checks it): applications, examples and the SDK use SDL through mne_viz_sdl
 target_link_libraries(${PROJECT_NAME} PUBLIC mne_viz PRIVATE SDL3::SDL3)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_VIZ_SDL_LIBRARY)

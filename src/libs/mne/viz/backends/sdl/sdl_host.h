@@ -25,28 +25,19 @@
 
 #include "viz_sdl_global.h"
 #include <mne/viz/figures/font_library.h>
-#include <mne/viz/gpu/software_renderer.h>
+#include <mne/viz/figures/display_list.h>
 #include <mne/viz/host/render_surface.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <array>
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
-
-//=============================================================================================================
-// FORWARD DECLARATIONS
-//=============================================================================================================
-
-struct SDL_Window;
-struct SDL_Cursor;
-struct SDL_GPUDevice;
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne::viz::sdl
@@ -125,10 +116,7 @@ public:
      *
      * @since 3.0.0
      */
-    bool uses_gpu() const
-    {
-        return m_device != nullptr;
-    }
+    bool uses_gpu() const;
 
     //=========================================================================================================
     /**
@@ -137,6 +125,14 @@ public:
      * @since 3.0.0
      */
     std::string renderer_name() const;
+
+    //=========================================================================================================
+    /**
+     * @return The version of the SDL library in use, e.g. "3.2.28".
+     *
+     * @since 3.0.0
+     */
+    static std::string sdl_version();
 
     //=========================================================================================================
     /**
@@ -301,6 +297,7 @@ public:
     void set_text_input(bool active, const Rect& caret) override;
 
 private:
+    struct Native;
     struct Output;
     struct ExtraWindow;
     struct PendingDialog;
@@ -312,14 +309,12 @@ private:
     void update_extra_windows(std::int64_t now);
     void remove_closed_windows();
     void finish_dialogs();
-    bool set_text_input_of(SDL_Window* window, bool active, const Rect& caret);
+    bool set_text_input_of(Output& output, bool active, const Rect& caret);
 
     Options m_options;
     std::string m_error;
-    SDL_GPUDevice* m_device = nullptr;
+    std::unique_ptr<Native> m_native; // the SDL objects: GPU device and cursors
     std::unique_ptr<Output> m_main;
-    SDL_Window* m_window = nullptr;
-    std::array<SDL_Cursor*, 12> m_cursors{}; // one per CursorShape, created on first use
     RenderSurfaceSize m_size;
     std::function<bool(const KeyEvent&)> m_keyHandler;
     bool m_updateRequested = true;

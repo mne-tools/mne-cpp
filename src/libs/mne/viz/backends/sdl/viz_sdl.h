@@ -19,8 +19,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "sdl_gpu_renderer.h"
 #include "sdl_host.h"
+#include "sdl_offscreen_renderer.h"
 #include "viz_sdl_global.h"
 
 #endif // VIZ_SDL_VIZ_SDL_H

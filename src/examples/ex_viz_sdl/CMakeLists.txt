@@ -5,8 +5,7 @@
 cmake_minimum_required(VERSION 3.14)
 project(ex_viz_sdl LANGUAGES CXX)
 
-# A second host for the trace view: the SDL3 backend mne_viz_sdl instead of Qt
-find_package(SDL3 CONFIG REQUIRED)
+# A second host for the trace view: the SDL3 backend mne_viz_sdl instead of Qt; SDL itself only through it
 
 add_executable(${PROJECT_NAME} main.cpp)
 
@@ -14,7 +13,6 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_viz_sdl
   mne_viz
   mne_base
-  SDL3::SDL3
 )
 
 if(NOT BUILD_SHARED_LIBS)

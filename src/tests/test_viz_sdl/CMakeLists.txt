@@ -21,8 +21,9 @@ if(MNE_TEST_SKIPPED)
     return()
 endif()
 
-# Qt-free: the SDL3 host on SDL's dummy video driver, and SDLGPURenderer against the software renderer where a
-# GPU device exists without a window (Metal; Vulkan with a driver)
+# Qt-free: the SDL3 host on SDL's dummy video driver, and SDLOffscreenRenderer against the software renderer where a
+# GPU device exists without a window (Metal; Vulkan with a driver). The white-box test of mne_viz_sdl pushes SDL
+# events into the host, so it is the one target besides mne_viz_sdl that uses SDL itself (check_headers.py)
 find_package(SDL3 CONFIG REQUIRED)
 add_executable(${PROJECT_NAME} test_viz_sdl.cpp)
 
