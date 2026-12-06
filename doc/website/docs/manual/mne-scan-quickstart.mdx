@@ -10,17 +10,17 @@ sample recording as if it were acquired, averages it per stimulus and records it
 
 ## 1. Install
 
-- **Installer**: the installer of the [MNE-CPP releases](https://github.com/mne-tools/mne-cpp/releases) contains `mne_scan` and `mne_scan_sdl`.
+- **Installer**: the installer of the [MNE-CPP releases](https://github.com/mne-tools/mne-cpp/releases) contains `mne_scan`.
 - **From source**: follow the [CMake build guide](../development/buildguide-cmake.mdx). The build produces
-  `out/Release/bin/mne_scan` (with Qt, the window and the service) and, with `-DBUILD_VIZ_SDL=ON`, `mne_scan_sdl`.
-  Without Qt (`-DMNE_BUILD_QT=OFF`) `mne_scan` is the service only and `mne_scan_sdl` shows the window.
+  `out/Release/bin/mne_scan`: the service and the window, in Qt and, with `-DBUILD_VIZ_SDL=ON`, also in SDL3.
+  Without Qt (`-DMNE_BUILD_QT=OFF`) the window has the SDL backend only; `mne_scan --help` lists the backends built.
 - **Sample data**: download the [MNE sample dataset](sample-dataset.mdx) into `resources/data/MNE-sample-data`.
 
 ## 2. Start MNE Scan
 
 ```bash
-./bin/mne_scan          # the window in the Qt host
-./bin/mne_scan_sdl      # the same window in the SDL host
+./bin/mne_scan                  # the window, in Qt when built with Qt
+./bin/mne_scan --backend sdl    # the same window in SDL3
 ```
 
 The window looks for a running acquisition service and starts one (`mne_scan --headless --control`) if there is none.

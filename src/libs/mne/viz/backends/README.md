@@ -15,6 +15,14 @@ toolkit or graphics API. It provides one or both of:
 | `qt/` | `mne_viz_qt` | `mne::viz::qt` | host (Qt windows and widgets) and renderer (QRhi: Metal, Vulkan, Direct3D, OpenGL) |
 | `sdl/` | `mne_viz_sdl` | `mne::viz::sdl` | host (SDL3 window and input) and an offscreen GPU renderer; frames drawn with the SDL3 GPU API or the software renderer of mne_viz. The only user of SDL: its public headers name no SDL type. Built with `-DBUILD_VIZ_SDL=ON` |
 
+Both backends also run whole applications: `mne::viz::WorkbenchHost` (`workbench/workbench_host.h`) is the
+toolkit-free interface of an application window - run loop, windows of detached tiles, menus, close request, posted
+tasks, frame times - implemented by `qt::QtWorkbenchHost` (Qt, native menus) and `sdl::SDLHost` (SDL3, menus drawn by
+the application). An application writes its window logic once against it and chooses the backend at run time, e.g.
+`mne_scan --backend qt|sdl`; one source file per backend makes the host, and the build generates the table of the
+backends built, so no `#ifdef` is needed (see `src/apps/mne_scan/app`). MNE Inspect and the other workbench
+applications reuse it.
+
 Rules, enforced by `scripts/quality/audit_dependencies.py` through `scripts/quality/dependency_policy.json`:
 
 - A backend depends on `mne_viz` (and the data libraries), never on another backend.

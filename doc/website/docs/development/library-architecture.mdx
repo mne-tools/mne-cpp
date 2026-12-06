@@ -184,6 +184,32 @@ it only if it registers `lsl://` or uses the LSL classes.
   `viz_sdl`, because each brings a dependency its parent does not need. `acq_fiff` is
   the one bridge of `acq`, because `acq` stays standard C++ without the data model (D9).
 
+### Application hosts of the workbench
+
+An application drawn by `viz` (a `WorkbenchShell` with its `TileWorkspace`) is shown by a
+host, and the host is chosen at run time, not when the application is written (D43).
+`viz::WorkbenchHost` (`viz/workbench/workbench_host.h`) names what an application window
+needs from a toolkit without naming one: the run loop `run(root, tick)` until the
+window closes, windows for detached tiles (`open_window`, `close_window`, a handler
+for windows the user closed), native menus where the toolkit has them (otherwise the
+shell draws its own), a close request the application may refuse, `post()` to run a
+task after the current event, and the frame time and renderer of the last frame. The
+`RenderSurface` services (file dialogs, clipboard, cursors, text input) stay on the
+surface the client is attached to. `show_detached_tiles()` docks and undocks the tiles
+of a workspace once for every backend.
+
+| Backend | Host | Menus |
+|---|---|---|
+| `viz_qt` | `qt::QtWorkbenchHost`: a `qt::WorkbenchWindow` with the Qt event loop | native (the global menu on macOS) |
+| `viz_sdl` | `sdl::SDLHost` | drawn by the application's shell |
+
+An application writes its window logic once against the interface and adds one small
+source file per backend that makes the host; the build generates the table of the
+backends it was built with, so the logic has no `#ifdef` and a build without Qt or
+without SDL3 simply has one backend fewer. MNE Scan is the first user
+(`mne_scan --backend qt|sdl`, `run_scan_window()` in `src/apps/mne_scan/ui`); MNE
+Inspect and the other applications of the workbench (T18.5) follow the same pattern.
+
 ### Data model and formats
 
 In MNE-Python, `mne.Epochs`, `mne.Evoked` and `mne.Covariance` are top-level objects,

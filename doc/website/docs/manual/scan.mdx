@@ -16,9 +16,10 @@ MNE Scan 3.0 consists of two processes:
 
 - **The acquisition service**, `mne_scan --headless`. It opens the devices, runs the processing of the loaded setup on
   the engine, records and publishes results. It runs without a window, also in scripts and CI.
-- **The window**, `mne_scan` (Qt host, the default) or `mne_scan_sdl` (SDL host). It finds a running service through
-  its instance file, or starts one, and attaches to it over the control channel; live data arrive through shared
-  memory. Closing or restarting the window never interrupts a recording.
+- **The window**, `mne_scan`. It is the same window in Qt (`--backend qt`, the default) and in SDL3
+  (`--backend sdl`, the default of a build without Qt). It finds a running service through its instance file, or
+  starts one, and attaches to it over the control channel; live data arrive through shared memory. Closing or
+  restarting the window never interrupts a recording.
 
 Everything the window does is a command of the service's registry: starting and stopping, opening devices, loading
 setups, recording, setting the parameters of devices and processing nodes. The same commands are available to
@@ -68,7 +69,7 @@ MNE Scan has been developed for more than a decade, in four eras:
 | **MNE-X** | 2013-2016 | `mne_x`, `applications/mne_x` with the libraries `xMeas`, `xDisp` and `xShared` | Started by Christoph Dinh and Lorenz Esch, with Limin Sun, Seok Lew, Tim Kunze, Chiran Doshi, Felix Arndt, Ricky Tjen, Florian Schlembach and Martin Luessi |
 | **MNE Scan** (MNE-CPP 0.1) | 2016-2022 | `applications/mne_scan`, the libraries `scMeas`, `scDisp`, `scShared` and the plugins; released with MNE-CPP v0.1.0 in May 2020 | Lorenz Esch, Gabriel Motta, Juan Garcia-Prieto, Ruben Dörfel, Viktor Klüber, Christoph Dinh, Andrey Parfenov, Louis Eichhorst, Simon Heinke, Limin Sun, Johannes Vorwerk, Lars Debor, Robert Dicamillo, Alex Rockhill, Erik Hornberger |
 | **MNE Scan 2.x** | 2022-2026 | `src/applications/mne_scan`, later `src/apps/mne_scan`; MNE-CPP v2.0 to v2.4, with the devices moved into `mne_acq` | Christoph Dinh, Gabriel Motta, Juan Garcia-Prieto, Johannes Vorwerk, Andreas Griesshammer |
-| **MNE Scan 3.0** | 2026 | `src/apps/mne_scan` (`core`, `ui`, `app`, `sdl`) on `mne_acq`, the engine and `mne_viz` | Christoph Dinh |
+| **MNE Scan 3.0** | 2026 | `src/apps/mne_scan` (`core`, `ui`, `app`) on `mne_acq`, the engine and `mne_viz` | Christoph Dinh |
 
 The splash screen of 2.x also credited Daniel Baumgarten; the scientific direction came from P. Ellen Grant, Yoshio
 Okada, Jens Haueisen and Matti S. Hämäläinen. The 3.0 processing nodes and devices port the algorithms of the 2.x

@@ -11,9 +11,8 @@ runs as nodes of the engine, and the window is drawn by `mne_viz`. MNE Scan itse
 | Directory | Target | Role |
 |---|---|---|
 | `src/apps/mne_scan/core` | `mne_scan_core` (Qt-free) | `ScanSession`: engine, devices by URI or preset, the loaded setup on its executor, recording, event log and the `CommandRegistry`; `ScanClient` for clients of the service; presets |
-| `src/apps/mne_scan/ui` | `mne_scan_ui` (Qt-free) | `ScanWindow`: workflow, views per modality, palette and panels generated from the service's registry, workspace |
-| `src/apps/mne_scan/app` | `mne_scan` | `--headless`: the acquisition service; otherwise the Qt host of the window |
-| `src/apps/mne_scan/sdl` | `mne_scan_sdl` | The SDL host of the window |
+| `src/apps/mne_scan/ui` | `mne_scan_ui` (Qt-free) | `ScanWindow`: workflow, views per modality, palette and panels generated from the service's registry, workspace; `run_scan_window()` (`scan_window_host.h`): the command line of the window and its wiring to a `viz::WorkbenchHost` (menus, detached tiles, close request while recording, `--frames`, `--stats`), once for every backend |
+| `src/apps/mne_scan/app` | `mne_scan` | `--headless`: the acquisition service; otherwise the window in the backend chosen with `--backend qt\|sdl`. One file per backend built (`scan_backend_qt.cpp`, `scan_backend_sdl.cpp`) makes its host; CMake generates the table of the backends (`scan_backends.cpp.in`), the default first |
 | `resources/mne_scan` | — | `presets.json`, `setups/`, `contributors.json`, images |
 
 The window and the service talk only through the service's command registry, over the control channel (JSON-RPC on

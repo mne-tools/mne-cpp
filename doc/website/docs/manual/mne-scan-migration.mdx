@@ -22,9 +22,8 @@ few users recreate them as setups, which the shipped examples show (decision D42
 
 | 2.x | 3.0 |
 |---|---|
-| `mne_scan` (2.x window; in the last 2.x builds `mne_scan2`) | `mne_scan`: the window (Qt host, the default) |
+| `mne_scan` (2.x window; in the last 2.x builds `mne_scan2`) | `mne_scan`: the window, in Qt (`--backend qt`, the default) or SDL3 (`--backend sdl`) |
 | — | `mne_scan --headless [<setup>]`: the acquisition service, also for scripts and CI |
-| — | `mne_scan_sdl`: the same window in the SDL host |
 | `bin/mne_scan_plugins/` (one shared library per plugin) | none: devices are in `mne_acq`, nodes in `mne_engine` |
 | Plugin scene, plugin toolbar, Quick Control View | Workflow steps, command palette (`Ctrl+K`), panels generated from the parameters of devices and nodes |
 | Settings per plugin in `QSettings` | Node and device parameters, saved in the setup of the project (`ParameterTree`) |
