@@ -331,23 +331,38 @@ public:
     {
         auto it = m_properties.find(name);
         if (it == m_properties.end()) {
-            it = m_properties.emplace(name, std::pair<JSONObject, std::vector<std::string>>{schema, {}}).first;
+            it = m_properties.emplace(name, Property{schema, {}}).first;
         }
-        it->second.second.emplace_back(action);
+        it->second.uses.emplace_back(std::string(action), schema["description"].to_std_string());
     }
 
     [[nodiscard]] JSONObject to_json(std::size_t actionCount) const
     {
         JSONObject properties;
-        for (const auto& [name, described] : m_properties) {
-            JSONObject schema = described.first;
-            if (described.second.size() < actionCount) {
-                std::string used;
-                for (const std::string& action : described.second) {
-                    used += (used.empty() ? "" : ", ") + action;
+        for (const auto& [name, property] : m_properties) {
+            JSONObject schema = property.schema;
+            const auto& uses = property.uses;
+            const bool same = std::ranges::all_of(uses, [&](const auto& use) { return use.second == uses.front().second; });
+            std::string description;
+            if (same) {
+                description = uses.front().second;
+                if (uses.size() < actionCount) {
+                    std::string used;
+                    for (const auto& use : uses) {
+                        used += (used.empty() ? "" : ", ") + use.first;
+                    }
+                    description += std::format("{}(action {})", description.empty() ? "" : " ", used);
                 }
-                const std::string_view about = schema["description"].to_string();
-                schema.insert("description", std::format("{}{}(action {})", about, about.empty() ? "" : " ", used));
+            } else {
+                // The actions describe it each in their terms
+                for (const auto& [action, about] : uses) {
+                    if (!about.empty()) {
+                        description += std::format("{}{}: {}", description.empty() ? "" : " ", action, about);
+                    }
+                }
+            }
+            if (!description.empty()) {
+                schema.insert("description", description);
             }
             properties.insert(name, schema);
         }
@@ -355,7 +370,13 @@ public:
     }
 
 private:
-    std::map<std::string, std::pair<JSONObject, std::vector<std::string>>> m_properties;
+    struct Property
+    {
+        JSONObject schema;
+        std::vector<std::pair<std::string, std::string>> uses; /**< (action, its description of the property). */
+    };
+
+    std::map<std::string, Property> m_properties;
 };
 
 JSONObject string_property(std::string_view description)

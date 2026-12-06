@@ -1007,7 +1007,8 @@ void TestMneMcp::agentControlsTheScanService()
         QSKIP("mne_scan is not built");
     }
     const std::filesystem::path raw = resources() / "data" / "mne-cpp-test-data" / "MEG" / "sample" / "sample_audvis_trunc_raw.fif";
-    if (!std::filesystem::exists(raw)) {
+    std::error_code error;
+    if (!std::filesystem::is_regular_file(raw, error)) {
         QSKIP("mne-cpp-test-data is missing");
     }
     const std::filesystem::path output = std::filesystem::path(m_dir.path().toStdString()) / "recordings";
