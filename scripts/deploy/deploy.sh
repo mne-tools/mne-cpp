@@ -230,11 +230,11 @@ if [[ ${LinkOption} == "dynamic" ]]; then
     # default case-insensitive volume; data in Contents/MacOS would carry its code signature in
     # extended attributes that the installer archive does not keep.
 
-    # mne_scan.app — plugins + resources
-    if [ -d "${BasePath}/out/${BuildName}/bin/mne_scan.app" ]; then
-        ${MockText}cp -a ${BasePath}/out/${BuildName}/bin/mne_scan_plugins ${BasePath}/out/${BuildName}/bin/mne_scan.app/Contents/MacOS/mne_scan_plugins
-        ${MockText}mkdir -p ${BasePath}/out/${BuildName}/bin/mne_scan.app/Contents/Resources
-        ${MockText}cp -a ${BasePath}/out/${BuildName}/resources/. ${BasePath}/out/${BuildName}/bin/mne_scan.app/Contents/Resources/
+    # mne_scan2.app (MNE Scan 2.x until T4.6) — plugins + resources; MNE Scan 3.0's mne_scan is a plain binary in bin/
+    if [ -d "${BasePath}/out/${BuildName}/bin/mne_scan2.app" ]; then
+        ${MockText}cp -a ${BasePath}/out/${BuildName}/bin/mne_scan_plugins ${BasePath}/out/${BuildName}/bin/mne_scan2.app/Contents/MacOS/mne_scan_plugins
+        ${MockText}mkdir -p ${BasePath}/out/${BuildName}/bin/mne_scan2.app/Contents/Resources
+        ${MockText}cp -a ${BasePath}/out/${BuildName}/resources/. ${BasePath}/out/${BuildName}/bin/mne_scan2.app/Contents/Resources/
     fi
 
     # mne_analyze.app — plugins + resources
@@ -473,8 +473,8 @@ if [[ ${LinkOption} == "dynamic" ]]; then
 elif [[ ${LinkOption} == "static" ]]; then
 
     # This script needs to be run from the top level mne-cpp repo folder
-    # Solve for dependencies for mne_scan.app bundle
-    ${MockText}cp -a ${BasePath}/out/${BuildName}/resources ${BasePath}/out/${BuildName}/bin/mne_scan.app/Contents/MacOS/resources
+    # Solve for dependencies for mne_scan2.app bundle (MNE Scan 2.x until T4.6)
+    ${MockText}cp -a ${BasePath}/out/${BuildName}/resources ${BasePath}/out/${BuildName}/bin/mne_scan2.app/Contents/MacOS/resources
 
     # Solve for dependencies for mne_analyze.app bundle
     ${MockText}cp -a ${BasePath}/out/${BuildName}/resources ${BasePath}/out/${BuildName}/bin/mne_analyze.app/Contents/MacOS/resources

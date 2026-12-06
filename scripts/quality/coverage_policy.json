@@ -30,6 +30,18 @@
       "unit_line_percent": 50.0,
       "line_percent": 54.5
     },
+    "src/apps/mne_scan/core/": {
+      "$comment": "MNE Scan 3.0 (D37): the Qt-free core, a unit of its own beside the 2.x application that it replaces (T4.6); the G2 application floor.",
+      "unit_depth": 0,
+      "unit_line_percent": 60.0,
+      "line_percent": 60.0
+    },
+    "src/apps/mne_scan/app/": {
+      "$comment": "MNE Scan 3.0: the mne_scan executable (the headless acquisition service), measured through the service processes its tests start; the G2 application floor.",
+      "unit_depth": 0,
+      "unit_line_percent": 60.0,
+      "line_percent": 60.0
+    },
     "src/tools/": {
       "unit_depth": 2,
       "unit_line_percent": 80.0,

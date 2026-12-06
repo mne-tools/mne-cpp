@@ -6,7 +6,7 @@
 # Proves that MNE-CPP's libraries build, test, install and are consumed without Qt:
 #   1. configures a clean build with Qt hidden from CMake (MNE_BUILD_QT switches itself off),
 #   2. builds the Qt-free libraries, command-line tools, examples and tests and runs the tests (test_tool_smoke
-#      runs every tool with --help and --version),
+#      runs every tool with --help and --version), and runs MNE Scan 3.0's acquisition service headless,
 #   3. installs the SDK and checks that neither its CMake package nor its libraries refer to Qt,
 #   4. builds and runs scripts/ci/sdk_consumer against the install tree alone.
 #
@@ -47,6 +47,17 @@ grep -q "MNE_BUILD_QT is OFF" "$WORK_DIR/configure.log" ||
 
 cmake --build "$BUILD_DIR" --config Release --parallel "$JOBS"
 ctest --test-dir "$BUILD_DIR" -C Release --output-on-failure --no-tests=error --parallel "$JOBS"
+
+# MNE Scan 3.0's acquisition service builds and runs without Qt (D37): the default setup on a synthetic source,
+# headless for two seconds with a recording, and its command registry valid (T15.1)
+SCAN="$BUILD_DIR/out/bin/mne_scan"
+[[ -x "$SCAN" ]] || SCAN="$BUILD_DIR/out/bin/mne_scan.exe"
+PYTHON="$(command -v python3 || command -v python)"
+"$SCAN" --headless "$REPO_ROOT/resources/mne_scan/setups/scan_default.mna" --duration 2 --json \
+    --record default_raw.fif --output "$WORK_DIR/scan" --registry-json "$WORK_DIR/scan-registry.json" > "$WORK_DIR/scan.jsonl"
+grep -q '"type":"result"' "$WORK_DIR/scan.jsonl" || { echo "error: mne_scan --headless reported no result" >&2; exit 1; }
+[[ -s "$WORK_DIR/scan/default_raw.fif" ]] || { echo "error: mne_scan --headless recorded nothing" >&2; exit 1; }
+"$PYTHON" "$REPO_ROOT/scripts/validate_command_registry.py" "$WORK_DIR/scan-registry.json"
 
 for component in runtime sdk; do
     cmake --install "$BUILD_DIR" --config Release --prefix "$SDK_DIR" --component "$component"
