@@ -77,6 +77,39 @@ public:
         WheelScrollsChannels /**< Whether the vertical wheel scrolls channels rather than time (the mode button). */
     };
 
+    /** The colours of the browser's chrome around the traces (labels, rulers, bars); the defaults are its light look. */
+    struct Colors
+    {
+        Color ruler_time{245, 245, 247};          /**< Time row of the ruler and the header. */
+        Color ruler_stim{238, 238, 246};          /**< Stim row of the ruler and the header. */
+        Color label_background{242, 242, 242};    /**< Channel labels. */
+        Color overview_background{38, 38, 42};    /**< Overview bar. */
+        Color track{236, 236, 240};               /**< Scrollbar tracks. */
+        Color thumb{172, 172, 182};               /**< Scrollbar thumbs. */
+        Color thumb_pressed{140, 140, 152};       /**< A dragged thumb. */
+        Color rule{190, 190, 205};                /**< Rule between the ruler rows. */
+        Color edge{185, 185, 195};                /**< Outer edges of the ruler, the header and the corner. */
+        Color divider{200, 200, 200};             /**< Lines between labels. */
+        Color track_edge{205, 205, 212};          /**< Edges of the tracks and the mode button. */
+        Color text{25, 25, 25};                   /**< Channel names. */
+        Color header_text{60, 60, 70};            /**< "Time" in the header. */
+        Color stim_text{90, 90, 110};             /**< "Stim" in the header. */
+        Color muted_text{110, 110, 120};          /**< Channel types and counts. */
+        Color subtle_text{130, 130, 145};         /**< Time format in the header. */
+        Color tick_major{100, 100, 115};          /**< Major ticks of the ruler. */
+        Color tick_minor{165, 165, 175};          /**< Minor ticks of the ruler. */
+        Color tick_label{65, 65, 80};             /**< Labels of the ruler. */
+        Color level_track{215, 215, 215};         /**< Track of a label's level bar. */
+        Color selection{200, 215, 245, 160};      /**< Selected labels. */
+        Color button{226, 226, 232};              /**< The scroll-mode button. */
+        Color button_active{218, 228, 245};       /**< The scroll-mode button scrolling channels. */
+        Color button_pressed{205, 205, 215};      /**< The pressed scroll-mode button. */
+        Color button_edge{190, 190, 200};         /**< Left edge of the scroll-mode button. */
+        Color button_text{50, 50, 65};            /**< Text of the scroll-mode button. */
+        Color overview_text{200, 200, 200, 180};  /**< Captions in the overview bar. */
+        Color overview_empty_text{120, 120, 130}; /**< "No data" in the overview bar. */
+    };
+
     /** A persistent marker on the time ruler. */
     struct ReferenceMark
     {
@@ -696,6 +729,27 @@ public:
 
     //=========================================================================================================
     /**
+     * Sets the colours of the chrome around the traces, e.g. those of an application's theme.
+     *
+     * @param[in] colors    The colours of labels, rulers and bars.
+     *
+     * @since 3.0.0
+     */
+    void set_colors(const Colors& colors);
+
+    //=========================================================================================================
+    /**
+     * @return The colours of the chrome around the traces.
+     *
+     * @since 3.0.0
+     */
+    const Colors& colors() const
+    {
+        return m_colors;
+    }
+
+    //=========================================================================================================
+    /**
      * @param[in] visible   Whether clipped segments of good channels are red.
      *
      * @since 3.0.0
@@ -911,6 +965,7 @@ private:
     TraceChannelOrder m_order;
     Callbacks m_callbacks;
     TraceBrowserMetrics m_metrics;
+    Colors m_colors;
     TraceBrowserLayout m_layout;
     RenderSurfaceSize m_size;
     ApproximateTextMetrics m_approximateMetrics;

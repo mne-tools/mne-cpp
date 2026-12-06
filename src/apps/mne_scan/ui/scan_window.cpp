@@ -990,6 +990,8 @@ void ScanWindow::go_to_step(const std::string& step)
     }
     m_step = step;
     clear_tiles();
+    m_workspace.set_empty_text(step == "record" || step == "check" ? "Waiting for data" : "No views open",
+                               step == "record" || step == "check" ? "The views open when the acquisition delivers its first samples." : "Add a view from the palette (Ctrl+K) or choose a layout in the View menu.");
     m_layoutApplied = false;
     m_shell.set_side_panel({}, nullptr, false);
     m_railActive.clear();

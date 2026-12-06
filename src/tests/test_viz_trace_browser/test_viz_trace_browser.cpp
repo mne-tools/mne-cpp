@@ -618,6 +618,20 @@ void test_client_frame()
     const GPUFrame sharp = client.frame(target);
     CHECK(!sharp.passes[0].draws.empty() && sharp.passes[0].draws[0].viewport == (GPURect{240, 88, 1012, 588}));
     CHECK(client.resources().texture(sharp.passes[0].draws.back().textures[0].texture)->pixel_width() == 1280);
+
+    // An application's colours replace the light chrome: dark labels, a light overview
+    TraceBrowserClient::Colors colors;
+    colors.label_background = Color{20, 24, 30};
+    colors.overview_background = Color{230, 232, 236};
+    client.set_colors(colors);
+    CHECK(client.colors().label_background == colors.label_background);
+    client.resize(surface_size(640, 400));
+    target.pixel_width = 640;
+    target.pixel_height = 400;
+    target.device_pixel_ratio = 1.0;
+    const Image themed = renderer.render(client.frame(target), client.resources());
+    CHECK(themed.pixel(100, 300).r < 60);
+    CHECK(themed.pixel(600, 350).r > 120); // dimmed outside the visible window
 }
 
 } // namespace

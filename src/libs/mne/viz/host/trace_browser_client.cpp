@@ -53,12 +53,6 @@ constexpr double kMajorTick = 10.0;
 constexpr double kMinorTick = 5.0;
 constexpr double kLabelGap = 3.0;
 
-constexpr Color kRulerTimeColor{245, 245, 247};
-constexpr Color kRulerStimColor{238, 238, 246};
-constexpr Color kLabelBackground{242, 242, 242};
-constexpr Color kOverviewBackground{38, 38, 42};
-constexpr Color kTrackColor{236, 236, 240};
-constexpr Color kThumbColor{172, 172, 182};
 
 Font font_of(double pixel_size, bool bold = false)
 {
@@ -634,6 +628,16 @@ void TraceBrowserClient::set_sweep_cursor(int sample)
 void TraceBrowserClient::set_background_color(Color color)
 {
     m_trace.style().background = color;
+    overlay_changed();
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::set_colors(const Colors& colors)
+{
+    m_colors = colors;
+    // The overview's envelope image is drawn on its background
+    m_envelopeWidth = -1;
     overlay_changed();
 }
 
@@ -1330,17 +1334,17 @@ void TraceBrowserClient::draw_header(Canvas& canvas) const
         return;
     }
     const double timeHeight = std::min(m_metrics.ruler_time_height, header.height);
-    canvas.fill_rect({header.x, header.y, header.width, timeHeight}, Brush::solid(kRulerTimeColor));
-    canvas.fill_rect({header.x, header.y + timeHeight, header.width, header.height - timeHeight}, Brush::solid(kRulerStimColor));
-    line(canvas, {header.x, header.y + timeHeight + 0.5}, {header.right(), header.y + timeHeight + 0.5}, {190, 190, 205});
-    line(canvas, {header.right() - 0.5, header.y}, {header.right() - 0.5, header.bottom()}, {185, 185, 195});
+    canvas.fill_rect({header.x, header.y, header.width, timeHeight}, Brush::solid(m_colors.ruler_time));
+    canvas.fill_rect({header.x, header.y + timeHeight, header.width, header.height - timeHeight}, Brush::solid(m_colors.ruler_stim));
+    line(canvas, {header.x, header.y + timeHeight + 0.5}, {header.right(), header.y + timeHeight + 0.5}, m_colors.rule);
+    line(canvas, {header.right() - 0.5, header.y}, {header.right() - 0.5, header.bottom()}, m_colors.edge);
 
-    text(canvas, {header.x, header.y, header.width, timeHeight / 2.0 + 2.0}, Align::Center, "Time", font_of(10.5, true), {60, 60, 70});
+    text(canvas, {header.x, header.y, header.width, timeHeight / 2.0 + 2.0}, Align::Center, "Time", font_of(10.5, true), m_colors.header_text);
     const char* format = m_timeFormat == TraceTimeFormat::Clock ? "mm:ss.ms" : m_timeFormat == TraceTimeFormat::Samples ? "samples"
                                                                                                                         : "seconds";
-    text(canvas, {header.x, header.y + timeHeight / 2.0, header.width, timeHeight / 2.0}, Align::Center, format, font_of(8.5), {130, 130, 145});
+    text(canvas, {header.x, header.y + timeHeight / 2.0, header.width, timeHeight / 2.0}, Align::Center, format, font_of(8.5), m_colors.subtle_text);
     text(canvas, {header.x, header.y + timeHeight, header.width, header.height - timeHeight}, Align::Center, "Stim", font_of(9.5, true),
-         {90, 90, 110});
+         m_colors.stim_text);
 }
 
 //=============================================================================================================
@@ -1351,7 +1355,7 @@ void TraceBrowserClient::draw_labels(Canvas& canvas) const
     if (labels.empty()) {
         return;
     }
-    canvas.fill_rect(labels, Brush::solid(kLabelBackground));
+    canvas.fill_rect(labels, Brush::solid(m_colors.label_background));
     canvas.save();
     canvas.clip_rect(labels);
 
@@ -1367,14 +1371,14 @@ void TraceBrowserClient::draw_labels(Canvas& canvas) const
         for (std::size_t i = 0; i < lanes.size(); ++i) {
             const double top = labels.y + static_cast<double>(i) * lane;
             if (i > 0) {
-                line(canvas, {labels.x, top + 0.5}, {labels.right(), top + 0.5}, {200, 200, 200});
+                line(canvas, {labels.x, top + 0.5}, {labels.right(), top + 0.5}, m_colors.divider);
             }
             canvas.fill_rect({labels.x, top, kStripWidth, lane}, Brush::solid(lanes[i].color));
             const double textWidth = labels.width - kStripWidth - 8.0;
             text(canvas, {labels.x + kStripWidth + 4.0, top + 1.0, textWidth, lane * 0.5}, Align::Left | Align::VCenter, lanes[i].type, nameFont,
-                 {25, 25, 25});
+                 m_colors.text);
             text(canvas, {labels.x + kStripWidth + 4.0, top + lane * 0.52, textWidth, lane * 0.3}, Align::Left | Align::VCenter,
-                 std::format("{} ch", lanes[i].count), countFont, {110, 110, 120});
+                 std::format("{} ch", lanes[i].count), countFont, m_colors.muted_text);
         }
         canvas.restore();
         return;
@@ -1401,13 +1405,13 @@ void TraceBrowserClient::draw_labels(Canvas& canvas) const
         }
         const double top = labels.y + i * lane;
         if (i > 0) {
-            line(canvas, {labels.x, top + 0.5}, {labels.right(), top + 0.5}, {200, 200, 200});
+            line(canvas, {labels.x, top + 0.5}, {labels.right(), top + 0.5}, m_colors.divider);
         }
         if (info->bad) {
             canvas.fill_rect({labels.x, top, labels.width, lane}, Brush::solid({255, 225, 225}));
         }
         if (reordering && row == m_labelDrag.row) {
-            canvas.fill_rect({labels.x, top, labels.width, lane}, Brush::solid({200, 215, 245, 160}));
+            canvas.fill_rect({labels.x, top, labels.width, lane}, Brush::solid(m_colors.selection));
         }
         canvas.fill_rect({labels.x, top, kStripWidth, lane}, Brush::solid(info->color));
 
@@ -1421,7 +1425,7 @@ void TraceBrowserClient::draw_labels(Canvas& canvas) const
         const double gap = info->bad ? kBadBadgeWidth + 4.0 : 4.0;
         const Rect nameBox{labels.x + kStripWidth + 4.0, top + 1.0, labels.width - kStripWidth - gap - 4.0, lane * 0.48};
         text(canvas, nameBox, Align::Left | Align::VCenter, elided(*m_textMetrics, nameFont, info->name, nameBox.width), nameFont,
-             info->bad ? Color{180, 20, 20} : Color{25, 25, 25});
+             info->bad ? Color{180, 20, 20} : m_colors.text);
 
         // Status line: type, bad and derived
         std::string status = info->type_label;
@@ -1432,13 +1436,13 @@ void TraceBrowserClient::draw_labels(Canvas& canvas) const
             status += ", deriv";
         }
         text(canvas, {labels.x + kStripWidth + 4.0, top + lane * 0.5, labels.width - kStripWidth - 8.0, lane * 0.28}, Align::Left | Align::VCenter,
-             status, typeFont, info->bad ? Color{190, 60, 60} : Color{110, 110, 120});
+             status, typeFont, info->bad ? Color{190, 60, 60} : m_colors.muted_text);
 
         // RMS level bar of the visible window
         const float rms = firstSample < lastSample ? m_order.rms(row, firstSample, lastSample) : 0.f;
         const double level = info->amplitude_max > 0.f ? std::clamp(static_cast<double>(rms) / info->amplitude_max, 0.0, 1.0) : 0.0;
         const Rect bar{labels.x + kStripWidth + 4.0, top + lane * 0.8, labels.width - kStripWidth - 8.0, std::max(2.0, lane * 0.14)};
-        canvas.fill_rect(bar, Brush::solid({215, 215, 215}));
+        canvas.fill_rect(bar, Brush::solid(m_colors.level_track));
         if (level > 0.0) {
             Color color = level < 0.5 ? Color{50, 180, 80} : level < 0.85 ? Color{220, 160, 30}
                                                                           : Color{210, 50, 40};
@@ -1468,10 +1472,10 @@ void TraceBrowserClient::draw_ruler(Canvas& canvas) const
     }
     const double timeHeight = std::min(m_metrics.ruler_time_height, ruler.height);
     const double stimHeight = ruler.height - timeHeight;
-    canvas.fill_rect({ruler.x, ruler.y, ruler.width, timeHeight}, Brush::solid(kRulerTimeColor));
-    canvas.fill_rect({ruler.x, ruler.y + timeHeight, ruler.width, stimHeight}, Brush::solid(kRulerStimColor));
-    line(canvas, {ruler.x, ruler.y + timeHeight + 0.5}, {ruler.right(), ruler.y + timeHeight + 0.5}, {190, 190, 205});
-    line(canvas, {ruler.x, ruler.bottom() - 0.5}, {ruler.right(), ruler.bottom() - 0.5}, {185, 185, 195});
+    canvas.fill_rect({ruler.x, ruler.y, ruler.width, timeHeight}, Brush::solid(m_colors.ruler_time));
+    canvas.fill_rect({ruler.x, ruler.y + timeHeight, ruler.width, stimHeight}, Brush::solid(m_colors.ruler_stim));
+    line(canvas, {ruler.x, ruler.y + timeHeight + 0.5}, {ruler.right(), ruler.y + timeHeight + 0.5}, m_colors.rule);
+    line(canvas, {ruler.x, ruler.bottom() - 0.5}, {ruler.right(), ruler.bottom() - 0.5}, m_colors.edge);
 
     const double spp = view().samples_per_pixel();
     const double sfreq = view().sfreq();
@@ -1529,17 +1533,17 @@ void TraceBrowserClient::draw_ruler(Canvas& canvas) const
     for (const TraceRulerTick& tick : trace_ruler_ticks(scroll, spp, sfreq, view().first_file_sample(), ruler.width, m_timeFormat)) {
         const double x = std::round(ruler.x + tick.x) + 0.5;
         if (!tick.major) {
-            line(canvas, {x, tickBase - kMinorTick}, {x, tickBase - 1.0}, {165, 165, 175});
+            line(canvas, {x, tickBase - kMinorTick}, {x, tickBase - 1.0}, m_colors.tick_minor);
             continue;
         }
-        line(canvas, {x, tickBase - kMajorTick}, {x, tickBase - 1.0}, {100, 100, 115});
+        line(canvas, {x, tickBase - kMajorTick}, {x, tickBase - 1.0}, m_colors.tick_major);
         if (tick.label.empty()) {
             continue;
         }
         const double labelWidth = m_textMetrics->advance(tickFont, tick.label);
         const double labelX = std::clamp(x - labelWidth / 2.0, ruler.x + 2.0, std::max(ruler.x + 2.0, ruler.right() - labelWidth - 2.0));
         canvas.set_font(tickFont);
-        canvas.set_pen(Color{65, 65, 80});
+        canvas.set_pen(m_colors.tick_label);
         canvas.draw_text(Point{labelX, tickBase - kMajorTick - kLabelGap}, tick.label);
     }
     canvas.restore();
@@ -1554,9 +1558,9 @@ void TraceBrowserClient::draw_corner(Canvas& canvas) const
         return;
     }
     const double timeHeight = std::min(m_metrics.ruler_time_height, corner.height);
-    canvas.fill_rect({corner.x, corner.y, corner.width, timeHeight}, Brush::solid(kRulerTimeColor));
-    canvas.fill_rect({corner.x, corner.y + timeHeight, corner.width, corner.height - timeHeight}, Brush::solid(kRulerStimColor));
-    line(canvas, {corner.x, corner.bottom() - 0.5}, {corner.right(), corner.bottom() - 0.5}, {185, 185, 195});
+    canvas.fill_rect({corner.x, corner.y, corner.width, timeHeight}, Brush::solid(m_colors.ruler_time));
+    canvas.fill_rect({corner.x, corner.y + timeHeight, corner.width, corner.height - timeHeight}, Brush::solid(m_colors.ruler_stim));
+    line(canvas, {corner.x, corner.bottom() - 0.5}, {corner.right(), corner.bottom() - 0.5}, m_colors.edge);
 }
 
 //=============================================================================================================
@@ -1567,13 +1571,13 @@ void TraceBrowserClient::draw_channel_scrollbar(Canvas& canvas) const
     if (track.empty()) {
         return;
     }
-    canvas.fill_rect(track, Brush::solid(kTrackColor));
-    line(canvas, {track.x + 0.5, track.y}, {track.x + 0.5, track.bottom()}, {205, 205, 212});
+    canvas.fill_rect(track, Brush::solid(m_colors.track));
+    line(canvas, {track.x + 0.5, track.y}, {track.x + 0.5, track.bottom()}, m_colors.track_edge);
     const TraceScrollBar bar = channel_scrollbar();
     if (bar.maximum > bar.minimum) {
         const Rect thumb = bar.thumb(track).adjusted(3.0, 1.0, -2.0, -1.0);
         const bool dragged = m_thumbDrag.active && m_capture == TraceBrowserPart::ChannelScrollBar;
-        rounded(canvas, thumb, 3.0, dragged ? Color{140, 140, 152} : kThumbColor);
+        rounded(canvas, thumb, 3.0, dragged ? m_colors.thumb_pressed : m_colors.thumb);
     }
 }
 
@@ -1650,7 +1654,7 @@ void TraceBrowserClient::rebuild_envelope()
     Image image = Image::transparent(width, height);
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
-            image.set_pixel(x, y, kOverviewBackground);
+            image.set_pixel(x, y, m_colors.overview_background);
         }
     }
     const double lane = static_cast<double>(height) / static_cast<double>(lanes.size());
@@ -1659,7 +1663,7 @@ void TraceBrowserClient::rebuild_envelope()
         const auto blend = [](std::uint8_t c, std::uint8_t ground) {
             return static_cast<std::uint8_t>((c * 160 + ground * 95) / 255);
         };
-        const Color fill{blend(color.r, kOverviewBackground.r), blend(color.g, kOverviewBackground.g), blend(color.b, kOverviewBackground.b)};
+        const Color fill{blend(color.r, m_colors.overview_background.r), blend(color.g, m_colors.overview_background.g), blend(color.b, m_colors.overview_background.b)};
         const double base = static_cast<double>(ti + 1) * lane;
         for (int x = 0; x < width; ++x) {
             const double bar = std::clamp(static_cast<double>(envelopes[ti][static_cast<std::size_t>(x)]), 0.0, 1.0) * lane * 0.9;
@@ -1695,17 +1699,17 @@ void TraceBrowserClient::draw_overview(Canvas& canvas)
         const double lane = overview.height / static_cast<double>(std::max<std::size_t>(m_envelopeTypes.size(), 1));
         for (std::size_t i = 0; i < m_envelopeTypes.size(); ++i) {
             text(canvas, {overview.x + 2.0, overview.y + static_cast<double>(i) * lane, 60.0, lane * 0.5}, Align::Left | Align::Top, m_envelopeTypes[i],
-                 font_of(9.0), {200, 200, 200, 180});
+                 font_of(9.0), m_colors.overview_text);
         }
     } else {
-        canvas.fill_rect(overview, Brush::solid(kOverviewBackground));
+        canvas.fill_rect(overview, Brush::solid(m_colors.overview_background));
     }
 
     int first = 0;
     int last = 0;
     time_range(first, last);
     if (last <= first) {
-        text(canvas, overview, Align::Center, "No data", font_of(11.0), {120, 120, 130});
+        text(canvas, overview, Align::Center, "No data", font_of(11.0), m_colors.overview_empty_text);
         return;
     }
     canvas.save();
@@ -1756,22 +1760,22 @@ void TraceBrowserClient::draw_bottom_bar(Canvas& canvas) const
 {
     const Rect& track = m_layout.time_scrollbar;
     if (!track.empty()) {
-        canvas.fill_rect(track, Brush::solid(kTrackColor));
-        line(canvas, {track.x, track.y + 0.5}, {track.right(), track.y + 0.5}, {205, 205, 212});
+        canvas.fill_rect(track, Brush::solid(m_colors.track));
+        line(canvas, {track.x, track.y + 0.5}, {track.right(), track.y + 0.5}, m_colors.track_edge);
         const TraceScrollBar bar = time_scrollbar();
         if (bar.maximum > bar.minimum) {
             const Rect thumb = bar.thumb(track).adjusted(1.0, 3.0, -1.0, -2.0);
             const bool dragged = m_thumbDrag.active && m_capture == TraceBrowserPart::TimeScrollBar;
-            rounded(canvas, thumb, 3.0, dragged ? Color{140, 140, 152} : kThumbColor);
+            rounded(canvas, thumb, 3.0, dragged ? m_colors.thumb_pressed : m_colors.thumb);
         }
     }
     const Rect& button = m_layout.scroll_mode_button;
     if (!button.empty()) {
         const bool channels = view().wheel_scrolls_channels();
-        canvas.fill_rect(button, Brush::solid(m_modePressed ? Color{205, 205, 215} : channels ? Color{218, 228, 245}
-                                                                                              : Color{226, 226, 232}));
-        line(canvas, {button.x + 0.5, button.y}, {button.x + 0.5, button.bottom()}, {190, 190, 200});
-        line(canvas, {button.x, button.y + 0.5}, {button.right(), button.y + 0.5}, {205, 205, 212});
-        text(canvas, button, Align::Center, channels ? "Ch" : "Time", font_of(9.0, true), {50, 50, 65});
+        canvas.fill_rect(button, Brush::solid(m_modePressed ? m_colors.button_pressed : channels ? m_colors.button_active
+                                                                                                 : m_colors.button));
+        line(canvas, {button.x + 0.5, button.y}, {button.x + 0.5, button.bottom()}, m_colors.button_edge);
+        line(canvas, {button.x, button.y + 0.5}, {button.right(), button.y + 0.5}, m_colors.track_edge);
+        text(canvas, button, Align::Center, channels ? "Ch" : "Time", font_of(9.0, true), m_colors.button_text);
     }
 }

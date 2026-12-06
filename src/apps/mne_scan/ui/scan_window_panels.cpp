@@ -81,6 +81,36 @@ std::string mne::scan_bytes_text(double bytes)
 void mne::scan_apply_trace_theme(TraceBrowserClient& browser, const Theme& theme)
 {
     browser.set_background_color(theme.surface);
+    TraceBrowserClient::Colors colors;
+    colors.ruler_time = theme.surface;
+    colors.ruler_stim = theme.surface_sunken;
+    colors.label_background = theme.surface;
+    colors.overview_background = theme.surface_sunken;
+    colors.track = theme.surface_sunken;
+    colors.thumb = theme.border_strong;
+    colors.thumb_pressed = theme.muted_text;
+    colors.rule = theme.border;
+    colors.edge = theme.border;
+    colors.divider = theme.separator;
+    colors.track_edge = theme.border;
+    colors.text = theme.text;
+    colors.header_text = theme.text;
+    colors.stim_text = theme.muted_text;
+    colors.muted_text = theme.muted_text;
+    colors.subtle_text = theme.subtle_text;
+    colors.tick_major = theme.muted_text;
+    colors.tick_minor = theme.border_strong;
+    colors.tick_label = theme.muted_text;
+    colors.level_track = theme.separator;
+    colors.selection = with_alpha(theme.accent_subtle, 200);
+    colors.button = theme.surface_sunken;
+    colors.button_active = theme.accent_subtle;
+    colors.button_pressed = theme.border;
+    colors.button_edge = theme.border;
+    colors.button_text = theme.text;
+    colors.overview_text = with_alpha(theme.muted_text, 200);
+    colors.overview_empty_text = theme.subtle_text;
+    browser.set_colors(colors);
 }
 
 //=============================================================================================================

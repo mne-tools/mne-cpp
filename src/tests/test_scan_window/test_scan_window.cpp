@@ -693,7 +693,18 @@ void TestScanWindow::writesTheScreenshotsOfTheDocumentation()
     const std::filesystem::path out(dir);
     std::filesystem::create_directories(out);
     for (const std::string step : {"session", "devices", "check", "record", "review"}) {
+        if (step == "review") {
+            // A recording of a few seconds to review
+            m_window->trigger("record.toggle");
+            QVERIFY(pump(*m_window, [&]() { return m_window->status()["recording"]["samples"].to_integer(0) > 3000; }, 30s));
+            m_window->trigger("record.stop");
+            m_window->trigger("dialog.confirm.stop");
+            QVERIFY(pump(*m_window, [&]() { return m_window->step() == "review" && !tile_of(m_window->inspect(), "review").empty(); }, 30s));
+        }
         m_window->trigger("step." + step);
+        if (step == "record") {
+            m_window->trigger("layout.reset"); // the modality's layout, not the one the tests changed
+        }
         pump(*m_window, []() { return false; }, step == "record" || step == "check" ? 3000ms : 500ms);
         for (const bool dark : {false, true}) {
             m_window->set_dark(dark);

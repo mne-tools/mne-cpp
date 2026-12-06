@@ -914,6 +914,7 @@ void ScanWindow::open_review()
         toast.message = raw.error().what();
         toast.severity = StatusSeverity::Negative;
         m_shell.show_toast(toast);
+        m_workspace.set_empty_text("Cannot open the recording", std::filesystem::path(m_reviewFile).filename().string());
         return;
     }
     // At most about 100 MB of samples in memory
@@ -922,7 +923,8 @@ void ScanWindow::open_review()
     const std::int64_t samples = std::min<std::int64_t>(available, std::max<std::int64_t>(1000, 12'000'000 / std::max<std::int64_t>(1, channels)));
     Eigen::MatrixXd data;
     Eigen::MatrixXd times;
-    if (!raw->read_raw_segment(data, times, static_cast<std::int32_t>(raw->first_samp), static_cast<std::int32_t>(raw->first_samp + samples - 1))) {
+    if (samples <= 0 || !raw->read_raw_segment(data, times, static_cast<std::int32_t>(raw->first_samp), static_cast<std::int32_t>(raw->first_samp + samples - 1))) {
+        m_workspace.set_empty_text("The recording has no samples", std::filesystem::path(m_reviewFile).filename().string());
         return;
     }
     m_reviewBuffer = std::make_unique<TraceBuffer>();
@@ -957,6 +959,8 @@ void ScanWindow::open_review()
     m_reviewBrowser->set_source(m_reviewBuffer.get());
     m_reviewBrowser->set_sfreq(raw->info.sfreq);
     m_reviewBrowser->set_window_seconds(10.0);
+    m_reviewBrowser->set_file_bounds(static_cast<int>(raw->first_samp), static_cast<int>(raw->first_samp + samples - 1));
+    m_reviewBrowser->scroll_to_sample(static_cast<int>(raw->first_samp), false);
     m_reviewBrowser->set_text_metrics(m_metrics.get());
     scan_apply_trace_theme(*m_reviewBrowser, m_theme);
     WorkbenchTile tile;
