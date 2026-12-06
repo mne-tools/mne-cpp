@@ -92,6 +92,21 @@ public:
  */
 std::unique_ptr<ScanScreen> make_screen(Screen screen, const mne::viz::Theme& theme, const std::filesystem::path& data_dir, bool live = false);
 
+//=============================================================================================================
+/**
+ * Shows a screen in a host of any backend (Qt or SDL) until it closes: menus, detached tiles, the frame clock.
+ *
+ * @param[in] host      The host.
+ * @param[in] which     Screen to show.
+ * @param[in] dark      Recording Dark instead of Clinic Light.
+ * @param[in] frames    Frames after which the window closes; 0 or less keeps it open until it is closed.
+ * @param[in] data      MNE-sample-data directory.
+ * @param[in] detach    A tile to detach at the start; empty for none.
+ *
+ * @return 0, or 1 if the tile was not shown in a window of its own.
+ */
+int run_in_host(mne::viz::WorkbenchHost& host, Screen which, bool dark, int frames, const std::filesystem::path& data, const std::string& detach);
+
 } // namespace workbench_example
 
 #endif // EX_VIZ_WORKBENCH_MOCKUPS_H

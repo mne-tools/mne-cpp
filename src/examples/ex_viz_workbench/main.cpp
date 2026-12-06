@@ -15,7 +15,8 @@
  * device pixel ratio of 2 into DIR. --window shows a screen in SDL windows (--screen welcome|devices|record|palette|
  * mri|fnirs, --dark, --frames N); detaching a tile opens a second window and closing it docks the tile again
  * (--detach TILE detaches one at the start, e.g. --detach hpi). --qt shows the screen in a Qt window with native menus
- * (qt::WorkbenchWindow) instead.
+ * (qt::WorkbenchWindow) instead; --qt-host runs the same code as --window in Qt (qt::QtWorkbenchHost): both hosts are
+ * a viz::WorkbenchHost.
  * --data DIR names the MNE-sample-data directory (default resources/data/MNE-sample-data).
  */
 
@@ -49,6 +50,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -114,6 +116,25 @@ const Image& render(ScanScreen& screen, int width, int height, double ratio, Sof
     // Only the damage of the frame is drawn again into the image of the last one
     return renderer.redraw(shell.frame(target), shell.resources());
     //! [workbench_usage]
+}
+
+/** @return A menu entry that runs a command. */
+MenuItemDescription entry_of(std::string id, std::string label, std::string shortcut)
+{
+    MenuItemDescription item;
+    item.id = std::move(id);
+    item.label = std::move(label);
+    item.shortcut = std::move(shortcut);
+    return item;
+}
+
+/** @return A top-level menu. */
+MenuItemDescription menu_of(std::string label, std::vector<MenuItemDescription> children)
+{
+    MenuItemDescription item;
+    item.label = std::move(label);
+    item.children = std::move(children);
+    return item;
 }
 
 /** Median and 99th percentile of frame times. */
@@ -368,59 +389,64 @@ int run_headless(const std::filesystem::path& data)
 }
 
 #ifdef MNE_WORKBENCH_SDL
-/** Shows a screen in SDL windows; detached tiles get windows of their own. */
+/** Shows a screen in SDL windows (sdl::SDLHost); detached tiles get windows of their own. */
 int run_window(Screen which, bool dark, int frames, const std::filesystem::path& data, const std::string& detach)
 {
-    const Theme theme = dark ? Theme::dark() : Theme::light();
-    std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data, true);
-    WorkbenchShell& shell = screen->shell();
-    TileWorkspace& workspace = shell.workspace();
-
     sdl::SDLHost::Options options;
     options.title = "MNE Scan";
     options.width = 1600;
     options.height = 1000;
-    options.frame_limit = frames;
     sdl::SDLHost host(options);
     if (!host.is_open()) {
         std::fprintf(stderr, "No window: %s\n", host.error().c_str());
         return frames < 0 ? 1 : 0;
     }
-    std::printf("SDL window drawn by %s\n", host.renderer_name().c_str());
-    const FontTextMetrics metrics(options.fonts);
+    // ex_viz_workbench --window ends with Escape when nothing else takes it
+    return workbench_example::run_in_host(host, which, dark, frames, data, detach);
+}
+#endif
+
+Screen screen_from(std::string_view name)
+{
+    for (const Screen s : kScreens) {
+        if (screen_name(s) == name) {
+            return s;
+        }
+    }
+    return Screen::Record;
+}
+
+} // namespace
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+int workbench_example::run_in_host(WorkbenchHost& host, Screen which, bool dark, int frames, const std::filesystem::path& data, const std::string& detach)
+{
+    const Theme theme = dark ? Theme::dark() : Theme::light();
+    std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data, true);
+    WorkbenchShell& shell = screen->shell();
+    TileWorkspace& workspace = shell.workspace();
+    std::printf("Window drawn by %s\n", host.renderer_name().c_str());
+    const FontTextMetrics metrics(FontLibrary::shared());
     shell.set_text_metrics(&metrics);
 
     //! [detached_tiles_usage]
-    std::map<std::string, int> windows;
-    TileWorkspace::Callbacks callbacks;
-    callbacks.detach_requested = [&](const std::string& tile) {
-        if (RenderSurfaceClient* view = workspace.detached_view(tile)) {
-            view->set_text_metrics(&metrics);
-            windows[tile] = host.open_window(*view, workspace.tile(tile)->title, 900, 600);
-        }
-    };
-    callbacks.redock_requested = [&](const std::string& tile) {
-        if (const auto it = windows.find(tile); it != windows.end()) {
-            host.close_window(it->second);
-            windows.erase(it);
-        }
-        workspace.redock(tile);
-    };
-    workspace.set_callbacks(callbacks);
-    if (!detach.empty() && (!workspace.detach(detach) || host.window_count() != 1)) {
+    //! [workbench_host_usage]
+    // The host - Qt or SDL - shows the tiles the workspace detaches in windows of their own and docks them again when
+    // a window closes or its Dock button is pressed; the menus are native where the host has them
+    host.show_detached_tiles(&workspace, &metrics);
+    host.set_menus({menu_of("File", {entry_of("palette.open", "Command palette", "Ctrl+K")}), menu_of("View", {entry_of("view.inspector", "Inspector", "Ctrl+I")})});
+    host.set_command_handler([&shell](const std::string& id) {
+        shell.trigger(id);
+    });
+    //! [workbench_host_usage]
+    if (!detach.empty() && (!workspace.detach(detach) || host.detached_tile_window(detach) == 0)) {
         std::fprintf(stderr, "Tile %s was not shown in a window of its own\n", detach.c_str());
+        host.show_detached_tiles(nullptr);
         return 1;
     }
-    host.set_window_closed_handler([&](int id) {
-        for (auto it = windows.begin(); it != windows.end(); ++it) {
-            if (it->second == id) {
-                const std::string tile = it->first;
-                windows.erase(it);
-                workspace.redock(tile);
-                return;
-            }
-        }
-    });
     //! [detached_tiles_usage]
     WorkbenchShell::Callbacks commands;
     commands.command = [&](const std::string& command) {
@@ -450,31 +476,22 @@ int run_window(Screen which, bool dark, int frames, const std::filesystem::path&
         }
     };
     shell.set_callbacks(commands);
-    // ex_viz_workbench --window ends with Escape when nothing else takes it
     std::vector<double> frameTimes;
+    int ticks = 0;
     const int drawn = host.run(shell, [&](std::int64_t now) {
         if (host.last_frame_ms() > 0.0) {
             frameTimes.push_back(host.last_frame_ms());
         }
         screen->advance(now);
+        if (frames > 0 && ++ticks >= frames) {
+            host.close();
+        }
     });
+    host.show_detached_tiles(nullptr);
     const FrameTimes times = percentiles(frameTimes);
     std::printf("%d frames, p50 %.2f ms, p99 %.2f ms per frame\n", drawn, times.p50, times.p99);
     return drawn >= 0 ? 0 : 1;
 }
-#endif
-
-Screen screen_from(std::string_view name)
-{
-    for (const Screen s : kScreens) {
-        if (screen_name(s) == name) {
-            return s;
-        }
-    }
-    return Screen::Record;
-}
-
-} // namespace
 
 //=============================================================================================================
 // MAIN
@@ -486,6 +503,7 @@ int main(int argc, char* argv[])
     std::filesystem::path mockups;
     bool window = false;
     bool qt = false;
+    bool qtHost = false;
     [[maybe_unused]] bool dark = false; // only read with a window host (SDL or Qt)
     int frames = -1;
     bool bench = false;
@@ -500,6 +518,8 @@ int main(int argc, char* argv[])
             data = argv[++i];
         } else if (arg == "--qt") {
             qt = true;
+        } else if (arg == "--qt-host") {
+            qtHost = true;
         } else if (arg == "--window") {
             window = true;
         } else if (arg == "--bench") {
@@ -522,6 +542,14 @@ int main(int argc, char* argv[])
     }
     if (bench) {
         return run_bench(data, frames > 0 ? frames : 120);
+    }
+    if (qtHost) {
+#ifdef MNE_WORKBENCH_QT
+        return run_qt_host(screen, dark, frames, data, detach);
+#else
+        std::fprintf(stderr, "Built without Qt\n");
+        return 1;
+#endif
     }
     if (qt) {
 #ifdef MNE_WORKBENCH_QT

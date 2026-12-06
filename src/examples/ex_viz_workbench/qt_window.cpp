@@ -115,4 +115,16 @@ int run_qt_window(Screen which, bool dark, int frames, const std::filesystem::pa
     return result;
 }
 
+int run_qt_host(Screen which, bool dark, int frames, const std::filesystem::path& data, const std::string& detach)
+{
+    //! [qt_workbench_host_usage]
+    // The workbench in Qt through the toolkit-free host interface; the same run_in_host() runs it in SDL
+    WorkbenchHostOptions options;
+    options.application = "ex_viz_workbench";
+    options.title = "MNE Scan";
+    qt::QtWorkbenchHost host(options);
+    return run_in_host(host, which, dark, frames, data, detach);
+    //! [qt_workbench_host_usage]
+}
+
 } // namespace workbench_example
