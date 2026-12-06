@@ -9,7 +9,7 @@
     "setups": [
         {
             "name": "default",
-            "description": "Replays mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif (four cHPI coils at 154 to 166 Hz) in a loop; head_position_stream fits the coils every 150 samples on the raw data, the live view shows the data below 40 Hz (without the coil signals) and a recorder writes the raw data.",
+            "description": "Replays mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif (four cHPI coils at 154 to 166 Hz) in a loop; head_position_stream fits the coils every 150 samples on the raw data, the live view shows the data from 1 to 40 Hz (without the coil signals) and a recorder writes the raw data.",
             "sources": [
                 {
                     "id": "meg",
@@ -55,8 +55,9 @@
                         "op_type": "filter_stream",
                         "exec_mode": "stream",
                         "attributes": {
-                            "type": "lowpass",
+                            "type": "bandpass",
                             "order": 4,
+                            "l_freq": 1.0,
                             "h_freq": 40.0
                         },
                         "inputs": [

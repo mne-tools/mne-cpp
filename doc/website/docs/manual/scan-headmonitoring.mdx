@@ -38,9 +38,11 @@ Add the node after the MEG source (a MEG preset, the FIFF replay or the FieldTri
 | `asynchronous` | Fit on a side thread (default); off fits on the engine's thread |
 
 All of them except `digitizer` and `asynchronous` are live parameters. The MEGIN and BabyMEG presets offer the **HPI**
-panel, and the **Head position** layout shows the head in the helmet with the coil errors.
+panel, and the **Head position** layout shows the head in the helmet with the coil errors. To try it without a MEG
+system, open the example **Head position** (*File → Examples*, `scan_hpi.mna`): it replays the cHPI recording
+`mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif` in a loop through this node.
 
-{/* TODO(screenshot P6c): mne-scan/layout-hpi, "The head position layout" */}
+![The head position layout](/img/manual/auto/mne-scan/layout-hpi.png)
 
 ## Following the head
 

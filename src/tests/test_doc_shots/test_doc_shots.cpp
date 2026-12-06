@@ -127,6 +127,7 @@ private slots:
     void savesOpaquePngAtomically();
     void producesDeclaredSizeDeterministically();
     void failsWithDiagnostics();
+    void drivesTheScanWindow();
 };
 
 void TestDocShots::waitsForTimerDrivenRepaints()
@@ -286,6 +287,31 @@ void TestDocShots::failsWithDiagnostics()
     QVERIFY(!QFileInfo::exists(out + QStringLiteral("/no-fixture.png")));
     QCOMPARE(QImage(out + QStringLiteral("/fine.png")).size(), QSize(800, 600));
     QCOMPARE(QDir(out).entryList(QDir::Files), QStringList{QStringLiteral("fine.png")});
+}
+
+void TestDocShots::drivesTheScanWindow()
+{
+    // The window on a service of its own: the welcome screen, and a shot whose action is not understood
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    const QString manifest = tmp.filePath(QStringLiteral("manifest.json"));
+    QVERIFY(writeManifest(manifest, R"([
+        {"id": "scan/session", "kind": "mne_scan_window", "size": [1280, 800], "setup": {"dark": true}},
+        {"id": "scan/unknown", "kind": "mne_scan_window", "size": [1280, 800], "setup": {"actions": [{"jump": "record"}]}}
+    ])"));
+    const QString out = tmp.filePath(QStringLiteral("out"));
+    const ToolRun run = runTool(manifest, out);
+    if ((run.out + run.err).contains(QStringLiteral("Unknown shot kind: mne_scan_window"))) {
+        QSKIP("mne_doc_shots is built without MNE Scan");
+    }
+    QCOMPARE(run.exitCode, 1);
+    QVERIFY2((run.out + run.err).contains(QStringLiteral("FAIL    scan/unknown: unknown action {\"jump\":\"record\"}")), qPrintable(run.out + run.err));
+    const QImage image(out + QStringLiteral("/scan/session.png"));
+    QCOMPARE(image.size(), QSize(1280, 800));
+    QVERIFY(!image.hasAlphaChannel());
+    // Recording Dark: the corner is the dark background
+    QVERIFY(image.pixelColor(2, 2).lightness() < 80);
+    QVERIFY(!QFileInfo::exists(out + QStringLiteral("/scan/unknown.png")));
 }
 
 int main(int argc, char* argv[])

@@ -10,13 +10,13 @@ chooses the views of the modality. Each modality has a layout (palette: `Layout:
 
 | Modality | Preset or source | Setup | Layout and views |
 |---|---|---|---|
-| MEG, EEG | the device presets, FIFF replay | `scan_default`, `mna_scan_auditory` | MEG/EEG evoked, EEG clinical, head position: raw traces, butterfly, averages on the sensor layout, topography, spectrum, covariance, head position, connectivity |
+| MEG, EEG | the device presets, FIFF replay | `scan_default`, `mna_scan_auditory`, `scan_dspm`, `scan_hpi` (head position on a cHPI recording) | MEG/EEG evoked, EEG clinical, head position: raw traces, butterfly, averages on the sensor layout, topography, spectrum, covariance, head position, connectivity |
 | MRI | Simulated MRI scanner (`blochsim://`) | `scan_mri` | MRI closed loop: k-space, reconstructed frame, closed loop, EEG traces |
-| Real-time fMRI | `volume_folder_source` on the scanner's export folder | your own | Real-time fMRI: volume slices |
+| Real-time fMRI | `volume_folder_source` on the scanner's export folder | `scan_rtfmri` (a simulated scanner export), or your own | Real-time fMRI: volume slices |
 | fNIRS | Synthetic fNIRS (`synthetic://?fnirs=`) | `scan_fnirs` | fNIRS: optodes, haemoglobin traces, block average |
 | Functional ultrasound | Synthetic functional ultrasound (`synthetic://?fus=`) | `scan_fus` | Functional ultrasound: power Doppler |
 
-{/* TODO(screenshot P6c): mne-scan/layout-mri, "The MRI closed-loop layout on the Bloch-simulated scanner" */}
+![The MRI closed-loop layout on the Bloch-simulated scanner](/img/manual/auto/mne-scan/layout-mri.png)
 
 ## MRI on the Bloch simulator
 
@@ -35,7 +35,7 @@ delivers each new volume as one sample: DICOM (Siemens mosaics or single slices 
 (`.nii`, `.nii.gz`). Attributes: `folder`, `repetition_time`, `slices_per_volume`, `volumes`, `poll_ms`,
 `first_volume_ms`. Use it as the source of a setup instead of a `stream_source`.
 
-{/* TODO(screenshot P6c): mne-scan/layout-rtfmri, "Real-time fMRI volume slices" */}
+![Real-time fMRI volume slices](/img/manual/auto/mne-scan/layout-rtfmri.png)
 
 ## fNIRS
 
@@ -43,11 +43,11 @@ The preset **Synthetic fNIRS** streams oxy- and deoxyhaemoglobin (HbO, HbR) with
 channels, motion artefacts and task blocks. The fNIRS layout shows the optodes at their montage positions with their
 signal quality, the haemoglobin traces and the block averages.
 
-{/* TODO(screenshot P6c): mne-scan/layout-fnirs, "The fNIRS layout" */}
+![The fNIRS layout](/img/manual/auto/mne-scan/layout-fnirs.png)
 
 ## Functional ultrasound
 
 The preset **Synthetic functional ultrasound** streams power-Doppler frames in a block design; the layout shows the
 frames with their activation. Real fUS devices are planned for a later release.
 
-{/* TODO(screenshot P6c): mne-scan/layout-fus, "The functional ultrasound layout" */}
+![The functional ultrasound layout](/img/manual/auto/mne-scan/layout-fus.png)

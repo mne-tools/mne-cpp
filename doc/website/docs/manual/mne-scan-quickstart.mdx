@@ -26,7 +26,7 @@ sample recording as if it were acquired, averages it per stimulus and records it
 The window looks for a running acquisition service and starts one (`mne_scan --headless --control`) if there is none.
 It opens on the **Session** step with the presets, the recent setups and projects.
 
-{/* TODO(screenshot P6c): mne-scan/session, "The Session step with the presets" */}
+![The Session step with the presets](/img/manual/auto/mne-scan/session.png)
 
 ## 3. Replay the sample data
 
@@ -36,7 +36,7 @@ averages per stimulus (auditory left and right, visual left and right) and a run
 switches to the MEG/EEG layout: raw traces, the butterfly plot and the averages on the sensor layout fill in as the
 replay runs.
 
-{/* TODO(screenshot P6c): mne-scan/record-meg, "Replay of the sample data in the MEG/EEG evoked layout" */}
+![Replay of the sample data in the MEG/EEG evoked layout](/img/manual/auto/mne-scan/record-meg.png)
 
 To use another recording, choose the **FIFF replay** preset on the **Devices** step and pick the raw file.
 
@@ -46,7 +46,7 @@ Select a node in the **Pipeline** rail (or a view) and change its parameters in 
 of averages of `average` or the cut-off of `filter`. A change takes effect at the next block boundary, is written into
 the event log and, while recording, into the recording as an annotation, and is saved with the setup.
 
-{/* TODO(screenshot P6c): mne-scan/inspector-parameters, "Parameters of the averaging node in the inspector" */}
+![Parameters of the averaging node in the inspector](/img/manual/auto/mne-scan/inspector-parameters.png)
 
 ## 5. Record
 

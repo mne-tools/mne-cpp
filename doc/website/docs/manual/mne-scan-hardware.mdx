@@ -13,7 +13,7 @@ On the **Devices** step choose a preset, fill in its parameters and connect. Eac
 and the layout of the window for its modality. Every source can be simulated (`simulate=1`), so a preset can be
 tried without its hardware.
 
-{/* TODO(screenshot P6c): mne-scan/devices, "The Devices step with a preset's parameters and device controls" */}
+![The Devices step with a preset's parameters, the device controls and the impedances](/img/manual/auto/mne-scan/devices.png)
 
 ## Presets
 
@@ -43,10 +43,11 @@ The query parameters of a preset are the ones the operator usually sets; the sou
 
 While a device is open, its settings, commands and status values (`DeviceControlInfo` of `mne_acq`) appear as the
 panel **Device controls** and as entries `devices/<device>/<control>` of the service's registry, so the window,
-scripts and agents use them alike. Amplifiers with electrodes measure **impedances** on the **Check** step
-(`device.impedances`); the values are shown on the cap layout.
+scripts and agents use them alike. Amplifiers with electrodes measure **impedances** while they do not acquire
+(**Impedances** on the device controls, or `device.impedances`); the values are shown on the cap layout beside them.
+The **Check** step then shows the live signals with their quality before the recording starts.
 
-{/* TODO(screenshot P6c): mne-scan/check, "Impedances on the Check step" */}
+![The Check step with the live signals and their quality](/img/manual/auto/mne-scan/check.png)
 
 ## Before connecting hardware
 

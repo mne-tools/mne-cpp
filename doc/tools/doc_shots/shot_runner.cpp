@@ -39,6 +39,9 @@
 #ifdef MNE_DOC_SHOTS_HAVE_STUDIO
 #include "shot_mne_analyze_studio_app.h"
 #endif
+#ifdef MNE_DOC_SHOTS_HAVE_SCAN
+#include "shot_mne_scan_window.h"
+#endif
 
 #include <QByteArray>
 #include <QDir>
@@ -141,6 +144,11 @@ bool ShotRunner::renderShot(const ShotSpec& spec, const QString& outPath,
 #ifdef MNE_DOC_SHOTS_HAVE_STUDIO
     if (spec.kind == QLatin1String("mne_analyze_studio_app")) {
         return DOCSHOTS::renderMneAnalyzeStudioApp(spec, outPath, skipped, err);
+    }
+#endif
+#ifdef MNE_DOC_SHOTS_HAVE_SCAN
+    if (spec.kind == QLatin1String("mne_scan_window")) {
+        return DOCSHOTS::renderMneScanWindow(spec, outPath, skipped, err);
     }
 #endif
     err = QStringLiteral("Unknown shot kind: %1").arg(spec.kind);

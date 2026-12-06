@@ -99,6 +99,19 @@ if(TARGET mne_analyze_studio_app_core)
         MNE_ANALYZE_STUDIO_WORKFLOWS_DIR="${CMAKE_SOURCE_DIR}/src/apps/mne_analyze_studio/examples/workflows")
 endif()
 
+# The MNE Scan window on its acquisition service, started from the mne_scan built here
+if(TARGET mne_scan_ui AND TARGET mne_scan)
+    target_sources(${PROJECT_NAME} PRIVATE shot_mne_scan_window.cpp shot_mne_scan_window.h)
+    target_link_libraries(${PROJECT_NAME} PRIVATE mne_scan_ui)
+    add_dependencies(${PROJECT_NAME} mne_scan)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE
+        MNE_DOC_SHOTS_HAVE_SCAN
+        MNE_DOC_SHOTS_SCAN_SERVICE="$<TARGET_FILE:mne_scan>")
+    if(NOT TARGET mne_analyze_studio_app_core)
+        target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_DOC_SHOTS_REPO_ROOT="${CMAKE_SOURCE_DIR}")
+    endif()
+endif()
+
 # Match the runtime library used by src/ libraries (dynamic CRT on MSVC)
 if(MSVC)
     set_target_properties(${PROJECT_NAME} PROPERTIES

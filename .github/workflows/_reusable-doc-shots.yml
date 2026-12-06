@@ -38,6 +38,35 @@ jobs:
         sudo apt-get update -q
         sudo apt-get install -q libgl1-mesa-dev libxkbcommon-dev
 
+    # The MNE Scan shots replay MNE-sample-data and the cHPI recording of mne-cpp-test-data
+    # (requires_sample_data in the manifest), as the example figures do.
+    - name: Clone mne-cpp test data
+      run: git clone https://github.com/mne-tools/mne-cpp-test-data.git resources/data/mne-cpp-test-data
+
+    - name: Install Python 3.10
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.10'
+
+    # The same cross-OS cache entry as the test jobs (_reusable-tests.yml)
+    - name: Cache MNE sample data
+      id: cache-mne-data
+      uses: actions/cache@v5
+      with:
+        path: mne_data/MNE-sample-data
+        key: mne-sample-data-v4
+        enableCrossOsArchive: true
+
+    - name: Download MNE sample data
+      if: steps.cache-mne-data.outputs.cache-hit != 'true'
+      run: |
+        pip install mne==1.11.0
+        ln -sfn "$GITHUB_WORKSPACE/mne_data" "$HOME/mne_data"
+        python -c "import mne; mne.datasets.sample.data_path()"
+
+    - name: Link the MNE sample data for the screenshots
+      run: ln -sfn "$GITHUB_WORKSPACE/mne_data/MNE-sample-data" resources/data/MNE-sample-data
+
     - name: Load external dependency versions
       shell: bash
       run: ./scripts/ci/load_external_deps.sh max
@@ -70,7 +99,7 @@ jobs:
           --version "$ONNXRUNTIME_VERSION" \
           --output-dir "$GITHUB_WORKSPACE/src/3rdparty/onnxruntime"
 
-    # Only the screenshot tool and what it links (the app cores).
+    # Only the screenshot tool and what it links (the app cores, and mne_scan for its service).
     - name: Build mne_doc_shots
       run: |
         cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DUSE_ONNXRUNTIME=ON -DMNE_WARNINGS_AS_ERRORS=ON \
@@ -80,6 +109,7 @@ jobs:
     - name: Generate screenshots
       env:
         QT_QPA_PLATFORM: offscreen
+        MNE_DOC_SHOTS_HAVE_SAMPLE_DATA: '1'
       run: |
         rm -rf doc/website/static/img/manual/auto
         cmake --build build --target doc-shots
