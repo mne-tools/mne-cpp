@@ -96,6 +96,10 @@ claude mcp add mne -- mne_mcp
 command = "mne_mcp"
 ```
 
+MCP clients pass only a few environment variables (such as `HOME` and `PATH`) to the servers they start. If the
+applications use another settings folder than the default (`MNE_CPP_SETTINGS_DIR`), give it to the gateway in the
+client's `env` setting, e.g. `"env": {"MNE_CPP_SETTINGS_DIR": "/data/mne-settings"}`.
+
 **MCP Inspector** (to look at the tools by hand):
 
 ```bash

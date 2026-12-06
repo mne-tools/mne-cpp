@@ -6,7 +6,8 @@
 # Proves that MNE-CPP's libraries build, test, install and are consumed without Qt:
 #   1. configures a clean build with Qt hidden from CMake (MNE_BUILD_QT switches itself off),
 #   2. builds the Qt-free libraries, command-line tools, examples and tests and runs the tests (test_tool_smoke
-#      runs every tool with --help and --version), and runs MNE Scan 3.0's acquisition service headless,
+#      runs every tool with --help and --version), runs MNE Scan 3.0's acquisition service headless and observes it
+#      through the MCP gateway mne_mcp (with the MCP Inspector CLI where Node.js is installed),
 #   3. installs the SDK and checks that neither its CMake package nor its libraries refer to Qt,
 #   4. builds and runs scripts/ci/sdk_consumer against the install tree alone.
 #
@@ -58,6 +59,34 @@ PYTHON="$(command -v python3 || command -v python)"
 grep -q '"type":"result"' "$WORK_DIR/scan.jsonl" || { echo "error: mne_scan --headless reported no result" >&2; exit 1; }
 [[ -s "$WORK_DIR/scan/default_raw.fif" ]] || { echo "error: mne_scan --headless recorded nothing" >&2; exit 1; }
 "$PYTHON" "$REPO_ROOT/scripts/validate_command_registry.py" "$WORK_DIR/scan-registry.json"
+
+# The MCP gateway reaches the service through its instance file and generates its tools from the service's registry
+# (T15.2, D39); where Node.js is installed, the MCP Inspector CLI (the reference client) observes the service through it
+MCP="$BUILD_DIR/out/bin/mne_mcp"
+[[ -x "$MCP" ]] || MCP="$BUILD_DIR/out/bin/mne_mcp.exe"
+if [[ "$OSTYPE" != msys* && "$OSTYPE" != cygwin* ]]; then
+    export MNE_CPP_SETTINGS_DIR="$WORK_DIR/settings"
+    "$SCAN" --headless --control --output "$WORK_DIR/service" > "$WORK_DIR/service.log" 2>&1 &
+    SERVICE=$!
+    for _ in $(seq 150); do
+        compgen -G "$MNE_CPP_SETTINGS_DIR/instances/mne_scan-*.json" > /dev/null && break
+        sleep 0.2
+    done
+    mcp_status=0
+    "$MCP" --list-tools > "$WORK_DIR/mcp-tools.json" && grep -q '\[recording\.start;' "$WORK_DIR/mcp-tools.json" ||
+        { echo "error: mne_mcp did not generate its tools from the service's registry" >&2; mcp_status=1; }
+    if [[ $mcp_status -eq 0 && "${MNE_CI_MCP_INSPECTOR:-1}" != 0 ]] && command -v npx > /dev/null; then
+        # The client passes only a few variables to the server it starts: the settings folder is passed explicitly
+        npx -y @modelcontextprotocol/inspector@2.18.0 --cli -e "MNE_CPP_SETTINGS_DIR=$MNE_CPP_SETTINGS_DIR" "$MCP" \
+            --method tools/call --tool-name mne_observe \
+            --tool-arg action=status > "$WORK_DIR/mcp-status.json" && grep -q '"state": "idle"' "$WORK_DIR/mcp-status.json" ||
+            { echo "error: the MCP Inspector could not observe the service through mne_mcp" >&2; mcp_status=1; }
+    fi
+    kill "$SERVICE"
+    wait "$SERVICE" || true
+    unset MNE_CPP_SETTINGS_DIR
+    [[ $mcp_status -eq 0 ]] || exit 1
+fi
 
 for component in runtime sdk; do
     cmake --install "$BUILD_DIR" --config Release --prefix "$SDK_DIR" --component "$component"
