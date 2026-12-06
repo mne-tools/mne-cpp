@@ -1,100 +1,78 @@
 ---
-title: MNE Scan Quickstart
-sidebar_label: Quickstart
+title: MNE Scan Quick Start
+sidebar_label: Quick Start
 ---
-# MNE Scan Quickstart
 
-A 10–15 minute first-run walkthrough that brings a fresh install of MNE-CPP from "binary installed" to "FIFF file recorded from a simulated stream". No hardware required.
+# MNE Scan Quick Start
 
-## 1. Install MNE-CPP
+This page takes you from a fresh installation to a first recording without any hardware: MNE Scan replays the MNE
+sample recording as if it were acquired, averages it per stimulus and records it.
 
-Pick **one** of the following:
+## 1. Install
 
-- **Binary release** — download the latest installer for your OS from [mne-cpp releases](https://github.com/mne-tools/mne-cpp/releases) and run it. The installer lays out `bin/`, `lib/`, and `plugins/` under a single prefix; see [Deployment](./mne-scan-deployment.mdx) for the layout.
-- **From source** — follow the [CMake build guide](../development/buildguide-cmake.mdx). The default build produces `mne_scan2` (the MNE Scan 2.x window this walkthrough uses) plus all platform-compatible sensor plugins, and `mne_scan`, the acquisition service of MNE Scan 3.0.
+- **Installer**: the installer of the [MNE-CPP releases](https://github.com/mne-tools/mne-cpp/releases) contains `mne_scan` and `mne_scan_sdl`.
+- **From source**: follow the [CMake build guide](../development/buildguide-cmake.mdx). The build produces
+  `out/Release/bin/mne_scan` (with Qt, the window and the service) and, with `-DBUILD_VIZ_SDL=ON`, `mne_scan_sdl`.
+  Without Qt (`-DMNE_BUILD_QT=OFF`) `mne_scan` is the service only and `mne_scan_sdl` shows the window.
+- **Sample data**: download the [MNE sample dataset](sample-dataset.mdx) into `resources/data/MNE-sample-data`.
 
-Verify the install by listing the plugins directory; you should see one shared library per entry in the [Hardware Support Matrix](./mne-scan-hardware.mdx).
-
-## 2. Launch `mne_scan2`
-
-From the install prefix:
-
-```bash
-# Linux / macOS
-./bin/mne_scan2
-
-# Windows
-bin\mne_scan2.exe
-```
-
-:::note MNE Scan 3.0
-While MNE Scan 3.0 replaces the 2.x application, the 2.x window is built as `mne_scan2`. `mne_scan` is the new
-acquisition service: `mne_scan --headless <setup.mna> --duration 10 --record raw.fif` runs a setup without a window,
-records it and exits; `mne_scan --headless --help` lists its options. Its window follows. With `--control` the service
-serves its commands, and agents reach them through the MCP gateway [`mne_mcp`](tools-mcp.mdx).
-:::
-
-The main window opens with three docks:
-
-- **Plugin Toolbar** (left) — every loaded plugin, grouped Sensor / Algorithm / IO.
-- **Plugin Scene** (centre) — the drag-and-drop canvas where you wire up the pipeline.
-- **Log** (bottom) — runtime messages from each plugin.
-
-![Empty main window after first launch](/img/manual/auto/mne-scan/main-window.png)
-
-## 3. Add a Source Plugin (FiffSimulator)
-
-The `FiffSimulator` plugin replays a pre-recorded FIFF file and is the easiest way to test the pipeline without hardware.
-
-1. Drag `FiffSimulator` from the Plugin Toolbar onto the Plugin Scene.
-2. Click the plugin to open its configuration panel, then select the **Connection** tab.
-3. Start `mne_rt_server` in a separate terminal, pointing at the sample dataset:
-
-   ```bash
-   ./bin/mne_rt_server --file ./resources/data/MNE-sample-data/MEG/sample/ernoise_raw.fif
-   ```
-
-4. Back in MNE Scan, set the host to `127.0.0.1` and press **Connect**. The status indicator should switch to *Connected*.
-5. Open the **Preferences** tab and set *Block size* equal to the sampling frequency (so the display refreshes once per second).
-
-See [Stream Pre-Recorded Data](./scan-prerecordeddata.mdx) for a fuller walkthrough of `FiffSimulator`.
-
-## 4. Add a Display / Recording Plugin
-
-You can either look at the data live, record it, or both. For the quickstart, do both:
-
-1. Drag `writetofile` from the IO group onto the scene.
-2. Hover over `FiffSimulator`'s output connector (right side) and drag a connection to the `writetofile` input connector (left side). A solid line confirms the link is established.
-3. Click `writetofile` and pick an output path in its Preferences tab.
-
-Optionally drag any algorithm plugin (e.g. `noisereduction`) between the two to verify processing also works.
-
-![Wired pipeline: FiffSimulator → writetofile](/img/manual/auto/mne-scan/pipeline-fiffsim-writetofile.png)
-
-## 5. Start Streaming
-
-Press the green **Run** button in the top-left of the toolbar. You should observe:
-
-- The Log dock prints initialisation messages from every plugin in the pipeline.
-- Clicking on `FiffSimulator` shows the real-time channel display refreshing once per second.
-- The output FIFF file grows on disk as samples are written.
-
-If any plugin fails to start, the failing connector turns red and the Log dock prints an `[ERROR]` line tagged with the plugin name.
-
-## 6. Stop and Verify the FIFF Output
-
-Press the red **Stop** button when you have collected enough data. The output file is finalised (FIFF closing tags written) only after Stop completes — kill-9'ing `mne_scan` will leave a truncated file.
-
-Verify the recorded file:
+## 2. Start MNE Scan
 
 ```bash
-./bin/mne_show_fiff <path-to-output.fif>
+./bin/mne_scan          # the window in the Qt host
+./bin/mne_scan_sdl      # the same window in the SDL host
 ```
 
-You should see the standard FIFF block structure (`FIFFB_MEAS_INFO`, `FIFFB_RAW_DATA`, …) and a sample count that matches your recording duration × the source sampling frequency.
+The window looks for a running acquisition service and starts one (`mne_scan --headless --control`) if there is none.
+It opens on the **Session** step with the presets, the recent setups and projects.
 
-## Next Steps
+{/* TODO(screenshot P6c): mne-scan/session, "The Session step with the presets" */}
 
-- Connect a real amplifier: see the [Hardware Support Matrix](./mne-scan-hardware.mdx) and the device-specific pages (e.g. [TMSI](./scan-tmsi.mdx), [BrainAmp](./scan-brainamp.mdx)).
-- Build a source-localisation pipeline: [Source Localization](./scan-sourceloc.mdx).
-- Move to a production / clinical setup: [Deployment Notes](./mne-scan-deployment.mdx).
+## 3. Replay the sample data
+
+Choose **Replay sample data** (also `File > Replay Sample Data` or the command palette, `Ctrl+K`). The service opens
+`fiff://MNE-sample-data/MEG/sample/sample_audvis_raw.fif` and loads the setup `mna_scan_auditory`: a 40 Hz low-pass,
+averages per stimulus (auditory left and right, visual left and right) and a running noise covariance. The window
+switches to the MEG/EEG layout: raw traces, the butterfly plot and the averages on the sensor layout fill in as the
+replay runs.
+
+{/* TODO(screenshot P6c): mne-scan/record-meg, "Replay of the sample data in the MEG/EEG evoked layout" */}
+
+To use another recording, choose the **FIFF replay** preset on the **Devices** step and pick the raw file.
+
+## 4. Change parameters while it runs
+
+Select a node in the **Pipeline** rail (or a view) and change its parameters in the inspector, for example the number
+of averages of `average` or the cut-off of `filter`. A change takes effect at the next block boundary, is written into
+the event log and, while recording, into the recording as an annotation, and is saved with the setup.
+
+{/* TODO(screenshot P6c): mne-scan/inspector-parameters, "Parameters of the averaging node in the inspector" */}
+
+## 5. Record
+
+Press **Record** in the top bar or `Ctrl+R` to start, again to pause and resume; `Ctrl+Shift+R` stops. Markers go into
+the recording with the keys `1` and `2`, and `M` adds a note. The recording is a FIFF raw file; the **Review** step shows where it was written.
+
+## 6. Review
+
+The **Review** step lists the recorded file and the results of the run (averages, covariance). Open the recording in
+[MNE Browse](browse-raw.mdx), MNE Analyze or MNE-Python.
+
+## 7. Without a window
+
+The same run works headless, e.g. on a server or in CI:
+
+```bash
+./bin/mne_scan --headless ../resources/mne_scan/setups/mna_scan_auditory.mna \
+    --uri "fiff://MNE-sample-data/MEG/sample/sample_audvis_raw.fif?realtime=0" \
+    --duration 60 --record audvis_raw.fif --output run1 --json
+```
+
+`--json` reports progress, events and errors as JSON lines; the averages and the covariance are written as
+`run1/average-ave.fif` and `run1/covariance-cov.fif`. See [Setups, projects and the service](mne-scan-deployment.mdx).
+
+## Next steps
+
+- Connect a device: [Devices and presets](mne-scan-hardware.mdx).
+- Build your own processing: [Processing](mne-scan-processing.mdx).
+- Coming from MNE Scan 2.x: [Migrating from 2.x](mne-scan-migration.mdx).

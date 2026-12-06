@@ -37,7 +37,7 @@ The server uses a plugin-based connector architecture:
 
 Clients read the active connector through the `rtserver://` source of the acquisition library
 (host and command port as target, e.g. `rtserver://127.0.0.1:4217?simfile=sample_audvis_raw.fif`),
-as the FiffSimulator plugin of MNE Scan does.
+as the "Remote mne_rt_server" preset of MNE Scan does.
 
 The command port answers every command, in the dialect of the request (text or JSON); a command with missing or
 invalid parameters is answered with the parameters it needs, e.g. `selcon needs [Connector ID]`. `measinfo`,

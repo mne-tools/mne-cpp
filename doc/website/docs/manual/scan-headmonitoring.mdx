@@ -1,86 +1,48 @@
 ---
-title: Real-time Head Monitoring
-sidebar_label: Real-time Head Monitoring
+title: Real-time Head Position
+sidebar_label: Head Position
 ---
-# Real-time Head Monitoring
+# Real-time Head Position
 
-This guide shows how to enable and use real-time head monitoring during a MEG measurement. Currently, only Neuromag/Elekta/MEGIN devices are supported.
+The node `head_position_stream` ([`HeadPositionStream`](../api/engine/head-position-stream.mdx)) fits the positions of
+the HPI coils during a MEG measurement and publishes the head position (device-to-head transform, coil errors,
+goodness of fit, movement and rotation since the reference). It replaces the 2.x plugin *HPI Fitting*.
 
 <Connections topic="head-position" context="manual" />
 
 ## Prerequisites
 
-Before you can monitor head movements during a measurement, ensur eyou have the following things setup:
-
-1. Enable continuous HPI (cHPi) during your measurement.
-2. Make sure you have digitized the subjects head (fiducials, HPI coils and additional head points) and you have access to the data. 
+1. Continuous HPI (cHPI) is switched on in the measurement.
+2. The head was digitized (fiducials, HPI coils, head points), and the digitizer data are available as a FIFF file, or
+   the acquisition sends them in its measurement info.
 
 ## Setup
 
-Real-time head monitoring works in combination with sensor plugins, such as the `FiffSimulator` or `FieldTripBuffer`. The following steps guide you through setting up the real-time head monitoring in MNE Scan: 
+Add the node after the MEG source (a MEG preset, the FIFF replay or the FieldTrip buffer):
 
-1. Setup the data stream. You can either:
-    * Stream pre-recorded data via the [FiffSimulator plugin](scan-prerecordeddata.mdx).
-    * Stream data from a MEG device connected via the [FieldTripBuffer plugin](scan-ftbuffer.mdx).
+```json
+{"id": "hpi", "op_type": "head_position_stream",
+ "attributes": {"coil_frequencies": [166, 154, 161, 158], "window": 300, "hop": 150, "max_error": 10.0,
+                "movement_threshold": 3.0, "rotation_threshold": 5.0}}
+```
 
-2. Add the HPI Fitting plugin to the plugin scene and connect your sensor plugin from step one to the HPI Plugin.
+| Parameter | Description |
+|---|---|
+| `digitizer` | FIFF file with the digitized points; empty for the measurement info's |
+| `coil_frequencies` | Frequencies of the HPI coils in the order of the digitized coils (default: VectorView's) |
+| `window`, `hop` | Samples per fit and new samples between fits (2.x fitted every half window) |
+| `continuous` | Fit every hop; off fits one window and keeps that head position |
+| `max_error` | Mean coil error (mm) up to which a fit is accepted |
+| `movement_threshold`, `rotation_threshold` | Movement (mm) and rotation (degrees) since the reference above which a fit is a large head movement; it becomes the new reference |
+| `ssp`, `compensator` | Apply SSP and the compensator before fitting |
+| `asynchronous` | Fit on a side thread (default); off fits on the engine's thread |
 
-![](/img/hpi/mne_scan_hpi_plugin.png)
+All of them except `digitizer` and `asynchronous` are live parameters. The MEGIN and BabyMEG presets offer the **HPI**
+panel, and the **Head position** layout shows the head in the helmet with the coil errors.
 
-3. Start the measurement via the Play button in the top left corner
+{/* TODO(screenshot P6c): mne-scan/layout-hpi, "The head position layout" */}
 
-4. You can open and control the settings for the HPI fitting via the Quick Control View. Open it by pressing the `QUICK CTRL` button and follow the steps described in the next section.
+## Following the head
 
-![](/img/hpi/mne_scan_open_quick.png)
-
-MNE Scan should now look like following picture. You have the plugin scene on the left, the 3D View in the upper part and the data stream in the lower part. The 3D View shows an average head model that is aligned and scaled to digitized landmarks like LPA, RPA, Nasion and HPI coils. The head moddel shows up after the first succesfull HPI fit. 
-
-![](/img/hpi/mne_scan_hpi_3DView.png)
-
-## The Quick Control View
-
-The Quick Control View can be used to choose between different tabs, where every tab correspondds to one plugin. In case of a basic HPI Fitting pipeline, there should be three tabs: FiffSimulator or FieldTripBuffer, HpI Fitting and 3D View.
-
-![](/img/hpi/mne_scan_quick.png)
-
-The HPI Fitting and 3D View tabs and their functionalities are described in the following:
-
-### The HPI Fitting Widget
-The control widget for the HPI Fitting plugin consist of three tabs: `Load Digitizer`, `Fitting` and `Head Movements`.
-
-<img src="/img/hpi/mne_scan_hpi_control.png" width="auto" height="auto" />
-
-#### Load Digitizer
-1. Click the button `Load Digitizers` and navigate to the subject's digitized data which is stored in `.fif` format.  
-2. The display will show how many digitizers of each kind were loaded. 
-
-3. Enter the HPI coil frequencies. You can add and remove frequencies. 
-
-4. If you don't know how your coils and frequencies are ordered, do an initial frequency ordering by pressing `Order coil frequencies`.
-
-#### Fitting
-
-5. Choose if you want to use `Signal Space Projection` (`SSP`) or `Compensators` when performing the fit.
-
-6. Do an initial HPI fit or enable continuous HPI fitting. Make sure you have started the measuring pipeline via the play button first. After the first succesfull fit the average head should appear in the 3D View.
-7. The `Fitting errors` are shown in mm for each coil and as an average over all coils. The error is calculated as the distance between the estimated HPI coils and the digitized HPI positions.
-8. Choose a threshold that defines an acceptable error. 
-
-#### Head Movements
-9. Choose a threshold that defines big head movements by rotation (degree) and movement (mm). Once exceeded, e.g., the forward solution recomputation is triggered.
-
-### The 3D View tab
-
-<img src="/img/hpi/mne_scan_hpi_3D_control.png" width="300" height="auto" />
-
-Here you can choose what elements you want to visualize in the monitoring section. These elements include:
-
-* Device > `VectorView` or `BabyMEG` features the helmet surfaces for different MEG devices.
-* Head > `Average`, `Tracked` and `Fitted` features the averaged head surface, digitized and aligned landmarks as well as the estimated HPI coil locations, respectivley.
-
-## Connections
-
-The HPI Fitting Plugin can be connected to following Plugins:
-
-* Input: [FiffSimulator plugin](scan-prerecordeddata.mdx), [FieldTripBuffer plugin](scan-ftbuffer.mdx).
-* Output: [Forward Solution plugin](scan-headmonitoring.mdx)
+A [`forward_stream`](scan-forward.mdx) with `"head_position_from": "hpi"` recomputes the forward solution when the head
+moved beyond its own thresholds. `ex_engine_scan` runs this head-tracking setup on the HPI recording of the test data.

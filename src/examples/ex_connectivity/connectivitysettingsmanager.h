@@ -10,7 +10,7 @@
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     September, 2018
- * @brief    Definition of the DraggableFramelessWidget Class.
+ * @brief    Definition of the ConnectivitySettingsManager class.
  */
 
 #ifndef CONNECTIVITYSETTINGSMANAGER_H

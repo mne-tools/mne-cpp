@@ -1,64 +1,39 @@
 ---
-title: Forward Solution Plugin
-sidebar_label: Forward Solution Plugin
+title: Real-time Forward Solution
+sidebar_label: Forward Solution
 ---
-# Forward Solution Plugin
+# Real-time Forward Solution
 
-The forward solution plugin handles all forward computation tasks within MNE Scan. It can be used to compute the EEG and MEG forward solution, based on a BEM and source model. Further, it is possible to update the MEG forward solution to a new head position provided by the [HPI Fitting plugin](scan-headmonitoring.mdx).
-
-## Input
-
-The Forward Solution plugin takes data from following plugins:
-* Sensor Plugins: [FiffSimulator plugin](scan-prerecordeddata.mdx), [FieldTripBuffer plugin](scan-ftbuffer.mdx)
-* [HPI Fitting plugin](scan-headmonitoring.mdx)
-
-## Output
-
-The computed forward solution can be passed to the [Source Localization plugin](scan-sourceloc.mdx).
+The node `forward_stream` ([`ForwardStream`](../api/engine/forward-stream.mdx)) computes the MEG and EEG forward
+solution from the measurement info, a source space, a BEM and the MRI-head transform, recomputes it on a side thread
+when the observed head position moved, optionally clusters it by the cortical parcellation, and publishes it
+(`forward`) for [`source_estimate_stream`](scan-sourceloc.mdx). It replaces the 2.x plugin *Forward Solution* (RtFwd).
 
 ## Setup
 
-1. Load the Forward Solution Plugin from the Algorithm Plugins available in MNE Scan
+```json
+{"id": "fwd", "op_type": "forward_stream",
+ "attributes": {"bem": "subjects/sample/bem/sample-5120-bem.fif", "src": "subjects/sample/bem/sample-oct-6-src.fif",
+                "mri_head": "MEG/sample/all-trans.fif", "meas": "MEG/sample/sample_audvis_raw.fif",
+                "clustering": true, "head_position_from": "hpi", "movement_threshold": 2.0}}
+```
 
-<img src="/img/mne_scan_fwdLoadPlugin.png" width="200" height="auto" />
+| Parameter | Description |
+|---|---|
+| `meas` | A measurement of the system; used for its sensors and compensators |
+| `src`, `bem`, `mri_head` | Source space, BEM (a sphere model if empty) and MRI-head transform |
+| `atlas` | Cortical parcellation for clustering |
+| `clustering`, `cluster_size`, `seed` | Cluster the solution by the parcellation; deterministic for a seed |
+| `include_meg`, `include_eeg`, `accurate`, `mindist` | What and how to compute |
+| `head_position_from` | The `head_position_stream` whose published head position the solution follows |
+| `recompute`, `movement_threshold`, `rotation_threshold` | Recompute when the head moved (mm) or rotated (degrees) beyond the thresholds |
 
-2. To compute the forward solution within MNE Scan, some files and settings have to be loaded respectively set before the start of the measurement. They can be accessed by clicking on the Forward Solution plugin in the Plugin Scene. 
+The computation takes seconds; the real-time thread keeps the previous solution until the new one is ready. Choose the
+thresholds accordingly.
 
-<img src="/img/mne_scan_fwdSettings.png" width="auto" height="auto" />
+## Pipelines
 
-| **Please note:**  The measurement file can be an arbitrary measurement file observed on the System of choice. It is only used to extract the system-specific compensator data.|
-
-If not specified, the BEM model defaults to a sphere model.
-
-## Forward Solution Computation
-
-Once the settings are specified, and the aspired pipeline is designed, the measurement can be started. 
-
-3. Open the control widget.  
-
-<img src="/img/hpi/mne_scan_open_quick.png" width="200" height="auto" />
-
-4. Navigate to the `Forward Solution` tab. 
-
-<img src="/img/mne_scan_fwdControlWidget.png" width="300" height="auto" />
-
-| **Please note:**  If connected to the HPI Fitting plugin, the Forward Solution control widget first appears after the first successful HPI fit.|
-
-5. Compute the forward solution by pressing `Compute Forward Solution`.
-
-6. To pass the forward solution to the Source Localization plugin, it is necessary to enable the checkbox `Cluster Forward Solution`.
-
-7. If connected to the HPI Fitting plugin, it is possible to activate `Enable head position update` to update the forward solution once the defined thresholds within the HPI Plugin are exceeded. 
-
-| **Please note:**  This is not yet real-time capable. The forward solution computation takes some seconds. Therefore it is wise to choose the thresholds not too small.|
-
-## Pipelines 
-
-In the following picture, some examples for processing pipelines, including the Forward Solution plugins, are presented. 
-
-<img src="/img/mne_scan_fwdPipelines.png" width="400" height="auto" />
-
-The pipeline on the left represents an easy source localization pipeline, whereas the right one can be used to compensate head movements during the measurement. The current head position, estimated by the HPI Fitting plugin, is used to update and recompute the forward solution. For this pipeline, it is further necessary to filter out the cHPI data before averaging. For further guides on setting up the components see:
-
-* [HPI Fitting plugin](scan-headmonitoring.mdx)
-* [Source Localization plugin](scan-sourceloc.mdx).
+- Source localization: source → `noise_reduction_stream` → `evoked_stream` and `covariance_stream` →
+  `source_estimate_stream` with `"forward_from": "fwd"`.
+- Head-motion compensation: add `head_position_stream` and set `"head_position_from"`; filter the cHPI frequencies out
+  before averaging.

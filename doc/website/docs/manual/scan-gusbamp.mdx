@@ -1,32 +1,33 @@
 ---
-title: GUSBAmp
-sidebar_label: GUSBAmp
+title: g.USBamp
+sidebar_label: g.USBamp
 ---
-# GUSBAmp
+# g.USBamp
 
-The GUSBAmp plugin streams up to four synchronised g.tec g.USBamp amplifiers into MNE Scan through the `gusbamp://`
-source of the `mne_acq` library. Without amplifiers it simulates them.
+The preset **g.tec g.USBamp** streams up to four synchronised g.USBamp amplifiers through the `gusbamp://` source of
+`mne_acq`. Without amplifiers it simulates them.
 
-## Building and running
+## Preset and URI
 
-The plugin is built by default. On Windows it loads the g.USBamp API (`gUSBamp.dll`) from the system directory at run
-time; the amplifier's USB driver installs it there. Connect the units with the synchronisation cable and switch them on
-before starting the acquisition. The setup widget sets
+The preset sets **Simulate**; the source takes further parameters in its URI:
 
-- **Serial numbers**: the units, separated by commas, master first (e.g. `UB-2015.05.16,UB-2015.05.17`); empty for the
-  first connected unit.
-- **Inputs**: the inputs 1 to 16 acquired on every unit, e.g. `1-8,11`.
-- **Sample rate**: 32, 64, 128, 256, 512, 600, 1200, 2400, 4800, 9600, 19200 or 38400 Hz.
-- **Samples per block**: the block size handed to the connected plugins.
-- **Trigger line**: the master's trigger input as `STI 014`; its changes become events.
-- **Simulate the amplifiers**: synthetic EEG and trigger codes in the API's format, for the given serial numbers.
+| URI part | Description |
+|---|---|
+| target | The units' serial numbers, separated by commas, master first (`gusbamp://UB-2015.05.16,UB-2015.05.17`); empty for the first connected unit |
+| `inputs` | The inputs 1 to 16 acquired on every unit, e.g. `1-8,11` |
+| `rate` | 32, 64, 128, 256, 512, 600, 1200, 2400, 4800, 9600, 19200 or 38400 Hz |
+| `trigger` | `1` acquires the master's trigger input as `STI 014`; its changes become events |
+| `simulate` | Synthetic EEG and trigger codes in the API's format, for the given serial numbers |
 
 The channels are `EEG 001` onwards, the inputs of the master first, then those of each slave. The amplifiers run
-without their hardware filters, unipolar, with no common reference or ground.
+without their hardware filters, unipolar, with no common reference or ground. Panels: device controls and impedances.
 
-## Simulation and scripting
+## Driver
 
-The same source is available to every program that links `mne_acq`:
+On Windows the source loads the g.USBamp API (`gUSBamp.dll`) from the system directory at run time; the amplifier's USB
+driver installs it there. Connect the units with the synchronisation cable and switch them on before connecting.
+
+## Scripting
 
 ```cpp
 #include <mne/acq/acq.h>

@@ -1,32 +1,25 @@
 ---
-title: TMSI
-sidebar_label: TMSI
+title: TMSi
+sidebar_label: TMSi
 ---
-# TMSI
+# TMSi
 
-The TMSI plugin streams TMSi Refa and Porti amplifiers into MNE Scan through the `tmsi://` source of the
-`mne_acq` library. Without an amplifier it simulates one.
+The preset **TMSi Refa / Porti** streams TMSi Refa and Porti amplifiers through the `tmsi://` source of `mne_acq`.
+Without an amplifier it simulates one.
 
-## Building and running
+## Preset and URI
 
-The plugin is built by default. On Windows it loads the TMSi SDK (`TMSiSDK.dll`, or `TMSiSDK32bit.dll` for a 32-bit
-build) from the system directory at run time; the amplifier's USB driver installs it there. Switch the amplifier on
-before starting the acquisition. The setup widget sets
+The preset sets **Simulate**: a Refa with 64 ExG inputs that streams synthetic EEG and trigger codes in the SDK's
+32-bit format. The URI also takes `rate` (the amplifier runs at the supported rate nearest to it, its base rate of
+2048 Hz divided by 1, 2, 4, 8 or 16) and `exg` (ExG inputs of the simulator). The digital inputs arrive as `STI 014`.
+Panels: device controls and impedances, measured also on the simulated amplifier.
 
-- **Sampling rate**: the amplifier runs at the supported rate nearest to it, its base rate of 2048 Hz divided by
-  1, 2, 4, 8 or 16.
-- **Number of channels**: the leading amplifier channels to deliver, or all.
-- **Use common average**: reference the ExG inputs to their average in the amplifier.
-- **Simulate the amplifier**: a Refa with 64 ExG inputs that streams synthetic EEG and trigger codes in the SDK's
-  32-bit format.
-- **Trigger beep** and **keyboard trigger**: write codes 252 (beep), 254 (left) and 253 (right) into `STI 014`.
+## Driver
 
-The ExG inputs are named and placed after the electrodes of the cap layout chosen in the project setup. The
-**Check impedance values** action measures the electrode impedances, also of the simulated amplifier.
+On Windows the source loads the TMSi SDK (`TMSiSDK.dll`, or `TMSiSDK32bit.dll` for a 32-bit build) from the system
+directory at run time; the amplifier's USB driver installs it there. Switch the amplifier on before connecting.
 
-## Simulation and scripting
-
-The same source is available to every program that links `mne_acq`:
+## Scripting
 
 ```cpp
 #include <mne/acq/acq.h>

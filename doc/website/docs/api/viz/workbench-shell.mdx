@@ -136,6 +136,19 @@ Sets the application's name and the session identity in the top bar.
 
 ---
 
+### set_brand_image(image)
+
+Sets the application's logo in the top bar, e.g.
+
+its icon, instead of the drawn wave mark.
+
+**Parameters:**
+
+- **image** : *std::shared_ptr&lt; const [Image](/docs/api/viz/image) &gt;*
+  A square image, drawn with rounded corners; nullptr restores the wave mark.
+
+---
+
 ### set_steps(steps)
 
 Sets the workflow steps.

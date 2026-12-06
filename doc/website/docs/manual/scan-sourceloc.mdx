@@ -1,48 +1,42 @@
 ---
 title: Real-time Source Localization
-sidebar_label: Real-time Source Localization
+sidebar_label: Source Localization
 ---
 # Real-time Source Localization
 
-This tutorial will show how you can set up an acquisition and real-time source localization pipeline in MNE Scan.
+The node `source_estimate_stream` ([`SourceEstimateStream`](../api/engine/source-estimate-stream.mdx)) computes MNE,
+dSPM or sLORETA source estimates of the streaming data and of the latest average. Its inverse operator is rebuilt on a
+side thread whenever a new covariance or forward solution is published, and swapped in at a block boundary. It
+replaces the 2.x plugin *MNE* (RtcMne).
 
-* Make sure you correctly setup the MNE Sample Data Set. On MacOS please make sure that you copied the MNE-Sample-data-set to mne_scan.app/Contents/MacOS/ as well.
-* Start mne_rt_server in your mne-cpp/out/Release folder.
-* Start mne_scan in your mne-cpp/out/Release folder.
-* Navigate to the "Sensor Plugins" and "Algorithm Plugins" buttons in the plugin window. Select and position the following plugins onto the plugin scene:
-    * Sensor Plugins - FiffSimulator
-    * Algorithm Plugins - Averaging
-    * Algorithm Plugins - Forward Solution
-    * Algorithm Plugins - Covariance
-    * Algorithm Plugins - MNE
-* Select the "Connection tool" in the plugin window. Connect the plugins as follows by left clicking on the start, holding and releasing above the target plugin.
+## The dSPM setup
 
-<img src="/img/mne_scan_source_loc_plugins.png" width="200" height="auto" />
+`resources/examples/scan/inverse_dspm.mna` recreates the 2.x source localization pipeline:
 
-* Start the pipeline via the green "Play" button in the top left corner.
+| Node | Type | Role |
+|---|---|---|
+| `clean` | `noise_reduction_stream` | SSP and a 1-40 Hz band pass |
+| `cov` | `covariance_stream` | Running noise covariance |
+| `avg` | `evoked_stream` | Averages per event code (1-4 for the sample data) |
+| `inv` | `source_estimate_stream` | dSPM with `covariance_from: cov`, `evoked_from: avg` and a forward solution file (or `forward_from` a `forward_stream`) |
 
-Now that you should see the different views for each plugin displaying the incoming data, averages and so on. 
+The setup reads the sample recording of the test data (`${TEST_DATA}`) block by block; the example
+[`ex_engine_scan`](../examples/engine/ex_engine_scan.mdx) runs it, changes parameters while it runs and checks the
+estimates. For a live run, replace the `recording_source` by a `stream_source` with the URI of a device or of the
+FIFF replay, and the forward solution file by one of your subject.
 
-* Click on the Averaging plugin.
-    * Choose the correct trigger channel. For example STI014 when streaming the default file sample_audvis_raw.fif.
-    * Once the averages are starting to come in you can take a look at the averaged data in form of a butterfly and 2D layout plot.
+## Parameters
 
-<img src="/img/mne_scan_source_loc_averaging.png" width="200" height="auto" />
+| Parameter | Description |
+|---|---|
+| `forward` or `forward_from` | A forward solution file, or the `forward_stream` that publishes one |
+| `covariance` or `covariance_from` | A covariance file, or the `covariance_stream` that publishes one; until one arrives the output stays zero |
+| `evoked_from`, `event_code` | The `evoked_stream` whose average of this event is localized (`evoked_estimate`) |
+| `method` | `MNE`, `dSPM` (default) or `sLORETA` |
+| `lambda2`, `loose`, `depth`, `pick_normal` | Regularization and source orientation |
+| `channel_types` | Channels used, `meg` by default |
+| `time_point` | Time of the average that is shown |
+| `reject_eog` | EOG rejection limit |
 
-* Click on the Forward Solution plugin.
-    * Make sure that the "Cluster forward solution" box is checked.
-    * Press the "Compute Forward Solution" button. 
-    * Wait until the "Status computation" label shows a green Finished. Computing the forward solution may take some time. However, this only has to be done once.
-
-<img src="/img/mne_scan_source_loc_forward.png" width="200" height="auto" />
-
-* Once the forward solution was calculated, the source localization plugin controls should appear in the QuickControlView. Select the plugin.
-    * Choose the source localization method, trigger type and time point you want to visualize. If you set the time point outside the range of the computed average (e.g. 1000ms), the data will be streamed sample by sample.
-
-<img src="/img/mne_scan_source_loc_settings.png" width="200" height="auto" />
-
-* You can change the 3D visualization setting by selecting the "3D View" plugin controls in the QuickControlView. 
-    * If you prefer cortically constrained interpolation you can switch from "Annotation based" to "Interpolation based".
-    * The threshold of the plotted activation can be changed by clicking on the field with the three floating values. This will open a histogram based thresholding widget. Use the left, middle and right mouse buttons to set the threshold values.
-
-<img src="/img/mne_scan_source_loc_3dview.png" width="200" height="auto" />
+The estimates are published as `estimate` and `evoked_estimate` (`pipeline/inv/results/...`, `observe.result`), for
+the window, scripts and agents.

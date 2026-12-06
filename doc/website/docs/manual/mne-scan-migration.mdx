@@ -1,0 +1,118 @@
+---
+title: Migrating from MNE Scan 2.x
+sidebar_label: Migrating from 2.x
+---
+
+# Migrating from MNE Scan 2.x
+
+MNE Scan 3.0 is a rewrite, not an update. The 2.x application with its plugin libraries `scShared`, `scMeas` and
+`scDisp` and its twenty plugins was removed in 3.0; nothing of it is kept for compatibility. What the plugins did is
+done by three parts of the SDK that every program can use:
+
+- **devices** are sources of the acquisition library `mne_acq`, opened by URI (`fiff://`, `lsl://`, `brainamp://`, ...);
+- **processing** runs as nodes of the engine (`mne_engine`), each a streaming kernel of the library of its field;
+- **views** are drawn by the toolkit-free visualization library `mne_viz`, in a window that attaches to the
+  acquisition service `mne_scan --headless`.
+
+A pipeline is no longer wired from plugins in a scene: it is a **setup**, an MNA document (`.mna` JSON or `.mnx`
+CBOR) with the source, the processing nodes and their parameters. MNE Scan 3.0 does not convert 2.x pipelines; the
+few users recreate them as setups, which the shipped examples show (decision D42).
+
+## Applications
+
+| 2.x | 3.0 |
+|---|---|
+| `mne_scan` (2.x window; in the last 2.x builds `mne_scan2`) | `mne_scan`: the window (Qt host, the default) |
+| — | `mne_scan --headless [<setup>]`: the acquisition service, also for scripts and CI |
+| — | `mne_scan_sdl`: the same window in the SDL host |
+| `bin/mne_scan_plugins/` (one shared library per plugin) | none: devices are in `mne_acq`, nodes in `mne_engine` |
+| Plugin scene, plugin toolbar, Quick Control View | Workflow steps, command palette (`Ctrl+K`), panels generated from the parameters of devices and nodes |
+| Settings per plugin in `QSettings` | Node and device parameters, saved in the setup of the project (`ParameterTree`) |
+| Window layout in `QSettings` | The workspace, saved in the project under `applications.mne_scan.workspace` |
+| Linking a recording to MNE Analyze | Not part of 3.0: recordings are FIFF files that MNE Analyze, MNE Browse and MNE-Python open |
+
+## Acquisition plugins → presets
+
+Every acquisition plugin became a **preset** (`resources/mne_scan/presets.json`): a source URI with named parameters
+and the panels the device offers. The [Devices and presets](mne-scan-hardware.mdx) page lists all of them.
+
+| 2.x plugin | 3.0 preset | URI |
+|---|---|---|
+| `fiffsimulator` (replay through `mne_rt_server`) | FIFF replay (in the service) and Remote `mne_rt_server` | `fiff://<file>`, `rtserver://<host>:<port>` |
+| `ftbuffer` | FieldTrip buffer | `ftbuffer://<host>:<port>` |
+| `lsladapter` | Lab Streaming Layer | `lsl://<name>?type=<type>` |
+| `brainflowboard` | BrainFlow board | `brainflow://<board>` |
+| `brainamp` | Brain Products BrainAmp | `brainamp://` |
+| `gusbamp` | g.tec g.USBamp | `gusbamp://` |
+| `tmsi` | TMSi Refa / Porti | `tmsi://` |
+| `eegosports` | ANT Neuro eego | `eego://<serial>` |
+| `babymeg` | BabyMEG | `babymeg://<host>` |
+| `natus` | Natus | `natus://` |
+| `neuromag` | MEGIN TRIUX / Vectorview (DACQ) | `neuromag://` |
+
+The device-specific widgets became optional panels of the preset: impedances (`device.impedances`), the BabyMEG
+settings, HPI, the LSL stream list. Every device can also be simulated (`simulate=1`) and opened from scripts with
+`mne_acq view "<uri>"`.
+
+## Processing plugins → nodes
+
+| 2.x plugin | 3.0 node (`op_type`) | Class |
+|---|---|---|
+| `averaging` | `evoked_stream` | [`EvokedStream`](../api/engine/evoked-stream.mdx) |
+| `covariance` | `covariance_stream` | [`CovarianceStream`](../api/engine/covariance-stream.mdx) |
+| `noisereduction` | `noise_reduction_stream` | [`NoiseReductionStream`](../api/engine/noise-reduction-stream.mdx) |
+| `hpi` | `head_position_stream` | [`HeadPositionStream`](../api/engine/head-position-stream.mdx) |
+| `rtfwd` | `forward_stream` | [`ForwardStream`](../api/engine/forward-stream.mdx) |
+| `rtclustmne` | `source_estimate_stream` | [`SourceEstimateStream`](../api/engine/source-estimate-stream.mdx) |
+| `neuronalconnectivity` | `connectivity_stream` | [`ConnectivityStream`](../api/engine/connectivity-stream.mdx) |
+| `writetofile` | `recording_output` and the `recording.*` commands | [`RecordingOutput`](../api/engine/recording-output.mdx) |
+| `dummytoolbox` (template) | a node of your own | [Write a processing node](../development/scan-plugin.mdx) |
+
+Each node was checked against the output of its plugin on the same FIFF replay, captured before the plugins were
+removed (`src/tests/test_scan2x_references`, compared by `test_engine_scan2x_equivalence`). Where the nodes behave
+differently on purpose, the [processing page](mne-scan-processing.mdx) says so.
+
+## Libraries and classes
+
+| 2.x | 3.0 |
+|---|---|
+| `scShared`: `PluginManager`, `AbstractPlugin`, `AbstractSensor`, `AbstractAlgorithm` | `NodeRegistry` and `Node` (`mne_engine`); devices: `DeviceRegistry` and `DeviceBackend` (`mne_acq`) |
+| `scShared`: `PluginConnectorConnection`, `PluginInputData`, `PluginOutputData` | Edges of the setup's graph, compiled to a `NodeGraph` and run by the engine's block executor |
+| `scShared`: `PluginSceneManager`, `DisplayManager` | `ScanSession` (the service) and `ScanWindow` (the window) of `src/apps/mne_scan` |
+| `scMeas`: `RealTimeMultiSampleArray`, `RealTimeEvokedSet`, `RealTimeCov`, `RealTimeHpiResult`, `RealTimeFwdSolution`, `RealTimeSourceEstimate`, `RealTimeConnectivityEstimate`, ... | Blocks with their `StreamInfo` / `SignalInfo` between nodes; results a node publishes (`observe.result`) |
+| `scDisp`: `RealTimeMultiSampleArrayWidget`, `RealTimeEvokedSetWidget`, `RealTimeCovWidget`, `Realtime3DWidget`, `RealTimeSpectrumWidget`, ... | Views of the window (raw traces, butterfly, averages on the sensor layout, topography, covariance, spectrum, head position, connectivity, ...) fed by `display_output` nodes through shared memory |
+| Plugin control widgets in the Quick Control View (`QuickControlView`) | Panels and the inspector, generated from the node and device parameters (`viz/workbench`) |
+| Plugin API (`Q_PLUGIN_METADATA`, `Q_IMPORT_PLUGIN`) | `NodeRegistry::register_node()` and `DeviceRegistry` schemes, registered explicitly by the program |
+
+## Pipelines → setups
+
+A 2.x pipeline file listed plugins by name with their scene positions and connections. A 3.0 setup lists the source by
+URI and the nodes by `op_type` with their attributes; the parameters changed while it runs are saved back into it.
+Recreate a pipeline in three steps:
+
+1. Choose the preset of the device, or start from `resources/mne_scan/setups/scan_default.mna` (one source, a live view
+   and a recorder).
+2. Add a node for every processing plugin (table above) and connect them as the plugins were connected. The example
+   `resources/mne_scan/setups/mna_scan_auditory.mna` replaces the 2.x example `mna_scan_auditory.mna`: replay, filter,
+   averages per stimulus and a running covariance; `resources/examples/scan/inverse_dspm.mna` (with
+   `ex_engine_scan`) replaces the 2.x dSPM pipeline.
+3. Set the plugin settings as node attributes; their names are listed per node in the
+   [processing page](mne-scan-processing.mdx) and in `NodeRegistry`.
+
+The [Setups, projects and the service](mne-scan-deployment.mdx) page describes the format.
+
+## Resources
+
+| 2.x | 3.0 |
+|---|---|
+| `resources/mne_scan/plugins/noisereduction/SPHARA` | `resources/general/sphara` |
+| `resources/mne_scan/plugins/FiffSimulator`, `babymeg`, `tmsi` | removed; the sources describe their channels themselves |
+| `resources/examples/mna_scan_auditory.mna` | `resources/mne_scan/setups/mna_scan_auditory.mna` |
+| `resources/examples/mna_inverse_dspm.mna` (offline dSPM graph) | `resources/examples/scan/inverse_dspm.mna` (streaming); the offline graph is test data of `test_mna_inverse_pipeline` |
+
+## What 3.0 adds
+
+The acquisition runs in a process of its own, so closing or restarting the window never interrupts a recording.
+Every action of the window is a command of the service's registry, also reachable over its control channel and, for
+agents, through [`mne_mcp`](tools-mcp.mdx). MNE Scan 3.0 also shows imaging streams: MRI k-space from the Bloch
+simulator, real-time fMRI volumes, fNIRS and functional ultrasound (see [Modalities](mne-scan-modalities.mdx)).

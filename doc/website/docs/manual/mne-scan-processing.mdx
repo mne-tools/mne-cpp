@@ -1,0 +1,70 @@
+---
+title: MNE Scan Processing
+sidebar_label: Processing
+---
+# Processing
+
+The processing of a setup runs as nodes of the engine (`mne_engine`). Each node is a streaming kernel of the library of
+its field: it processes every block on the real-time thread without allocating, takes parameter changes at a block
+boundary, and publishes its results (averages, covariance, head position, ...) for the views, the
+[service's](mne-scan-deployment.mdx) clients and other nodes.
+
+A setup names a node by its type (`op_type`) with its attributes. The attributes listed as live parameters can be
+changed while the setup runs: in the window's inspector, as the registry entry `pipeline/<node>/<parameter>`, or by a
+script or agent over the control channel. The change is logged, written into a running recording as an annotation,
+and saved into the setup's parameter tree, so a reloaded setup starts with it.
+
+{/* TODO(screenshot P6c): mne-scan/pipeline, "The Pipeline rail with the nodes of the auditory setup" */}
+
+## Nodes
+
+| Type | Node | Replaces the 2.x plugin | Main attributes | Publishes |
+|---|---|---|---|---|
+| `stream_source` | [`StreamSource`](../api/engine/stream-source.mdx) | the acquisition plugins | `uri`, `gating`, `low_latency` | its stream |
+| `filter_stream` | [`FilterStream`](../api/engine/filter-stream.mdx) | filter of the 2.x raw view | `type` (lowpass, highpass, bandpass, bandstop), `order`, `l_freq`, `h_freq`, `picks` | its output |
+| `noise_reduction_stream` | [`NoiseReductionStream`](../api/engine/noise-reduction-stream.mdx) | `noisereduction` | `ssp`, `compensator`, `filter`, `filter_type`, `l_freq`, `h_freq`, `taps`, `transition`, `design`, `filter_channels`, `sphara`, `sphara_system`, `sphara_first`, `sphara_second` | its output |
+| `evoked_stream` | [`EvokedStream`](../api/engine/evoked-stream.mdx) | `averaging` | `pre_stim`, `post_stim`, `trigger_channel`, `trigger_threshold`, `averages`, `baseline`, `reject_grad`, `reject_mag`, `reject_eeg`, `reject_eog`, `event_codes` | `evoked` |
+| `covariance_stream` | [`CovarianceStream`](../api/engine/covariance-stream.mdx) | `covariance` | `half_life` (s), `publish_interval` (s) | `covariance` |
+| `head_position_stream` | [`HeadPositionStream`](../api/engine/head-position-stream.mdx) | `hpi` | `digitizer`, `coil_frequencies`, `window`, `hop`, `continuous`, `max_error`, `movement_threshold` (mm), `rotation_threshold` (degrees), `ssp`, `compensator` | `head_position` |
+| `forward_stream` | [`ForwardStream`](../api/engine/forward-stream.mdx) | `rtfwd` | `meas`, `src`, `bem`, `mri_head`, `atlas`, `head_position_from`, `recompute`, `movement_threshold`, `rotation_threshold`, `clustering`, `cluster_size` | `forward` |
+| `source_estimate_stream` | [`SourceEstimateStream`](../api/engine/source-estimate-stream.mdx) | `rtclustmne` | `forward` or `forward_from`, `covariance` or `covariance_from`, `evoked_from`, `method`, `lambda2`, `loose`, `depth`, `pick_normal`, `channel_types`, `time_point`, `event_code` | `estimate`, `evoked_estimate` |
+| `connectivity_stream` | [`ConnectivityStream`](../api/engine/connectivity-stream.mdx) | `neuronalconnectivity` | `metric`, `trials`, `l_freq`, `h_freq`, `window`, `trial_length`, `channels` | `network` |
+| `noise_psd_stream` | [`NoisePSDStream`](../api/engine/noise-psd-stream.mdx) | spectrum view of 2.x | `fft_length`, `blocks` | the spectrum |
+| `display_output` | [`DisplayOutput`](../api/engine/display-output.mdx) | the 2.x display widgets | `decimation`, `picks`, `seconds` | a display ring in shared memory |
+| `recording_output` | [`RecordingOutput`](../api/engine/recording-output.mdx) | `writetofile` | `file`, `split_size` (MiB), `recording`, `ring_seconds` | the FIFF recording |
+| `mri_reconstruction_stream` | [`MRIReconstructionStream`](../api/engine/mri-reconstruction-stream.mdx) | — | `publish_every_line`, `trajectory_tolerance` | the image |
+| `sequence_feedback_output` | [`SequenceFeedbackOutput`](../api/engine/sequence-feedback-output.mdx) | — | `trigger_channel`, `threshold`, `flip_deg`, `hold`, `correct_motion`, `pose_channels` | requests to the MR sequence |
+| `volume_folder_source` | [`VolumeFolderSource`](../api/engine/volume-folder-source.mdx) | — | `folder`, `repetition_time`, `slices_per_volume`, `volumes` | real-time fMRI volumes |
+
+An attribute that names a file is a path (`forward`, `covariance`, `digitizer`, `bem`, `src`, `mri_head`, `meas`,
+`atlas`, `sphara_dir`); an attribute `<data>_from` names the node that publishes the data, e.g.
+`"covariance_from": "covariance"`. `NodeRegistry` lists every type with its description and live parameters; the
+[API pages](../api/engine/node-registry.mdx) document each attribute.
+
+## Differences to the 2.x plugins
+
+Each node equals the output of its 2.x plugin on the same FIFF replay within recorded tolerances, except where 2.x was
+wrong or where 3.0 changed a default on purpose:
+
+- `noise_reduction_stream`: `filter_channels` selects channels by kind (2.x: by a part of their name); SPHARA defaults
+  to VectorView (2.x: BabyMEG); the SPHARA bases are read from `resources/general/sphara`.
+- `head_position_stream`: the movement threshold is compared in millimetres (2.x compared metres with millimetres, so
+  no movement was ever large).
+- `forward_stream`: recomputes when the observed head position moved or rotated beyond its thresholds (2.x: a flag of
+  the HPI plugin); clustering is deterministic (`seed`) and no longer crashes on a computed solution.
+- `source_estimate_stream`: the default method is dSPM, which 2.x used while showing MNE; `channel_types` (default
+  MEG, which 2.x forced) and the EOG rejection limit are parameters; it starts before a covariance has arrived.
+- `connectivity_stream`: trials of `trial_length` seconds are cut from blocks of any size (2.x: one block, one trial).
+
+## Shipped setups
+
+| Setup | File | Nodes |
+|---|---|---|
+| Default | `resources/mne_scan/setups/scan_default.mna` | source, live view, recorder |
+| Auditory example | `resources/mne_scan/setups/mna_scan_auditory.mna` | replay, low-pass 40 Hz, averages per stimulus, covariance, live view, recorder |
+| dSPM example | `resources/examples/scan/inverse_dspm.mna` (run by `ex_engine_scan`) | noise reduction, covariance, averaging, dSPM following both |
+| MRI | `resources/mne_scan/setups/scan_mri.mna` | Bloch-simulated scanner, reconstruction, EEG filter, live view, recorder |
+| fNIRS | `resources/mne_scan/setups/scan_fnirs.mna` | synthetic fNIRS, live view, recorder |
+| Functional ultrasound | `resources/mne_scan/setups/scan_fus.mna` | synthetic power-Doppler frames, live view, recorder |
+
+To write a node of your own, see [Write a processing node](../development/scan-plugin.mdx).

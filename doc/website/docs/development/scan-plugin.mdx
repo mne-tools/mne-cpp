@@ -1,179 +1,122 @@
 ---
-title: Creating a new plugin
-sidebar_label: Creating a Plugin
+title: Write a processing node
+sidebar_label: Write a Node
 ---
 
-# Creating a New Plugin
+# Write a Processing Node
 
-MNE Scan's functionality is extended through plugins. Each plugin is a shared library that is loaded at runtime. This guide shows how to create a new MNE Scan plugin, from scaffolding to integration.
+Processing in MNE Scan is a node of the engine (`mne_engine`): a class derived from `mne::Node`, registered in a
+`NodeRegistry` so that a setup can name it by type. A node is not specific to MNE Scan; the same node runs in any
+program that uses the engine, offline or in real time. This page replaces the 2.x guide to plugins (`AbstractPlugin`,
+the `dummytoolbox` template), which were removed in 3.0.
 
-## Plugin Categories
+## Where the code goes
 
-MNE Scan distinguishes between three plugin categories, each with a corresponding abstract base class in `src/apps/mne_scan/libs/scShared/`:
+- The computation is a **streaming kernel** in the library of its field (`dsp`, `fwd`, `inv`, `connectivity`, ...):
+  it keeps its state between blocks and allocates nothing per block.
+- The **node** wraps the kernel in `src/libs/mne/engine/nodes/<name>.h/.cpp` and is named by what flows out of it
+  (`EvokedStream`, `CovarianceStream`; decision D39).
+- The **registration** in `NodeRegistry` (`src/libs/mne/engine/node_registry.cpp` for a built-in node) maps the type
+  name and the attributes of a setup to the node.
 
-| Category | Base Class | Purpose | Examples |
-|----------|-----------|---------|----------|
-| **Sensor** (acquisition) | `AbstractSensor` | Provides data from hardware devices or simulations | FiffSimulator, BabyMEG, LSLAdapter |
-| **Algorithm** (processing) | `AbstractAlgorithm` | Applies real-time processing to the data stream | Filtering, Averaging, SourceLocalization |
-| **IO** (output) | `AbstractIOPlugin` | Writes data to disk or forwards it to other systems | FileWriter |
+## The node
 
-Your new plugin must inherit from one of these base classes depending on its role in the pipeline.
+A node describes its ports (`spec()`), allocates in `prepare()` and processes one block in `process()`, which runs on
+the real-time thread: `noexcept`, `MNE_NONBLOCKING`, no allocation, no lock, errors as values.
 
-## Getting Started with the DummyToolbox
-
-The easiest way to create a new plugin is to start from the **DummyToolbox** template:
-
-1. Copy the `dummytoolbox` folder under `src/apps/mne_scan/plugins/dummytoolbox`.
-2. Rename the folder and all files to match your new plugin name.
-3. In all source files, replace `DummyToolbox` / `dummytoolbox` with your plugin name.
-4. Update the `CMakeLists.txt` inside your new plugin folder with the correct target name and source files.
-5. Register your plugin in the parent `src/apps/mne_scan/plugins/CMakeLists.txt` by adding an `add_subdirectory()` call for your plugin folder.
-
-The DummyToolbox source can also be viewed on [GitHub](https://github.com/mne-tools/mne-cpp/tree/main/src/apps/mne_scan/plugins/dummytoolbox).
-
-## Plugin Structure
-
-A typical MNE Scan plugin consists of:
-
-| File | Purpose |
-|------|---------|
-| `myplugin.h / .cpp` | Main plugin class — inherits from the appropriate abstract base class |
-| `myplugin_global.h` | Shared export/import macros (`Q_DECL_EXPORT` / `Q_DECL_IMPORT`) |
-| `myplugin.json` | Plugin metadata (name, version) |
-| `CMakeLists.txt` | Build configuration |
-| `FormFiles/` | Optional Qt Designer `.ui` files for the plugin GUI |
-
-## Key Virtual Functions
-
-Every plugin must implement the following virtual functions from its base class:
-
-### `clone()`
-Returns a new instance of the plugin (not a copy). Used by the plugin manager during loading:
 ```cpp
-QSharedPointer<AbstractPlugin> MyPlugin::clone() const
+class PeakMeter : public mne::Node
 {
-    return QSharedPointer<AbstractPlugin>(new MyPlugin);
-}
-```
-
-### `init()`
-Called after all plugins are loaded into the Plugin Manager. Use it to allocate resources, initialize parameters, and set up internal data structures:
-```cpp
-void MyPlugin::init()
-{
-    m_pOutput = PluginOutputData<RealTimeMultiSampleArray>::create(this, "MyPlugin Out", "MyPlugin output data");
-    m_outputConnectors.append(m_pOutput);
-}
-```
-
-### `unload()`
-Called when the application shuts down. Release resources and clean up here.
-
-### `getName()`
-Returns the plugin name as it appears in the MNE Scan GUI:
-```cpp
-QString MyPlugin::getName() const
-{
-    return "My Plugin";
-}
-```
-
-### `setupWidget()`
-Returns a `QWidget*` that serves as the plugin's configuration dialog. The user opens this from the plugin toolbar. Return `nullptr` if no setup is needed.
-
-### `run()`
-The main processing loop. This function runs in a separate thread. For an **algorithm plugin**, it typically reads data from an input connector, processes it, and writes results to an output connector:
-```cpp
-void MyPlugin::run()
-{
-    while(!isInterruptionRequested()) {
-        // Wait for new data
-        Eigen::MatrixXd matData = m_pInput->getValue();
-
-        // Process data
-        Eigen::MatrixXd matResult = processData(matData);
-
-        // Send to output
-        m_pOutput->measurementData()->setValue(matResult);
+public:
+    mne::NodeSpec spec() const override
+    {
+        return {.type = "peak_meter", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = true};
     }
+
+    mne::EngineExpected<std::vector<mne::SignalInfo>> prepare(std::span<const mne::SignalInfo> inputs,
+                                                              Eigen::Index /*max_samples*/) override
+    {
+        if (inputs.size() != 1) {
+            return mne::engine_error(mne::EngineErrorCode::ShapeMismatch, "a peak meter has one input");
+        }
+        reset();
+        return std::vector<mne::SignalInfo>{}; // a sink: no outputs
+    }
+
+    mne::BlockResult process(std::span<const mne::BlockView> inputs,
+                             std::span<const mne::BlockWriteView> /*outputs*/) noexcept MNE_NONBLOCKING override
+    {
+        peak = std::max(peak, inputs.front().data().cwiseAbs().maxCoeff());
+        return {};
+    }
+
+    void reset() noexcept override { peak = 0.0; }
+
+    double peak = 0.0;
+};
+```
+
+The complete example is `src/examples/ex_engine` ([ex_engine](../examples/engine/ex_engine.mdx)).
+
+## Live parameters
+
+A parameter that the operator, a script or an agent may change while the setup runs is described by
+`parameters()` (`NodeParameterInfo`: id, label, group, description, type, unit, range, options, default and when it
+applies) and read by `parameter()`. A change is prepared on the control thread by `stage_parameter()`, which returns a
+`ParameterChange`; the engine commits it between two blocks, so `process()` never sees half a change:
+
+```cpp
+mne::EngineExpected<std::unique_ptr<mne::ParameterChange>> stage_parameter(std::string_view id,
+                                                                           const mne::NodeParameterValue& value) override
+{
+    if (id != "publish_interval") {
+        return mne::engine_error(mne::EngineErrorCode::InvalidParameter, "no such parameter");
+    }
+    const auto samples = static_cast<std::uint64_t>(std::llround(std::get<double>(value) * m_sfreq));
+    return std::unique_ptr<mne::ParameterChange>(std::make_unique<mne::ParameterSwap<std::uint64_t>>(m_publishSamples, samples));
 }
 ```
 
-## Connectors: Input and Output
+A parameter that needs a new `prepare()` is marked `ParameterApply::Restart` and handled by `replacement()`, which
+returns a new node that is swapped in between two blocks.
 
-Plugins communicate through **connectors**. Input connectors receive data from upstream plugins; output connectors send data downstream.
+Each parameter becomes the registry entry `pipeline/<node>/<parameter>` of a loaded setup: the window generates its
+control in the inspector, the control channel and `mne_mcp` offer it, a change is logged and annotated in the
+recording, and it is saved into the setup's parameter tree.
 
-```cpp
-// In init(): create an output connector
-m_pOutput = PluginOutputData<RealTimeMultiSampleArray>::create(this, "Out", "Output data");
-m_outputConnectors.append(m_pOutput);
+## Published results
 
-// In init(): create an input connector
-m_pInput = PluginInputData<RealTimeMultiSampleArray>::create(this, "In", "Input data");
-m_inputConnectors.append(m_pInput);
-```
+A node that produces something other than its output stream (an average, a covariance, a head position) lists it in
+`published_results()` (`PublishedResultInfo`: name, kind, description), publishes it into a latest-value slot without
+blocking the real-time thread, and summarises it in `result_summary()`. Views and clients read it as
+`pipeline/<node>/results/<name>`; other nodes observe it through an attribute `<data>_from` and `observe()`.
 
-MNE Scan's pipeline GUI allows the user to wire connectors between plugins by drawing connections.
-
-## CMakeLists.txt
-
-A minimal `CMakeLists.txt` for a plugin:
-
-```cmake
-set(TARGET_NAME myplugin)
-
-add_library(${TARGET_NAME} SHARED
-    myplugin.h
-    myplugin.cpp
-    myplugin_global.h
-)
-
-target_link_libraries(${TARGET_NAME}
-    PRIVATE
-        scShared
-        mne_io
-        Qt6::Core
-        Qt6::Widgets
-)
-
-# Install the plugin to the runtime plugins directory
-install(TARGETS ${TARGET_NAME}
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/mne_scan_plugins
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}/mne_scan_plugins
-)
-```
-
-## Static Building
-
-When building statically, MNE Scan needs to be told about plugins at compile time. Add a `Q_IMPORT_PLUGIN` macro in `src/apps/mne_scan/mne_scan/main.cpp` under the `#ifdef STATICBUILD` guard:
+## Registration
 
 ```cpp
-#ifdef STATICBUILD
-Q_IMPORT_PLUGIN(MyPlugin)
-#endif
+mne::NodeRegistry::instance().register_node(
+    "peak_meter", "Largest absolute value of its input.",
+    [](const mne::JSONObject& attributes) -> mne::EngineExpected<std::shared_ptr<mne::Node>> {
+        return std::make_shared<PeakMeter>();
+    });
 ```
 
-The CMake configuration handles the rest of the static build setup automatically.
+A node with live parameters passes their `NodeParameterInfo` list as the fourth argument (the built-in nodes use a
+static `parameter_infos()`), so the registry and the window describe the node before one exists. A program registers
+its nodes explicitly at start-up; a library never registers itself when it is loaded (static links would drop it).
 
-## Building and Testing
+A setup then names the node:
 
-After adding your plugin, rebuild MNE-CPP with CMake:
-
-```bash
-cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
-cmake --build build --target myplugin --parallel
+```json
+{"id": "peak", "op_type": "peak_meter", "attributes": {},
+ "inputs": [{"name": "in", "source_node": "meg", "source_port": "out"}]}
 ```
 
-The compiled plugin library will be placed in the output directory where MNE Scan discovers it at runtime. Launch MNE Scan and verify that your plugin appears in the plugin toolbar.
+## Tests
 
-## Checklist
-
-Before submitting your plugin as a pull request, verify:
-
-- [ ] Plugin folder added under `src/apps/mne_scan/plugins/`
-- [ ] `add_subdirectory()` added to the parent `CMakeLists.txt`
-- [ ] Plugin has a `*_global.h` file with export macros
-- [ ] All virtual functions from the base class are implemented
-- [ ] `Q_IMPORT_PLUGIN` added for static builds
-- [ ] Plugin compiles and loads successfully in MNE Scan
-- [ ] Unit tests written for any processing logic (see [Writing Tests](writingtest.mdx))
+- A unit test of the kernel in its library and of the node: parameters, a change at a block boundary, published
+  results. Add the node to `test_engine_scan_nodes`, which runs every Scan node allocation-free and under
+  RealtimeSanitizer in the Realtime CI job.
+- If the node ports a 2.x plugin, compare it with the plugin's captured output (`test_scan2x_references`,
+  `test_engine_scan2x_equivalence`) and name the authors of the 2.x code in the file header.
+- Document the class with Doxygen (`@since`), add it to `doc/api_registry.json` and reach it from an example.

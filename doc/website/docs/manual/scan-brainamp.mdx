@@ -4,13 +4,26 @@ sidebar_label: BrainAmp
 ---
 # BrainAmp
 
-The BrainAmp plugin streams Brain Products BrainAmp amplifiers into MNE Scan through the `brainamp://` source of the
-`mne_acq` library. Without an amplifier it simulates one.
+The preset **Brain Products BrainAmp** streams BrainAmp amplifiers through the `brainamp://` source of `mne_acq`.
+Without an amplifier it simulates one.
 
-## Building
+## Preset
 
-The plugin is built by default. To talk to a real amplifier on Windows, copy `BrainAmpIoCtl.h` from the BrainAmp SDK
-into `src/apps/mne_scan/plugins/brainamp`, or point CMake at the directory that holds it:
+| Parameter | Description |
+|---|---|
+| Channels | EEG channels, 32 per amplifier and up to 128; the amplifiers must be connected in order |
+| Resolution | The step of one bit: 100 nV, 500 nV, 10 µV or 152.6 µV |
+| Hardware low-pass | The amplifier's low-pass filter in Hz |
+| Simulate | Streams the amplifier's wire format with synthetic EEG and trigger codes |
+
+The amplifier samples at 5000 Hz. The marker word arrives as the stimulus channel `STI 014`. Panels: device controls
+and impedances (on the **Check** step).
+
+## Driver
+
+Install the BrainAmp USB driver from the software that came with the amplifier and switch the amplifier on before
+connecting. Reading a real amplifier needs Windows and Brain Products' `BrainAmpIoCtl.h`, which is not
+redistributable: copy it into `src/libs/mne/acq/devices/brainamp` before building, or point CMake at its directory:
 
 ```bash
 cmake -B build -DMNE_BRAINAMP_SDK_DIR=C:/BrainAmpSDK
@@ -18,21 +31,7 @@ cmake -B build -DMNE_BRAINAMP_SDK_DIR=C:/BrainAmpSDK
 
 Without the header the source only simulates.
 
-## Running
-
-Install the BrainAmp USB driver from the software that came with the amplifier and switch the amplifier on before
-starting MNE Scan. The setup widget sets
-
-- **Channels**: EEG channels, 32 per amplifier and up to 128. The amplifiers must be connected in order.
-- **Resolution**: the step of one bit, 100 nV, 500 nV, 10 µV or 152.6 µV.
-- **Samples per block**: samples handed to the connected plugins at once.
-- **Simulate the amplifier**: streams the amplifier's wire format with synthetic EEG and trigger codes.
-
-The amplifier samples at 5000 Hz. The marker word arrives as the stimulus channel `STI 014`.
-
-## Simulation and scripting
-
-The same source is available to every program that links `mne_acq`:
+## Scripting
 
 ```cpp
 #include <mne/acq/acq.h>

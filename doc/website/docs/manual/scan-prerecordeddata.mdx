@@ -1,24 +1,39 @@
 ---
-title: Stream Pre-Recorded Data
-sidebar_label: Stream Pre-Recorded Data
+title: Replay Recorded Data
+sidebar_label: Replay Recorded Data
 ---
-# Stream Pre-Recorded Data
+# Replay Recorded Data
 
-Follow these steps to playback recorded data through the MNE Rt Server to MNE Scan.
+Two presets replay a recorded FIFF file as if it were acquired, for testing setups, teaching and demonstrations.
 
-* Pass the path to the file you would like to stream via the `-f` or `--file` command line argument. For example: `mne_rt_server --file ../resources/data/MNE-sample-data/MEG/sample/ernoise_raw.fif`. 
-* Alternativley, you can navigate and edit to the `FiffSimulation.cfg` file manually. Open the `mne-cpp\resources\mne_rt_server\plugins\fiffsimulator\FiffSimulation.cfg` with a text editor and insert the path and file name of the fif file which you want to stream. For example: `simFile = ../resources/data/MNE-sample-data/MEG/sample/ernoise_raw.fif`
-* Start the mne_rt_server `mne-cpp\out\Release\apps\mne_rt_server`
-* Start MNE Scan `mne-cpp\out\Release\apps\mne_scan`
-* Select the `FiffSimulator` plug-in and place it on the plug-in scene. 
+## FIFF replay
 
-![](/img/mne_scan_fiffsimulator.png)
+The preset **FIFF replay** opens `fiff://<file>`: the service itself reads the raw file and delivers it block by block
+(the successor of the 2.x FiffSimulator plugin, without `mne_rt_server`).
 
-* Click on the `FiffSimulator` plug-in. Its settings are the host and command port of `mne_rt_server` (`127.0.0.1` and `4217` for a server on your machine; the data port is the next one), the file the server replays (empty keeps the server's file) and the samples per block. We recommend a block size equal to the sampling frequency, so the display refreshes every second. Without a server, `Simulate the server` replays a synthetic Neuromag recording.
-* The plug-in reads the server through the `rtserver://` source of the acquisition library, e.g. `mne_acq view "rtserver://127.0.0.1:4217?simfile=/data/run_raw.fif&buffer=1000"` reads it the same way.
+| Parameter | Description |
+|---|---|
+| Raw file | The raw FIFF file; a relative path is looked up in `resources/data` |
+| Real time | `1` replays at the recording's pace, `0` as fast as the processing reads |
+| Speed | Pacing factor of real time |
+| Loop | Starts again at the end of the file |
 
-* Press the green play button in the left upper corner.
+**Replay sample data** on the **Session** step replays `MNE-sample-data/MEG/sample/sample_audvis_raw.fif` in a loop
+through the auditory setup (see the [quick start](mne-scan-quickstart.mdx)). Headless:
 
-![](/img/mne_scan_play_btn.png)
+```bash
+mne_scan --headless setup.mna --uri "fiff:///data/sub-01_raw.fif?realtime=0" --duration 120
+```
 
-* If you click on the `FiffSimulator` plug-in you should now see the real-time data display.
+## Remote mne_rt_server
+
+The preset **Remote mne_rt_server** reads the active connector of an `mne_rt_server` on another computer through
+`rtserver://<host>:<port>` (command port 4217, the data port is the next one). With its FIFF file simulator the server
+replays a file on its own computer:
+
+```bash
+mne_rt_server --file ../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif
+mne_acq view "rtserver://127.0.0.1:4217?simfile=/data/run_raw.fif&buffer=1000"
+```
+
+`rtserver://?simulate=1` replays a synthetic Neuromag recording without a server.

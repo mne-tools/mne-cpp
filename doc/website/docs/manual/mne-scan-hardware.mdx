@@ -1,73 +1,83 @@
 ---
-title: MNE Scan Hardware Support Matrix
-sidebar_label: Hardware Support
+title: MNE Scan Devices and Presets
+sidebar_label: Devices and Presets
 ---
-# MNE Scan Hardware Support Matrix
+# Devices and Presets
 
-This page enumerates every plugin shipped under `src/apps/mne_scan/plugins/`, the device or data source it interfaces with, and the build-time / runtime constraints that determine whether a given plugin is usable on your system.
+MNE Scan reads every device through a source of the acquisition library `mne_acq`, opened by URI. A **preset** names
+a source with the parameters an operator sets and the panels the device offers; MNE Scan contains no device code of
+its own. The presets are data, `resources/mne_scan/presets.json`, installed with the application; `mne_scan
+--headless --presets <file>` reads another file.
 
-Plugins fall into three roles:
+On the **Devices** step choose a preset, fill in its parameters and connect. Each preset also names a default setup
+and the layout of the window for its modality. Every source can be simulated (`simulate=1`), so a preset can be
+tried without its hardware.
 
-- **Sensor** — acquires data from a piece of hardware or a network stream.
-- **Algorithm** — processes data inside the running pipeline (no hardware contact).
-- **IO** — writes results to disk or downstream consumers.
+{/* TODO(screenshot P6c): mne-scan/devices, "The Devices step with a preset's parameters and device controls" */}
 
-Only the **Sensor** plugins are tied to physical hardware; the others are pure data-flow stages and run wherever MNE-CPP itself builds.
+## Presets
 
-![Plugin toolbar with the Sensor Plugins menu open; the second button lists the Algorithm Plugins](/img/manual/auto/mne-scan/plugin-toolbar.png)
+| Preset | URI | Modality | Hardware | Panels | Page |
+|---|---|---|---|---|---|
+| Synthetic signals | `synthetic://?eeg=&meg=&sfreq=` | EEG, MEG | — | device controls | — |
+| FIFF replay | `fiff://<file>?realtime=&speed=&loop=` | MEG, EEG | — | device controls | [FIFF replay](scan-prerecordeddata.mdx) |
+| Remote `mne_rt_server` | `rtserver://<host>:<port>` | MEG, EEG | — | device controls | [FIFF replay](scan-prerecordeddata.mdx) |
+| Synthetic fNIRS | `synthetic://?fnirs=&fnirs_short=&task_block=` | fNIRS | — | device controls | [Modalities](mne-scan-modalities.mdx) |
+| Synthetic functional ultrasound | `synthetic://?fus=&fus_sfreq=` | fUS | — | device controls | [Modalities](mne-scan-modalities.mdx) |
+| Simulated MRI scanner | `blochsim://?matrix=&tr=&flip=&motion=` | MRI | — | device controls | [Modalities](mne-scan-modalities.mdx) |
+| Lab Streaming Layer | `lsl://<name>?type=` | EEG and others | — | device controls, LSL streams | [LSL](scan-lsl.mdx) |
+| FieldTrip buffer | `ftbuffer://<host>:<port>` | MEG, EEG | — | device controls | [FieldTrip buffer](scan-ftbuffer.mdx) |
+| BrainFlow board | `brainflow://<board>?serial_port=&ip_address=&ip_port=` | EEG | yes | device controls | [BrainFlow](scan-brainflow.mdx) |
+| Brain Products BrainAmp | `brainamp://?channels=&resolution=&lowpass=` | EEG | yes | device controls, impedances | [BrainAmp](scan-brainamp.mdx) |
+| g.tec g.USBamp | `gusbamp://` | EEG | yes | device controls, impedances | [g.USBamp](scan-gusbamp.mdx) |
+| TMSi Refa / Porti | `tmsi://` | EEG | yes | device controls, impedances | [TMSi](scan-tmsi.mdx) |
+| ANT Neuro eego | `eego://<serial>` | EEG | yes | device controls, impedances | [eego](scan-eegosports.mdx) |
+| BabyMEG | `babymeg://<host>?port=&command_port=` | MEG | yes | device controls, BabyMEG settings, HPI | below |
+| Natus | `natus://?port=&channels=&rate=` | EEG | yes | device controls | [Natus](scan-natus.mdx) |
+| MEGIN TRIUX / Vectorview (DACQ) | `neuromag://?host=&port=&root=` | MEG, EEG | yes | device controls, HPI | [MEGIN](scan-neuromag.mdx) |
 
-## Sensor Plugins
+The query parameters of a preset are the ones the operator usually sets; the source accepts more (e.g.
+`gusbamp://UB-1,UB-2?inputs=1-8&rate=512`). They are listed on the device pages; `mne_acq info <uri>` shows what a source delivers.
 
-| Plugin | Device / Source | Default Sampling Rate | Channel Counts | OS Support | Vendor SDK / Driver | Build Flag |
-|--------|-----------------|-----------------------|----------------|------------|---------------------|------------|
-| `babymeg` | BabyMEG (Boston Children's Hospital pediatric MEG) | 1000 Hz (configured by acquisition host) | Full BabyMEG channel set delivered by the BabyMEG server (magnetometers + references + trigger) | Linux, macOS, Windows | None for the plugin itself — reads the BabyMEG acquisition server on its data port (6340) and command port (6341) through `babymeg://`; `babymeg://?simulate=1` without the system | Built by default |
-| `brainamp` | Brain Products BrainAmp EEG amplifier (up to 4 chained), or its simulator | 5000 Hz (fixed by the amplifier) | 32 per amplifier, up to 128, plus the marker channel `STI 014` | Simulator: Linux, macOS, Windows; amplifier: Windows | BrainAmp SDK header `BrainAmpIoCtl.h` in `MNE_BRAINAMP_SDK_DIR`; USB driver installed on host | Built by default |
-| `brainflowboard` | Any board BrainFlow supports (OpenBCI, g.tec Unicorn, Muse, ANT Neuro, ...), or BrainFlow's synthetic board | Set by the board (synthetic: 250 Hz) | The board's rows: EEG/EMG/ECG/EOG, accelerometer, other sensors, timestamp, marker (`MARKER`) | Linux, macOS, Windows, as far as BrainFlow supports the board there | An installed BrainFlow 5 (`pip install brainflow` or `MNE_CPP_BRAINFLOW_LIB`), loaded at run time through `brainflow://`; not shipped with MNE-CPP | Built by default |
-| `eegosports` | ANT Neuro eego EEG amplifier, or its simulator | 512 Hz (any rate of the amplifier, e.g. 500 / 1000 / 2000 / 4000 / 8000 / 16000 Hz) | The amplifier's referential and bipolar inputs, the trigger input (`STI 014`), the sample counter | Simulator: Linux, macOS, Windows; amplifier: Windows, Linux | eego SDK library (`eego-SDK.dll`, `libeego-SDK.so`) from ANT Neuro, found through `MNE_CPP_EEGO_SDK` or the system loader; USB driver | Built by default |
-| `fiffsimulator` | Pre-recorded FIFF file streamed through `mne_rt_server` (`rtserver://`, or `rtserver://?simulate=1` without a server) | Inherited from the source FIFF (typically 600–5000 Hz) | Inherited from the source FIFF | Linux, macOS, Windows | None — uses the in-tree `mne_rt_server` | Built by default |
-| `ftbuffer` | FieldTrip Buffer (TCP, default port 1972), or a simulated `neuromag2ft` | Set by the producer (simulator: 1000 Hz) | Set by the producer; with `neuromag2ft` the acquisition's channels and measurement info | Linux, macOS, Windows | None for the plugin; the producer (e.g. `neuromag2ft`) runs on the acquisition computer | Built by default |
-| `gusbamp` | g.tec g.USBamp EEG / biosignal amplifier (up to 4 synchronised units), or its simulator | 1200 Hz (also 32 / 64 / 128 / 256 / 512 / 600 / 2400 / 4800 / 9600 / 19200 / 38400 Hz) | Up to 16 inputs per unit × up to 4 units (master + 3 slaves), the master's trigger line (`STI 014`) | Simulator: Linux, macOS, Windows; amplifier: Windows | `gUSBamp.dll` in the Windows system directory, installed with the vendor USB driver | Built by default |
-| `lsladapter` | Lab Streaming Layer (LSL) outlets discovered on the local network | Inherited from the LSL stream | Inherited from the LSL stream | Linux, macOS, Windows | None — uses the Lab Streaming Layer of `mne_acq` (`acq/lsl`) | Built by default |
-| `natus` | Natus Quantum amplifier (clinical EEG, phase-2 epilepsy monitoring) | 2048 Hz | Up to the amplifier configuration (typical 32–128 EEG + auxiliary) | Linux, macOS, Windows (`natus://` receives the UDP datagrams; `natus://?simulate=1` without the amplifier) | Natus SDK v8.4; `startDataTransmit.bat` running on the streaming machine | Built by default |
-| `neuromag` | Neuromag / MEGIN (Elekta) Vectorview or TRIUX MEG read from its acquisition software (DACQ), or its simulator | Set by the acquisition (simulator: 1000 Hz) | The acquisition's MEG, EEG, stimulus and other channels (simulator: 306 MEG and `STI 014`) | Simulator: Linux, macOS, Windows; acquisition: Linux, macOS on the acquisition workstation | None; the DACQ data server and collector of the acquisition software | Built by default |
-| `tmsi` | TMSi Refa / Porti EEG amplifier, or its simulator | 2048 Hz (base rate divided by 1, 2, 4, 8 or 16) | The amplifier's channels: ExG, bipolar, auxiliary, digital inputs (`STI 014`), test ramp | Simulator: Linux, macOS, Windows; amplifier: Windows | `TMSiSDK.dll` in the Windows system directory, installed with the vendor USB driver | Built by default |
+## Device controls
 
-### Live-Status Checklist (per Sensor Plugin)
+While a device is open, its settings, commands and status values (`DeviceControlInfo` of `mne_acq`) appear as the
+panel **Device controls** and as entries `devices/<device>/<control>` of the service's registry, so the window,
+scripts and agents use them alike. Amplifiers with electrodes measure **impedances** on the **Check** step
+(`device.impedances`); the values are shown on the cap layout.
 
-Use this checklist whenever you bring up a new acquisition setup. The plugin will not start streaming unless every item is green.
+{/* TODO(screenshot P6c): mne-scan/check, "Impedances on the Check step" */}
 
-- [ ] Vendor driver installed and the device enumerates in the OS device manager (`lsusb` / Device Manager).
-- [ ] Vendor SDK library file is present in the search path (`*.dll` next to `mne_scan.exe`, or `*.so` / `*.dylib` under the install prefix).
-- [ ] Amplifier powered on **before** MNE Scan is launched.
-- [ ] Sampling frequency and block size configured in the plugin's *Preferences* tab and match the amplifier's allowed values.
-- [ ] FIFF info reports the expected channel count after `Init` (visible in the *Channel Selection* widget).
-- [ ] No `[ERROR]` lines tagged with the plugin name in the MNE Scan log dock when you press the green *Run* button.
+## Before connecting hardware
 
-## Algorithm Plugins
+- Install the vendor's driver; the device must enumerate in the operating system.
+- Vendor SDK libraries are loaded at run time: from the system directory, or from the path given by the device's
+  environment variable (see its page). MNE-CPP builds and simulates every device without them.
+- Switch the amplifier on before connecting.
+- The channel count and sampling rate in the device controls must match the amplifier.
+- The event log of the window (and `observe.alerts`) names the reason when a device cannot be opened; the
+  [acquisition error catalogue](acq-errors.mdx) explains each error.
 
-| Plugin | Role | Notes |
-|--------|------|-------|
-| `averaging` | Real-time evoked-response averaging with baseline correction and artifact thresholds | Triggered by stimulus channels in the input FIFF info |
-| `covariance` | Online noise-covariance estimation | Output is consumable by `rtclustmne` |
-| `hpi` | Continuous HPI coil fitting and head-position monitoring | Requires a MEG input with active HPI coil channels; coil-frequency presets are read from `hpi.json` |
-| `neuronalconnectivity` | Real-time functional connectivity estimation | Input: source-localised data from `rtclustmne` |
-| `noisereduction` | SSP projection, gradient compensation, and real-time filtering | Replaces several offline pre-processing steps |
-| `rtclustmne` | Real-time minimum-norm source estimation (clustered MNE; formerly `rtcmne`) | Requires forward solution (`rtfwd` or pre-computed) + noise covariance |
-| `rtfwd` | Real-time forward-solution recomputation, driven by HPI updates | Pairs with `hpi` for moving-subject MEG |
+## BabyMEG
 
-## IO / Utility Plugins
+The BabyMEG preset reads the acquisition server of a BabyMEG system: channels, sensor positions and gains from its
+command port (6341), data from its data port (6340). `babymeg://?simulate=1` streams a simulated system. The
+**BabyMEG settings** panel sets the server's options and the **HPI** panel fits the head position (see
+[Head position](scan-headmonitoring.mdx)).
 
-| Plugin | Role | Notes |
-|--------|------|-------|
-| `dummytoolbox` | Reference / template plugin for new plugin authors | Not intended for production use |
-| `writetofile` | Streams the pipeline output to a FIFF file on disk | One file per *Run*; filename pattern configurable in the plugin's GUI |
+## Scripting
 
-## Plugin Count
+Every preset's source opens in any program that links `mne_acq`, and from the command line:
 
-18 plugins in total: 9 sensor, 7 algorithm, 2 IO/utility.
+```bash
+mne_acq view "brainamp://?simulate=1&channels=64"
+```
 
-## See Also
+```cpp
+#include <mne/acq/acq.h>
 
-- [Quickstart](./mne-scan-quickstart.mdx)
-- [Deployment Notes](./mne-scan-deployment.mdx)
-- [MNE Scan overview](./scan.mdx)
+mne::register_brainamp_scheme();
+auto device = mne::AcquisitionDevice::open("brainamp://?simulate=1&channels=64");
+```
+
+To add a device of your own, see [Add a device](../development/scan-acq.mdx).

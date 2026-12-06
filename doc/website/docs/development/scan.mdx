@@ -5,20 +5,40 @@ sidebar_label: MNE Scan
 
 # MNE Scan Development
 
-MNE Scan is MNE-CPP's real-time data acquisition and processing application. It is built around a **plugin pipeline** — data flows from acquisition plugins (hardware drivers, file readers, simulators) through processing plugins (filtering, averaging, source localization) to output plugins (file writers, network senders).
+MNE Scan 3.0 is an application of the SDK, not a framework of its own: devices are sources of `mne_acq`, processing
+runs as nodes of the engine, and the window is drawn by `mne_viz`. MNE Scan itself only composes them.
 
-Plugins are loaded as shared libraries at runtime. Each plugin inherits from one of three abstract base classes (`AbstractSensor`, `AbstractAlgorithm`, or `AbstractIOPlugin`) and communicates through typed input/output connectors that the user wires together in the GUI.
+| Directory | Target | Role |
+|---|---|---|
+| `src/apps/mne_scan/core` | `mne_scan_core` (Qt-free) | `ScanSession`: engine, devices by URI or preset, the loaded setup on its executor, recording, event log and the `CommandRegistry`; `ScanClient` for clients of the service; presets |
+| `src/apps/mne_scan/ui` | `mne_scan_ui` (Qt-free) | `ScanWindow`: workflow, views per modality, palette and panels generated from the service's registry, workspace |
+| `src/apps/mne_scan/app` | `mne_scan` | `--headless`: the acquisition service; otherwise the Qt host of the window |
+| `src/apps/mne_scan/sdl` | `mne_scan_sdl` | The SDL host of the window |
+| `resources/mne_scan` | — | `presets.json`, `setups/`, `contributors.json`, images |
+
+The window and the service talk only through the service's command registry, over the control channel (JSON-RPC on
+loopback TCP) with live data in shared memory. Every command therefore exists once, with its parameters as JSON
+Schema, its effects and the states it applies in, and the palette, menus, panels, scripts and the MCP gateway are
+generated from it. The design is described on the [Automation Architecture](automation-architecture.mdx) page.
 
 ## Guides
 
-- **[Acquisition Plugins](scan-acq.mdx)** — Amplifier plugins as thin layers over `mne_acq` sources, with their simulators, and how to add one.
-- **[Creating a Plugin](scan-plugin.mdx)** — Step-by-step guide to building a new MNE Scan plugin using the DummyToolbox template, including CMake setup, virtual functions, connectors, and static build integration.
+- **[Write a processing node](scan-plugin.mdx)**: a node of the engine with live parameters and published results,
+  registered so that setups, the window and agents find it.
+- **[Add a device](scan-acq.mdx)**: a source of `mne_acq` with its simulator, and a preset for MNE Scan.
 
-## Key Concepts
+## Tests
 
-| Concept | Description |
-|---------|-------------|
-| **Connectors** | Typed input/output channels that link plugins in the pipeline |
-| **Ring buffers** | Lock-free `CircularBuffer` instances used for inter-thread data transfer |
-| **Plugin categories** | Sensor (acquisition), Algorithm (processing), IO (output) |
-| **Static builds** | Plugins registered via `Q_IMPORT_PLUGIN` for single-binary deployment |
+| Test | Covers |
+|---|---|
+| `test_scan_session` | The session and its registry: presets, setups, recording, parameters, control channel |
+| `test_scan_headless` | `mne_scan --headless` as a process: setups, recording, JSON output, the service |
+| `test_scan_window` | The window on a live service in both themes and hosts, every modality, `ui.*` commands |
+| `test_engine_scan_nodes` | The processing nodes: parameters, allocation-free processing (also under RealtimeSanitizer) |
+| `test_engine_scan2x_equivalence` | Each node against the output of its 2.x plugin, captured in `test_scan2x_references` |
+| `test_mne_mcp` | The MCP gateway on a running service |
+
+The QtFreeSDK CI job builds the service without Qt and runs a setup headless with a recording.
+
+MNE Scan 2.x (the plugin framework `scShared`, `scMeas`, `scDisp` and its plugins) was removed in 3.0; see
+[Migrating from MNE Scan 2.x](../manual/mne-scan-migration.mdx).

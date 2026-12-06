@@ -70,7 +70,7 @@ jobs:
           --version "$ONNXRUNTIME_VERSION" \
           --output-dir "$GITHUB_WORKSPACE/src/3rdparty/onnxruntime"
 
-    # Only the screenshot tool and what it links or loads (app cores, MNE Scan plugins).
+    # Only the screenshot tool and what it links (the app cores).
     - name: Build mne_doc_shots
       run: |
         cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DUSE_ONNXRUNTIME=ON -DMNE_WARNINGS_AS_ERRORS=ON \

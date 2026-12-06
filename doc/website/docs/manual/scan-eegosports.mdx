@@ -1,32 +1,31 @@
 ---
-title: EEGoSports
-sidebar_label: EEGoSports
+title: ANT Neuro eego
+sidebar_label: ANT Neuro eego
 ---
-# EEGoSports
+# ANT Neuro eego
 
-The EEGoSports plugin streams ANT Neuro eego amplifiers into MNE Scan through the `eego://` source of the
-`mne_acq` library. Without an amplifier it simulates one.
+The preset **ANT Neuro eego** streams eego amplifiers through the `eego://` source of `mne_acq`. Without an amplifier
+it simulates one.
 
-## Building and running
+## Preset and URI
 
-The plugin is built by default. At run time the source loads the eego SDK library (`eego-SDK.dll` on Windows,
-`libeego-SDK.so` on Linux), which ANT Neuro ships with the amplifier, from the path in the environment variable
-`MNE_CPP_EEGO_SDK` or else through the system loader. Switch the amplifier on before starting the acquisition. The
-setup widget sets
+| Parameter | Description |
+|---|---|
+| Serial number | Selects the amplifier (`eego://000123`); empty for the first one |
+| Simulate | 64 referential and 24 bipolar inputs that stream synthetic EEG and trigger codes in the SDK's format |
 
-- **Sampling frequency**: one of the amplifier's rates, 512 Hz by default.
-- **Block size**: the samples per block handed to the connected plugins.
-- **Simulate the amplifier**: 64 referential and 24 bipolar inputs that stream synthetic EEG and trigger codes in the
-  SDK's format.
+The URI also takes `rate` (512 Hz by default), `reference` and `bipolar` (input counts of the simulator),
+`reference_range` and `bipolar_range` (input ranges in volts) and `sdk=` (the SDK library's path). The bipolar
+inputs are `BIP 1` onwards, the trigger input `STI 014`, and the amplifier's sample counter `COUNTER`. Panels: device
+controls and impedances, measured also on the simulated amplifier.
 
-The referential inputs are named and placed after the electrodes of the cap layout chosen in the project setup,
-which also sets the cardinal points: tracked ones from their own `.elc` file, or electrodes of the cap lowered by a
-given distance. The bipolar inputs are `BIP 1` onwards, the trigger input `STI 014`, and the amplifier's sample counter
-`COUNTER`. The **Check impedance values** action measures the electrode impedances, also of the simulated amplifier.
+## Driver
 
-## Simulation and scripting
+The source loads the eego SDK library (`eego-SDK.dll` on Windows, `libeego-SDK.so` on Linux), which ANT Neuro ships
+with the amplifier, from the path in the environment variable `MNE_CPP_EEGO_SDK` or else through the system loader.
+Switch the amplifier on before connecting.
 
-The same source is available to every program that links `mne_acq`:
+## Scripting
 
 ```cpp
 #include <mne/acq/acq.h>
@@ -36,6 +35,4 @@ auto device = mne::AcquisitionDevice::open("eego://?simulate=1&reference=32&bipo
 auto impedances = device->measureImpedances();
 ```
 
-The target selects an amplifier by serial number (`eego://000123`); `sdk=` gives the SDK library's path, and
-`reference_range` and `bipolar_range` the input ranges in volts. `simulate=1` also accepts `seed`, `realtime=0` (as fast
-as possible), `duration` in seconds and `gain`.
+`simulate=1` also accepts `seed`, `realtime=0` (as fast as possible), `duration` in seconds and `gain`.

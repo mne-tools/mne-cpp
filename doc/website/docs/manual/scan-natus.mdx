@@ -4,18 +4,34 @@ sidebar_label: Natus
 ---
 # Natus
 
-|**Please note:** We are working with the SDK v 8.4 so we are only able to connect to a Quantum system. These are typically used in phase 2 surgery of epilepsy.|
+The preset **Natus** receives the datagrams of a Natus streaming machine through the `natus://` source of `mne_acq`,
+on every platform.
 
-Follow the steps below to connect to a Natus amplifier:
+:::note
+The streaming software is built against the Natus SDK 8.4, which connects to Quantum systems, typically used in phase 2
+epilepsy surgery.
+:::
 
-* Select streaming machine. If not present add it to the SelectStreamingMachine Visual studio project and rebuild.
-* Start the startDataTransmit.bat .
-* Check if it connects and streams data based on the message in the left lower corner.
-* Start MNE Scan and add the Natus plugin. Enter the number of channels and the sampling rate set on the amplifier;
-  the datagrams carry the channel count, so a wrong one stops the stream with a message, but not the rate. The
-  streaming machine sends to UDP port 50000 by default; set the address and port where MNE Scan receives them.
-  `Simulate the streaming machine` streams a synthetic session without the amplifier.
+## Preset
 
-The plugin reads the amplifier through the `natus://` source of the acquisition library, which works on every
-platform, e.g. `mne_acq view "natus://0.0.0.0?port=50000&channels=46&rate=2048"`. The streaming machine sends its
-values in units of 0.1 µV; the source turns them into volts.
+| Parameter | Description |
+|---|---|
+| UDP port | Port the streaming machine sends to (50000 by default) |
+| Channels | Channels it sends; the datagrams carry the channel count, so a wrong one stops the stream with a message |
+| Sampling rate | Rate set on the amplifier, in Hz; the datagrams do not carry it |
+| Simulate | Streams a synthetic session without the amplifier |
+
+The streaming machine sends its values in units of 0.1 µV; the source turns them into volts.
+
+## Streaming machine
+
+1. Select the streaming machine; if it is not listed, add it to the `SelectStreamingMachine` project and rebuild it.
+2. Run `startDataTransmit.bat`.
+3. Check that it connects and streams (message in the lower left corner).
+4. Choose the Natus preset in MNE Scan with the channel count and rate of the amplifier.
+
+## Scripting
+
+```bash
+mne_acq view "natus://0.0.0.0?port=50000&channels=46&rate=2048"
+```

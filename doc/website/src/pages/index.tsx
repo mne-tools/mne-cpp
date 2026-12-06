@@ -16,7 +16,7 @@ import styles from './index.module.css';
 const applications = [
     {
         title: 'MNE Scan',
-        description: 'Real-time acquisition and processing of MEG/EEG data with a modular plugin architecture.',
+        description: 'Real-time acquisition and processing of MEG, EEG, fNIRS and imaging streams, as a service with a window, headless or driven by agents.',
         link: '/docs/manual/scan',
         icon: 'img/icon_mne_scan_256x256.png',
     },

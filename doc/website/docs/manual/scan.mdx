@@ -4,34 +4,75 @@ sidebar_label: MNE Scan
 ---
 # MNE Scan
 
-![](https://github.com/mne-cpp/media/blob/main/images/sourceloc.gif?raw=true)
+MNE Scan acquires and processes neurophysiological data in real time: MEG and EEG from amplifiers and MEG systems,
+fNIRS, and imaging streams such as MRI k-space, real-time fMRI volumes and functional ultrasound frames. It records
+everything to FIFF and stores its setups in MNA projects.
 
-MNE Scan is MNE-CPP's real-time data acquisition and processing application. It uses a modular **plugin pipeline** where data flows from acquisition plugins through processing stages to output plugins. Users wire plugins together in a visual GUI, enabling flexible experiment setups without writing code.
+{/* TODO(screenshot P6c): mne-scan/record-meg, "MNE Scan recording the MNE sample data in the MEG/EEG evoked layout" */}
 
-## Key Features
+## How it is built
 
-- **Real-time acquisition** from MEG and EEG hardware (BabyMEG, Neuromag/Elekta/MEGIN, BrainAmp, gUSBamp, EEGoSports, TMSI, Natus) or via generic protocols (FieldTrip Buffer, Lab Streaming Layer)
-- **Signal processing** including real-time filtering, noise reduction (SSP/compensators), signal-space separation, and artifact rejection
-- **Real-time averaging** with configurable baseline correction and artifact thresholds
-- **Forward modeling** with on-the-fly BEM-based computation and optional HPI-driven head-position updates
-- **Source localization** using minimum-norm estimates (MNE), including real-time cortical source mapping with 3D visualization
-- **Head position monitoring** with continuous HPI coil fitting for MEG systems
-- **Neuronal connectivity** estimation in real time
-- **File recording** in FIFF format for offline analysis
-- **Pre-recorded data playback** via the FiffSimulator plugin for testing and development
+MNE Scan 3.0 consists of two processes:
 
-## Plugin Architecture
+- **The acquisition service**, `mne_scan --headless`. It opens the devices, runs the processing of the loaded setup on
+  the engine, records and publishes results. It runs without a window, also in scripts and CI.
+- **The window**, `mne_scan` (Qt host, the default) or `mne_scan_sdl` (SDL host). It finds a running service through
+  its instance file, or starts one, and attaches to it over the control channel; live data arrive through shared
+  memory. Closing or restarting the window never interrupts a recording.
 
-MNE Scan plugins fall into three categories:
+Everything the window does is a command of the service's registry: starting and stopping, opening devices, loading
+setups, recording, setting the parameters of devices and processing nodes. The same commands are available to
+scripts over the control channel and, observe-only until the operator grants more, to agents through
+[`mne_mcp`](tools-mcp.mdx).
 
-| Category | Role | Examples |
-|----------|------|----------|
-| **Sensor** | Acquire data from hardware or network streams | FiffSimulator, BabyMEG, BrainAmp, LSL, FieldTrip Buffer |
-| **Algorithm** | Process data in the pipeline | Averaging, Covariance, Noise Reduction, Forward Solution, MNE, HPI |
-| **IO** | Output or store results | Write-to-File |
+| Part | Role |
+|---|---|
+| Devices | Sources of `mne_acq`, opened by URI; the shipped presets cover every supported device ([Devices and presets](mne-scan-hardware.mdx)) |
+| Processing | Nodes of the engine: filters, averaging, covariance, noise reduction, head position, forward solution, source estimates, connectivity, recording ([Processing](mne-scan-processing.mdx)) |
+| Setups and projects | MNA documents (`.mna`, `.mnx`) with the processing tree, its parameters and the workspace of the window ([Setups, projects and the service](mne-scan-deployment.mdx)) |
+| Window | A workflow from Session to Review, views per modality, a command palette and panels generated from the parameters |
 
-Plugins are loaded as shared libraries at runtime and communicate through typed input/output connectors linked by lock-free ring buffers.
+## The workflow
+
+The top bar leads through five steps:
+
+| Step | What you do |
+|---|---|
+| **Session** | Choose a preset, a recent setup or project, or replay the sample data |
+| **Devices** | Connect the devices and set their parameters |
+| **Check** | Look at signal quality and impedances before recording |
+| **Record** | Watch the live views of the modality, add markers (keys `1`, `2` and `M` for a note), start, pause and stop the recording (`Ctrl+R`) |
+| **Review** | Open the recorded file and the results |
+
+Every action is also in the command palette (`Ctrl+K`), with its shortcut. Two themes share the same colours: Clinic
+Light (default) and Recording Dark for dim MEG and MR rooms.
 
 ## Guides
 
-Below are guides to get you started with MNE Scan.
+- [Quick start](mne-scan-quickstart.mdx): replay the sample data, record, review.
+- [Devices and presets](mne-scan-hardware.mdx) and one page per device family.
+- [Processing](mne-scan-processing.mdx): the nodes and their parameters; [head position](scan-headmonitoring.mdx),
+  [forward solution](scan-forward.mdx) and [source localization](scan-sourceloc.mdx) in detail.
+- [Setups, projects and the service](mne-scan-deployment.mdx): files, `mne_scan --headless`, the control channel,
+  agents and safety.
+- [Modalities](mne-scan-modalities.mdx): MRI on the Bloch simulator, real-time fMRI, fNIRS, functional ultrasound.
+- [Migrating from MNE Scan 2.x](mne-scan-migration.mdx).
+- For developers: [write a processing node](../development/scan-plugin.mdx) and [add a device](../development/scan-acq.mdx).
+
+## History and contributors
+
+MNE Scan has been developed for more than a decade, in four eras:
+
+| Era | Years | Code | People |
+|---|---|---|---|
+| **MNE-X** | 2013-2016 | `mne_x`, `applications/mne_x` with the libraries `xMeas`, `xDisp` and `xShared` | Started by Christoph Dinh and Lorenz Esch, with Limin Sun, Seok Lew, Tim Kunze, Chiran Doshi, Felix Arndt, Ricky Tjen, Florian Schlembach and Martin Luessi |
+| **MNE Scan** (MNE-CPP 0.1) | 2016-2022 | `applications/mne_scan`, the libraries `scMeas`, `scDisp`, `scShared` and the plugins; released with MNE-CPP v0.1.0 in May 2020 | Lorenz Esch, Gabriel Motta, Juan Garcia-Prieto, Ruben Dörfel, Viktor Klüber, Christoph Dinh, Andrey Parfenov, Louis Eichhorst, Simon Heinke, Limin Sun, Johannes Vorwerk, Lars Debor, Robert Dicamillo, Alex Rockhill, Erik Hornberger |
+| **MNE Scan 2.x** | 2022-2026 | `src/applications/mne_scan`, later `src/apps/mne_scan`; MNE-CPP v2.0 to v2.4, with the devices moved into `mne_acq` | Christoph Dinh, Gabriel Motta, Juan Garcia-Prieto, Johannes Vorwerk, Andreas Griesshammer |
+| **MNE Scan 3.0** | 2026 | `src/apps/mne_scan` (`core`, `ui`, `app`, `sdl`) on `mne_acq`, the engine and `mne_viz` | Christoph Dinh |
+
+The splash screen of 2.x also credited Daniel Baumgarten; the scientific direction came from P. Ellen Grant, Yoshio
+Okada, Jens Haueisen and Matti S. Hämäläinen. The 3.0 processing nodes and devices port the algorithms of the 2.x
+plugins, and their source files name the authors of the code they came from.
+
+The About panel of MNE Scan lists everyone who contributed to MNE Scan in any era, generated from the history with
+`python3 scripts/generate_contributors.py --scan` (`resources/mne_scan/contributors.json`).

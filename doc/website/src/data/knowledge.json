@@ -2980,7 +2980,7 @@
       "summary": "Fitting of head-position indicator coils during the recording to track and compensate head movement.",
       "manual": [
         {
-          "label": "Real-time Head Monitoring",
+          "label": "Real-time Head Position",
           "url": "/docs/manual/scan-headmonitoring/"
         }
       ],
