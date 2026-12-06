@@ -32,19 +32,13 @@
       "line_percent": 80.0
     },
     "src/apps/mne_scan/ui/": {
-      "$comment": "MNE Scan 3.0: the toolkit-free window (mne_scan_ui, T4.4), measured by test_scan_window (views in both themes, the workflow on a live service, every modality, the hosts); the G2 application floor.",
-      "unit_depth": 0,
-      "unit_line_percent": 60.0,
-      "line_percent": 60.0
-    },
-    "src/apps/mne_scan/sdl/": {
-      "$comment": "MNE Scan 3.0: mne_scan_sdl, the SDL host of the window, run by test_scan_window; the G2 application floor.",
+      "$comment": "MNE Scan 3.0: the toolkit-free window (mne_scan_ui, T4.4), measured by test_scan_window (views in both themes, the workflow on a live service, every modality, the window logic of both backends in run_scan_window()); the G2 application floor.",
       "unit_depth": 0,
       "unit_line_percent": 60.0,
       "line_percent": 60.0
     },
     "src/apps/mne_scan/app/": {
-      "$comment": "MNE Scan 3.0: the mne_scan executable (the headless acquisition service), measured through the service processes its tests start; the G2 application floor.",
+      "$comment": "MNE Scan 3.0: the mne_scan executable (the headless acquisition service and the window in the backend chosen with --backend qt|sdl, D43), measured through the service and window processes its tests start; the G2 application floor.",
       "unit_depth": 0,
       "unit_line_percent": 60.0,
       "line_percent": 75.0

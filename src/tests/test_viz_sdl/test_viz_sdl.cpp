@@ -24,6 +24,7 @@
 #include <mne/viz/gpu/software_renderer.h>
 #include <mne/viz/views/camera.h>
 #include <mne/viz/workbench/surface_compositor.h>
+#include <mne/viz/workbench/workbench_host.h>
 
 #include <SDL3/SDL.h>
 
@@ -297,6 +298,32 @@ void test_host_on_dummy_driver()
     CHECK(host.run(client) == 3 && detached.frames >= 1);
     host.close_window(id);
     CHECK(host.window_count() == 0 && detached.surface() == nullptr);
+
+    // As a WorkbenchHost: the application draws its menu, the close request may be refused, posted tasks run
+    WorkbenchHost& workbench = host;
+    CHECK(!workbench.native_menus());
+    workbench.set_menus({});
+    int asked = 0;
+    workbench.set_close_handler([&]() {
+        return ++asked >= 2;
+    });
+    bool posted = false;
+    workbench.post([&]() {
+        posted = true;
+    });
+    const std::int64_t before = workbench.frame_count();
+    SDL_Event quit{};
+    quit.type = SDL_EVENT_QUIT;
+    SDL_PushEvent(&quit);
+    CHECK(workbench.run(client, [](std::int64_t) {}) == 3 && asked == 1 && posted);
+    CHECK(workbench.frame_count() == before + 3 && workbench.last_frame_ms() >= 0.0);
+    // The handler agrees: the loop ends at the request
+    SDL_PushEvent(&quit);
+    CHECK(workbench.run(client, [](std::int64_t) {}) == 0 && asked == 2);
+    // close() ends it without asking, also before the loop
+    CHECK(workbench.run(client, [&](std::int64_t) { workbench.close(); }) == 0 && asked == 2);
+    workbench.close();
+    CHECK(workbench.run(client, [](std::int64_t) {}) == 0);
 }
 
 //=============================================================================================================

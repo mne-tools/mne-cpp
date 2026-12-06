@@ -13433,6 +13433,27 @@
       ]
     },
     {
+      "name": "QtWorkbenchHost",
+      "module": "viz_qt",
+      "header": "viz/backends/qt/kit/qt_workbench_host.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_qt_render_surface_view",
+      "example": "ex_viz_workbench",
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 134,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "example_snippet": [
+        "ex_viz_workbench/qt_window.cpp#qt_workbench_host_usage"
+      ]
+    },
+    {
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -15196,6 +15217,48 @@
       "python_url": null,
       "example_snippet": [
         "ex_viz_workbench/qt_window.cpp#workbench_window_usage"
+      ]
+    },
+    {
+      "name": "WorkbenchHost",
+      "module": "viz",
+      "header": "viz/workbench/workbench_host.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_workbench",
+      "example": "ex_viz_workbench",
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 252,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "example_snippet": [
+        "ex_viz_workbench/main.cpp#workbench_host_usage"
+      ]
+    },
+    {
+      "name": "WorkbenchHostOptions",
+      "module": "viz",
+      "header": "viz/workbench/workbench_host.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_workbench",
+      "example": "ex_viz_workbench",
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 253,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "example_snippet": [
+        "ex_viz_workbench/qt_window.cpp#qt_workbench_host_usage"
       ]
     },
     {

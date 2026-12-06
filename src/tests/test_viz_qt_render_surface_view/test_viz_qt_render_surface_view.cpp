@@ -10,13 +10,15 @@
  * @brief    Tests RenderSurfaceView, the QRhiWidget host of any viz::RenderSurfaceClient, with the raw-data browser on the
  *           QRhi Null backend: size, mouse, wheel, key and tooltip forwarding, frames and their shaders, the host
  *           services (clipboard, cursors, input methods, file dialogs through a hook); and
- *           WorkbenchWindow: native menus from menu descriptions and windows of detached tiles.
+ *           WorkbenchWindow: native menus from menu descriptions and windows of detached tiles; QtWorkbenchHost: the
+ *           event loop with its close request, menus and windows behind viz::WorkbenchHost.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/viz/backends/qt/kit/qt_workbench_host.h>
 #include <mne/viz/backends/qt/kit/render_surface_view.h>
 #include <mne/viz/backends/qt/kit/workbench_window.h>
 #include <mne/viz/backends/qt/plots/helpers/rhiframerenderer.h>
@@ -24,6 +26,7 @@
 #include <mne/viz/host/trace_browser_client.h>
 #include <mne/viz/views/trace_buffer.h>
 #include <mne/viz/workbench/tile_workspace.h>
+#include <mne/viz/workbench/workbench_host.h>
 #include <mne/viz/workbench/workbench_shell.h>
 
 #include <rhi/qrhi.h>
@@ -268,6 +271,7 @@ private slots:
     void view_offersHostServices();
     void window_buildsNativeMenus();
     void window_hostsDetachedTiles();
+    void host_runsTheWindow();
     void renderer_drawsOnlyDamage();
     void renderer_matchesSoftware();
     void cleanupTestCase();
@@ -665,6 +669,104 @@ void TestVizQtSurfaceView::window_hostsDetachedTiles()
     QCOMPARE(detachRequests, 3);
     QVERIFY(workspace.redock("raw"));
     window.setClient(nullptr);
+}
+
+//=============================================================================================================
+
+void TestVizQtSurfaceView::host_runsTheWindow()
+{
+    CountingBrowser browser;
+    browser.set_source(&m_buffer);
+    browser.set_sfreq(1000.0);
+    TileWorkspace workspace;
+    WorkbenchTile raw;
+    raw.id = "raw";
+    raw.title = "Raw data";
+    raw.client = &browser;
+    QVERIFY(workspace.add_tile(raw));
+
+    WorkbenchHostOptions options;
+    options.title = "Host";
+    options.width = 640;
+    options.height = 400;
+    QtWorkbenchHost host(options);
+    host.window().view()->setApi(QRhiWidget::Api::Null);
+    QVERIFY(host.is_open() && host.error().empty() && host.native_menus());
+    QCOMPARE(host.window().windowTitle(), QStringLiteral("Host"));
+    QVERIFY(host.renderer_name().starts_with("QRhi"));
+
+    // The menus are native; choosing an entry reaches the command handler
+    MenuItemDescription dark;
+    dark.id = "view.dark";
+    dark.label = "Recording Dark";
+    MenuItemDescription view;
+    view.label = "View";
+    view.children = {dark};
+    host.set_menus({view});
+    std::vector<std::string> commands;
+    host.set_command_handler([&](const std::string& id) {
+        commands.push_back(id);
+    });
+    host.window().menuAction("view.dark")->trigger();
+    QVERIFY((commands == std::vector<std::string>{"view.dark"}));
+
+    const auto topLevel = [](const QString& title) -> QWidget* {
+        for (QWidget* widget : QApplication::topLevelWidgets()) {
+            if (widget->windowTitle() == title && widget->isVisible()) {
+                return widget;
+            }
+        }
+        return nullptr;
+    };
+    // A detached tile gets a window; the user closing it docks the tile
+    host.show_detached_tiles(&workspace);
+    QVERIFY(workspace.detach("raw"));
+    QVERIFY(host.detached_tile_window("raw") > 0);
+    QWidget* tileWindow = topLevel(QStringLiteral("Raw data"));
+    QVERIFY(tileWindow != nullptr);
+    tileWindow->close();
+    QVERIFY(workspace.layout().contains("raw") && host.detached_tile_window("raw") == 0);
+    // Other windows go to the window closed handler
+    CountingBrowser other;
+    other.set_source(&m_buffer);
+    std::vector<int> closed;
+    host.set_window_closed_handler([&](int id) {
+        closed.push_back(id);
+    });
+    const int extra = host.open_window(other, "Other", 300, 200);
+    QWidget* otherWindow = topLevel(QStringLiteral("Other"));
+    QVERIFY(otherWindow != nullptr);
+    otherWindow->close();
+    QVERIFY((closed == std::vector<int>{extra}));
+
+    // The close handler refuses the first close request; posted tasks run in the loop
+    int asked = 0;
+    host.set_close_handler([&]() {
+        return ++asked >= 2;
+    });
+    bool posted = false;
+    host.post([&]() {
+        posted = true;
+    });
+    int ticks = 0;
+    host.run(workspace, [&](std::int64_t) {
+        ++ticks;
+        if (ticks == 3 || ticks == 6) {
+            host.window().close();
+        }
+    });
+    QCOMPARE(asked, 2);
+    QVERIFY(posted && ticks >= 6);
+    QVERIFY(host.frame_count() >= 0 && host.last_frame_ms() >= 0.0);
+    // close() ends the loop without asking
+    asked = 0;
+    host.run(workspace, [&](std::int64_t) {
+        host.close();
+    });
+    QCOMPARE(asked, 0);
+    host.close();
+    QCOMPARE(host.run(workspace, {}), 0);
+    host.show_detached_tiles(nullptr);
 }
 
 //=============================================================================================================

@@ -52,6 +52,8 @@ class TileWorkspace;
 /**
  * @brief How a WorkbenchHost opens its main window.
  *
+ * @snippet ex_viz_workbench/qt_window.cpp qt_workbench_host_usage
+ *
  * @since 3.0.0
  */
 struct WorkbenchHostOptions
