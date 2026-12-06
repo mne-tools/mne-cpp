@@ -832,7 +832,8 @@ EngineExpected<JSONObject> HeadPositionStream::result_summary(std::string_view n
         transform.reserve(16);
         for (Index row = 0; row < 4; ++row) {
             for (Index col = 0; col < 4; ++col) {
-                transform.append(published.dev_head_t(row, col));
+                const JSONValue value(published.dev_head_t(row, col));
+                transform.append(value);
             }
         }
         summary.insert("dev_head_t", transform);

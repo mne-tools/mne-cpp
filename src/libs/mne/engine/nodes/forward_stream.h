@@ -77,7 +77,7 @@ namespace mne
 class ENGINESHARED_EXPORT ForwardStream : public Node
 {
 public:
-    /** @brief The model files and the settings of the 2.x plugin. */
+    /** @brief The model files and the settings of the 2.x plugin. @since 3.0.0 */
     struct Settings
     {
         std::string bem{};                 /**< BEM solution file (-bem-sol.fif or -bem.fif). */
@@ -98,7 +98,7 @@ public:
         std::int64_t seed = 0;             /**< Seed of the clustering's k-means. */
     };
 
-    /** @brief A solution as the node publishes it ("forward"). */
+    /** @brief A solution as the node publishes it ("forward"). @since 3.0.0 */
     struct Published
     {
         std::shared_ptr<const Forward> forward{};                 /**< The solution, clustered if clustering is on. */

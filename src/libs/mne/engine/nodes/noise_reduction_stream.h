@@ -77,7 +77,7 @@ namespace mne
 class ENGINESHARED_EXPORT NoiseReductionStream : public Node
 {
 public:
-    /** @brief The steps and their settings, those of the 2.x plugin's panels. */
+    /** @brief The steps and their settings, those of the 2.x plugin's panels. @since 3.0.0 */
     struct Settings
     {
         bool ssp = false;                         /**< Apply every SSP projector of the measurement info. */

@@ -186,7 +186,8 @@ JSONArray json_list(const std::vector<int>& values)
     JSONArray array;
     array.reserve(values.size());
     for (const int value : values) {
-        array.append(value);
+        const JSONValue item(value);
+        array.append(item);
     }
     return array;
 }
@@ -435,7 +436,8 @@ void head_position_stream_equals_hpi()
     const JSONValue& settings = capture["settings"];
     JSONArray frequencies;
     for (const int hz : int_list(settings["coil_frequencies"])) {
-        frequencies.append(hz);
+        const JSONValue frequency(hz);
+        frequencies.append(frequency);
     }
     JSONObject attributes{{"coil_frequencies", frequencies},
                           {"window", settings["window"].to_int()},
