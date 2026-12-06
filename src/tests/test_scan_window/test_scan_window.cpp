@@ -134,7 +134,7 @@ bool pump(ScanWindow& window, const std::function<bool()>& done, std::chrono::mi
 CommandOutcome call_while_pumping(ScanWindow& window, const std::function<CommandOutcome()>& call)
 {
     std::future<CommandOutcome> result = std::async(std::launch::async, call);
-    pump(window, [&]() { return result.wait_for(0ms) == std::future_status::ready; }, 60s);
+    pump(window, [&]() { return result.wait_for(0ms) == std::future_status::ready; }, 150s);
     return result.get();
 }
 
@@ -853,9 +853,10 @@ void TestScanWindow::answersOnItsControlEndpoint()
     QVERIFY(inspected.has_value());
     QCOMPARE(inspected->to_object()["step"].to_string(), std::string_view(m_window->step()));
     const CommandOutcome shot = call_while_pumping(*m_window, [&]() {
-        return (*operatorClient)->call("ui.screenshot", JSONObject{{"width", 640}, {"height", 400}, {"theme", "dark"}});
+        // A whole window in software takes long on a loaded machine (the gate runs every test at once)
+        return (*operatorClient)->call("ui.screenshot", JSONObject{{"width", 640}, {"height", 400}, {"theme", "dark"}}, 120s);
     });
-    QVERIFY(shot.has_value());
+    QVERIFY2(shot.has_value(), shot.has_value() ? "" : (shot.error().code + ": " + shot.error().message).c_str());
     const std::optional<std::vector<std::byte>> png = from_base64(shot->to_object()["png"].to_string());
     QVERIFY(png.has_value());
     const auto decoded = RasterImage::decode_png(std::span(reinterpret_cast<const std::uint8_t*>(png->data()), png->size())); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): bytes
@@ -865,7 +866,7 @@ void TestScanWindow::answersOnItsControlEndpoint()
     QVERIFY(!m_window->theme().is_dark); // the screenshot's theme does not stay
     const std::string file = m_dir.filePath("tile.png").toStdString();
     QVERIFY(call_while_pumping(*m_window, [&]() { return (*operatorClient)->call("ui.screenshot", JSONObject{{"tile", "unknown"}}); }).has_value() == false);
-    QVERIFY(call_while_pumping(*m_window, [&]() { return (*operatorClient)->call("ui.screenshot", JSONObject{{"file", file}, {"width", 320}, {"height", 200}}); }).has_value());
+    QVERIFY(call_while_pumping(*m_window, [&]() { return (*operatorClient)->call("ui.screenshot", JSONObject{{"file", file}, {"width", 320}, {"height", 200}}, 120s); }).has_value());
     QVERIFY(std::filesystem::exists(file));
     QVERIFY(call_while_pumping(*m_window, [&]() { return (*operatorClient)->call("ui.commands"); })->to_object()["commands"].to_array().size() > 20);
 
