@@ -331,6 +331,9 @@ void bench_sdl_gpu(const std::filesystem::path& data, int frames)
         std::vector<double> unchanged;
         std::vector<double> live;
         std::vector<double> full;
+        unchanged.reserve(static_cast<std::size_t>(frames));
+        live.reserve(static_cast<std::size_t>(frames));
+        full.reserve(static_cast<std::size_t>(frames));
         for (int i = 0; i < frames; ++i) {
             unchanged.push_back(timed(false, false));
         }
