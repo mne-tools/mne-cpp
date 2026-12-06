@@ -40,7 +40,6 @@
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-class QInputMethodEvent;
 class QRhi;
 class QRhiCommandBuffer;
 class QRhiRenderTarget;
@@ -216,28 +215,6 @@ protected:
      * @return Whether the event was handled.
      */
     bool event(QEvent* event) override;
-
-    //=========================================================================================================
-    /**
-     * Hands text committed by an input method to the client as characters and the composition as text editing.
-     *
-     * @param[in] event     The input method event.
-     *
-     * @since 3.0.0
-     */
-    void inputMethodEvent(QInputMethodEvent* event) override;
-
-    //=========================================================================================================
-    /**
-     * Answers the input method: whether a text field of the client has the focus and where its caret is.
-     *
-     * @param[in] query     What the input method asks.
-     *
-     * @return The answer.
-     *
-     * @since 3.0.0
-     */
-    QVariant inputMethodQuery(Qt::InputMethodQuery query) const override;
 
 private:
     struct Impl;

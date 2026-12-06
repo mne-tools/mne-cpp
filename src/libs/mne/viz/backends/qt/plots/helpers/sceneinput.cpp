@@ -151,36 +151,3 @@ mne::viz::KeyEvent mne::viz::qt::to_scene_key_event(const QKeyEvent& event)
     }
     return key;
 }
-
-//=============================================================================================================
-
-Qt::CursorShape mne::viz::qt::to_qt_cursor(viz::CursorShape shape)
-{
-    switch (shape) {
-        case viz::CursorShape::SizeHorizontal:
-            return Qt::SizeHorCursor;
-        case viz::CursorShape::SizeVertical:
-            return Qt::SizeVerCursor;
-        case viz::CursorShape::SizeAll:
-            return Qt::SizeAllCursor;
-        case viz::CursorShape::Text:
-            return Qt::IBeamCursor;
-        case viz::CursorShape::Pointer:
-            return Qt::PointingHandCursor;
-        case viz::CursorShape::Crosshair:
-            return Qt::CrossCursor;
-        case viz::CursorShape::Wait:
-            return Qt::WaitCursor;
-        case viz::CursorShape::Busy:
-            return Qt::BusyCursor;
-        case viz::CursorShape::Forbidden:
-            return Qt::ForbiddenCursor;
-        case viz::CursorShape::SizeDiagonalDown:
-            return Qt::SizeFDiagCursor;
-        case viz::CursorShape::SizeDiagonalUp:
-            return Qt::SizeBDiagCursor;
-        case viz::CursorShape::Default:
-            break;
-    }
-    return Qt::ArrowCursor;
-}

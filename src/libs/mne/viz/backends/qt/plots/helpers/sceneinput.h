@@ -24,12 +24,6 @@
 #include <mne/viz/views/input_event.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtCore/qnamespace.h>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -82,16 +76,6 @@ VIZQTSHARED_EXPORT viz::WheelEvent to_scene_wheel_event(const QWheelEvent& event
  * @since 3.0.0
  */
 VIZQTSHARED_EXPORT viz::KeyEvent to_scene_key_event(const QKeyEvent& event);
-
-//=============================================================================================================
-/**
- * @param[in] shape   Pointer shape a view asks for.
- *
- * @return The Qt cursor of the shape.
- *
- * @since 3.0.0
- */
-VIZQTSHARED_EXPORT Qt::CursorShape to_qt_cursor(viz::CursorShape shape);
 
 } // namespace mne::viz::qt
 

@@ -22,7 +22,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../figures/geometry.h"
+#include <mne/viz/figures/geometry.h>
 #include "../gpu/gpu_frame.h"
 #include "../views/input_event.h"
 #include "../viz_global.h"

@@ -206,6 +206,7 @@ struct RhiFrameRenderer::Impl
     std::unique_ptr<QRhiTextureRenderTarget> keptTarget;
     std::unique_ptr<QRhiRenderPassDescriptor> keptPass;
     std::unique_ptr<QRhiRenderBuffer> keptDepth;
+    decltype(kept.get()) keptDestination = nullptr; /**< The colour texture of the target the kept frame is copied to. */
     bool keptValid = false;
     std::vector<GPURect> redrawn;
 
@@ -242,15 +243,18 @@ struct RhiFrameRenderer::Impl
         if (linearSampler) {
             return;
         }
-        linearSampler.reset(rhi->newSampler(QRhiSampler::Linear, QRhiSampler::Linear, QRhiSampler::None, QRhiSampler::ClampToEdge, QRhiSampler::ClampToEdge));
-        linearSampler->create();
-        nearestSampler.reset(rhi->newSampler(QRhiSampler::Nearest, QRhiSampler::Nearest, QRhiSampler::None, QRhiSampler::ClampToEdge, QRhiSampler::ClampToEdge));
-        nearestSampler->create();
-        mipmapSampler.reset(rhi->newSampler(QRhiSampler::Linear, QRhiSampler::Linear, QRhiSampler::Linear, QRhiSampler::ClampToEdge, QRhiSampler::ClampToEdge));
-        mipmapSampler->create();
+        const auto sampler = [this](QRhiSampler::Filter filter, QRhiSampler::Filter mipmaps) {
+            std::unique_ptr<QRhiSampler> created(rhi->newSampler(filter, filter, mipmaps, QRhiSampler::ClampToEdge, QRhiSampler::ClampToEdge));
+            created->create();
+            return created;
+        };
+        linearSampler = sampler(QRhiSampler::Linear, QRhiSampler::None);
+        nearestSampler = sampler(QRhiSampler::Nearest, QRhiSampler::None);
+        mipmapSampler = sampler(QRhiSampler::Linear, QRhiSampler::Linear);
     }
 
-    QRhiRenderTarget* keptRenderTarget(QRhiRenderTarget* target);
+    template<typename RenderTarget>
+    RenderTarget* keptRenderTarget(RenderTarget* target);
     GPUDraw fillDraw(const GPURect& rect, Color color);
 
     QRhiBuffer* buffer(GpuHandle handle, const GPUResources& resources, QRhiResourceUpdateBatch* batch);
@@ -275,9 +279,9 @@ QRhiBuffer* RhiFrameRenderer::Impl::buffer(GpuHandle handle, const GPUResources&
         return cached.buffer.get();
     }
     const auto size = static_cast<quint32>(source->data.size());
-    const QRhiBuffer::UsageFlags usage = source->usage == GPUBufferUsage::Vertex ? QRhiBuffer::VertexBuffer : QRhiBuffer::IndexBuffer;
+    const auto usage = source->usage == GPUBufferUsage::Vertex ? QRhiBuffer::VertexBuffer : QRhiBuffer::IndexBuffer;
     // Buffers that change after their first upload become dynamic, e.g. streamed trace vertices
-    const QRhiBuffer::Type type = cached.uploads > 0 ? QRhiBuffer::Dynamic : QRhiBuffer::Static;
+    const auto type = cached.uploads > 0 ? QRhiBuffer::Dynamic : QRhiBuffer::Static;
     if (!cached.buffer || cached.buffer->size() < size || cached.buffer->type() != type) {
         cached.buffer.reset(rhi->newBuffer(type, usage, size));
         if (!cached.buffer->create()) {
@@ -309,10 +313,9 @@ QRhiTexture* RhiFrameRenderer::Impl::texture(GpuHandle handle, const GPUResource
         return cached.texture.get();
     }
     const QSize size(std::max(source->pixel_width(), 1), std::max(source->pixel_height(), 1));
-    QImage image;
+    QImage image(size, QImage::Format_RGBA8888);
+    image.fill(0);
     if (const Image* pixels = std::get_if<Image>(&source->content)) {
-        image = QImage(size, QImage::Format_RGBA8888);
-        image.fill(Qt::transparent);
         if (pixels->width > 0 && pixels->height > 0) {
             for (int y = 0; y < pixels->height; ++y) {
                 std::memcpy(image.scanLine(y), pixels->rgba.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(pixels->width) * 4,
@@ -320,15 +323,16 @@ QRhiTexture* RhiFrameRenderer::Impl::texture(GpuHandle handle, const GPUResource
             }
         }
     } else {
-        image = QImage(size, QImage::Format_RGBA8888);
         image.setDevicePixelRatio(source->scale);
-        image.fill(Qt::transparent);
         QPainter painter(&image);
         painter.setRenderHint(QPainter::Antialiasing, false);
         paint_scene(painter, std::get<DisplayList>(source->content), font);
     }
     if (!cached.texture || cached.size != size || cached.mipmaps != source->mipmaps) {
-        const QRhiTexture::Flags flags = source->mipmaps ? QRhiTexture::Flags(QRhiTexture::MipMapped | QRhiTexture::UsedWithGenerateMips) : QRhiTexture::Flags();
+        QRhiTexture::Flags flags;
+        if (source->mipmaps) {
+            flags = QRhiTexture::MipMapped | QRhiTexture::UsedWithGenerateMips;
+        }
         cached.texture.reset(rhi->newTexture(QRhiTexture::RGBA8, size, 1, flags));
         if (!cached.texture->create()) {
             cached.texture.reset();
@@ -382,7 +386,7 @@ QRhiShaderResourceBindings* RhiFrameRenderer::Impl::shaderBindings(const GPUDraw
         list.push_back(QRhiShaderResourceBinding::uniformBufferWithDynamicOffset(draw.uniforms[i].binding, kAllStages, uniforms.get(), blockSizes[i]));
     }
     for (const GPUTextureBinding& binding : draw.textures) {
-        QRhiTexture* tex = texture(binding.texture, resources, batch);
+        auto* tex = texture(binding.texture, resources, batch);
         const GPUTexture* source = resources.texture(binding.texture);
         if (!tex || !source) {
             return nullptr;
@@ -417,7 +421,7 @@ QRhiGraphicsPipeline* RhiFrameRenderer::Impl::pipeline(GpuHandle handle, const G
         return nullptr;
     }
     Pipeline& cached = pipelines[handle];
-    const QVector<quint32> serialized = target->renderPassDescriptor()->serializedFormat();
+    const auto serialized = target->renderPassDescriptor()->serializedFormat();
     const std::vector<std::uint32_t> format(serialized.begin(), serialized.end());
     if (cached.pipeline && cached.renderPassFormat == format && cached.sampleCount == target->sampleCount()) {
         return cached.pipeline.get();
@@ -527,19 +531,21 @@ GPUFrameTarget RhiFrameRenderer::frameTarget(QRhi* rhi, QRhiRenderTarget* target
 
 //=============================================================================================================
 
-QRhiRenderTarget* RhiFrameRenderer::Impl::keptRenderTarget(QRhiRenderTarget* target)
+template<typename RenderTarget>
+RenderTarget* RhiFrameRenderer::Impl::keptRenderTarget(RenderTarget* target)
 {
     // Only a single-sampled texture target can take a copy of the kept texture
     if (target->resourceType() != QRhiResource::TextureRenderTarget || target->sampleCount() != 1) {
         return nullptr;
     }
     const auto* textureTarget = static_cast<QRhiTextureRenderTarget*>(target);
-    const QRhiColorAttachment* attachment = textureTarget->description().cbeginColorAttachments();
+    const auto* attachment = textureTarget->description().cbeginColorAttachments();
     if (!attachment || !attachment->texture()) {
         return nullptr;
     }
-    const QSize size = target->pixelSize();
-    const QRhiTexture::Format format = attachment->texture()->format();
+    const auto size = target->pixelSize();
+    const auto format = attachment->texture()->format();
+    keptDestination = attachment->texture();
     if (kept && kept->pixelSize() == size && kept->format() == format) {
         return keptTarget.get();
     }
@@ -617,7 +623,7 @@ void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBu
     const GPURect whole{0, 0, size.width(), size.height()};
 
     // A frame with damage is drawn into the kept texture, only where it changed, and copied to the target
-    QRhiRenderTarget* drawTarget = frame.damage ? d.keptRenderTarget(target) : nullptr;
+    auto* drawTarget = frame.damage ? d.keptRenderTarget(target) : nullptr;
     if (drawTarget) {
         if (!d.keptValid) {
             add_damage(d.redrawn, whole);
@@ -749,7 +755,7 @@ void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBu
             }
             bool complete = !draw.uniforms.empty() ? d.uniforms != nullptr : true;
             for (const GpuHandle handle : draw.vertex_buffers) {
-                QRhiBuffer* vertexBuffer = impl.buffer(handle, source, batch);
+                auto* vertexBuffer = impl.buffer(handle, source, batch);
                 complete = complete && vertexBuffer;
                 prepared.inputs.emplace_back(vertexBuffer, 0);
             }
@@ -805,10 +811,8 @@ void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBu
 
     if (incremental) {
         // The target gets the whole kept frame
-        const auto* textureTarget = static_cast<QRhiTextureRenderTarget*>(target);
-        QRhiTexture* destination = textureTarget->description().cbeginColorAttachments()->texture();
-        QRhiResourceUpdateBatch* copy = rhi->nextResourceUpdateBatch();
-        copy->copyTexture(destination, d.kept.get());
+        auto* copy = rhi->nextResourceUpdateBatch();
+        copy->copyTexture(d.keptDestination, d.kept.get());
         cb->resourceUpdate(copy);
     }
 }
@@ -838,17 +842,17 @@ std::vector<std::string> RhiFrameRenderer::checkShaders(const GPUFrame& frame, c
                 problems.push_back(std::format("{}: no shaders", id));
                 continue;
             }
-            const QShaderDescription vertex = stages->first.description();
-            const QShaderDescription fragment = stages->second.description();
+            const auto vertex = stages->first.description();
+            const auto fragment = stages->second.description();
 
             // Uniform blocks of both stages by binding
             std::map<int, int> blocks;
             std::map<int, int> samplers;
-            for (const QShaderDescription& description : {vertex, fragment}) {
-                for (const QShaderDescription::UniformBlock& block : description.uniformBlocks()) {
+            for (const auto& description : {vertex, fragment}) {
+                for (const auto& block : description.uniformBlocks()) {
                     blocks[block.binding] = block.size;
                 }
-                for (const QShaderDescription::InOutVariable& sampler : description.combinedImageSamplers()) {
+                for (const auto& sampler : description.combinedImageSamplers()) {
                     samplers[sampler.binding] = 1;
                 }
             }
@@ -875,7 +879,7 @@ std::vector<std::string> RhiFrameRenderer::checkShaders(const GPUFrame& frame, c
 
             // Vertex inputs
             std::map<int, int> inputs;
-            for (const QShaderDescription::InOutVariable& input : vertex.inputVariables()) {
+            for (const auto& input : vertex.inputVariables()) {
                 // BATCHABLE shaders get an input for Qt Quick's batching that only Qt Quick feeds
                 if (input.name.startsWith("_qt_")) {
                     continue;

@@ -123,7 +123,18 @@ QFont overlayBaseFont()
 
 Qt::CursorShape toQtCursor(viz::CursorShape shape)
 {
-    return to_qt_cursor(shape);
+    switch (shape) {
+        case viz::CursorShape::SizeHorizontal:
+            return Qt::SizeHorCursor;
+        case viz::CursorShape::SizeVertical:
+            return Qt::SizeVerCursor;
+        case viz::CursorShape::SizeAll:
+            return Qt::SizeAllCursor;
+        default:
+            // Default, and the shapes the brain view does not use
+            break;
+    }
+    return Qt::ArrowCursor;
 }
 
 mne::viz::PixelSize toPixelSize(const QSize& size)
