@@ -54,6 +54,8 @@ class Canvas;
 /**
  * @brief One step of the workflow stepper in the top bar.
  *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
+ *
  * @since 3.0.0
  */
 struct WorkflowStep
@@ -75,6 +77,8 @@ struct WorkflowStep
 //=============================================================================================================
 /**
  * @brief A global health chip of the top bar, e.g. acquisition rate, head position or disk space.
+ *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
  *
  * @since 3.0.0
  */
@@ -105,6 +109,8 @@ enum class RecordingState
 /**
  * @brief An entry of the icon rail that switches the side panel.
  *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
+ *
  * @since 3.0.0
  */
 struct RailEntry
@@ -120,6 +126,8 @@ struct RailEntry
 /**
  * @brief A row of an inspector section: a label and a value, optionally with a severity and a level bar.
  *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
+ *
  * @since 3.0.0
  */
 struct InspectorRow
@@ -134,6 +142,8 @@ struct InspectorRow
 //=============================================================================================================
 /**
  * @brief A collapsible section of the inspector: rows, or a child client such as a FormView of generated controls.
+ *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
  *
  * @since 3.0.0
  */
@@ -153,6 +163,8 @@ struct InspectorSection
 /**
  * @brief A marker key: the key that adds an event of one type, with its name and colour.
  *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
+ *
  * @since 3.0.0
  */
 struct MarkerKey
@@ -165,6 +177,8 @@ struct MarkerKey
 //=============================================================================================================
 /**
  * @brief An event on the event strip.
+ *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
  *
  * @since 3.0.0
  */
@@ -179,6 +193,8 @@ struct TimelineMarker
 //=============================================================================================================
 /**
  * @brief Content of the event strip: a time window with the latest events and the marker keys.
+ *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
  *
  * @since 3.0.0
  */
@@ -195,6 +211,8 @@ struct EventStripContent
 //=============================================================================================================
 /**
  * @brief A field of the status bar.
+ *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
  *
  * @since 3.0.0
  */
@@ -213,6 +231,8 @@ struct StatusItem
 /**
  * @brief A transient notification in the bottom-right corner.
  *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
+ *
  * @since 3.0.0
  */
 struct ToastMessage
@@ -229,6 +249,8 @@ struct ToastMessage
 /**
  * @brief An alarm or notice of the alert centre.
  *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
+ *
  * @since 3.0.0
  */
 struct AlertEntry
@@ -244,6 +266,8 @@ struct AlertEntry
 //=============================================================================================================
 /**
  * @brief A modal confirmation, e.g. before stopping a recording or turning off a stimulator.
+ *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
  *
  * @since 3.0.0
  */
@@ -264,6 +288,8 @@ struct ConfirmationDialog
 /**
  * @brief A recently used setup on the welcome screen.
  *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
+ *
  * @since 3.0.0
  */
 struct RecentSetup
@@ -280,6 +306,8 @@ struct RecentSetup
 /**
  * @brief A preset card on the welcome screen, e.g. "Replay sample data".
  *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
+ *
  * @since 3.0.0
  */
 struct PresetCard
@@ -295,6 +323,8 @@ struct PresetCard
 //=============================================================================================================
 /**
  * @brief The welcome screen shown while no tile is open.
+ *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
  *
  * @since 3.0.0
  */

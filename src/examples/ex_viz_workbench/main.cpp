@@ -92,10 +92,10 @@ mne::RasterImage to_rgb(const Image& image)
     return rgb;
 }
 
-//! [workbench_usage]
 /** Draws a screen headless: the shell gets a size and font metrics, its frame goes through the software renderer. */
 Image render(ScanScreen& screen, int width, int height, double ratio, SoftwareRenderer& renderer, const TextMetrics& metrics)
 {
+    //! [workbench_usage]
     WorkbenchShell& shell = screen.shell();
     shell.set_text_metrics(&metrics);
     RenderSurfaceSize size;
@@ -110,8 +110,8 @@ Image render(ScanScreen& screen, int width, int height, double ratio, SoftwareRe
     target.pixel_height = size.pixel_height;
     target.device_pixel_ratio = ratio;
     return renderer.render(shell.frame(target), shell.resources());
+    //! [workbench_usage]
 }
-//! [workbench_usage]
 
 int render_mockups(const std::filesystem::path& out, const std::filesystem::path& data)
 {

@@ -68,6 +68,8 @@ enum class SplitOrientation
 /**
  * @brief A stack of tabbed tiles placed in a rectangle by TileLayout::arrange().
  *
+ * @snippet ex_viz_workbench/main.cpp tile_layout_usage
+ *
  * @since 3.0.0
  */
 struct TileStackSlot
@@ -80,6 +82,8 @@ struct TileStackSlot
 //=============================================================================================================
 /**
  * @brief A draggable divider between two children of a split, placed by TileLayout::arrange().
+ *
+ * @snippet ex_viz_workbench/main.cpp tile_layout_usage
  *
  * @since 3.0.0
  */
@@ -97,6 +101,8 @@ struct TileDividerSlot
 //=============================================================================================================
 /**
  * @brief Stacks and dividers of a layout in a rectangle.
+ *
+ * @snippet ex_viz_workbench/main.cpp tile_layout_usage
  *
  * @since 3.0.0
  */

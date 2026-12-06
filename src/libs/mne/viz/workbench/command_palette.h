@@ -48,6 +48,8 @@ class TextMetrics;
 /**
  * @brief A command as the palette shows it. Applications fill entries from their command registry.
  *
+ * @snippet ex_viz_workbench/mockups.cpp command_palette_usage
+ *
  * @since 3.0.0
  */
 struct PaletteEntry

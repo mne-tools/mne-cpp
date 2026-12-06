@@ -219,6 +219,8 @@ protected:
  *
  * @tparam T   A type whose swap is noexcept and allocates nothing.
  *
+ * @snippet ex_engine_live/main.cpp engine_live_parameters
+ *
  * @since 3.0.0
  */
 template<class T>

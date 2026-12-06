@@ -903,8 +903,11 @@ EngineExpected<JSONObject> EvokedStream::result_summary(std::string_view name) c
         JSONArray codes;
         JSONArray nave;
         for (std::size_t i = 0; i < published.codes.size(); ++i) {
-            codes.append(published.codes[i]);
-            nave.append(published.nave[i]);
+            // Named values: moving a JSONValue temporary into the array trips GCC 14's -Wmaybe-uninitialized at -O1
+            const JSONValue code(published.codes[i]);
+            const JSONValue count(published.nave[i]);
+            codes.append(code);
+            nave.append(count);
         }
         summary.insert("version", static_cast<std::int64_t>(version));
         summary.insert("sample", static_cast<std::int64_t>(sample));

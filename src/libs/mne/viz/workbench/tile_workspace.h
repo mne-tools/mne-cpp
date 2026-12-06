@@ -56,6 +56,8 @@ class DetachedTileView;
  * @brief A compact control floating over a tile's content: a toggle, a stepper with a value, a short choice or an
  * action. Quick-control groups give the few settings a view needs at hand (scale, time window, filter on/off).
  *
+ * @snippet ex_viz_workbench/mockups.cpp tile_workspace_usage
+ *
  * @since 3.0.0
  */
 struct QuickControl
@@ -99,6 +101,8 @@ enum class QuickControlAction
 //=============================================================================================================
 /**
  * @brief A view in the workspace: a child client with a title, a stream badge, view kinds and quick controls.
+ *
+ * @snippet ex_viz_workbench/mockups.cpp tile_workspace_usage
  *
  * @since 3.0.0
  */

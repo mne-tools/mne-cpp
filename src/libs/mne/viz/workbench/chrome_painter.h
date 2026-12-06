@@ -98,6 +98,8 @@ VIZSHARED_EXPORT std::string_view severity_name(StatusSeverity severity);
 /**
  * @brief The interaction state of a control while it is drawn.
  *
+ * @snippet ex_viz_workbench/mockups.cpp chrome_painter_usage
+ *
  * @since 3.0.0
  */
 struct ControlState

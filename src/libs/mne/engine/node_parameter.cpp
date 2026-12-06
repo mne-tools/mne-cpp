@@ -180,7 +180,9 @@ JSONValue mne::parameter_to_json(const NodeParameterValue& value)
                 JSONArray array;
                 array.reserve(v.size());
                 for (const double item : v) {
-                    array.append(item);
+                    // A named value: moving a JSONValue temporary into the array trips GCC 14's -Wmaybe-uninitialized at -O1
+                    const JSONValue entry(item);
+                    array.append(entry);
                 }
                 return JSONValue(std::move(array));
             } else {
