@@ -138,6 +138,7 @@ private slots:
     void servesAWindowFromAnotherProcess();
     void exportsASimulatedFMRIRun();
     void runsRealTimeFMRIFromTheSimulatedExport();
+    void refusesAnUnreadableForwardSolution();
 
 private:
     std::filesystem::path resources() const;
@@ -611,6 +612,33 @@ void TestScanSession::exportsASimulatedFMRIRun()
     QVERIFY(std::filesystem::exists(made / "bold_00001.dcm"));
     temporary->reset();
     QVERIFY(!std::filesystem::exists(made));
+}
+
+//=============================================================================================================
+
+void TestScanSession::refusesAnUnreadableForwardSolution()
+{
+    // A forward solution that cannot be read fails setup.load with its file named; the session goes on
+    ScanSession session(ScanSession::Options{.application = "test_scan", .version = "3.0.0", .output_dir = std::filesystem::path(m_dir.path().toStdString()) / "forward", .presets_file = {}, .shared_displays = true, .timing = false});
+    auto project = Project::read(resources() / "mne_scan" / "setups" / "scan_dspm.mna");
+    QVERIFY(project.has_value());
+    EngineSetup setup = project->setups.front();
+    setup.sources.front().attributes["uri"] = "synthetic://?eeg=8&sfreq=1000";
+    bool inverse = false;
+    for (PipelineNode& node : setup.graph.nodes()) {
+        if (node.op_type == "source_estimate_stream") {
+            node.attributes["forward"] = "no-such-folder/missing-fwd.fif";
+            inverse = true;
+        }
+    }
+    QVERIFY(inverse);
+    const auto loaded = session.load_setup(setup);
+    QVERIFY(!loaded);
+    QVERIFY2(loaded.error().message.find("missing-fwd.fif") != std::string::npos, loaded.error().message.c_str());
+    QVERIFY(std::ranges::any_of(session.events().since(0, 0, "session"), [](const ScanEvent& event) { return event.text.find("missing-fwd.fif") != std::string::npos; }));
+    const auto other = session.load(resources() / "mne_scan" / "setups" / "scan_default.mna");
+    QVERIFY2(other, other ? "" : other.error().message.c_str());
+    QCOMPARE(session.state(), std::string("ready"));
 }
 
 //=============================================================================================================
