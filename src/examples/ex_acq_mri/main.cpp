@@ -19,7 +19,10 @@
  * head, with the closed loop and with the motion correction off; the example checks that the corrected image matches
  * the still head and the uncorrected one does not, that the flip angle rose after the trigger, that every trajectory
  * was verified, and that the engine's image equals one reconstructed directly from the readouts (MRReadoutDecoder and
- * KSpaceReconstruction without the engine). With MNE_CPP_FIGURE_DIR set, the three images are written as a figure.
+ * KSpaceReconstruction without the engine). Then real-time fMRI: a simulated scanner exports a block-design run of
+ * BOLD volumes as Siemens mosaics (write_dicom() of mne_io) into a folder while a VolumeFolderSource streams them, one
+ * volume per sample with its geometry and acquisition time; the example checks that the task region lights up. With
+ * MNE_CPP_FIGURE_DIR set, the three MR images and the fMRI activation are written as figures.
  */
 
 //=============================================================================================================
@@ -28,6 +31,7 @@
 
 #include <mne/acq/acq.h>
 #include <mne/engine/engine.h>
+#include <mne/io/io.h>
 #include <mne/mri/mri.h>
 #include <mne/viz/viz.h>
 
@@ -41,17 +45,22 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <complex>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <format>
 #include <memory>
 #include <print>
+#include <random>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 //=============================================================================================================
@@ -238,6 +247,145 @@ std::vector<double> montage(const std::vector<const MatrixXd*>& images, int gap)
     return values;
 }
 
+constexpr std::uint32_t kFmriX = 16;
+constexpr std::uint32_t kFmriY = 16;
+constexpr std::uint32_t kFmriZ = 6;
+constexpr int kFmriVolumes = 16;
+
+/** Whether voxel (x, y, z) lies in the region that answers the task. */
+bool in_task_region(std::uint32_t x, std::uint32_t y, std::uint32_t z)
+{
+    const double dx = static_cast<double>(x) - 10.0;
+    const double dy = static_cast<double>(y) - 7.0;
+    const double dz = static_cast<double>(z) - 3.0;
+    return dx * dx + dy * dy + dz * dz <= 9.0;
+}
+
+/** Whether volume @p v lies in a task block: 4 volumes of rest, then 4 of task. */
+bool task_block(int v)
+{
+    return v % 8 >= 4;
+}
+
+/** Volume @p v of a block-design BOLD run as a Siemens mosaic of 3 x 3 tiles: 1000 at rest, +40 in the region during the task. */
+DICOMImage bold_mosaic(int v)
+{
+    //! [io_dicom_write]
+    DICOMImage image;
+    image.mosaic_images = kFmriZ; // six 16 x 16 slices tiled 3 x 3 into one 48 x 48 image, as a Siemens scanner exports them
+    image.rows = static_cast<std::uint16_t>(3 * kFmriY);
+    image.columns = static_cast<std::uint16_t>(3 * kFmriX);
+    image.pixel_spacing = {3.0, 3.0};
+    image.slice_thickness = 4.0;
+    image.image_position = std::array<double, 3>{-72.0, -72.0, -10.0};
+    image.image_orientation = std::array<double, 6>{1.0, 0.0, 0.0, 0.0, 1.0, 0.0};
+    image.repetition_time = 1000.0;
+    image.acquisition_number = v + 1;
+    image.acquisition_time = 9.0 * 3600.0 + v; // 09:00:00 plus one TR per volume
+    image.pixels.assign(std::size_t{image.rows} * image.columns, 0.0F);
+    //! [io_dicom_write]
+    std::mt19937 noise(static_cast<std::uint32_t>(v));
+    std::uniform_int_distribution<int> jitter(-2, 2);
+    for (std::uint32_t z = 0; z < kFmriZ; ++z) {
+        for (std::uint32_t y = 0; y < kFmriY; ++y) {
+            for (std::uint32_t x = 0; x < kFmriX; ++x) {
+                const double bold = 1000.0 + (task_block(v) && in_task_region(x, y, z) ? 40.0 : 0.0) + jitter(noise);
+                const std::size_t row = (z / 3) * kFmriY + y;
+                image.pixels[row * image.columns + (z % 3) * kFmriX + x] = static_cast<float>(bold);
+            }
+        }
+    }
+    return image;
+}
+
+/** Real-time fMRI by folder watch: a simulated scanner exports volumes while a VolumeFolderSource streams them. */
+bool real_time_fmri()
+{
+    std::error_code error;
+    const std::filesystem::path folder = std::filesystem::temp_directory_path(error) / std::format("ex_acq_mri_{}", std::random_device()());
+    std::filesystem::create_directories(folder, error);
+    if (error || !write_dicom(folder / "bold_000.dcm", bold_mosaic(0))) {
+        return expect(false, "the scanner exports its first volume");
+    }
+
+    //! [engine_volume_folder_source]
+    // The folder the scanner exports into: every new volume one sample of a volume signal, at 1 / TR
+    VolumeFolderSource::Settings settings;
+    settings.folder = folder;
+    settings.volumes = kFmriVolumes;
+    settings.poll = 10ms;
+    auto source = VolumeFolderSource::open(settings);
+    //! [engine_volume_folder_source]
+    if (!source || !(*source)->prepare({}, 1)) {
+        std::filesystem::remove_all(folder, error);
+        return expect(false, "the folder watch opens on the first volume");
+    }
+    std::thread scanner([&folder] {
+        for (int v = 1; v < kFmriVolumes; ++v) {
+            std::this_thread::sleep_for(15ms);
+            static_cast<void>(write_dicom(folder / std::format("bold_{:03}.dcm", v), bold_mosaic(v)));
+        }
+    });
+    const SignalGeometry& geometry = (*source)->geometry();
+    const auto voxels = static_cast<Index>(geometry.voxel_count());
+    MatrixXd volume(voxels, 1);
+    const std::vector<BlockWriteView> outputs{BlockWriteView(volume.data(), voxels, 1, 0, 1.0 / (*source)->repetition_time())};
+    VectorXd task = VectorXd::Zero(voxels);
+    VectorXd rest = VectorXd::Zero(voxels);
+    int delivered = 0;
+    std::vector<double> times;
+    while ((*source)->acquire(5s) && (*source)->process({}, outputs)) {
+        (task_block(delivered) ? task : rest) += volume.col(0) / (kFmriVolumes / 2.0);
+        times.push_back((*source)->volume_record(static_cast<std::uint64_t>(delivered))->acquisition_time.value_or(0.0));
+        ++delivered;
+    }
+    scanner.join();
+    std::filesystem::remove_all(folder, error);
+
+    const VectorXd contrast = task - rest;
+    double inside = 0.0;
+    double outside = 0.0;
+    int insideCount = 0;
+    for (std::uint32_t z = 0; z < kFmriZ; ++z) {
+        for (std::uint32_t y = 0; y < kFmriY; ++y) {
+            for (std::uint32_t x = 0; x < kFmriX; ++x) {
+                const double value = contrast((z * kFmriY + y) * kFmriX + x);
+                const bool region = in_task_region(x, y, z);
+                inside += region ? value : 0.0;
+                outside = region ? outside : std::max(outside, std::abs(value));
+                insideCount += region ? 1 : 0;
+            }
+        }
+    }
+    inside /= insideCount;
+    std::println("  real-time fMRI: {} volumes of {}x{}x{} at TR {:.1f} s from the folder, task - rest {:.1f} in the region, at most {:.1f} outside",
+                 delivered, geometry.shape[0], geometry.shape[1], geometry.shape[2], (*source)->repetition_time(), inside, outside);
+    bool ok = expect(delivered == kFmriVolumes && geometry.kind == SignalGeometryKind::Volume && geometry.shape[2] == kFmriZ && (*source)->lost_samples() == 0,
+                     "every exported volume arrived once, with its geometry");
+    ok = expect(std::ranges::is_sorted(times) && times.back() - times.front() == kFmriVolumes - 1.0, "the volumes carry their acquisition times") && ok;
+    ok = expect(inside > 35.0 && outside < 5.0, "the task region lights up in the block design") && ok;
+
+    // The activation in the middle slice, rows from the top
+    std::vector<double> slice(kFmriX * kFmriY);
+    for (std::uint32_t y = 0; y < kFmriY; ++y) {
+        for (std::uint32_t x = 0; x < kFmriX; ++x) {
+            slice[(kFmriY - 1 - y) * kFmriX + x] = contrast((3 * kFmriY + y) * kFmriX + x);
+        }
+    }
+    viz::ImagePlot plot;
+    plot.set_data(kFmriY, kFmriX, std::move(slice));
+    plot.set_colormap("Hot");
+    plot.set_color_range(0.0, 45.0);
+    plot.set_title("task - rest, slice 4 of the real-time fMRI run");
+    plot.set_colorbar_label("BOLD difference");
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    viz::FigureWriter::save(plot.render(520, 460, metrics, viz::Font{"", 0.0, 13.0}), "rt_fmri_activation",
+                            std::format("Real-time fMRI by folder watch: {} Siemens mosaics exported by a simulated scanner into a folder, streamed by "
+                                        "VolumeFolderSource while they were written; the block-design contrast in the middle slice.",
+                                        delivered));
+    return ok;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -291,6 +439,8 @@ int main()
                                         "degrees at TR 12 and the sequence following the tracker (fidelity {:.4f}), and without the correction "
                                         "({:.4f}); the EEG trigger raised the flip angle to 30 degrees from TR {} on.",
                                         closedFidelity, openFidelity, firstBoost + 1));
+
+    ok = real_time_fmri() && ok;
 
     std::println("{}", ok ? "all checks passed" : "checks FAILED");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

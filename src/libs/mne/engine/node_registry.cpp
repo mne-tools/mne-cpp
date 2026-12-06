@@ -29,6 +29,7 @@
 #include "nodes/signal_output.h"
 #include "nodes/stream_source.h"
 #include "nodes/trigger_output.h"
+#include "nodes/volume_folder_source.h"
 #include <mne/acq/acquisition_device.h>
 #include <mne/acq/sample_stream.h>
 #include <mne/ml/inference_backend_registry.h>
@@ -369,6 +370,24 @@ void register_builtin_nodes(NodeRegistry& registry)
                                auto node = std::make_shared<SequenceFeedbackOutput>(opened->second, settings);
                                node->own_device(std::move(opened->first));
                                return std::shared_ptr<Node>(std::move(node)); }, SequenceFeedbackOutput::parameter_infos());
+    registry.register_node("volume_folder_source", "Real-time fMRI: the DICOM or NIfTI volumes a scanner exports into a folder, one volume per sample.",
+                           [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+                               VolumeFolderSource::Settings settings;
+                               settings.folder = attributes["folder"].to_std_string();
+                               if (settings.folder.empty()) {
+                                   return engine_error(EngineErrorCode::InvalidParameter, "volume_folder_source needs a folder");
+                               }
+                               settings.repetition_time = attributes["repetition_time"].to_double(settings.repetition_time);
+                               settings.slices_per_volume = static_cast<std::uint32_t>(std::max(0, attributes["slices_per_volume"].to_int(0)));
+                               settings.volumes = static_cast<std::uint64_t>(std::max<std::int64_t>(0, attributes["volumes"].to_integer(0)));
+                               settings.poll = std::chrono::milliseconds(std::max(1, attributes["poll_ms"].to_int(50)));
+                               settings.first_volume = std::chrono::milliseconds(std::max(0, attributes["first_volume_ms"].to_int(10000)));
+                               auto source = VolumeFolderSource::open(std::move(settings));
+                               if (!source) {
+                                   return std::unexpected(source.error());
+                               }
+                               return std::shared_ptr<Node>(std::move(*source));
+                           });
 }
 
 } // namespace

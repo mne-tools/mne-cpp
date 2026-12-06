@@ -62,5 +62,6 @@
 #include "nodes/stream_output.h"
 #include "nodes/stream_source.h"
 #include "nodes/trigger_output.h"
+#include "nodes/volume_folder_source.h"
 
 #endif // ENGINE_ENGINE_H

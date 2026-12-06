@@ -45,6 +45,7 @@ set(SOURCES
   nodes/stream_output.cpp
   nodes/stream_source.cpp
   nodes/trigger_output.cpp
+  nodes/volume_folder_source.cpp
 )
 
 set(HEADERS
@@ -87,6 +88,7 @@ set(HEADERS
   nodes/stream_output.h
   nodes/stream_source.h
   nodes/trigger_output.h
+  nodes/volume_folder_source.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
