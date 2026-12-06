@@ -456,6 +456,15 @@ application has:
 
 Subscriptions push observations and registry changes.
 
+:::note In place
+`ControlServer` and `ControlClient` in `mne_engine` serve a `CommandRegistry` over loopback
+TCP (newline-delimited JSON-RPC 2.0, `control.hello` with the token first, then
+`control.registry`, `control.subscribe`, `control.clients`, `control.grant`) and
+`ApplicationInstance` publishes the instance files; `mne_scan --headless --control` is the
+first service using both. Agents connect observe-only until an operator grants more. The
+local socket and the WebSocket endpoint are still to come.
+:::
+
 ### Discovery
 
 Each engine with an open control channel publishes an instance file in the per-user

@@ -11,21 +11,27 @@ A 10–15 minute first-run walkthrough that brings a fresh install of MNE-CPP fr
 Pick **one** of the following:
 
 - **Binary release** — download the latest installer for your OS from [mne-cpp releases](https://github.com/mne-tools/mne-cpp/releases) and run it. The installer lays out `bin/`, `lib/`, and `plugins/` under a single prefix; see [Deployment](./mne-scan-deployment.mdx) for the layout.
-- **From source** — follow the [CMake build guide](../development/buildguide-cmake.mdx). The default build produces `mne_scan` plus all platform-compatible sensor plugins.
+- **From source** — follow the [CMake build guide](../development/buildguide-cmake.mdx). The default build produces `mne_scan2` (the MNE Scan 2.x window this walkthrough uses) plus all platform-compatible sensor plugins, and `mne_scan`, the acquisition service of MNE Scan 3.0.
 
 Verify the install by listing the plugins directory; you should see one shared library per entry in the [Hardware Support Matrix](./mne-scan-hardware.mdx).
 
-## 2. Launch `mne_scan`
+## 2. Launch `mne_scan2`
 
 From the install prefix:
 
 ```bash
 # Linux / macOS
-./bin/mne_scan
+./bin/mne_scan2
 
 # Windows
-bin\mne_scan.exe
+bin\mne_scan2.exe
 ```
+
+:::note MNE Scan 3.0
+While MNE Scan 3.0 replaces the 2.x application, the 2.x window is built as `mne_scan2`. `mne_scan` is the new
+acquisition service: `mne_scan --headless <setup.mna> --duration 10 --record raw.fif` runs a setup without a window,
+records it and exits; `mne_scan --headless --help` lists its options. Its window follows.
+:::
 
 The main window opens with three docks:
 
