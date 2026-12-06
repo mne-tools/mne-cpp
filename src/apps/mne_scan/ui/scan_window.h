@@ -269,6 +269,7 @@ private:
     void on_connected();
     void on_notification(const ScanServiceLink::Notification& notification);
     void apply_status(const JSONObject& status);
+    void apply_stopped(const JSONValue& status);
     void apply_event(const JSONObject& event);
     void apply_setup(const JSONObject& setup);
     void refresh_registry();

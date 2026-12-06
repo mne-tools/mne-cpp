@@ -184,6 +184,7 @@ private slots:
     void answersOnItsControlEndpoint();
     void recordsReviewsAndAsksBeforeClosing();
     void writesTheScreenshotsOfTheDocumentation();
+    void showsEveryModality();
     void cleanupTestCase();
 
 private:
@@ -676,6 +677,73 @@ void TestScanWindow::writesTheScreenshotsOfTheDocumentation()
                     std::fwrite(png.data(), 1, png.size(), f);
                     std::fclose(f);
                 }
+            }
+        }
+        m_window->set_dark(false);
+    }
+}
+
+//=============================================================================================================
+
+void TestScanWindow::showsEveryModality()
+{
+    if (!m_window) {
+        QSKIP("no window");
+    }
+    const char* dir = std::getenv("MNE_SCAN_SCREENSHOT_DIR"); // NOLINT(concurrency-mt-unsafe): read-only
+    struct Modality
+    {
+        std::string preset;
+        std::string setup;
+        std::string modality;
+        std::vector<std::string> tiles;
+    };
+    const std::vector<Modality> modalities = {{"synthetic_fnirs", "scan_fnirs.mna", "fnirs", {"optodes", "hb", "block"}},
+                                              {"synthetic_fus", "scan_fus.mna", "fus", {"doppler"}},
+                                              {"blochsim", "scan_mri.mna", "mri", {"kspace", "image", "raw", "loop"}}};
+    for (const Modality& modality : modalities) {
+        // The preset is chosen and connected in the Devices step, then recorded with the layout of its modality
+        m_window->trigger("preset.select." + modality.preset);
+        QCOMPARE(m_window->step(), std::string("devices"));
+        m_window->trigger("device.connect");
+        QVERIFY2(pump(
+                     *m_window,
+                     [&]() {
+                         const JSONObject inspected = m_window->inspect();
+                         return inspected["project"].to_string().ends_with(modality.setup) && inspected["state"].to_string() == "ready";
+                     },
+                     60s),
+                 (modality.preset + ": " + JSONDocument(m_window->inspect()).to_json(JSONDocument::Compact).substr(0, 1500)).c_str());
+        m_window->trigger("step.record");
+        QVERIFY2(pump(
+                     *m_window,
+                     [&]() {
+                         const JSONObject inspected = m_window->inspect();
+                         return m_window->modality() == modality.modality &&
+                             std::ranges::all_of(modality.tiles, [&](const std::string& tile) { return tile_of(inspected, tile).contains("view"); });
+                     },
+                     60s),
+                 (modality.preset + ": " + JSONDocument(m_window->inspect()["tiles"].to_array()).to_json(JSONDocument::Compact).substr(0, 1500)).c_str());
+        pump(*m_window, []() { return false; }, 3000ms);
+        const std::optional<Image> image = m_window->screenshot(modality.tiles.front(), 640, 480, 1.0);
+        QVERIFY(image.has_value());
+        QVERIFY2(drawn(*image), modality.preset.c_str());
+        if (dir == nullptr || *dir == '\0') {
+            continue;
+        }
+        const std::filesystem::path out(dir);
+        std::filesystem::create_directories(out);
+        for (const bool dark : {false, true}) {
+            m_window->set_dark(dark);
+            for (const auto& [width, height] : {std::pair{1280, 800}, std::pair{1920, 1200}}) {
+                const std::optional<Image> shot = m_window->screenshot({}, width, height, 1.0);
+                QVERIFY(shot.has_value());
+                const std::vector<std::uint8_t> png = scan_png_of(*shot);
+                const std::filesystem::path file = out / std::format("scan_{}_{}_{}x{}.png", modality.modality, dark ? "dark" : "light", width, height);
+                std::FILE* f = std::fopen(file.string().c_str(), "wb"); // NOLINT(cppcoreguidelines-owning-memory): closed below
+                QVERIFY(f != nullptr);
+                std::fwrite(png.data(), 1, png.size(), f);
+                std::fclose(f);
             }
         }
         m_window->set_dark(false);

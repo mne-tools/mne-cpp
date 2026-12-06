@@ -282,6 +282,13 @@ void ScanStreamData::configure(std::string node, const JSONObject& info, double 
             channel.position = Eigen::Vector3f(static_cast<float>(loc.at(0).to_double()), static_cast<float>(loc.at(1).to_double()), static_cast<float>(loc.at(2).to_double()));
             channel.has_position = channel.position.norm() > 1e-6f;
         }
+        const auto vector_at = [&](std::size_t first) {
+            return Eigen::Vector3f(static_cast<float>(loc.at(first).to_double()), static_cast<float>(loc.at(first + 1).to_double()), static_cast<float>(loc.at(first + 2).to_double()));
+        };
+        if (loc.size() >= 9) {
+            channel.source = vector_at(3);
+            channel.detector = vector_at(6);
+        }
         m_channels.push_back(std::move(channel));
     }
     const JSONObject geometry = info["geometry"].to_object(JSONObject());

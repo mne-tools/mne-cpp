@@ -283,7 +283,10 @@ void ScanWindow::open_selected_preset()
     const std::string setup((*preset)["setup"].to_string("default"));
     const std::string name = m_selectedPreset;
     if (m_serviceState == "running") {
-        call("scan.stop", {}, [this](const JSONValue&) { open_selected_preset(); });
+        call("scan.stop", {}, [this](const JSONValue& status) {
+            apply_stopped(status);
+            open_selected_preset();
+        });
         return;
     }
     call("device.open", JSONObject{{"preset", m_selectedPreset}, {"values", values}}, [this, setup, name](const JSONValue& device) {

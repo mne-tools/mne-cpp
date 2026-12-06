@@ -1,0 +1,143 @@
+{
+    "mna_version": "1.0",
+    "name": "MRI",
+    "description": "MRI on the Bloch-simulated scanner: k-space and the image reconstructed line by line, with EEG recorded in the scanner.",
+    "created": "2026-12-06T00:00:00Z",
+    "modified": "2026-12-06T00:00:00Z",
+    "subjects": [],
+    "pipeline": [],
+    "setups": [
+        {
+            "name": "default",
+            "description": "k-space of blochsim:// reconstructed live, and EEG in the scanner filtered, shown and recorded.",
+            "sources": [
+                {
+                    "id": "kspace",
+                    "type": "stream_source",
+                    "attributes": {
+                        "uri": "blochsim://?matrix=64&pacing=realtime&tr=20",
+                        "stream": "kspace"
+                    },
+                    "reference": true
+                },
+                {
+                    "id": "eeg",
+                    "type": "stream_source",
+                    "attributes": {
+                        "uri": "synthetic://?eeg=8&sfreq=1000&realtime=1"
+                    },
+                    "reference": false
+                }
+            ],
+            "graph": {
+                "nodes": [
+                    {
+                        "id": "image",
+                        "op_type": "mri_reconstruction_stream",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "publish_every_line": true
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "kspace",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    },
+                    {
+                        "id": "filter",
+                        "op_type": "filter_stream",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "type": "bandpass",
+                            "order": 4,
+                            "l_freq": 1.0,
+                            "h_freq": 40.0
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "eeg",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    },
+                    {
+                        "id": "raw_view",
+                        "op_type": "display_output",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "decimation": 1,
+                            "seconds": 10.0
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "filter",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    },
+                    {
+                        "id": "record",
+                        "op_type": "recording_output",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "file": "",
+                            "split_size": 2048.0,
+                            "recording": false
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "eeg",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    }
+                ]
+            },
+            "policies": {},
+            "outputs": [],
+            "execution": {
+                "block_size": 64,
+                "parallel": false,
+                "threads": 0,
+                "lanes": 0,
+                "team_size": 0,
+                "block_budget_us": 0.0,
+                "overload_blocks": 3,
+                "recovery_blocks": 100,
+                "timeout_ms": 1000.0,
+                "max_blocks": 0
+            }
+        }
+    ],
+    "applications": {
+        "mne_scan": {
+            "workspace": {
+                "layout": "eeg",
+                "theme": "clinic_light",
+                "tiles": []
+            }
+        }
+    }
+}

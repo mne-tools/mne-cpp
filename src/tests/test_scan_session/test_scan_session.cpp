@@ -175,8 +175,8 @@ void TestScanSession::readsAndExpandsPresets()
     const auto table = ScanPresetTable::read();
     QVERIFY2(table, table ? "" : table.error().message.c_str());
     QCOMPARE(ScanPresetTable::default_file().filename().string(), std::string("presets.json"));
-    QCOMPARE(table->presets().size(), std::size_t{13});
-    for (const char* id : {"synthetic", "fiff_replay", "lsl", "ftbuffer", "brainflow", "brainamp", "gusbamp", "tmsi", "eego", "babymeg", "natus", "neuromag", "rtserver"}) {
+    QCOMPARE(table->presets().size(), std::size_t{16});
+    for (const char* id : {"synthetic", "fiff_replay", "synthetic_fnirs", "synthetic_fus", "blochsim", "lsl", "ftbuffer", "brainflow", "brainamp", "gusbamp", "tmsi", "eego", "babymeg", "natus", "neuromag", "rtserver"}) {
         QVERIFY2(table->find(id) != nullptr, id);
     }
     QVERIFY(table->find("nothing") == nullptr);
@@ -189,6 +189,7 @@ void TestScanSession::readsAndExpandsPresets()
     QCOMPARE(replay.expand(JSONObject{{"file", "/x.fif"}, {"colour", "red"}}).error().code, EngineErrorCode::InvalidParameter);
     QCOMPARE(table->find("synthetic")->expand(JSONObject{{"eeg", 8}, {"sfreq", 250.5}}).value(),
              std::string("synthetic://?eeg=8&meg=0&sfreq=250.5&realtime=1&duration=0&seed=0"));
+    QCOMPARE(table->find("blochsim")->expand(JSONObject()).value(), std::string("blochsim://?matrix=64&tr=20&flip=15&pacing=realtime&seed=0"));
     // An empty name resolves by type; empty query values are left out
     QCOMPARE(table->find("lsl")->expand(JSONObject{{"type", ""}}).value(), std::string("lsl://?timeout=5&simulate=0"));
     QCOMPARE(table->find("brainamp")->expand(JSONObject{{"resolution", "1V"}}).error().code, EngineErrorCode::InvalidParameter);
@@ -241,7 +242,7 @@ void TestScanSession::opensPresetsThroughMneAcq()
     const CommandOutcome listed = session.registry().invoke("device.list");
     QVERIFY(listed);
     QVERIFY(listed->to_object()["devices"].to_array().size() >= std::size_t{4});
-    QCOMPARE(session.registry().invoke("preset.list")->to_object()["presets"].to_array().size(), std::size_t{13});
+    QCOMPARE(session.registry().invoke("preset.list")->to_object()["presets"].to_array().size(), std::size_t{16});
     QCOMPARE(session.registry().invoke("device.open", JSONObject{{"name", "x"}}).error().code, std::string("invalid_params"));
     QVERIFY(session.registry().invoke("device.open", JSONObject{{"name", "direct"}, {"uri", "synthetic://?eeg=4"}}));
     QVERIFY(session.registry().invoke("device.open", JSONObject{{"preset", "synthetic"}, {"name", "viapreset"}, {"values", JSONObject{{"eeg", 2}}}}));

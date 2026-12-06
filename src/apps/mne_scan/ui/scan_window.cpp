@@ -810,6 +810,9 @@ void ScanWindow::on_command(const std::string& command)
         replay_sample_data();
     } else if (command == "welcome.preset.connect") {
         go_to_step("devices");
+    } else if (command.starts_with("preset.select.")) {
+        go_to_step("devices");
+        select_preset(command.substr(14));
     } else if (command == "welcome.preset.megin") {
         select_preset("neuromag");
         go_to_step("devices");
@@ -1007,8 +1010,10 @@ void ScanWindow::go_to_step(const std::string& step)
         if (m_serviceState == "ready" || m_serviceState == "stopped") {
             call("scan.start", {});
         }
-        // The layout follows the streams: wait for the display rings unless the setup shows only results
-        if (main_stream() == nullptr && main_image_stream() == nullptr && result_node("image").empty()) {
+        // The layout follows the streams: wait for the display rings of the setup while it runs
+        const auto displays = std::ranges::count_if(m_setup["graph"]["nodes"].to_array(), [](const JSONValue& node) { return node["op_type"].to_string() == "display_output"; });
+        const bool waiting = (m_serviceState == "running" || m_serviceState == "ready") && std::cmp_less(m_streams.size(), displays);
+        if (waiting || (main_stream() == nullptr && main_image_stream() == nullptr && result_node("image").empty())) {
             update_inspector();
             update_chrome();
             return;
@@ -1028,6 +1033,17 @@ void ScanWindow::go_to_step(const std::string& step)
 
 //=============================================================================================================
 
+void ScanWindow::apply_stopped(const JSONValue& status)
+{
+    // The status of scan.stop, so the next step does not see the acquisition still running before the next poll
+    apply_status(status.to_object(JSONObject()));
+    if (m_serviceState == "running") {
+        m_serviceState = "stopped";
+    }
+}
+
+//=============================================================================================================
+
 void ScanWindow::load_setup(const std::string& file, const std::string& uri, const std::string& next_step)
 {
     JSONObject params{{"file", file}};
@@ -1035,7 +1051,10 @@ void ScanWindow::load_setup(const std::string& file, const std::string& uri, con
         params.insert("uri", uri);
     }
     if (m_serviceState == "running") {
-        call("scan.stop", {}, [this, params, next_step](const JSONValue&) { load_setup(std::string(params["file"].to_string()), std::string(params["uri"].to_string()), next_step); });
+        call("scan.stop", {}, [this, params, next_step](const JSONValue& status) {
+            apply_stopped(status);
+            load_setup(std::string(params["file"].to_string()), std::string(params["uri"].to_string()), next_step);
+        });
         return;
     }
     ToastMessage toast;
@@ -1468,7 +1487,7 @@ void ScanWindow::update_steps()
             step.state = WorkflowStep::State::Current;
         } else if (i < current) {
             step.state = WorkflowStep::State::Done;
-        } else if (!connected || ((i == 2 || i == 3) && !loaded) || (i == 4 && m_reviewFile.empty())) {
+        } else if (!connected || ((i == 2 || i == 3) && !loaded)) { // Review without a recording says what to do
             step.state = WorkflowStep::State::Blocked;
         } else {
             step.state = WorkflowStep::State::Upcoming;

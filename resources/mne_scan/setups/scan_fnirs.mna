@@ -1,0 +1,94 @@
+{
+    "mna_version": "1.0",
+    "name": "fNIRS",
+    "description": "fNIRS in a block design: haemoglobin traces, the optodes' signal quality and the block averages.",
+    "created": "2026-12-06T00:00:00Z",
+    "modified": "2026-12-06T00:00:00Z",
+    "subjects": [],
+    "pipeline": [],
+    "setups": [
+        {
+            "name": "default",
+            "description": "HbO and HbR of the fNIRS stream, a live view and a recorder.",
+            "sources": [
+                {
+                    "id": "fnirs",
+                    "type": "stream_source",
+                    "attributes": {
+                        "uri": "synthetic://?eeg=0&fnirs=16&fnirs_short=4&design=blocks&task_block=15&realtime=1",
+                        "stream": "fnirs"
+                    },
+                    "reference": true
+                }
+            ],
+            "graph": {
+                "nodes": [
+                    {
+                        "id": "raw_view",
+                        "op_type": "display_output",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "decimation": 1,
+                            "seconds": 60.0
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "fnirs",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    },
+                    {
+                        "id": "record",
+                        "op_type": "recording_output",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "file": "",
+                            "split_size": 2048.0,
+                            "recording": false
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "fnirs",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    }
+                ]
+            },
+            "policies": {},
+            "outputs": [],
+            "execution": {
+                "block_size": 1,
+                "parallel": false,
+                "threads": 0,
+                "lanes": 0,
+                "team_size": 0,
+                "block_budget_us": 0.0,
+                "overload_blocks": 3,
+                "recovery_blocks": 100,
+                "timeout_ms": 1000.0,
+                "max_blocks": 0
+            }
+        }
+    ],
+    "applications": {
+        "mne_scan": {
+            "workspace": {
+                "layout": "eeg",
+                "theme": "clinic_light",
+                "tiles": []
+            }
+        }
+    }
+}

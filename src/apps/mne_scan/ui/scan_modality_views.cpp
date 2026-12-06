@@ -611,8 +611,9 @@ std::vector<std::pair<std::string, double>> ScanOptodeView::update_quality()
     const std::int64_t newest = m_stream.frames() - 1;
     const auto count = static_cast<std::int64_t>(std::min<double>(static_cast<double>(newest - m_stream.oldest()), 10.0 * sfreq));
     for (const auto& [name, hbo, hbr] : haemoglobin_pairs(m_stream)) {
-        if (hbo < 0 || hbr < 0 || count < 16) {
-            m_quality.emplace_back(name, 0.0);
+        // Unknown (-1) until a few heart beats were seen
+        if (hbo < 0 || hbr < 0 || count < std::max<std::int64_t>(16, std::llround(5.0 * sfreq))) {
+            m_quality.emplace_back(name, -1.0);
             continue;
         }
         // The cardiac band by differences of a smoothed signal: slow drifts and the haemodynamics drop out
@@ -664,7 +665,7 @@ std::vector<std::pair<std::string, double>> ScanOptodeView::update_quality()
 
 int ScanOptodeView::poor_channels() const
 {
-    return static_cast<int>(std::ranges::count_if(m_quality, [](const auto& q) { return q.second < 0.5; }));
+    return static_cast<int>(std::ranges::count_if(m_quality, [](const auto& q) { return q.second >= 0.0 && q.second < 0.5; }));
 }
 
 //=============================================================================================================
@@ -708,40 +709,63 @@ void ScanOptodeView::paint(Canvas& canvas, const Rect& area, const ChromePainter
     for (const auto& [name, hbo, hbr] : pairs) {
         names.push_back(name);
     }
-    std::vector<Eigen::Vector3f> midpoints;
+    // The optodes where the montage puts them (loc[3..5] and loc[6..8]); without positions on a grid
+    const auto optode_names = [](const std::string& name) {
+        const std::size_t underscore = name.find('_');
+        return underscore == std::string::npos ? std::pair{name, name} : std::pair{name.substr(0, underscore), name.substr(underscore + 1)};
+    };
+    std::vector<Eigen::Vector3f> optodes;
+    std::vector<std::string> optodeNames;
     bool positioned = true;
     for (const auto& [name, hbo, hbr] : pairs) {
         const ScanChannel& channel = m_stream.channels()[static_cast<std::size_t>(hbo >= 0 ? hbo : hbr)];
-        positioned = positioned && channel.has_position;
-        midpoints.push_back(channel.position);
+        positioned = positioned && channel.source.norm() > 1e-6f && channel.detector.norm() > 1e-6f;
+        const auto [source, detector] = optode_names(name);
+        for (const auto& [optode, position] : {std::pair{"S:" + source, channel.source}, std::pair{"D:" + detector, channel.detector}}) {
+            if (std::ranges::find(optodeNames, optode) == optodeNames.end()) {
+                optodeNames.push_back(optode);
+                optodes.push_back(position);
+            }
+        }
     }
-    std::vector<Point> plane;
-    if (positioned && midpoints.size() >= 2) {
-        plane = scan_head_plane(midpoints);
+    if (positioned && optodes.size() >= 2) {
+        std::vector<Point> plane = scan_head_plane(optodes);
         double radius = 1e-6;
         for (const Point& p : plane) {
             radius = std::max(radius, std::hypot(p.x, p.y));
         }
-        for (Point& p : plane) {
-            p = Point{c.x + p.x / radius * r * 0.8, c.y - p.y / radius * r * 0.8};
+        for (std::size_t i = 0; i < plane.size(); ++i) {
+            const Point at{c.x + plane[i].x / radius * r * 0.8, c.y - plane[i].y / radius * r * 0.8};
+            (optodeNames[i].starts_with("S:") ? sourcePoints : detectorPoints)[optodeNames[i].substr(2)] = at;
         }
     } else {
         const auto columns = static_cast<int>(std::ceil(std::sqrt(static_cast<double>(names.size()))));
+        const double offset = std::clamp(r * 0.06, 8.0, 16.0);
         for (std::size_t i = 0; i < names.size(); ++i) {
             const auto col = static_cast<double>(static_cast<int>(i) % columns);
             const auto row = static_cast<double>(static_cast<int>(i) / columns);
-            plane.push_back(Point{c.x + (col - (columns - 1) / 2.0) * r * 1.2 / columns, c.y + (row - (columns - 1) / 2.0) * r * 1.2 / columns});
+            const Point at{c.x + (col - (columns - 1) / 2.0) * r * 1.2 / columns, c.y + (row - (columns - 1) / 2.0) * r * 1.2 / columns};
+            const auto [source, detector] = optode_names(names[i]);
+            sourcePoints.try_emplace(source, Point{at.x - offset, at.y});
+            detectorPoints.try_emplace(detector, Point{at.x + offset, at.y});
         }
     }
-    // Each channel is a link between its source and detector, coloured by quality; optodes at the ends
-    for (std::size_t i = 0; i < names.size(); ++i) {
-        const std::size_t underscore = names[i].find('_');
-        const std::string source = underscore == std::string::npos ? names[i] : names[i].substr(0, underscore);
-        const std::string detector = underscore == std::string::npos ? names[i] : names[i].substr(underscore + 1);
-        const double offset = std::clamp(r * 0.06, 8.0, 16.0);
-        sourcePoints.try_emplace(source, Point{plane[i].x - offset, plane[i].y});
-        detectorPoints.try_emplace(detector, Point{plane[i].x + offset, plane[i].y});
+    // Dense montages get smaller optodes, and their names only where they fit
+    double spacing = 2.0 * r;
+    std::vector<Point> all;
+    for (const auto* points : {&sourcePoints, &detectorPoints}) {
+        for (const auto& [name, p] : *points) {
+            all.push_back(p);
+        }
     }
+    for (std::size_t i = 0; i < all.size(); ++i) {
+        for (std::size_t j = i + 1; j < all.size(); ++j) {
+            spacing = std::min(spacing, std::hypot(all[i].x - all[j].x, all[i].y - all[j].y));
+        }
+    }
+    const double marker = std::clamp(spacing * 0.45, 4.0, 10.5);
+    const bool labelled = marker >= 8.0;
+    // Each channel is a link between its source and detector, coloured by quality; optodes at the ends
     for (std::size_t i = 0; i < names.size(); ++i) {
         const std::size_t underscore = names[i].find('_');
         const std::string source = underscore == std::string::npos ? names[i] : names[i].substr(0, underscore);
@@ -749,21 +773,25 @@ void ScanOptodeView::paint(Canvas& canvas, const Rect& area, const ChromePainter
         const auto quality = std::ranges::find(m_quality, names[i], &std::pair<std::string, double>::first);
         const double q = quality == m_quality.end() ? -1.0 : quality->second;
         const Color color = q < 0.0 ? t.border_strong : (q >= 0.8 ? (t.is_dark ? t.lime : t.positive) : (q >= 0.5 ? t.alarm_medium : t.alarm_high));
-        canvas.set_pen(scan_round_pen(with_alpha(color, 230), 4.0));
+        canvas.set_pen(scan_round_pen(with_alpha(color, 230), labelled ? 4.0 : 2.5));
         canvas.draw_line(sourcePoints[source], detectorPoints[detector]);
     }
     const Font font = t.font(9.5, true);
     for (const auto& [name, p] : sourcePoints) {
         canvas.set_pen(Pen{t.surface, 1.5});
         canvas.set_brush(Brush::solid(t.trace_color(Theme::TraceType::HbO)));
-        canvas.draw_ellipse(p, 10.5, 10.5);
-        painter.text(Rect{p.x - 12.0, p.y - 8.0, 24.0, 16.0}, name, font, Color::white(), Align::Center);
+        canvas.draw_ellipse(p, marker, marker);
+        if (labelled) {
+            painter.text(Rect{p.x - 12.0, p.y - 8.0, 24.0, 16.0}, name, font, Color::white(), Align::Center);
+        }
     }
     for (const auto& [name, p] : detectorPoints) {
         canvas.set_pen(Pen{t.surface, 1.5});
         canvas.set_brush(Brush::solid(t.trace_color(Theme::TraceType::HbR)));
-        canvas.draw_rounded_rect(Rect{p.x - 10.5, p.y - 10.5, 21.0, 21.0}, 4.0, 4.0);
-        painter.text(Rect{p.x - 12.0, p.y - 8.0, 24.0, 16.0}, name, font, Color::white(), Align::Center);
+        canvas.draw_rounded_rect(Rect{p.x - marker, p.y - marker, 2.0 * marker, 2.0 * marker}, marker * 0.4, marker * 0.4);
+        if (labelled) {
+            painter.text(Rect{p.x - 12.0, p.y - 8.0, 24.0, 16.0}, name, font, Color::white(), Align::Center);
+        }
     }
     const std::array<std::pair<std::string, StatusSeverity>, 3> legend = {std::pair{std::string("SCI \xE2\x89\xA5 0.8"), StatusSeverity::Positive},
                                                                           std::pair{std::string("0.5\xE2\x80\x93"
@@ -1101,7 +1129,30 @@ void ScanClosedLoopView::paint(Canvas& canvas, const Rect& area, const ChromePai
     const double w = (area.width - 40.0 - gap * (n - 1.0)) / n;
     const double h = 122.0;
     const double y = area.y + 26.0;
-    if (w < 60.0) {
+    if (w < 90.0) {
+        // Too narrow for the boxes side by side: the stages as rows
+        for (std::size_t i = 0; i < m_stages.size(); ++i) {
+            const Stage& s = m_stages[i];
+            const Rect row{area.x + 12.0, area.y + 16.0 + static_cast<double>(i) * 48.0, area.width - 24.0, 40.0};
+            if (row.bottom() > area.bottom() - 8.0 || row.width < 60.0) {
+                break;
+            }
+            painter.surface(row, 8.0, t.surface, t.border, Theme::Elevation::Raised);
+            const Rect badge{row.x + 8.0, row.y + 8.0, 24.0, 24.0};
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(t.accent_subtle));
+            canvas.draw_rounded_rect(badge, 6.0, 6.0);
+            painter.icon(s.icon, badge.adjusted(5.0, 5.0, -5.0, -5.0), t.accent_foreground);
+            double right = row.right() - 8.0;
+            if (s.latency_ms >= 0.0) {
+                const std::string latency = std::format("{:.0f} ms", s.latency_ms);
+                const double cw = painter.chip_width(latency);
+                painter.chip(Rect{right - cw, row.y + 10.0, cw, 20.0}, latency, s.severity);
+                right -= cw + 6.0;
+            }
+            const Font font = t.font(t.font_size, true);
+            painter.text(Rect{badge.right() + 8.0, row.y + 11.0, std::max(0.0, right - badge.right() - 8.0), 18.0}, painter.elided(s.name, font, std::max(0.0, right - badge.right() - 8.0)), font, t.text);
+        }
         return;
     }
     for (std::size_t i = 0; i < m_stages.size(); ++i) {

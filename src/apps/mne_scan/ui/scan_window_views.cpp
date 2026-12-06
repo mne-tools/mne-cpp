@@ -50,7 +50,8 @@ namespace
 /** Result kinds the window fetches in their binary form. */
 bool binary_result(std::string_view kind)
 {
-    return kind == "evoked" || kind == "covariance" || kind == "head_position" || kind == "image" || kind == "network" || kind == "estimate";
+    // The kinds of the summaries of observe.results (engine ResultKind names), fetched in their binary form
+    return kind == "evoked" || kind == "covariance" || kind == "head_position" || kind == "image_frame" || kind == "connectivity" || kind == "source_estimate";
 }
 
 QuickControl quick(std::string id, QuickControl::Kind kind, std::string label, std::optional<Icon> icon = std::nullopt)
@@ -191,11 +192,12 @@ void ScanWindow::refresh_live_views(std::int64_t now_ms)
         m_lastQuality = now_ms;
         for (auto& [id, view] : m_views) {
             if (auto* optodes = dynamic_cast<ScanOptodeView*>(view.get())) {
-                optodes->update_quality();
+                const auto quality = optodes->update_quality();
                 WorkbenchTile tile = *m_workspace.tile(id);
                 const int poor = optodes->poor_channels();
-                tile.status = poor > 0 ? StatusSeverity::Warning : StatusSeverity::Positive;
-                tile.status_text = poor > 0 ? std::format("{} poor", poor) : "Good";
+                const bool measured = std::ranges::any_of(quality, [](const auto& q) { return q.second >= 0.0; });
+                tile.status = !measured ? StatusSeverity::Neutral : (poor > 0 ? StatusSeverity::Warning : StatusSeverity::Positive);
+                tile.status_text = !measured ? "Measuring" : (poor > 0 ? std::format("{} poor", poor) : "Good");
                 m_workspace.update_tile(tile);
             } else if (m_tileKinds[id] == "block_average") {
                 view->changed();
@@ -429,12 +431,15 @@ void ScanWindow::apply_layout(const std::string& modality)
     const bool covariance = !result_node("covariance").empty();
     const bool evoked = !result_node("evoked").empty();
     if (modality == "mri") {
-        specs = {TileSpec{"kspace", "kspace", {}, DockSide::Center, 0, 0}, TileSpec{"image", "image", "kspace", DockSide::Right, 0, 0}};
+        // Two by two: k-space and image above, EEG in the scanner and the closed loop below
+        specs = {TileSpec{"kspace", "kspace", {}, DockSide::Center, 0, 0}};
         if (main_stream() != nullptr) {
-            specs.push_back(TileSpec{"raw", "traces", {}, DockSide::Bottom, 0, 0});
+            specs.push_back(TileSpec{"raw", "traces", "kspace", DockSide::Bottom, 0, 0});
+            specs.push_back(TileSpec{"image", "image", "kspace", DockSide::Right, 0, 0});
             specs.push_back(TileSpec{"loop", "closed_loop", "raw", DockSide::Right, 0, 0});
         } else {
-            specs.push_back(TileSpec{"loop", "closed_loop", {}, DockSide::Bottom, 0, 0});
+            specs.push_back(TileSpec{"loop", "closed_loop", "kspace", DockSide::Bottom, 0, 0});
+            specs.push_back(TileSpec{"image", "image", "kspace", DockSide::Right, 0, 0});
         }
     } else if (modality == "rtfmri") {
         specs = {TileSpec{"axial", "slices", {}, DockSide::Center, 0, 0}, TileSpec{"sagittal", "slices", "axial", DockSide::Right, 0, 1},

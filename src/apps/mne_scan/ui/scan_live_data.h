@@ -125,6 +125,8 @@ struct ScanChannel
     bool bad = false;                                   /**< Marked bad. */
     bool has_position = false;                          /**< Whether position is known. */
     Eigen::Vector3f position = Eigen::Vector3f::Zero(); /**< Sensor position (loc[0..2]) in metres. */
+    Eigen::Vector3f source = Eigen::Vector3f::Zero();   /**< fNIRS: the source optode (loc[3..5]) in metres. */
+    Eigen::Vector3f detector = Eigen::Vector3f::Zero(); /**< fNIRS: the detector optode (loc[6..8]) in metres. */
 };
 
 //=============================================================================================================

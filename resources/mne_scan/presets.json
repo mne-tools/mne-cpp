@@ -105,6 +105,152 @@
             "layout": "meg"
         },
         {
+            "id": "synthetic_fnirs",
+            "name": "Synthetic fNIRS",
+            "modality": "fnirs",
+            "scheme": "synthetic",
+            "hardware": false,
+            "description": "Synthetic fNIRS in a block design: HbO and HbR with cardiac pulsation, short-separation channels and task blocks.",
+            "uri": "synthetic://?eeg=0&fnirs={fnirs}&fnirs_short={fnirs_short}&fnirs_motion={fnirs_motion}&design=blocks&task_block={task_block}&realtime=1&seed={seed}",
+            "parameters": [
+                {
+                    "name": "fnirs",
+                    "label": "Channel pairs",
+                    "type": "int",
+                    "default": "16",
+                    "description": "Long source-detector pairs."
+                },
+                {
+                    "name": "fnirs_short",
+                    "label": "Short pairs",
+                    "type": "int",
+                    "default": "4",
+                    "description": "Short-separation pairs (scalp physiology only)."
+                },
+                {
+                    "name": "fnirs_motion",
+                    "label": "Motion artefacts",
+                    "type": "double",
+                    "default": "0",
+                    "description": "Motion artefacts per minute."
+                },
+                {
+                    "name": "task_block",
+                    "label": "Block length",
+                    "type": "double",
+                    "default": "15",
+                    "description": "Seconds of rest, then of task, alternating."
+                },
+                {
+                    "name": "seed",
+                    "label": "Seed",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Equal seeds give equal data."
+                }
+            ],
+            "panels": [
+                "device_controls"
+            ],
+            "setup": "scan_fnirs",
+            "layout": "fnirs"
+        },
+        {
+            "id": "synthetic_fus",
+            "name": "Synthetic functional ultrasound",
+            "modality": "fus",
+            "scheme": "synthetic",
+            "hardware": false,
+            "description": "Synthetic power-Doppler frames of functional ultrasound in a block design.",
+            "uri": "synthetic://?eeg=0&fus={fus}&fus_sfreq={fus_sfreq}&design=blocks&task_block={task_block}&realtime=1&seed={seed}",
+            "parameters": [
+                {
+                    "name": "fus",
+                    "label": "Pixels across",
+                    "type": "int",
+                    "default": "64",
+                    "description": "Pixels of 0.1 mm across a frame."
+                },
+                {
+                    "name": "fus_sfreq",
+                    "label": "Frame rate",
+                    "type": "double",
+                    "default": "5",
+                    "description": "Frames per second (Hz)."
+                },
+                {
+                    "name": "task_block",
+                    "label": "Block length",
+                    "type": "double",
+                    "default": "10",
+                    "description": "Seconds of rest, then of task, alternating."
+                },
+                {
+                    "name": "seed",
+                    "label": "Seed",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Equal seeds give equal data."
+                }
+            ],
+            "panels": [
+                "device_controls"
+            ],
+            "setup": "scan_fus",
+            "layout": "fus"
+        },
+        {
+            "id": "blochsim",
+            "name": "Simulated MRI scanner",
+            "modality": "mri",
+            "scheme": "blochsim",
+            "hardware": false,
+            "description": "A Bloch-simulated scanner playing a FLASH sequence: live k-space reconstructed line by line, with EEG in the scanner.",
+            "uri": "blochsim://?matrix={matrix}&tr={tr}&flip={flip}&pacing=realtime&motion={motion}&seed={seed}",
+            "parameters": [
+                {
+                    "name": "matrix",
+                    "label": "Matrix",
+                    "type": "int",
+                    "default": "64",
+                    "description": "Readout samples and phase-encode lines."
+                },
+                {
+                    "name": "tr",
+                    "label": "TR",
+                    "type": "double",
+                    "default": "20",
+                    "description": "Repetition time in ms."
+                },
+                {
+                    "name": "flip",
+                    "label": "Flip angle",
+                    "type": "double",
+                    "default": "15",
+                    "description": "Flip angle in degrees."
+                },
+                {
+                    "name": "motion",
+                    "label": "Head motion",
+                    "type": "string",
+                    "default": "",
+                    "description": "Head motion steps tr:yaw[:pitch[:roll]], e.g. 200:5."
+                },
+                {
+                    "name": "seed",
+                    "label": "Seed",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Seed of the noise."
+                }
+            ],
+            "panels": [
+                "device_controls"
+            ],
+            "setup": "scan_mri",
+            "layout": "mri"
+        },
+        {
             "id": "lsl",
             "name": "Lab Streaming Layer",
             "modality": "eeg",
