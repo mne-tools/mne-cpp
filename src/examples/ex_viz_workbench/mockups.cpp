@@ -1737,7 +1737,7 @@ private:
         return q;
     }
 
-    void common_status(const std::string& service)
+    void common_status(const std::string& service, const std::string& project_file)
     {
         std::vector<StatusItem> items;
         StatusItem connection;
@@ -1747,7 +1747,7 @@ private:
         items.push_back(connection);
         StatusItem project;
         project.id = "project";
-        project.text = "oddball-study.mna";
+        project.text = project_file;
         project.icon = Icon::Folder;
         items.push_back(project);
         StatusItem theme;
@@ -1871,7 +1871,7 @@ private:
         live.on = true;
         impedance.quick_controls = {live};
         m_workspace.add_tile(impedance, "device", DockSide::Right);
-        common_status("Acquisition service \xC2\xB7 pid 41213");
+        common_status("Acquisition service \xC2\xB7 pid 41213", "oddball-study.mna");
         ToastMessage toast;
         toast.id = "connected";
         toast.title = "BrainAmp DC connected";
@@ -1994,7 +1994,7 @@ private:
         strip.markers.push_back(TimelineMarker{731.2, "Subject coughed", m_theme.lime, true});
         strip.summary = "684 events \xC2\xB7 128 deviants";
         m_shell.set_event_strip(strip);
-        common_status("Acquisition service \xC2\xB7 pid 41213");
+        common_status("Acquisition service \xC2\xB7 pid 41213", "oddball-study.mna");
         m_shell.set_alerts({AlertEntry{"coil4", StatusSeverity::AlarmMedium, "HPI coil 4 fits poorly", "Goodness 0.962. Check that the coil is attached.", "12:31:07", false},
                             AlertEntry{"line", StatusSeverity::AlarmLow, "Line noise on EEG 012", "50 Hz at \xE2\x88\x92"
                                                                                                   "31 dB; the notch filter is on.",
@@ -2102,7 +2102,7 @@ private:
         }
         strip.summary = "214 volumes \xC2\xB7 22 feedback";
         m_shell.set_event_strip(strip);
-        common_status("Acquisition service \xC2\xB7 blochsim://3T");
+        common_status("Acquisition service \xC2\xB7 blochsim://3T", "closed-loop-rtfmri.mna");
     }
 
     void build_fnirs()
@@ -2164,7 +2164,7 @@ private:
         }
         strip.summary = "12 blocks";
         m_shell.set_event_strip(strip);
-        common_status("Acquisition service \xC2\xB7 NIRx NIRSport 2");
+        common_status("Acquisition service \xC2\xB7 NIRx NIRSport 2", "finger-tapping.mna");
     }
 
     const Theme& m_theme;
