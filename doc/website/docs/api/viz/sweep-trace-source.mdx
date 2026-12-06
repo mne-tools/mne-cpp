@@ -1,0 +1,540 @@
+---
+id: sweep-trace-source
+title: "mne::viz::SweepTraceSource"
+sidebar_label: SweepTraceSource
+sidebar_position: 205
+---
+
+# SweepTraceSource
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/models/sweep_trace_source.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/models/sweep_trace_source.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/models/sweep_trace_source.h>`
+
+```cpp
+class mne::viz::SweepTraceSource
+```
+
+The streamed raw data of a real-time sweep view: corrected, filtered and written into a sweeping window.
+
+Every incoming block is corrected with the SSP projectors and the CTF compensator, optionally reduced with SPHARA and filtered ([`RawDisplayBuffer`](/docs/api/engine/raw-display-buffer)), then written into a [`SweepBuffer`](/docs/api/viz/sweep-buffer) whose columns are the samples the view shows: new samples overwrite the previous sweep from the left. Trigger flanks on one stimulus channel are detected and kept as columns of the current and the previous sweep. Freezing keeps showing a copy while data go on streaming.
+
+As a [`TraceSource`](/docs/api/viz/trace-source) the channels are those of the [`Info`](/docs/api/core/info), the samples are the columns 0 .. `window()` - 1 and the values those of the displayed layer (filtered while a filter is active, the frozen copy while frozen).
+
+### Inheritance
+
+```mermaid
+classDiagram
+    TraceSource <|-- SweepTraceSource
+    click TraceSource href "../../viz/trace-source/"
+```
+
+---
+
+## Public Methods
+
+### SweepTraceSource()
+
+Creates an empty source with a window of 10 s at 1024 Hz.
+
+---
+
+### set_info(info)
+
+Sets the channels and clears the sweep; resets projection, compensator, filter state and SPHARA channels.
+
+**Parameters:**
+
+- **info** : *std::shared_ptr&lt; [Info](/docs/api/core/info) &gt;*
+  Measurement info, shared with the host: marking a channel bad edits its bads.
+
+---
+
+### info()
+
+**Returns:**
+
+- *const std::shared_ptr&lt; [Info](/docs/api/core/info) &gt; &* — The measurement info, never null.
+
+---
+
+### load_sphara(directory)
+
+Loads the SPHARA bases from a directory and builds the default BabyMEG operator (270 and 105 basis functions).
+
+**Parameters:**
+
+- **directory** : *const std::string &*
+  Directory of the SPHARA basis files.
+
+---
+
+### set_sampling(sfreq, seconds, zero)
+
+Sets the window of the sweep: sfreq times seconds samples, rounded up.
+
+**Parameters:**
+
+- **sfreq** : *double*
+  Sampling frequency in Hz.
+
+- **seconds** : *int*
+  Window length in seconds.
+
+- **zero** : *bool*
+  Whether to zero the stored samples; otherwise those that remain are kept.
+
+---
+
+### sfreq()
+
+**Returns:**
+
+- *double* — The sampling frequency in Hz.
+
+---
+
+### window_seconds()
+
+**Returns:**
+
+- *int* — The window length in seconds.
+
+---
+
+### window()
+
+**Returns:**
+
+- *int* — The samples per sweep.
+
+---
+
+### add_data(blocks)
+
+Corrects, filters and writes blocks into the sweep and detects their trigger flanks.
+
+**Parameters:**
+
+- **blocks** : *std::span&lt; const Eigen::MatrixXd &gt;*
+  Blocks of channels x samples; processing stops at a block whose row count does not match the channels.
+
+**Returns:**
+
+- *bool* — Whether any block was written.
+
+---
+
+### last_block()
+
+**Returns:**
+
+- *Eigen::MatrixXd* — The last written block of the displayed layer, unwrapped.
+
+---
+
+### cursor()
+
+**Returns:**
+
+- *int* — The column of the sweep cursor: the write position, less the filter delay while filtering, or the frozen write position while frozen.
+
+---
+
+### sweep_start()
+
+**Returns:**
+
+- *int* — The stream sample at column 0 of the current sweep.
+
+---
+
+### sample_at_column(column)
+
+**Parameters:**
+
+- **column** : *int*
+  Column of the window.
+
+**Returns:**
+
+- *int* — The stream sample shown at `column`, -1 outside the window or before the first sample.
+
+---
+
+### value(channel, column)
+
+**Parameters:**
+
+- **channel** : *int*
+  `Channel` index.
+
+- **column** : *int*
+  Column of the window.
+
+**Returns:**
+
+- *double* — The displayed value, 0 for an invalid channel or column.
+
+---
+
+### set_frozen(frozen)
+
+Freezes or thaws the display; freezing keeps a copy of the sweep and its triggers.
+
+**Parameters:**
+
+- **frozen** : *bool*
+  Whether to freeze.
+
+---
+
+### frozen()
+
+**Returns:**
+
+- *bool* — Whether the display is frozen.
+
+---
+
+### set_scale_map(scale_map)
+
+Sets the amplitude of a full half row per channel type: keys are FIFF_UNIT_T_M (gradiometers), FIFF_UNIT_T (magnetometers and reference MEG) and the channel kinds FIFFV_EEG_CH, FIFFV_EOG_CH, FIFFV_STIM_CH and FIFFV_MISC_CH; channels of other kinds (e.g.
+
+FIFFV_FNIRS_CH) look up their kind.
+
+**Parameters:**
+
+- **scale_map** : *std::map&lt; int, float &gt;*
+  Amplitudes in physical units.
+
+---
+
+### scale_map()
+
+**Returns:**
+
+- *const std::map&lt; int, float &gt; &* — The amplitudes per channel type.
+
+---
+
+### amplitude_max(channel)
+
+**Parameters:**
+
+- **channel** : *int*
+  `Channel` index.
+
+**Returns:**
+
+- *double* — The amplitude that fills half the row of the channel: its scale or the default of its type.
+
+---
+
+### set_signal_color(color)
+
+**Parameters:**
+
+- **color** : *[Color](/docs/api/viz/color)*
+  Colour of the traces while not frozen.
+
+---
+
+### signal_color()
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — The colour of the traces while not frozen.
+
+---
+
+### set_channel_colors(colors)
+
+Gives channels their own colours while not frozen, e.g.
+
+by channel type.
+
+**Parameters:**
+
+- **colors** : *std::vector&lt; [Color](/docs/api/viz/color) &gt;*
+  Colours by channel index; channels beyond the list use the signal colour.
+
+---
+
+### channel_colors()
+
+**Returns:**
+
+- *const std::vector&lt; [Color](/docs/api/viz/color) &gt; &* — The colours by channel index of `set_channel_colors()`.
+
+---
+
+### set_channel_bad(channel, bad)
+
+Marks a channel bad or good in the info and recomputes the projection without the bad channels.
+
+**Parameters:**
+
+- **channel** : *int*
+  `Channel` index.
+
+- **bad** : *bool*
+  Whether the channel is bad.
+
+**Returns:**
+
+- *bool* — Whether the marking changed.
+
+---
+
+### update_projection(projs)
+
+**Parameters:**
+
+- **projs** : *const std::vector&lt; [Projection](/docs/api/core/projection) &gt; &*
+  The SSP projectors; stored in the info.
+
+---
+
+### update_compensator(to)
+
+**Parameters:**
+
+- **to** : *int*
+  Compensator, as `Compensation.kind`.
+
+---
+
+### set_sphara_active(active)
+
+**Parameters:**
+
+- **active** : *bool*
+  Whether SPHARA is applied.
+
+---
+
+### update_sphara_options(system, first, second)
+
+**Parameters:**
+
+- **system** : *const std::string &*
+  Acquisition system: "VectorView", "BabyMEG" or "EEG".
+
+- **first** : *int*
+  Basis functions of the first operator.
+
+- **second** : *int*
+  Basis functions of the second operator.
+
+---
+
+### set_filters(kernels)
+
+**Parameters:**
+
+- **kernels** : *std::vector&lt; [FilterKernel](/docs/api/dsp/filter-kernel) &gt;*
+  The filters.
+
+---
+
+### set_filter_active(active)
+
+**Parameters:**
+
+- **active** : *bool*
+  Whether the filters are applied.
+
+---
+
+### set_filter_channel_type(type)
+
+**Parameters:**
+
+- **type** : *const std::string &*
+  `Channel` type to filter: "MEG", "EEG" or "All".
+
+---
+
+### display()
+
+**Returns:**
+
+- *const [RawDisplayBuffer](/docs/api/engine/raw-display-buffer) &* — The block processing: correction, SPHARA, filters and trigger detection.
+
+---
+
+### set_trigger_detection(active, channel, threshold)
+
+Sets the trigger detection; a new channel forgets the flanks detected so far.
+
+**Parameters:**
+
+- **active** : *bool*
+  Whether flanks are detected.
+
+- **channel** : *const std::string &*
+  Name of the stimulus channel.
+
+- **threshold** : *double*
+  Threshold of a flank.
+
+---
+
+### trigger_detection_active()
+
+**Returns:**
+
+- *bool* — Whether trigger flanks are detected.
+
+---
+
+### trigger_channel_name()
+
+**Returns:**
+
+- *const std::string &* — The name of the stimulus channel.
+
+---
+
+### detected_triggers()
+
+**Returns:**
+
+- *std::vector&lt; std::pair&lt; int, double &gt; &gt;* — The flanks of the current sweep (of the frozen copy while frozen), empty while detection is off.
+
+---
+
+### previous_triggers()
+
+**Returns:**
+
+- *std::vector&lt; std::pair&lt; int, double &gt; &gt;* — The flanks of the previous sweep (of the frozen copy while frozen), empty while detection is off.
+
+---
+
+### visible_triggers()
+
+**Returns:**
+
+- *std::vector&lt; std::pair&lt; int, double &gt; &gt;* — The flanks on screen: those of the current sweep left of the cursor, those of the previous sweep from the cursor on.
+
+---
+
+### detected_trigger_count()
+
+**Returns:**
+
+- *int* — The number of triggers detected since the last reset.
+
+---
+
+### reset_trigger_counter()
+
+Restarts counting the detected triggers.
+
+---
+
+### set_trigger_callback(callback)
+
+**Parameters:**
+
+- **callback** : *TriggerCallback*
+  Called after a block with trigger flanks; may be empty.
+
+---
+
+### clear()
+
+Zeroes the sweep and the filter state.
+
+---
+
+### channel_count()
+
+**Returns:**
+
+- *int* — The number of logical channels the view scrolls through.
+
+---
+
+### channel(index)
+
+**Parameters:**
+
+- **index** : *int*
+  Logical channel index.
+
+**Returns:**
+
+- *std::optional&lt; Channel &gt;* — The channel, or nothing if `index` maps to no channel.
+
+---
+
+### value_at(index, sample)
+
+**Parameters:**
+
+- **index** : *int*
+  Logical channel index.
+
+- **sample** : *int*
+  Absolute sample index.
+
+**Returns:**
+
+- *float* — The raw value of the channel at `sample` in physical units, 0 if unknown.
+
+---
+
+### sample_count()
+
+**Returns:**
+
+- *int* — The number of loaded samples from `first_sample()` on.
+
+---
+
+### vertices(index, first, last, pixel_width)
+
+Returns the trace of a channel over a sample window, decimated to min/max pairs when the window has more than two samples per pixel (see `decimate_trace()`).
+
+**Parameters:**
+
+- **index** : *int*
+  Logical channel index.
+
+- **first** : *int*
+  Absolute first sample.
+
+- **last** : *int*
+  Absolute end sample (exclusive).
+
+- **pixel_width** : *int*
+  Pixels the window spans.
+
+**Returns:**
+
+- *[TraceVertices](/docs/api/viz/trace-vertices)* — The vertices, empty if there is no data; first_sample is clamped to the loaded data.
+
+---
+
+## Static Methods
+
+### frozen_color()
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — The colour of the traces while frozen.
+
+---
+
+## Example
+
+No example of its own: Live-stream source of RawStreamBrowser for mne_scan's real-time raw display; covered by test_viz_raw_stream_browser.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

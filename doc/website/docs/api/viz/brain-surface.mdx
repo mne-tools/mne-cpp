@@ -179,6 +179,19 @@ Create surface from raw vertex, normal and triangle data.
 
 ---
 
+### setCurvature(curvature)
+
+Sets the FreeSurfer curvature of the vertices, e.g.
+
+of a surface made with `createFromData()`: the cortex is then shaded in the curvature greys (gyri light, sulci dark) under its source estimate colours, as after `fromSurface()`.
+
+**Parameters:**
+
+- **curvature** : *const Eigen::VectorXf &*
+  One value per vertex; any other size clears the curvature.
+
+---
+
 ### loadAnnotation(path)
 
 Load annotation data from file.

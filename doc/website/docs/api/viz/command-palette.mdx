@@ -112,6 +112,33 @@ Sets the query and filters again; the first result is selected.
 
 ---
 
+### set_composition(text)
+
+Shows what an input method composes after the query, until it is committed as characters.
+
+**Parameters:**
+
+- **text** : *std::string*
+  The composition; empty when it ended.
+
+---
+
+### composition()
+
+**Returns:**
+
+- *const std::string &* — The composition of the input method.
+
+---
+
+### search_rect()
+
+**Returns:**
+
+- *[Rect](/docs/api/viz/rect)* — The search field of the open palette in window coordinates, where an input method shows its candidates.
+
+---
+
 ### results()
 
 **Returns:**

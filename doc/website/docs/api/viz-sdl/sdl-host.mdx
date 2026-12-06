@@ -80,7 +80,7 @@ Closes the window and shuts SDL down.
 
 **Returns:**
 
-- *bool* — Whether frames are drawn with the GPU ([`SDLGPURenderer`](/docs/api/viz-sdl/sdlgpu-renderer)) rather than the software renderer.
+- *bool* — Whether frames are drawn with the GPU (`SDLGPURenderer`) rather than the software renderer.
 
 ---
 
@@ -290,6 +290,16 @@ Text input is on while `run()` runs, so typed characters arrive as text; turning
 
 - **caret** : *const [Rect](/docs/api/viz/rect) &*
   The caret in logical units.
+
+---
+
+## Static Methods
+
+### sdl_version()
+
+**Returns:**
+
+- *std::string* — The version of the SDL library in use, e.g. "3.2.28".
 
 ---
 

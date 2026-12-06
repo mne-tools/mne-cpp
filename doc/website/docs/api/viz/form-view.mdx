@@ -348,6 +348,21 @@ A key was pressed while the surface had the focus.
 
 ---
 
+### handle_text_editing(event)
+
+Text is being composed with an input method; the default ignores it.
+
+**Parameters:**
+
+- **event** : *const [TextEditingEvent](/docs/api/viz/text-editing-event) &*
+  The composition.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
 ### frame(target)
 
 Describes the next frame.
@@ -399,7 +414,7 @@ FormView& form_view(SettingsForm& form, bool inInspector)
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
-````cpp title="src/examples/ex_viz_sdl/main.cpp, line 224"
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 222"
     // Any panel's lists, without a view written for them
     FormView view(panel);
     view.set_text_metrics(&metrics);

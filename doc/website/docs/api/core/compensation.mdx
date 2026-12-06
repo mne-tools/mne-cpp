@@ -142,7 +142,7 @@ ok &= expect(ctf.info.comps.size() == 5 && compensator.rows() == 36 && std::abs(
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
-````cpp title="src/examples/ex_viz_sdl/main.cpp, line 327"
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 325"
     auto compensator = std::make_unique<CompensatorPanel>();
     std::vector<mne::Compensation> comps(3);
     for (int i = 0; i < 3; ++i) {

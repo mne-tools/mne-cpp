@@ -216,7 +216,7 @@ No example of its own: Interface of a hosted view; TraceViewClient implements it
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 408"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 397"
     if (RenderSurfaceClient* view = workspace.detached_view(tile)) {
         view->set_text_metrics(&metrics);
         windows[tile] = host.open_window(*view, workspace.tile(tile)->title, 900, 600);

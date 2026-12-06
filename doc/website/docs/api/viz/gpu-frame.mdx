@@ -33,20 +33,20 @@ No example of its own: Value type of one frame's passes and draws, built by Trac
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 180"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 175"
     GPUFrame frame = shell.frame(target);
     if (whole) {
         frame.damage.reset();
     }
-    SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(device);
-    renderer.render(commands, frame, shell.resources());
-    SDL_GPUFence* fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
-    SDL_WaitForGPUFences(device, true, &fence, 1);
-    SDL_ReleaseGPUFence(device, fence);
+    renderer.render(frame, shell.resources());
     return milliseconds_since(start);
 };
 screen->advance(now);
 const double first = timed(false, false);
+// The GPU image against the software renderer's
+SoftwareRenderer software;
+software.set_fonts(FontLibrary::shared());
+const Image reference = software.render(shell.frame(target), shell.resources());
 ````
 
 ## Authors of this file

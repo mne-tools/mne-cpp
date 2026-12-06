@@ -161,7 +161,7 @@ classDiagram
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 99"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 97"
 /** Draws a screen headless: the shell gets a size and font metrics, its frame goes through the software renderer. */
 const Image& render(ScanScreen& screen, int width, int height, double ratio, SoftwareRenderer& renderer, const TextMetrics& metrics)
 {
@@ -181,7 +181,7 @@ const Image& render(ScanScreen& screen, int width, int height, double ratio, Sof
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
-````cpp title="src/examples/ex_viz_sdl/main.cpp, line 104"
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 102"
  *
  * @return The number of frames drawn.
  */

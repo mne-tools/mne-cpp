@@ -1,0 +1,203 @@
+---
+id: sdl-offscreen-renderer
+title: "mne::viz::sdl::SDLOffscreenRenderer"
+sidebar_label: SDLOffscreenRenderer
+sidebar_position: 2
+---
+
+# SDLOffscreenRenderer
+
+**Namespace:** `mne::viz::sdl` &nbsp;·&nbsp; **Library:** Visualization: SDL Backend &nbsp;·&nbsp; **Source:** [`viz/backends/sdl/sdl_offscreen_renderer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/sdl/sdl_offscreen_renderer.h)
+
+`#include <mne/viz/backends/sdl/viz_sdl.h>`
+
+Minimal include: `#include <mne/viz/backends/sdl/sdl_offscreen_renderer.h>`
+
+```cpp
+class mne::viz::sdl::SDLOffscreenRenderer
+```
+
+Renders GPUFrames with the SDL3 GPU API (Metal, Vulkan) into an image, without a window.
+
+It creates its own GPU device and keeps the target of the last frame, so a frame with damage draws only its damage, like in an [`SDLHost`](/docs/api/viz-sdl/sdl-host) window. `render()` submits the frame and waits for the device; `download()` reads the target back. Benchmarks and tests use it to compare the GPU with the software renderer; SDL stays inside mne_viz_sdl.
+
+```cpp title="src/examples/ex_viz_workbench/main.cpp"
+sdl::SDLOffscreenRenderer renderer;
+if (!renderer.is_available()) {
+    std::printf("SDL GPU: no device (%s)\n", renderer.error().c_str());
+    return;
+}
+renderer.set_fonts(FontLibrary::shared());
+std::unique_ptr<ScanScreen> screen = make_screen(Screen::Record, Theme::light(), data, true);
+HeadlessSurface surface;
+WorkbenchShell& shell = screen->shell();
+shell.attach(&surface);
+shell.set_text_metrics(&metrics);
+RenderSurfaceSize size;
+size.width = 1600;
+size.height = 1000;
+size.pixel_width = static_cast<int>(std::lround(1600 * ratio));
+size.pixel_height = static_cast<int>(std::lround(1000 * ratio));
+size.device_pixel_ratio = ratio;
+shell.resize(size);
+// The producer builds its frame for the SDL GPU API's clip space; only the damage is drawn again
+const GPUFrameTarget target = sdl::SDLOffscreenRenderer::frame_target(size.pixel_width, size.pixel_height, ratio);
+std::int64_t now = 0;
+const auto timed = [&](bool advance, bool whole) {
+    const auto start = std::chrono::steady_clock::now();
+    if (advance) {
+        now += 16;
+        screen->advance(now);
+    }
+    GPUFrame frame = shell.frame(target);
+    if (whole) {
+        frame.damage.reset();
+    }
+    renderer.render(frame, shell.resources());
+    return milliseconds_since(start);
+};
+```
+
+---
+
+## Public Methods
+
+### SDLOffscreenRenderer()
+
+Initialises SDL's video subsystem and creates a GPU device for the precompiled shaders.
+
+Check `is_available()`.
+
+---
+
+### ~SDLOffscreenRenderer()
+
+Releases the device and the targets.
+
+---
+
+### SDLOffscreenRenderer()
+
+---
+
+### operator=()
+
+---
+
+### is_available()
+
+**Returns:**
+
+- *bool* — Whether a GPU device could be created.
+
+---
+
+### error()
+
+**Returns:**
+
+- *const std::string &* — SDL's message when no device could be created, else empty.
+
+---
+
+### backend_name()
+
+**Returns:**
+
+- *std::string* — Names of the driver and shader format in use, e.g. "metal/msl"; empty without a device.
+
+---
+
+### set_fonts(fonts)
+
+Sets the fonts the text of figure textures is rasterized with.
+
+**Parameters:**
+
+- **fonts** : *std::shared_ptr&lt; const [FontSource](/docs/api/viz/font-source) &gt;*
+  The fonts; nullptr for the bitmap font.
+
+---
+
+### render(frame, resources)
+
+Draws a frame, submits it and waits until the device finished: only its damage when the target holds the last frame of the same size, else everything.
+
+**Parameters:**
+
+- **frame** : *const [GPUFrame](/docs/api/viz/gpu-frame) &*
+  Passes and draws.
+
+- **resources** : *const [GPUResources](/docs/api/viz/gpu-resources) &*
+  Buffers, textures and pipelines the frame refers to.
+
+**Returns:**
+
+- *bool* — Whether the frame was drawn; false without a device or when a target could not be made.
+
+---
+
+### redrawn()
+
+**Returns:**
+
+- *const std::vector&lt; [GPURect](/docs/api/viz/gpu-rect) &gt; &* — The rectangles the last `render()` drew; empty when nothing changed.
+
+---
+
+### download()
+
+Reads the target back.
+
+**Returns:**
+
+- *[Image](/docs/api/viz/image)* — The target as RGBA pixels, not premultiplied; empty before the first `render()`.
+
+---
+
+## Static Methods
+
+### frame_target(pixel_width, pixel_height, device_pixel_ratio)
+
+**Parameters:**
+
+- **pixel_width** : *int*
+  Width of the target in pixels.
+
+- **pixel_height** : *int*
+  Height of the target in pixels.
+
+- **device_pixel_ratio** : *double*
+  Pixels per logical unit.
+
+**Returns:**
+
+- *[GPUFrameTarget](/docs/api/viz/gpu-frame-target)* — The target a producer builds its frame for, with the clip-space correction of the SDL GPU API.
+
+---
+
+### missing_shaders(frame, resources)
+
+**Parameters:**
+
+- **frame** : *const [GPUFrame](/docs/api/viz/gpu-frame) &*
+  A frame.
+
+- **resources** : *const [GPUResources](/docs/api/viz/gpu-resources) &*
+  The resources it refers to.
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The shader ids of its pipelines that have no precompiled shader; their draws are skipped.
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (compiled in CI)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

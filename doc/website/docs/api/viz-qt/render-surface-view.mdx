@@ -96,6 +96,14 @@ Ticks the client's animations and records its frame into a render target; `rende
 
 ---
 
+### lastFrameMs()
+
+**Returns:**
+
+- *double* — Milliseconds the last `renderFrame()` took on the CPU: ticking the client, its frame and recording the frame's damage for the GPU, e.g. for frame time measurements of an application.
+
+---
+
 ### setFileDialogHook(hook)
 
 Replaces showing the file dialogs the client asks for, e.g.

@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 346,
+    "directories": 341,
     "registration": {
-      "unconditional": 333,
+      "unconditional": 328,
       "conditional": 10,
       "unregistered": 3
     },
@@ -19,11 +19,11 @@
     "requirements": {
       "freesurfer": 3,
       "python": 14,
-      "sample-data": 26,
-      "test-data": 136
+      "sample-data": 25,
+      "test-data": 133
     },
-    "gui": 51,
-    "with_qskip": 120,
+    "gui": 46,
+    "with_qskip": 119,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -130,10 +130,10 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
-          "test_scan2x_capture",
           "test_scan2x_references",
           "test_scan_headless",
           "test_scan_session",
+          "test_scan_window",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -256,17 +256,22 @@
           "test_mne_project_to_surface",
           "test_mne_raw_data_python",
           "test_mne_raw_proj_comp",
+          "test_mne_scan_plugins",
           "test_mne_source_space_ops_python",
           "test_mne_source_space_python",
           "test_mri_nifti_io",
           "test_mri_vol_data",
           "test_rt_source_streaming",
+          "test_scdisp_widgets",
+          "test_scmeas_measurements",
+          "test_scshared_management",
           "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_viz_qt_colormap",
           "test_viz_qt_surface_view",
-          "test_viz_rt_sweep"
+          "test_viz_rt_sweep",
+          "test_writetofile_status"
         ]
       },
       "macos-26-qt-min": {
@@ -372,10 +377,10 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
-          "test_scan2x_capture",
           "test_scan2x_references",
           "test_scan_headless",
           "test_scan_session",
+          "test_scan_window",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -498,17 +503,22 @@
           "test_mne_project_to_surface",
           "test_mne_raw_data_python",
           "test_mne_raw_proj_comp",
+          "test_mne_scan_plugins",
           "test_mne_source_space_ops_python",
           "test_mne_source_space_python",
           "test_mri_nifti_io",
           "test_mri_vol_data",
           "test_rt_source_streaming",
+          "test_scdisp_widgets",
+          "test_scmeas_measurements",
+          "test_scshared_management",
           "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_viz_qt_colormap",
           "test_viz_qt_surface_view",
-          "test_viz_rt_sweep"
+          "test_viz_rt_sweep",
+          "test_writetofile_status"
         ]
       },
       "ubuntu-24.04": {
@@ -614,10 +624,10 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
-          "test_scan2x_capture",
           "test_scan2x_references",
           "test_scan_headless",
           "test_scan_session",
+          "test_scan_window",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -740,17 +750,22 @@
           "test_mne_project_to_surface",
           "test_mne_raw_data_python",
           "test_mne_raw_proj_comp",
+          "test_mne_scan_plugins",
           "test_mne_source_space_ops_python",
           "test_mne_source_space_python",
           "test_mri_nifti_io",
           "test_mri_vol_data",
           "test_rt_source_streaming",
+          "test_scdisp_widgets",
+          "test_scmeas_measurements",
+          "test_scshared_management",
           "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_viz_qt_colormap",
           "test_viz_qt_surface_view",
-          "test_viz_rt_sweep"
+          "test_viz_rt_sweep",
+          "test_writetofile_status"
         ]
       },
       "ubuntu-24.04-qt-min": {
@@ -856,10 +871,10 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
-          "test_scan2x_capture",
           "test_scan2x_references",
           "test_scan_headless",
           "test_scan_session",
+          "test_scan_window",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -982,17 +997,22 @@
           "test_mne_project_to_surface",
           "test_mne_raw_data_python",
           "test_mne_raw_proj_comp",
+          "test_mne_scan_plugins",
           "test_mne_source_space_ops_python",
           "test_mne_source_space_python",
           "test_mri_nifti_io",
           "test_mri_vol_data",
           "test_rt_source_streaming",
+          "test_scdisp_widgets",
+          "test_scmeas_measurements",
+          "test_scshared_management",
           "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_viz_qt_colormap",
           "test_viz_qt_surface_view",
-          "test_viz_rt_sweep"
+          "test_viz_rt_sweep",
+          "test_writetofile_status"
         ]
       },
       "windows-2025-vs2026": {
@@ -1098,10 +1118,10 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
-          "test_scan2x_capture",
           "test_scan2x_references",
           "test_scan_headless",
           "test_scan_session",
+          "test_scan_window",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -1224,17 +1244,22 @@
           "test_mne_project_to_surface",
           "test_mne_raw_data_python",
           "test_mne_raw_proj_comp",
+          "test_mne_scan_plugins",
           "test_mne_source_space_ops_python",
           "test_mne_source_space_python",
           "test_mri_nifti_io",
           "test_mri_vol_data",
           "test_rt_source_streaming",
+          "test_scdisp_widgets",
+          "test_scmeas_measurements",
+          "test_scshared_management",
           "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_viz_qt_colormap",
           "test_viz_qt_surface_view",
-          "test_viz_rt_sweep"
+          "test_viz_rt_sweep",
+          "test_writetofile_status"
         ]
       },
       "windows-2025-vs2026-qt-min": {
@@ -1340,10 +1365,10 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
-          "test_scan2x_capture",
           "test_scan2x_references",
           "test_scan_headless",
           "test_scan_session",
+          "test_scan_window",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -1466,17 +1491,22 @@
           "test_mne_project_to_surface",
           "test_mne_raw_data_python",
           "test_mne_raw_proj_comp",
+          "test_mne_scan_plugins",
           "test_mne_source_space_ops_python",
           "test_mne_source_space_python",
           "test_mri_nifti_io",
           "test_mri_vol_data",
           "test_rt_source_streaming",
+          "test_scdisp_widgets",
+          "test_scmeas_measurements",
+          "test_scshared_management",
           "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_viz_qt_colormap",
           "test_viz_qt_surface_view",
-          "test_viz_rt_sweep"
+          "test_viz_rt_sweep",
+          "test_writetofile_status"
         ]
       }
     }
@@ -10177,43 +10207,6 @@
       "registry_classes": []
     },
     {
-      "name": "test_mne_scan_plugins",
-      "cmake": "src/tests/test_mne_scan_plugins/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_scan_plugins"
-      ],
-      "labels": [
-        "gui",
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 180,
-      "requirements": [
-        "sample-data",
-        "test-data"
-      ],
-      "gui": true,
-      "qskip_sites": 9,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
       "name": "test_mne_setup_mri",
       "cmake": "src/tests/test_mne_setup_mri/CMakeLists.txt",
       "registration": {
@@ -11079,45 +11072,6 @@
       "registry_classes": []
     },
     {
-      "name": "test_scan2x_capture",
-      "cmake": "src/tests/test_scan2x_capture/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_scan2x_capture",
-        "test_scan2x_capture_head",
-        "test_scan2x_capture_source"
-      ],
-      "labels": [
-        "gui",
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 900,
-      "requirements": [
-        "sample-data",
-        "test-data"
-      ],
-      "gui": true,
-      "qskip_sites": 1,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
-      },
-      "registry_classes": []
-    },
-    {
       "name": "test_scan2x_references",
       "cmake": "src/tests/test_scan2x_references/CMakeLists.txt",
       "registration": {
@@ -11218,8 +11172,8 @@
       "registry_classes": []
     },
     {
-      "name": "test_scdisp_widgets",
-      "cmake": "src/tests/test_scdisp_widgets/CMakeLists.txt",
+      "name": "test_scan_window",
+      "cmake": "src/tests/test_scan_window/CMakeLists.txt",
       "registration": {
         "state": "unconditional",
         "via": "src/tests/CMakeLists.txt",
@@ -11228,91 +11182,26 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_scdisp_widgets"
+        "test_scan_window"
       ],
       "labels": [
-        "gui",
-        "unit"
+        "integration"
       ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": true,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_scmeas_measurements",
-      "cmake": "src/tests/test_scmeas_measurements/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_scmeas_measurements"
+      "timeout": 900,
+      "requirements": [
+        "sample-data"
       ],
-      "labels": [
-        "gui",
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
       "gui": false,
-      "qskip_sites": 0,
+      "qskip_sites": 12,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_scshared_management",
-      "cmake": "src/tests/test_scshared_management/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_scshared_management"
-      ],
-      "labels": [
-        "gui",
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": true,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },
@@ -13308,7 +13197,6 @@
         "MultiView",
         "PanelWidget",
         "ProgressView",
-        "QuickControlView",
         "SettingsPanel"
       ]
     },
@@ -13330,9 +13218,7 @@
         "unit"
       ],
       "timeout": 60,
-      "requirements": [
-        "test-data"
-      ],
+      "requirements": [],
       "gui": true,
       "qskip_sites": 1,
       "spawns_processes": false,
@@ -13567,8 +13453,8 @@
         "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
-        "SDLGPURenderer",
         "SDLHost",
+        "SDLOffscreenRenderer",
         "TextEditingEvent"
       ]
     },
@@ -13604,27 +13490,20 @@
       },
       "registry_classes": [
         "ApplyToPanel",
-        "ArtifactPanel",
         "AverageSelectionPanel",
         "AveragingPanel",
         "CompensatorPanel",
         "ConnectivityPanel",
         "Control3DPanel",
         "CoregistrationPanel",
-        "CovariancePanel",
         "DipoleFitPanel",
         "FilterDesignPanel",
         "FilterResponseFigure",
         "FilterSettingsPanel",
-        "ForwardPanel",
-        "HPIPanel",
-        "MinimumNormPanel",
         "ModalitySelectionPanel",
         "Panel",
-        "ProjectPanel",
         "ProjectorsPanel",
         "RawViewPanel",
-        "SPHARAPanel",
         "ScalingPanel",
         "SettingChoice",
         "SettingField",
@@ -13956,39 +13835,6 @@
         "ubuntu-24.04-qt-min": "absent",
         "windows-2025-vs2026": "absent",
         "windows-2025-vs2026-qt-min": "absent"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_writetofile_status",
-      "cmake": "src/tests/test_writetofile_status/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_writetofile_status"
-      ],
-      "labels": [
-        "gui",
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": true,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": []
     }

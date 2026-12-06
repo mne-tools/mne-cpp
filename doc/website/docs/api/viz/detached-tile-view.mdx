@@ -177,6 +177,21 @@ A key was pressed while the surface had the focus.
 
 ---
 
+### handle_text_editing(event)
+
+Text is being composed with an input method; the default ignores it.
+
+**Parameters:**
+
+- **event** : *const [TextEditingEvent](/docs/api/viz/text-editing-event) &*
+  The composition.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
 ### tick(now_ms)
 
 Advances animations before a frame.

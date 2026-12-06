@@ -2,15 +2,14 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_visual_assets.py",
   "summary": {
-    "manifest_shots": 19,
-    "referenced_images": 19,
+    "manifest_shots": 15,
+    "referenced_images": 15,
     "referenced_without_producer": 0,
     "produced_without_consumer": 0,
     "implemented_kinds": [
       "mne_align_app",
       "mne_analyze_studio_app",
       "mne_inspect_app",
-      "mne_scan_app",
       "scene_only",
       "widget_mockup"
     ],
@@ -23,7 +22,7 @@
         "compares_to_golden": false
       }
     ],
-    "golden_references": 19
+    "golden_references": 15
   },
   "images": [
     {
@@ -204,54 +203,6 @@
       "producer": "implemented",
       "consumers": [
         "doc/website/docs/manual/mne-analyze-studio.mdx"
-      ]
-    },
-    {
-      "id": "mne-scan/main-window",
-      "kind": "mne_scan_app",
-      "size": [
-        1280,
-        800
-      ],
-      "producer": "implemented",
-      "consumers": [
-        "doc/website/docs/manual/mne-scan-quickstart.mdx"
-      ]
-    },
-    {
-      "id": "mne-scan/pipeline-fiffsim-writetofile",
-      "kind": "mne_scan_app",
-      "size": [
-        1280,
-        800
-      ],
-      "producer": "implemented",
-      "consumers": [
-        "doc/website/docs/manual/mne-scan-quickstart.mdx"
-      ]
-    },
-    {
-      "id": "mne-scan/plugin-toolbar",
-      "kind": "mne_scan_app",
-      "size": [
-        1280,
-        800
-      ],
-      "producer": "implemented",
-      "consumers": [
-        "doc/website/docs/manual/mne-scan-hardware.mdx"
-      ]
-    },
-    {
-      "id": "mne-scan/writetofile-setup",
-      "kind": "mne_scan_app",
-      "size": [
-        1280,
-        800
-      ],
-      "producer": "implemented",
-      "consumers": [
-        "doc/website/docs/manual/mne-scan-deployment.mdx"
       ]
     }
   ]

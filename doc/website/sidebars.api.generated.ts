@@ -663,6 +663,7 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/brain-view-interaction',
         'api/viz/brain-view-overlay',
         'api/viz/trace-buffer',
+        'api/viz/sweep-buffer',
         'api/viz/gpu-resources',
         'api/viz/gpu-frame',
         'api/viz/gpu-frame-target',
@@ -782,6 +783,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/trace-scroll-bar',
         'api/viz/trace-ruler-tick',
         'api/viz/trace-channel-order',
+        'api/viz/sweep-trace-source',
+        'api/viz/raw-stream-browser',
         'api/viz/topo-interpolator',
         'api/viz/topo-map-figure',
         'api/viz/topo-interpolator-options',
@@ -901,7 +904,7 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       link: {type: 'doc', id: 'api/viz-sdl/index'},
       items: [
         'api/viz-sdl/sdl-host',
-        'api/viz-sdl/sdlgpu-renderer'
+        'api/viz-sdl/sdl-offscreen-renderer'
       ],
     },
     {

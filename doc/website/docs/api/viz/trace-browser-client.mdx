@@ -583,6 +583,22 @@ Draws the sweep cursor of a real-time view, where new samples overwrite the prev
 
 ---
 
+### samples_changed(first, last)
+
+Tells the browser that only the samples `first` to `last` of the source changed, e.g.
+
+the columns a real-time sweep wrote. The next frame reports as its damage only the columns of these samples, of the sweep cursor and of changed events in the traces, the ruler when events changed, and the chrome whose drawing changed (e.g. the level bars of the labels), so a host that keeps the previous frame redraws just that strip. Any other change since the last frame (scrolling, size, colours, rows, the overview) makes the frame report no damage: everything is drawn.
+
+**Parameters:**
+
+- **first** : *int*
+  First changed sample.
+
+- **last** : *int*
+  Last changed sample.
+
+---
+
 ### sweep_cursor()
 
 **Returns:**
@@ -903,7 +919,7 @@ Describes the next frame.
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
-````cpp title="src/examples/ex_viz_sdl/main.cpp, line 263"
+````cpp title="src/examples/ex_viz_sdl/main.cpp, line 261"
 TraceBrowserClient browser;
 browser.set_source(&buffer);
 browser.set_text_metrics(&metrics);

@@ -53,7 +53,7 @@
       "viz",
       "viz/backends/sdl"
     ],
-    "tokens": 2538,
+    "tokens": 2409,
     "gui_outside_design": []
   },
   "libraries": {
@@ -222,24 +222,24 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 273,
+      "files": 259,
       "modules": []
     },
     "viz/backends/qt": {
-      "tokens": 2538,
+      "tokens": 2409,
       "by_category": {
-        "containers": 10,
-        "files": 42,
-        "global": 394,
-        "gui": 838,
-        "objects_signals": 239,
-        "other": 720,
-        "strings": 290,
+        "containers": 8,
+        "files": 40,
+        "global": 377,
+        "gui": 817,
+        "objects_signals": 236,
+        "other": 664,
+        "strings": 262,
         "time": 5
       },
-      "public_header_includes": 78,
-      "q_object": 30,
-      "files": 111,
+      "public_header_includes": 77,
+      "q_object": 28,
+      "files": 107,
       "modules": [
         "Core",
         "Gui",
@@ -252,7 +252,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 6,
+      "files": 8,
       "modules": []
     }
   },
@@ -1149,9 +1149,13 @@
   },
   "applications": {
     "scan_root": "src/apps",
-    "kept": {},
+    "kept": {
+      "mne_scan": {
+        "Qt host of the MNE Scan 3.0 window": "app/qt_host.cpp hosts the toolkit-free ScanWindow (mne_scan_ui) in a viz::qt::WorkbenchWindow with native menus, file dialogs and a 16 ms update timer; the window itself, its views and the service are Qt-free. It raised the mne_scan ceilings once (tokens 1764 -> 1774); removing the 2.x application, its libraries and plugins (T4.6) lowered them to the Qt host alone (tokens 1774 -> 10)."
+      }
+    },
     "summary": {
-      "units": 28,
+      "units": 8,
       "with_qt": [
         "mne_align",
         "mne_analyze",
@@ -1160,34 +1164,14 @@
         "mne_browse",
         "mne_dipole_fit",
         "mne_inspect",
-        "mne_scan",
-        "mne_scan/plugins/averaging",
-        "mne_scan/plugins/babymeg",
-        "mne_scan/plugins/brainamp",
-        "mne_scan/plugins/brainflowboard",
-        "mne_scan/plugins/covariance",
-        "mne_scan/plugins/dummytoolbox",
-        "mne_scan/plugins/eegosports",
-        "mne_scan/plugins/fiffsimulator",
-        "mne_scan/plugins/ftbuffer",
-        "mne_scan/plugins/gusbamp",
-        "mne_scan/plugins/hpi",
-        "mne_scan/plugins/lsladapter",
-        "mne_scan/plugins/natus",
-        "mne_scan/plugins/neuromag",
-        "mne_scan/plugins/neuronalconnectivity",
-        "mne_scan/plugins/noisereduction",
-        "mne_scan/plugins/rtclustmne",
-        "mne_scan/plugins/rtfwd",
-        "mne_scan/plugins/tmsi",
-        "mne_scan/plugins/writetofile"
+        "mne_scan"
       ],
-      "tokens": 21842,
-      "non_ui_tokens": 3069,
-      "ui_replaceable_tokens": 3273,
-      "ui_files": 282,
-      "non_ui_files": 149,
-      "files": 510
+      "tokens": 18799,
+      "non_ui_tokens": 2739,
+      "ui_replaceable_tokens": 2789,
+      "ui_files": 181,
+      "non_ui_files": 96,
+      "files": 362
     },
     "units": {
       "mne_align": {
@@ -1348,445 +1332,22 @@
         ]
       },
       "mne_scan": {
-        "tokens": 1764,
+        "tokens": 10,
         "by_category": {
-          "containers": 101,
-          "files": 46,
-          "global": 245,
-          "gui": 212,
-          "json": 4,
-          "objects_signals": 215,
-          "other": 418,
-          "smart_pointers": 150,
-          "strings": 262,
-          "threads": 85,
-          "time": 26
+          "gui": 1,
+          "objects_signals": 1,
+          "other": 5,
+          "strings": 1,
+          "time": 2
         },
-        "non_ui_tokens": 278,
-        "ui_replaceable_tokens": 270,
-        "files": 93,
-        "ui_files": 50,
-        "non_ui_files": 31,
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 39,
+        "ui_files": 1,
+        "non_ui_files": 0,
         "modules": [
           "Core",
           "Gui",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/averaging": {
-        "tokens": 53,
-        "by_category": {
-          "global": 17,
-          "gui": 3,
-          "objects_signals": 5,
-          "smart_pointers": 4,
-          "strings": 11,
-          "threads": 13
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 17,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/babymeg": {
-        "tokens": 24,
-        "by_category": {
-          "global": 4,
-          "gui": 2,
-          "objects_signals": 2,
-          "smart_pointers": 4,
-          "strings": 11,
-          "threads": 1
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 5,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/brainamp": {
-        "tokens": 78,
-        "by_category": {
-          "files": 2,
-          "global": 4,
-          "gui": 3,
-          "objects_signals": 2,
-          "other": 3,
-          "smart_pointers": 6,
-          "strings": 57,
-          "threads": 1
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 9,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/brainflowboard": {
-        "tokens": 23,
-        "by_category": {
-          "global": 4,
-          "gui": 2,
-          "objects_signals": 1,
-          "smart_pointers": 4,
-          "strings": 11,
-          "threads": 1
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 5,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/covariance": {
-        "tokens": 42,
-        "by_category": {
-          "files": 2,
-          "global": 9,
-          "gui": 3,
-          "objects_signals": 7,
-          "smart_pointers": 6,
-          "strings": 13,
-          "threads": 2
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 10,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/dummytoolbox": {
-        "tokens": 24,
-        "by_category": {
-          "global": 5,
-          "gui": 3,
-          "objects_signals": 2,
-          "smart_pointers": 5,
-          "strings": 8,
-          "threads": 1
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 6,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/eegosports": {
-        "tokens": 141,
-        "by_category": {
-          "containers": 1,
-          "files": 2,
-          "global": 18,
-          "gui": 15,
-          "objects_signals": 8,
-          "other": 48,
-          "smart_pointers": 8,
-          "strings": 38,
-          "threads": 3
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 14,
-        "files": 10,
-        "ui_files": 8,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/fiffsimulator": {
-        "tokens": 24,
-        "by_category": {
-          "global": 4,
-          "gui": 2,
-          "objects_signals": 2,
-          "smart_pointers": 4,
-          "strings": 11,
-          "threads": 1
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 5,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/ftbuffer": {
-        "tokens": 23,
-        "by_category": {
-          "global": 4,
-          "gui": 2,
-          "objects_signals": 1,
-          "smart_pointers": 4,
-          "strings": 11,
-          "threads": 1
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 5,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/gusbamp": {
-        "tokens": 23,
-        "by_category": {
-          "global": 4,
-          "gui": 2,
-          "objects_signals": 1,
-          "smart_pointers": 4,
-          "strings": 11,
-          "threads": 1
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 5,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/hpi": {
-        "tokens": 68,
-        "by_category": {
-          "global": 15,
-          "gui": 3,
-          "objects_signals": 12,
-          "other": 2,
-          "smart_pointers": 6,
-          "strings": 27,
-          "threads": 3
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 9,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/lsladapter": {
-        "tokens": 59,
-        "by_category": {
-          "containers": 8,
-          "global": 8,
-          "gui": 2,
-          "objects_signals": 15,
-          "other": 4,
-          "smart_pointers": 7,
-          "strings": 11,
-          "threads": 4
-        },
-        "non_ui_tokens": 14,
-        "ui_replaceable_tokens": 15,
-        "files": 6,
-        "ui_files": 2,
-        "non_ui_files": 3,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/natus": {
-        "tokens": 23,
-        "by_category": {
-          "global": 4,
-          "gui": 2,
-          "objects_signals": 1,
-          "smart_pointers": 4,
-          "strings": 11,
-          "threads": 1
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 5,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/neuromag": {
-        "tokens": 23,
-        "by_category": {
-          "global": 4,
-          "gui": 2,
-          "objects_signals": 1,
-          "smart_pointers": 4,
-          "strings": 11,
-          "threads": 1
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 5,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/neuronalconnectivity": {
-        "tokens": 62,
-        "by_category": {
-          "global": 14,
-          "gui": 3,
-          "objects_signals": 5,
-          "smart_pointers": 6,
-          "strings": 26,
-          "threads": 8
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 14,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/noisereduction": {
-        "tokens": 61,
-        "by_category": {
-          "global": 15,
-          "gui": 3,
-          "objects_signals": 9,
-          "smart_pointers": 4,
-          "strings": 28,
-          "threads": 2
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 6,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/rtclustmne": {
-        "tokens": 109,
-        "by_category": {
-          "files": 1,
-          "global": 17,
-          "gui": 3,
-          "objects_signals": 11,
-          "smart_pointers": 12,
-          "strings": 57,
-          "threads": 8
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 21,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/rtfwd": {
-        "tokens": 113,
-        "by_category": {
-          "global": 10,
-          "gui": 3,
-          "objects_signals": 25,
-          "other": 4,
-          "smart_pointers": 6,
-          "strings": 63,
-          "threads": 2
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 8,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/tmsi": {
-        "tokens": 134,
-        "by_category": {
-          "containers": 1,
-          "global": 20,
-          "gui": 17,
-          "objects_signals": 8,
-          "other": 54,
-          "smart_pointers": 10,
-          "strings": 20,
-          "threads": 3,
-          "time": 1
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 14,
-        "files": 10,
-        "ui_files": 8,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
-          "Widgets"
-        ]
-      },
-      "mne_scan/plugins/writetofile": {
-        "tokens": 182,
-        "by_category": {
-          "files": 19,
-          "global": 26,
-          "gui": 10,
-          "objects_signals": 13,
-          "other": 15,
-          "smart_pointers": 13,
-          "strings": 65,
-          "threads": 4,
-          "time": 17
-        },
-        "non_ui_tokens": 2,
-        "ui_replaceable_tokens": 36,
-        "files": 4,
-        "ui_files": 2,
-        "non_ui_files": 1,
-        "modules": [
-          "Core",
           "Widgets"
         ]
       }

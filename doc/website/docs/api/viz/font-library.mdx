@@ -137,21 +137,20 @@ for a toolkit that renders text itself (Qt registers them so its widgets use the
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 155"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 145"
 const FontTextMetrics metrics(FontLibrary::shared());
 for (const double ratio : {1.0, 2.0}) {
+    sdl::SDLOffscreenRenderer renderer;
+    if (!renderer.is_available()) {
+        std::printf("SDL GPU: no device (%s)\n", renderer.error().c_str());
+        return;
+    }
+    renderer.set_fonts(FontLibrary::shared());
     std::unique_ptr<ScanScreen> screen = make_screen(Screen::Record, Theme::light(), data, true);
     HeadlessSurface surface;
     WorkbenchShell& shell = screen->shell();
     shell.attach(&surface);
     shell.set_text_metrics(&metrics);
-    RenderSurfaceSize size;
-    size.width = 1600;
-    size.height = 1000;
-    size.pixel_width = static_cast<int>(std::lround(1600 * ratio));
-    size.pixel_height = static_cast<int>(std::lround(1000 * ratio));
-    size.device_pixel_ratio = ratio;
-    shell.resize(size);
 ````
 
 ### [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx)

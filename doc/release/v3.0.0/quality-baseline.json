@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 343,
+      "registered": 338,
       "conditional": 10,
       "unregistered": 3,
       "without_labels": 0,
@@ -135,10 +135,10 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
-          "test_scan2x_capture",
           "test_scan2x_references",
           "test_scan_headless",
           "test_scan_session",
+          "test_scan_window",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -247,10 +247,10 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
-          "test_scan2x_capture",
           "test_scan2x_references",
           "test_scan_headless",
           "test_scan_session",
+          "test_scan_window",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -359,10 +359,10 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
-          "test_scan2x_capture",
           "test_scan2x_references",
           "test_scan_headless",
           "test_scan_session",
+          "test_scan_window",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -471,10 +471,10 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
-          "test_scan2x_capture",
           "test_scan2x_references",
           "test_scan_headless",
           "test_scan_session",
+          "test_scan_window",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -583,10 +583,10 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
-          "test_scan2x_capture",
           "test_scan2x_references",
           "test_scan_headless",
           "test_scan_session",
+          "test_scan_window",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -695,10 +695,10 @@
           "test_nifti_reader",
           "test_pipeline_graph_execution",
           "test_rap_music_truth",
-          "test_scan2x_capture",
           "test_scan2x_references",
           "test_scan_headless",
           "test_scan_session",
+          "test_scan_window",
           "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
@@ -730,19 +730,19 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 778,
+      "public_api_units": 769,
       "exported_not_registered": 5,
       "example_eligible": 560,
       "eligible_backed_percent": 99.11,
       "snippets": 590,
-      "registered_test_percent": 86.03
+      "registered_test_percent": 85.99
     },
     "G4_screenshots": {
-      "referenced_images": 19,
+      "referenced_images": 15,
       "referenced_without_producer": 0,
       "doc_shots_run_in_ci": true,
       "placeholder_workflows": 0,
-      "golden_comparisons": 19
+      "golden_comparisons": 15
     },
     "G5_maintainability": {
       "compiler_warnings": 0,
@@ -789,7 +789,7 @@
         "qt_by_design": [
           "viz/backends/qt"
         ],
-        "tokens_by_design": 2538,
+        "tokens_by_design": 2409,
         "with_qt_outside_design": []
       },
       "tools": {
@@ -805,35 +805,14 @@
         "with_qt_outside_window": []
       },
       "applications": {
-        "count": 28,
-        "tokens": 21842,
-        "non_ui_tokens": 3069,
-        "ui_files": 282,
-        "non_ui_files": 149,
+        "count": 8,
+        "tokens": 18799,
+        "non_ui_tokens": 2739,
+        "ui_files": 181,
+        "non_ui_files": 96,
         "with_non_ui_qt": [
           "mne_analyze",
-          "mne_analyze_studio",
-          "mne_scan",
-          "mne_scan/plugins/averaging",
-          "mne_scan/plugins/babymeg",
-          "mne_scan/plugins/brainamp",
-          "mne_scan/plugins/brainflowboard",
-          "mne_scan/plugins/covariance",
-          "mne_scan/plugins/dummytoolbox",
-          "mne_scan/plugins/eegosports",
-          "mne_scan/plugins/fiffsimulator",
-          "mne_scan/plugins/ftbuffer",
-          "mne_scan/plugins/gusbamp",
-          "mne_scan/plugins/hpi",
-          "mne_scan/plugins/lsladapter",
-          "mne_scan/plugins/natus",
-          "mne_scan/plugins/neuromag",
-          "mne_scan/plugins/neuronalconnectivity",
-          "mne_scan/plugins/noisereduction",
-          "mne_scan/plugins/rtclustmne",
-          "mne_scan/plugins/rtfwd",
-          "mne_scan/plugins/tmsi",
-          "mne_scan/plugins/writetofile"
+          "mne_analyze_studio"
         ]
       }
     },
