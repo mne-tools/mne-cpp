@@ -32,6 +32,7 @@ set(SOURCES
   detail/ring_memory.cpp
   detail/shared_library.cpp
   device_uri.cpp
+  mr_readout.cpp
   device_backend.cpp
   output_capture.cpp
   acquisition_device.cpp
@@ -73,6 +74,10 @@ set(SOURCES
   devices/brainflow/brainflow_stream.cpp
   devices/brainflow/streaming_board_backend.cpp
   devices/brainflow/brainflow_file_backend.cpp
+  devices/blochsim/gradient_solver.cpp
+  devices/blochsim/flash_sequence.cpp
+  devices/blochsim/bloch_simulator.cpp
+  devices/blochsim/blochsim_backend.cpp
   lsl/lsl_stream_info.cpp
   lsl/lsl_stream_inlet.cpp
   lsl/lsl_stream_outlet.cpp
@@ -108,6 +113,11 @@ set(PRIVATE_HEADERS
   devices/brainflow/brainflow_library.h
   devices/brainflow/brainflow_stream.h
   devices/brainflow/brainflow_boards.inc
+  devices/blochsim/mr_units.h
+  devices/blochsim/signal_graph.h
+  devices/blochsim/gradient_solver.h
+  devices/blochsim/flash_sequence.h
+  devices/blochsim/bloch_simulator.h
   lsl/detail/lsl_protocol.h
 )
 
@@ -132,6 +142,7 @@ set(HEADERS
   device_registry.h
   eigen_adapters.h
   dlpack_export.h
+  mr_readout.h
   devices/device_schemes.h
   devices/serial_port.h
   devices/polhemus/digitized_point_set.h

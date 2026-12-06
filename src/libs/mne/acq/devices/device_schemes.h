@@ -158,6 +158,17 @@ ACQSHARED_EXPORT StreamError register_brainflow_file_scheme();
 ACQSHARED_EXPORT StreamError register_simulated_audio_scheme();
 
 /**
+ * Registers the blochsim:// scheme (an MR scanner simulated by the Bloch equations: a reactive FLASH sequence on a
+ * brain phantom with k-space, tracker and sequence streams and the feedback output streams pmc and rf) with
+ * DeviceRegistry::instance(), as register_brainamp_scheme() does for brainamp://.
+ *
+ * @return Success, or the error of the registration.
+ *
+ * @since 3.0.0
+ */
+ACQSHARED_EXPORT StreamError register_blochsim_scheme();
+
+/**
  * Registers every scheme of this library, as the functions above do one by one; for programs that offer all
  * sources, such as mne_acq.
  *

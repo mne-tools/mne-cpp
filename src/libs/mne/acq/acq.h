@@ -62,6 +62,7 @@
 #include "device_backend.h"
 #include "device_control.h"
 #include "device_registry.h"
+#include "mr_readout.h"
 #include "output_capture.h"
 #include "ring_memory_location.h"
 #include "sample_block.h"
