@@ -25,6 +25,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <format>
 #include <iterator>
@@ -520,6 +521,19 @@ void ScanSession::register_commands()
              }
              return outcome_of(open_device(name.empty() ? std::string("device") : name, params["uri"].to_std_string()));
          }});
+    add({.id = "device.impedances",
+         .label = "Measure impedances",
+         .group = "Devices",
+         .menu_path = "Devices/Measure Impedances",
+         .description = "Measures the electrode impedances of a device; not while acquiring (the amplifier injects a test current).",
+         .kind = CommandKind::Command,
+         .params = object_schema(JSONObject{{"name", string_schema("The device; empty for the first one.")}}),
+         .result = result_schema("{\"device\", \"electrodes\": [{\"channel\", \"name\", \"ohms\"}]}."),
+         .when = "idle|ready|stopped",
+         .enabled = state_is({kIdle, kReady, kStopped}),
+         .effects = EffectConfigure | EffectStimulate,
+         .examples = {JSONObject{{"name", "eeg"}}},
+         .handler = [this](const JSONObject& params) -> CommandOutcome { return outcome_of(measure_impedances(params["name"].to_std_string())); }});
     add({.id = "device.close",
          .label = "Close device",
          .group = "Devices",
@@ -701,6 +715,15 @@ void ScanSession::register_commands()
          .params = noParams,
          .result = result_schema("{\"streams\": [{\"node\", \"segment\", \"channels\", \"names\", \"capacity\", \"sfreq\", ...}]}."),
          .handler = [this](const JSONObject&) -> CommandOutcome { return JSONValue(JSONObject{{"streams", streams()}}); }});
+    add({.id = "stream.info",
+         .label = "Channels of a view",
+         .group = "Observe",
+         .description = "The channels a view of a node shows, with their types, sensor positions and bad channels, and the geometry of images.",
+         .kind = CommandKind::Status,
+         .params = object_schema(JSONObject{{"node", JSONObject{{"type", "string"}, {"description", "A node of the loaded setup, e.g. a display_output."}}}}, {"node"}),
+         .result = result_schema("{\"node\", \"sfreq\", \"channels\": [{\"name\", \"type\", \"loc\", \"bad\", ...}], \"dev_head_t\", \"geometry\"}."),
+         .examples = {JSONObject{{"node", "raw_view"}}},
+         .handler = [this](const JSONObject& params) -> CommandOutcome { return outcome_of(stream_info(params["node"].to_string())); }});
 }
 
 //=============================================================================================================
@@ -964,6 +987,45 @@ EngineExpected<void> ScanSession::reopen_devices_locked()
         std::ignore = add_device_controls(m_registry, name, slot.device);
     }
     return {};
+}
+
+//=============================================================================================================
+
+EngineExpected<JSONObject> ScanSession::measure_impedances(const std::string& name)
+{
+    std::shared_ptr<AcquisitionDevice> device;
+    std::string deviceName = name;
+    {
+        const std::lock_guard lock(m_mutex);
+        if (m_state.load() == kRunning) {
+            return engine_error(EngineErrorCode::Busy, "stop the acquisition before measuring impedances");
+        }
+        const auto it = name.empty() ? m_devices.begin() : m_devices.find(name);
+        if (it == m_devices.end()) {
+            return engine_error(EngineErrorCode::UnknownData, name.empty() ? std::string("no device is open") : std::format("no device '{}' is open", name));
+        }
+        deviceName = it->first;
+        device = it->second.device;
+    }
+    auto measured = device->measureImpedances();
+    if (!measured) {
+        return engine_error(EngineErrorCode::Source, std::format("'{}' cannot measure impedances: {}", deviceName, measured.error().text()));
+    }
+    const std::span<const SampleStream> streams = device->streams();
+    JSONArray electrodes;
+    for (const ElectrodeImpedance& electrode : *measured) {
+        std::string channel = std::format("{}", electrode.channel + 1);
+        const std::shared_ptr<const StreamInfo> info = electrode.stream < streams.size() ? streams[electrode.stream].info() : nullptr;
+        if (info && electrode.channel < info->channels.size()) {
+            channel = info->channels[electrode.channel].name;
+        }
+        electrodes.append(JSONObject{{"stream", static_cast<std::int64_t>(electrode.stream)},
+                                     {"channel", static_cast<std::int64_t>(electrode.channel)},
+                                     {"name", channel},
+                                     {"ohms", electrode.ohms}});
+    }
+    log("device", "info", std::format("Impedances of '{}' measured: {} electrodes", deviceName, measured->size()), JSONObject{{"name", deviceName}});
+    return JSONObject{{"device", deviceName}, {"electrodes", electrodes}};
 }
 
 //=============================================================================================================
@@ -1450,6 +1512,108 @@ JSONArray ScanSession::streams_locked() const
 
 //=============================================================================================================
 
+EngineExpected<JSONObject> ScanSession::stream_info(std::string_view node) const
+{
+    const std::lock_guard lock(m_mutex);
+    if (!m_executor) {
+        return engine_error(EngineErrorCode::UnknownData, "no setup is loaded");
+    }
+    const std::shared_ptr<CompiledGraph> graph = m_executor->graph();
+    const std::shared_ptr<Node> instance = graph->node(node);
+    if (!instance) {
+        return engine_error(EngineErrorCode::UnknownData, std::format("the setup has no node '{}'", node));
+    }
+    SignalInfo signal;
+    std::vector<int> picks;
+    double sfreq = 0.0;
+    std::int64_t decimation = 1;
+    if (const std::shared_ptr<DisplayOutput> display = graph->node_as<DisplayOutput>(node); display && !display->prepared_inputs().empty()) {
+        signal = display->prepared_inputs().front();
+        picks = display->settings().picks;
+        decimation = static_cast<std::int64_t>(display->settings().decimation);
+        sfreq = display->ring() ? display->ring()->sfreq() : signal.sfreq;
+    } else if (!instance->prepared_inputs().empty()) {
+        signal = instance->prepared_inputs().front();
+        sfreq = signal.sfreq;
+    } else {
+        signal = graph->signal(node);
+        sfreq = signal.sfreq;
+    }
+    if (picks.empty()) {
+        for (Eigen::Index c = 0; c < signal.channels; ++c) {
+            picks.push_back(static_cast<int>(c));
+        }
+    }
+    JSONArray channels;
+    const std::shared_ptr<const Info> info = signal.info;
+    for (const int pick : picks) {
+        JSONObject channel{{"index", pick}};
+        if (info && pick >= 0 && pick < static_cast<int>(info->chs.size())) {
+            const ChannelInfo& ch = info->chs[static_cast<std::size_t>(pick)];
+            std::string type = "misc";
+            if (ch.kind == FIFFV_MEG_CH || ch.kind == FIFFV_REF_MEG_CH) {
+                type = ch.unit == FIFF_UNIT_T_M ? "grad" : "mag";
+            } else if (ch.kind == FIFFV_EEG_CH) {
+                type = "eeg";
+            } else if (ch.kind == FIFFV_EOG_CH) {
+                type = "eog";
+            } else if (ch.kind == FIFFV_ECG_CH) {
+                type = "ecg";
+            } else if (ch.kind == FIFFV_EMG_CH) {
+                type = "emg";
+            } else if (ch.kind == FIFFV_STIM_CH) {
+                type = "stim";
+            } else if (ch.kind == FIFFV_FNIRS_CH) {
+                type = ch.chpos.coil_type == FIFFV_COIL_FNIRS_HBO ? "hbo" : ch.chpos.coil_type == FIFFV_COIL_FNIRS_HBR ? "hbr"
+                                                                                                                       : "fnirs";
+            }
+            JSONArray loc;
+            for (const float v : ch.chpos.r0) {
+                loc.append(static_cast<double>(v));
+            }
+            for (const auto& axis : {ch.chpos.ex, ch.chpos.ey, ch.chpos.ez}) {
+                for (const float v : axis) {
+                    loc.append(static_cast<double>(v));
+                }
+            }
+            channel.insert("name", ch.ch_name);
+            channel.insert("type", type);
+            channel.insert("kind", ch.kind);
+            channel.insert("coil_type", ch.chpos.coil_type);
+            channel.insert("unit", ch.unit);
+            channel.insert("unit_mul", ch.unit_mul);
+            channel.insert("coord_frame", ch.coord_frame);
+            channel.insert("loc", loc);
+            channel.insert("bad", std::ranges::find(info->bads, ch.ch_name) != info->bads.end());
+        } else {
+            channel.insert("name", std::format("{}", pick + 1));
+            channel.insert("type", signal.geometry.kind == SignalGeometryKind::None ? "misc" : "voxel");
+            channel.insert("bad", false);
+        }
+        channels.append(channel);
+    }
+    JSONArray devHead;
+    if (info) {
+        for (int r = 0; r < 4; ++r) {
+            for (int c = 0; c < 4; ++c) {
+                devHead.append(static_cast<double>(info->dev_head_t.trans(r, c)));
+            }
+        }
+    }
+    constexpr std::array<const char*, 4> kGeometryNames = {"none", "image", "volume", "kspace"};
+    JSONObject geometry{{"kind", kGeometryNames.at(static_cast<std::size_t>(signal.geometry.kind))}};
+    geometry.insert("shape", JSONArray{static_cast<std::int64_t>(signal.geometry.shape[0]), static_cast<std::int64_t>(signal.geometry.shape[1]), static_cast<std::int64_t>(signal.geometry.shape[2])});
+    geometry.insert("voxel_size", JSONArray{signal.geometry.voxel_size[0], signal.geometry.voxel_size[1], signal.geometry.voxel_size[2]});
+    JSONArray affine;
+    for (const double v : signal.geometry.affine) {
+        affine.append(v);
+    }
+    geometry.insert("affine", affine);
+    return JSONObject{{"node", std::string(node)}, {"sfreq", sfreq}, {"decimation", decimation}, {"channels", channels}, {"dev_head_t", devHead}, {"geometry", geometry}};
+}
+
+//=============================================================================================================
+
 JSONObject ScanSession::results(std::string_view node) const
 {
     const std::lock_guard lock(m_mutex);
@@ -1520,6 +1684,51 @@ EngineExpected<JSONObject> ScanSession::result(std::string_view node, std::strin
                        {"rows", static_cast<std::int64_t>(cov.data.rows())},
                        {"cols", static_cast<std::int64_t>(cov.data.cols())},
                        {"data", matrix_bytes(cov.data)}};
+    } else if (const auto head = std::dynamic_pointer_cast<HeadPositionStream>(instance); head && name == "head_position") {
+        HeadPositionStream::Published fit;
+        const std::uint64_t version = head->latest(fit);
+        const Eigen::MatrixXd transform = fit.dev_head_t;
+        data = CBORMap{{"kind", "head_position"},
+                       {"version", static_cast<std::int64_t>(version)},
+                       {"dev_head_t", matrix_bytes(transform)},
+                       {"errors", matrix_bytes(Eigen::Map<const Eigen::VectorXd>(fit.errors.data(), static_cast<Eigen::Index>(fit.errors.size())))},
+                       {"gof", matrix_bytes(fit.gof)},
+                       {"movement", fit.movement},
+                       {"rotation", fit.rotation},
+                       {"large_movement", fit.large_movement},
+                       {"sample", static_cast<std::int64_t>(fit.end_sample)}};
+    } else if (const auto mri = std::dynamic_pointer_cast<MRIReconstructionStream>(instance); mri && name == "image") {
+        MRIImageFrame frame;
+        const std::uint64_t version = mri->latest(frame);
+        data = CBORMap{{"kind", "image"},
+                       {"version", static_cast<std::int64_t>(version)},
+                       {"frame", static_cast<std::int64_t>(frame.frame)},
+                       {"lines", static_cast<std::int64_t>(frame.lines)},
+                       {"complete", frame.complete},
+                       {"rows", static_cast<std::int64_t>(frame.magnitude.rows())},
+                       {"cols", static_cast<std::int64_t>(frame.magnitude.cols())},
+                       {"data", matrix_bytes(frame.magnitude)},
+                       {"real", matrix_bytes(frame.image.real())},
+                       {"imag", matrix_bytes(frame.image.imag())}};
+    } else if (const auto connectivity = std::dynamic_pointer_cast<ConnectivityStream>(instance); connectivity && name == "network") {
+        ConnectivityStream::Published network;
+        const std::uint64_t version = connectivity->latest(network);
+        data = CBORMap{{"kind", "network"},
+                       {"version", static_cast<std::int64_t>(version)},
+                       {"trial", static_cast<std::int64_t>(network.trial)},
+                       {"rows", static_cast<std::int64_t>(network.matrix.rows())},
+                       {"cols", static_cast<std::int64_t>(network.matrix.cols())},
+                       {"data", matrix_bytes(network.matrix)}};
+    } else if (const auto estimate = std::dynamic_pointer_cast<SourceEstimateStream>(instance); estimate && (name == "estimate" || name == "evoked_estimate")) {
+        SourceEstimateStream::Published values;
+        const std::uint64_t version = estimate->latest(values, name);
+        data = CBORMap{{"kind", "estimate"},
+                       {"version", static_cast<std::int64_t>(version)},
+                       {"sample", static_cast<std::int64_t>(values.sample)},
+                       {"nave", static_cast<std::int64_t>(values.nave)},
+                       {"rows", static_cast<std::int64_t>(values.values.size())},
+                       {"cols", static_cast<std::int64_t>(1)},
+                       {"data", matrix_bytes(values.values)}};
     } else {
         return engine_error(EngineErrorCode::InvalidParameter, std::format("'{}' of '{}' has no binary form; ask for the json encoding", name, node));
     }

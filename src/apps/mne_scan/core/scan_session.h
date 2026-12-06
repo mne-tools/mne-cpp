@@ -23,11 +23,12 @@
  * | scan.status, scan.start, scan.stop, scan.quit | State; start and stop the acquisition; end the service |
  * | setup.list, setup.load, setup.save, setup.get | Setups of an MNA project (.mna, .mnx) |
  * | workspace.get, workspace.set | The window's workspace, stored in the project next to the setup (D42) |
- * | device.list, device.open, device.close, preset.list | Devices by URI or preset (D41) |
+ * | device.list, device.open, device.close, device.impedances, preset.list | Devices by URI or preset (D41); electrode impedances |
  * | recording.start, recording.pause, recording.resume, recording.stop, recording.status | Recording to FIFF |
  * | marker.add | A marker in the event log and the recording |
  * | observe.status, observe.events, observe.alerts, observe.latency, observe.buffers, observe.results, observe.result | Observation |
  * | stream.list | The display rings in shared memory, for live views in other processes |
+ * | stream.info | The channels of a node's view: names, types, positions, bad channels, geometry |
  *
  * Live entries appear with what they belong to: "devices/<device>/<control>" with an opened device and
  * "pipeline/<node>/<parameter>" (and ".../results/<name>") with a loaded setup.
@@ -210,6 +211,18 @@ public:
      */
     EngineExpected<void> close_device(std::string_view name);
 
+    /**
+     * Measures the electrode impedances of an opened device (AcquisitionDevice::measureImpedances()); not while
+     * running.
+     *
+     * @param[in] name   The device; empty for the first one.
+     *
+     * @return {"device", "electrodes": [{"stream", "channel", "name", "ohms"}]}, or Busy, UnknownData or Source.
+     *
+     * @since 3.0.0
+     */
+    EngineExpected<JSONObject> measure_impedances(const std::string& name);
+
     /** @return The devices: name, URI, preset, state, streams and counters. */
     [[nodiscard]] JSONArray devices() const;
 
@@ -260,6 +273,20 @@ public:
 
     /** @return The display rings: node, segment, channels and their names, capacity, rate, frames written and dropped. */
     [[nodiscard]] JSONArray streams() const;
+
+    /**
+     * The channels a view of a node shows: of a display_output the channels of its ring (its picks of its input), of
+     * any other node the channels of its first input, with what a window needs to draw them.
+     *
+     * @param[in] node   A node of the loaded setup.
+     *
+     * @return {"node", "sfreq", "decimation", "channels": [{"name", "type" ("grad", "mag", "eeg", "eog", "ecg", "emg", "stim",
+     *         "hbo", "hbr", "fnirs", "misc"), "kind", "coil_type", "unit", "unit_mul", "loc": [12], "bad"}],
+     *         "dev_head_t": [16, row major], "geometry": {"kind", "shape", "voxel_size", "affine"}}, or UnknownData.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<JSONObject> stream_info(std::string_view node) const;
 
     //=========================================================================================================
     /**
