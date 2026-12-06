@@ -240,7 +240,8 @@ std::vector<double> montage(const std::vector<const MatrixXd*>& images, int gap)
             for (int x = 0; x < kMatrix; ++x) {
                 // y runs from posterior to anterior; the figure shows anterior on top
                 const int column = static_cast<int>(i) * (kMatrix + gap) + x;
-                values[static_cast<std::size_t>((kMatrix - 1 - y) * width + column)] = image(y, x) / top;
+                const int at = (kMatrix - 1 - y) * width + column;
+                values[static_cast<std::size_t>(at)] = image(y, x) / top;
             }
         }
     }

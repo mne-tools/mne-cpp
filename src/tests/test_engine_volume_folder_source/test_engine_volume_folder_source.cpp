@@ -105,7 +105,8 @@ DICOMImage mosaic_image(int v)
     for (int z = 0; z < kSlices; ++z) {
         for (int y = 0; y < kRows; ++y) {
             for (int x = 0; x < kColumns; ++x) {
-                image.pixels[static_cast<std::size_t>(((z / 2) * kRows + y) * image.columns + (z % 2) * kColumns + x)] = voxel_value(v, x, y, z);
+                const auto at = ((z / 2) * kRows + y) * image.columns + (z % 2) * kColumns + x;
+                image.pixels[static_cast<std::size_t>(at)] = voxel_value(v, x, y, z);
             }
         }
     }

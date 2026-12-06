@@ -451,7 +451,8 @@ void TestAcqBlochsim::decoderAcrossBlocks()
         QVERIFY(decoder.decode(*view, StridedMatrixRef<double>::columnMajor(block.data(), rows, count)).ok());
         for (std::size_t s = 0; s < count; ++s, ++sample) {
             const double* column = block.data() + s * rows;
-            const auto readout = static_cast<double>(sample / 16);
+            const std::size_t line = sample / 16;
+            const auto readout = static_cast<double>(line);
             const auto index = static_cast<double>(sample % 16);
             QCOMPARE(column[2 + 6], readout);
             QCOMPARE(column[2 + 7], index);

@@ -214,7 +214,8 @@ void TestIoDicom::mosaic()
     for (int k = 0; k < 5; ++k) {
         for (int y = 0; y < 2; ++y) {
             for (int x = 0; x < 3; ++x) {
-                image.pixels[static_cast<std::size_t>(((k / 3) * 2 + y) * 9 + (k % 3) * 3 + x)] = static_cast<float>(100 * k + 10 * y + x);
+                const int at = ((k / 3) * 2 + y) * 9 + (k % 3) * 3 + x;
+                image.pixels[static_cast<std::size_t>(at)] = static_cast<float>(100 * k + 10 * y + x);
             }
         }
     }

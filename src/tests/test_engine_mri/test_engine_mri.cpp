@@ -197,7 +197,7 @@ void TestEngineMRI::initTestCase()
 void TestEngineMRI::kernelMatchesInverseDFT()
 {
     // A power-of-two readout takes the FFT, any other the DFT; both give the centred inverse DFT
-    std::mt19937_64 random(7);
+    std::mt19937_64 random(7); // NOLINT(bugprone-random-generator-seed): a fixed seed keeps the test reproducible
     std::normal_distribution<double> normal;
     for (const auto& [nx, ny] : {std::pair<Index, Index>{16, 8}, std::pair<Index, Index>{12, 10}, std::pair<Index, Index>{32, 32}}) {
         std::vector<std::complex<double>> kspace(static_cast<std::size_t>(nx * ny));
