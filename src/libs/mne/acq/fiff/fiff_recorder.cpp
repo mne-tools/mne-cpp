@@ -390,6 +390,13 @@ struct Skip
     std::uint64_t count = 0;
 };
 
+struct TextNote
+{
+    std::uint64_t sample = 0;
+    std::uint64_t duration = 0;
+    std::string text;
+};
+
 } // namespace
 
 //=============================================================================================================
@@ -453,6 +460,10 @@ struct FIFFRecorder::Impl
     std::atomic<bool> failed{false};
     std::atomic<bool> recording{false};
     bool stopped = false;
+
+    mutable std::mutex notesMutex;           // annotate() on any thread, annotations() on the recorder's threads
+    std::vector<TextNote> notes;             // text annotations of annotate()
+    mutable bool annotationsWritten = false; // annotations() has run: later notes would not reach the file
 
     std::atomic<std::uint64_t> statSamples{0};
     std::atomic<std::uint64_t> statLost{0};
@@ -553,6 +564,11 @@ struct FIFFRecorder::Impl
             list.append(static_cast<double>(s.first - origin) / sfreq, static_cast<double>(s.count) / sfreq,
                         kSkipDescription);
         }
+        std::lock_guard<std::mutex> lock(notesMutex);
+        for (const TextNote& n : notes) {
+            list.append(static_cast<double>(std::max(n.sample, origin) - origin) / sfreq, static_cast<double>(n.duration) / sfreq, n.text);
+        }
+        annotationsWritten = true;
         return list;
     }
 
@@ -981,6 +997,17 @@ struct FIFFRecorder::Impl
                 : std::string("n/a");
             data.events.push_back(std::move(event));
         }
+        {
+            std::lock_guard<std::mutex> lock(notesMutex);
+            for (const TextNote& n : notes) {
+                mne::BIDSEvent event;
+                event.sample = static_cast<int>(std::max(n.sample, firstSample) - firstSample);
+                event.onset = static_cast<float>(static_cast<double>(event.sample) / sfreq);
+                event.duration = static_cast<float>(static_cast<double>(n.duration) / sfreq);
+                event.trialType = n.text;
+                data.events.push_back(std::move(event));
+            }
+        }
         mne::BIDSRawData::WriteOptions write;
         write.overwrite = true;
         write.copyData = false;
@@ -1244,6 +1271,21 @@ bool FIFFRecorder::isRecording() const noexcept
 StreamError FIFFRecorder::stop()
 {
     return m_pImpl ? m_pImpl->finish() : StreamError();
+}
+
+//=============================================================================================================
+
+StreamError FIFFRecorder::annotate(std::uint64_t sample, std::uint64_t duration, std::string description)
+{
+    if (!m_pImpl || !m_pImpl->recording.load(std::memory_order_acquire)) {
+        return StreamError(StreamErrorCode::InvalidState, "the recorder does not record");
+    }
+    std::lock_guard<std::mutex> lock(m_pImpl->notesMutex);
+    if (m_pImpl->annotationsWritten) {
+        return StreamError(StreamErrorCode::InvalidState, "the annotations of the recording are written already");
+    }
+    m_pImpl->notes.push_back({sample, duration, std::move(description)});
+    return {};
 }
 
 //=============================================================================================================

@@ -8,10 +8,12 @@ project(mne_engine
 )
 
 set(SOURCES
+  application_instance.cpp
   block_executor.cpp
   command_registry.cpp
   command_schema.cpp
   compiled_graph.cpp
+  control_channel.cpp
   engine_api.cpp
   engine_error.cpp
   execution_event.cpp
@@ -23,6 +25,7 @@ set(SOURCES
   operation_registry.cpp
   operation_schema.cpp
   registry_loader.cpp
+  shared_display_memory.cpp
   nodes/connectivity_stream.cpp
   nodes/covariance_stream.cpp
   nodes/display_correction.cpp
@@ -33,6 +36,7 @@ set(SOURCES
   nodes/inference_stream.cpp
   nodes/noise_psd_stream.cpp
   nodes/raw_display_buffer.cpp
+  nodes/recording_output.cpp
   nodes/recording_source.cpp
   nodes/signal_output.cpp
   nodes/source_estimate_stream.cpp
@@ -42,10 +46,12 @@ set(SOURCES
 )
 
 set(HEADERS
+  application_instance.h
   block_executor.h
   command_registry.h
   command_schema.h
   compiled_graph.h
+  control_channel.h
   engine.h
   engine_api.h
   engine_error.h
@@ -59,6 +65,7 @@ set(HEADERS
   operation_registry.h
   operation_schema.h
   registry_loader.h
+  shared_display_memory.h
   nodes/connectivity_stream.h
   nodes/covariance_stream.h
   nodes/display_correction.h
@@ -69,6 +76,7 @@ set(HEADERS
   nodes/inference_stream.h
   nodes/noise_psd_stream.h
   nodes/raw_display_buffer.h
+  nodes/recording_output.h
   nodes/recording_source.h
   nodes/signal_output.h
   nodes/source_estimate_stream.h
@@ -82,10 +90,12 @@ add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../..> $<INSTALL_INTERFACE:include>)
 
 # The public headers use the MNA document, the data model and the dsp, inv and connectivity classes the nodes wrap;
-# the stream source reads mne_acq streams, whose headers stay out of the public ones
+# the stream source reads mne_acq streams and the recording output writes FIFF with mne_acq_fiff, the control channel
+# talks TCP with mne_network: their headers stay out of the public ones
 target_link_libraries(${PROJECT_NAME} PRIVATE
     mne_acq
-    mne_acq_fiff)
+    mne_acq_fiff
+    mne_network)
 target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_base
     mne_math

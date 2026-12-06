@@ -22,6 +22,7 @@
 #include "nodes/filter_stream.h"
 #include "nodes/inference_stream.h"
 #include "nodes/noise_psd_stream.h"
+#include "nodes/recording_output.h"
 #include "nodes/recording_source.h"
 #include "nodes/signal_output.h"
 #include "nodes/stream_source.h"
@@ -319,6 +320,13 @@ void register_builtin_nodes(NodeRegistry& registry)
                                settings.seconds = attributes["seconds"].to_double(settings.seconds);
                                settings.name = attributes["name"].to_std_string();
                                return std::make_shared<DisplayOutput>(std::move(settings)); }, DisplayOutput::parameter_infos());
+    registry.register_node("recording_output", "Records its input to a FIFF file (FIFFRecorder), with pause, split size and annotations.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+                               RecordingOutput::Settings settings;
+                               settings.file = attributes["file"].to_std_string();
+                               settings.split_size = attributes["split_size"].to_double(settings.split_size);
+                               settings.recording = attributes["recording"].to_bool(false);
+                               settings.ring_seconds = attributes["ring_seconds"].to_double(settings.ring_seconds);
+                               return std::make_shared<RecordingOutput>(std::move(settings)); }, RecordingOutput::parameter_infos());
     registry.register_node("noise_psd_stream", "Welch noise spectrum of every channel.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
         const int fftLength = attributes["fft_length"].to_int(256);
         if (fftLength < 1) {

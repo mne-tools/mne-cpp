@@ -66,6 +66,7 @@ namespace mne
  * | covariance_stream | CovarianceStream | half_life (seconds), publish_interval (seconds) |
  * | noise_psd_stream | NoisePSDStream | fft_length, blocks |
  * | display_output | DisplayOutput | decimation, picks, seconds |
+ * | recording_output | RecordingOutput | file, split_size (MiB), recording, ring_seconds |
  *
  * Each type also describes its live parameters (parameters()); their ids are attribute names, so a value changed
  * while the graph runs is saved into the setup's ParameterTree and a reloaded setup creates the node with it.

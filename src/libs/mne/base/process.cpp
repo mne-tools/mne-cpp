@@ -48,9 +48,11 @@ extern char** environ; // NOLINT(readability-redundant-declaration): not declare
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <format>
 #include <fstream>
 #include <system_error>
+#include <thread>
 #include <tuple>
 
 //=============================================================================================================
@@ -416,6 +418,169 @@ ProcessResult mne::run_process(const std::filesystem::path& program, std::span<c
     else
         result.crashed = WIFSIGNALED(status);
     return result;
+#endif
+}
+
+//=============================================================================================================
+
+Expected<std::int64_t> mne::start_detached_process(const std::filesystem::path& program, std::span<const std::string> args,
+                                                   const std::filesystem::path& log_file)
+{
+#if defined(__EMSCRIPTEN__)
+    static_cast<void>(args);
+    static_cast<void>(log_file);
+    return fail(ErrorCode::Unsupported, "processes are not available in WebAssembly ({})", program.string());
+#elif defined(_WIN32)
+    std::wstring line;
+    append_quoted(line, program.wstring());
+    for (const std::string& arg : args) {
+        line += L' ';
+        append_quoted(line, widen(arg));
+    }
+    SECURITY_ATTRIBUTES inherit{sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
+    HANDLE input = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit, OPEN_EXISTING, 0, nullptr);
+    HANDLE output = log_file.empty() ? CreateFileW(L"NUL", GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit, OPEN_EXISTING, 0, nullptr)
+                                     : CreateFileW(log_file.wstring().c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit,
+                                                   OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (input == INVALID_HANDLE_VALUE || output == INVALID_HANDLE_VALUE) {
+        const std::string error = std::system_category().message(static_cast<int>(GetLastError()));
+        for (HANDLE h : {input, output}) {
+            if (h != INVALID_HANDLE_VALUE)
+                CloseHandle(h);
+        }
+        return fail(ErrorCode::Io, "cannot start {}: {}", program.string(), error);
+    }
+    std::array<HANDLE, 2> inherited{input, output};
+    SIZE_T attributeSize = 0;
+    InitializeProcThreadAttributeList(nullptr, 1, 0, &attributeSize);
+    std::vector<std::byte> attributeStorage(attributeSize);
+    auto* attributes = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(attributeStorage.data());
+    InitializeProcThreadAttributeList(attributes, 1, 0, &attributeSize);
+    UpdateProcThreadAttribute(attributes, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherited.data(), sizeof(inherited), nullptr, nullptr);
+    STARTUPINFOEXW startup{};
+    startup.StartupInfo.cb = sizeof(startup);
+    startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+    startup.StartupInfo.hStdInput = input;
+    startup.StartupInfo.hStdOutput = output;
+    startup.StartupInfo.hStdError = output;
+    startup.lpAttributeList = attributes;
+    PROCESS_INFORMATION info{};
+    const BOOL created = CreateProcessW(nullptr, line.data(), nullptr, nullptr, TRUE,
+                                        CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | CREATE_UNICODE_ENVIRONMENT | EXTENDED_STARTUPINFO_PRESENT, nullptr,
+                                        nullptr, &startup.StartupInfo, &info);
+    const DWORD createError = GetLastError();
+    DeleteProcThreadAttributeList(attributes);
+    CloseHandle(input);
+    CloseHandle(output);
+    if (!created) {
+        return fail(ErrorCode::Io, "cannot start {}: {}", program.string(), std::system_category().message(static_cast<int>(createError)));
+    }
+    CloseHandle(info.hThread);
+    CloseHandle(info.hProcess);
+    return static_cast<std::int64_t>(info.dwProcessId);
+#else
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
+    const std::string logPath = log_file.empty() ? std::string("/dev/null") : log_file.string();
+    posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, logPath.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0644);
+    posix_spawn_file_actions_adddup2(&actions, STDOUT_FILENO, STDERR_FILENO);
+    posix_spawnattr_t attributes;
+    posix_spawnattr_init(&attributes);
+    short flags = 0;
+#if defined(POSIX_SPAWN_SETSID)
+    flags |= POSIX_SPAWN_SETSID; // a session of its own: a signal to the caller's terminal does not reach it
+#endif
+#if defined(__APPLE__)
+    flags |= POSIX_SPAWN_CLOEXEC_DEFAULT; // only the three standard descriptors reach it
+#endif
+    posix_spawnattr_setflags(&attributes, flags);
+
+    const std::string path = program.string();
+    std::vector<char*> argv;
+    argv.reserve(args.size() + 2);
+    argv.push_back(const_cast<char*>(path.c_str())); // NOLINT(cppcoreguidelines-pro-type-const-cast): posix_spawn takes char* const[]
+    for (const std::string& arg : args)
+        argv.push_back(const_cast<char*>(arg.c_str())); // NOLINT(cppcoreguidelines-pro-type-const-cast): posix_spawn takes char* const[]
+    argv.push_back(nullptr);
+    pid_t pid = 0;
+    const int spawned = posix_spawnp(&pid, path.c_str(), &actions, &attributes, argv.data(), environ);
+    posix_spawn_file_actions_destroy(&actions);
+    posix_spawnattr_destroy(&attributes);
+    if (spawned != 0) {
+        return fail(ErrorCode::Io, "cannot start {}: {}", path, std::generic_category().message(spawned));
+    }
+    std::thread([pid] {
+        int status = 0;
+        while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+        }
+    }).detach();
+    return static_cast<std::int64_t>(pid);
+#endif
+}
+
+//=============================================================================================================
+
+std::int64_t mne::current_process_id() noexcept
+{
+#if defined(_WIN32)
+    return static_cast<std::int64_t>(GetCurrentProcessId());
+#elif defined(__EMSCRIPTEN__)
+    return 1;
+#else
+    return static_cast<std::int64_t>(getpid());
+#endif
+}
+
+//=============================================================================================================
+
+bool mne::process_running(std::int64_t pid) noexcept
+{
+    if (pid <= 0) {
+        return false;
+    }
+#if defined(_WIN32)
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, static_cast<DWORD>(pid));
+    if (process == nullptr) {
+        return GetLastError() == ERROR_ACCESS_DENIED;
+    }
+    DWORD exitCode = 0;
+    const bool running = GetExitCodeProcess(process, &exitCode) && exitCode == STILL_ACTIVE;
+    CloseHandle(process);
+    return running;
+#elif defined(__EMSCRIPTEN__)
+    return pid == 1;
+#else
+    return kill(static_cast<pid_t>(pid), 0) == 0 || errno == EPERM;
+#endif
+}
+
+//=============================================================================================================
+
+std::filesystem::path mne::user_settings_dir()
+{
+    const auto variable = [](const char* name) -> std::string {
+        const char* value = std::getenv(name); // NOLINT(concurrency-mt-unsafe): read-only
+        return value == nullptr ? std::string() : std::string(value);
+    };
+    if (const std::string overridden = variable("MNE_CPP_SETTINGS_DIR"); !overridden.empty()) {
+        return std::filesystem::path(overridden);
+    }
+#if defined(_WIN32)
+    if (const wchar_t* appData = _wgetenv(L"APPDATA"); appData != nullptr && *appData != L'\0') { // NOLINT(concurrency-mt-unsafe): read-only
+        return std::filesystem::path(appData) / "MNE-CPP";
+    }
+    return std::filesystem::temp_directory_path() / "MNE-CPP";
+#else
+    const std::string home = variable("HOME");
+#if defined(__APPLE__)
+    return std::filesystem::path(home.empty() ? "/tmp" : home) / "Library" / "Application Support" / "MNE-CPP";
+#else
+    if (const std::string config = variable("XDG_CONFIG_HOME"); !config.empty()) {
+        return std::filesystem::path(config) / "mne-cpp";
+    }
+    return std::filesystem::path(home.empty() ? "/tmp" : home) / ".config" / "mne-cpp";
+#endif
 #endif
 }
 

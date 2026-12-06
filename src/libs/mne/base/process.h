@@ -22,6 +22,7 @@
 //=============================================================================================================
 
 #include "base_global.h"
+#include "error.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -101,6 +102,56 @@ struct BASESHARED_EXPORT ProcessResult
  * @return The exit status and the collected output.
  */
 BASESHARED_EXPORT ProcessResult run_process(const std::filesystem::path& program, std::span<const std::string> args, const ProcessOptions& options = {});
+
+//=============================================================================================================
+/**
+ * Starts a program that outlives the caller, e.g. a service process, and returns at once. It runs in a session of
+ * its own (POSIX) or without a console window (Windows); its standard input is empty and its output goes to
+ * @p log_file, or nowhere. The caller never waits for it: on POSIX a thread of the caller collects its exit status,
+ * so it leaves no zombie behind.
+ *
+ * @param[in] program    The program; a bare name is looked up in @c PATH.
+ * @param[in] args       The arguments, passed verbatim (no shell).
+ * @param[in] log_file   File that receives its standard output and error (appended); empty for none.
+ *
+ * @return Its process id, or Io (it could not be started) or Unsupported (WebAssembly).
+ *
+ * @since 3.0.0
+ */
+BASESHARED_EXPORT Expected<std::int64_t> start_detached_process(const std::filesystem::path& program, std::span<const std::string> args,
+                                                                const std::filesystem::path& log_file = {});
+
+//=============================================================================================================
+/**
+ * @return The id of this process.
+ *
+ * @since 3.0.0
+ */
+BASESHARED_EXPORT std::int64_t current_process_id() noexcept;
+
+//=============================================================================================================
+/**
+ * @param[in] pid   A process id.
+ *
+ * @return Whether a process of this id runs, e.g. to tell a stale instance file from a live one; false in
+ *         WebAssembly.
+ *
+ * @since 3.0.0
+ */
+BASESHARED_EXPORT bool process_running(std::int64_t pid) noexcept;
+
+//=============================================================================================================
+/**
+ * The per-user folder of MNE-CPP's settings and run-time files (instance files of running applications): the
+ * variable MNE_CPP_SETTINGS_DIR if it is set (tests point it at a temporary folder), else
+ * %APPDATA%\\MNE-CPP on Windows, ~/Library/Application Support/MNE-CPP on macOS and
+ * $XDG_CONFIG_HOME/mne-cpp (default ~/.config/mne-cpp) elsewhere. The folder is not created.
+ *
+ * @return The folder.
+ *
+ * @since 3.0.0
+ */
+BASESHARED_EXPORT std::filesystem::path user_settings_dir();
 
 //=============================================================================================================
 /**

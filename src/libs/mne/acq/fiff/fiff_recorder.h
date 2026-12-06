@@ -173,6 +173,22 @@ public:
      */
     StreamError stop();
 
+    //=========================================================================================================
+    /**
+     * Adds a text annotation, e.g. a marker or a change an operator or agent made, written into the file with the
+     * events when the recording stops (and into events.tsv of a BIDS recording). Thread-safe.
+     *
+     * @param[in] sample        Stream sample index of the onset; one before the first recorded sample counts as
+     *                          the first.
+     * @param[in] duration      Duration in samples; 0 for an instant.
+     * @param[in] description   The annotation's text.
+     *
+     * @return Success, or InvalidState (not recording, or the annotations are written already).
+     *
+     * @since 3.0.0
+     */
+    StreamError annotate(std::uint64_t sample, std::uint64_t duration, std::string description);
+
     /** @return Progress counters. */
     [[nodiscard]] FIFFRecorderStats stats() const noexcept;
 

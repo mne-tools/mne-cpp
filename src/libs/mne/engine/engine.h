@@ -23,10 +23,12 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "application_instance.h"
 #include "block_executor.h"
 #include "command_registry.h"
 #include "command_schema.h"
 #include "compiled_graph.h"
+#include "control_channel.h"
 #include "engine_api.h"
 #include "engine_error.h"
 #include "engine_global.h"
@@ -39,6 +41,7 @@
 #include "operation_registry.h"
 #include "operation_schema.h"
 #include "registry_loader.h"
+#include "shared_display_memory.h"
 
 #include "nodes/connectivity_stream.h"
 #include "nodes/covariance_stream.h"
@@ -50,6 +53,7 @@
 #include "nodes/inference_stream.h"
 #include "nodes/noise_psd_stream.h"
 #include "nodes/raw_display_buffer.h"
+#include "nodes/recording_output.h"
 #include "nodes/recording_source.h"
 #include "nodes/signal_output.h"
 #include "nodes/source_estimate_stream.h"
