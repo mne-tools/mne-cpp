@@ -54,9 +54,9 @@ if(NOT BUILD_SHARED_LIBS)
   target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
 endif()
 
-# Not part of the exported SDK targets yet: MNE-CPPConfig.cmake does not look for SDL3
-set_target_properties(${PROJECT_NAME} PROPERTIES MNE_NOT_EXPORTED TRUE)
-install(TARGETS ${PROJECT_NAME}
+# Exported as MNE-CPP::viz_sdl; MNE-CPPConfig.cmake looks for SDL3 when a static mne_viz_sdl is requested
+set(MNECPP_SDL3_DIR "${SDL3_DIR}" CACHE INTERNAL "SDL3 package of mne_viz_sdl, a hint for the SDK's consumers")
+install(TARGETS ${PROJECT_NAME} ${MNE_CPP_EXPORT_SET}
     RUNTIME DESTINATION bin COMPONENT runtime
     LIBRARY DESTINATION lib COMPONENT runtime
     ARCHIVE DESTINATION lib COMPONENT sdk

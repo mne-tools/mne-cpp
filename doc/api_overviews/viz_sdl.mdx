@@ -9,12 +9,14 @@ sidebar_label: "Visualization: SDL Backend"
 [`mne_viz`](/docs/api/viz/) in an [SDL3](https://libsdl.org) window, without Qt: the trace view, figures and the
 settings panels draw into the window, and its mouse, wheel and key events reach them. It is the second host of
 `mne_viz` next to the Qt backend [`mne_viz_qt`](/docs/api/viz-qt/) and proves that the views need no GUI toolkit.
-SDL stays private behind forward declarations, so its headers are not needed to include the library's. It is built
-with `-DBUILD_VIZ_SDL=ON` when SDL3 is found and is not yet part of the exported SDK targets (`MNE-CPPConfig.cmake`
-does not look for SDL3); link it in the build tree:
+SDL stays private: the public headers name no SDL type, and applications, examples and SDK consumers use SDL only
+through this library, as they use Qt only through the hosts of `mne_viz_qt` (`check_headers.py`, rule `toolkit`).
+It is built with `-DBUILD_VIZ_SDL=ON` when SDL3 is found and is part of the SDK then; `MNE-CPPConfig.cmake` looks
+SDL3 up for consumers of a static `mne_viz_sdl`:
 
 ```cmake
-target_link_libraries(my_app PRIVATE MNE-CPP::viz_sdl) # build tree only
+find_package(MNE-CPP REQUIRED COMPONENTS viz_sdl)
+target_link_libraries(my_app PRIVATE MNE-CPP::viz_sdl) # no find_package(SDL3), no SDL3::SDL3
 ```
 
 ```cpp
@@ -27,7 +29,8 @@ Dependencies: `mne_viz` (public), SDL3 (private).
 
 | Class | Header | Description |
 |---|---|---|
-| `SDLHost` | `viz/backends/sdl/sdl_host.h` | An SDL3 window that hosts a `RenderSurfaceClient` (a `FigureView`, a `FormView`, the `TraceViewClient` of the trace view) and runs its event loop |
+| `SDLHost` | `viz/backends/sdl/sdl_host.h` | An SDL3 window that hosts a `RenderSurfaceClient` (a `FigureView`, a `FormView`, the `TraceViewClient` of the trace view) and runs its event loop; `SDLHost::sdl_version()` names the SDL library in use |
+| `SDLOffscreenRenderer` | `viz/backends/sdl/sdl_offscreen_renderer.h` | Draws `GPUFrame`s with the SDL3 GPU API (Metal, Vulkan) on a device it owns, without a window: render a frame and wait, download the image, e.g. to compare it with the software renderer or to measure frame times |
 
 ## Usage Example
 

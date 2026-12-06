@@ -13,8 +13,9 @@
 #
 #  Components are the library names above. Only the Qt modules the requested libraries and their MNE-CPP
 #  dependencies use are looked up; only viz_qt, the Qt backend of viz, uses Qt, so every other component is
-#  found without Qt. An SDK built with MNE_BUILD_QT=OFF contains no Qt-based library at all. Without
-#  COMPONENTS every library is requested.
+#  found without Qt. An SDK built with MNE_BUILD_QT=OFF contains no Qt-based library at all. viz_sdl, the
+#  SDL3 backend of viz, is part of SDKs built where SDL3 was found; a static viz_sdl looks SDL3 up for its
+#  consumers, who link only MNE-CPP::viz_sdl. Without COMPONENTS every library is requested.
 #
 #  Legacy variables (for compatibility with non-target-based projects):
 #    MNE_CPP_FOUND          - TRUE
@@ -30,6 +31,7 @@ include(CMakeFindDependencyMacro)
 @MNECPP_COMPONENT_MAP@
 set(_mnecpp_all @MNECPP_LIBRARIES@)
 set(_mnecpp_qt_package "@MNECPP_QT_PACKAGE@")
+set(_mnecpp_static @MNECPP_STATIC_SDK@)
 
 set(_mnecpp_queue "")
 foreach(_c IN LISTS ${CMAKE_FIND_PACKAGE_NAME}_FIND_COMPONENTS)
@@ -56,10 +58,14 @@ endwhile()
 
 set(_mnecpp_qt "")
 set(_mnecpp_eigen OFF)
+set(_mnecpp_sdl3 OFF)
 foreach(_lib IN LISTS _mnecpp_needed)
     list(APPEND _mnecpp_qt ${_mnecpp_qt_${_lib}})
     if(_mnecpp_eigen_${_lib})
         set(_mnecpp_eigen ON)
+    endif()
+    if(_mnecpp_sdl3_${_lib})
+        set(_mnecpp_sdl3 ON)
     endif()
 endforeach()
 list(REMOVE_DUPLICATES _mnecpp_qt)
@@ -73,6 +79,11 @@ endif()
 if(_mnecpp_eigen AND NOT TARGET Eigen3::Eigen)
     find_dependency(Eigen3 HINTS "${PACKAGE_PREFIX_DIR}/share/eigen3/cmake"
                                  "${PACKAGE_PREFIX_DIR}/lib/cmake/eigen3")
+endif()
+
+# A static viz_sdl links SDL3::SDL3 privately: its consumers link SDL3 too. A shared one keeps SDL to itself.
+if(_mnecpp_sdl3 AND _mnecpp_static AND NOT TARGET SDL3::SDL3)
+    find_dependency(SDL3 CONFIG HINTS "@MNECPP_SDL3_DIR@")
 endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/MNECPPTargets.cmake")
@@ -108,6 +119,8 @@ unset(_mnecpp_needed)
 unset(_mnecpp_qt)
 unset(_mnecpp_qt_package)
 unset(_mnecpp_eigen)
+unset(_mnecpp_sdl3)
+unset(_mnecpp_static)
 unset(_iface)
 
 check_required_components(${CMAKE_FIND_PACKAGE_NAME})
