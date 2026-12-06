@@ -61,6 +61,12 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/src/apps/mne_scan/plugins
 )
 
+# GCC 14 at -O2 reports a false -Wmaybe-uninitialized inside JSONValue's variant when the capture writes its manifests;
+# the test is removed with the 2.x plugins (T4.6)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_compile_options(${PROJECT_NAME} PRIVATE -Wno-maybe-uninitialized)
+endif()
+
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     SCAN2X_REFERENCE_DIR="${CMAKE_SOURCE_DIR}/src/tests/test_scan2x_references/data")
 
