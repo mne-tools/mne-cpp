@@ -2018,6 +2018,78 @@ what the gateway implements.
 - `NoiseReductionStream` and `ForwardStream` name the authors of the 2.x plugins they were adapted from; "johaenns" is
   Johannes Vorwerk in every header.
 
+### Rendering: damage-region redraw, SDL GPU renderer and SDL host parity (TASK 4, N9c/P6b; T18.5, D29, D37)
+
+**Damage regions.** A `GPUFrame` now carries its damage (`std::optional<std::vector<GPURect>> damage`: the pixels that
+may differ from the producer's previous frame; absent = unknown, draw everything). New free functions
+`rect_intersection()`, `rect_union()` and `add_damage()` (merges touching rectangles, at most a few per frame).
+`SurfaceCompositor` computes the damage of every composed frame from its items: layers drawn again, fills, items that
+appeared, went, moved or changed their order, and children - their own damage when they report one, else their whole
+rectangle when their draws, uniforms or resource revisions differ from the last frame (`add_damage_rect()` marks extra
+pixels). Nested compositors (WorkbenchShell -> TileWorkspace -> tiles) pass damage up, so an unchanged workbench frame
+has empty damage and a live trace view damages only its tile. `GPUResources::set_buffer_data()`/`set_texture()` keep
+the revision when the contents are equal (`DisplayList`, its shapes and `Image` gained `operator==`), so clients that
+rebuild unchanged content every frame (FormView) no longer cause redraws or uploads.
+
+**SoftwareRenderer.** `render()` (whole frame) is joined by `redraw()`, which draws only the frame's damage into the
+image it keeps and reports the drawn rectangles in `redrawn()`; large regions are drawn in horizontal bands and changed
+figure textures are rasterized in parallel on `mne::ThreadPool::global()` (`set_threads()`; results do not depend on
+the thread count). Triangles skip the columns outside their edges per row, texture sampling reads bytes directly, and
+large figures are rasterized in bands. `mne::RasterImage` fills polygons with an active edge list and visits only the
+pixel spans a polygon covers (same pixels as before).
+
+**SDL GPU renderer (new `sdl::SDLGPURenderer`).** Executes `GPUFrame`s with the SDL3 GPU API (Metal on macOS, Vulkan on
+Linux and Windows): buffers, textures (figure textures rasterized by mne_viz, i.e. the text atlases), pipelines with
+depth for the brain view, and only the damage of a frame (fills of cleared rectangles, scissored draws) into a target
+it keeps; `present()` copies it to a swapchain texture, `download()` reads it back. The shaders are the views' Vulkan
+GLSL, precompiled to SPIR-V and MSL with SDL's resource layout by the new `scripts/viz/generate_sdl_shaders.py` (Qt's
+`qsb`) into the committed `sdl_gpu_shaders.inc`, so building needs no shader compiler; `--check` (and
+`scripts/quality/tests/test_generate_sdl_shaders.py`) fails when a GLSL source changed without regenerating. D3D12 is
+not targeted (DXIL needs dxc on Windows); SDL picks Vulkan there.
+
+**SDLHost.** Draws with `SDLGPURenderer` when a GPU device can claim the window (`Options::rendering`: `Automatic`,
+`GPU`, `Software`; environment `MNE_VIZ_SDL_RENDERING=software|gpu`), else with the software renderer, now uploading
+only the redrawn rectangles; `uses_gpu()`, `renderer_name()`, `last_frame_ms()`. New `RenderSurface` services, with
+defaults for hosts that lack them and forwarded by `EmbeddedSurface` (which now knows its child's offset):
+`show_file_dialog()` (`FileDialogRequest`, `FileDialogFilter`, `FileDialogCallback`; SDL's native dialogs, answered in
+the event loop), `set_clipboard_text()`/`clipboard_text()`, `set_text_input()` (IME on/off and candidate window at the
+caret); `RenderSurfaceClient::handle_text_editing()` with `TextEditingEvent` (IME composition). `CursorShape` gained
+`Text`, `Pointer`, `Crosshair`, `Wait`, `Busy`, `Forbidden`, `SizeDiagonalDown`, `SizeDiagonalUp` (system cursors in
+SDL). HiDPI changes per window (display scale, pixel size) redraw at once; `Options::icon` sets the window icon.
+
+**Qt host.** `RhiFrameRenderer` draws frames with damage into a texture it keeps (`PreserveColorContents`; clears become
+fills of the damaged rectangles, draws are scissored) and copies it to the widget's target; `redrawnRegions()`.
+Fixed: `RenderSurfaceView` did not find the `screen_overlay` shader (it registered only the trace shader prefix), so
+composed layers - the whole workbench chrome - were missing in the Qt host; it now also registers the brain view's
+prefix. `RenderSurfaceView` - and so `WorkbenchWindow` and its detached tiles - implements the RenderSurface services
+like the SDL host: clipboard (`QClipboard`), text input with input methods (`inputMethodEvent()` hands commits to the
+client as characters and the composition as `TextEditingEvent`, `inputMethodQuery()` answers `ImEnabled` and the caret
+rectangle), every `CursorShape`, and window-modal `QFileDialog`s for `show_file_dialog()`;
+`setFileDialogHook()` lets tests take the dialog instead of opening it. By maintainer decision (6 Dec 2026) this raised
+the Qt usage ceilings of `viz_qt` once (tokens 2487 -> 2538, recorded in `qt_usage_policy.json`).
+
+**Measurements** (`ex_viz_workbench --bench`, Record screen 1600 x 1000 with a live raw tile, Apple M-series, under
+load of parallel builds). Before: first frame 3.7 s, every frame a full repaint (unchanged 108-112 ms at 2x, 25-26 ms
+at 1x). After, software p50/p99: unchanged 0.05/0.3 ms, live traces 28-32/35-44 ms at 2x and 15-18/21 ms at 1x, full
+repaint 40-45/48-60 ms at 2x; first frame 0.7-0.85 s at 2x. SDL GPU (Metal): unchanged 0.09 ms, live traces 2.2/6.6 ms
+at 2x, full repaint 1.6-2.0 ms, first frame 0.38-0.44 s at 2x. In an SDL window at 2x: GPU 8.3 ms per frame (vsync),
+software 27.8 ms.
+
+**Examples and tests.** `ex_viz_workbench --bench` (frame times, GPU vs software comparison); the Record screen of the
+SDL and Qt windows streams live raw data (`make_screen(..., live)`); `--window` prints the renderer and frame times.
+New `test_viz_sdl` (host on the dummy video driver: software fallback, input, text editing, cursors, clipboard, windows)
+and `test_viz_sdl_gpu` (SDLGPURenderer against the software renderer, composed layers with damage and lit meshes with
+depth; skips without a GPU device); `test_viz_gpu_frame`, `test_viz_workbench` and `test_viz_qt_render_surface_view`
+test damage, incremental redraw against whole repaints and the QRhi path (Metal) against the software renderer.
+`test_viz_trace_view` and `test_viz_brain_view` now expect equal contents to keep their revision.
+
+### Fixes for staging CI (6 Dec 2026)
+
+- `blochsim://` draws the real part of each complex noise sample first: the order of the two draws in one
+  `std::complex` constructor call is unspecified, and GCC and clang took them in different orders.
+- `ex_viz_workbench` builds without a window host; the Qt-free CI job leaves tests that need recordings to the test jobs;
+  `test_scan2x_capture` builds with GCC 14 at -O2.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
