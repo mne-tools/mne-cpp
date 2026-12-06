@@ -458,7 +458,7 @@ void RasterImage::fill_contours(std::span<const std::span<const PointF>> polygon
 
     // Coverage per pixel of a row, counted in sub-pixel samples; full pixels of a span go through a difference row.
     // Only the pixel spans the samples touched are visited, so a thin stroke across a wide figure costs its area.
-    const std::size_t columns = static_cast<std::size_t>(x1 - x0 + 1);
+    const std::size_t columns = static_cast<std::size_t>(x1 - x0) + 1;
     std::vector<int> coverage(columns);
     std::vector<int> interior(columns + 1);
     std::vector<std::pair<long, long>> spans;

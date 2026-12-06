@@ -220,7 +220,7 @@ double differing(const Image& a, const Image& b, int tolerance)
             }
         }
     }
-    return static_cast<double>(count) / static_cast<double>(a.rgba.size() / 4);
+    return 4.0 * static_cast<double>(count) / static_cast<double>(a.rgba.size());
 }
 
 } // namespace

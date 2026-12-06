@@ -154,12 +154,15 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 #ifdef MNE_WORKBENCH_SDL
 #include <mne/viz/backends/sdl/viz_sdl.h>
+
+#include <SDL3/SDL.h>
 #endif
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <chrono>
@@ -170,6 +173,7 @@ The documented classes this example uses most:
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -215,7 +219,7 @@ mne::RasterImage to_rgb(const Image& image)
 }
 
 /** Draws a screen headless: the shell gets a size and font metrics, its frame goes through the software renderer. */
-Image render(ScanScreen& screen, int width, int height, double ratio, SoftwareRenderer& renderer, const TextMetrics& metrics)
+const Image& render(ScanScreen& screen, int width, int height, double ratio, SoftwareRenderer& renderer, const TextMetrics& metrics)
 {
     //! [workbench_usage]
     WorkbenchShell& shell = screen.shell();
@@ -231,8 +235,194 @@ Image render(ScanScreen& screen, int width, int height, double ratio, SoftwareRe
     target.pixel_width = size.pixel_width;
     target.pixel_height = size.pixel_height;
     target.device_pixel_ratio = ratio;
-    return renderer.render(shell.frame(target), shell.resources());
+    // Only the damage of the frame is drawn again into the image of the last one
+    return renderer.redraw(shell.frame(target), shell.resources());
     //! [workbench_usage]
+}
+
+/** Median and 99th percentile of frame times. */
+struct FrameTimes
+{
+    double p50 = 0.0;
+    double p99 = 0.0;
+};
+
+FrameTimes percentiles(std::vector<double> ms)
+{
+    if (ms.empty()) {
+        return {};
+    }
+    std::sort(ms.begin(), ms.end());
+    const auto at = [&ms](double q) {
+        return ms[std::min(ms.size() - 1, static_cast<std::size_t>(std::llround(q * static_cast<double>(ms.size() - 1))))];
+    };
+    return FrameTimes{at(0.5), at(0.99)};
+}
+
+#ifdef MNE_WORKBENCH_SDL
+/**
+ * The same frame times with SDLGPURenderer on a GPU device without a window: every frame is recorded, submitted
+ * and waited for. The first frames are compared with the software renderer.
+ */
+void bench_sdl_gpu(const std::filesystem::path& data, int frames)
+{
+    SDL_Init(SDL_INIT_VIDEO);
+    //! [sdl_gpu_renderer_usage]
+    SDL_GPUDevice* device = SDL_CreateGPUDevice(sdl::SDLGPURenderer::shader_formats(), false, nullptr);
+    if (!device) {
+        std::printf("SDL GPU: no device (%s)\n", SDL_GetError());
+        SDL_Quit();
+        return;
+    }
+    const FontTextMetrics metrics(FontLibrary::shared());
+    for (const double ratio : {1.0, 2.0}) {
+        std::unique_ptr<ScanScreen> screen = make_screen(Screen::Record, Theme::light(), data, true);
+        HeadlessSurface surface;
+        WorkbenchShell& shell = screen->shell();
+        shell.attach(&surface);
+        shell.set_text_metrics(&metrics);
+        RenderSurfaceSize size;
+        size.width = 1600;
+        size.height = 1000;
+        size.pixel_width = static_cast<int>(std::lround(1600 * ratio));
+        size.pixel_height = static_cast<int>(std::lround(1000 * ratio));
+        size.device_pixel_ratio = ratio;
+        shell.resize(size);
+        // The producer builds its frame for the SDL GPU API's clip space; only the damage is drawn again
+        const GPUFrameTarget target = sdl::SDLGPURenderer::frame_target(size.pixel_width, size.pixel_height, ratio);
+        sdl::SDLGPURenderer renderer(device);
+        renderer.set_fonts(FontLibrary::shared());
+        std::int64_t now = 0;
+        const auto timed = [&](bool advance, bool whole) {
+            const auto start = std::chrono::steady_clock::now();
+            if (advance) {
+                now += 16;
+                screen->advance(now);
+            }
+            GPUFrame frame = shell.frame(target);
+            if (whole) {
+                frame.damage.reset();
+            }
+            SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(device);
+            renderer.render(commands, frame, shell.resources());
+            SDL_GPUFence* fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
+            SDL_WaitForGPUFences(device, true, &fence, 1);
+            SDL_ReleaseGPUFence(device, fence);
+            return milliseconds_since(start);
+        };
+        //! [sdl_gpu_renderer_usage]
+        screen->advance(now);
+        const double first = timed(false, false);
+        // The GPU image against the software renderer's
+        SoftwareRenderer software;
+        software.set_fonts(FontLibrary::shared());
+        const Image reference = software.render(shell.frame(target), shell.resources());
+        const Image gpu = renderer.download();
+        int differing = 0;
+        int largest = 0;
+        for (std::size_t i = 0; i < gpu.rgba.size() && gpu.rgba.size() == reference.rgba.size(); i += 4) {
+            int d = 0;
+            for (std::size_t c = 0; c < 3; ++c) {
+                d = std::max(d, std::abs(static_cast<int>(gpu.rgba[i + c]) - static_cast<int>(reference.rgba[i + c])));
+            }
+            largest = std::max(largest, d);
+            differing += d > 16 ? 1 : 0;
+        }
+        std::vector<double> unchanged;
+        std::vector<double> live;
+        std::vector<double> full;
+        for (int i = 0; i < frames; ++i) {
+            unchanged.push_back(timed(false, false));
+        }
+        for (int i = 0; i < frames; ++i) {
+            live.push_back(timed(true, false));
+        }
+        for (int i = 0; i < frames; ++i) {
+            full.push_back(timed(false, true));
+        }
+        const FrameTimes u = percentiles(unchanged);
+        const FrameTimes l = percentiles(live);
+        const FrameTimes f = percentiles(full);
+        std::printf("SDL GPU (%s) %.0fx: first %.1f ms | unchanged p50 %.2f p99 %.2f ms | live traces p50 %.2f p99 %.2f ms | full repaint p50 %.2f p99 %.2f ms | "
+                    "vs software: %.3f %% of pixels differ by > 16, at most %d\n",
+                    renderer.backend_name().c_str(), ratio, first, u.p50, u.p99, l.p50, l.p99, f.p50, f.p99,
+                    gpu.rgba.empty() ? 100.0 : 100.0 * differing / (gpu.width * gpu.height), largest);
+        shell.attach(nullptr);
+    }
+    SDL_DestroyGPUDevice(device);
+    SDL_Quit();
+}
+#endif
+
+/**
+ * Frame times of the Record screen with live raw data in the software renderer, at 1x and 2x: the first frame,
+ * unchanged frames, frames in which only the live traces (and the recording clock) change, and full repaints
+ * (frames without damage, layers cached).
+ */
+int run_bench(const std::filesystem::path& data, int frames)
+{
+    const FontTextMetrics metrics(FontLibrary::shared());
+    for (const double ratio : {1.0, 2.0}) {
+        std::unique_ptr<ScanScreen> screen = make_screen(Screen::Record, Theme::light(), data, true);
+        HeadlessSurface surface;
+        WorkbenchShell& shell = screen->shell();
+        shell.attach(&surface);
+        shell.set_text_metrics(&metrics);
+        RenderSurfaceSize size;
+        size.width = 1600;
+        size.height = 1000;
+        size.pixel_width = static_cast<int>(std::lround(1600 * ratio));
+        size.pixel_height = static_cast<int>(std::lround(1000 * ratio));
+        size.device_pixel_ratio = ratio;
+        shell.resize(size);
+        GPUFrameTarget target;
+        target.pixel_width = size.pixel_width;
+        target.pixel_height = size.pixel_height;
+        target.device_pixel_ratio = ratio;
+        SoftwareRenderer renderer;
+        renderer.set_fonts(FontLibrary::shared());
+        std::int64_t now = 0;
+        const auto timed = [&](bool advance, bool whole) {
+            const auto start = std::chrono::steady_clock::now();
+            if (advance) {
+                now += 16;
+                screen->advance(now);
+            }
+            GPUFrame frame = shell.frame(target);
+            if (whole) {
+                frame.damage.reset();
+            }
+            renderer.redraw(frame, shell.resources());
+            return milliseconds_since(start);
+        };
+        screen->advance(now);
+        const double first = timed(false, false);
+        std::vector<double> unchanged;
+        std::vector<double> live;
+        std::vector<double> full;
+        unchanged.reserve(static_cast<std::size_t>(frames));
+        live.reserve(static_cast<std::size_t>(frames));
+        full.reserve(static_cast<std::size_t>(frames));
+        for (int i = 0; i < frames; ++i) {
+            unchanged.push_back(timed(false, false));
+        }
+        for (int i = 0; i < frames; ++i) {
+            live.push_back(timed(true, false));
+        }
+        for (int i = 0; i < frames; ++i) {
+            full.push_back(timed(false, true));
+        }
+        const FrameTimes u = percentiles(unchanged);
+        const FrameTimes l = percentiles(live);
+        const FrameTimes f = percentiles(full);
+        std::printf("software %.0fx (%d x %d px): first %.1f ms | unchanged p50 %.2f p99 %.2f ms | live traces p50 %.2f p99 %.2f ms | full repaint p50 %.2f p99 %.2f ms\n",
+                    ratio, size.pixel_width, size.pixel_height, first, u.p50, u.p99, l.p50, l.p99, f.p50, f.p99);
+        shell.attach(nullptr);
+    }
+#ifdef MNE_WORKBENCH_SDL
+    bench_sdl_gpu(data, frames);
+#endif
+    return 0;
 }
 
 int render_mockups(const std::filesystem::path& out, const std::filesystem::path& data)
@@ -247,7 +437,7 @@ int render_mockups(const std::filesystem::path& out, const std::filesystem::path
             // A renderer per client: its texture cache is keyed by the client's resource handles
             SoftwareRenderer renderer;
             renderer.set_fonts(FontLibrary::shared());
-            const Image image = render(*screen, 1600, 1000, 2.0, renderer, metrics);
+            const Image& image = render(*screen, 1600, 1000, 2.0, renderer, metrics);
             const std::filesystem::path file = out / ("scan_" + screen_name(s) + (theme.is_dark ? "_dark" : "_light") + ".png");
             if (to_rgb(image).save_png(file)) {
                 ++written;
@@ -312,7 +502,7 @@ int run_headless(const std::filesystem::path& data)
 int run_window(Screen which, bool dark, int frames, const std::filesystem::path& data, const std::string& detach)
 {
     const Theme theme = dark ? Theme::dark() : Theme::light();
-    std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data);
+    std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data, true);
     WorkbenchShell& shell = screen->shell();
     TileWorkspace& workspace = shell.workspace();
 
@@ -326,6 +516,7 @@ int run_window(Screen which, bool dark, int frames, const std::filesystem::path&
         std::fprintf(stderr, "No window: %s\n", host.error().c_str());
         return frames < 0 ? 1 : 0;
     }
+    std::printf("SDL window drawn by %s\n", host.renderer_name().c_str());
     const FontTextMetrics metrics(options.fonts);
     shell.set_text_metrics(&metrics);
 
@@ -390,11 +581,16 @@ int run_window(Screen which, bool dark, int frames, const std::filesystem::path&
     };
     shell.set_callbacks(commands);
     // ex_viz_workbench --window ends with Escape when nothing else takes it
-    return host.run(shell, [&](std::int64_t now) {
+    std::vector<double> frameTimes;
+    const int drawn = host.run(shell, [&](std::int64_t now) {
+        if (host.last_frame_ms() > 0.0) {
+            frameTimes.push_back(host.last_frame_ms());
+        }
         screen->advance(now);
-    }) >= 0
-        ? 0
-        : 1;
+    });
+    const FrameTimes times = percentiles(frameTimes);
+    std::printf("%d frames, p50 %.2f ms, p99 %.2f ms per frame\n", drawn, times.p50, times.p99);
+    return drawn >= 0 ? 0 : 1;
 }
 #endif
 
@@ -422,6 +618,7 @@ int main(int argc, char* argv[])
     bool qt = false;
     bool dark = false;
     int frames = -1;
+    bool bench = false;
     std::string detach;
     Screen screen = Screen::Record;
     for (int i = 1; i < argc; ++i) {
@@ -435,6 +632,8 @@ int main(int argc, char* argv[])
             qt = true;
         } else if (arg == "--window") {
             window = true;
+        } else if (arg == "--bench") {
+            bench = true;
         } else if (arg == "--dark") {
             dark = true;
         } else if (arg == "--frames" && hasValue) {
@@ -450,6 +649,9 @@ int main(int argc, char* argv[])
     }
     if (!mockups.empty()) {
         return render_mockups(mockups, data);
+    }
+    if (bench) {
+        return run_bench(data, frames > 0 ? frames : 120);
     }
     if (qt) {
 #ifdef MNE_WORKBENCH_QT
@@ -2033,9 +2235,10 @@ ControlDescription toggle(std::string id, std::string label, std::string group, 
 class Screens : public ScanScreen
 {
 public:
-    Screens(Screen screen, const Theme& theme, const ScreenData& data)
+    Screens(Screen screen, const Theme& theme, const ScreenData& data, bool live)
     : m_theme(theme)
     , m_data(data)
+    , m_live(live)
     , m_workspace(theme)
     , m_shell(m_workspace, theme)
     {
@@ -2089,6 +2292,9 @@ public:
         if (m_start < 0) {
             m_start = now_ms;
         }
+        if (m_liveTraces) {
+            stream(now_ms - m_start);
+        }
         if (m_recording) {
             const std::int64_t elapsed = 754000 + (now_ms - m_start);
             if (elapsed / 1000 != m_lastSecond) {
@@ -2099,6 +2305,71 @@ public:
     }
 
 private:
+    /** The raw data as a live trace view: the channels of the raw tile, their samples streamed in a loop. */
+    RenderSurfaceClient& live_traces()
+    {
+        const TraceSet& set = m_data.meg;
+        std::vector<TraceBuffer::ChannelSpec> specs;
+        specs.reserve(set.channels.size());
+        for (const TraceChannel& channel : set.channels) {
+            TraceBuffer::ChannelSpec spec;
+            spec.name = channel.name;
+            spec.type_label = channel.type == Theme::TraceType::EEG ? "EEG" : channel.type == Theme::TraceType::EOG ? "EOG"
+                : channel.type == Theme::TraceType::Stimulus                                                        ? "STIM"
+                                                                                                                    : "MEG";
+            spec.color = m_theme.trace_color(channel.type);
+            spec.default_scale = static_cast<float>(channel.scale > 0.0 ? channel.scale : 1.0);
+            spec.bad = channel.bad;
+            specs.push_back(std::move(spec));
+        }
+        m_liveBuffer = std::make_unique<TraceBuffer>();
+        m_liveBuffer->set_channels(std::move(specs));
+        m_liveBuffer->set_sample_rate(static_cast<float>(set.sfreq));
+        m_liveBuffer->set_capacity(30 * static_cast<int>(set.sfreq));
+        m_liveTraces = std::make_unique<TraceViewClient>();
+        m_liveTraces->style().background = m_theme.surface;
+        TraceView& view = m_liveTraces->view();
+        view.set_sfreq(set.sfreq);
+        view.set_first_file_sample(0);
+        view.set_visible_channel_count(static_cast<int>(set.channels.size()));
+        view.set_samples_per_pixel(5.0);
+        m_streamed = static_cast<int>(10.0 * set.sfreq);
+        m_liveBuffer->set_data(samples(0, m_streamed), 0);
+        m_liveTraces->set_source(m_liveBuffer.get());
+        return *m_liveTraces;
+    }
+
+    /** Samples [first, first + count) of the raw tile's channels, repeating the recorded stretch. */
+    Eigen::MatrixXd samples(int first, int count) const
+    {
+        const TraceSet& set = m_data.meg;
+        Eigen::MatrixXd block(static_cast<Eigen::Index>(set.channels.size()), count);
+        for (std::size_t c = 0; c < set.channels.size(); ++c) {
+            const std::vector<float>& recorded = set.channels[c].samples;
+            for (int s = 0; s < count; ++s) {
+                const std::size_t at = recorded.empty() ? 0 : static_cast<std::size_t>(first + s) % recorded.size();
+                block(static_cast<Eigen::Index>(c), s) = recorded.empty() ? 0.0 : recorded[at];
+            }
+        }
+        return block;
+    }
+
+    /** Appends what arrived after @p elapsed_ms of streaming and follows the end. */
+    void stream(std::int64_t elapsed_ms)
+    {
+        const double sfreq = m_data.meg.sfreq;
+        const int due = static_cast<int>(10.0 * sfreq) + static_cast<int>(static_cast<double>(elapsed_ms) * sfreq / 1000.0);
+        if (due <= m_streamed) {
+            return;
+        }
+        const int count = std::min(due - m_streamed, static_cast<int>(sfreq));
+        m_liveBuffer->append_data(samples(m_streamed, count));
+        m_streamed += count;
+        m_liveTraces->data_changed();
+        TraceView& view = m_liveTraces->view();
+        view.set_scroll_sample(std::max(0.0, m_streamed - view.view_width() * view.samples_per_pixel()));
+    }
+
     PaintedView& painted(PaintedView::Paint paint)
     {
         m_views.push_back(std::make_unique<PaintedView>(m_theme, std::move(paint)));
@@ -2295,7 +2566,7 @@ private:
                             HealthIndicator{"disk", "Disk", "412 GB", StatusSeverity::Positive, "6 h of recording left"}});
 
         // Raw data
-        PaintedView& raw = painted([this](Canvas& canvas, const Rect& area, const Theme& t, const TextMetrics& metrics) {
+        RenderSurfaceClient& raw = m_live ? live_traces() : painted([this](Canvas& canvas, const Rect& area, const Theme& t, const TextMetrics& metrics) {
             paint_traces(canvas, area, t, metrics, m_data.meg, 0.86, true, {{std::tuple{6.1, 6.6, std::string("Blink")}}});
         });
         //! [tile_workspace_usage]
@@ -2574,6 +2845,10 @@ private:
 
     const Theme& m_theme;
     const ScreenData& m_data;
+    bool m_live = false;
+    std::unique_ptr<TraceBuffer> m_liveBuffer;
+    std::unique_ptr<TraceViewClient> m_liveTraces;
+    int m_streamed = 0;
     std::vector<std::unique_ptr<PaintedView>> m_views;
     std::vector<std::unique_ptr<SettingsForm>> m_forms;
     std::vector<std::unique_ptr<FormView>> m_formViews;
@@ -2611,9 +2886,9 @@ std::string screen_name(Screen screen)
 
 //=============================================================================================================
 
-std::unique_ptr<ScanScreen> make_screen(Screen screen, const Theme& theme, const std::filesystem::path& data_dir)
+std::unique_ptr<ScanScreen> make_screen(Screen screen, const Theme& theme, const std::filesystem::path& data_dir, bool live)
 {
-    return std::make_unique<Screens>(screen, theme, screen_data(data_dir));
+    return std::make_unique<Screens>(screen, theme, screen_data(data_dir), live);
 }
 
 } // namespace workbench_example
@@ -2707,10 +2982,12 @@ public:
  * @param[in] screen    Which screen.
  * @param[in] theme     Its theme.
  * @param[in] data_dir  Directory of MNE-sample-data; synthetic data is used where files are missing.
+ * @param[in] live      Whether the raw data of the Record screen stream into a trace view as ScanScreen::advance()
+ *                      goes on, rather than being painted once for the mockups.
  *
  * @return The screen.
  */
-std::unique_ptr<ScanScreen> make_screen(Screen screen, const mne::viz::Theme& theme, const std::filesystem::path& data_dir);
+std::unique_ptr<ScanScreen> make_screen(Screen screen, const mne::viz::Theme& theme, const std::filesystem::path& data_dir, bool live = false);
 
 } // namespace workbench_example
 
@@ -2802,7 +3079,7 @@ int run_qt_window(Screen which, bool dark, int frames, const std::filesystem::pa
     QApplication app(argc, argv);
 
     const Theme theme = dark ? Theme::dark() : Theme::light();
-    std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data);
+    std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data, true);
     WorkbenchShell& shell = screen->shell();
 
     //! [workbench_window_usage]

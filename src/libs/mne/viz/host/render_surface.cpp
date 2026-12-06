@@ -36,7 +36,7 @@ void RenderSurface::set_cursor(CursorShape /*shape*/)
 
 //=============================================================================================================
 
-bool RenderSurface::show_file_dialog(const FileDialogRequest& /*request*/, FileDialogCallback /*done*/)
+bool RenderSurface::show_file_dialog(const FileDialogRequest& /*request*/, FileDialogCallback /*done*/) // NOLINT(performance-unnecessary-value-param): hosts keep the callback until the dialog closes
 {
     return false;
 }

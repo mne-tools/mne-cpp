@@ -222,8 +222,8 @@
       "missing_tests": []
     },
     "viz": {
-      "classes": 232,
-      "tested": 223,
+      "classes": 235,
+      "tested": 226,
       "untested": [
         "ElectrodeObject",
         "GeometryInfo",
@@ -248,11 +248,9 @@
       "missing_tests": []
     },
     "viz_sdl": {
-      "classes": 1,
-      "tested": 0,
-      "untested": [
-        "SDLHost"
-      ],
+      "classes": 2,
+      "tested": 2,
+      "untested": [],
       "missing_tests": []
     }
   }
