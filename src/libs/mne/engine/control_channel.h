@@ -133,6 +133,8 @@ struct ENGINESHARED_EXPORT ControlClientInfo
 /**
  * @brief A successful call of a command that changes something, as the server reports it to the application.
  *
+ * @snippet ex_engine_live/main.cpp engine_live_control_channel
+ *
  * @since 3.0.0
  */
 struct ControlChange
