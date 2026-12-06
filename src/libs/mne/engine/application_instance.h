@@ -10,7 +10,7 @@
  * @brief    ApplicationInstance and the instance files by which clients find running applications.
  *
  * Discovery (T15.6, D40): every application with an open control channel publishes an instance file
- * instances/<application>-<pid>.json in the per-user settings folder (user_settings_dir() of mne_base): the
+ * instances/\<application\>-\<pid\>.json in the per-user settings folder (user_settings_dir() of mne_base): the
  * application, its version, process id, address, port and token of the control channel, its devices and its setup.
  * A window finds its acquisition service, and the `mne mcp` gateway every running application, by reading these
  * files, so no client configuration holds a port or a token. The file is readable by its owner only; it is removed
@@ -87,7 +87,7 @@ ENGINESHARED_EXPORT std::filesystem::path instances_dir();
 
 //=============================================================================================================
 /**
- * Writes the instance file instances/<application>-<pid>.json (atomically: a temporary file renamed), readable and
+ * Writes the instance file instances/\<application\>-\<pid\>.json (atomically: a temporary file renamed), readable and
  * writable by the owner only; creates the folder. Writing again updates it, e.g. when a device opens.
  *
  * @param[in, out] instance   The instance; its application and pid name the file, its file member is set.
