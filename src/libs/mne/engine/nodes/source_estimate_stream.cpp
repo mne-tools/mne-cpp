@@ -130,7 +130,6 @@ struct SourceEstimateStream::Shared
     std::shared_ptr<const Operator> live;           /**< The operator process() applies (or applied last before taking next). */
     std::shared_ptr<const Operator> next;           /**< Handed to process(), not yet taken. */
     std::atomic<const Operator*> incoming{nullptr}; /**< next, for process() to take. */
-    std::atomic<const Operator*> taken{nullptr};    /**< The operator process() took last. */
     std::optional<Covariance> covariance;           /**< The newest noise covariance. */
     bool rebuild = false;                           /**< A setting, the covariance or the forward solution changed. */
     std::shared_ptr<CovarianceStream> covarianceSource;
@@ -587,7 +586,6 @@ EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<
     shared.incoming.store(nullptr, std::memory_order_release);
     shared.live = op;
     m_operator = op.get();
-    shared.taken.store(m_operator, std::memory_order_release);
 
     // The largest operator: every channel, every component
     m_outputRows = source_count();
@@ -629,10 +627,9 @@ BlockResult SourceEstimateStream::process(std::span<const BlockView> inputs, std
     if (outputs.front().channels() != m_outputRows || outputs.front().samples() != inputs.front().samples() || inputs.front().samples() > m_maxSamples) {
         return std::unexpected(EngineErrorCode::ShapeMismatch);
     }
-    // A new operator from the side thread; the side thread keeps it alive and releases the old one
+    // A new operator from the side thread, which keeps it alive and releases the old one once it sees it taken
     if (const Operator* next = m_shared->incoming.exchange(nullptr, std::memory_order_acq_rel)) {
         m_operator = next;
-        m_shared->taken.store(next, std::memory_order_release);
     }
     estimate_block(inputs.front(), outputs.front());
     return {};
@@ -647,9 +644,13 @@ void SourceEstimateStream::run()
         {
             const std::scoped_lock lock(shared.lock);
             try {
-                // process() took the handed operator: it becomes the live one, the previous one is released here
-                if (shared.next && shared.taken.load(std::memory_order_acquire) == shared.next.get()) {
-                    shared.live = std::move(shared.next);
+                // The handed operator: taken by process(), it becomes the live one and the previous one is released
+                // here; not taken yet, it is withdrawn before a newer one is handed (only one of the two exchanges
+                // finds it)
+                if (shared.next && (shared.rebuild || shared.incoming.load(std::memory_order_acquire) == nullptr)) {
+                    if (shared.incoming.exchange(nullptr, std::memory_order_acq_rel) == nullptr) {
+                        shared.live = std::move(shared.next);
+                    }
                     shared.next.reset();
                 }
                 if (shared.forwardSource) {
@@ -724,7 +725,7 @@ bool SourceEstimateStream::wait_until_idle(std::chrono::nanoseconds timeout) con
             const bool evoked = shared.evokedSource && summary_value(*shared.evokedSource, "evoked", "version") != shared.evokedVersion;
             ForwardStream::Published published;
             const bool forward = shared.forwardSource && shared.forwardSource->latest(published) != shared.forwardVersion;
-            if (!shared.next && !(shared.rebuild && shared.covariance) && !covariance && !evoked && !forward) {
+            if (!(shared.rebuild && shared.covariance) && !covariance && !evoked && !forward) {
                 return true;
             }
         }

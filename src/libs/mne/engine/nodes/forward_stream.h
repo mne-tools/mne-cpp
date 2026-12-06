@@ -70,7 +70,7 @@ namespace mne
  *
  * @brief A forward solution that follows the head position, recomputed on a side thread and published.
  *
- * @snippet ex_engine_streams/main.cpp forward_stream_usage
+ * @snippet ex_engine_scan/main.cpp forward_stream_usage
  *
  * @since 3.0.0
  */

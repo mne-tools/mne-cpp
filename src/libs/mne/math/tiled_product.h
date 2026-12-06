@@ -57,8 +57,6 @@ MNE_NONBLOCKING_UNCHECKED_BEGIN
  * @param[in] lhs           Left operand.
  * @param[in] rhs           Right operand, lhs.cols() rows.
  *
- * @snippet ex_engine_streams/main.cpp noise_reduction_usage
- *
  * @since 3.0.0
  */
 template<typename Result, typename Lhs, typename Rhs>

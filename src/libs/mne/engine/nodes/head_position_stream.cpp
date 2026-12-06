@@ -576,7 +576,15 @@ BlockResult HeadPositionStream::add_block(const BlockView& block) noexcept MNE_N
     // iteration. The ring itself allocates nothing.
     const RealtimeExemption exemption;
     try {
-        static_cast<void>(update(block.data()));
+        if (std::optional<HPIFit> fit = update(block.data())) {
+            const bool kept = accepted(*fit);
+            const std::scoped_lock lock(m_fitThread->lock);
+            if (m_fitThread->results.size() == FitThread::kKeptFits) {
+                m_fitThread->results.pop_front();
+            }
+            m_fitThread->results.push_back({m_received, std::move(*fit), kept});
+            m_fitThread->completed.fetch_add(1, std::memory_order_relaxed);
+        }
     } catch (const std::exception&) {
         return std::unexpected(EngineErrorCode::Failed);
     }

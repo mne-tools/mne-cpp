@@ -273,8 +273,8 @@ public:
 
     //=========================================================================================================
     /**
-     * @return The fits the fit thread made since the last call, oldest first; at most the newest 256 are kept.
-     *         Thread-safe; allocates.
+     * @return The fits made since the last call, oldest first, by the fit thread or, fitting synchronously, by
+     *         process(); at most the newest 256 are kept. Thread-safe; allocates.
      * @since 3.0.0
      */
     [[nodiscard]] std::vector<HeadPositionFit> take_fits();

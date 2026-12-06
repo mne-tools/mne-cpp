@@ -1,0 +1,158 @@
+{
+    "mna_version": "1.0",
+    "name": "MNE Scan: dSPM inverse",
+    "description": "Engine setups of MNE Scan (T4.3); see src/examples/ex_engine_scan.",
+    "created": "2026-12-06T10:00:00Z",
+    "modified": "2026-12-06T10:00:00Z",
+    "subjects": [],
+    "pipeline": [],
+    "setups": [
+        {
+            "name": "inverse_dspm",
+            "description": "dSPM source estimates of the sample recording as it streams: SSP and a 1-40 Hz band pass, a running noise covariance, averages per event code, and an inverse operator that follows the covariance; the average of event 1 is localized as it grows. The MNE Scan 2.x pipeline of resources/examples/mna_inverse_dspm.mna, recreated as an engine setup (D42). ${TEST_DATA} is the mne-cpp-test-data directory.",
+            "sources": [
+                {
+                    "id": "raw",
+                    "type": "recording_source",
+                    "attributes": {
+                        "path": "${TEST_DATA}/MEG/sample/sample_audvis_trunc_raw.fif"
+                    },
+                    "reference": true
+                }
+            ],
+            "graph": {
+                "nodes": [
+                    {
+                        "id": "clean",
+                        "op_type": "noise_reduction_stream",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "ssp": true,
+                            "filter": true,
+                            "filter_type": "bandpass",
+                            "l_freq": 1.0,
+                            "h_freq": 40.0,
+                            "taps": 128,
+                            "filter_channels": "All"
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "real_time_stream",
+                                "direction": "input",
+                                "source_node": "raw",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "name": "out",
+                                "data_kind": "real_time_stream",
+                                "direction": "output"
+                            }
+                        ],
+                        "dirty": true
+                    },
+                    {
+                        "id": "cov",
+                        "op_type": "covariance_stream",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "publish_interval": 2.0,
+                            "half_life": 0.0
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "real_time_stream",
+                                "direction": "input",
+                                "source_node": "clean",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    },
+                    {
+                        "id": "avg",
+                        "op_type": "evoked_stream",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "pre_stim": 30,
+                            "post_stim": 120,
+                            "trigger_channel": 312,
+                            "trigger_threshold": 0.5,
+                            "averages": 50,
+                            "event_codes": [
+                                1,
+                                2,
+                                3,
+                                4
+                            ],
+                            "baseline": [
+                                -0.1,
+                                0.0
+                            ]
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "real_time_stream",
+                                "direction": "input",
+                                "source_node": "clean",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    },
+                    {
+                        "id": "inv",
+                        "op_type": "source_estimate_stream",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "forward": "${TEST_DATA}/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif",
+                            "covariance_from": "cov",
+                            "evoked_from": "avg",
+                            "event_code": 1,
+                            "method": "dSPM",
+                            "lambda2": 0.1111111111111111,
+                            "pick_normal": false,
+                            "channel_types": "meg",
+                            "time_point": 0.2
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "real_time_stream",
+                                "direction": "input",
+                                "source_node": "clean",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "name": "out",
+                                "data_kind": "real_time_stream",
+                                "direction": "output"
+                            }
+                        ],
+                        "dirty": true
+                    }
+                ]
+            },
+            "policies": {},
+            "outputs": [
+                {
+                    "name": "sources",
+                    "node": "inv",
+                    "port": "out"
+                }
+            ],
+            "execution": {
+                "block_size": 100,
+                "parallel": false
+            }
+        }
+    ]
+}

@@ -16409,6 +16409,54 @@
       "python_equiv": null,
       "python_url": null,
       "sidebar_position": 68
+    },
+    {
+      "name": "NoiseReductionStream",
+      "module": "engine",
+      "header": "engine/nodes/noise_reduction_stream.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_scan_nodes",
+      "example": "ex_engine_scan",
+      "example_snippet": [
+        "ex_engine_scan/main.cpp#noise_reduction_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 249,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "ForwardStream",
+      "module": "engine",
+      "header": "engine/nodes/forward_stream.h",
+      "origin": "mne-python + custom",
+      "mne_c_tool": null,
+      "mne_python": "mne.make_forward_solution",
+      "sklearn": null,
+      "test": "test_engine_scan2x_equivalence",
+      "example": "ex_engine_scan",
+      "example_snippet": [
+        "ex_engine_scan/main.cpp#forward_stream_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 250,
+      "guide": null,
+      "python_equiv": "mne.make_forward_solution",
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
     }
   ],
   "parity": {
@@ -20820,6 +20868,20 @@
         ],
         "level": "advanced",
         "library": "acq"
+      },
+      "ex_engine_scan": {
+        "title": "Run the processing of MNE Scan as engine nodes from a setup",
+        "tasks": [
+          "real-time",
+          "source-estimation",
+          "forward-modeling"
+        ],
+        "modalities": [
+          "meg",
+          "eeg"
+        ],
+        "level": "advanced",
+        "library": "engine"
       }
     }
   }

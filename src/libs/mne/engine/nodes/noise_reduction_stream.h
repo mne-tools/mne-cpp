@@ -70,7 +70,7 @@ namespace mne
  *
  * @brief SSP, compensation, a causal FIR filter and SPHARA on a stream, each switchable at a block boundary.
  *
- * @snippet ex_engine_streams/main.cpp noise_reduction_usage
+ * @snippet ex_engine_scan/main.cpp noise_reduction_usage
  *
  * @since 3.0.0
  */
