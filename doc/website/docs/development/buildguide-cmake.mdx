@@ -178,7 +178,7 @@ cmake --build build --config Release --parallel %NUMBER_OF_PROCESSORS%
 | `MNE_DEAD_CODE_ELIMINATION` | `ON` | With `BUILD_SHARED_LIBS=OFF`, release builds put every function and object into its own section and the linker drops what a program does not reference (`--gc-sections`, `-dead_strip`, `/OPT:REF`). Backends are registered explicitly by the programs that use them, see [static builds](./library-architecture.mdx#static-and-embedded-builds) |
 | `BUILD_APPLICATIONS` | `ON` | Build GUI applications |
 | `BUILD_EXAMPLES` | `ON` | Build example programs |
-| `BUILD_VIZ_SDL` | `OFF` | Build `mne_viz_sdl`, the SDL3 backend of `mne_viz`, and `ex_viz_sdl`, the trace view in an SDL3 window instead of Qt; needs SDL3 (`find_package(SDL3)`, e.g. `-DSDL3_DIR=$(brew --prefix sdl3)/lib/cmake/SDL3`) |
+| `BUILD_VIZ_SDL` | `OFF` | Build `mne_viz_sdl`, the SDL3 backend of `mne_viz` (windows, input, native file dialogs, clipboard, IME; frames on the GPU through the SDL3 GPU API with precompiled SPIR-V and MSL shaders, or with the software renderer), and `ex_viz_sdl`, the trace view in an SDL3 window instead of Qt; needs SDL3 (`find_package(SDL3)`, e.g. `-DSDL3_DIR=$(brew --prefix sdl3)/lib/cmake/SDL3`), no shader compiler. After changing a shader source run `python3 scripts/viz/generate_sdl_shaders.py --qsb <Qt>/bin/qsb` |
 | `BUILD_TESTS` | `OFF` | Build unit tests |
 | `BUILD_ALL` | `OFF` | Enable apps, examples, and tests |
 | `MNE_BUILD_QT` | `ON` | Build the Qt-based parts: the Qt backend `mne_viz_qt`, applications, plugins, the windows of CLI tools and the QtTest tests. Switches itself off when Qt is not found (see [Libraries without Qt](#libraries-without-qt)) |
@@ -239,7 +239,11 @@ The interactive views keep their state in `mne_viz` as well (`views/`), driven b
 (`views/input_event.h`): `TraceView` for the raw-data traces, and for the 3-D brain view `OrbitCamera` (camera
 matrices and view presets), `BrainViewInteraction` (orbit, pan, zoom and pane splitters), the pick rays of
 `views/ray_picking.h` and the head-up display `BrainViewOverlay`. Their frames are described as `GPUFrame`s
-(`gpu/`), which the built-in `SoftwareRenderer` draws headless and `mne_viz_qt` draws with QRhi. Settings panels
+(`gpu/`), which the built-in `SoftwareRenderer` draws headless, `mne_viz_qt` draws with QRhi and `mne_viz_sdl` with
+the SDL3 GPU API (`SDLGPURenderer`, Metal or Vulkan, falling back to the software renderer). A frame carries its
+damage (`GPUFrame::damage`, computed by `SurfaceCompositor` from its layers and children), and all three renderers
+draw only the damaged rectangles into the frame they kept, so an unchanged frame costs nothing and a live trace view
+redraws only its tile. Settings panels
 are described as `SettingsForm`s (`forms/`) and the table, spectrum and BIDS browser data as view models
 (`models/`). `test_viz_trace_view` and `test_viz_brain_view` test them without Qt.
 
