@@ -497,11 +497,11 @@ int main(int argc, char* argv[])
     std::filesystem::path mockups;
     bool window = false;
     bool qt = false;
-    bool dark = false;
+    [[maybe_unused]] bool dark = false; // only read with a window host (SDL or Qt)
     int frames = -1;
     bool bench = false;
     std::string detach;
-    Screen screen = Screen::Record;
+    [[maybe_unused]] Screen screen = Screen::Record; // only read with a window host (SDL or Qt)
     for (int i = 1; i < argc; ++i) {
         const std::string_view arg = argv[i];
         const bool hasValue = i + 1 < argc;

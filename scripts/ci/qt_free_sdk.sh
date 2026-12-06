@@ -47,7 +47,10 @@ grep -q "MNE_BUILD_QT is OFF" "$WORK_DIR/configure.log" ||
     { echo "error: the configure step did not report a Qt-free build" >&2; exit 1; }
 
 cmake --build "$BUILD_DIR" --config Release --parallel "$JOBS"
-ctest --test-dir "$BUILD_DIR" -C Release --output-on-failure --no-tests=error --parallel "$JOBS"
+# Tests that need recordings run where the data is (the Tests jobs); without MNE-sample-data they would report "Not Run"
+data_args=()
+[[ -d "$REPO_ROOT/resources/data/MNE-sample-data/MEG" ]] || data_args=(-LE requires-data)
+ctest --test-dir "$BUILD_DIR" -C Release --output-on-failure --no-tests=error --parallel "$JOBS" ${data_args[@]+"${data_args[@]}"}
 
 # MNE Scan 3.0's acquisition service builds and runs without Qt (D37): the default setup on a synthetic source,
 # headless for two seconds with a recording, and its command registry valid (T15.1)
