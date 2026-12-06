@@ -19,9 +19,11 @@
 #include <mne/viz/backends/qt/kit/render_surface_view.h>
 #include <mne/viz/backends/qt/kit/workbench_window.h>
 #include <mne/viz/backends/qt/plots/helpers/rhiframerenderer.h>
+#include <mne/viz/gpu/software_renderer.h>
 #include <mne/viz/host/trace_browser_client.h>
 #include <mne/viz/views/trace_buffer.h>
 #include <mne/viz/workbench/tile_workspace.h>
+#include <mne/viz/workbench/workbench_shell.h>
 
 #include <rhi/qrhi.h>
 
@@ -49,6 +51,8 @@
 //=============================================================================================================
 
 #include <cmath>
+#include <cstdlib>
+#include <cstring>
 #include <memory>
 #include <string>
 #include <utility>
@@ -132,6 +136,93 @@ struct NullTarget
     }
 };
 
+/** An offscreen QRhi target of a real graphics API where the platform has one without a window (Metal). */
+struct PixelTarget
+{
+    std::unique_ptr<QRhi> rhi;
+    std::unique_ptr<QRhiTexture> color;
+    std::unique_ptr<QRhiTextureRenderTarget> target;
+    std::unique_ptr<QRhiRenderPassDescriptor> pass;
+
+    explicit PixelTarget(const QSize& size)
+    {
+#if defined(Q_OS_MACOS)
+        QRhiMetalInitParams params;
+        rhi.reset(QRhi::create(QRhi::Metal, &params));
+#endif
+        if (!rhi) {
+            return;
+        }
+        color.reset(rhi->newTexture(QRhiTexture::RGBA8, size, 1, QRhiTexture::RenderTarget | QRhiTexture::UsedAsTransferSource));
+        color->create();
+        target.reset(rhi->newTextureRenderTarget({QRhiColorAttachment(color.get())}));
+        pass.reset(target->newCompatibleRenderPassDescriptor());
+        target->setRenderPassDescriptor(pass.get());
+        target->create();
+    }
+
+    /** Draws a frame with @p renderer and reads the target back. */
+    Image frame(RhiFrameRenderer& renderer, RenderSurfaceClient& client)
+    {
+        QRhiCommandBuffer* cb = nullptr;
+        if (rhi->beginOffscreenFrame(&cb) != QRhi::FrameOpSuccess) {
+            return {};
+        }
+        const GPUFrame frame = client.frame(RhiFrameRenderer::frameTarget(rhi.get(), target.get(), 2.0));
+        renderer.render(rhi.get(), target.get(), cb, frame, client.resources());
+        QRhiReadbackResult result;
+        QRhiResourceUpdateBatch* batch = rhi->nextResourceUpdateBatch();
+        batch->readBackTexture(QRhiReadbackDescription(color.get()), &result);
+        cb->resourceUpdate(batch);
+        if (rhi->endOffscreenFrame() != QRhi::FrameOpSuccess) {
+            return {};
+        }
+        Image image = Image::transparent(result.pixelSize.width(), result.pixelSize.height());
+        if (static_cast<std::size_t>(result.data.size()) == image.rgba.size()) {
+            std::memcpy(image.rgba.data(), result.data.constData(), image.rgba.size());
+        }
+        return image;
+    }
+};
+
+/** A workbench with one tile, the chrome of the new MNE Scan, at 640 x 400 logical pixels. */
+struct Workbench
+{
+    TileWorkspace workspace;
+    WorkbenchShell shell{workspace};
+    TraceBrowserClient browser;
+
+    explicit Workbench(TraceBuffer& buffer)
+    {
+        browser.set_source(&buffer);
+        WorkbenchTile tile;
+        tile.id = "raw";
+        tile.title = "Raw data";
+        tile.client = &browser;
+        workspace.add_tile(tile);
+        shell.set_identity("MNE Scan", "sub-01", "Oddball");
+        shell.set_view_size(640.0, 400.0);
+    }
+};
+
+/** Share of pixels whose channels differ by more than @p tolerance. */
+double differing(const Image& a, const Image& b, int tolerance)
+{
+    if (a.width != b.width || a.height != b.height || a.rgba.empty()) {
+        return 1.0;
+    }
+    std::size_t count = 0;
+    for (std::size_t i = 0; i < a.rgba.size(); i += 4) {
+        for (std::size_t c = 0; c < 3; ++c) {
+            if (std::abs(static_cast<int>(a.rgba[i + c]) - static_cast<int>(b.rgba[i + c])) > tolerance) {
+                ++count;
+                break;
+            }
+        }
+    }
+    return static_cast<double>(count) / static_cast<double>(a.rgba.size() / 4);
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -150,6 +241,8 @@ private slots:
     void view_rendersFrames();
     void window_buildsNativeMenus();
     void window_hostsDetachedTiles();
+    void renderer_drawsOnlyDamage();
+    void renderer_matchesSoftware();
     void cleanupTestCase();
 
 private:
@@ -256,6 +349,71 @@ void TestVizQtSurfaceView::view_rendersFrames()
     view.setClient(nullptr);
     QVERIFY(target.frame(view));
     QCOMPARE(browser.frames, 2);
+}
+
+//=============================================================================================================
+
+void TestVizQtSurfaceView::renderer_drawsOnlyDamage()
+{
+    // A composed frame knows its damage: the renderer draws the first frame whole, then only what changed
+    Workbench bench(m_buffer);
+    NullTarget target(QSize(1280, 800));
+    RhiFrameRenderer renderer;
+    renderer.addShaderPrefix(":/disp/shaders/viewers/helpers/shaders/");
+    renderer.addShaderPrefix(":/");
+    const auto draw = [&]() {
+        QRhiCommandBuffer* cb = nullptr;
+        QVERIFY(target.rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
+        const GPUFrame frame = bench.shell.frame(RhiFrameRenderer::frameTarget(target.rhi.get(), target.target.get(), 2.0));
+        renderer.render(target.rhi.get(), target.target.get(), cb, frame, bench.shell.resources());
+        QVERIFY(target.rhi->endOffscreenFrame() == QRhi::FrameOpSuccess);
+    };
+    draw();
+    QVERIFY(renderer.redrawnRegions() == std::vector<GPURect>{GPURect(0, 0, 1280, 800)});
+    draw();
+    draw();
+    QVERIFY(renderer.redrawnRegions().empty());
+    PointerEvent hover;
+    hover.x = bench.shell.region_rect("palette.open")->center().x;
+    hover.y = bench.shell.region_rect("palette.open")->center().y;
+    bench.shell.handle_pointer(hover);
+    draw();
+    QVERIFY(!renderer.redrawnRegions().empty());
+    QVERIFY(renderer.redrawnRegions().front().width * renderer.redrawnRegions().front().height < 1280 * 800 / 4);
+}
+
+//=============================================================================================================
+
+void TestVizQtSurfaceView::renderer_matchesSoftware()
+{
+    PixelTarget target(QSize(1280, 800));
+    if (!target.rhi) {
+        QSKIP("No QRhi with pixels on this platform without a window");
+    }
+    Workbench bench(m_buffer);
+    RhiFrameRenderer renderer;
+    renderer.addShaderPrefix(":/disp/shaders/viewers/helpers/shaders/");
+    renderer.addShaderPrefix(":/");
+    SoftwareRenderer software;
+    // The whole frame, then one drawn into the kept frame after a hover: both look like the software renderer's,
+    // up to the rasterization of one-pixel lines and the font QPainter draws with
+    for (int step = 0; step < 2; ++step) {
+        if (step == 1) {
+            PointerEvent hover;
+            hover.x = bench.shell.region_rect("palette.open")->center().x;
+            hover.y = bench.shell.region_rect("palette.open")->center().y;
+            bench.shell.handle_pointer(hover);
+        }
+        const Image gpu = target.frame(renderer, bench.shell);
+        GPUFrameTarget plain;
+        plain.pixel_width = 1280;
+        plain.pixel_height = 800;
+        plain.device_pixel_ratio = 2.0;
+        const Image reference = software.render(bench.shell.frame(plain), bench.shell.resources());
+        const double share = differing(gpu, reference, 48);
+        qInfo("QRhi frame %d: %.3f %% of the pixels differ from the software renderer's", step, 100.0 * share);
+        QVERIFY2(share < 0.04, qPrintable(QString::number(share)));
+    }
 }
 
 //=============================================================================================================

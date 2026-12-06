@@ -85,6 +85,39 @@ public:
     std::int64_t now = 0;
 };
 
+/** A host surface with the services of a window: it records dialogs, clipboard and text input. */
+class ServiceSurface : public CountingSurface
+{
+public:
+    bool show_file_dialog(const FileDialogRequest& request, FileDialogCallback done) override
+    {
+        dialogs.push_back(request);
+        done({"/data/sub-01_raw.fif"});
+        return true;
+    }
+
+    void set_clipboard_text(const std::string& text) override
+    {
+        clipboard = text;
+    }
+
+    std::string clipboard_text() const override
+    {
+        return clipboard;
+    }
+
+    void set_text_input(bool active, const Rect& caret) override
+    {
+        textInput = active;
+        this->caret = caret;
+    }
+
+    std::vector<FileDialogRequest> dialogs;
+    std::string clipboard;
+    bool textInput = false;
+    Rect caret;
+};
+
 /** A child view that clears to one colour and records what reaches it. */
 class SolidView : public RenderSurfaceClient
 {
@@ -851,6 +884,44 @@ void test_compositor_damage()
 
 //=============================================================================================================
 
+void test_embedded_services()
+{
+    // A child asks its surface for a file dialog, the clipboard or text input; the composing client's host answers,
+    // with the caret moved to where the child lies
+    SolidView owner(Color{0, 0, 0});
+    ServiceSurface host;
+    owner.attach(&host);
+    SolidView child(Color{1, 2, 3});
+    EmbeddedSurface surface(owner);
+    child.attach(&surface);
+    SurfaceCompositor compositor;
+    compositor.begin(target_of(400, 300), Color::white());
+    compositor.add_client(child, Rect{100.0, 50.0, 200.0, 100.0});
+    static_cast<void>(compositor.finish());
+
+    FileDialogRequest request;
+    request.kind = FileDialogRequest::Kind::Open;
+    request.filters = {FileDialogFilter{"FIFF files", "fif;fiff"}};
+    std::vector<std::string> chosen;
+    CHECK(child.surface()->show_file_dialog(request, [&chosen](const std::vector<std::string>& paths) {
+        chosen = paths;
+    }));
+    CHECK(host.dialogs.size() == 1 && host.dialogs.front().filters.front().pattern == "fif;fiff");
+    CHECK((chosen == std::vector<std::string>{"/data/sub-01_raw.fif"}));
+    child.surface()->set_clipboard_text("MEG 0113");
+    CHECK(host.clipboard == "MEG 0113" && child.surface()->clipboard_text() == "MEG 0113");
+    child.surface()->set_text_input(true, Rect{10.0, 20.0, 2.0, 16.0});
+    CHECK(host.textInput && (host.caret == Rect{110.0, 70.0, 2.0, 16.0}));
+
+    // Without a host the services are absent
+    owner.attach(nullptr);
+    CHECK(!child.surface()->show_file_dialog(request, [](const std::vector<std::string>&) {}));
+    CHECK(child.surface()->clipboard_text().empty());
+    child.attach(nullptr);
+}
+
+//=============================================================================================================
+
 void build_shell(WorkbenchShell& shell, TileWorkspace& workspace, RenderSurfaceClient& view)
 {
     shell.set_identity("MNE Scan", "sub-01", "Oddball");
@@ -1128,6 +1199,7 @@ int main()
     test_icons_and_painter();
     test_compositor();
     test_compositor_damage();
+    test_embedded_services();
     test_shell();
     test_shell_damage();
     test_goldens();
