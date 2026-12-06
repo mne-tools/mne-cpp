@@ -65,6 +65,7 @@ public:
     bool handle_pointer(const viz::PointerEvent& event) override;
     bool handle_wheel(const viz::WheelEvent& event) override;
     bool handle_key(const viz::KeyEvent& event) override;
+    bool handle_text_editing(const viz::TextEditingEvent& event) override;
     bool tick(std::int64_t now_ms) override;
     void set_text_metrics(const viz::TextMetrics* metrics) override;
     std::string tooltip(double x, double y) const override;

@@ -34,6 +34,7 @@
 //=============================================================================================================
 
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -89,7 +90,8 @@ public:
         Decrement, /**< The - button of numbers, the < button of choices. */
         Increment, /**< The + button of numbers, the > button of choices. */
         Track,     /**< The track of a slider (since 3.0.0). */
-        Field      /**< The numeric field next to a slider (since 3.0.0). */
+        Field,     /**< The numeric field next to a slider (since 3.0.0). */
+        Browse     /**< The browse button of a Path or Directory field: the host's file dialog (since 3.0.0). */
     };
 
     //=========================================================================================================
@@ -313,6 +315,7 @@ public:
     bool handle_pointer(const PointerEvent& event) override;
     bool handle_wheel(const WheelEvent& event) override;
     bool handle_key(const KeyEvent& event) override;
+    bool handle_text_editing(const TextEditingEvent& event) override;
     GPUFrame frame(const GPUFrameTarget& target) override;
     const GPUResources& resources() const override;
 
@@ -334,6 +337,7 @@ private:
         Rect increment;    /**< + or > button, empty if none. */
         Rect track;        /**< Slider track, empty if none. */
         Rect field;        /**< Numeric field of a slider, empty if none. */
+        Rect browse;       /**< Browse button of a Path or Directory field, empty if none. */
         bool last = false; /**< Whether the row is the last of its card. */
     };
 
@@ -362,6 +366,9 @@ private:
     void commit();
     void cancel();
     void type_text(const std::string& text);
+    void browse(const SettingField& field);
+    void update_text_input();
+    [[nodiscard]] Rect caret_rect() const;
     void draw_row(Canvas& canvas, const Row& row) const;
     void draw_editor(Canvas& canvas, const Row& row, const SettingField& field) const;
     double clamped_scroll(double offset) const;
@@ -391,6 +398,8 @@ private:
     mutable std::map<std::string, double> m_listScroll;
     std::string m_editText;
     std::string m_editOriginal;
+    std::string m_composition;                                    /**< The input method's text being composed, not typed yet. */
+    std::shared_ptr<bool> m_alive = std::make_shared<bool>(true); /**< Tells file dialog answers whether the view still exists. */
     std::string m_keyFocus;
     std::string m_sliderKey;
     std::string m_selectKey;

@@ -124,12 +124,6 @@ int mne::run_qt_window(int argc, char* argv[])
     main.setWorkspace(&window.workspace());
 
     ScanWindow::HostHooks hooks;
-    hooks.open_file = [&main](const std::string& title, const std::string& filter) {
-        return main.openFile(title, filter);
-    };
-    hooks.save_file = [&main](const std::string& title, const std::string& filter, const std::string& path) {
-        return main.saveFile(title, filter, path);
-    };
     hooks.menus_changed = [&main, &window]() {
         main.setMenus(window.menus());
     };

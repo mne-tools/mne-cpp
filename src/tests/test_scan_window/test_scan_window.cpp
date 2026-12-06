@@ -155,6 +155,49 @@ bool drawn(const Image& image)
     return different > 50;
 }
 
+/** A host surface with the services of the Qt and SDL hosts: file dialogs answered at once, a clipboard, text input. */
+class ServiceSurface : public RenderSurface
+{
+public:
+    void request_update() override
+    {
+    }
+
+    std::int64_t now_ms() const override
+    {
+        return ::now_ms();
+    }
+
+    bool show_file_dialog(const FileDialogRequest& request, FileDialogCallback done) override
+    {
+        requests.push_back(request);
+        done(answer.empty() ? std::vector<std::string>{} : std::vector<std::string>{answer});
+        return true;
+    }
+
+    void set_clipboard_text(const std::string& text) override
+    {
+        clipboard = text;
+    }
+
+    std::string clipboard_text() const override
+    {
+        return clipboard;
+    }
+
+    void set_text_input(bool active, const Rect& caret) override
+    {
+        text_input = active;
+        text_caret = caret;
+    }
+
+    std::vector<FileDialogRequest> requests;
+    std::string answer;
+    std::string clipboard;
+    bool text_input = false;
+    Rect text_caret;
+};
+
 JSONObject tile_of(const JSONObject& inspected, const std::string& id)
 {
     for (const JSONValue& tile : inspected["tiles"].to_array()) {
@@ -186,6 +229,7 @@ private slots:
     void opensInItsHosts();
     void walksTheWorkflowOnTheSampleReplay();
     void changesANodeParameterFromItsPanel();
+    void usesTheServicesOfItsHost();
     void answersOnItsControlEndpoint();
     void recordsReviewsAndAsksBeforeClosing();
     void writesTheScreenshotsOfTheDocumentation();
@@ -686,6 +730,98 @@ void TestScanWindow::changesANodeParameterFromItsPanel()
             return value && std::get<int>(*value) == 52;
         },
         20s));
+}
+
+//=============================================================================================================
+
+void TestScanWindow::usesTheServicesOfItsHost()
+{
+    if (!m_window || m_window->inspect()["setup"].to_string().empty()) {
+        QSKIP("no setup");
+    }
+    ServiceSurface host;
+    m_window->root().attach(&host);
+    const auto key = [](char32_t character, Modifier modifiers) {
+        KeyEvent event;
+        event.key = Key::Character;
+        event.character = character;
+        event.modifiers = modifiers;
+        return event;
+    };
+
+    // The palette takes input methods and the clipboard
+    m_window->shell().open_palette();
+    QVERIFY(host.text_input);
+    host.clipboard = "spectrum\nsecond line";
+    QVERIFY(m_window->root().handle_key(key(U'V', Modifier::Meta)));
+    QCOMPARE(m_window->shell().palette().query(), std::string("spectrum"));
+    TextEditingEvent composing;
+    composing.text = "\xE3\x81\x8B";
+    QVERIFY(m_window->root().handle_text_editing(composing));
+    QCOMPARE(m_window->shell().palette().composition(), composing.text);
+    KeyEvent escape;
+    escape.key = Key::Escape;
+    m_window->root().handle_key(escape);
+    QVERIFY(!m_window->shell().palette().is_open());
+    QVERIFY(!host.text_input);
+
+    // Save as and open through the host's file dialogs
+    const std::filesystem::path saved = std::filesystem::path(m_dir.path().toStdString()) / "saved_from_window.mna";
+    host.answer = saved.string();
+    m_window->trigger("file.save_as");
+    QVERIFY(pump(*m_window, [&]() { return std::filesystem::exists(saved); }, 30s));
+    QCOMPARE(host.requests.back().kind, FileDialogRequest::Kind::Save);
+    QCOMPARE(host.requests.back().filters.front().pattern, std::string("mna"));
+    m_window->trigger("file.open");
+    QCOMPARE(host.requests.back().kind, FileDialogRequest::Kind::Open);
+    QVERIFY(pump(*m_window, [&]() { return m_window->inspect()["project"].to_string().ends_with("saved_from_window.mna"); }, 60s));
+    host.answer.clear();
+    const std::size_t before = host.requests.size();
+    m_window->trigger("file.open"); // cancelled: nothing happens
+    QCOMPARE(host.requests.size(), before + 1);
+
+    // A file of a preset is browsed with the dialog; a text field pastes and composes
+    m_window->trigger("preset.select.fiff_replay");
+    const WorkbenchTile* tile = m_window->workspace().tile("preset");
+    QVERIFY(tile != nullptr);
+    auto* form = dynamic_cast<FormView*>(tile->client);
+    QVERIFY(form != nullptr);
+    form->attach(&host);
+    form->resize(RenderSurfaceSize{560, 400, 560, 400, 1.0});
+    const std::optional<Rect> browse = form->editor_rect("file", FormView::Part::Browse);
+    QVERIFY(browse.has_value());
+    host.answer = "/data/run_01_raw.fif";
+    PointerEvent press;
+    press.type = PointerEvent::Type::Press;
+    press.button = MouseButton::Left;
+    press.x = browse->center().x;
+    press.y = browse->center().y;
+    QVERIFY(form->handle_pointer(press));
+    PointerEvent release = press;
+    release.type = PointerEvent::Type::Release;
+    QVERIFY(form->handle_pointer(release));
+    QCOMPARE(host.requests.back().kind, FileDialogRequest::Kind::Open);
+    QCOMPARE(host.requests.back().filters.front().pattern, std::string("fif;fiff"));
+    QCOMPARE(form->form().get<std::string>("file"), std::string("/data/run_01_raw.fif"));
+    // Typing into the field: input methods on, a paste appends, a composition is shown until committed
+    const std::optional<Rect> field = form->editor_rect("file");
+    press.x = field->x + 20.0;
+    press.y = field->center().y;
+    QVERIFY(form->handle_pointer(press));
+    QVERIFY(host.text_input);
+    host.clipboard = "_tsss";
+    QVERIFY(form->handle_key(key(U'V', Modifier::Ctrl)));
+    QVERIFY(form->handle_text_editing(composing));
+    QVERIFY(form->handle_key(key(U'C', Modifier::Ctrl)));
+    QCOMPARE(host.clipboard, std::string("/data/run_01_raw.fif_tsss"));
+    KeyEvent enter;
+    enter.key = Key::Return;
+    QVERIFY(form->handle_key(enter));
+    QVERIFY(!host.text_input);
+    QCOMPARE(form->form().get<std::string>("file"), std::string("/data/run_01_raw.fif_tsss"));
+    form->attach(nullptr);
+    m_window->root().attach(nullptr);
+    m_window->trigger("step.record");
 }
 
 //=============================================================================================================

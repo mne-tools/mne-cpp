@@ -488,6 +488,10 @@ void WorkbenchShell::open_palette()
     m_keyChild.clear();
     ++m_overlayRevision;
     request_update();
+    // Input methods compose into the search field, their candidates below it
+    if (RenderSurface* host = surface()) {
+        host->set_text_input(true, m_palette.search_rect());
+    }
 }
 
 //=============================================================================================================
@@ -855,6 +859,9 @@ bool WorkbenchShell::handle_pointer(const PointerEvent& event)
             ++m_overlayRevision;
             request_update();
         }
+        if (!m_palette.is_open() && surface() != nullptr) {
+            surface()->set_text_input(false, {});
+        }
         if (!chosen.empty()) {
             trigger(chosen);
         }
@@ -989,6 +996,24 @@ bool WorkbenchShell::match_shortcut(const KeyEvent& event)
 
 //=============================================================================================================
 
+bool WorkbenchShell::handle_text_editing(const TextEditingEvent& event)
+{
+    if (m_palette.is_open()) {
+        m_palette.set_composition(event.text);
+        ++m_overlayRevision;
+        request_update();
+        return true;
+    }
+    // The view that has the keys composes, e.g. a text field of a form
+    if (!m_keyChild.empty()) {
+        const auto it = m_children.find(m_keyChild);
+        return it != m_children.end() && it->second.client && it->second.client->handle_text_editing(event);
+    }
+    return false;
+}
+
+//=============================================================================================================
+
 bool WorkbenchShell::handle_key(const KeyEvent& event)
 {
     refresh_regions();
@@ -1007,9 +1032,20 @@ bool WorkbenchShell::handle_key(const KeyEvent& event)
         return true;
     }
     if (m_palette.is_open()) {
-        const std::string chosen = m_palette.handle_key(event);
+        std::string chosen;
+        if (command && event.is_character(U'V') && surface() != nullptr) {
+            // Paste the first line of the clipboard into the query
+            std::string text = surface()->clipboard_text();
+            text = text.substr(0, text.find_first_of("\r\n"));
+            m_palette.set_query(m_palette.query() + text);
+        } else {
+            chosen = m_palette.handle_key(event);
+        }
         ++m_overlayRevision;
         request_update();
+        if (!m_palette.is_open() && surface() != nullptr) {
+            surface()->set_text_input(false, {});
+        }
         if (!chosen.empty()) {
             trigger(chosen);
         }

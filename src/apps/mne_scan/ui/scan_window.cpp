@@ -160,6 +160,13 @@ bool ScanWindow::RootView::handle_wheel(const WheelEvent& event)
 
 //=============================================================================================================
 
+bool ScanWindow::RootView::handle_text_editing(const TextEditingEvent& event)
+{
+    return m_window.m_shell.handle_text_editing(event);
+}
+
+//=============================================================================================================
+
 bool ScanWindow::RootView::handle_key(const KeyEvent& event)
 {
     if (m_menu.is_open()) {
@@ -830,6 +837,8 @@ void ScanWindow::on_command(const std::string& command)
         }
     } else if (command == "welcome.preset.project" || command == "file.open" || command == "setup.load") {
         open_project();
+    } else if (command == "file.save_as") {
+        save_project();
     } else if (command.starts_with("welcome.recent.")) {
         const auto index = static_cast<std::size_t>(std::stoul(command.substr(15)));
         if (index < m_recentFiles.size()) {
@@ -1133,17 +1142,55 @@ void ScanWindow::replay_sample_data()
 
 void ScanWindow::open_project()
 {
-    if (!m_host.open_file) {
+    FileDialogRequest request;
+    request.title = "Open MNA project";
+    request.filters = {FileDialogFilter{"MNA projects", "mna;mnx"}};
+    request.location = m_setupFile.empty() ? (m_options.resources / "setups").string() : std::filesystem::path(m_setupFile).parent_path().string();
+    choose_file(request, [this](const std::string& file) { load_setup(file); });
+}
+
+//=============================================================================================================
+
+void ScanWindow::save_project()
+{
+    FileDialogRequest request;
+    request.kind = FileDialogRequest::Kind::Save;
+    request.title = "Save project as";
+    request.filters = {FileDialogFilter{"MNA projects", "mna"}, FileDialogFilter{"MNA projects, binary", "mnx"}};
+    request.location = m_setupFile;
+    choose_file(request, [this](const std::string& file) {
+        call("setup.save", JSONObject{{"file", file}}, [this](const JSONValue& saved) {
+            m_setupFile = std::string(saved["file"].to_string(m_setupFile));
+            note_recent_setup(m_setupFile);
+            ToastMessage toast;
+            toast.id = "saved";
+            toast.title = "Project saved";
+            toast.message = std::filesystem::path(m_setupFile).filename().string();
+            toast.severity = StatusSeverity::Positive;
+            m_shell.show_toast(toast);
+            update_chrome();
+        });
+    });
+}
+
+//=============================================================================================================
+
+void ScanWindow::choose_file(const FileDialogRequest& request, std::function<void(const std::string&)> chosen)
+{
+    // The host's native dialog through the window's surface, in the Qt and the SDL host alike
+    RenderSurface* host = m_root->surface();
+    const bool shown = host != nullptr && host->show_file_dialog(request, [this, chosen = std::move(chosen)](const std::vector<std::string>& paths) {
+        if (!paths.empty()) {
+            post([chosen, file = paths.front()]() { chosen(file); });
+        }
+    });
+    if (!shown) {
         ToastMessage toast;
-        toast.id = "open";
+        toast.id = "dialog";
         toast.title = "No file dialog";
-        toast.message = "This host has no file dialog; call setup.load with a file through the control channel.";
+        toast.message = "This host has no file dialog; call setup.load or setup.save with a file through the control channel.";
         toast.severity = StatusSeverity::Info;
         m_shell.show_toast(toast);
-        return;
-    }
-    if (const std::optional<std::string> file = m_host.open_file("Open MNA project", "MNA projects (*.mna *.mnx)")) {
-        load_setup(*file);
     }
 }
 
@@ -1399,6 +1446,8 @@ void ScanWindow::build_window_commands()
     std::vector<ScanWindowCommand> commands = {
         command("session.replay", "Replay sample data", "Session", "", "The MNE sample recording through the auditory pipeline", Icon::Play, "File/Replay Sample Data"),
         command("file.open", "Open project\xE2\x80\xA6", "Session", "Ctrl+O", "An MNA project with its setups and workspace", Icon::Folder, "File/Open Project\xE2\x80\xA6"),
+        command("file.save_as", "Save project as\xE2\x80\xA6", "Session", "Ctrl+Shift+S", "The setup with the parameters in effect and the workspace", Icon::Download,
+                "File/Save Project As\xE2\x80\xA6"),
         command("window.close", "Close window", "Session", "Ctrl+W", "The acquisition service keeps running", Icon::Close, "File/Close Window"),
         command("service.quit", "Quit acquisition service\xE2\x80\xA6", "Session", "", "Stops the acquisition and ends the service", Icon::Stop, "File/Quit Acquisition Service\xE2\x80\xA6"),
         command("step.session", "Go to Session", "Workflow", "", "Presets, recent setups, projects", Icon::Home, "Window/Session"),

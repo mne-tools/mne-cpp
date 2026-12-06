@@ -87,13 +87,11 @@ public:
         std::string project{};               /**< A project loaded once connected; empty for the welcome screen. */
     };
 
-    /** @brief What the window needs from its host; every hook is optional. */
+    /** @brief What the window needs from its host besides its RenderSurface services; every hook is optional. */
     struct HostHooks
     {
-        std::function<std::optional<std::string>(const std::string& title, const std::string& filter)> open_file;                          /**< Native open dialog. */
-        std::function<std::optional<std::string>(const std::string& title, const std::string& filter, const std::string& path)> save_file; /**< Native save dialog. */
-        std::function<void()> menus_changed;                                                                                               /**< Rebuild native menus from menus(). */
-        std::function<void()> close;                                                                                                       /**< Close the window now. */
+        std::function<void()> menus_changed; /**< Rebuild native menus from menus(). */
+        std::function<void()> close;         /**< Close the window now. */
     };
 
     //=========================================================================================================
@@ -283,6 +281,8 @@ private:
     void load_setup(const std::string& file, const std::string& uri = {}, const std::string& next_step = "record");
     void replay_sample_data();
     void open_project();
+    void save_project();
+    void choose_file(const viz::FileDialogRequest& request, std::function<void(const std::string&)> chosen);
     void toggle_record();
     void confirm_stop_recording();
     void add_marker(const std::string& key);

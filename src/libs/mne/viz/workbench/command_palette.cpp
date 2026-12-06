@@ -182,7 +182,25 @@ void CommandPalette::open()
 {
     m_open = true;
     m_query.clear();
+    m_composition.clear();
     filter();
+}
+
+//=============================================================================================================
+
+void CommandPalette::set_composition(std::string text)
+{
+    if (text != m_composition) {
+        m_composition = std::move(text);
+        ++m_revision;
+    }
+}
+
+//=============================================================================================================
+
+Rect CommandPalette::search_rect() const
+{
+    return Rect{m_card.x, m_card.y, m_card.width, kSearchHeight};
 }
 
 //=============================================================================================================
@@ -190,6 +208,7 @@ void CommandPalette::open()
 void CommandPalette::close()
 {
     m_open = false;
+    m_composition.clear();
     m_hovered = -1;
     ++m_revision;
 }
@@ -407,6 +426,7 @@ std::string CommandPalette::handle_key(const KeyEvent& event)
         case Key::Character:
             if (!has_flag(event.modifiers, Modifier::Ctrl) && !has_flag(event.modifiers, Modifier::Meta) && event.character >= 0x20) {
                 m_query += utf8(event.character);
+                m_composition.clear();
                 filter();
             }
             return {};
@@ -470,13 +490,19 @@ DisplayList CommandPalette::draw(const Rect& layer, const Theme& theme, const Te
     painter.icon(Icon::Search, Rect{search.x + 20.0, search.center().y - 10.0, 20.0, 20.0}, t.accent_foreground);
     const Font queryFont = t.font(t.title_font_size);
     const double textX = search.x + 54.0;
-    if (m_query.empty()) {
+    if (m_query.empty() && m_composition.empty()) {
         painter.text(Rect{textX, search.y, search.width - 140.0, search.height}, "Type a command or search\xE2\x80\xA6", queryFont, t.subtle_text);
         canvas.set_pen(Pen{t.accent_foreground, 1.5});
         canvas.draw_line({textX - 1.0, search.center().y - 10.0}, {textX - 1.0, search.center().y + 10.0});
     } else {
-        painter.text(Rect{textX, search.y, search.width - 140.0, search.height}, m_query, queryFont, t.text);
-        const double caret = std::min(textX + metrics.advance(queryFont, m_query) + 2.0, search.right() - 90.0);
+        painter.text(Rect{textX, search.y, search.width - 140.0, search.height}, m_query + m_composition, queryFont, t.text);
+        const double caret = std::min(textX + metrics.advance(queryFont, m_query + m_composition) + 2.0, search.right() - 90.0);
+        if (!m_composition.empty()) {
+            // The composition of the input method, underlined until it is committed
+            const double start = std::min(textX + metrics.advance(queryFont, m_query), caret);
+            canvas.set_pen(Pen{t.accent_foreground, 1.0});
+            canvas.draw_line({start, search.center().y + 12.0}, {caret - 2.0, search.center().y + 12.0});
+        }
         canvas.set_pen(Pen{t.accent_foreground, 1.5});
         canvas.draw_line({caret, search.center().y - 10.0}, {caret, search.center().y + 10.0});
     }

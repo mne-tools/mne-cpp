@@ -1185,6 +1185,33 @@ void test_goldens()
 // MAIN
 //=============================================================================================================
 
+void test_shell_text_input()
+{
+    // The palette composes with input methods and pastes; compositions reach the view that has the keys
+    SolidView view(Color{255, 255, 255});
+    TileWorkspace workspace;
+    WorkbenchShell shell(workspace);
+    ServiceSurface surface;
+    shell.attach(&surface);
+    shell.set_view_size(1280.0, 800.0);
+    build_shell(shell, workspace, view);
+    shell.open_palette();
+    CHECK(surface.textInput && surface.caret.height > 0.0);
+    surface.clipboard = "spec\nignored";
+    CHECK(shell.handle_key(character(U'V', Modifier::Meta)) && shell.palette().query() == "spec");
+    TextEditingEvent composing;
+    composing.text = "tr";
+    CHECK(shell.handle_text_editing(composing) && shell.palette().composition() == "tr");
+    shell.handle_key(character(U'u', Modifier::None));
+    CHECK(shell.palette().query() == "specu" && shell.palette().composition().empty());
+    KeyEvent escape;
+    escape.key = Key::Escape;
+    shell.handle_key(escape);
+    CHECK(!shell.palette().is_open() && !surface.textInput);
+    // Without the palette and a view that has the keys, nothing composes
+    CHECK(!shell.handle_text_editing(composing));
+}
+
 int main()
 {
     test_layout_operations();
@@ -1202,6 +1229,7 @@ int main()
     test_embedded_services();
     test_shell();
     test_shell_damage();
+    test_shell_text_input();
     test_goldens();
     if (g_failures != 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);

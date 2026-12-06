@@ -1274,6 +1274,15 @@ bool TileWorkspace::handle_wheel(const WheelEvent& event)
 
 //=============================================================================================================
 
+bool TileWorkspace::handle_text_editing(const TextEditingEvent& event)
+{
+    // The focused tile's view composes, as it takes the keys
+    TileState* s = state(m_layout.focused_tile());
+    return s && s->tile.client && !s->detached && s->tile.client->handle_text_editing(event);
+}
+
+//=============================================================================================================
+
 bool TileWorkspace::handle_key(const KeyEvent& event)
 {
     layout_children();
@@ -1545,6 +1554,14 @@ bool DetachedTileView::handle_key(const KeyEvent& event)
 {
     RenderSurfaceClient* c = client();
     return c && c->handle_key(event);
+}
+
+//=============================================================================================================
+
+bool DetachedTileView::handle_text_editing(const TextEditingEvent& event)
+{
+    RenderSurfaceClient* c = client();
+    return c && c->handle_text_editing(event);
 }
 
 //=============================================================================================================

@@ -185,6 +185,36 @@ public:
 
     //=========================================================================================================
     /**
+     * Shows what an input method composes after the query, until it is committed as characters.
+     *
+     * @param[in] text  The composition; empty when it ended.
+     *
+     * @since 3.0.0
+     */
+    void set_composition(std::string text);
+
+    //=========================================================================================================
+    /**
+     * @return The composition of the input method.
+     *
+     * @since 3.0.0
+     */
+    const std::string& composition() const
+    {
+        return m_composition;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The search field of the open palette in window coordinates, where an input method shows its
+     *         candidates.
+     *
+     * @since 3.0.0
+     */
+    Rect search_rect() const;
+
+    //=========================================================================================================
+    /**
      * @return Indices of the matching entries in their shown order.
      *
      * @since 3.0.0
@@ -313,6 +343,7 @@ private:
     std::vector<int> m_results;
     std::vector<std::string> m_headings;
     std::string m_query;
+    std::string m_composition;
     Rect m_card;
     int m_selected = -1;
     int m_hovered = -1;

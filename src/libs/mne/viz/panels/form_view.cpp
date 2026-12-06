@@ -19,7 +19,9 @@
 #include "../models/item_list.h"
 #include "../models/item_tree.h"
 #include "../figures/canvas.h"
+#include <mne/base/string_utils.h>
 #include <mne/viz/workbench/chrome_painter.h>
+#include <mne/viz/workbench/icons.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -284,6 +286,9 @@ std::optional<Rect> FormView::editor_rect(const std::string& key, Part part) con
         case Part::Field:
             rect = found->field;
             break;
+        case Part::Browse:
+            rect = found->browse;
+            break;
         case Part::Editor:
             break;
     }
@@ -423,6 +428,10 @@ void FormView::layout() const
                 case SettingField::Kind::Path:
                 case SettingField::Kind::Directory:
                     r.editor = Rect{right - editorWidth, top, editorWidth, editorHeight};
+                    if (f->kind != SettingField::Kind::Text) {
+                        // A browse button at the end of the field opens the host's file dialog
+                        r.browse = Rect{r.editor.right() - editorHeight, top, editorHeight, editorHeight};
+                    }
                     break;
                 case SettingField::Kind::Action: {
                     // As wide as its text, like a native button
@@ -485,6 +494,10 @@ const FormView::Row* FormView::hit(double x, double y, Part* part) const
         }
         if (!r.field.empty() && r.field.contains(p)) {
             *part = Part::Field;
+            return &r;
+        }
+        if (!r.browse.empty() && r.browse.contains(p)) {
+            *part = Part::Browse;
             return &r;
         }
         if (!r.decrement.empty() && r.decrement.contains(p)) {
@@ -575,6 +588,12 @@ bool FormView::handle_pointer(const PointerEvent& event)
         }
         m_listFocus.clear();
         m_keyFocus.clear();
+        if (part == Part::Browse) {
+            commit();
+            m_pressedKey = r->key;
+            m_pressedPart = part;
+            return true;
+        }
         if (is_text_kind(f->kind) || part == Part::Field) {
             focus(f->key);
             m_pressedKey.clear();
@@ -628,6 +647,10 @@ void FormView::click(const Row& r, Part part, double x)
     }
     if (f->kind == SettingField::Kind::Choice && f->style == SettingField::Style::Select) {
         open_select_list(r);
+        return;
+    }
+    if (part == Part::Browse) {
+        browse(*f);
         return;
     }
     const int direction = part == Part::Decrement ? -1 : 1;
@@ -931,9 +954,21 @@ bool FormView::handle_key(const KeyEvent& event)
         }
     }
     if (!m_focus.empty()) {
+        const bool command = has_flag(event.modifiers, Modifier::Ctrl) || has_flag(event.modifiers, Modifier::Meta);
         switch (event.key) {
             case Key::Character:
-                if (!has_flag(event.modifiers, Modifier::Ctrl) && !has_flag(event.modifiers, Modifier::Meta) && event.character >= 0x20) {
+                if (command && event.is_character(U'V') && surface() != nullptr) {
+                    // Paste the first line of the clipboard
+                    std::string text = surface()->clipboard_text();
+                    text = text.substr(0, text.find_first_of("\r\n"));
+                    type_text(text);
+                } else if (command && (event.is_character(U'C') || event.is_character(U'X')) && surface() != nullptr) {
+                    surface()->set_clipboard_text(m_editText);
+                    if (event.is_character(U'X')) {
+                        m_editText.clear();
+                        type_text({});
+                    }
+                } else if (!command && event.character >= 0x20) {
                     type_text(utf8(event.character));
                 }
                 break;
@@ -1004,6 +1039,8 @@ void FormView::focus(const std::string& key)
         m_editText = m_form.get<std::string>(key);
     }
     m_editOriginal = m_editText;
+    m_composition.clear();
+    update_text_input();
     update();
 }
 
@@ -1027,10 +1064,12 @@ void FormView::commit()
                 m_form.set_value(key, clamped);
             }
         }
+        update_text_input();
         update();
         return;
     }
     m_form.set_value(key, m_editText);
+    update_text_input();
     update();
 }
 
@@ -1044,11 +1083,13 @@ void FormView::cancel()
     const std::string key = std::exchange(m_focus, std::string());
     const SettingField* f = m_form.field(key);
     if (f && is_number_kind(f->kind)) {
+        update_text_input();
         update();
         return;
     }
     // Fields that commit immediately already hold the typed text
     m_form.set_value(key, m_editOriginal);
+    update_text_input();
     update();
 }
 
@@ -1057,11 +1098,103 @@ void FormView::cancel()
 void FormView::type_text(const std::string& text)
 {
     m_editText += text;
+    if (!text.empty()) {
+        m_composition.clear();
+    }
     const SettingField* f = m_form.field(m_focus);
     if (f && f->commit == SettingField::Commit::Immediately && !is_number_kind(f->kind)) {
         m_form.set_value(m_focus, m_editText);
     }
+    update_text_input();
     update();
+}
+
+//=============================================================================================================
+
+bool FormView::handle_text_editing(const TextEditingEvent& event)
+{
+    if (m_focus.empty()) {
+        return false;
+    }
+    // The composition of an input method is shown after the text until it is committed as characters
+    m_composition = event.text;
+    update();
+    return true;
+}
+
+//=============================================================================================================
+
+Rect FormView::caret_rect() const
+{
+    const Row* r = row(m_focus);
+    if (r == nullptr) {
+        return {};
+    }
+    const Font font = m_theme.font(m_theme.font_size);
+    const double x = std::min(r->editor.right() - 10.0, r->editor.x + 10.0 + m_metrics->advance(font, m_editText));
+    return Rect{x, r->editor.y - m_scroll, 1.0, r->editor.height};
+}
+
+//=============================================================================================================
+
+void FormView::update_text_input()
+{
+    RenderSurface* host = surface();
+    if (host == nullptr) {
+        return;
+    }
+    // Input methods (and their candidate window at the caret) while a text field is edited
+    const SettingField* f = m_focus.empty() ? nullptr : m_form.field(m_focus);
+    host->set_text_input(f != nullptr && is_text_kind(f->kind), f != nullptr ? caret_rect() : Rect{});
+}
+
+//=============================================================================================================
+
+void FormView::browse(const SettingField& field)
+{
+    RenderSurface* host = surface();
+    if (host == nullptr) {
+        return;
+    }
+    FileDialogRequest request;
+    request.kind = field.kind == SettingField::Kind::Directory ? FileDialogRequest::Kind::Folder : (field.save_path ? FileDialogRequest::Kind::Save : FileDialogRequest::Kind::Open);
+    request.title = field.label;
+    request.location = m_form.get<std::string>(field.key);
+    // "FIFF files (*.fif *.fiff);;All files (*)" -> {"FIFF files", "fif;fiff"}, {"All files", "*"}
+    std::string_view filters(field.file_filter);
+    while (!filters.empty()) {
+        const std::size_t end = filters.find(";;");
+        const std::string_view item = filters.substr(0, end);
+        filters = end == std::string_view::npos ? std::string_view() : filters.substr(end + 2);
+        const std::size_t open = item.find('(');
+        const std::size_t close = item.find(')', open == std::string_view::npos ? 0 : open);
+        if (open == std::string_view::npos || close == std::string_view::npos) {
+            continue;
+        }
+        FileDialogFilter filter;
+        filter.name = std::string(mne::trimmed(item.substr(0, open)));
+        std::string_view patterns = item.substr(open + 1, close - open - 1);
+        while (!patterns.empty()) {
+            const std::size_t space = patterns.find(' ');
+            std::string_view pattern = patterns.substr(0, space);
+            patterns = space == std::string_view::npos ? std::string_view() : patterns.substr(space + 1);
+            if (pattern.starts_with("*.")) {
+                pattern.remove_prefix(2);
+            }
+            if (!pattern.empty()) {
+                filter.pattern += (filter.pattern.empty() ? "" : ";") + std::string(pattern);
+            }
+        }
+        request.filters.push_back(std::move(filter));
+    }
+    const std::string key = field.key;
+    host->show_file_dialog(request, [this, key, alive = std::weak_ptr<bool>(m_alive)](const std::vector<std::string>& paths) {
+        if (alive.expired() || paths.empty()) {
+            return;
+        }
+        m_form.set_value(key, paths.front());
+        update();
+    });
 }
 
 //=============================================================================================================
@@ -1332,8 +1465,16 @@ void FormView::draw_editor(Canvas& canvas, const Row& r, const SettingField& f) 
             canvas.set_pen(Pen{focused ? t.accent : t.field_border, 1.0});
             canvas.set_brush(Brush::solid(t.field));
             canvas.draw_rounded_rect(e.adjusted(0.5, 0.5, -0.5, -0.5), kControlRadius, kControlRadius);
-            const Rect box = e.adjusted(10.0, 0.0, -10.0, 0.0);
-            std::string text = focused ? m_editText : value_text(f);
+            if (!r.browse.empty()) {
+                // The browse button: a folder behind a divider at the end of the field
+                canvas.set_pen(Pen{t.field_border, 1.0});
+                canvas.draw_line({r.browse.x + 0.5, e.y + 6.0}, {r.browse.x + 0.5, e.bottom() - 6.0});
+                const double size = std::min(16.0, r.browse.height - 12.0);
+                draw_icon(canvas, Icon::Folder, Rect{r.browse.center().x - size / 2.0, r.browse.center().y - size / 2.0, size, size},
+                          m_form.is_enabled(f.key) ? t.muted_text : t.subtle_text);
+            }
+            const Rect box = e.adjusted(10.0, 0.0, r.browse.empty() ? -10.0 : -(r.browse.width + 8.0), 0.0);
+            std::string text = focused ? m_editText + m_composition : value_text(f);
             if (focused) {
                 // The end of the text stays in view while typing
                 while (!text.empty() && m_metrics->advance(font, text) > box.width - 2.0) {
@@ -1343,6 +1484,12 @@ void FormView::draw_editor(Canvas& canvas, const Row& r, const SettingField& f) 
                     }
                 }
                 const double caret = std::round(box.x + m_metrics->advance(font, text)) + 1.5;
+                if (!m_composition.empty()) {
+                    // The composition of the input method, underlined until it is committed
+                    const double width = std::min(m_metrics->advance(font, m_composition), caret - box.x);
+                    canvas.set_pen(line_pen(t.accent, 1.0));
+                    canvas.draw_line({caret - width, e.bottom() - 8.0}, {caret, e.bottom() - 8.0});
+                }
                 canvas.set_pen(line_pen(t.accent, 1.5));
                 canvas.draw_line({caret, e.y + 7.0}, {caret, e.bottom() - 7.0});
             } else {

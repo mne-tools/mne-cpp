@@ -689,6 +689,93 @@ void test_panel_and_golden()
 // MAIN
 //=============================================================================================================
 
+/** A host with file dialogs that answer later, a clipboard and input methods. */
+class ServiceSurface : public CountingSurface
+{
+public:
+    bool show_file_dialog(const FileDialogRequest& request, FileDialogCallback done) override
+    {
+        requests.push_back(request);
+        pending = std::move(done);
+        return true;
+    }
+
+    void set_clipboard_text(const std::string& text) override
+    {
+        clipboard = text;
+    }
+
+    std::string clipboard_text() const override
+    {
+        return clipboard;
+    }
+
+    void set_text_input(bool active, const Rect& caret) override
+    {
+        input = active;
+        this->caret = caret;
+    }
+
+    std::vector<FileDialogRequest> requests;
+    FileDialogCallback pending;
+    std::string clipboard;
+    bool input = false;
+    Rect caret;
+};
+
+void test_host_services()
+{
+    SettingsForm form("Preprocessing");
+    build_form(form);
+    form.add_directory("folder", "Folder", "/data", "Output");
+    ServiceSurface host;
+    {
+        FormView view(form);
+        view.attach(&host);
+        view.set_view_size(420, 900);
+
+        // A Path field browses with the host's file dialog, its filter as extensions
+        CHECK(view.editor_rect("file", FormView::Part::Browse).has_value());
+        CHECK(!view.editor_rect("name", FormView::Part::Browse).has_value());
+        CHECK(click(view, "file", FormView::Part::Browse) && host.requests.size() == 1);
+        CHECK(host.requests.back().kind == FileDialogRequest::Kind::Open && host.requests.back().location == "/data/sample_audvis_raw.fif");
+        CHECK(host.requests.back().filters.size() == 1 && host.requests.back().filters.front().name == "FIFF files" &&
+              host.requests.back().filters.front().pattern == "fif");
+        host.pending({"/data/run_02_raw.fif"});
+        CHECK(form.get<std::string>("file") == "/data/run_02_raw.fif");
+        host.pending({});
+        CHECK(form.get<std::string>("file") == "/data/run_02_raw.fif");
+        CHECK(click(view, "folder", FormView::Part::Browse) && host.requests.back().kind == FileDialogRequest::Kind::Folder);
+
+        // Editing a text field turns input methods on at the caret; paste, copy, cut and a composition
+        CHECK(click(view, "name") && host.input && host.caret.height > 0.0);
+        host.clipboard = "_tsss\nnot this";
+        KeyEvent paste;
+        paste.key = Key::Character;
+        paste.character = U'V';
+        paste.modifiers = Modifier::Ctrl;
+        CHECK(view.handle_key(paste) && view.edit_text() == "raw_sss_tsss");
+        TextEditingEvent composing;
+        composing.text = "ka";
+        CHECK(view.handle_text_editing(composing));
+        CHECK(view.draw().commands.size() > 0);
+        type(view, "k");
+        KeyEvent copy = paste;
+        copy.character = U'C';
+        CHECK(view.handle_key(copy) && host.clipboard == "raw_sss_tsssk");
+        KeyEvent cut = paste;
+        cut.character = U'X';
+        CHECK(view.handle_key(cut) && view.edit_text().empty() && host.clipboard == "raw_sss_tsssk");
+        press_key(view, Key::Return);
+        CHECK(!host.input);
+        CHECK(!view.handle_text_editing(composing));
+        CHECK(click(view, "file", FormView::Part::Browse));
+    }
+    // An answer after the view is gone changes nothing
+    host.pending({"/elsewhere.fif"});
+    CHECK(form.get<std::string>("file") == "/data/run_02_raw.fif");
+}
+
 int main()
 {
     test_bool_toggles();
@@ -701,6 +788,7 @@ int main()
     test_lists_in_form_view();
     test_item_tree();
     test_tree_in_form_view();
+    test_host_services();
     test_panel_and_golden();
     if (g_failures != 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);

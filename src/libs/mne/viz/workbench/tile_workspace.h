@@ -431,6 +431,7 @@ public:
     bool handle_pointer(const PointerEvent& event) override;
     bool handle_wheel(const WheelEvent& event) override;
     bool handle_key(const KeyEvent& event) override;
+    bool handle_text_editing(const TextEditingEvent& event) override;
     bool tick(std::int64_t now_ms) override;
     void set_text_metrics(const TextMetrics* metrics) override;
     std::string tooltip(double x, double y) const override;
@@ -577,6 +578,7 @@ public:
     bool handle_pointer(const PointerEvent& event) override;
     bool handle_wheel(const WheelEvent& event) override;
     bool handle_key(const KeyEvent& event) override;
+    bool handle_text_editing(const TextEditingEvent& event) override;
     bool tick(std::int64_t now_ms) override;
     GPUFrame frame(const GPUFrameTarget& target) override;
     const GPUResources& resources() const override;

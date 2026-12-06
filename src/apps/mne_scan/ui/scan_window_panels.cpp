@@ -262,6 +262,13 @@ void ScanWindow::select_preset(const std::string& id)
                 control.value = (m_options.sample_data / "MEG" / "sample" / "sample_audvis_raw.fif").string();
             }
         }
+        if (type == "file") {
+            // A file is chosen with the host's file dialog (the browse button of a Path field) or typed
+            add_controls(*m_presetForm, controls);
+            controls.clear();
+            m_presetForm->add_path(control.id, control.label, std::get<std::string>(control.value), "FIFF files (*.fif *.fiff);;All files (*)", control.group);
+            continue;
+        }
         controls.push_back(std::move(control));
     }
     ControlDescription connect;
