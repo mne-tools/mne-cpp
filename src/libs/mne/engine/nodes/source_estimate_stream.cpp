@@ -95,8 +95,8 @@ std::int64_t summary_value(const Node& node, std::string_view result, const char
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-/** @brief Everything that depends on the channel set and the noise covariance; immutable once built. */
-struct SourceEstimateStream::Operator
+/** @brief Everything that depends on the channel set and the priors only; shared by the operators built from it. */
+struct SourceEstimateStream::Leads
 {
     StringList names;            /**< Channels of the operator. */
     std::vector<int> picks;      /**< Their rows in the data. */
@@ -104,11 +104,17 @@ struct SourceEstimateStream::Operator
     Eigen::VectorXd sourcePrior; /**< Depth times orientation prior R₀ of each source component. */
     Eigen::MatrixXd gainCov;     /**< G·R₀·Gᵀ. */
     Eigen::MatrixXd outputLeads; /**< R₀·Gᵀ of the estimated components, transposed: channels by components. */
-    Covariance noiseCov;         /**< Prepared noise covariance. */
-    double scale = 0.0;          /**< Scale s of the source prior. */
-    Eigen::MatrixXd kernel;      /**< Channels by channels part of the factored kernel. */
-    Eigen::VectorXd noiseNorm;   /**< Inverse noise normalization of each source; empty for MNE. */
-    bool magnitude = false;      /**< Magnitude of free-orientation sources instead of a component. */
+};
+
+/** @brief Everything that depends on the channel set and the noise covariance; immutable once built. */
+struct SourceEstimateStream::Operator
+{
+    std::shared_ptr<const Leads> leads; /**< The channel set and the lead fields, shared with operators of other covariances. */
+    Covariance noiseCov;                /**< Prepared noise covariance. */
+    double scale = 0.0;                 /**< Scale s of the source prior. */
+    Eigen::MatrixXd kernel;             /**< Channels by channels part of the factored kernel. */
+    Eigen::VectorXd noiseNorm;          /**< Inverse noise normalization of each source; empty for MNE. */
+    bool magnitude = false;             /**< Magnitude of free-orientation sources instead of a component. */
     InverseMethod method = InverseMethod::dSPM;
     float lambda2 = 0.0f;
     float loose = 0.0f;
@@ -117,7 +123,7 @@ struct SourceEstimateStream::Operator
     /** @return Rows of an estimate: one per source. */
     [[nodiscard]] Index sources() const
     {
-        return magnitude ? outputLeads.cols() / 3 : outputLeads.cols();
+        return magnitude ? leads->outputLeads.cols() / 3 : leads->outputLeads.cols();
     }
 };
 
@@ -198,6 +204,8 @@ void SourceEstimateStream::adopt_forward(bool pick)
     if (!m_fixed) {
         m_orient = m_forward.compute_orient_prior(m_settings.loose).data.col(0);
     }
+    // The source spaces stay with m_given; the operators need the gain and the orientation prior only
+    m_forward.src = SourceSpaces();
 }
 
 //=============================================================================================================
@@ -274,49 +282,46 @@ std::shared_ptr<const SourceEstimateStream::Operator> SourceEstimateStream::buil
     op->magnitude = !m_fixed && !m_settings.pick_normal;
 
     // Everything that depends on the channel set only is taken over from an operator of the same channels and priors
-    if (previous && previous->names == names && previous->loose == op->loose && previous->depth == op->depth && previous->magnitude == op->magnitude &&
-        previous->gain.cols() == m_forward.sol.data.cols()) {
-        op->names = previous->names;
-        op->picks = previous->picks;
-        op->gain = previous->gain;
-        op->sourcePrior = previous->sourcePrior;
-        op->gainCov = previous->gainCov;
-        op->outputLeads = previous->outputLeads;
+    if (previous && previous->leads->names == names && previous->loose == op->loose && previous->depth == op->depth && previous->magnitude == op->magnitude &&
+        previous->leads->gain.cols() == m_forward.sol.data.cols()) {
+        op->leads = previous->leads;
     } else {
-        op->names = names;
+        auto leads = std::make_shared<Leads>();
+        leads->names = names;
         const auto n = std::ssize(names);
-        op->picks.resize(static_cast<std::size_t>(n));
+        leads->picks.resize(static_cast<std::size_t>(n));
         VectorXi infoIdx(n);
         std::vector<int> fwdIdx(static_cast<std::size_t>(n));
         for (Index i = 0; i < n; ++i) {
             const std::string& name = names[static_cast<std::size_t>(i)];
-            op->picks[static_cast<std::size_t>(i)] = infoIdx[i] = channel_index(m_info.ch_names, name);
+            leads->picks[static_cast<std::size_t>(i)] = infoIdx[i] = channel_index(m_info.ch_names, name);
             fwdIdx[static_cast<std::size_t>(i)] = channel_index(m_forward.info.ch_names, name);
         }
-        op->gain = m_forward.sol.data(fwdIdx, placeholders::all);
+        leads->gain = m_forward.sol.data(fwdIdx, placeholders::all);
         if (m_settings.depth > 0) {
-            op->sourcePrior = Forward::compute_depth_prior(op->gain, m_info.pick_info(infoIdx.transpose()), m_fixed, m_settings.depth, 10.0, MatrixXd(), true).data.col(0);
+            leads->sourcePrior = Forward::compute_depth_prior(leads->gain, m_info.pick_info(infoIdx.transpose()), m_fixed, m_settings.depth, 10.0, MatrixXd(), true).data.col(0);
         } else {
-            op->sourcePrior = VectorXd::Ones(op->gain.cols());
+            leads->sourcePrior = VectorXd::Ones(leads->gain.cols());
         }
         if (!m_fixed) {
-            op->sourcePrior = op->sourcePrior.cwiseProduct(m_orient);
+            leads->sourcePrior = leads->sourcePrior.cwiseProduct(m_orient);
         }
-        const MatrixXd weighted = op->gain * op->sourcePrior.cwiseSqrt().asDiagonal();
-        op->gainCov = MatrixXd::Zero(n, n);
-        op->gainCov.selfadjointView<Lower>().rankUpdate(weighted);
-        op->gainCov = op->gainCov.selfadjointView<Lower>();
+        const MatrixXd weighted = leads->gain * leads->sourcePrior.cwiseSqrt().asDiagonal();
+        leads->gainCov = MatrixXd::Zero(n, n);
+        leads->gainCov.selfadjointView<Lower>().rankUpdate(weighted);
+        leads->gainCov = leads->gainCov.selfadjointView<Lower>();
         // Only the normal component of each free-orientation source if that is all that is estimated
         const Index step = !m_fixed && m_settings.pick_normal ? 3 : 1;
-        const Index components = op->gain.cols() / step;
-        op->outputLeads.resize(n, components);
+        const Index components = leads->gain.cols() / step;
+        leads->outputLeads.resize(n, components);
         for (Index k = 0; k < components; ++k) {
             const Index component = k * step + step - 1;
-            op->outputLeads.col(k) = op->gain.col(component) * op->sourcePrior[component];
+            leads->outputLeads.col(k) = leads->gain.col(component) * leads->sourcePrior[component];
         }
+        op->leads = std::move(leads);
     }
 
-    Covariance cov = noiseCov.prepare_noise_cov(m_info, op->names);
+    Covariance cov = noiseCov.prepare_noise_cov(m_info, op->leads->names);
     VectorXd scale = VectorXd::Zero(cov.eig.size());
     int rank = 0;
     for (Index i = 0; i < scale.size(); ++i) {
@@ -338,7 +343,7 @@ std::shared_ptr<const SourceEstimateStream::Operator> SourceEstimateStream::buil
     }
 
     // Source prior scaled so that the trace of the whitened G·R·Gᵀ is the rank
-    const MatrixXd whitenedGainCov = whitener * op->gainCov * whitener.transpose();
+    const MatrixXd whitenedGainCov = whitener * op->leads->gainCov * whitener.transpose();
     const double s = rank / whitenedGainCov.trace();
     MatrixXd c = s * whitenedGainCov;
     c.diagonal().array() += m_settings.lambda2;
@@ -351,8 +356,8 @@ std::shared_ptr<const SourceEstimateStream::Operator> SourceEstimateStream::buil
 
     if (method != InverseMethod::MNE) {
         const VectorXd f = method == InverseMethod::dSPM ? VectorXd(d.cwiseInverse()) : VectorXd(d.cwiseSqrt().cwiseInverse() / std::sqrt(m_settings.lambda2));
-        VectorXd norms = ((f.asDiagonal() * ew) * op->gain).colwise().norm().transpose();
-        norms = s * norms.cwiseProduct(op->sourcePrior);
+        VectorXd norms = ((f.asDiagonal() * ew) * op->leads->gain).colwise().norm().transpose();
+        norms = s * norms.cwiseProduct(op->leads->sourcePrior);
         if (!m_fixed) {
             norms = Linalg::combine_xyz(norms.transpose()).cwiseSqrt();
         }
@@ -412,9 +417,9 @@ Index SourceEstimateStream::source_count() const
 
 void SourceEstimateStream::allocate_workspace(const Operator& op, Workspace& workspace, Index samples)
 {
-    workspace.picked.resize(std::ssize(op.picks), samples);
+    workspace.picked.resize(std::ssize(op.leads->picks), samples);
     workspace.whitened.resize(op.kernel.rows(), samples);
-    workspace.components.resize(op.magnitude ? op.outputLeads.cols() : 0, samples);
+    workspace.components.resize(op.magnitude ? op.leads->outputLeads.cols() : 0, samples);
 }
 
 //=============================================================================================================
@@ -424,18 +429,18 @@ void SourceEstimateStream::estimate(const Operator& op, const Ref<const MatrixXd
 {
     // The workspace may be larger than the operator: its top rows are used
     const Index samples = data.cols();
-    auto picked = workspace.picked.topLeftCorner(std::ssize(op.picks), samples);
+    auto picked = workspace.picked.topLeftCorner(std::ssize(op.leads->picks), samples);
     for (Index row = 0; row < picked.rows(); ++row) {
-        picked.row(row) = data.row(op.picks[static_cast<std::size_t>(row)]);
+        picked.row(row) = data.row(op.leads->picks[static_cast<std::size_t>(row)]);
     }
     auto whitened = workspace.whitened.topLeftCorner(op.kernel.rows(), samples);
     whitened.setZero();
     add_tiled_product(whitened, op.kernel, picked);
     if (op.magnitude) {
         // Magnitude of the three components of each source
-        auto components = workspace.components.topLeftCorner(op.outputLeads.cols(), samples);
+        auto components = workspace.components.topLeftCorner(op.leads->outputLeads.cols(), samples);
         components.setZero();
-        add_tiled_product(components, op.outputLeads.transpose(), whitened);
+        add_tiled_product(components, op.leads->outputLeads.transpose(), whitened);
         for (Index t = 0; t < samples; ++t) {
             for (Index source = 0; source < sources.rows(); ++source) {
                 sources(source, t) = components.col(t).segment(3 * source, 3).norm();
@@ -443,7 +448,7 @@ void SourceEstimateStream::estimate(const Operator& op, const Ref<const MatrixXd
         }
     } else {
         sources.setZero();
-        add_tiled_product(sources, op.outputLeads.transpose(), whitened);
+        add_tiled_product(sources, op.leads->outputLeads.transpose(), whitened);
     }
     if (op.noiseNorm.size() > 0) {
         // Averaging divides the noise variance by nave
@@ -503,7 +508,7 @@ const MatrixXd& SourceEstimateStream::gain() const
     static const MatrixXd empty;
     const std::scoped_lock lock(m_shared->lock);
     const Operator* op = m_shared->next ? m_shared->next.get() : m_shared->live.get();
-    return op ? op->gain : empty;
+    return op ? op->leads->gain : empty;
 }
 
 //=============================================================================================================
@@ -512,7 +517,7 @@ VectorXd SourceEstimateStream::source_covariance() const
 {
     const std::scoped_lock lock(m_shared->lock);
     const Operator* op = m_shared->next ? m_shared->next.get() : m_shared->live.get();
-    return op ? VectorXd(op->scale * op->sourcePrior) : VectorXd();
+    return op ? VectorXd(op->scale * op->leads->sourcePrior) : VectorXd();
 }
 
 //=============================================================================================================

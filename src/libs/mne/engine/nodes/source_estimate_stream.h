@@ -343,6 +343,7 @@ public:
     [[nodiscard]] std::uint64_t rejected_blocks() const noexcept;
 
 private:
+    struct Leads;
     struct Operator;
     struct Shared;
 

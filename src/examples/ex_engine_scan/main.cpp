@@ -193,54 +193,57 @@ int main(int argc, char* argv[])
     }
 
     // ---------------------------------------------------------------------------------------------------------
-    //! [inverse_setup_usage]
-    // The dSPM setup: paths relative to the test data, a live parameter, run offline to the end of the recording
-    auto project = MnaFile::read(file);
-    if (!project || project->setups.empty()) {
-        std::println(stderr, "Cannot read the setup {}", file.string());
-        return EXIT_FAILURE;
-    }
-    EngineSetup dspm = project->setups.front();
-    resolve_paths(dspm, data);
     Engine engine;
-    auto compiled = engine.load_setup(dspm);
-    if (!compiled) {
-        std::println(stderr, "{}", compiled.error().message);
-        return EXIT_FAILURE;
-    }
-    const std::shared_ptr<CompiledGraph>& graph = compiled->graph;
-    ok &= graph->set_parameter("clean", "h_freq", 35.0).has_value(); // committed at the first block boundary
-    const auto stats = compiled->run();
-    auto inverse = graph->node_as<SourceEstimateStream>("inv");
-    ok &= inverse->wait_until_idle(std::chrono::minutes(2));
-    SourceEstimateStream::Published estimate;
-    const std::uint64_t estimates = inverse->latest(estimate, "evoked_estimate");
-    //! [inverse_setup_usage]
-    const auto summary = *graph->node("cov")->result_summary("covariance");
-    ok &= expect(stats && stats->errors == 0 && summary["version"].to_integer() > 0,
-                 std::format("{}: {} blocks; {} covariances published, the last of {} degrees of freedom", dspm.name, stats ? stats->blocks : 0,
-                             summary["version"].to_integer(), summary["nfree"].to_integer()));
-    ok &= expect(estimates > 0 && estimate.values.size() > 0,
-                 std::format("source_estimate_stream localized {} averages of event 1 with the operator of the newest covariance; the last of {} "
-                             "epochs, {} sources",
-                             estimates, estimate.nave, estimate.values.size()));
-    ok &= expect(graph->attributes("clean")["h_freq"].to_double() == 35.0, "the live h_freq of the noise reduction is in the setup's attributes");
-    if (estimates > 0) {
-        std::vector<double> sorted(estimate.values.data(), estimate.values.data() + estimate.values.size());
-        std::ranges::sort(sorted, std::greater<>());
-        std::vector<double> rank(sorted.size());
-        for (std::size_t i = 0; i < rank.size(); ++i) {
-            rank[i] = static_cast<double>(i + 1);
+    {
+        // The setup and its nodes are released before the second one runs
+        //! [inverse_setup_usage]
+        // The dSPM setup: paths relative to the test data, a live parameter, run offline to the end of the recording
+        auto project = MnaFile::read(file);
+        if (!project || project->setups.empty()) {
+            std::println(stderr, "Cannot read the setup {}", file.string());
+            return EXIT_FAILURE;
         }
-        viz::LineChart chart;
-        chart.set_title("source_estimate_stream: dSPM of the average of event 1, 100 ms after the onset");
-        chart.set_x_label("source, by decreasing dSPM value");
-        chart.set_y_label("dSPM");
-        chart.add_series(rank, sorted, std::format("{} epochs averaged by evoked_stream", estimate.nave), viz::Color{1, 76, 163});
-        viz::FigureWriter::save(chart.render(900, 420, metrics, font), "dspm_average",
-                                std::format("The dSPM values of the {} sources 100 ms after the onset of event 1, the average of {} epochs, from an "
-                                            "operator that followed the running noise covariance; the largest is {:.1f}.",
-                                            estimate.values.size(), estimate.nave, sorted.front()));
+        EngineSetup dspm = project->setups.front();
+        resolve_paths(dspm, data);
+        auto compiled = engine.load_setup(dspm);
+        if (!compiled) {
+            std::println(stderr, "{}", compiled.error().message);
+            return EXIT_FAILURE;
+        }
+        const std::shared_ptr<CompiledGraph>& graph = compiled->graph;
+        ok &= graph->set_parameter("clean", "h_freq", 35.0).has_value(); // committed at the first block boundary
+        const auto stats = compiled->run();
+        auto inverse = graph->node_as<SourceEstimateStream>("inv");
+        ok &= inverse->wait_until_idle(std::chrono::minutes(2));
+        SourceEstimateStream::Published estimate;
+        const std::uint64_t estimates = inverse->latest(estimate, "evoked_estimate");
+        //! [inverse_setup_usage]
+        const auto summary = *graph->node("cov")->result_summary("covariance");
+        ok &= expect(stats && stats->errors == 0 && summary["version"].to_integer() > 0,
+                     std::format("{}: {} blocks; {} covariances published, the last of {} degrees of freedom", dspm.name, stats ? stats->blocks : 0,
+                                 summary["version"].to_integer(), summary["nfree"].to_integer()));
+        ok &= expect(estimates > 0 && estimate.values.size() > 0,
+                     std::format("source_estimate_stream localized {} averages of event 1 with the operator of the newest covariance; the last of {} "
+                                 "epochs, {} sources",
+                                 estimates, estimate.nave, estimate.values.size()));
+        ok &= expect(graph->attributes("clean")["h_freq"].to_double() == 35.0, "the live h_freq of the noise reduction is in the setup's attributes");
+        if (estimates > 0) {
+            std::vector<double> sorted(estimate.values.data(), estimate.values.data() + estimate.values.size());
+            std::ranges::sort(sorted, std::greater<>());
+            std::vector<double> rank(sorted.size());
+            for (std::size_t i = 0; i < rank.size(); ++i) {
+                rank[i] = static_cast<double>(i + 1);
+            }
+            viz::LineChart chart;
+            chart.set_title("source_estimate_stream: dSPM of the average of event 1, 100 ms after the onset");
+            chart.set_x_label("source, by decreasing dSPM value");
+            chart.set_y_label("dSPM");
+            chart.add_series(rank, sorted, std::format("{} epochs averaged by evoked_stream", estimate.nave), viz::Color{1, 76, 163});
+            viz::FigureWriter::save(chart.render(900, 420, metrics, font), "dspm_average",
+                                    std::format("The dSPM values of the {} sources 100 ms after the onset of event 1, the average of {} epochs, from an "
+                                                "operator that followed the running noise covariance; the largest is {:.1f}.",
+                                                estimate.values.size(), estimate.nave, sorted.front()));
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------------

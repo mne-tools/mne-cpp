@@ -23,6 +23,7 @@
 #include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/fwd/compute/forward_solver.h>
 #include <mne/fwd/compute/forward_solver_settings.h>
+#include <mne/fwd/source_space/source_space_hemisphere.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_info_io.h>
 
@@ -106,6 +107,34 @@ std::pair<double, double> moved(const Matrix4d& from, const Matrix4d& to)
     const mne::Transform reference(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, Matrix4f(from.cast<float>()));
     const Matrix4f target = to.cast<float>();
     return {1000.0 * reference.translation_to(target), reference.angle_to(target)};
+}
+
+/**
+ * A copy of a solution for a new head position. The head position changes the gain and the device-to-head transform
+ * only, so the copy shares the source spaces, which hold the complete cortical surfaces, with the solution it is
+ * copied from instead of duplicating them.
+ */
+std::shared_ptr<Forward> copy_sharing_sources(const Forward& forward)
+{
+    auto copy = std::make_shared<Forward>();
+    copy->info = forward.info;
+    copy->source_ori = forward.source_ori;
+    copy->surf_ori = forward.surf_ori;
+    copy->coord_frame = forward.coord_frame;
+    copy->nsource = forward.nsource;
+    copy->nchan = forward.nchan;
+    copy->sol = forward.sol;
+    copy->sol_grad = forward.sol_grad;
+    copy->mri_head_t = forward.mri_head_t;
+    copy->mri_filename = forward.mri_filename;
+    copy->mri_id = forward.mri_id;
+    copy->source_rr = forward.source_rr;
+    copy->source_nn = forward.source_nn;
+    for (std::int32_t space = 0; space < forward.src.size(); ++space) {
+        copy->src.append(SourceSpaceHemisphere());
+        copy->src.at(space) = forward.src.at(space);
+    }
+    return copy;
 }
 
 } // namespace
@@ -204,6 +233,8 @@ void ForwardStream::publish(const std::shared_ptr<const Forward>& full, const Ma
     back.clustered = clustered;
     back.computation = state.computations;
     state.published->publish(state.samples.load(std::memory_order_relaxed));
+    // The slot filled next would keep an older solution alive until then
+    state.published->back().forward.reset();
 }
 
 //=============================================================================================================
@@ -257,7 +288,7 @@ void ForwardStream::run()
                     const auto [movement, rotation] = moved(state.head, position);
                     if (state.settings.recompute && (movement > state.settings.movement_threshold || rotation > state.settings.rotation_threshold)) {
                         // A new solution; consumers keep the one they hold
-                        auto next = std::make_shared<Forward>(*state.full);
+                        std::shared_ptr<Forward> next = copy_sharing_sources(*state.full);
                         if (state.solver->updateHeadPos(mne::Transform(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, Matrix4f(position.cast<float>())), *next)) {
                             state.full = std::move(next);
                             state.head = position;
