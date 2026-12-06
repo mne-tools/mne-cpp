@@ -430,27 +430,59 @@ void RasterImage::fill_contours(std::span<const std::span<const PointF>> polygon
         return;
     }
 
-    // Coverage per pixel of a row, counted in sub-pixel samples
-    std::vector<int> coverage(static_cast<std::size_t>(x1 - x0 + 1));
+    // The edges that cross some sample row, by their upper end; horizontal edges cross none
+    struct Edge
+    {
+        PointF a;
+        PointF b;
+        double top = 0.0;
+        double bottom = 0.0;
+    };
+    std::vector<Edge> sorted;
+    sorted.reserve(edges);
+    for (const std::span<const PointF> points : polygons) {
+        if (points.size() < 3) {
+            continue;
+        }
+        for (std::size_t i = 0; i < points.size(); ++i) {
+            const PointF& a = points[i];
+            const PointF& b = points[(i + 1) % points.size()];
+            if (a.y != b.y) {
+                sorted.push_back(Edge{a, b, std::min(a.y, b.y), std::max(a.y, b.y)});
+            }
+        }
+    }
+    std::sort(sorted.begin(), sorted.end(), [](const Edge& l, const Edge& r) {
+        return l.top < r.top;
+    });
+
+    // Coverage per pixel of a row, counted in sub-pixel samples; full pixels of a span go through a difference row
+    const std::size_t columns = static_cast<std::size_t>(x1 - x0 + 1);
+    std::vector<int> coverage(columns);
+    std::vector<int> interior(columns + 1);
     std::vector<std::pair<double, int>> crossings;
-    crossings.reserve(edges);
+    crossings.reserve(sorted.size());
+    std::vector<const Edge*> active;
+    active.reserve(sorted.size());
+    std::size_t next = 0;
     for (int y = y0; y <= y1; ++y) {
         std::fill(coverage.begin(), coverage.end(), 0);
+        std::fill(interior.begin(), interior.end(), 0);
+        bool covered = false;
         for (int sub = 0; sub < kSamples; ++sub) {
             const double sampleY = y + (sub + 0.5) / kSamples;
+            while (next < sorted.size() && sorted[next].top <= sampleY) {
+                active.push_back(&sorted[next++]);
+            }
+            std::erase_if(active, [sampleY](const Edge* e) {
+                return e->bottom <= sampleY;
+            });
             crossings.clear();
-            for (const std::span<const PointF> points : polygons) {
-                if (points.size() < 3) {
-                    continue;
-                }
-                for (std::size_t i = 0; i < points.size(); ++i) {
-                    const PointF& a = points[i];
-                    const PointF& b = points[(i + 1) % points.size()];
-                    if ((a.y <= sampleY && sampleY < b.y) || (b.y <= sampleY && sampleY < a.y)) {
-                        const double x = a.x + (sampleY - a.y) * (b.x - a.x) / (b.y - a.y);
-                        crossings.emplace_back(x, a.y < b.y ? 1 : -1);
-                    }
-                }
+            for (const Edge* e : active) {
+                const PointF& a = e->a;
+                const PointF& b = e->b;
+                const double x = a.x + (sampleY - a.y) * (b.x - a.x) / (b.y - a.y);
+                crossings.emplace_back(x, a.y < b.y ? 1 : -1);
             }
             std::sort(crossings.begin(), crossings.end());
             int winding = 0;
@@ -464,13 +496,35 @@ void RasterImage::fill_contours(std::span<const std::span<const PointF>> polygon
                 const double end = crossings[i + 1].first * kSamples - 0.5;
                 const long first = std::max(static_cast<long>(std::ceil(start)), static_cast<long>(x0) * kSamples);
                 const long last = std::min(static_cast<long>(std::ceil(end)) - 1, static_cast<long>(x1 + 1) * kSamples - 1);
-                for (long k = first; k <= last; ++k) {
-                    ++coverage[static_cast<std::size_t>(k / kSamples - x0)];
+                if (first > last) {
+                    continue;
                 }
+                covered = true;
+                const long firstPixel = first / kSamples;
+                const long lastPixel = last / kSamples;
+                const auto at = [x0](long pixel) {
+                    return static_cast<std::size_t>(pixel - x0);
+                };
+                if (firstPixel == lastPixel) {
+                    coverage[at(firstPixel)] += static_cast<int>(last - first + 1);
+                    continue;
+                }
+                coverage[at(firstPixel)] += static_cast<int>((firstPixel + 1) * kSamples - first);
+                coverage[at(lastPixel)] += static_cast<int>(last - lastPixel * kSamples + 1);
+                interior[at(firstPixel + 1)] += kSamples;
+                interior[at(lastPixel)] -= kSamples;
             }
         }
+        if (!covered) {
+            continue;
+        }
+        int full = 0;
         for (int x = x0; x <= x1; ++x) {
-            const int samples = coverage[static_cast<std::size_t>(x - x0)];
+            full += interior[static_cast<std::size_t>(x - x0)];
+            const int samples = coverage[static_cast<std::size_t>(x - x0)] + full;
+            if (samples <= 0) {
+                continue;
+            }
             if (opacity >= 255) {
                 blend(x, y, color, samples);
             } else {
