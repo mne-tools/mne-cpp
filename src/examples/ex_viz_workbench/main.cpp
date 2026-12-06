@@ -32,6 +32,8 @@
 #include <mne/viz/viz.h>
 #ifdef MNE_WORKBENCH_SDL
 #include <mne/viz/backends/sdl/viz_sdl.h>
+
+#include <SDL3/SDL.h>
 #endif
 
 //=============================================================================================================
@@ -135,6 +137,101 @@ FrameTimes percentiles(std::vector<double> ms)
     return FrameTimes{at(0.5), at(0.99)};
 }
 
+#ifdef MNE_WORKBENCH_SDL
+/**
+ * The same frame times with SDLGPURenderer on a GPU device without a window: every frame is recorded, submitted
+ * and waited for. The first frames are compared with the software renderer.
+ */
+void bench_sdl_gpu(const std::filesystem::path& data, int frames)
+{
+    SDL_Init(SDL_INIT_VIDEO);
+    //! [sdl_gpu_renderer_usage]
+    SDL_GPUDevice* device = SDL_CreateGPUDevice(sdl::SDLGPURenderer::shader_formats(), false, nullptr);
+    if (!device) {
+        std::printf("SDL GPU: no device (%s)\n", SDL_GetError());
+        SDL_Quit();
+        return;
+    }
+    const FontTextMetrics metrics(FontLibrary::shared());
+    for (const double ratio : {1.0, 2.0}) {
+        std::unique_ptr<ScanScreen> screen = make_screen(Screen::Record, Theme::light(), data, true);
+        HeadlessSurface surface;
+        WorkbenchShell& shell = screen->shell();
+        shell.attach(&surface);
+        shell.set_text_metrics(&metrics);
+        RenderSurfaceSize size;
+        size.width = 1600;
+        size.height = 1000;
+        size.pixel_width = static_cast<int>(std::lround(1600 * ratio));
+        size.pixel_height = static_cast<int>(std::lround(1000 * ratio));
+        size.device_pixel_ratio = ratio;
+        shell.resize(size);
+        // The producer builds its frame for the SDL GPU API's clip space; only the damage is drawn again
+        const GPUFrameTarget target = sdl::SDLGPURenderer::frame_target(size.pixel_width, size.pixel_height, ratio);
+        sdl::SDLGPURenderer renderer(device);
+        renderer.set_fonts(FontLibrary::shared());
+        std::int64_t now = 0;
+        const auto timed = [&](bool advance, bool whole) {
+            const auto start = std::chrono::steady_clock::now();
+            if (advance) {
+                now += 16;
+                screen->advance(now);
+            }
+            GPUFrame frame = shell.frame(target);
+            if (whole) {
+                frame.damage.reset();
+            }
+            SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(device);
+            renderer.render(commands, frame, shell.resources());
+            SDL_GPUFence* fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
+            SDL_WaitForGPUFences(device, true, &fence, 1);
+            SDL_ReleaseGPUFence(device, fence);
+            return milliseconds_since(start);
+        };
+        //! [sdl_gpu_renderer_usage]
+        screen->advance(now);
+        const double first = timed(false, false);
+        // The GPU image against the software renderer's
+        SoftwareRenderer software;
+        software.set_fonts(FontLibrary::shared());
+        const Image reference = software.render(shell.frame(target), shell.resources());
+        const Image gpu = renderer.download();
+        int differing = 0;
+        int largest = 0;
+        for (std::size_t i = 0; i < gpu.rgba.size() && gpu.rgba.size() == reference.rgba.size(); i += 4) {
+            int d = 0;
+            for (std::size_t c = 0; c < 3; ++c) {
+                d = std::max(d, std::abs(static_cast<int>(gpu.rgba[i + c]) - static_cast<int>(reference.rgba[i + c])));
+            }
+            largest = std::max(largest, d);
+            differing += d > 16 ? 1 : 0;
+        }
+        std::vector<double> unchanged;
+        std::vector<double> live;
+        std::vector<double> full;
+        for (int i = 0; i < frames; ++i) {
+            unchanged.push_back(timed(false, false));
+        }
+        for (int i = 0; i < frames; ++i) {
+            live.push_back(timed(true, false));
+        }
+        for (int i = 0; i < frames; ++i) {
+            full.push_back(timed(false, true));
+        }
+        const FrameTimes u = percentiles(unchanged);
+        const FrameTimes l = percentiles(live);
+        const FrameTimes f = percentiles(full);
+        std::printf("SDL GPU (%s) %.0fx: first %.1f ms | unchanged p50 %.2f p99 %.2f ms | live traces p50 %.2f p99 %.2f ms | full repaint p50 %.2f p99 %.2f ms | "
+                    "vs software: %.3f %% of pixels differ by > 16, at most %d\n",
+                    renderer.backend_name().c_str(), ratio, first, u.p50, u.p99, l.p50, l.p99, f.p50, f.p99,
+                    gpu.rgba.empty() ? 100.0 : 100.0 * differing / (gpu.width * gpu.height), largest);
+        shell.attach(nullptr);
+    }
+    SDL_DestroyGPUDevice(device);
+    SDL_Quit();
+}
+#endif
+
 /**
  * Frame times of the Record screen with live raw data in the software renderer, at 1x and 2x: the first frame,
  * unchanged frames, frames in which only the live traces (and the recording clock) change, and full repaints
@@ -200,6 +297,9 @@ int run_bench(const std::filesystem::path& data, int frames)
                     ratio, size.pixel_width, size.pixel_height, first, u.p50, u.p99, l.p50, l.p99, f.p50, f.p99);
         shell.attach(nullptr);
     }
+#ifdef MNE_WORKBENCH_SDL
+    bench_sdl_gpu(data, frames);
+#endif
     return 0;
 }
 

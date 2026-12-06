@@ -2,7 +2,8 @@
 # Copyright (c) 2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
-# mne_viz_sdl is the SDL3 backend of mne_viz: SDL windows and input, frames drawn by the software renderer.
+# mne_viz_sdl is the SDL3 backend of mne_viz: SDL windows and input, frames drawn with the SDL3 GPU API (Metal,
+# Vulkan) or, without a GPU, by the software renderer.
 
 cmake_minimum_required(VERSION 3.14)
 project(mne_viz_sdl LANGUAGES CXX)
@@ -14,16 +15,23 @@ if(NOT SDL3_FOUND)
 endif()
 
 set(SOURCES
+  sdl_gpu_renderer.cpp
   sdl_host.cpp
 )
 
 set(HEADERS
   viz_sdl.h
   viz_sdl_global.h
+  sdl_gpu_renderer.h
   sdl_host.h
 )
 
-add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
+# The shaders of SDLGPURenderer, precompiled by scripts/viz/generate_sdl_shaders.py (SPIR-V and MSL)
+set(GENERATED
+  sdl_gpu_shaders.inc
+)
+
+add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${GENERATED})
 include(${CMAKE_CURRENT_LIST_DIR}/../../../../../../cmake/MneWarnings.cmake)
 mne_warn_on_narrowing(${PROJECT_NAME})
 
