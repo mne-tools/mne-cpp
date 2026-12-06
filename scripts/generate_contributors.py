@@ -76,9 +76,15 @@ GITHUB_LOGINS = {
     "Mainak Jas": "jasmainak",
     "Martin Luessi": "mluessi",
 }
-# The paths of MNE Scan in all its eras: MNE-X, the 2.x application with its plugins and libraries, and 3.0
+# The paths of MNE Scan in all its eras: MNE-X, the 2.x application with its plugins, libraries and tests (removed
+# in 3.0, their history stays), and 3.0
 SCAN_PATHS = ("mne_x", "mne_x_libs", "applications/mne_x", "applications/mne_x_libs", "applications/mne_scan",
-              "src/applications/mne_scan", "src/apps/mne_scan", "resources/mne_scan")
+              "src/applications/mne_scan", "src/apps/mne_scan", "resources/mne_scan",
+              "unit_tests/mne_x_plugin_com", "testframes/mne_x_plugin_com", "testframes/deprecated_tests/mne_x_plugin_com",
+              "tools/code_snippets/xDisp",
+              *(f"src/{root}/{test}" for root in ("testframes", "tests")
+                for test in ("test_mne_scan_plugins", "test_scdisp_widgets", "test_scmeas_measurements",
+                             "test_scshared_management", "test_writetofile_status", "test_scan2x_capture")))
 SCAN_OUT_FILE = REPO_ROOT / "resources" / "mne_scan" / "contributors.json"
 # The developers credited on the splash screen of MNE Scan 2.x, some of whom never committed under their name
 SCAN_SPLASH = ("Lorenz Esch", "Limin Sun", "Viktor Klüber", "Seok Lew", "Gabriel Motta", "Ruben Dörfel",

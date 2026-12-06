@@ -65,10 +65,16 @@ class ContributorsTest(unittest.TestCase):
             commit("Lorenz Esch", "src/applications/mne_scan/main.cpp")
             commit("Christoph Dinh", "src/apps/mne_scan/main.cpp")
             commit("Someone Else", "src/libs/other.cpp")
+            # The tests of the 2.x libraries count too, after they were removed
+            commit("Test Author", "src/tests/test_scmeas_measurements/test_scmeas_measurements.cpp")
+            subprocess.run(["git", "rm", "-q", "-r", "src/tests"], cwd=repo, check=True)
+            subprocess.run(["git", "-c", "user.name=Lorenz Esch", "-c", "user.email=a@b.org", "commit", "-q",
+                            "-m", "x"], cwd=repo, check=True)
             credits = generate.scan_credits(repo)
             names = [p["name"] for p in credits["contributors"]]
             self.assertEqual(names[:2], ["Lorenz Esch", "Christoph Dinh"])
             self.assertNotIn("Someone Else", names)
+            self.assertIn("Test Author", names)
             self.assertIn("Daniel Baumgarten", names)
             self.assertEqual(len(names), len(set(names)))
             self.assertIn({"name": "Matti S. Hämäläinen"}, credits["scientific"])
