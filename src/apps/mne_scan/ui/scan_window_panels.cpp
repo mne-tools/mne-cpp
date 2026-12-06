@@ -123,7 +123,9 @@ std::vector<std::string> mne::scan_read_recent_setups()
         return files;
     }
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    for (const JSONValue& file : JSONDocument::from_json(text).object()["recent"].to_array()) {
+    const JSONDocument document = JSONDocument::from_json(text);
+    const JSONArray recent = document.object()["recent"].to_array();
+    for (const JSONValue& file : recent) {
         const std::string path(file.to_string());
         if (!path.empty() && std::filesystem::exists(path)) {
             files.push_back(path);
