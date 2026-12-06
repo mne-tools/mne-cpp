@@ -14,7 +14,8 @@
  * through FigureWriter (MNE_CPP_FIGURE_DIR). --mockups DIR renders every screen in both themes at 1600 x 1000 with a
  * device pixel ratio of 2 into DIR. --window shows a screen in SDL windows (--screen welcome|devices|record|palette|
  * mri|fnirs, --dark, --frames N); detaching a tile opens a second window and closing it docks the tile again
- * (--detach TILE detaches one at the start, e.g. --detach hpi).
+ * (--detach TILE detaches one at the start, e.g. --detach hpi). --qt shows the screen in a Qt window with native menus
+ * (qt::WorkbenchWindow) instead.
  * --data DIR names the MNE-sample-data directory (default resources/data/MNE-sample-data).
  */
 
@@ -23,6 +24,9 @@
 //=============================================================================================================
 
 #include "mockups.h"
+#ifdef MNE_WORKBENCH_QT
+#include "qt_window.h"
+#endif
 
 #include <mne/base/base.h>
 #include <mne/viz/viz.h>
@@ -293,6 +297,7 @@ int main(int argc, char* argv[])
     std::filesystem::path data = std::filesystem::path(MNE_SOURCE_DIR) / "resources" / "data" / "MNE-sample-data";
     std::filesystem::path mockups;
     bool window = false;
+    bool qt = false;
     bool dark = false;
     int frames = -1;
     std::string detach;
@@ -304,6 +309,8 @@ int main(int argc, char* argv[])
             mockups = argv[++i];
         } else if (arg == "--data" && hasValue) {
             data = argv[++i];
+        } else if (arg == "--qt") {
+            qt = true;
         } else if (arg == "--window") {
             window = true;
         } else if (arg == "--dark") {
@@ -321,6 +328,14 @@ int main(int argc, char* argv[])
     }
     if (!mockups.empty()) {
         return render_mockups(mockups, data);
+    }
+    if (qt) {
+#ifdef MNE_WORKBENCH_QT
+        return run_qt_window(screen, dark, frames, data);
+#else
+        std::fprintf(stderr, "Built without Qt\n");
+        return 1;
+#endif
     }
     if (window) {
 #ifdef MNE_WORKBENCH_SDL

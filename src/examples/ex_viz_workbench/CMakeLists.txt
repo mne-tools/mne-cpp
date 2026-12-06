@@ -24,12 +24,22 @@ if(TARGET mne_viz_sdl)
   target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_WORKBENCH_SDL)
 endif()
 
+if(TARGET mne_viz_qt)
+  target_sources(${PROJECT_NAME} PRIVATE qt_window.cpp qt_window.h)
+  target_link_libraries(${PROJECT_NAME} PRIVATE mne_viz_qt)
+  target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_WORKBENCH_QT)
+endif()
+
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
 endif()
 
 if(BUILD_TESTS)
     mne_add_test(${PROJECT_NAME} COMMAND $<TARGET_FILE:${PROJECT_NAME}> LABELS example unit TIMEOUT 300)
+    if(TARGET mne_viz_qt)
+        mne_add_test(${PROJECT_NAME}_qt COMMAND $<TARGET_FILE:${PROJECT_NAME}> --qt --frames 5 ENVIRONMENT QT_QPA_PLATFORM=offscreen
+                     LABELS example unit TIMEOUT 300)
+    endif()
     if(TARGET mne_viz_sdl)
         mne_add_test(${PROJECT_NAME}_window COMMAND $<TARGET_FILE:${PROJECT_NAME}> --window --frames 5 ENVIRONMENT SDL_VIDEODRIVER=dummy
                      LABELS example unit TIMEOUT 300)

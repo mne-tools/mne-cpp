@@ -363,7 +363,7 @@
       "fixtures": {
         "src/tests/test_viz_figure_view/data/average_layout_panel.png": "fb7bb3442a9d6143bcbb69fd260f2625d4fe176afb54358d7ce9ada65f723393",
         "src/tests/test_viz_figure_view/data/butterfly_panel.png": "99441cd099b946d3356d43a5f25759627e5942e62147cb2933931c31a1e1972a",
-        "src/tests/test_viz_figure_view/data/figure_view.png": "46e8719253e6ade31499ef797429f23ad2d18d1240d3282280608006f0e5bc12",
+        "src/tests/test_viz_figure_view/data/figure_view.png": "2c2dcd96dc897bdb551c3eb2b3f59ddc3f8937c8b67d0d7a827f53fe61fa4376",
         "src/tests/test_viz_figure_view/data/spectrum_panel.png": "7dc1111d41803136feb05c8457eebefadae4aa5da9f44886f6e0d15f2f95a3d0"
       }
     },
@@ -376,9 +376,9 @@
     "test_viz_form_view": {
       "generators": [],
       "fixtures": {
-        "src/tests/test_viz_form_view/data/bids_panel.png": "29023766f9c6d5087358e716aee23f0078348917bc56c1e2d01d3e4fedecbbfc",
-        "src/tests/test_viz_form_view/data/channel_selection.png": "21b25f755188f84c7a9986d80f41a16db68ba999d86740caf1847325b5335e91",
-        "src/tests/test_viz_form_view/data/form_view.png": "e49148366e018cced32f7087a26235287bd1e86b412ccef58fc2d57248e59806"
+        "src/tests/test_viz_form_view/data/bids_panel.png": "954c3f2350c4f4669661674c848462a28757def085dd7a8dab531811bffe7ab1",
+        "src/tests/test_viz_form_view/data/channel_selection.png": "2e4a9c40575cfec95a1af69c07147fe60866a648b1d2f347c35a7b42b2c7e732",
+        "src/tests/test_viz_form_view/data/form_view.png": "626b6829463754d1341cbf1af3adb0644e5881880de3c0ffb084fb662e04b665"
       }
     },
     "test_viz_render": {
@@ -431,6 +431,13 @@
         "src/tests/test_viz_trace_view/data/trace_markers.svg": "8be2f1768ce82b725726a2d2420d75d31ddbf7abd2e0ea7877ece696adcae723",
         "src/tests/test_viz_trace_view/data/trace_view_overlays.svg": "0d06988f7b3a675b0d2f4790943062f7219b1c1e62574ef7f6c6ef86f7f2afd5",
         "src/tests/test_viz_trace_view/data/trace_view_selection.svg": "83cbd091c34813ac658699769e265b33247f6782d9a1c3239bae28cea3a4ba92"
+      }
+    },
+    "test_viz_workbench": {
+      "generators": [],
+      "fixtures": {
+        "src/tests/test_viz_workbench/data/workbench_dark.png": "85d81ebd66e1c60c5c8185918a669cb5853455b8968c2e019b440c3bc312262c",
+        "src/tests/test_viz_workbench/data/workbench_light.png": "a2709449f065be10015414dcc845a54b6a9a4accde7b498e2d94c765ec01140d"
       }
     }
   }

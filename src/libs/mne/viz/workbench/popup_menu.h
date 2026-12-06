@@ -48,6 +48,8 @@ class TextMetrics;
 /**
  * @brief One entry of a menu: a command, a check item, a separator or a submenu.
  *
+ * @snippet ex_viz_workbench/qt_window.cpp workbench_window_usage
+ *
  * @since 3.0.0
  */
 struct MenuItemDescription

@@ -66,7 +66,7 @@ double ease_out(double t)
 std::string clock_text(std::int64_t ms)
 {
     const std::int64_t seconds = std::max<std::int64_t>(0, ms / 1000);
-    std::array<char, 16> text{};
+    std::array<char, 32> text{};
     std::snprintf(text.data(), text.size(), "%02lld:%02lld:%02lld", static_cast<long long>(seconds / 3600), static_cast<long long>((seconds / 60) % 60),
                   static_cast<long long>(seconds % 60));
     return text.data();

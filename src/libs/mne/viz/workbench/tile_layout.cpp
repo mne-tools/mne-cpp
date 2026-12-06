@@ -581,8 +581,11 @@ std::string TileLayout::to_json() const
         JSONArray weights;
         JSONArray children;
         for (std::size_t i = 0; i < node.children.size(); ++i) {
-            weights.append(std::round(node.weights[i] * 1e4) / 1e4);
-            children.append(self(self, node.children[i]));
+            // Named values: moving a JSONValue temporary into the array trips GCC 14's -Wmaybe-uninitialized at -O1
+            const JSONValue weight(std::round(node.weights[i] * 1e4) / 1e4);
+            weights.append(weight);
+            const JSONValue child(self(self, node.children[i]));
+            children.append(child);
         }
         object.insert("weights", std::move(weights));
         object.insert("children", std::move(children));
@@ -592,10 +595,18 @@ std::string TileLayout::to_json() const
     document.insert("version", kVersion);
     document.insert("focus", m_focus);
     document.insert("maximised", m_maximised);
-    document.insert("root", m_root ? JSONValue(write(write, *m_root)) : JSONValue(nullptr));
+    if (m_root) {
+        document.insert("root", write(write, *m_root));
+    } else {
+        document.insert("root", JSONValue(nullptr));
+    }
     JSONArray detached;
     for (const DetachedTile& d : m_detached) {
-        detached.append(JSONObject{{"tile", JSONValue(d.tile)}, {"anchor", JSONValue(d.anchor)}, {"side", JSONValue(side_name(d.side))}});
+        JSONObject entry;
+        entry.insert("tile", d.tile);
+        entry.insert("anchor", d.anchor);
+        entry.insert("side", std::string(side_name(d.side)));
+        detached.append(std::move(entry));
     }
     document.insert("detached", std::move(detached));
     return JSONDocument(std::move(document)).to_json(JSONDocument::Compact);

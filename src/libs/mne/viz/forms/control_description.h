@@ -45,6 +45,8 @@ namespace mne::viz
  * field and the unit, a choice as a segmented control (up to four options) or a select box, text as a text field,
  * a command as a button and a status as a read-only value with a severity.
  *
+ * @snippet ex_viz_workbench/mockups.cpp control_description_usage
+ *
  * @since 3.0.0
  */
 struct ControlDescription

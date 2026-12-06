@@ -1506,11 +1506,14 @@ std::vector<PaletteEntry> scan_commands()
 
 ControlDescription control(std::string id, ControlDescription::Kind kind, std::string label, std::string group)
 {
+    //! [control_description_usage]
+    // A device control or node parameter, described once; the panel draws the matching control for its kind
     ControlDescription c;
     c.id = std::move(id);
     c.kind = kind;
     c.label = std::move(label);
     c.group = std::move(group);
+    //! [control_description_usage]
     return c;
 }
 

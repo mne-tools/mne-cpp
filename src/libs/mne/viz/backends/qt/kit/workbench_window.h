@@ -76,6 +76,8 @@ class RenderSurfaceView;
  * window.show();
  * @endcode
  *
+ * @snippet ex_viz_workbench/qt_window.cpp workbench_window_usage
+ *
  * @since 3.0.0
  */
 class VIZQTSHARED_EXPORT WorkbenchWindow : public QMainWindow
