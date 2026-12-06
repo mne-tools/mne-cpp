@@ -72,13 +72,24 @@ struct ScanPreset
     std::string name{};                            /**< Name in the user interface, e.g. "FIFF replay". */
     std::string modality{};                        /**< "eeg", "meg", "meg+eeg", "eeg+meg", "fnirs", ... */
     std::string description{};                     /**< One or two sentences. */
-    std::string scheme{};                          /**< mne_acq scheme the template opens, e.g. "fiff". */
-    std::string uri{};                             /**< URI template, e.g. "fiff://{file}?realtime={realtime}". */
+    std::string scheme{};                          /**< mne_acq scheme the template opens, e.g. "fiff"; empty for a setup preset. */
+    std::string uri{};                             /**< URI template, e.g. "fiff://{file}?realtime={realtime}"; empty for a setup preset. */
     std::vector<ScanPresetParameter> parameters{}; /**< The values of the template. */
     std::vector<std::string> panels{};             /**< Panels the window offers, e.g. "device_controls", "impedance". */
     std::string setup{};                           /**< Setup it starts with, e.g. "default". */
     std::string layout{};                          /**< Workspace layout it starts with, e.g. "eeg". */
     bool hardware = false;                         /**< Needs a device (or its simulate=1 mode). */
+
+    /**
+     * @return Whether the preset opens a device of mne_acq by its URI; a setup preset (no URI) instead loads its
+     *         setup, whose own source reads the data, e.g. the folder watch of real-time fMRI.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] bool opens_device() const
+    {
+        return !uri.empty();
+    }
 
     /** @return The preset as JSON, as presets.json stores it. */
     [[nodiscard]] JSONObject to_json() const;

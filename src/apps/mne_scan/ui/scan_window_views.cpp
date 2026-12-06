@@ -678,7 +678,7 @@ bool ScanWindow::add_tile(const TileSpec& spec)
             frames->set_plane(spec.view_kind == 1 ? ScanImageView::Plane::Sagittal : (spec.view_kind == 2 ? ScanImageView::Plane::Coronal : ScanImageView::Plane::Axial));
             tile.view_kinds = {"Axial", "Sagittal", "Coronal"};
             tile.title = "Volume";
-            frames->set_captions({"rt-fMRI", "z > 2.3", "", ""});
+            frames->set_captions({"rt-fMRI \xC2\xB7 BOLD", "activation z > 4", "", ""});
         } else {
             tile.title = "Power Doppler";
             frames->set_captions({"power Doppler", "", "", ""});

@@ -319,6 +319,18 @@ void ScanWindow::open_selected_preset()
         });
         return;
     }
+    if ((*preset)["uri"].to_string().empty()) {
+        // A setup preset opens no device: its setup's source reads the data, e.g. the folder a scanner exports into
+        ToastMessage toast;
+        toast.id = "connected";
+        toast.title = std::format("{} ready", (*preset)["name"].to_string(name));
+        toast.message = std::string((*preset)["description"].to_string());
+        toast.severity = StatusSeverity::Positive;
+        m_shell.show_toast(toast);
+        m_openedDevice.clear();
+        load_setup((m_options.resources / "setups" / (setup + ".mna")).string(), {}, "devices");
+        return;
+    }
     call("device.open", JSONObject{{"preset", m_selectedPreset}, {"values", values}}, [this, setup, name](const JSONValue& device) {
         m_openedDevice = std::string(device["name"].to_string(name));
         ToastMessage toast;
@@ -393,7 +405,7 @@ void ScanWindow::show_device_panels()
         tile.id = "preset";
         const auto preset = std::ranges::find_if(m_presets, [&](const JSONValue& p) { return p["id"].to_string() == m_selectedPreset; });
         tile.title = preset == m_presets.end() ? m_selectedPreset : std::string((*preset)["name"].to_string());
-        tile.badge = preset == m_presets.end() ? std::string() : std::string((*preset)["scheme"].to_string()) + "://";
+        tile.badge = preset == m_presets.end() ? std::string() : ((*preset)["scheme"].to_string().empty() ? std::string("setup") : std::string((*preset)["scheme"].to_string()) + "://");
         tile.icon = Icon::Plug;
         tile.client = m_presetView.get();
         tile.closable = false;

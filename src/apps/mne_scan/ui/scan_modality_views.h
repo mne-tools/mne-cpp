@@ -174,7 +174,12 @@ private:
     std::vector<float> m_volume;
     std::vector<double> m_mean;
     std::vector<double> m_variance;
+    std::deque<std::vector<float>> m_recent; // the last volumes of the activation
+    std::vector<float> m_activation;         // z of every voxel
     std::array<int, 3> m_shape{0, 0, 0};
+    std::array<double, 3> m_voxel{1.0, 1.0, 1.0};
+    std::array<int, 3> m_cursor{-1, -1, -1}; // the voxel the slices go through: the peak of the activation
+    double m_peak = 0.0;
     int m_lines = -1;
     std::uint64_t m_frames = 0;
     std::vector<std::string> m_captions;

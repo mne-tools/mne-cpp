@@ -11,6 +11,7 @@ set(SOURCES
     scan_event_log.cpp
     scan_preset.cpp
     scan_session.cpp
+    scan_simulated_export.cpp
 )
 
 set(HEADERS
@@ -18,6 +19,7 @@ set(HEADERS
     scan_event_log.h
     scan_preset.h
     scan_session.h
+    scan_simulated_export.h
 )
 
 add_library(${PROJECT_NAME} STATIC ${SOURCES} ${HEADERS})

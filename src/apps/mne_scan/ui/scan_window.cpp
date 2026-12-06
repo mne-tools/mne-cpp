@@ -630,9 +630,10 @@ void ScanWindow::refresh_presets()
             const std::string scheme(preset["scheme"].to_string());
             const bool hardware = preset["hardware"].to_bool(false);
             row.group = !hardware ? "Streams, files and simulators" : (modality.find("meg") == 0 ? "MEG" : "Amplifiers");
-            row.icon = !hardware ? (scheme == "fiff" ? Icon::Play : (scheme == "lsl" ? Icon::Activity : (scheme == "blochsim" ? Icon::Magnet : Icon::Sparkle)))
+            row.icon = !hardware ? (scheme == "fiff" ? Icon::Play : (scheme == "lsl" ? Icon::Activity : (scheme == "blochsim" ? Icon::Magnet : (scheme.empty() ? Icon::Image : Icon::Sparkle))))
                                  : (modality.find("meg") == 0 ? Icon::Head : Icon::Plug);
-            row.detail = std::format("{}://  \xC2\xB7  {}", scheme, modality);
+            // A setup preset opens no device: its setup's source reads the data (e.g. a folder watch)
+            row.detail = scheme.empty() ? std::format("setup  \xC2\xB7  {}", modality) : std::format("{}://  \xC2\xB7  {}", scheme, modality);
             row.selected = row.id == m_selectedPreset;
             rows.push_back(std::move(row));
         }
@@ -1615,7 +1616,8 @@ void ScanWindow::update_health()
         const double sfreq = m_status["run"]["sfreq"].to_double(0.0);
         const std::int64_t lost = m_status["run"]["lost"].to_integer(0);
         if (sfreq > 0.0) {
-            health.push_back(HealthIndicator{"data", "Data", std::format("{:.0f} Hz", sfreq),
+            // Slow streams (fNIRS, volumes at their TR) keep their decimals
+            health.push_back(HealthIndicator{"data", "Data", sfreq < 10.0 ? std::format("{:.2g} Hz", sfreq) : std::format("{:.0f} Hz", sfreq),
                                              m_serviceState != "running" ? StatusSeverity::Neutral : (lost > 0 ? StatusSeverity::Warning : StatusSeverity::Positive),
                                              std::format("{} \xC2\xB7 {} samples lost", m_serviceState, lost)});
         }

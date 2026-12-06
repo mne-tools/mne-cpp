@@ -252,6 +252,7 @@ void ScanTraceView::configure()
     apply_scale();
     apply_rows();
     m_shown = -1;
+    m_offsets.resize(0);
     m_configured = true;
 }
 
@@ -334,9 +335,24 @@ std::int64_t ScanTraceView::pull()
     }
     const auto channels = static_cast<Eigen::Index>(m_stream.channels().size());
     Eigen::MatrixXd block(channels, newest - first);
+    // The offsets of the channels removed (a running mean over about two seconds), so each trace stays in its row;
+    // triggers keep their values
+    const double alpha = 1.0 / std::max(1.0, 2.0 * m_stream.sfreq());
+    if (m_offsets.size() != channels) {
+        m_offsets.resize(channels);
+        for (Eigen::Index c = 0; c < channels; ++c) {
+            m_offsets(c) = m_stream.value(static_cast<int>(c), first);
+        }
+    }
     for (std::int64_t f = first; f < newest; ++f) {
         for (Eigen::Index c = 0; c < channels; ++c) {
-            block(c, f - first) = m_stream.value(static_cast<int>(c), f);
+            const double value = m_stream.value(static_cast<int>(c), f);
+            if (m_stream.channels()[static_cast<std::size_t>(c)].type == ScanChannelType::Stim) {
+                block(c, f - first) = value;
+                continue;
+            }
+            m_offsets(c) += alpha * (value - m_offsets(c));
+            block(c, f - first) = value - m_offsets(c);
         }
     }
     m_browser.add_data(std::span<const Eigen::MatrixXd>(&block, 1));

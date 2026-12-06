@@ -832,6 +832,51 @@ EngineExpected<JSONObject> ScanSession::load_setup_locked(EngineSetup setup)
     }
     EngineSetup compiled = setup;
     compiled.execution.timing = compiled.execution.timing || m_options.timing;
+    // A folder watch that asks for it reads a simulated scanner export, started anew with every load
+    m_exports.clear();
+    const auto simulate = [this](JSONObject& attributes) -> EngineExpected<void> {
+        const JSONValue& wanted = std::as_const(attributes)["simulated_export"];
+        if (!wanted.is_object() && !wanted.to_bool(false)) {
+            return {};
+        }
+        const JSONObject run = wanted.to_object(JSONObject());
+        ScanSimulatedExport::Settings settings;
+        settings.repetition_time = run["repetition_time"].to_double(settings.repetition_time);
+        settings.task_block = run["task_block"].to_double(settings.task_block);
+        settings.activation = run["activation"].to_double(settings.activation);
+        settings.noise = run["noise"].to_double(settings.noise);
+        settings.seed = static_cast<std::uint32_t>(std::max<std::int64_t>(0, run["seed"].to_integer(0)));
+        settings.volumes = static_cast<std::uint64_t>(std::max<std::int64_t>(0, run["volumes"].to_integer(0)));
+        if (const JSONArray shape = run["shape"].to_array(); shape.size() == 3) {
+            for (std::size_t axis = 0; axis < 3; ++axis) {
+                settings.shape.at(axis) = static_cast<int>(shape[axis].to_integer(settings.shape.at(axis)));
+            }
+        }
+        auto started = ScanSimulatedExport::start(settings);
+        if (!started) {
+            return std::unexpected(started.error());
+        }
+        attributes["folder"] = (*started)->folder().generic_string();
+        attributes["repetition_time"] = (*started)->settings().repetition_time;
+        attributes.remove("simulated_export");
+        log("session", "info", std::format("Simulated scanner export into {}, TR {:g} s", (*started)->folder().string(), (*started)->settings().repetition_time));
+        m_exports.push_back(std::move(*started));
+        return {};
+    };
+    for (SetupSource& source : compiled.sources) {
+        if (source.type == "volume_folder_source") {
+            if (auto simulated = simulate(source.attributes); !simulated) {
+                return std::unexpected(simulated.error());
+            }
+        }
+    }
+    for (PipelineNode& node : compiled.graph.nodes()) {
+        if (node.op_type == "volume_folder_source") {
+            if (auto simulated = simulate(node.attributes); !simulated) {
+                return std::unexpected(simulated.error());
+            }
+        }
+    }
     // Files of nodes relative to the project or resources/data, as the URIs of the sources
     for (const PipelineNode& node : setup.graph.nodes()) {
         JSONObject& attributes = compiled.graph.node(node.id).attributes;
@@ -957,6 +1002,10 @@ EngineExpected<JSONObject> ScanSession::open_preset(std::string_view preset, con
     const ScanPreset* found = m_presets.find(preset);
     if (found == nullptr) {
         return engine_error(EngineErrorCode::UnknownType, std::format("no preset '{}'; preset.list lists them", preset));
+    }
+    if (!found->opens_device()) {
+        return engine_error(EngineErrorCode::InvalidParameter,
+                            std::format("the preset '{}' opens no device: its setup reads the data; load resources/mne_scan/setups/{}.mna with setup.load", preset, found->setup));
     }
     auto uri = found->expand(values);
     if (!uri) {
@@ -1165,6 +1214,9 @@ EngineExpected<JSONObject> ScanSession::start()
         const std::lock_guard runLock(m_runMutex);
         m_runError.clear();
     }
+    for (const std::unique_ptr<ScanSimulatedExport>& exported : m_exports) {
+        exported->resume();
+    }
     m_runEnded.store(false);
     m_finished.store(false);
     m_state.store(kRunning);
@@ -1199,6 +1251,9 @@ EngineExpected<JSONObject> ScanSession::stop_locked(const std::string& why)
         return engine_error(EngineErrorCode::InvalidParameter, "the acquisition does not run");
     }
     m_executor->stop();
+    for (const std::unique_ptr<ScanSimulatedExport>& exported : m_exports) {
+        exported->pause();
+    }
     finish_run_locked(why);
     return status_locked();
 }

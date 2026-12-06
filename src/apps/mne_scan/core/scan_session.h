@@ -51,6 +51,7 @@
 
 #include "scan_event_log.h"
 #include "scan_preset.h"
+#include "scan_simulated_export.h"
 #include <mne/base/base.h>
 #include <mne/engine/engine.h>
 #include <mne/mna/mna.h>
@@ -413,6 +414,7 @@ private:
 
     mutable std::mutex m_mutex; /**< The state below. */
     std::map<std::string, DeviceSlot, std::less<>> m_devices;
+    std::vector<std::unique_ptr<ScanSimulatedExport>> m_exports; /**< Simulated scanner exports the setup's folder watches read. */
     Project m_project;
     std::filesystem::path m_projectFile;
     EngineSetup m_setup;

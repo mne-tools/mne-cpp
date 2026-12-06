@@ -229,8 +229,8 @@ EngineExpected<ScanPresetTable> ScanPresetTable::from_json(const JSONObject& jso
     std::set<std::string, std::less<>> ids;
     for (const JSONValue& item : json["presets"].to_array()) {
         ScanPreset preset = ScanPreset::from_json(item.to_object());
-        if (preset.id.empty() || preset.uri.empty()) {
-            return engine_error(EngineErrorCode::InvalidParameter, "a preset needs an id and a URI template");
+        if (preset.id.empty() || (preset.uri.empty() && preset.setup.empty())) {
+            return engine_error(EngineErrorCode::InvalidParameter, "a preset needs an id and a URI template or a setup");
         }
         if (!ids.insert(preset.id).second) {
             return engine_error(EngineErrorCode::InvalidParameter, std::format("two presets are called '{}'", preset.id));

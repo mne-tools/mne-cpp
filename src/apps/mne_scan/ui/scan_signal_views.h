@@ -154,6 +154,7 @@ private:
     viz::ApproximateTextMetrics m_approximate;
     const viz::TextMetrics* m_metrics = &m_approximate;
     std::uint64_t m_legendRevision = 0;
+    Eigen::VectorXd m_offsets;
     std::vector<int> m_rows;
     bool m_defaultRows = true;
     bool m_configured = false;

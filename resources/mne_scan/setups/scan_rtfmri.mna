@@ -1,0 +1,85 @@
+{
+    "mna_version": "1.0",
+    "name": "Real-time fMRI",
+    "description": "Real-time fMRI of a simulated scanner export: a finger-tapping block design, BOLD volumes read from the export folder as the scanner writes them, in three slice views with their activation.",
+    "created": "2026-12-06T00:00:00Z",
+    "modified": "2026-12-06T00:00:00Z",
+    "subjects": [],
+    "pipeline": [],
+    "setups": [
+        {
+            "name": "scan_rtfmri",
+            "description": "A simulated MR scanner exports a block design (20 s rest, 20 s finger tapping) as Siemens DICOM mosaics into a temporary folder at a TR of 2 s; a volume_folder_source reads every new volume as the scanner writes it and a live view shows the volumes. The service starts the export for the folder watch (simulated_export) and removes its folder afterwards; with a real scanner, set the folder the scanner exports into instead.",
+            "sources": [
+                {
+                    "id": "scanner",
+                    "type": "volume_folder_source",
+                    "attributes": {
+                        "folder": "simulated",
+                        "poll_ms": 100,
+                        "simulated_export": {
+                            "repetition_time": 2.0,
+                            "task_block": 20.0,
+                            "shape": [
+                                48,
+                                48,
+                                20
+                            ],
+                            "activation": 0.05,
+                            "noise": 0.006,
+                            "seed": 0
+                        }
+                    },
+                    "reference": true
+                }
+            ],
+            "graph": {
+                "nodes": [
+                    {
+                        "id": "volume_view",
+                        "op_type": "display_output",
+                        "exec_mode": "stream",
+                        "attributes": {
+                            "decimation": 1,
+                            "seconds": 60.0
+                        },
+                        "inputs": [
+                            {
+                                "name": "in",
+                                "data_kind": "raw",
+                                "direction": "input",
+                                "source_node": "scanner",
+                                "source_port": "out"
+                            }
+                        ],
+                        "outputs": [],
+                        "dirty": true
+                    }
+                ]
+            },
+            "policies": {},
+            "outputs": [],
+            "execution": {
+                "block_size": 1,
+                "parallel": false,
+                "threads": 0,
+                "lanes": 0,
+                "team_size": 0,
+                "block_budget_us": 0.0,
+                "overload_blocks": 3,
+                "recovery_blocks": 100,
+                "timeout_ms": 5000.0,
+                "max_blocks": 0
+            }
+        }
+    ],
+    "applications": {
+        "mne_scan": {
+            "workspace": {
+                "layout": "rtfmri",
+                "theme": "clinic_light",
+                "tiles": []
+            }
+        }
+    }
+}

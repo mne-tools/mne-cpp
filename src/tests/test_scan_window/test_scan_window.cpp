@@ -833,7 +833,8 @@ void TestScanWindow::showsEveryModality()
     };
     const std::vector<Modality> modalities = {{"synthetic_fnirs", "scan_fnirs.mna", "fnirs", {"optodes", "hb", "block"}},
                                               {"synthetic_fus", "scan_fus.mna", "fus", {"doppler"}},
-                                              {"blochsim", "scan_mri.mna", "mri", {"kspace", "image", "raw", "loop"}}};
+                                              {"blochsim", "scan_mri.mna", "mri", {"kspace", "image", "raw", "loop"}},
+                                              {"rtfmri_simulated", "scan_rtfmri.mna", "rtfmri", {"axial", "sagittal", "coronal"}}};
     for (const Modality& modality : modalities) {
         // The preset is chosen and connected in the Devices step, then recorded with the layout of its modality
         m_window->trigger("preset.select." + modality.preset);
@@ -863,6 +864,10 @@ void TestScanWindow::showsEveryModality()
         QVERIFY2(drawn(*image), modality.preset.c_str());
         if (dir == nullptr || *dir == '\0') {
             continue;
+        }
+        if (modality.modality == "rtfmri") {
+            // The documentation shows the activation of the first task block (20 s rest, then the BOLD response)
+            pump(*m_window, [&]() { return m_window->view("axial")->inspect()["peak_z"].to_double(0.0) > 6.0; }, 90s);
         }
         const std::filesystem::path out(dir);
         std::filesystem::create_directories(out);

@@ -251,6 +251,19 @@
             "layout": "mri"
         },
         {
+            "id": "rtfmri_simulated",
+            "name": "Real-time fMRI (simulated scanner export)",
+            "modality": "rtfmri",
+            "scheme": "",
+            "hardware": false,
+            "description": "A simulated MR scanner exports a finger-tapping block design as DICOM volumes into a folder every 2 s; the folder watch reads them as they arrive. No device: the setup's source reads the folder.",
+            "uri": "",
+            "parameters": [],
+            "panels": [],
+            "setup": "scan_rtfmri",
+            "layout": "rtfmri"
+        },
+        {
             "id": "lsl",
             "name": "Lab Streaming Layer",
             "modality": "eeg",

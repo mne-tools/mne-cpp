@@ -21,6 +21,7 @@
 #include "scan_event_log.h"
 #include "scan_preset.h"
 #include "scan_session.h"
+#include "scan_simulated_export.h"
 #include <mne/acq/device_registry.h>
 #include <mne/base/cbor.h>
 #include <mne/base/json.h>
@@ -34,6 +35,7 @@
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/dicom/dicom_file.h>
 #include <mne/mna/project.h>
 
 //=============================================================================================================
@@ -134,6 +136,8 @@ private slots:
     void savesSetupsWithTheirWorkspace();
     void recordsMarkersAndClientChanges();
     void servesAWindowFromAnotherProcess();
+    void exportsASimulatedFMRIRun();
+    void runsRealTimeFMRIFromTheSimulatedExport();
 
 private:
     std::filesystem::path resources() const;
@@ -175,7 +179,7 @@ void TestScanSession::readsAndExpandsPresets()
     const auto table = ScanPresetTable::read();
     QVERIFY2(table, table ? "" : table.error().message.c_str());
     QCOMPARE(ScanPresetTable::default_file().filename().string(), std::string("presets.json"));
-    QCOMPARE(table->presets().size(), std::size_t{16});
+    QCOMPARE(table->presets().size(), std::size_t{17});
     for (const char* id : {"synthetic", "fiff_replay", "synthetic_fnirs", "synthetic_fus", "blochsim", "lsl", "ftbuffer", "brainflow", "brainamp", "gusbamp", "tmsi", "eego", "babymeg", "natus", "neuromag", "rtserver"}) {
         QVERIFY2(table->find(id) != nullptr, id);
     }
@@ -219,6 +223,12 @@ void TestScanSession::opensPresetsThroughMneAcq()
         schemes.push_back(info.scheme);
     }
     for (const ScanPreset& preset : session.presets().presets()) {
+        if (!preset.opens_device()) {
+            // A setup preset opens no device: its setup's source reads the data
+            QVERIFY2(std::filesystem::exists(resources() / "mne_scan" / "setups" / (preset.setup + ".mna")), preset.setup.c_str());
+            QCOMPARE(session.open_preset(preset.id, {}).error().code, EngineErrorCode::InvalidParameter);
+            continue;
+        }
         QVERIFY2(std::ranges::find(schemes, preset.scheme) != schemes.end(), preset.scheme.c_str());
         QVERIFY2(preset.uri.starts_with(preset.scheme + "://"), preset.uri.c_str());
     }
@@ -242,7 +252,7 @@ void TestScanSession::opensPresetsThroughMneAcq()
     const CommandOutcome listed = session.registry().invoke("device.list");
     QVERIFY(listed);
     QVERIFY(listed->to_object()["devices"].to_array().size() >= std::size_t{4});
-    QCOMPARE(session.registry().invoke("preset.list")->to_object()["presets"].to_array().size(), std::size_t{16});
+    QCOMPARE(session.registry().invoke("preset.list")->to_object()["presets"].to_array().size(), std::size_t{17});
     QCOMPARE(session.registry().invoke("device.open", JSONObject{{"name", "x"}}).error().code, std::string("invalid_params"));
     QVERIFY(session.registry().invoke("device.open", JSONObject{{"name", "direct"}, {"uri", "synthetic://?eeg=4"}}));
     QVERIFY(session.registry().invoke("device.open", JSONObject{{"preset", "synthetic"}, {"name", "viapreset"}, {"values", JSONObject{{"eeg", 2}}}}));
@@ -543,6 +553,93 @@ void TestScanSession::servesAWindowFromAnotherProcess()
     QVERIFY((*client)->call("scan.quit"));
     QTRY_VERIFY_WITH_TIMEOUT(!process_running(pid), 20000);
     QVERIFY(ScanClient::find_services().empty());
+}
+
+//=============================================================================================================
+
+void TestScanSession::exportsASimulatedFMRIRun()
+{
+    // A short TR and blocks, a small volume: the run is written into a folder of the test
+    const std::filesystem::path folder = std::filesystem::path(m_dir.path().toStdString()) / "export";
+    ScanSimulatedExport::Settings settings;
+    settings.repetition_time = 0.05;
+    settings.task_block = 0.5;
+    settings.shape = {16, 20, 8};
+    settings.volumes = 4;
+    settings.folder = folder;
+    auto exported = ScanSimulatedExport::start(settings);
+    QVERIFY2(exported, exported ? "" : exported.error().message.c_str());
+    // The first volume is there at once, as a Siemens mosaic of the slices
+    QCOMPARE((*exported)->written(), std::uint64_t{1});
+    const Expected<DICOMImage> first = read_dicom(folder / "bold_00001.dcm");
+    QVERIFY(first.has_value());
+    QVERIFY(first->is_mosaic());
+    QCOMPARE(first->slice_count(), std::uint32_t{8});
+    QCOMPARE(first->slice_columns(), std::uint32_t{16});
+    QCOMPARE(first->repetition_time, 50.0);
+    QCOMPARE(first->voxels().size(), std::size_t{16 * 20 * 8});
+    // Nothing more until it runs, then a volume per TR up to the end of the run
+    std::this_thread::sleep_for(std::chrono::milliseconds(150));
+    QCOMPARE((*exported)->written(), std::uint64_t{1});
+    (*exported)->resume();
+    QTRY_COMPARE_WITH_TIMEOUT((*exported)->written(), std::uint64_t{4}, 10000);
+    (*exported)->pause();
+    QVERIFY(std::filesystem::exists(folder / "bold_00004.dcm"));
+    QVERIFY(!std::filesystem::exists(folder / "bold_00004.dcm.part"));
+
+    // The motor cortices answer the task blocks with a delayed BOLD response, the rest of the brain does not
+    QVERIFY((*exported)->response(0.4) < 1e-6);
+    QVERIFY((*exported)->response(20.0) > 0.3);
+    int active = 0;
+    for (int z = 0; z < 8; ++z) {
+        for (int y = 0; y < 20; ++y) {
+            for (int x = 0; x < 16; ++x) {
+                active += (*exported)->active(x, y, z) ? 1 : 0;
+            }
+        }
+    }
+    QVERIFY(active > 0);
+    QVERIFY(!(*exported)->active(-1, 0, 0));
+    exported->reset();
+    QVERIFY(std::filesystem::exists(folder)); // a folder it was given stays
+
+    // Without a folder it makes a temporary one and removes it afterwards
+    settings.folder.clear();
+    auto temporary = ScanSimulatedExport::start(settings);
+    QVERIFY(temporary.has_value());
+    const std::filesystem::path made = (*temporary)->folder();
+    QVERIFY(std::filesystem::exists(made / "bold_00001.dcm"));
+    temporary->reset();
+    QVERIFY(!std::filesystem::exists(made));
+}
+
+//=============================================================================================================
+
+void TestScanSession::runsRealTimeFMRIFromTheSimulatedExport()
+{
+    // The rt-fMRI setup out of the box: its folder watch reads the export the session starts for it
+    ScanSession session(ScanSession::Options{.application = "test_scan", .version = "3.0.0", .output_dir = std::filesystem::path(m_dir.path().toStdString()) / "rtfmri", .presets_file = {}, .shared_displays = true, .timing = false});
+    const std::filesystem::path project = resources() / "mne_scan" / "setups" / "scan_rtfmri.mna";
+    auto setup = Project::read(project);
+    QVERIFY(setup.has_value());
+    EngineSetup fast = setup->setups.front();
+    // A faster TR and a smaller volume for the test
+    JSONObject& attributes = fast.sources.front().attributes;
+    JSONObject simulated = attributes["simulated_export"].to_object();
+    simulated["repetition_time"] = 0.1;
+    simulated["shape"] = JSONArray{16, 16, 6};
+    simulated["volumes"] = 6;
+    attributes["simulated_export"] = simulated;
+    const auto loaded = session.load_setup(fast);
+    QVERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
+    const CommandOutcome info = session.registry().invoke("stream.info", JSONObject{{"node", "volume_view"}});
+    QVERIFY(info);
+    QCOMPARE(info->to_object()["geometry"]["kind"].to_std_string(), std::string("volume"));
+    QCOMPARE(info->to_object()["channels"].to_array().size(), std::size_t{16 * 16 * 6});
+    QVERIFY(session.start());
+    QTRY_VERIFY_WITH_TIMEOUT(session.status()["run"]["samples"].to_integer() >= 4, 20000);
+    QVERIFY(session.stop());
+    QVERIFY(session.run_error().empty());
 }
 
 QTEST_GUILESS_MAIN(TestScanSession)

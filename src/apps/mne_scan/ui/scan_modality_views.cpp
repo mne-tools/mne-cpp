@@ -51,6 +51,8 @@ namespace
 
 constexpr Color kWell{8, 11, 15};
 constexpr Color kWellInk{196, 210, 224};
+/** z of the activation map of real-time fMRI. */
+constexpr double kActivationThreshold = 4.0;
 
 /** @return The "hot" colour of a power-Doppler value 0..1: black, deep red, orange, yellow, white. */
 Color hot_color(double v)
@@ -350,20 +352,58 @@ void ScanImageView::set_frame(const ScanStreamData& stream)
     if (newest < 0 || voxels <= 0 || voxels != static_cast<int>(stream.channels().size())) {
         return;
     }
-    m_shape = {g.shape[0], g.shape[1], std::max(1, g.shape[2])};
+    const std::array<int, 3> shape{g.shape[0], g.shape[1], std::max(1, g.shape[2])};
+    if (shape != m_shape || m_cursor[0] < 0) {
+        m_cursor = {shape[0] / 2, shape[1] / 2, shape[2] / 2};
+    }
+    m_shape = shape;
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        m_voxel.at(axis) = g.voxel_size.at(axis) > 0.0 ? g.voxel_size.at(axis) : 1.0;
+    }
     m_volume.resize(static_cast<std::size_t>(voxels));
     for (int v = 0; v < voxels; ++v) {
         m_volume[static_cast<std::size_t>(v)] = stream.value(v, newest);
     }
     if (m_mode == Mode::Slices) {
-        // A running baseline per voxel: activation is the z-score of the newest volume
-        const double alpha = m_frames < 8 ? 1.0 / static_cast<double>(m_frames + 1) : 0.08;
+        // Activation: the mean of the last volumes against a slow running baseline of every voxel, in units of the
+        // noise of that mean. A threshold of z > 4 keeps the noise of tens of thousands of voxels out of the map; the
+        // task response of a block design (a few percent, held over several volumes) stands far above it.
+        constexpr std::size_t kRecent = 4;
+        m_recent.push_back(m_volume);
+        while (m_recent.size() > kRecent) {
+            m_recent.pop_front();
+        }
         m_mean.resize(m_volume.size(), 0.0);
         m_variance.resize(m_volume.size(), 0.0);
+        m_activation.assign(m_volume.size(), 0.f);
+        const double alpha = m_frames < 10 ? 1.0 / static_cast<double>(m_frames + 1) : 0.03;
+        const float maximum = *std::ranges::max_element(m_volume);
+        double best = 0.0;
+        std::size_t peak = 0;
         for (std::size_t v = 0; v < m_volume.size(); ++v) {
+            if (m_frames >= 10 && m_recent.size() == kRecent && m_volume[v] > 0.15f * maximum) {
+                double recent = 0.0;
+                for (const std::vector<float>& volume : m_recent) {
+                    recent += volume[v];
+                }
+                recent /= static_cast<double>(kRecent);
+                const double z = (recent - m_mean[v]) / std::sqrt(std::max(m_variance[v], 1e-12) / static_cast<double>(kRecent));
+                m_activation[v] = static_cast<float>(z);
+                if (z > best) {
+                    best = z;
+                    peak = v;
+                }
+            }
             const double d = m_volume[v] - m_mean[v];
             m_mean[v] += alpha * d;
             m_variance[v] = (1.0 - alpha) * (m_variance[v] + alpha * d * d);
+        }
+        // The slices follow the peak of a clear activation, so all three views go through it
+        m_peak = best;
+        if (best > kActivationThreshold + 1.0) {
+            const auto nx = static_cast<std::size_t>(m_shape[0]);
+            const auto ny = static_cast<std::size_t>(m_shape[1]);
+            m_cursor = {static_cast<int>(peak % nx), static_cast<int>((peak / nx) % ny), static_cast<int>(peak / (nx * ny))};
         }
     }
     ++m_frames;
@@ -491,16 +531,19 @@ void ScanImageView::make_image()
         width = nx;
         height = nz;
     }
+    const int cx = std::clamp(m_cursor[0], 0, nx - 1);
+    const int cy = std::clamp(m_cursor[1], 0, ny - 1);
+    const int cz = std::clamp(m_cursor[2], 0, nz - 1);
     const auto index = [&](int u, int v) {
         switch (m_plane) {
             case Plane::Axial:
-                return voxel(u, ny - 1 - v, nz / 2);
+                return voxel(u, ny - 1 - v, cz);
             case Plane::Sagittal:
-                return voxel(nx / 2, u, nz - 1 - v);
+                return voxel(cx, u, nz - 1 - v);
             case Plane::Coronal:
                 break;
         }
-        return voxel(u, ny / 2, nz - 1 - v);
+        return voxel(u, cy, nz - 1 - v);
     };
     float maximum = 1e-12f;
     for (const float v : m_volume) {
@@ -513,10 +556,10 @@ void ScanImageView::make_image()
             const std::size_t i = index(u, v);
             const auto g = static_cast<std::uint8_t>(std::lround(std::clamp(m_volume[i] / maximum, 0.f, 1.f) * 255.f));
             m_image->set_pixel(u, v, Color{g, g, g, 255});
-            if (i < m_mean.size() && m_frames > 4 && m_volume[i] > 0.15f * maximum) {
-                const double z = (m_volume[i] - m_mean[i]) / std::sqrt(std::max(m_variance[i], 1e-12));
-                if (z > 2.3) {
-                    const double a = std::clamp((z - 2.3) / 3.0, 0.0, 1.0);
+            if (i < m_activation.size()) {
+                const double z = m_activation[i];
+                if (z > kActivationThreshold) {
+                    const double a = std::clamp((z - kActivationThreshold) / 4.0, 0.0, 1.0);
                     m_overlay->set_pixel(u, v, Color{255, static_cast<std::uint8_t>(std::lround(120.0 + 120.0 * a)), 0, static_cast<std::uint8_t>(std::lround(140.0 + 100.0 * a))});
                 }
             }
@@ -552,6 +595,10 @@ JSONObject ScanImageView::inspect() const
     if (m_lines >= 0) {
         json.insert("lines", m_lines);
     }
+    if (m_mode == Mode::Slices) {
+        json.insert("cursor", JSONArray{m_cursor[0], m_cursor[1], m_cursor[2]});
+        json.insert("peak_z", m_peak);
+    }
     return json;
 }
 
@@ -560,7 +607,15 @@ JSONObject ScanImageView::inspect() const
 void ScanImageView::paint(Canvas& canvas, const Rect& area, const ChromePainter& painter)
 {
     const Theme& t = theme();
-    const Rect box = paint_well(canvas, area, painter, m_captions);
+    std::vector<std::string> captions = m_captions;
+    if (m_mode == Mode::Slices && m_frames > 0) {
+        // The volume and where the slices go through
+        captions.resize(4);
+        captions[2] = std::format("volume {}", m_frames);
+        captions[3] = m_peak > kActivationThreshold ? std::format("peak z {:.1f} \xC2\xB7 {} {} {}", m_peak, m_cursor[0], m_cursor[1], m_cursor[2])
+                                                    : std::format("slice {} {} {}", m_cursor[0], m_cursor[1], m_cursor[2]);
+    }
+    const Rect box = paint_well(canvas, area, painter, captions);
     if (!m_image) {
         painter.text(Rect{box.x, box.center().y - 10.0, box.width, 20.0}, m_mode == Mode::Slices ? "Waiting for the first volume" : "Waiting for the first frame",
                      t.font(t.font_size), kWellInk, Align::Center);
@@ -568,7 +623,10 @@ void ScanImageView::paint(Canvas& canvas, const Rect& area, const ChromePainter&
     }
     double aspect = static_cast<double>(m_image->width) / std::max(1, m_image->height);
     if (m_mode == Mode::Slices) {
-        aspect = 1.0;
+        // In millimetres: voxels of a volume are rarely cubes
+        const double u = m_plane == Plane::Sagittal ? m_voxel[1] : m_voxel[0];
+        const double v = m_plane == Plane::Axial ? m_voxel[1] : m_voxel[2];
+        aspect = (m_image->width * u) / std::max(1e-9, m_image->height * v);
     }
     const Rect target = fit(box, aspect);
     canvas.draw_image(target, m_image, m_mode != Mode::KSpace);
@@ -584,11 +642,19 @@ void ScanImageView::paint(Canvas& canvas, const Rect& area, const ChromePainter&
         canvas.draw_rect(Rect{target.x, y - 0.75, target.width, 1.5});
     }
     if (m_mode == Mode::Frame || m_mode == Mode::Slices) {
+        // The crosshair: the centre of a frame, the voxel the other slices go through in a volume
+        Point cross = target.center();
+        if (m_mode == Mode::Slices && m_shape[0] > 0 && m_image) {
+            const std::array<double, 2> uv = m_plane == Plane::Axial ? std::array<double, 2>{m_cursor[0] + 0.5, m_shape[1] - m_cursor[1] - 0.5}
+                : m_plane == Plane::Sagittal                         ? std::array<double, 2>{m_cursor[1] + 0.5, m_shape[2] - m_cursor[2] - 0.5}
+                                                                     : std::array<double, 2>{m_cursor[0] + 0.5, m_shape[2] - m_cursor[2] - 0.5};
+            cross = {target.x + target.width * uv[0] / m_image->width, target.y + target.height * uv[1] / m_image->height};
+        }
         Pen pen{with_alpha(t.lime, 160), 1.0};
         pen.style = LineStyle::Dash;
         canvas.set_pen(pen);
-        canvas.draw_line({target.center().x, target.y + 8.0}, {target.center().x, target.bottom() - 8.0});
-        canvas.draw_line({target.x + 8.0, target.center().y}, {target.right() - 8.0, target.center().y});
+        canvas.draw_line({cross.x, target.y + 8.0}, {cross.x, target.bottom() - 8.0});
+        canvas.draw_line({target.x + 8.0, cross.y}, {target.right() - 8.0, cross.y});
     }
 }
 
