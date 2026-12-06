@@ -336,6 +336,17 @@ void test_textures()
     CHECK(image.pixel(0, 0) == (Color{255, 0, 0}) && image.pixel(1, 1) == (Color{255, 0, 0}));
     CHECK(image.pixel(3, 3) == (Color{0, 0, 255}) && image.pixel(3, 0) == Color::white() && image.pixel(0, 3) == Color::white());
 
+    // With the grid, a faint grey hairline marks every second, one pixel wide, under the texture's own marks
+    uniforms.sfreq = 2.f;
+    uniforms.first_file_sample = 0.25f;
+    uniforms.grid_enabled = 1.f;
+    draw.uniforms.clear();
+    draw.set_uniforms(2, uniforms);
+    const Image grid = renderer.render(frame_of(4, 4, {draw}, Color::white()), resources);
+    const Color line = grid.pixel(2, 0);
+    CHECK(line.r == line.b && line.r > 225 && line.r < 245);
+    CHECK(grid.pixel(0, 3) == line && grid.pixel(3, 0) == Color::white() && grid.pixel(1, 3) == Color::white() && grid.pixel(0, 0) == (Color{255, 0, 0}));
+
     // A figure texture is rasterized on a transparent ground
     Canvas figure(4, 4);
     figure.fill_rect(Rect{0, 0, 2, 4}, Brush::solid(Color{0, 128, 0}));

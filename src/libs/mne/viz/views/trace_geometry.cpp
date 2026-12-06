@@ -396,25 +396,19 @@ void mne::viz::draw_trace_figure(Canvas& canvas, const TextMetrics& metrics, con
     const int firstSample = static_cast<int>(scrollSample);
     const int lastSample = firstSample + static_cast<int>(static_cast<float>(pw) * spp) + 1;
 
-    // Alternating per-second bands: odd seconds darkened by 8 %, as in overlay.frag
-    if (style.grid && sfreq > 0.f) {
-        const float firstBound = std::floor((scrollSample - static_cast<float>(firstFileSample)) / sfreq) * sfreq + static_cast<float>(firstFileSample);
-        bool oddBand = (static_cast<long long>((firstBound - static_cast<float>(firstFileSample)) / sfreq) & 1) != 0;
-        const Color& bg = style.background;
-        const Color altColor{static_cast<std::uint8_t>(std::lround(bg.r * 0.92)), static_cast<std::uint8_t>(std::lround(bg.g * 0.92)),
-                             static_cast<std::uint8_t>(std::lround(bg.b * 0.92)), bg.a};
-        for (int band = 0;; ++band, oddBand = !oddBand) {
-            const float s = firstBound + static_cast<float>(band) * sfreq;
+    // A hairline at every second: neutral grey at 14 % opacity, as in overlay.frag
+    if (style.grid && sfreq > 0.f && spp > 0.f) {
+        const float origin = static_cast<float>(firstFileSample);
+        const float firstSecond = std::ceil((scrollSample - origin) / sfreq);
+        canvas.set_pen(Pen{Color{128, 128, 128, 36}, 1.0});
+        for (int k = 0;; ++k) {
+            const float s = origin + (firstSecond + static_cast<float>(k)) * sfreq;
             if (s >= static_cast<float>(lastSample)) {
                 break;
             }
-            if (!oddBand) {
-                continue;
-            }
-            const float xStart = std::clamp((s - scrollSample) / spp, 0.f, static_cast<float>(pw));
-            const float xEnd = std::clamp((s - scrollSample) / spp + sfreq / spp, 0.f, static_cast<float>(pw));
-            if (xEnd > xStart) {
-                canvas.fill_rect({xStart, 0.0, static_cast<double>(xEnd - xStart), static_cast<double>(ph)}, Brush::solid(altColor));
+            const double x = std::floor(static_cast<double>((s - scrollSample) / spp)) + 0.5;
+            if (x >= 0.0 && x < static_cast<double>(pw)) {
+                canvas.draw_line({x, 0.0}, {x, static_cast<double>(ph)});
             }
         }
     }

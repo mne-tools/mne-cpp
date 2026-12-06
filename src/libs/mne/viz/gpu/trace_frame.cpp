@@ -141,7 +141,7 @@ GPUFrame TraceFrameBuilder::build(const TraceView& view, const TraceSource& sour
         }
     }
 
-    // Annotations, events and epoch markers over the prefetch window, with the per-second bands
+    // Annotations, events and epoch markers over the prefetch window, with the per-second lines
     if (hasTraces && view.sfreq() > 0.0) {
         const double visible = width * spp;
         const double extra = overlay_prefetch() * visible;

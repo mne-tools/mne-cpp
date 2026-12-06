@@ -1,7 +1,7 @@
 #version 440
 
 //=============================================================================================================
-// Full-screen quad vertex shader for compositing the overlay image (bands + event lines)
+// Full-screen quad vertex shader for compositing the overlay image (second lines + event lines)
 // on top of the waveform render pass.
 //
 // Vertex layout: vec2 pos (NDC), vec2 uv

@@ -68,7 +68,7 @@ SoftwareShader channeldata_shader()
     return shader;
 }
 
-/** overlay.vert / overlay.frag of mne_viz_qt: a texture over the screen with the per-second bands. */
+/** overlay.vert / overlay.frag of mne_viz_qt: a texture over the screen with a hairline at every second. */
 SoftwareShader overlay_shader()
 {
     SoftwareShader shader;
@@ -83,11 +83,12 @@ SoftwareShader overlay_shader()
         const float screenSample = u.scroll_sample + in[0] * u.view_width * u.samples_per_pixel;
         const float overlayU = std::clamp((screenSample - u.overlay_first_sample) / std::max(u.overlay_total_samples, 1.f), 0.f, 1.f);
         Eigen::Vector4f color = bindings.sample(1, Eigen::Vector2f(overlayU, in[1]));
-        if (u.grid_enabled > 0.5f && u.sfreq > 0.f) {
-            const float second = std::floor((screenSample - u.first_file_sample) / u.sfreq);
-            if (std::fmod(std::abs(second), 2.f) > 0.5f) {
-                color.head<3>() *= 1.f - 0.08f;
-                color.w() = std::max(color.w(), 0.08f);
+        if (u.grid_enabled > 0.5f && u.sfreq > 0.f && u.samples_per_pixel > 0.f) {
+            const float seconds = (screenSample - u.first_file_sample) / u.sfreq;
+            // Signed distance of the pixel centre to the nearest second; the half-open range lights one pixel
+            const float pixelsFromSecond = (seconds - std::floor(seconds + 0.5f)) * u.sfreq / u.samples_per_pixel;
+            if (pixelsFromSecond >= -0.5f && pixelsFromSecond < 0.5f && color.w() < 0.14f) {
+                color = Eigen::Vector4f(0.5f, 0.5f, 0.5f, 0.14f);
             }
         }
         return color;

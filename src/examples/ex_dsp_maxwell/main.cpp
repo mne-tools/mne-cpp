@@ -106,7 +106,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, do
 //=============================================================================================================
 /**
  * Raw traces as the raw browser draws them (bad channels red, annotations as spans, events as lines), without the
- * per-second bands, with the channel names on the left, a title above and the time in seconds below.
+ * per-second lines, with the channel names on the left, a title above and the time in seconds below.
  */
 viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
                              const std::vector<viz::TraceView::Annotation>& spans, const viz::TraceMarkers& markers, double width,
