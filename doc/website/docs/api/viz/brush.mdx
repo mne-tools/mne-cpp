@@ -84,6 +84,24 @@ No example of its own: Fill of shapes; a value type set on Canvas, used in the e
 
 ## Used in examples
 
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 556"
+    const double x0 = plot.x + plot.width * from / seconds;
+    const double x1 = plot.x + plot.width * to / seconds;
+    canvas.set_pen(Pen::none());
+    canvas.set_brush(Brush::solid(with_alpha(t.alarm_medium, t.is_dark ? 30 : 34)));
+    canvas.draw_rect(Rect{x0, plot.y, x1 - x0, plot.height});
+    const Font font = t.font(t.caption_font_size, true);
+    const double w = painter.text_width(font, label) + 12.0;
+    canvas.set_brush(Brush::solid(with_alpha(t.alarm_medium, t.is_dark ? 70 : 90)));
+    canvas.draw_rounded_rect(Rect{x0, plot.bottom() - 20.0, w, 16.0}, 4.0, 4.0);
+    painter.text(Rect{x0, plot.bottom() - 20.0, w, 16.0}, label, font, t.is_dark ? t.text : Color{80, 50, 0}, Align::Center);
+}
+````
+
 ### [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx)
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
@@ -126,28 +144,7 @@ canvas.restore();
 canvas.set_brush(viz::Brush{});
 ````
 
-### [ex_channels](../../examples/channels/ex_channels.mdx)
-
-Channels library: montages, layouts and selections.
-
-````cpp title="src/examples/ex_channels/main.cpp, line 180"
-    canvas.set_pen(viz::Pen{viz::Color{255, 255, 255}, 0.8});
-    canvas.set_brush(viz::Brush::solid(m.color));
-    for (std::size_t i = 0; i < m.points.size(); ++i) {
-        const viz::Point p = toPixel(m.points[i]);
-        canvas.draw_ellipse(p, m.radius, m.radius);
-        if (i < m.names.size()) {
-            canvas.set_pen(viz::Color{51, 51, 51});
-            canvas.draw_text(viz::Rect{p.x + m.radius + 2, p.y - line, 80, 2 * line}, viz::Align::Left | viz::Align::VCenter, m.names[i]);
-            canvas.set_pen(viz::Pen{viz::Color{255, 255, 255}, 0.8});
-        }
-    }
-}
-canvas.restore();
-canvas.set_brush(viz::Brush{});
-````
-
-Also used in [ex_math](../../examples/viz/ex_math.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_warp](../../examples/viz/ex_warp.mdx), [ex_decoding](../../examples/ml/ex_decoding.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_core_api](../../examples/viz/ex_core_api.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_mri](../../examples/viz/ex_mri.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx).
+Also used in [ex_channels](../../examples/channels/ex_channels.mdx), [ex_math](../../examples/viz/ex_math.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_warp](../../examples/viz/ex_warp.mdx), [ex_decoding](../../examples/ml/ex_decoding.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_core_api](../../examples/viz/ex_core_api.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_mri](../../examples/viz/ex_mri.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx).
 
 ## Authors of this file
 

@@ -1,0 +1,38 @@
+---
+id: tile-arrangement
+title: "mne::viz::TileArrangement"
+sidebar_label: TileArrangement
+sidebar_position: 241
+---
+
+# TileArrangement
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/tile_layout.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/tile_layout.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/tile_layout.h>`
+
+```cpp
+struct mne::viz::TileArrangement
+```
+
+Stacks and dividers of a layout in a rectangle.
+
+```cpp title="src/examples/ex_viz_workbench/main.cpp"
+// The arrangement of the tiles is saved with the session and restored from its JSON
+const std::string json = shell.workspace().layout().to_json();
+const std::optional<TileLayout> restored = TileLayout::from_json(json);
+```
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

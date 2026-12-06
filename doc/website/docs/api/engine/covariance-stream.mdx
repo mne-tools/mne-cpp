@@ -19,6 +19,10 @@ Minimal include: `#include <mne/engine/nodes/covariance_stream.h>`
 class mne::CovarianceStream
 ```
 
+Accumulates the weighted covariance of the MEG and EEG channels block by block.
+
+As a node it publishes the running covariance ("covariance") into a latest-value slot every publish_interval seconds, so `latest()` reads it on any thread while the graph runs. Live parameters: publish_interval (immediate) and half_life (by restart: the estimate starts anew).
+
 Estimates the noise covariance of the MEG and EEG channels from streaming data.
 
 ```cpp title="src/examples/ex_engine_streams/main.cpp"
@@ -132,6 +136,105 @@ Adds a block, like `update()`, into the statistics `prepare()` allocated.
 **Returns:**
 
 - *BlockResult* — Nothing, or NotPrepared / ShapeMismatch.
+
+---
+
+### parameters()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — `parameter_infos()`.
+
+---
+
+### parameter(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "half_life" or "publish_interval".
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — The value set last, or InvalidParameter.
+
+---
+
+### stage_parameter(id, value)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "publish_interval".
+
+- **value** : *const NodeParameterValue &*
+  Seconds between publications; 0 publishes after every block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::unique_ptr&lt; [ParameterChange](/docs/api/engine/parameter-change) &gt; &gt;* — The change, nullptr before `prepare()`, or InvalidParameter.
+
+---
+
+### replacement(id, value)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "half_life".
+
+- **value** : *const NodeParameterValue &*
+  The half-life in seconds; 0 weighs every sample the same.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; [Node](/docs/api/engine/node) &gt; &gt;* — A new node with the same measurement info, or InvalidParameter.
+
+---
+
+### published_results()
+
+**Returns:**
+
+- *std::vector&lt; [PublishedResultInfo](/docs/api/engine/published-result-info) &gt;* — One result, "covariance" ([`Covariance`](/docs/api/core/covariance)).
+
+---
+
+### result_summary(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  "covariance".
+
+**Returns:**
+
+- *EngineExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — name, kind, version, sample, channels and nfree of the newest publication, or UnknownData.
+
+---
+
+### latest(cov)
+
+Reads the covariance the node published last, on any thread while the graph runs, regularized like `covariance()`.
+
+**Parameters:**
+
+- **cov** : *[Covariance](/docs/api/core/covariance) &*
+  Receives the covariance.
+
+**Returns:**
+
+- *std::uint64_t* — The version of the publication, or 0 before the first.
+
+---
+
+## Static Methods
+
+### parameter_infos()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — The live parameters: publish_interval (immediate) and half_life (restart; 0 weighs every sample the same); the descriptions [`NodeRegistry`](/docs/api/engine/node-registry) gives for "covariance_stream".
 
 ---
 

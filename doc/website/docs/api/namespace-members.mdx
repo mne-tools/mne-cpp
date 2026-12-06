@@ -7,11 +7,14 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 468 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 493 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash_long** `[fn]` in [mne](/docs/api/core/)
+- **add_device_controls** `[fn]` in [mne](/docs/api/core/) — Adds one entry per control of an opened device, "devices/&lt;device&gt;/&lt;control id&gt;": a parameter is read when invoked without "value" and written with it, a command takes "arguments", a status is read.
+- **add_node_parameters** `[fn]` in [mne](/docs/api/core/) — Adds one entry per live parameter of every node of the graph an executor runs, "&lt;prefix&gt;/&lt;node&gt;/&lt;parameter&gt;": read when invoked without "value", set with it through the graph's mailbox at a block boundary or, for a restart parameter, by a rebuilt graph (`BlockExecutor::set_parameter()`), from the sample "at" ("now" or a sample index).
+- **add_operations** `[fn]` in [mne](/docs/api/core/) — Adds one entry per operation of an [`OperationRegistry`](/docs/api/engine/operation-registry), "operations/&lt;op_type&gt;", run through `engine` (`Engine::dispatch()`): parameters \{"attributes": \{...\}, "inputs": \{"&lt;port&gt;": "&lt;data handle&gt;"\}, "id"\}, result \{"id", "outputs": \{"&lt;port&gt;": "&lt;data handle&gt;"\}\}.
 - **add_reference_channels** `[fn]` in [mne](/docs/api/core/) — Add reference channel(s) back as zero-filled rows.
 - **annotate_amplitude** `[fn]` in [mne](/docs/api/core/) — Annotate spans where consecutive samples jump or stay flat, as mne.preprocessing.annotate_amplitude.
 - **annotate_muscle_zscore** `[fn]` in [mne](/docs/api/core/) — Detect muscle artifacts via high-frequency z-score and annotate bad segments.
@@ -19,6 +22,7 @@ Index of 468 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **apply_forward** `[fn]` in [mne](/docs/api/core/) — [`Project`](/docs/api/mna/project) a source estimate to the sensors, as `mne.apply_forward`.
 - **apply_inverse_epochs** `[fn]` in [mne](/docs/api/core/) — Apply inverse operator to each epoch in a list.
 - **apply_inverse_raw** `[fn]` in [mne](/docs/api/core/) — Apply inverse operator to raw data.
+- **apply_schema_defaults** `[fn]` in [mne](/docs/api/core/)
 - **apply_thread_policy** `[fn]` in [mne](/docs/api/core/) — Applies `policy` to the calling thread: CPUs first, then priority.
 - **BeamformerInversion** `[enum]` in [mne](/docs/api/core/) — Method for inverting the beamformer denominator matrix G^H Cm^\{-1\} G.
 - **BeamformerPickOri** `[enum]` in [mne](/docs/api/core/) — Orientation picking mode for beamformer filters.
@@ -53,11 +57,17 @@ Index of 468 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **bytes_per_sample** `[fn]` in [mne](/docs/api/core/)
 - **CborByteArray** `[type]` in [mne](/docs/api/core/) — A CBOR byte string.
 - **channel_index** `[fn]` in [mne](/docs/api/core/)
+- **check_json_schema** `[fn]` in [mne](/docs/api/core/) — Validates a value against a schema of the subset described in `command_schema.h`.
+- **check_parameter_value** `[fn]` in [mne](/docs/api/core/) — Checks a value against a parameter's description and brings it into the parameter's type: an integer for a Double parameter becomes a double, a whole double for an Int parameter an integer.
 - **cholesky_rank_one_update** `[fn]` in [mne](/docs/api/core/) — Turns the lower Cholesky factor L of A = L Lᵀ into the factor of A + sigma x xᵀ in place, in O(n^2) by plane rotations (LINPACK dchud/dchdd).
 - **clock_domain_id** `[fn]` in [mne](/docs/api/core/)
 - **ClockLockState** `[enum]` in [mne](/docs/api/core/) — How far a stream's timebase is known relative to its domain.
 - **ClockSource** `[enum]` in [mne](/docs/api/core/) — What the anchor of the clock model is derived from.
 - **CoilAccuracy** `[enum]` in [mne](/docs/api/core/)
+- **command_error** `[fn]` in [mne](/docs/api/core/)
+- **CommandEffect** `[enum]` in [mne](/docs/api/core/) — What invoking an entry may do, as bits of `CommandEntry::effects`; agents are granted effects (D40).
+- **CommandKind** `[enum]` in [mne](/docs/api/core/) — What an entry is.
+- **CommandOutcome** `[type]` in [mne](/docs/api/core/) — The result of an invocation: a JSON value matching the entry's result schema, or a [`CommandError`](/docs/api/engine/command-error).
 - **Compression** `[enum]` in [mne](/docs/api/core/) — How the bytes of a file are stored.
 - **compute_bridged_electrodes** `[fn]` in [mne](/docs/api/core/) — Detect bridged EEG electrodes.
 - **compute_connectivity** `[fn]` in [mne](/docs/api/core/) — Computes every connectivity method the settings ask for, as mne_connectivity.spectral_connectivity_epochs does for its spectral methods.
@@ -107,6 +117,7 @@ Index of 468 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **dipoleFitFuncs** `[type]` in [mne](/docs/api/core/) — Pointer alias for dipoleFitFuncsRec, used throughout the dipole fitting module.
 - **EdgeDirection** `[enum]` in [mne](/docs/api/core/) — Selects which incident edges of a node count.
 - **EdgeSet** `[enum]` in [mne](/docs/api/core/) — Selects all edges or only those passing the threshold.
+- **effect_names** `[fn]` in [mne](/docs/api/core/)
 - **EigenSampleMap** `[type]` in [mne](/docs/api/core/) — Strided read-only channels x samples map of one part of a view.
 - **electrode_positions** `[fn]` in [mne](/docs/api/core/) — The positions of the EEG electrodes of a montage, as the "ch_pos" of mne.channels.DigMontage.get_positions().
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
@@ -185,6 +196,7 @@ Index of 468 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **FWD_COILC_MAG** `[var]` in [mne](/docs/api/core/)
 - **FWD_COILC_PLANAR_GRAD** `[var]` in [mne](/docs/api/core/)
 - **FWD_COILC_UNKNOWN** `[var]` in [mne](/docs/api/core/)
+- **geometry_fits** `[fn]` in [mne](/docs/api/core/) — `StreamWriter::create()`, `DeviceBackend::addOutputStream()` and `StreamWriter::updateInfo()` reject a stream whose geometry does not fit its channels.
 - **hardware_addresses** `[fn]` in [mne](/docs/api/core/) — Lists the hardware addresses of the network interfaces that are up and running and are neither loopback nor point-to-point, in interface order, as the operating system lists them.
 - **HardwareAddress** `[type]` in [mne](/docs/api/core/) — A 48-bit hardware (MAC) address, most significant byte first.
 - **has_channel** `[fn]` in [mne](/docs/api/core/)
@@ -259,8 +271,11 @@ Index of 468 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **MRI_UCHAR** `[var]` in [mne](/docs/api/core/) — Unsigned char (8-bit).
 - **names_from_json** `[fn]` in [mne](/docs/api/core/)
 - **names_to_json** `[fn]` in [mne](/docs/api/core/)
+- **node_parameter_schema** `[fn]` in [mne](/docs/api/core/)
 - **node_policy_from_json** `[fn]` in [mne](/docs/api/core/) — Reads a policy from the JSON of a setup document: degradation_level, essential, overload ("skip", "decimate"), decimation, budget_us, overrun_limit, overrun ("report", "bypass", "stop"), hang_timeout_us, isolated, confidence_threshold; for outputs to a person amplitude_limit, energy_limit, energy_window_ms, on_fault, on_deadline, on_confidence, on_limit ("silence", "hold", "continue", "handler"), resume ("manual", "automatic") and hold_on_underrun.
 - **node_policy_to_json** `[fn]` in [mne](/docs/api/core/)
+- **NodeParameterType** `[enum]` in [mne](/docs/api/core/) — Type of a node parameter's value.
+- **NodeParameterValue** `[type]` in [mne](/docs/api/core/) — A node parameter's value: nothing, a flag, an integer, a number, a text or a list of numbers.
 - **NodeState** `[enum]` in [mne](/docs/api/core/) — How a node runs now.
 - **NOT_TRANSPOSED** `[var]` in [mne](/docs/api/core/) — Defines NOT_TRANSPOSED.
 - **numa_node_cpus** `[fn]` in [mne](/docs/api/core/)
@@ -287,6 +302,9 @@ Index of 468 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **os_pretty_name** `[fn]` in [mne](/docs/api/core/)
 - **OverloadAction** `[enum]` in [mne](/docs/api/core/) — What overload does to a degraded node.
 - **OverrunAction** `[enum]` in [mne](/docs/api/core/) — What the watchdog does with a node that overran its budget overrun_limit times in a row, or hangs.
+- **parameter_from_json** `[fn]` in [mne](/docs/api/core/) — Reads a parameter value from JSON, e.g.
+- **parameter_to_json** `[fn]` in [mne](/docs/api/core/)
+- **ParameterApply** `[enum]` in [mne](/docs/api/core/) — When a parameter change takes effect.
 - **parse_iso8601** `[fn]` in [mne](/docs/api/core/)
 - **parse_progress_line** `[fn]` in [mne](/docs/api/core/) — Parses a progress line of the form `"[progress] 42.5%"` or `"[progress] 42.5% message"` (case-insensitive tag, surrounding whitespace ignored).
 - **parse_xml** `[fn]` in [mne](/docs/api/core/) — Parses an XML document.
@@ -371,6 +389,7 @@ Index of 468 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **resolve_stream** `[fn]` in [mne](/docs/api/core/) — Resolve streams by a specific property value.
 - **resolve_streams** `[fn]` in [mne](/docs/api/core/) — Resolve all streams currently available on the network.
 - **resource_path** `[fn]` in [mne](/docs/api/core/)
+- **ResultKind** `[enum]` in [mne](/docs/api/core/) — What kind of result a node publishes for readers on other threads.
 - **ResumeMode** `[enum]` in [mne](/docs/api/core/) — How an output to a person leaves an incident.
 - **RingMemoryKind** `[enum]` in [mne](/docs/api/core/) — Kind of memory that holds the samples of a ring.
 - **run_process** `[fn]` in [mne](/docs/api/core/) — Runs a program and waits for it.
@@ -389,6 +408,7 @@ Index of 468 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **set_bipolar_reference** `[fn]` in [mne](/docs/api/core/) — Create bipolar derivations from EEG channels.
 - **set_eeg_reference** `[fn]` in [mne](/docs/api/core/) — Re-reference EEG channels to average, specific channel(s), or REST.
 - **set_this_thread_priority** `[fn]` in [mne](/docs/api/core/) — Sets the scheduling class of the calling thread.
+- **SignalGeometryKind** `[enum]` in [mne](/docs/api/core/) — What the channels of one sample form in space, as mne_acq's `StreamGeometryKind`.
 - **simulate_evoked** `[fn]` in [mne](/docs/api/core/) — Simulate evoked data from a source estimate and forward model.
 - **simulate_evoked_noiseless** `[fn]` in [mne](/docs/api/core/) — Simulate evoked data without noise.
 - **simulate_stc** `[fn]` in [mne](/docs/api/core/) — Create a synthetic source time course.
@@ -405,6 +425,7 @@ Index of 468 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **StreamChannelKind** `[enum]` in [mne](/docs/api/core/) — Signal kind of a channel.
 - **StreamDirection** `[enum]` in [mne](/docs/api/core/) — Direction of a stream as seen from the host.
 - **StreamErrorCode** `[enum]` in [mne](/docs/api/core/) — Stable error codes.
+- **StreamGeometryKind** `[enum]` in [mne](/docs/api/core/) — What the channels of one sample form in space.
 - **StreamUnit** `[enum]` in [mne](/docs/api/core/) — SI unit of the physical value of a channel (value = raw * scale + offset, times 10^unitExponent).
 - **StringList** `[type]` in [mne](/docs/api/core/) — Ordered list of names, e.g.
 - **StringList** `[type]` in [mne](/docs/api/core/) — Ordered list of names, e.g.
@@ -441,6 +462,10 @@ Index of 468 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **to_int** `[fn]` in [mne](/docs/api/core/)
 - **to_little_endian** `[fn]` in [mne](/docs/api/core/)
 - **to_lower** `[fn]` in [mne](/docs/api/core/)
+- **to_string** `[fn]` in [mne](/docs/api/core/)
+- **to_string** `[fn]` in [mne](/docs/api/core/)
+- **to_string** `[fn]` in [mne](/docs/api/core/)
+- **to_string** `[fn]` in [mne](/docs/api/core/)
 - **to_string** `[fn]` in [mne](/docs/api/core/)
 - **to_string** `[fn]` in [mne](/docs/api/core/)
 - **to_string** `[fn]` in [mne](/docs/api/core/)

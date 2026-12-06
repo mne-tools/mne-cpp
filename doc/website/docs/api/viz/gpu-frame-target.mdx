@@ -25,6 +25,24 @@ What a producer needs to know about the target before it builds a frame.
 
 No example of its own: Value type of the target size, pixel ratio and clip-space correction a backend hands to a frame producer.
 
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 105"
+    size.pixel_height = static_cast<int>(height * ratio);
+    size.device_pixel_ratio = ratio;
+    shell.resize(size);
+    GPUFrameTarget target;
+    target.pixel_width = size.pixel_width;
+    target.pixel_height = size.pixel_height;
+    target.device_pixel_ratio = ratio;
+    return renderer.render(shell.frame(target), shell.resources());
+}
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

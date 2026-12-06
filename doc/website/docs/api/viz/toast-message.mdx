@@ -1,0 +1,72 @@
+---
+id: toast-message
+title: "mne::viz::ToastMessage"
+sidebar_label: ToastMessage
+sidebar_position: 245
+---
+
+# ToastMessage
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/workbench_shell.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/workbench_shell.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/workbench_shell.h>`
+
+```cpp
+struct mne::viz::ToastMessage
+```
+
+A transient notification in the bottom-right corner.
+
+```cpp title="src/examples/ex_viz_workbench/main.cpp"
+WorkbenchShell& shell = screen.shell();
+shell.set_text_metrics(&metrics);
+RenderSurfaceSize size;
+size.width = width;
+size.height = height;
+size.pixel_width = static_cast<int>(width * ratio);
+size.pixel_height = static_cast<int>(height * ratio);
+size.device_pixel_ratio = ratio;
+shell.resize(size);
+GPUFrameTarget target;
+target.pixel_width = size.pixel_width;
+target.pixel_height = size.pixel_height;
+target.device_pixel_ratio = ratio;
+return renderer.render(shell.frame(target), shell.resources());
+```
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (runs under CTest)
+
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 260"
+        ToastMessage toast;
+        toast.id = "marker";
+        toast.title = "Event added";
+        toast.message = "Marker " + command.substr(11) + " at the current time.";
+        toast.severity = StatusSeverity::Positive;
+        toast.duration_ms = 2500;
+        shell.show_toast(toast);
+    }
+};
+shell.set_callbacks(commands);
+// ex_viz_workbench --window ends with Escape when nothing else takes it
+return host.run(shell, [&](std::int64_t now) {
+    screen->advance(now);
+}) >= 0
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

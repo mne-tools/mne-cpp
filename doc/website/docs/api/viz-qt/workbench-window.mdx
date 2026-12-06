@@ -1,0 +1,211 @@
+---
+id: workbench-window
+title: "mne::viz::qt::WorkbenchWindow"
+sidebar_label: WorkbenchWindow
+sidebar_position: 133
+---
+
+# WorkbenchWindow
+
+**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/kit/workbench_window.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/kit/workbench_window.h)
+
+`#include <mne/viz/backends/qt/viz_qt.h>`
+
+Minimal include: `#include <mne/viz/backends/qt/kit/workbench_window.h>`
+
+```cpp
+class mne::viz::qt::WorkbenchWindow
+```
+
+A top-level window showing a toolkit-free workbench: one [`RenderSurfaceView`](/docs/api/viz-qt/render-surface-view) filling the window, a native menu bar built from menu descriptions, native file dialogs and a window of its own for each detached tile.
+
+```cpp
+WorkbenchWindow window;
+window.setClient(&shell);
+window.setMenus(menus);
+window.setCommandHandler([&](const std::string& id) { shell.trigger(id); });
+window.setWorkspace(&workspace);
+window.show();
+```
+
+```cpp title="src/examples/ex_viz_workbench/qt_window.cpp"
+// The workbench fills a Qt window; its menus are native, the commands go back to the workbench
+qt::WorkbenchWindow window;
+window.setClient(&shell);
+window.setMenus({menu("File", {entry("palette.open", "Command palette", "Ctrl+K")}),
+                 menu("View", {entry("view.inspector", "Inspector", "Ctrl+I")})});
+window.setCommandHandler([&shell](const std::string& id) {
+    shell.trigger(id);
+});
+window.setWorkspace(&shell.workspace());
+window.resize(1600, 1000);
+window.show();
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    QMainWindow <|-- WorkbenchWindow
+```
+
+---
+
+## Public Methods
+
+### WorkbenchWindow(parent)
+
+Creates the window with an empty view.
+
+**Parameters:**
+
+- **parent** : *QWidget **
+  Parent widget.
+
+---
+
+### ~WorkbenchWindow()
+
+Closes the windows of detached tiles and detaches the clients.
+
+---
+
+### setClient(client)
+
+Shows a client, usually a [`WorkbenchShell`](/docs/api/viz/workbench-shell), in the whole window.
+
+**Parameters:**
+
+- **client** : *[RenderSurfaceClient](/docs/api/viz/render-surface-client) **
+  The client, not owned; nullptr shows nothing.
+
+---
+
+### view()
+
+**Returns:**
+
+- *[RenderSurfaceView](/docs/api/viz-qt/render-surface-view) ** — The view filling the window.
+
+---
+
+### setMenus(menus)
+
+Builds the native menu bar: each top-level description is a menu, its children are the entries (separators, submenus, check marks, shortcuts in portable form such as "Ctrl+K", shown as Cmd+K on macOS).
+
+**Parameters:**
+
+- **menus** : *const std::vector&lt; [MenuItemDescription](/docs/api/viz/menu-item-description) &gt; &*
+  The menus; replaces the previous ones.
+
+---
+
+### setCommandHandler(handler)
+
+Sets what runs when a menu entry is chosen.
+
+**Parameters:**
+
+- **handler** : *std::function&lt; void(const std::string &id)&gt;*
+  Receives the entry's command id.
+
+---
+
+### menuAction(id)
+
+**Parameters:**
+
+- **id** : *const std::string &*
+  A command id of the menus.
+
+**Returns:**
+
+- *QAction ** — The native action of the entry, e.g. to change its check mark or enabled state, or nullptr.
+
+---
+
+### setWorkspace(workspace)
+
+Shows the tiles that `workspace` detaches in windows of their own and docks a tile again when its window closes.
+
+Chains to the workspace's detach and redock callbacks, so set them first.
+
+**Parameters:**
+
+- **workspace** : *[TileWorkspace](/docs/api/viz/tile-workspace) **
+  The workspace, not owned; it outlives the window or is replaced first. nullptr disconnects it.
+
+---
+
+### detachedTileCount()
+
+**Returns:**
+
+- *int* — The number of windows of detached tiles.
+
+---
+
+### detachedTileView(tile)
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  A tile id.
+
+**Returns:**
+
+- *[RenderSurfaceView](/docs/api/viz-qt/render-surface-view) ** — The view of the tile's window, or nullptr if it is docked.
+
+---
+
+### openFile(title, filter, directory)
+
+Asks for a file to open with the native dialog.
+
+**Parameters:**
+
+- **title** : *const std::string &*
+  Title of the dialog.
+
+- **filter** : *const std::string &*
+  Name filter, e.g. "FIFF files (*.fif)"; empty for all files.
+
+- **directory** : *const std::string &*
+  Directory shown first; empty for the current one.
+
+**Returns:**
+
+- *std::optional&lt; std::string &gt;* — The chosen path, or nothing if the dialog was cancelled.
+
+---
+
+### saveFile(title, filter, path)
+
+Asks for a file to save to with the native dialog.
+
+**Parameters:**
+
+- **title** : *const std::string &*
+  Title of the dialog.
+
+- **filter** : *const std::string &*
+  Name filter; empty for all files.
+
+- **path** : *const std::string &*
+  Suggested path or directory; empty for the current directory.
+
+**Returns:**
+
+- *std::optional&lt; std::string &gt;* — The chosen path, or nothing if the dialog was cancelled.
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

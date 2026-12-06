@@ -497,6 +497,22 @@ Changes the emphasis of an [`Info`](/docs/api/core/info) field.
 
 ---
 
+### set_enabled(key, enabled)
+
+Enables or disables a field, e.g.
+
+a device control that is not available in the device's state.
+
+**Parameters:**
+
+- **key** : *const std::string &*
+  Field key.
+
+- **enabled** : *bool*
+  Whether the field takes input; enabled_if must hold as well.
+
+---
+
 ### value(key)
 
 **Parameters:**
@@ -656,6 +672,22 @@ Removes a listener.
 - Build target: `ex_viz_figures` (runs under CTest)
 
 ## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 1634"
+FormView& form_view(SettingsForm& form, bool inInspector)
+{
+    // In the inspector the panel lies on the inspector's surface, in a tile on a light well
+    Theme theme = m_theme;
+    theme.background = inInspector ? m_theme.surface : m_theme.surface_sunken;
+    theme.padding = inInspector ? 12.0 : m_theme.padding;
+    m_formViews.push_back(std::make_unique<FormView>(form, theme));
+    return *m_formViews.back();
+}
+````
 
 ### [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx)
 

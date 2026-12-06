@@ -1,0 +1,45 @@
+---
+id: control-state
+title: "mne::viz::ControlState"
+sidebar_label: ControlState
+sidebar_position: 226
+---
+
+# ControlState
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/chrome_painter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/chrome_painter.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/chrome_painter.h>`
+
+```cpp
+struct mne::viz::ControlState
+```
+
+The interaction state of a control while it is drawn.
+
+```cpp title="src/examples/ex_viz_workbench/mockups.cpp"
+painter.surface(box, 10.0, t.surface, t.border, Theme::Elevation::Raised);
+const Rect badge{box.x + 12.0, box.y + 14.0, 30.0, 30.0};
+canvas.set_pen(Pen::none());
+canvas.set_brush(Brush::solid(t.accent_subtle));
+canvas.draw_rounded_rect(badge, 8.0, 8.0);
+painter.icon(s.icon, badge.adjusted(7.0, 7.0, -7.0, -7.0), t.accent_foreground);
+const double cw = painter.chip_width(s.latency);
+painter.chip(Rect{box.right() - cw - 12.0, box.y + 18.0, cw, 20.0}, s.latency, s.severity);
+painter.text(Rect{box.x + 12.0, box.y + 54.0, box.width - 24.0, 18.0}, s.name, t.font(t.font_size, true), t.text);
+painter.text(Rect{box.x + 12.0, box.y + 74.0, box.width - 24.0, 16.0}, s.detail, t.font(t.caption_font_size), t.muted_text);
+```
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

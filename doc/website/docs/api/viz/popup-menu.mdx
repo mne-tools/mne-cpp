@@ -1,0 +1,179 @@
+---
+id: popup-menu
+title: "mne::viz::PopupMenu"
+sidebar_label: PopupMenu
+sidebar_position: 219
+---
+
+# PopupMenu
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/popup_menu.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/popup_menu.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/popup_menu.h>`
+
+```cpp
+class mne::viz::PopupMenu
+```
+
+A drawn popup menu: a raised list of commands below an anchor, chosen by pointer or keyboard (arrows, Home, End, Return, Escape).
+
+Used for overflow menus and select boxes; hosts with native menus show the same descriptions natively.
+
+---
+
+## Public Methods
+
+### open(items, anchor, bounds, theme, metrics, min_width)
+
+Opens the menu.
+
+**Parameters:**
+
+- **items** : *const std::vector&lt; [MenuItemDescription](/docs/api/viz/menu-item-description) &gt; &*
+  The entries; submenus are shown flat.
+
+- **anchor** : *const [Rect](/docs/api/viz/rect) &*
+  The control that opened it; the menu opens below (or above) it.
+
+- **bounds** : *const [Rect](/docs/api/viz/rect) &*
+  The rectangle the menu stays inside.
+
+- **theme** : *const [Theme](/docs/api/viz/theme) &*
+  Tokens for the metrics.
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) &*
+  Metrics of the text.
+
+- **min_width** : *double*
+  Smallest width, e.g. the width of a select box.
+
+---
+
+### close()
+
+Closes the menu.
+
+---
+
+### is_open()
+
+**Returns:**
+
+- *bool* — Whether the menu is open.
+
+---
+
+### rect()
+
+**Returns:**
+
+- *const [Rect](/docs/api/viz/rect) &* — The menu's outline.
+
+---
+
+### layer_rect()
+
+**Returns:**
+
+- *[Rect](/docs/api/viz/rect)* — The rectangle of the menu with room for its shadow: the rectangle of the layer it is drawn into.
+
+---
+
+### items()
+
+**Returns:**
+
+- *const std::vector&lt; [MenuItemDescription](/docs/api/viz/menu-item-description) &gt; &* — The entries.
+
+---
+
+### highlighted()
+
+**Returns:**
+
+- *int* — Index of the highlighted entry, -1 for none.
+
+---
+
+### revision()
+
+**Returns:**
+
+- *std::uint64_t* — Changes whenever the drawn menu changes.
+
+---
+
+### draw(theme, metrics)
+
+Draws the menu into a display list of the size of `layer_rect()`.
+
+**Parameters:**
+
+- **theme** : *const [Theme](/docs/api/viz/theme) &*
+  Tokens.
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) &*
+  Text metrics.
+
+**Returns:**
+
+- *[DisplayList](/docs/api/viz/display-list)* — The display list.
+
+---
+
+### paint(canvas, theme, metrics)
+
+Draws the menu onto a canvas in the coordinates of `open()`'s rectangles.
+
+**Parameters:**
+
+- **canvas** : *[Canvas](/docs/api/viz/canvas) &*
+  The canvas.
+
+- **theme** : *const [Theme](/docs/api/viz/theme) &*
+  Tokens.
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) &*
+  Text metrics.
+
+---
+
+### handle_pointer(event)
+
+A pointer event in the coordinates of `open()`'s rectangles.
+
+**Parameters:**
+
+- **event** : *const [PointerEvent](/docs/api/viz/pointer-event) &*
+  The event.
+
+**Returns:**
+
+- *std::string* — The id of the chosen command; empty if nothing was chosen. A press outside closes the menu.
+
+---
+
+### handle_key(event)
+
+A key while the menu is open.
+
+**Parameters:**
+
+- **event** : *const [KeyEvent](/docs/api/viz/key-event) &*
+  The key.
+
+**Returns:**
+
+- *std::string* — The id of the chosen command; empty if nothing was chosen.
+
+---
+
+## Example
+
+No example of its own: Drawn menu of the tile overflow buttons and select boxes, opened by TileWorkspace and FormView; exercised by test_viz_workbench.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

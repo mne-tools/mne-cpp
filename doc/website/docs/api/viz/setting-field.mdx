@@ -27,6 +27,20 @@ No example of its own: Value type describing one field of a SettingsForm.
 
 ## Used in examples
 
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 1543"
+ControlDescription status(std::string id, std::string label, std::string group, std::string text, SettingField::Tone tone)
+{
+    ControlDescription c = control(std::move(id), ControlDescription::Kind::Status, std::move(label), std::move(group));
+    c.value = std::move(text);
+    c.severity = tone;
+    return c;
+}
+````
+
 ### [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx)
 
 Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.

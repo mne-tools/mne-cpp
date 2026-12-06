@@ -1,0 +1,106 @@
+---
+id: parameter-change
+title: "mne::ParameterChange"
+sidebar_label: ParameterChange
+sidebar_position: 99
+---
+
+# ParameterChange
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/node_parameter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/node_parameter.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/node_parameter.h>`
+
+```cpp
+class mne::ParameterChange
+```
+
+A change of a node's state, staged on a control thread and committed on the real-time thread at a block boundary.
+
+`commit()` swaps the staged state into the node; afterwards the object holds the state it replaced, which its destructor releases on the control thread (the retire phase). A change is committed at most once.
+
+A staged node change: `commit()` swaps it in without blocking, the destructor retires the old state.
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+// replay -> band-pass 1-40 Hz -> moving average of the newest 20 epochs per event code, and -> a view
+auto replay = StreamSource::open(std::format("fiff://{}?realtime=1&speed={}", path, parser.value("speed")));
+if (!replay) {
+    std::println(stderr, "{}", replay.error().message);
+    return EXIT_FAILURE;
+}
+auto filter = std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0, .picks = {}});
+EvokedStream::Settings epochs;
+epochs.pre_stim = static_cast<int>(std::lround(0.1 * sfreq));
+epochs.post_stim = static_cast<int>(std::lround(0.3 * sfreq));
+epochs.trigger_channel = trigger;
+epochs.averages = 20;
+epochs.baseline = std::pair(-0.1f, 0.0f);
+epochs.event_codes = codes;
+auto average = std::make_shared<EvokedStream>(epochs);
+NodeGraph graph;
+graph.add("source", *replay).add("filter", filter).add("average", average).add("display", display);
+graph.connect("source", "filter").connect("filter", "average").connect("filter", "display");
+auto compiled = CompiledGraph::compile(graph, {.block_size = 64});
+if (!compiled) {
+    std::println(stderr, "{}", compiled.error().message);
+    return EXIT_FAILURE;
+}
+for (const NodeParameterInfo& info : filter->parameters()) {
+    std::println("  filter/{} ({}, {}, {}): {}", info.id, to_string(info.type), info.unit.empty() ? std::string("-") : info.unit, to_string(info.apply),
+                 value_text(*filter->parameter(info.id)));
+}
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    ParameterChange <|-- ParameterSwap__T__
+```
+
+---
+
+## Public Methods
+
+### ~ParameterChange()
+
+Releases the staged or, after `commit()`, the replaced state; on a control thread.
+
+---
+
+### commit()
+
+Swaps the staged state into the node, between two calls of its process(), on the thread that runs it.
+
+Allocates nothing, takes no lock and never blocks.
+
+---
+
+### ParameterChange()
+
+---
+
+### operator=()
+
+---
+
+### ParameterChange()
+
+---
+
+### operator=()
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

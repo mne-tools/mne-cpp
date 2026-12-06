@@ -378,6 +378,22 @@ void acquire(StreamReader& input, std::vector<StreamReader>& others, StreamWrite
     const double lsb = kFullScale / 32767.0;
 ````
 
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 326"
+volume.geometry.voxelSize = {3.0, 3.0, 4.0};
+volume.geometry.affine = {3.0, 0.0, 0.0, -96.0, 0.0, 3.0, 0.0, -96.0, 0.0, 0.0, 4.0, -60.0, 0.0, 0.0, 0.0, 1.0};
+volume.geometry.frame = "scanner";
+auto writer = StreamWriter::create(volume);
+StreamSource frames(writer->stream(), nullptr);
+const auto signal = frames.prepare({}, 2);
+ok &= expect(writer && signal && signal->front().geometry.kind == SignalGeometryKind::Volume && signal->front().geometry.voxel_count() == volume.channels.size(),
+             std::format("A {}x{}x{} volume stream reaches the engine with its geometry", volume.geometry.shape[0], volume.geometry.shape[1],
+                         volume.geometry.shape[2]));
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

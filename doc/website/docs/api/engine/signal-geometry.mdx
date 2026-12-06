@@ -1,0 +1,76 @@
+---
+id: signal-geometry
+title: "mne::SignalGeometry"
+sidebar_label: SignalGeometry
+sidebar_position: 103
+---
+
+# SignalGeometry
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/node.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/node.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/node.h>`
+
+```cpp
+struct mne::SignalGeometry
+```
+
+The geometry of a signal whose samples are images, volumes or k-space readouts (D38), carried by a [`StreamSource`](/docs/api/engine/stream-source) from mne_acq's `StreamInfo::geometry`.
+
+For ImageFrame and Volume the channels are voxels, x fastest, then y, then z (channel c = x + nx * (y + ny * z), as NIfTI), so a block of N samples is a series of N frames; the affine maps voxel indices (x, y, z, 1) to millimetres in `frame`. For KSpace the channels are receive coils and the k-space position of each readout comes with the device's segment headers, read as `trajectory` names.
+
+Optional geometry of a signal: kind, frame shape, voxel size and voxel to millimetre affine.
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+// A volume stream: one channel per voxel, x fastest; the geometry travels with the stream into the engine
+StreamInfo volume;
+volume.name = "bold";
+volume.sfreq = 0.5;
+volume.channels.resize(64 * 64 * 30);
+volume.geometry.kind = StreamGeometryKind::Volume;
+volume.geometry.shape = {64, 64, 30};
+volume.geometry.voxelSize = {3.0, 3.0, 4.0};
+volume.geometry.affine = {3.0, 0.0, 0.0, -96.0, 0.0, 3.0, 0.0, -96.0, 0.0, 0.0, 4.0, -60.0, 0.0, 0.0, 0.0, 1.0};
+volume.geometry.frame = "scanner";
+auto writer = StreamWriter::create(volume);
+StreamSource frames(writer->stream(), nullptr);
+const auto signal = frames.prepare({}, 2);
+```
+
+---
+
+## Public Methods
+
+### voxel_count()
+
+**Returns:**
+
+- *std::uint64_t* — Voxels of one frame, nx * ny * nz; 0 without a geometry.
+
+---
+
+### operator==(other)
+
+**Parameters:**
+
+- **other** : *const [SignalGeometry](/docs/api/engine/signal-geometry) &*
+  Another geometry.
+
+**Returns:**
+
+- *bool* — Whether both are the same.
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

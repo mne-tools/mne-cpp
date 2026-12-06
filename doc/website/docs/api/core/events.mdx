@@ -292,28 +292,19 @@ ok &= expect(evoked.nave == 6 && near(evoked.data.topRows(306).norm(), 6.0801191
              "Epochs::average matches mne Epochs.average");
 ````
 
-### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
 
-Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 481"
-    events = read_events_fif(t_sEventName.toStdU16String()).value().events;
-    printf("Events read from %s\n", t_sEventName.toUtf8().constData());
-} else {
-    //
-    //   Binary file
-    //
-    p = t_fileRaw.fileName().indexOf(".fif");
-    if (p > 0) {
-        if (auto read = read_events_fif(t_sEventName.toStdU16String())) {
-            events = std::move(read->events);
-        } else {
-            printf("Error while read events.\n");
-            return 0;
-        }
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 1453"
+    return {RailEntry{"sources", Icon::Plug, "Sources", 0, false}, RailEntry{"pipeline", Icon::Pipeline, "Pipeline", 0, false},
+            RailEntry{"events", Icon::Flag, "Events", 0, false}, RailEntry{"notes", Icon::Notes, "Notes", 0, false},
+            RailEntry{"protocol", Icon::Protocol, "Protocol", 0, false}, RailEntry{"help", Icon::Help, "Help", 0, true},
+            RailEntry{"settings", Icon::Sliders, "Settings", 0, true}};
+}
 ````
 
-Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).
+Also used in [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).
 
 ## Authors of this file
 

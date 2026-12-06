@@ -422,7 +422,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/base/cycle-clock',
         'api/base/duration-histogram',
         'api/base/duration-summary',
-        'api/base/denormal-flush-scope'
+        'api/base/denormal-flush-scope',
+        'api/base/latest-value'
       ],
     },
     {
@@ -559,7 +560,20 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/engine/signal-output',
         'api/engine/head-position-fit',
         'api/engine/stream-output',
-        'api/engine/stream-output-settings'
+        'api/engine/stream-output-settings',
+        'api/engine/node-parameter-info',
+        'api/engine/parameter-change',
+        'api/engine/parameter-swap',
+        'api/engine/parameter-commit',
+        'api/engine/published-result-info',
+        'api/engine/signal-geometry',
+        'api/engine/display-output',
+        'api/engine/display-ring',
+        'api/engine/display-memory',
+        'api/engine/display-memory-provider',
+        'api/engine/command-registry',
+        'api/engine/command-entry',
+        'api/engine/command-error'
       ],
     },
     {
@@ -764,7 +778,43 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/topo-interpolator-options',
         'api/viz/figure-writer',
         'api/viz/brain-snapshot',
-        'api/viz/report'
+        'api/viz/report',
+        'api/viz/workbench-shell',
+        'api/viz/tile-workspace',
+        'api/viz/detached-tile-view',
+        'api/viz/tile-layout',
+        'api/viz/command-palette',
+        'api/viz/chrome-painter',
+        'api/viz/popup-menu',
+        'api/viz/hit-regions',
+        'api/viz/surface-compositor',
+        'api/viz/embedded-surface',
+        'api/viz/alert-entry',
+        'api/viz/confirmation-dialog',
+        'api/viz/control-description',
+        'api/viz/control-state',
+        'api/viz/event-strip-content',
+        'api/viz/health-indicator',
+        'api/viz/hit-region',
+        'api/viz/inspector-row',
+        'api/viz/inspector-section',
+        'api/viz/marker-key',
+        'api/viz/menu-item-description',
+        'api/viz/palette-entry',
+        'api/viz/preset-card',
+        'api/viz/quick-control',
+        'api/viz/rail-entry',
+        'api/viz/recent-setup',
+        'api/viz/status-item',
+        'api/viz/theme-shadow',
+        'api/viz/tile-arrangement',
+        'api/viz/tile-divider-slot',
+        'api/viz/tile-stack-slot',
+        'api/viz/timeline-marker',
+        'api/viz/toast-message',
+        'api/viz/welcome-content',
+        'api/viz/workbench-tile',
+        'api/viz/workflow-step'
       ],
     },
     {
@@ -829,7 +879,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz-qt/qt-settings-store',
         'api/viz-qt/item-list-view',
         'api/viz-qt/item-tree-view',
-        'api/viz-qt/render-surface-view'
+        'api/viz-qt/render-surface-view',
+        'api/viz-qt/workbench-window'
       ],
     },
     {
@@ -909,7 +960,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/acq/lsl-stream-outlet',
         'api/acq/lsl-channel-description',
         'api/acq/output-capture',
-        'api/acq/output-capture-stats'
+        'api/acq/output-capture-stats',
+        'api/acq/stream-geometry'
       ],
     },
     {type: 'doc', id: 'api/acq-fiff/index', label: "Acquisition: FIFF Bridge"}

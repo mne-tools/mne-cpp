@@ -29,6 +29,22 @@ No example of its own: Font request value type set on Canvas and passed to the p
 
 ## Used in examples
 
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 558"
+    canvas.set_pen(Pen::none());
+    canvas.set_brush(Brush::solid(with_alpha(t.alarm_medium, t.is_dark ? 30 : 34)));
+    canvas.draw_rect(Rect{x0, plot.y, x1 - x0, plot.height});
+    const Font font = t.font(t.caption_font_size, true);
+    const double w = painter.text_width(font, label) + 12.0;
+    canvas.set_brush(Brush::solid(with_alpha(t.alarm_medium, t.is_dark ? 70 : 90)));
+    canvas.draw_rounded_rect(Rect{x0, plot.bottom() - 20.0, w, 16.0}, 4.0, 4.0);
+    painter.text(Rect{x0, plot.bottom() - 20.0, w, 16.0}, label, font, t.is_dark ? t.text : Color{80, 50, 0}, Align::Center);
+}
+````
+
 ### [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx)
 
 Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
@@ -61,28 +77,7 @@ void draw_colorbar(viz::Canvas& canvas, const viz::Rect& bar, double low, double
     canvas.draw_text(viz::Rect{bar.right() + 6.0, bar.top() - 10.0, 80.0, 20.0}, viz::Align::Left | viz::Align::VCenter, std::format("{:.3g}", high));
 ````
 
-### [ex_decoding](../../examples/ml/ex_decoding.mdx)
-
-Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
-
-````cpp title="src/examples/ex_decoding/main.cpp, line 141"
-//=============================================================================================================
-/** Grouped bars, one group per channel, with a value axis, a zero line and a legend. */
-viz::DisplayList bar_panel(const std::string& title, const std::vector<BarSeries>& series, double width, double height,
-                           const viz::TextMetrics& metrics, const viz::Font& font)
-{
-    const double line = metrics.height(font);
-    const double left = 56.0;
-    const double top = 3.0 * line + 22.0;
-    const double plotWidth = width - left - 12.0;
-    const double plotHeight = height - top - 2.0 * line - 20.0;
-    const auto groups = static_cast<Index>(series.front().values.size());
-    double lo = 0.0;
-    double hi = 0.0;
-    for (const BarSeries& s : series) {
-````
-
-Also used in [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_channels](../../examples/channels/ex_channels.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_math](../../examples/viz/ex_math.mdx), [ex_warp](../../examples/viz/ex_warp.mdx), [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_fs](../../examples/viz/ex_fs.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_ieeg](../../examples/viz/ex_ieeg.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx), [ex_mri](../../examples/viz/ex_mri.mdx), [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_stats](../../examples/stats/ex_stats.mdx), [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_core_api](../../examples/viz/ex_core_api.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_dsp_streaming](../../examples/dsp/ex_dsp_streaming.mdx), [ex_engine](../../examples/engine/ex_engine.mdx), [ex_engine_audio_output](../../examples/engine/ex_engine_audio_output.mdx), [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx), [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx), [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx), [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_lsl](../../examples/acq/ex_lsl.mdx), [ex_ml](../../examples/ml/ex_ml.mdx), [ex_mna](../../examples/viz/ex_mna.mdx), [ex_network](../../examples/network/ex_network.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_pybridge](../../examples/pybridge/ex_pybridge.mdx), [ex_read_bem](../../examples/fwd/ex_read_bem.mdx), [ex_report](../../examples/viz/ex_report.mdx).
+Also used in [ex_decoding](../../examples/ml/ex_decoding.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_channels](../../examples/channels/ex_channels.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_math](../../examples/viz/ex_math.mdx), [ex_warp](../../examples/viz/ex_warp.mdx), [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_fs](../../examples/viz/ex_fs.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_ieeg](../../examples/viz/ex_ieeg.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx), [ex_mri](../../examples/viz/ex_mri.mdx), [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_stats](../../examples/stats/ex_stats.mdx), [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_core_api](../../examples/viz/ex_core_api.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_dsp_streaming](../../examples/dsp/ex_dsp_streaming.mdx), [ex_engine](../../examples/engine/ex_engine.mdx), [ex_engine_audio_output](../../examples/engine/ex_engine_audio_output.mdx), [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx), [ex_engine_live](../../examples/engine/ex_engine_live.mdx), [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx), [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx), [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_lsl](../../examples/acq/ex_lsl.mdx), [ex_ml](../../examples/ml/ex_ml.mdx), [ex_mna](../../examples/viz/ex_mna.mdx), [ex_network](../../examples/network/ex_network.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_pybridge](../../examples/pybridge/ex_pybridge.mdx), [ex_read_bem](../../examples/fwd/ex_read_bem.mdx), [ex_report](../../examples/viz/ex_report.mdx).
 
 ## Authors of this file
 

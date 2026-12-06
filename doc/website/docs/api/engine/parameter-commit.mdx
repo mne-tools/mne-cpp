@@ -1,0 +1,65 @@
+---
+id: parameter-commit
+title: "mne::ParameterCommit"
+sidebar_label: ParameterCommit
+sidebar_position: 101
+---
+
+# ParameterCommit
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/compiled_graph.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/compiled_graph.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/compiled_graph.h>`
+
+```cpp
+struct mne::ParameterCommit
+```
+
+A live parameter change that took effect, reported to the control side by `CompiledGraph::retire_parameters()`.
+
+One committed parameter change: which node and parameter, the value, and the sample it applies from.
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+std::vector<ParameterCommit> commits = executor->retire_parameters();
+for (const ParameterCommit& commit : commits) {
+    std::println("  {}/{} = {} from sample {} (block {}{})", commit.node, commit.parameter, value_text(commit.value), commit.sample,
+                 commit.block, commit.restarted ? ", restart" : "");
+}
+```
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 293"
+std::vector<ParameterCommit> commits = executor->retire_parameters();
+for (const ParameterCommit& commit : commits) {
+    std::println("  {}/{} = {} from sample {} (block {}{})", commit.node, commit.parameter, value_text(commit.value), commit.sample,
+                 commit.block, commit.restarted ? ", restart" : "");
+}
+const RunStats stats = executor->stats();
+const auto changed = std::ranges::find(commits, std::string("h_freq"), &ParameterCommit::parameter);
+ok &= expect(lowered && fewer && longer && commits.size() == 3 && changed != commits.end(),
+             std::format("Three changes took effect at block boundaries; the cut-off from sample {} ({:.2f} s)", changed != commits.end() ? changed->sample : 0,
+                         changed != commits.end() ? static_cast<double>(changed->sample) / sfreq : 0.0));
+ok &= expect(ran && stats.gaps == 0 && stats.swaps == 1 && stats.samples > 0,
+             std::format("{} samples in {} blocks, one graph swapped in for the new epoch length, no gap", stats.samples, stats.blocks));
+ok &= expect(viewFrames + display->overruns() == (stats.samples + 3) / 4,
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

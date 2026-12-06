@@ -1,0 +1,330 @@
+---
+id: tile-layout
+title: "mne::viz::TileLayout"
+sidebar_label: TileLayout
+sidebar_position: 216
+---
+
+# TileLayout
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/tile_layout.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/tile_layout.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/tile_layout.h>`
+
+```cpp
+class mne::viz::TileLayout
+```
+
+The layout tree of a workbench: splits (horizontal or vertical, with weights) whose leaves are tab stacks of tiles named by id.
+
+Tiles are added beside or onto other tiles, moved, closed, maximised and detached into windows of their own and docked again where they were. Empty stacks and splits with one child collapse. The layout is stored as JSON, e.g. in the application section of an MNA project:
+
+```cpp
+{"version": 1, "focus": "raw", "maximised": "",
+ "root": {"split": "horizontal", "weights": [0.62, 0.38],
+          "children": [{"tabs": ["raw"], "active": 0}, {"tabs": ["butterfly", "topo"], "active": 1}]},
+ "detached": [{"tile": "hpi", "anchor": "raw", "side": "bottom"}]}
+```
+
+```cpp title="src/examples/ex_viz_workbench/main.cpp"
+// The arrangement of the tiles is saved with the session and restored from its JSON
+const std::string json = shell.workspace().layout().to_json();
+const std::optional<TileLayout> restored = TileLayout::from_json(json);
+```
+
+---
+
+## Public Methods
+
+### add_tile(tile, target, side, index)
+
+Adds a tile.
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  Id of the new tile; ids are unique.
+
+- **target** : *const std::string &*
+  Tile it is placed relative to; empty for the whole layout.
+
+- **side** : *DockSide*
+  Where it goes relative to `target`.
+
+- **index** : *int*
+  For `DockSide::Center` the tab position, -1 after the shown tab.
+
+**Returns:**
+
+- *bool* — Whether it was added (false for a known id or an unknown target).
+
+---
+
+### remove_tile(tile)
+
+Removes a tile; an empty stack and a split with one child left collapse.
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  The tile.
+
+**Returns:**
+
+- *bool* — Whether it was in the layout.
+
+---
+
+### move_tile(tile, target, side, index)
+
+Moves a tile beside or onto another tile, e.g.
+
+at the end of a drag.
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  The tile.
+
+- **target** : *const std::string &*
+  The tile it is dropped on.
+
+- **side** : *DockSide*
+  Where it goes relative to `target`.
+
+- **index** : *int*
+  For `DockSide::Center` the tab position, -1 for the end.
+
+**Returns:**
+
+- *bool* — Whether the layout changed.
+
+---
+
+### activate(tile)
+
+Shows a tile in its stack and gives it the focus.
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  The tile.
+
+**Returns:**
+
+- *bool* — Whether it is in the layout.
+
+---
+
+### focused_tile()
+
+**Returns:**
+
+- *const std::string &* — The tile with the focus, empty for none.
+
+---
+
+### contains(tile)
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  A tile id.
+
+**Returns:**
+
+- *bool* — Whether the tile is in the layout (not detached).
+
+---
+
+### tiles()
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The tiles in the layout in depth-first tab order.
+
+---
+
+### empty()
+
+**Returns:**
+
+- *bool* — Whether no tile is in the layout.
+
+---
+
+### maximise(tile)
+
+Shows one tile over the whole layout.
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  The tile.
+
+**Returns:**
+
+- *bool* — Whether it is in the layout.
+
+---
+
+### restore()
+
+Shows all tiles again after `maximise()`.
+
+---
+
+### maximised()
+
+**Returns:**
+
+- *const std::string &* — The maximised tile, empty for none.
+
+---
+
+### detach(tile)
+
+Takes a tile out of the layout into a window of its own, remembering where it docks again.
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  The tile.
+
+**Returns:**
+
+- *bool* — Whether it was in the layout.
+
+---
+
+### redock(tile)
+
+Docks a detached tile where it was, or at the right of the layout if its neighbour is gone.
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  The tile.
+
+**Returns:**
+
+- *bool* — Whether it was detached.
+
+---
+
+### detached()
+
+**Returns:**
+
+- *const std::vector&lt; DetachedTile &gt; &* — The detached tiles.
+
+---
+
+### arrange(area, gap)
+
+Places stacks and dividers in a rectangle.
+
+**Parameters:**
+
+- **area** : *const [Rect](/docs/api/viz/rect) &*
+  The rectangle of the layout.
+
+- **gap** : *double*
+  Width of the dividers between children.
+
+**Returns:**
+
+- *[TileArrangement](/docs/api/viz/tile-arrangement)* — The stacks and dividers.
+
+---
+
+### drag_divider(divider, position, minimum)
+
+Moves a divider.
+
+**Parameters:**
+
+- **divider** : *const [TileDividerSlot](/docs/api/viz/tile-divider-slot) &*
+  The divider, from `arrange()`.
+
+- **position** : *double*
+  The new centre of the divider along the split, in the coordinates of `arrange()`.
+
+- **minimum** : *double*
+  Smallest size of either child.
+
+**Returns:**
+
+- *bool* — Whether the weights changed.
+
+---
+
+### weights(path)
+
+**Parameters:**
+
+- **path** : *const std::vector&lt; int &gt; &*
+  Child indices from the root to a split.
+
+**Returns:**
+
+- *std::vector&lt; double &gt;* — The weights of the split's children, empty if `path` is no split.
+
+---
+
+### to_json()
+
+**Returns:**
+
+- *std::string* — The layout as JSON (see the class description).
+
+---
+
+## Static Methods
+
+### from_json(json)
+
+Reads a layout written by `to_json()`.
+
+**Parameters:**
+
+- **json** : *std::string_view*
+  The JSON text.
+
+**Returns:**
+
+- *std::optional&lt; [TileLayout](/docs/api/viz/tile-layout) &gt;* — The layout, or none if the text is not a valid layout.
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (runs under CTest)
+
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 175"
+    // The arrangement of the tiles is saved with the session and restored from its JSON
+    const std::string json = shell.workspace().layout().to_json();
+    const std::optional<TileLayout> restored = TileLayout::from_json(json);
+    if (!restored || restored->to_json() != json) {
+        std::fprintf(stderr, "The layout did not survive its JSON\n");
+        return 1;
+    }
+    FigureWriter::save(first, "workbench_record", "The Record screen of the new MNE Scan in Clinic Light, drawn by mne_viz's workbench.");
+    shell.attach(nullptr);
+    return first.width == 3200 && first.height == 2000 ? 0 : 1;
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

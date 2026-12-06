@@ -1,0 +1,101 @@
+---
+id: hit-regions
+title: "mne::viz::HitRegions"
+sidebar_label: HitRegions
+sidebar_position: 220
+---
+
+# HitRegions
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/hit_regions.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/hit_regions.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/hit_regions.h>`
+
+```cpp
+class mne::viz::HitRegions
+```
+
+The interactive rectangles of a drawn component, in drawing order: a later region lies on top of an earlier one.
+
+Components record them while they draw, so hit tests always match what is seen; the focusable regions in drawing order are the Tab order.
+
+---
+
+## Public Methods
+
+### clear()
+
+Forgets all regions, before drawing again.
+
+---
+
+### add(region)
+
+Records a region.
+
+**Parameters:**
+
+- **region** : *[HitRegion](/docs/api/viz/hit-region)*
+  The region.
+
+---
+
+### at(point)
+
+**Parameters:**
+
+- **point** : *[Point](/docs/api/viz/point)*
+  A point.
+
+**Returns:**
+
+- *const [HitRegion](/docs/api/viz/hit-region) ** — The topmost region containing `point`, or nullptr.
+
+---
+
+### find(id)
+
+**Parameters:**
+
+- **id** : *const std::string &*
+  A region id.
+
+**Returns:**
+
+- *const [HitRegion](/docs/api/viz/hit-region) ** — The region with that id, or nullptr.
+
+---
+
+### next_focus(current, backward)
+
+**Parameters:**
+
+- **current** : *const std::string &*
+  Id of the focused region, empty for none.
+
+- **backward** : *bool*
+  Whether to go back (Shift+Tab).
+
+**Returns:**
+
+- *std::string* — Id of the next focusable region in drawing order, wrapping around; empty if there is none.
+
+---
+
+### regions()
+
+**Returns:**
+
+- *const std::vector&lt; [HitRegion](/docs/api/viz/hit-region) &gt; &* — All regions in drawing order.
+
+---
+
+## Example
+
+No example of its own: Pointer and focus bookkeeping inside the workbench clients (TileWorkspace, WorkbenchShell, CommandPalette); exercised by test_viz_workbench.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

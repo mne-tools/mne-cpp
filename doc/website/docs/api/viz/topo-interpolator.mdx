@@ -220,6 +220,27 @@ const double atCentre = field.value_at({0.0, 0.0});
 ok &= expect(topoPng && topoMap.color_max() == 2.0 && std::abs(atCentre) < 1e-6, "the topomap is symmetric around 0 and zero between opposite sensors");
 ````
 
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 797"
+TopoInterpolator interpolator(evoked.magPositions, Point{0.0, 0.0}, radius);
+interpolator.set_values(values);
+constexpr int kCells = 150;
+const std::vector<double> grid = interpolator.grid(-radius, radius, -radius, radius, kCells, kCells);
+auto image = std::make_shared<Image>(Image::transparent(kCells, kCells));
+for (int y = 0; y < kCells; ++y) {
+    for (int x = 0; x < kCells; ++x) {
+        const double px = -1.0 + 2.0 * (x + 0.5) / kCells;
+        const double py = 1.0 - 2.0 * (y + 0.5) / kCells;
+        if (px * px + py * py > 1.0) {
+            continue;
+        }
+        const double v = grid[cell(x, kCells - 1 - y, kCells)];
+        if (!std::isfinite(v)) {
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

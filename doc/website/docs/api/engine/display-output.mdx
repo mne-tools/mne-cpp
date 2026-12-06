@@ -1,0 +1,193 @@
+---
+id: display-output
+title: "mne::DisplayOutput"
+sidebar_label: DisplayOutput
+sidebar_position: 104
+---
+
+# DisplayOutput
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/display_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/display_output.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/display_output.h>`
+
+```cpp
+class mne::DisplayOutput
+```
+
+A sink for live views: copies its input, decimated and reduced to a channel subset if asked, into a [`DisplayRing`](/docs/api/engine/display-ring) that a view reads on another thread (`ring()`).
+
+It never blocks the graph: when the view falls behind, frames are dropped and counted (`overruns()`). It delivers nothing to a person (`PersonOutput::None`).
+
+Sink that feeds a view on another thread through a lock-free ring, decimated and picked.
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+// The view's tap: every 4th sample of the EEG channel and the stimulus channel, 10 s in a lock-free ring
+auto display = std::make_shared<DisplayOutput>(DisplayOutput::Settings{.decimation = 4, .picks = {eeg, trigger}, .seconds = 10.0, .name = "eeg", .memory = nullptr});
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- DisplayOutput
+    click Node href "../../engine/node/"
+```
+
+---
+
+## Public Methods
+
+### DisplayOutput(settings)
+
+**Parameters:**
+
+- **settings** : *Settings*
+  Decimation, channels, ring length and memory.
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "display_output", input "in", no output, allocation-free, no output to a person.
+
+---
+
+### prepare(inputs, max_samples)
+
+Allocates the ring for the picked channels and the decimated rate.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  One signal.
+
+- **max_samples** : *Eigen::Index*
+  Most samples per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — No outputs, or ShapeMismatch (not one input), InvalidParameter (a pick out of range, a decimation below one, no sampling rate) or the provider's error.
+
+---
+
+### process(inputs, outputs)
+
+Writes the block's kept samples into the ring; never waits.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One block.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  None.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch.
+
+---
+
+### reset()
+
+Keeps the ring and what it holds; the reader decides what to show of a new stream.
+
+---
+
+### ring()
+
+**Returns:**
+
+- *std::shared_ptr&lt; [DisplayRing](/docs/api/engine/display-ring) &gt;* — The ring a view reads from; null before `prepare()`. A new `prepare()` makes a new ring.
+
+---
+
+### overruns()
+
+**Returns:**
+
+- *std::uint64_t* — Frames dropped because the view fell behind; 0 before `prepare()`.
+
+---
+
+### settings()
+
+**Returns:**
+
+- *const Settings &* — The settings.
+
+---
+
+### parameters()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — `parameter_infos()`.
+
+---
+
+### parameter(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "decimation" or "seconds".
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — Its value, or InvalidParameter.
+
+---
+
+### replacement(id, value)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "decimation" or "seconds".
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; [Node](/docs/api/engine/node) &gt; &gt;* — A new node with the new ring settings and the same picks, name and memory, or InvalidParameter.
+
+---
+
+## Static Methods
+
+### parameter_infos()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — The live parameters decimation and seconds, both by restart (a new ring); the descriptions [`NodeRegistry`](/docs/api/engine/node-registry) gives for "display_output".
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 159"
+// The view's tap: every 4th sample of the EEG channel and the stimulus channel, 10 s in a lock-free ring
+auto display = std::make_shared<DisplayOutput>(DisplayOutput::Settings{.decimation = 4, .picks = {eeg, trigger}, .seconds = 10.0, .name = "eeg", .memory = nullptr});
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

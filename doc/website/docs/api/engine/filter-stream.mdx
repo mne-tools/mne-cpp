@@ -19,7 +19,7 @@ class mne::FilterStream
 
 Filters every block with second-order sections of a Butterworth design (`IIRFilter::designButterworth`), carrying the state of each section from block to block.
 
-The result is causal and does not depend on how the stream is cut into blocks: it equals `IIRFilter::applySos` over the whole recording bit for bit. Stimulus channels pass unfiltered, so triggers keep their values for the nodes downstream.
+The result is causal and does not depend on how the stream is cut into blocks: it equals `IIRFilter::applySos` over the whole recording bit for bit. Stimulus channels pass unfiltered, so triggers keep their values for the nodes downstream. Type, order and cut-offs are live parameters: a change is designed on the control thread and swapped in at a block boundary (`CompiledGraph::set_parameter()`).
 
 Causal Butterworth filter node: low-, high-, band-pass or band-stop, state carried across blocks.
 
@@ -164,7 +164,56 @@ Clears the state of every section.
 
 **Returns:**
 
-- *const std::vector&lt; [IIRBiquad](/docs/api/dsp/iir-biquad) &gt; &* — The second-order sections of the last `prepare()`; empty before.
+- *const std::vector&lt; [IIRBiquad](/docs/api/dsp/iir-biquad) &gt; &* — The second-order sections in effect; empty before `prepare()`. Read it while the graph does not run.
+
+---
+
+### parameters()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — `parameter_infos()`.
+
+---
+
+### parameter(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "type", "order", "l_freq" or "h_freq".
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — The value set last, or InvalidParameter.
+
+---
+
+### stage_parameter(id, value)
+
+Designs the sections for the new type, order or cut-off and allocates their state; the commit swaps them in, keeping the state of every section if the number of sections stays the same, so the output continues without a reset.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "type", "order", "l_freq" or "h_freq".
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+**Returns:**
+
+- *EngineExpected&lt; std::unique_ptr&lt; [ParameterChange](/docs/api/engine/parameter-change) &gt; &gt;* — The change, nullptr before `prepare()` (the value is taken at once), or InvalidParameter (a cut-off that does not fit the sampling rate or the other cut-off).
+
+---
+
+## Static Methods
+
+### parameter_infos()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — The live parameters: type (a choice), order, l_freq and h_freq, all applied at a block boundary; the descriptions [`NodeRegistry`](/docs/api/engine/node-registry) gives for "filter_stream" and "filter_bandpass".
 
 ---
 
@@ -196,6 +245,27 @@ const auto make_graph = [](std::shared_ptr<SourceNode> source, std::shared_ptr<F
     NodeGraph graph;
     graph.add("source", std::move(source)).add("filter", std::move(filter)).add("average", std::move(average));
     graph.connect("source", "filter").connect("filter", "average");
+````
+
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 170"
+auto filter = std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0, .picks = {}});
+EvokedStream::Settings epochs;
+epochs.pre_stim = static_cast<int>(std::lround(0.1 * sfreq));
+epochs.post_stim = static_cast<int>(std::lround(0.3 * sfreq));
+epochs.trigger_channel = trigger;
+epochs.averages = 20;
+epochs.baseline = std::pair(-0.1f, 0.0f);
+epochs.event_codes = codes;
+auto average = std::make_shared<EvokedStream>(epochs);
+NodeGraph graph;
+graph.add("source", *replay).add("filter", filter).add("average", average).add("display", display);
+graph.connect("source", "filter").connect("filter", "average").connect("filter", "display");
+auto compiled = CompiledGraph::compile(graph, {.block_size = 64});
+if (!compiled) {
 ````
 
 ## Authors of this file

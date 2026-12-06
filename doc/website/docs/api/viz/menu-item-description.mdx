@@ -1,0 +1,64 @@
+---
+id: menu-item-description
+title: "mne::viz::MenuItemDescription"
+sidebar_label: MenuItemDescription
+sidebar_position: 233
+---
+
+# MenuItemDescription
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/popup_menu.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/popup_menu.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/popup_menu.h>`
+
+```cpp
+struct mne::viz::MenuItemDescription
+```
+
+One entry of a menu: a command, a check item, a separator or a submenu.
+
+```cpp title="src/examples/ex_viz_workbench/qt_window.cpp"
+// The workbench fills a Qt window; its menus are native, the commands go back to the workbench
+qt::WorkbenchWindow window;
+window.setClient(&shell);
+window.setMenus({menu("File", {entry("palette.open", "Command palette", "Ctrl+K")}),
+                 menu("View", {entry("view.inspector", "Inspector", "Ctrl+I")})});
+window.setCommandHandler([&shell](const std::string& id) {
+    shell.trigger(id);
+});
+window.setWorkspace(&shell.workspace());
+window.resize(1600, 1000);
+window.show();
+```
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (runs under CTest)
+
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/qt_window.cpp, line 53"
+/** @return A menu entry that runs a command. */
+MenuItemDescription entry(std::string id, std::string label, std::string shortcut)
+{
+    MenuItemDescription item;
+    item.id = std::move(id);
+    item.label = std::move(label);
+    item.shortcut = std::move(shortcut);
+    return item;
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

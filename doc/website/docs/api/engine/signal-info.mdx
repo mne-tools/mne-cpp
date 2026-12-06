@@ -17,7 +17,7 @@ Minimal include: `#include <mne/engine/node.h>`
 struct mne::SignalInfo
 ```
 
-What flows through a port: channels, sampling rate and, where known, the measurement info.
+What flows through a port: channels, sampling rate and, where known, the measurement info and the geometry.
 
 ```cpp title="src/examples/ex_engine/main.cpp"
 // A node of one's own: the largest absolute value of its input and the blocks it saw. prepare() is the only place

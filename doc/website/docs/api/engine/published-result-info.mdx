@@ -1,0 +1,43 @@
+---
+id: published-result-info
+title: "mne::PublishedResultInfo"
+sidebar_label: PublishedResultInfo
+sidebar_position: 102
+---
+
+# PublishedResultInfo
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/node.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/node.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/node.h>`
+
+```cpp
+struct mne::PublishedResultInfo
+```
+
+A result a node publishes besides its output ports, e.g.
+
+the evoked responses of an averaging node. The node writes it on the real-time thread into a preallocated latest-value slot ([`LatestValue`](/docs/api/base/latest-value)), so any thread reads its newest value without blocking the node; the node's own accessor gives the typed value, `Node::result_summary()` a JSON summary for the registry and agents.
+
+Name, kind and description of a result a node publishes for readers on other threads.
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+// Any thread reads the newest evoked responses the real-time thread published, without waiting for it
+EvokedSet evokedSoFar;
+const std::uint64_t version = average->latest(evokedSoFar);
+```
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

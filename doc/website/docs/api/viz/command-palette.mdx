@@ -1,0 +1,240 @@
+---
+id: command-palette
+title: "mne::viz::CommandPalette"
+sidebar_label: CommandPalette
+sidebar_position: 217
+---
+
+# CommandPalette
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/command_palette.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/command_palette.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/command_palette.h>`
+
+```cpp
+class mne::viz::CommandPalette
+```
+
+The command palette: an overlay with a search field over the entries of an application.
+
+Typing filters them by fuzzy match (label, group and keywords); with no query the recently used entries come first. Up, Down, Page Up, Page Down, Home and End move the selection, Return runs it, Escape closes.
+
+The palette is a model with drawing: [`WorkbenchShell`](/docs/api/viz/workbench-shell) shows it over the window; tests and agents drive it directly.
+
+```cpp title="src/examples/ex_viz_workbench/mockups.cpp"
+m_shell.palette().set_entries(scan_commands());
+// Recently used commands come first
+for (const char* id : {"hpi.fit", "record.start", "averaging.show"}) {
+    m_shell.palette().note_used(id);
+}
+```
+
+---
+
+## Public Methods
+
+### set_entries(entries)
+
+Sets the entries.
+
+**Parameters:**
+
+- **entries** : *std::vector&lt; [PaletteEntry](/docs/api/viz/palette-entry) &gt;*
+  The entries; ids are unique.
+
+---
+
+### entries()
+
+**Returns:**
+
+- *const std::vector&lt; [PaletteEntry](/docs/api/viz/palette-entry) &gt; &* — The entries.
+
+---
+
+### note_used(id)
+
+Records that an entry ran, so it comes first next time.
+
+**Parameters:**
+
+- **id** : *const std::string &*
+  The entry.
+
+---
+
+### recent()
+
+**Returns:**
+
+- *const std::vector&lt; std::string &gt; &* — Ids of recently used entries, most recent first.
+
+---
+
+### open()
+
+Opens the palette with an empty query.
+
+---
+
+### close()
+
+Closes the palette.
+
+---
+
+### is_open()
+
+**Returns:**
+
+- *bool* — Whether the palette is open.
+
+---
+
+### set_query(query)
+
+Sets the query and filters again; the first result is selected.
+
+**Parameters:**
+
+- **query** : *std::string*
+  The query.
+
+---
+
+### query()
+
+**Returns:**
+
+- *const std::string &* — The query.
+
+---
+
+### results()
+
+**Returns:**
+
+- *const std::vector&lt; int &gt; &* — Indices of the matching entries in their shown order.
+
+---
+
+### selected()
+
+**Returns:**
+
+- *int* — Position of the selection in `results()`, -1 for none.
+
+---
+
+### selected_entry()
+
+**Returns:**
+
+- *const [PaletteEntry](/docs/api/viz/palette-entry) ** — The selected entry, or nullptr.
+
+---
+
+### move_selection(step)
+
+Moves the selection, skipping nothing and stopping at the ends.
+
+**Parameters:**
+
+- **step** : *int*
+  Rows to move, negative upwards.
+
+---
+
+### handle_key(event)
+
+A key while the palette is open: typing edits the query, the navigation keys move the selection.
+
+**Parameters:**
+
+- **event** : *const [KeyEvent](/docs/api/viz/key-event) &*
+  The key.
+
+**Returns:**
+
+- *std::string* — The id of the entry to run (Return on an enabled entry); empty otherwise. The palette closes when an entry runs or on Escape.
+
+---
+
+### handle_pointer(event)
+
+A pointer event in window coordinates, with the palette laid out by `card_rect()`.
+
+**Parameters:**
+
+- **event** : *const [PointerEvent](/docs/api/viz/pointer-event) &*
+  The event.
+
+**Returns:**
+
+- *std::string* — The id of the entry to run when one was clicked; empty otherwise. A press outside the card closes it.
+
+---
+
+### layout(window)
+
+Places the palette's card in a window.
+
+**Parameters:**
+
+- **window** : *const [Rect](/docs/api/viz/rect) &*
+  The window's rectangle.
+
+**Returns:**
+
+- *[Rect](/docs/api/viz/rect)* — The card's rectangle.
+
+---
+
+### card_rect()
+
+**Returns:**
+
+- *const [Rect](/docs/api/viz/rect) &* — The card's rectangle from the last `layout()`.
+
+---
+
+### revision()
+
+**Returns:**
+
+- *std::uint64_t* — Changes whenever the drawn palette changes.
+
+---
+
+### draw(layer, theme, metrics)
+
+Draws the card and its shadow into a display list of the size of `layer`.
+
+**Parameters:**
+
+- **layer** : *const [Rect](/docs/api/viz/rect) &*
+  Rectangle of the display list in window coordinates; it holds `card_rect()` and its shadow.
+
+- **theme** : *const [Theme](/docs/api/viz/theme) &*
+  Tokens.
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) &*
+  Text metrics.
+
+**Returns:**
+
+- *[DisplayList](/docs/api/viz/display-list)* — The display list.
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

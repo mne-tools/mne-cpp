@@ -1,0 +1,191 @@
+---
+id: surface-compositor
+title: "mne::viz::SurfaceCompositor"
+sidebar_label: SurfaceCompositor
+sidebar_position: 221
+---
+
+# SurfaceCompositor
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/surface_compositor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/surface_compositor.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/surface_compositor.h>`
+
+```cpp
+class mne::viz::SurfaceCompositor
+```
+
+Composes one frame from drawn layers and the frames of child clients, each in a rectangle of the target.
+
+Layers are display lists rasterised as textures; a layer is drawn again only when its revision or size changes. The buffers, textures and pipelines of child frames are copied into the compositor's resources when their revision changes; their draws get viewports and scissors inside the child's rectangle, and a child pass that clears is drawn as a fill of its rectangle, so children of any kind (2-D figures, trace views, 3-D views) share one target. Compositors nest: a composing client may itself be a child.
+
+---
+
+## Public Methods
+
+### SurfaceCompositor()
+
+Creates the pipeline and quad of the layers.
+
+---
+
+### SurfaceCompositor()
+
+---
+
+### operator=()
+
+---
+
+### begin(target, clear)
+
+Starts a frame.
+
+**Parameters:**
+
+- **target** : *const [GPUFrameTarget](/docs/api/viz/gpu-frame-target) &*
+  The render target.
+
+- **clear** : *std::optional&lt; [Color](/docs/api/viz/color) &gt;*
+  Colour the frame starts with, or none to keep the target.
+
+---
+
+### add_layer(key, rect, revision, draw)
+
+Adds a layer drawn by a function.
+
+**Parameters:**
+
+- **key** : *std::string_view*
+  Identifies the layer across frames.
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  Its rectangle in logical units; the display list has its size.
+
+- **revision** : *std::uint64_t*
+  Changes whenever the content changes; `draw` is called only then or when the size or the device pixel ratio changed.
+
+- **draw** : *const std::function&lt; [DisplayList](/docs/api/viz/display-list)()&gt; &*
+  Draws the layer with its origin at the top left of `rect`.
+
+---
+
+### add_fill(rect, color)
+
+Fills a rectangle with a colour, blended by its opacity.
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  The rectangle in logical units.
+
+- **color** : *[Color](/docs/api/viz/color)*
+  The colour.
+
+---
+
+### add_client(client, rect)
+
+Embeds the next frame of a child client.
+
+**Parameters:**
+
+- **client** : *[RenderSurfaceClient](/docs/api/viz/render-surface-client) &*
+  The child; call `forget()` before it is destroyed.
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  Its rectangle in logical units; the child was resized to it.
+
+---
+
+### finish()
+
+**Returns:**
+
+- *[GPUFrame](/docs/api/viz/gpu-frame)* — The frame composed since `begin()`.
+
+---
+
+### resources()
+
+**Returns:**
+
+- *const [GPUResources](/docs/api/viz/gpu-resources) &* — The resources the composed frames refer to.
+
+---
+
+### forget(client)
+
+Releases the copies of a child's resources.
+
+**Parameters:**
+
+- **client** : *const [RenderSurfaceClient](/docs/api/viz/render-surface-client) &*
+  The child.
+
+---
+
+### forget_layer(key)
+
+Releases a layer.
+
+**Parameters:**
+
+- **key** : *std::string_view*
+  The layer's key.
+
+---
+
+### layer_draws()
+
+**Returns:**
+
+- *std::uint64_t* — How many layers were drawn again since the compositor was made, for tests and measurements.
+
+---
+
+## Static Methods
+
+### pixel_rect(rect, ratio)
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  A rectangle in logical units.
+
+- **ratio** : *double*
+  Device pixels per logical unit.
+
+**Returns:**
+
+- *[GPURect](/docs/api/viz/gpu-rect)* — The device pixels the rectangle covers, rounded to whole pixels.
+
+---
+
+## Example
+
+No example of its own: Composes the frames of child clients and cached layers inside TileWorkspace and WorkbenchShell; exercised by test_viz_workbench.
+
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 492"
+    Paint m_paint;
+    ApproximateTextMetrics m_approximate;
+    const TextMetrics* m_metrics = &m_approximate;
+    SurfaceCompositor m_compositor;
+    double m_width = 0.0;
+    double m_height = 0.0;
+    std::uint64_t m_revision = 1;
+};
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

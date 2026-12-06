@@ -1,0 +1,607 @@
+---
+id: workbench-shell
+title: "mne::viz::WorkbenchShell"
+sidebar_label: WorkbenchShell
+sidebar_position: 213
+---
+
+# WorkbenchShell
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/workbench_shell.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/workbench_shell.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/workbench_shell.h>`
+
+```cpp
+class mne::viz::WorkbenchShell
+```
+
+The application chrome of the workbench around a [`TileWorkspace`](/docs/api/viz/tile-workspace), drawn entirely by mne_viz.
+
+Top bar (brand, session identity, workflow stepper, command search, health chips, the Record control), icon rail with a side panel, the workspace or a welcome screen, an inspector with collapsible sections, an event strip with marker keys, a status bar, toasts, an alert centre, modal confirmations and the command palette. Every user action is reported as a command id through `Callbacks::command` (also those of palette entries and shortcuts), so the same actions are available to menus, scripts and agents. Side panel, inspector sections and tiles are child render-surface clients composed into one frame.
+
+Keys: Ctrl+K (or Cmd+K) opens the palette; Tab and Shift+Tab move the focus through the chrome and Return or Space activate it; a click into a view gives that view the keys, Escape returns them to the chrome; the shortcuts of enabled palette entries run their commands; marker keys add events while the chrome has the keys.
+
+```cpp title="src/examples/ex_viz_workbench/main.cpp"
+WorkbenchShell& shell = screen.shell();
+shell.set_text_metrics(&metrics);
+RenderSurfaceSize size;
+size.width = width;
+size.height = height;
+size.pixel_width = static_cast<int>(width * ratio);
+size.pixel_height = static_cast<int>(height * ratio);
+size.device_pixel_ratio = ratio;
+shell.resize(size);
+GPUFrameTarget target;
+target.pixel_width = size.pixel_width;
+target.pixel_height = size.pixel_height;
+target.device_pixel_ratio = ratio;
+return renderer.render(shell.frame(target), shell.resources());
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    RenderSurfaceClient <|-- WorkbenchShell
+    click RenderSurfaceClient href "../../viz/render-surface-client/"
+```
+
+---
+
+## Public Methods
+
+### WorkbenchShell(workspace, theme)
+
+Makes a shell around a workspace.
+
+**Parameters:**
+
+- **workspace** : *[TileWorkspace](/docs/api/viz/tile-workspace) &*
+  The workspace; it outlives the shell.
+
+- **theme** : *[Theme](/docs/api/viz/theme)*
+  The design tokens; the workspace gets them too.
+
+---
+
+### ~WorkbenchShell()
+
+Detaches the children.
+
+---
+
+### WorkbenchShell()
+
+---
+
+### operator=()
+
+---
+
+### workspace()
+
+**Returns:**
+
+- *[TileWorkspace](/docs/api/viz/tile-workspace) &* — The workspace.
+
+---
+
+### set_theme(theme)
+
+Sets the design tokens of the shell and the workspace.
+
+**Parameters:**
+
+- **theme** : *[Theme](/docs/api/viz/theme)*
+  The tokens.
+
+---
+
+### theme()
+
+**Returns:**
+
+- *const [Theme](/docs/api/viz/theme) &* — The design tokens.
+
+---
+
+### set_callbacks(callbacks)
+
+Sets the callbacks.
+
+**Parameters:**
+
+- **callbacks** : *Callbacks*
+  The callbacks.
+
+---
+
+### set_identity(application, subject, protocol)
+
+Sets the application's name and the session identity in the top bar.
+
+**Parameters:**
+
+- **application** : *std::string*
+  E.g. "MNE Scan".
+
+- **subject** : *std::string*
+  E.g. "sub-07 · M, 34 y".
+
+- **protocol** : *std::string*
+  E.g. "Auditory oddball · run 2".
+
+---
+
+### set_steps(steps)
+
+Sets the workflow steps.
+
+**Parameters:**
+
+- **steps** : *std::vector&lt; [WorkflowStep](/docs/api/viz/workflow-step) &gt;*
+  The steps in order.
+
+---
+
+### set_health(indicators)
+
+Sets the health chips.
+
+**Parameters:**
+
+- **indicators** : *std::vector&lt; [HealthIndicator](/docs/api/viz/health-indicator) &gt;*
+  The chips.
+
+---
+
+### set_recording(state, elapsed_ms, detail)
+
+Sets the state of the Record control.
+
+**Parameters:**
+
+- **state** : *RecordingState*
+  The state.
+
+- **elapsed_ms** : *std::int64_t*
+  Recorded time.
+
+- **detail** : *std::string*
+  A line under the time, e.g. the file name; empty for none.
+
+---
+
+### set_record_enabled(enabled)
+
+Enables or disables the Record control, e.g.
+
+before a setup and devices are chosen.
+
+**Parameters:**
+
+- **enabled** : *bool*
+  Whether the control can be used.
+
+---
+
+### recording()
+
+**Returns:**
+
+- *RecordingState* — The state of the Record control.
+
+---
+
+### set_rail(entries, active)
+
+Sets the rail.
+
+**Parameters:**
+
+- **entries** : *std::vector&lt; [RailEntry](/docs/api/viz/rail-entry) &gt;*
+  The entries.
+
+- **active** : *std::string*
+  Id of the entry whose side panel is shown; empty for none.
+
+---
+
+### set_side_panel(title, client, animate)
+
+Shows or hides the side panel.
+
+**Parameters:**
+
+- **title** : *std::string*
+  Its heading.
+
+- **client** : *[RenderSurfaceClient](/docs/api/viz/render-surface-client) **
+  Its content; it outlives the shell or is replaced first; nullptr closes the panel.
+
+- **animate** : *bool*
+  Whether it slides in.
+
+---
+
+### set_inspector(title, sections, open)
+
+Shows or hides the inspector.
+
+**Parameters:**
+
+- **title** : *std::string*
+  Its heading, e.g. the name of the selected node.
+
+- **sections** : *std::vector&lt; [InspectorSection](/docs/api/viz/inspector-section) &gt;*
+  Its sections.
+
+- **open** : *bool*
+  Whether it is shown.
+
+---
+
+### inspector_sections()
+
+**Returns:**
+
+- *const std::vector&lt; [InspectorSection](/docs/api/viz/inspector-section) &gt; &* — The inspector's sections, with their expanded state.
+
+---
+
+### set_event_strip(content)
+
+Sets the event strip; empty keys and markers hide it.
+
+**Parameters:**
+
+- **content** : *[EventStripContent](/docs/api/viz/event-strip-content)*
+  The content.
+
+---
+
+### set_status(items)
+
+Sets the status bar.
+
+**Parameters:**
+
+- **items** : *std::vector&lt; [StatusItem](/docs/api/viz/status-item) &gt;*
+  The fields.
+
+---
+
+### show_toast(toast)
+
+Shows a toast; one with the id of a shown toast replaces it.
+
+**Parameters:**
+
+- **toast** : *[ToastMessage](/docs/api/viz/toast-message)*
+  The toast.
+
+---
+
+### dismiss_toast(id)
+
+Closes a toast.
+
+**Parameters:**
+
+- **id** : *const std::string &*
+  The toast.
+
+---
+
+### toasts()
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — Ids of the shown toasts, oldest first.
+
+---
+
+### set_alerts(alerts)
+
+Sets the alerts of the alert centre.
+
+**Parameters:**
+
+- **alerts** : *std::vector&lt; [AlertEntry](/docs/api/viz/alert-entry) &gt;*
+  The alerts.
+
+---
+
+### set_alert_centre_open(open)
+
+Opens or closes the alert centre.
+
+**Parameters:**
+
+- **open** : *bool*
+  Whether it is shown.
+
+---
+
+### alert_centre_open()
+
+**Returns:**
+
+- *bool* — Whether the alert centre is open.
+
+---
+
+### show_dialog(dialog)
+
+Shows a modal confirmation; it blocks all other input until confirmed or cancelled.
+
+**Parameters:**
+
+- **dialog** : *[ConfirmationDialog](/docs/api/viz/confirmation-dialog)*
+  The dialog.
+
+---
+
+### close_dialog()
+
+Closes the modal dialog without reporting anything.
+
+---
+
+### dialog()
+
+**Returns:**
+
+- *const [ConfirmationDialog](/docs/api/viz/confirmation-dialog) ** — The shown dialog, or nullptr.
+
+---
+
+### palette()
+
+**Returns:**
+
+- *[CommandPalette](/docs/api/viz/command-palette) &* — The command palette; set its entries here.
+
+---
+
+### open_palette()
+
+Opens the command palette.
+
+---
+
+### set_welcome(content)
+
+Sets the welcome screen shown while the workspace has no tiles.
+
+**Parameters:**
+
+- **content** : *std::optional&lt; [WelcomeContent](/docs/api/viz/welcome-content) &gt;*
+  The content; nullopt shows the workspace's own empty state.
+
+---
+
+### trigger(command)
+
+Runs a command as a click on its control would: chrome commands (palette, inspector sections, alert centre) are handled by the shell, all are reported through `Callbacks::command`.
+
+**Parameters:**
+
+- **command** : *const std::string &*
+  The command id.
+
+---
+
+### set_view_size(width, height)
+
+Sets the shell's size without a host, e.g.
+
+for headless rendering.
+
+**Parameters:**
+
+- **width** : *double*
+  Width in logical units.
+
+- **height** : *double*
+  Height in logical units.
+
+---
+
+### region_rect(id)
+
+**Parameters:**
+
+- **id** : *const std::string &*
+  A region id, e.g. "record.toggle".
+
+**Returns:**
+
+- *std::optional&lt; [Rect](/docs/api/viz/rect) &gt;* — Where the control was drawn last, for tests and automation.
+
+---
+
+### focused_control()
+
+**Returns:**
+
+- *const std::string &* — Id of the chrome control with the keyboard focus, empty for none.
+
+---
+
+### workspace_rect()
+
+**Returns:**
+
+- *[Rect](/docs/api/viz/rect)* — Where the workspace is shown.
+
+---
+
+### attach(surface)
+
+Connects the client to the surface that shows it, or disconnects it with nullptr.
+
+**Parameters:**
+
+- **surface** : *[RenderSurface](/docs/api/viz/render-surface) **
+  The host's surface; it outlives the connection.
+
+---
+
+### resize(size)
+
+The surface changed its size.
+
+**Parameters:**
+
+- **size** : *const [RenderSurfaceSize](/docs/api/viz/render-surface-size) &*
+  The new size.
+
+---
+
+### handle_pointer(event)
+
+A pointer pressed, moved, released or double-clicked over the surface.
+
+**Parameters:**
+
+- **event** : *const [PointerEvent](/docs/api/viz/pointer-event) &*
+  The pointer event.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
+### handle_wheel(event)
+
+The wheel turned or the touchpad scrolled over the surface.
+
+**Parameters:**
+
+- **event** : *const [WheelEvent](/docs/api/viz/wheel-event) &*
+  The wheel event.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
+### handle_key(event)
+
+A key was pressed while the surface had the focus.
+
+**Parameters:**
+
+- **event** : *const [KeyEvent](/docs/api/viz/key-event) &*
+  The key event.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
+### tick(now_ms)
+
+Advances animations before a frame.
+
+**Parameters:**
+
+- **now_ms** : *std::int64_t*
+  The surface's clock.
+
+**Returns:**
+
+- *bool* — Whether an animation still runs, so the host should draw another frame.
+
+---
+
+### set_text_metrics(metrics)
+
+Sets the metrics of the font the host draws text with, so the client lays out text as it is drawn.
+
+**Parameters:**
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) **
+  Metrics that outlive the client or are replaced first; nullptr restores the client's own metrics. The default ignores them.
+
+---
+
+### tooltip(x, y)
+
+Describes what lies under the pointer, for a host that shows tooltips.
+
+**Parameters:**
+
+- **x** : *double*
+  Horizontal position in logical units.
+
+- **y** : *double*
+  Vertical position in logical units.
+
+**Returns:**
+
+- *std::string* — Plain text with line breaks, empty for no tooltip (the default).
+
+---
+
+### frame(target)
+
+Describes the next frame.
+
+**Parameters:**
+
+- **target** : *const [GPUFrameTarget](/docs/api/viz/gpu-frame-target) &*
+  Pixel size and clip-space correction of the host's render target.
+
+**Returns:**
+
+- *[GPUFrame](/docs/api/viz/gpu-frame)* — The frame, referring to `resources()`.
+
+---
+
+### resources()
+
+**Returns:**
+
+- *const [GPUResources](/docs/api/viz/gpu-resources) &* — Buffers, textures and pipelines the frames refer to.
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (runs under CTest)
+
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 99"
+WorkbenchShell& shell = screen.shell();
+shell.set_text_metrics(&metrics);
+RenderSurfaceSize size;
+size.width = width;
+size.height = height;
+size.pixel_width = static_cast<int>(width * ratio);
+size.pixel_height = static_cast<int>(height * ratio);
+size.device_pixel_ratio = ratio;
+shell.resize(size);
+GPUFrameTarget target;
+target.pixel_width = size.pixel_width;
+target.pixel_height = size.pixel_height;
+target.device_pixel_ratio = ratio;
+return renderer.render(shell.frame(target), shell.resources());
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

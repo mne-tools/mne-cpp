@@ -424,6 +424,27 @@ ok &= expect(cborError.error == CBORParseError::NoError && sfreq == 600 && decod
              "CBORValue encoded and decoded a header with a byte string");
 ````
 
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 214"
+    executor->stop();
+    return JSONValue(JSONObject{{"stopped", true}});
+};
+ok &= expect(registry.add(std::move(stop)).has_value(), "Application command scan.stop added");
+Engine engine;
+const auto operations = add_operations(registry, OperationRegistry::instance(), engine);
+auto amplifier = AcquisitionDevice::open("synthetic://?eeg=4&meg=0&realtime=false&duration=1");
+std::shared_ptr<AcquisitionDevice> device = amplifier ? std::make_shared<AcquisitionDevice>(std::move(*amplifier)) : nullptr;
+const auto controls = add_device_controls(registry, "amp", device);
+const auto parameters = add_node_parameters(registry, executor);
+ok &= expect(operations && controls && parameters && changes.load() == 4,
+             std::format("Registry: {} operations, {} device controls, {} node parameters and results; {} notifications, version {}",
+                         operations.value_or(0), controls.value_or(0), parameters.value_or(0), changes.load(), registry.version()));
+const CommandOutcome gain = registry.invoke("devices/amp/gain", JSONObject{{"value", 2.0}});
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -79,6 +79,8 @@ classDiagram
     click ConnectivityStream href "../../engine/connectivity-stream/"
     Node <|-- CovarianceStream
     click CovarianceStream href "../../engine/covariance-stream/"
+    Node <|-- DisplayOutput
+    click DisplayOutput href "../../engine/display-output/"
     Node <|-- EvokedStream
     click EvokedStream href "../../engine/evoked-stream/"
     Node <|-- FilterStream
@@ -194,6 +196,94 @@ For a block, the executor calls it once for each of fixed, disjoint ranges that 
 **Returns:**
 
 - *BlockResult* — Nothing, or the code of what went wrong; the default fails with NotPrepared.
+
+---
+
+### parameters()
+
+Describes the node's live parameters, e.g.
+
+the cut-offs of a filter; control path.
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — One description per parameter; empty (the default) for a node without live parameters.
+
+---
+
+### parameter(id)
+
+Reads a parameter back on the control path: the value the node was created with, or the last one staged.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A parameter id of `parameters()`.
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — Its value, or InvalidParameter if the node has no such parameter.
+
+---
+
+### stage_parameter(id, value)
+
+Stage phase of a live change, on the caller's thread while the node may be processing a block on another one: checks the value against the node's state, computes and allocates what it needs, and returns the change that commit() swaps in at a block boundary.
+
+Touches nothing `process()` uses. Control threads stage one change at a time (`CompiledGraph::set_parameter()` serialises them). Only for parameters that are not `ParameterApply::Restart`.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A parameter id of `parameters()`.
+
+- **value** : *const NodeParameterValue &*
+  The new value, already checked against its description (`check_parameter_value()`).
+
+**Returns:**
+
+- *EngineExpected&lt; std::unique_ptr&lt; [ParameterChange](/docs/api/engine/parameter-change) &gt; &gt;* — The change; nullptr if nothing needs to be committed (a node that is not prepared applies it at once). InvalidParameter if the node has no such parameter or rejects the value.
+
+---
+
+### replacement(id, value)
+
+For a `ParameterApply::Restart` parameter: a new node, not prepared, like this one but with the new value; the engine prepares it in a rebuilt graph and swaps that in between two blocks (`BlockExecutor::set_parameter()`).
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A parameter id of `parameters()`.
+
+- **value** : *const NodeParameterValue &*
+  The new value, already checked against its description.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; Node &gt; &gt;* — The new node, or InvalidParameter (no such parameter, the value is rejected) or Failed (the default: the node cannot be replaced).
+
+---
+
+### published_results()
+
+**Returns:**
+
+- *std::vector&lt; [PublishedResultInfo](/docs/api/engine/published-result-info) &gt;* — The results the node publishes for readers on other threads; empty (the default) for none.
+
+---
+
+### result_summary(name)
+
+A JSON summary of the newest value of a published result, readable on any thread while the node runs: at least "name", "kind", "version" (values published, 0 before the first) and "sample" (the sample it was computed at), plus what describes it (shape, averages).
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  A result name of `published_results()`.
+
+**Returns:**
+
+- *EngineExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — The summary, or UnknownData if the node publishes no such result.
 
 ---
 

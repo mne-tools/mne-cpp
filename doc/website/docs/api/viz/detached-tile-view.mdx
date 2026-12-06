@@ -1,0 +1,226 @@
+---
+id: detached-tile-view
+title: "mne::viz::DetachedTileView"
+sidebar_label: DetachedTileView
+sidebar_position: 215
+---
+
+# DetachedTileView
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/tile_workspace.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/tile_workspace.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/tile_workspace.h>`
+
+```cpp
+class mne::viz::DetachedTileView
+```
+
+A detached tile in a window of its own: the tile's header with a Dock button over its content.
+
+Made and owned by `TileWorkspace::detached_view()`; hosts show it like any other client.
+
+```cpp title="src/examples/ex_viz_workbench/main.cpp"
+std::map<std::string, int> windows;
+TileWorkspace::Callbacks callbacks;
+callbacks.detach_requested = [&](const std::string& tile) {
+    if (RenderSurfaceClient* view = workspace.detached_view(tile)) {
+        view->set_text_metrics(&metrics);
+        windows[tile] = host.open_window(*view, workspace.tile(tile)->title, 900, 600);
+    }
+};
+callbacks.redock_requested = [&](const std::string& tile) {
+    if (const auto it = windows.find(tile); it != windows.end()) {
+        host.close_window(it->second);
+        windows.erase(it);
+    }
+    workspace.redock(tile);
+};
+workspace.set_callbacks(callbacks);
+if (!detach.empty() && (!workspace.detach(detach) || host.window_count() != 1)) {
+    std::fprintf(stderr, "Tile %s was not shown in a window of its own\n", detach.c_str());
+    return 1;
+}
+host.set_window_closed_handler([&](int id) {
+    for (auto it = windows.begin(); it != windows.end(); ++it) {
+        if (it->second == id) {
+            const std::string tile = it->first;
+            windows.erase(it);
+            workspace.redock(tile);
+            return;
+        }
+    }
+});
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    RenderSurfaceClient <|-- DetachedTileView
+    click RenderSurfaceClient href "../../viz/render-surface-client/"
+```
+
+---
+
+## Public Methods
+
+### DetachedTileView(workspace, id)
+
+Shows a tile of a workspace.
+
+**Parameters:**
+
+- **workspace** : *[TileWorkspace](/docs/api/viz/tile-workspace) &*
+  The workspace; it outlives the view.
+
+- **id** : *std::string*
+  The detached tile.
+
+---
+
+### ~DetachedTileView()
+
+Detaches the tile's client.
+
+---
+
+### DetachedTileView()
+
+---
+
+### operator=()
+
+---
+
+### id()
+
+**Returns:**
+
+- *const std::string &* — The tile's id.
+
+---
+
+### dock_button()
+
+**Returns:**
+
+- *[Rect](/docs/api/viz/rect)* — Where the Dock button was drawn last.
+
+---
+
+### attach(surface)
+
+Connects the client to the surface that shows it, or disconnects it with nullptr.
+
+**Parameters:**
+
+- **surface** : *[RenderSurface](/docs/api/viz/render-surface) **
+  The host's surface; it outlives the connection.
+
+---
+
+### resize(size)
+
+The surface changed its size.
+
+**Parameters:**
+
+- **size** : *const [RenderSurfaceSize](/docs/api/viz/render-surface-size) &*
+  The new size.
+
+---
+
+### handle_pointer(event)
+
+A pointer pressed, moved, released or double-clicked over the surface.
+
+**Parameters:**
+
+- **event** : *const [PointerEvent](/docs/api/viz/pointer-event) &*
+  The pointer event.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
+### handle_wheel(event)
+
+The wheel turned or the touchpad scrolled over the surface.
+
+**Parameters:**
+
+- **event** : *const [WheelEvent](/docs/api/viz/wheel-event) &*
+  The wheel event.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
+### handle_key(event)
+
+A key was pressed while the surface had the focus.
+
+**Parameters:**
+
+- **event** : *const [KeyEvent](/docs/api/viz/key-event) &*
+  The key event.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
+### tick(now_ms)
+
+Advances animations before a frame.
+
+**Parameters:**
+
+- **now_ms** : *std::int64_t*
+  The surface's clock.
+
+**Returns:**
+
+- *bool* — Whether an animation still runs, so the host should draw another frame.
+
+---
+
+### frame(target)
+
+Describes the next frame.
+
+**Parameters:**
+
+- **target** : *const [GPUFrameTarget](/docs/api/viz/gpu-frame-target) &*
+  Pixel size and clip-space correction of the host's render target.
+
+**Returns:**
+
+- *[GPUFrame](/docs/api/viz/gpu-frame)* — The frame, referring to `resources()`.
+
+---
+
+### resources()
+
+**Returns:**
+
+- *const [GPUResources](/docs/api/viz/gpu-resources) &* — Buffers, textures and pipelines the frames refer to.
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

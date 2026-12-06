@@ -163,7 +163,44 @@ Forgets the last sample, so the next block starts a new stream.
 
 **Returns:**
 
-- *const Settings &* — The settings.
+- *const Settings &* — The settings, with the live parameters as set last.
+
+---
+
+### parameters()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — `parameter_infos()`.
+
+---
+
+### parameter(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "threshold" or "event_code".
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — The value set last, or InvalidParameter.
+
+---
+
+### stage_parameter(id, value)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "threshold" or "event_code".
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+**Returns:**
+
+- *EngineExpected&lt; std::unique_ptr&lt; [ParameterChange](/docs/api/engine/parameter-change) &gt; &gt;* — The change, nullptr before `prepare()`, or InvalidParameter.
 
 ---
 
@@ -180,6 +217,16 @@ Forgets the last sample, so the next block starts a new stream.
 **Returns:**
 
 - *std::uint64_t* — Crossings whose pulse could not be written (no space in the stream, or too late); thread-safe.
+
+---
+
+## Static Methods
+
+### parameter_infos()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — The live parameters: threshold and event_code, at a block boundary; the descriptions [`NodeRegistry`](/docs/api/engine/node-registry) gives for "trigger_output".
 
 ---
 

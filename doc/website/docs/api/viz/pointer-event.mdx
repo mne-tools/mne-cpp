@@ -25,6 +25,29 @@ A mouse or touch-pad pointer event in logical (device-independent) pixels of the
 
 No example of its own: Toolkit-neutral input value type passed to TraceView::handle_pointer(); hosts convert their native events to it.
 
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 160"
+    PointerEvent move;
+    move.x = button->center().x;
+    move.y = button->center().y;
+    shell.handle_pointer(move);
+    start = std::chrono::steady_clock::now();
+    render(*screen, 1600, 1000, 2.0, renderer, metrics);
+    hoverMs = milliseconds_since(start);
+}
+std::printf("Record screen 1600 x 1000 at 2x: first frame %.1f ms, unchanged %.1f ms, after a hover %.1f ms\n", firstMs, sameMs, hoverMs);
+// The same at a device pixel ratio of 1, after the layers were made again for it
+render(*screen, 1600, 1000, 1.0, renderer, metrics);
+start = std::chrono::steady_clock::now();
+render(*screen, 1600, 1000, 1.0, renderer, metrics);
+std::printf("Record screen 1600 x 1000 at 1x: unchanged %.1f ms\n", milliseconds_since(start));
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

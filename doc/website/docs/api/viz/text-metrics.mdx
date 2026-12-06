@@ -157,6 +157,26 @@ classDiagram
 
 ## Used in examples
 
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 95"
+/** Draws a screen headless: the shell gets a size and font metrics, its frame goes through the software renderer. */
+Image render(ScanScreen& screen, int width, int height, double ratio, SoftwareRenderer& renderer, const TextMetrics& metrics)
+{
+    WorkbenchShell& shell = screen.shell();
+    shell.set_text_metrics(&metrics);
+    RenderSurfaceSize size;
+    size.width = width;
+    size.height = height;
+    size.pixel_width = static_cast<int>(width * ratio);
+    size.pixel_height = static_cast<int>(height * ratio);
+    size.device_pixel_ratio = ratio;
+    shell.resize(size);
+    GPUFrameTarget target;
+````
+
 ### [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx)
 
 Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
@@ -198,27 +218,7 @@ viz::DisplayList bar_panel(const std::string& title, const std::vector<BarSeries
     for (const BarSeries& s : series) {
 ````
 
-### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
-
-Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
-
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 684"
- * and the time in seconds below.
- */
-DisplayList trace_panel(const std::string& title, const Eigen::MatrixXd& data, double sfreq, const std::vector<TraceBuffer::ChannelSpec>& channels,
-                        const TraceMarkers& markers, double width, double height, const TextMetrics& metrics, const Font& font)
-{
-    const double line = metrics.height(font);
-    double nameWidth = 0.0;
-    for (const TraceBuffer::ChannelSpec& channel : channels) {
-        nameWidth = std::max(nameWidth, metrics.advance(font, channel.name) + 16.0);
-    }
-    const double top = 2 * line + 8;
-    const double traceWidth = std::floor(width - nameWidth - 16);
-    const double traceHeight = std::floor(height - top - 2 * line - 18);
-````
-
-Also used in [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_channels](../../examples/channels/ex_channels.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_math](../../examples/viz/ex_math.mdx), [ex_stats](../../examples/stats/ex_stats.mdx), [ex_warp](../../examples/viz/ex_warp.mdx).
+Also used in [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_channels](../../examples/channels/ex_channels.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_math](../../examples/viz/ex_math.mdx), [ex_stats](../../examples/stats/ex_stats.mdx), [ex_warp](../../examples/viz/ex_warp.mdx).
 
 ## Authors of this file
 

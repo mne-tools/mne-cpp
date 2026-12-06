@@ -25,6 +25,20 @@ One option of a choice field.
 
 No example of its own: Value type of one option of a Choice field of a SettingsForm.
 
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 1537"
+        c.choices.push_back(SettingChoice{option, option});
+    }
+    c.value = options[selected];
+    return c;
+}
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

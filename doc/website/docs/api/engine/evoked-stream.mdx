@@ -25,6 +25,8 @@ An onset is a sample at which the stim channel reaches the trigger threshold fro
 
 `update()` takes blocks on the control path and adds an event code when it first occurs. As a node of a graph, `prepare()` allocates the storage of the declared event codes (`Settings::event_codes`) and `process()` averages without allocating; onsets of other codes are ignored, and without declared codes they are dropped and counted (`dropped()`). The evoked responses are computed when `evoked()` is read.
 
+Live (T14, D40): trigger_threshold, averages, baseline and the peak-to-peak limits reject_grad, reject_mag, reject_eeg and reject_eog change at a block boundary; a new number of averages keeps the newest epochs. The epoch definition (pre_stim, post_stim, trigger_channel, event_codes) needs a restart: a replacement node starts anew. As a node, it publishes the evoked responses ("evoked") into a latest-value slot whenever an epoch is added, so `latest()` reads them on any thread while the graph runs.
+
 Moving mean of the newest epochs of every event code, updated with each block.
 
 ```cpp title="src/examples/ex_engine_streams/main.cpp"
@@ -184,6 +186,109 @@ Averages the epochs that complete in the block, like `update()`, without allocat
 
 ---
 
+### parameters()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — `parameter_infos()`.
+
+---
+
+### parameter(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A parameter of `parameter_infos()`.
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — The value set last, or InvalidParameter.
+
+---
+
+### stage_parameter(id, value)
+
+Stages a change applied at a block boundary: a threshold, a baseline or limits are swapped in; another number of averages gets new rings, into which the commit moves the newest epochs.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A block-boundary parameter of `parameter_infos()`.
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+**Returns:**
+
+- *EngineExpected&lt; std::unique_ptr&lt; [ParameterChange](/docs/api/engine/parameter-change) &gt; &gt;* — The change; nullptr when the node is not prepared (`set_settings()` applies it); InvalidParameter.
+
+---
+
+### replacement(id, value)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  pre_stim, post_stim, trigger_channel or event_codes.
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; [Node](/docs/api/engine/node) &gt; &gt;* — A new node with the same measurement info and the new epoch definition, or InvalidParameter.
+
+---
+
+### published_results()
+
+**Returns:**
+
+- *std::vector&lt; [PublishedResultInfo](/docs/api/engine/published-result-info) &gt;* — One result, "evoked" ([`Evoked`](/docs/api/core/evoked)).
+
+---
+
+### result_summary(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  "evoked".
+
+**Returns:**
+
+- *EngineExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — name, kind, version, sample (of the newest epoch's end), codes, nave per code, channels and samples per epoch; or UnknownData.
+
+---
+
+### latest(evoked)
+
+Reads the evoked responses the node published last, on any thread, while the graph runs; baseline-corrected like `evoked()`.
+
+Only event codes with at least one epoch are included.
+
+**Parameters:**
+
+- **evoked** : *[EvokedSet](/docs/api/core/evoked-set) &*
+  Receives the evoked responses, their comments the event codes.
+
+**Returns:**
+
+- *std::uint64_t* — The version of the publication (1 for the first), or 0 before the first epoch or before `prepare()`.
+
+---
+
+## Static Methods
+
+### parameter_infos()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — The live parameters: trigger_threshold, averages, baseline, reject_grad, reject_mag, reject_eeg and reject_eog at a block boundary; pre_stim, post_stim, trigger_channel and event_codes by restart. The descriptions [`NodeRegistry`](/docs/api/engine/node-registry) gives for "evoked_stream".
+
+---
+
 ## Example
 
 - Start here: [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
@@ -234,25 +339,28 @@ const auto make_graph = [](std::shared_ptr<SourceNode> source, std::shared_ptr<F
 };
 ````
 
-### [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx)
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
 
-Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_engine_streams/main.cpp, line 133"
-// 20 samples before and 80 from each onset on stim row 2, the mean of the newest 10 epochs per event code
-EvokedStream averaging(info, {.pre_stim = 20, .post_stim = 80, .trigger_channel = 2, .averages = 10});
-std::vector<RowVectorXd> running; // MEG0111 of the average after each block
-for (const MatrixXd& block : blocks) {
-    for (const int code : averaging.update(block)) {
-        std::println("event {}: {} epochs averaged", code, averaging.evoked().evoked.front().nave);
-        running.push_back(averaging.evoked().evoked.front().data.row(0));
-    }
-}
-// Average of k = 1..4 is 2.5 after the trigger and 0 before it; MEG0121 stays at -2
-bool avgOk = averaging.evoked().evoked.size() == 1;
-if (avgOk) {
-    const Evoked& evoked = averaging.evoked().evoked.front();
+````cpp title="src/examples/ex_engine_live/main.cpp, line 170"
+auto filter = std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0, .picks = {}});
+EvokedStream::Settings epochs;
+epochs.pre_stim = static_cast<int>(std::lround(0.1 * sfreq));
+epochs.post_stim = static_cast<int>(std::lround(0.3 * sfreq));
+epochs.trigger_channel = trigger;
+epochs.averages = 20;
+epochs.baseline = std::pair(-0.1f, 0.0f);
+epochs.event_codes = codes;
+auto average = std::make_shared<EvokedStream>(epochs);
+NodeGraph graph;
+graph.add("source", *replay).add("filter", filter).add("average", average).add("display", display);
+graph.connect("source", "filter").connect("filter", "average").connect("filter", "display");
+auto compiled = CompiledGraph::compile(graph, {.block_size = 64});
+if (!compiled) {
 ````
+
+Also used in [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx).
 
 ## Authors of this file
 

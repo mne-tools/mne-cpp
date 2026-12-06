@@ -115,6 +115,66 @@ Shows `client` and runs the event loop until the window closes, Escape is presse
 
 ---
 
+### open_window(client, title, width, height)
+
+Opens another window in the same event loop, e.g.
+
+for a tile detached from a workbench. It may be called before or during `run()`; the window is drawn and gets its input while `run()` runs.
+
+**Parameters:**
+
+- **client** : *[RenderSurfaceClient](/docs/api/viz/render-surface-client) &*
+  The view to show; it outlives the window or the window is closed first.
+
+- **title** : *const std::string &*
+  Title of the window.
+
+- **width** : *int*
+  Width in logical units.
+
+- **height** : *int*
+  Height in logical units.
+
+**Returns:**
+
+- *int* — An id of the window (greater than 0), or 0 if it could not be opened.
+
+---
+
+### close_window(id)
+
+Closes a window opened by `open_window()`; its client is detached at once, the window goes after the current event.
+
+The closed handler is not called.
+
+**Parameters:**
+
+- **id** : *int*
+  The window.
+
+---
+
+### set_window_closed_handler(handler)
+
+Sets a handler called when the user closes a window opened by `open_window()`, e.g.
+
+to dock a tile again.
+
+**Parameters:**
+
+- **handler** : *std::function&lt; void(int id)&gt;*
+  Called with the window's id after it closed.
+
+---
+
+### window_count()
+
+**Returns:**
+
+- *int* — The number of windows opened by `open_window()` and still open.
+
+---
+
 ### close()
 
 Ends `run()` before its next frame, e.g.

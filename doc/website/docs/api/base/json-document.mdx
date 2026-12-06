@@ -226,6 +226,22 @@ ok &= expect(parseError.error == JSONParseError::NoError && rate == 600 && !hasG
              "JSONDocument parsed, edited and wrote the configuration");
 ````
 
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 229"
+const CommandOutcome refused = registry.invoke("pipeline/filter/order", JSONObject{{"value", 99}});
+ok &= expect(!refused && refused.error().code == "invalid_params",
+             std::format("An order of 99 is refused: {} ({})", refused ? std::string() : refused.error().message, refused ? std::string() : refused.error().hint));
+std::println("{}", JSONDocument(registry.find("pipeline/filter/h_freq")->to_json()).to_json(JSONDocument::Compact));
+if (!parser.value("registry-json").empty()) {
+    std::ofstream out(parser.value("registry-json"));
+    out << JSONDocument(registry.to_json()).to_json();
+    ok &= expect(out.good(), std::format("Registry of {} commands written to {}", registry.size(), parser.value("registry-json")));
+}
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

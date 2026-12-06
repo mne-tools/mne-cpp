@@ -17,9 +17,9 @@ Minimal include: `#include <mne/viz/figures/theme.h>`
 struct mne::viz::Theme
 ```
 
-The look of toolkit-free views such as [`FormView`](/docs/api/viz/form-view): one calm palette, font sizes and metrics.
+The look of toolkit-free views: the "Clinical Calm" design tokens of MNE Scan and MNE Analyze.
 
-All lengths are in logical units. Backends draw the same [`Theme`](/docs/api/viz/theme), so a panel looks alike in every window.
+One interactive accent (MNE blue), brand ice for selection and focus, lime for ready and good signal quality, cool neutral greys and alarm colours after IEC 60601-1-8 (red high, amber medium, teal low). Clinic Light (`light()`, the default) and [`Recording`](/docs/api/mna/recording) Dark (`dark()`, for dim MEG and MR rooms) share hues and metrics. All lengths are in logical units on a 4 px grid. Backends draw the same [`Theme`](/docs/api/viz/theme), so a panel looks alike in every window.
 
 ---
 
@@ -54,13 +54,52 @@ All lengths are in logical units. Backends draw the same [`Theme`](/docs/api/viz
 
 ---
 
+### space(steps)
+
+**Parameters:**
+
+- **steps** : *int*
+  Number of grid units.
+
+**Returns:**
+
+- *double* — The length of `steps` grid units (4 px each).
+
+---
+
+### shadow(level)
+
+**Parameters:**
+
+- **level** : *Elevation*
+  The elevation.
+
+**Returns:**
+
+- *[ThemeShadow](/docs/api/viz/theme-shadow)* — The shadow of surfaces at `level`; none for `Elevation::Flat`.
+
+---
+
+### trace_color(type)
+
+**Parameters:**
+
+- **type** : *TraceType*
+  The kind of trace.
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — The colour of traces of `type`, readable on the surfaces of this theme.
+
+---
+
 ## Static Methods
 
 ### light()
 
 **Returns:**
 
-- *[Theme](/docs/api/viz/theme)* — The default light theme.
+- *[Theme](/docs/api/viz/theme)* — Clinic Light, the default theme: white surfaces on a cool grey canvas.
 
 ---
 
@@ -68,13 +107,36 @@ All lengths are in logical units. Backends draw the same [`Theme`](/docs/api/viz
 
 **Returns:**
 
-- *[Theme](/docs/api/viz/theme)* — A dark variant of the light theme with the same metrics.
+- *[Theme](/docs/api/viz/theme)* — [`Recording`](/docs/api/mna/recording) Dark: the hues of Clinic Light on low-glare dark surfaces for dim MEG and MR rooms; no pure white text.
 
 ---
 
 ## Example
 
 No example of its own: Plain style values (colours, sizes, spacing) handed to FormView, whose example shows them in use.
+
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 118"
+std::filesystem::create_directories(out);
+const FontTextMetrics metrics(FontLibrary::shared());
+int written = 0;
+for (const Theme& theme : {Theme::light(), Theme::dark()}) {
+    for (const Screen s : kScreens) {
+        const auto start = std::chrono::steady_clock::now();
+        std::unique_ptr<ScanScreen> screen = make_screen(s, theme, data);
+        // A renderer per client: its texture cache is keyed by the client's resource handles
+        SoftwareRenderer renderer;
+        renderer.set_fonts(FontLibrary::shared());
+        const Image image = render(*screen, 1600, 1000, 2.0, renderer, metrics);
+        const std::filesystem::path file = out / ("scan_" + screen_name(s) + (theme.is_dark ? "_dark" : "_light") + ".png");
+        if (to_rgb(image).save_png(file)) {
+            ++written;
+````
 
 ## Authors of this file
 

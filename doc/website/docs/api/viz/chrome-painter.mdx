@@ -1,0 +1,518 @@
+---
+id: chrome-painter
+title: "mne::viz::ChromePainter"
+sidebar_label: ChromePainter
+sidebar_position: 218
+---
+
+# ChromePainter
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/chrome_painter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/chrome_painter.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/chrome_painter.h>`
+
+```cpp
+class mne::viz::ChromePainter
+```
+
+Draws the controls of the workbench from the theme's tokens, so every component looks alike: text with elision, surfaces with elevation shadows, buttons, icon buttons, chips, key caps, switches, segmented controls, sliders and focus halos.
+
+```cpp title="src/examples/ex_viz_workbench/mockups.cpp"
+painter.surface(box, 10.0, t.surface, t.border, Theme::Elevation::Raised);
+const Rect badge{box.x + 12.0, box.y + 14.0, 30.0, 30.0};
+canvas.set_pen(Pen::none());
+canvas.set_brush(Brush::solid(t.accent_subtle));
+canvas.draw_rounded_rect(badge, 8.0, 8.0);
+painter.icon(s.icon, badge.adjusted(7.0, 7.0, -7.0, -7.0), t.accent_foreground);
+const double cw = painter.chip_width(s.latency);
+painter.chip(Rect{box.right() - cw - 12.0, box.y + 18.0, cw, 20.0}, s.latency, s.severity);
+painter.text(Rect{box.x + 12.0, box.y + 54.0, box.width - 24.0, 18.0}, s.name, t.font(t.font_size, true), t.text);
+painter.text(Rect{box.x + 12.0, box.y + 74.0, box.width - 24.0, 16.0}, s.detail, t.font(t.caption_font_size), t.muted_text);
+```
+
+---
+
+## Public Methods
+
+### ChromePainter(canvas, theme, metrics)
+
+Paints on a canvas.
+
+**Parameters:**
+
+- **canvas** : *[Canvas](/docs/api/viz/canvas) &*
+  The canvas; it outlives the painter.
+
+- **theme** : *const [Theme](/docs/api/viz/theme) &*
+  The tokens; they outlive the painter.
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) &*
+  Metrics of the fonts the host draws with; they outlive the painter.
+
+---
+
+### canvas()
+
+**Returns:**
+
+- *[Canvas](/docs/api/viz/canvas) &* — The canvas.
+
+---
+
+### theme()
+
+**Returns:**
+
+- *const [Theme](/docs/api/viz/theme) &* — The theme.
+
+---
+
+### metrics()
+
+**Returns:**
+
+- *const [TextMetrics](/docs/api/viz/text-metrics) &* — The text metrics.
+
+---
+
+### text_width(font, text)
+
+**Parameters:**
+
+- **font** : *const [Font](/docs/api/viz/font) &*
+  A font.
+
+- **text** : *std::string_view*
+  UTF-8 text.
+
+**Returns:**
+
+- *double* — The advance of `text`.
+
+---
+
+### elided(text, font, width)
+
+**Parameters:**
+
+- **text** : *std::string_view*
+  UTF-8 text.
+
+- **font** : *const [Font](/docs/api/viz/font) &*
+  Its font.
+
+- **width** : *double*
+  The room.
+
+**Returns:**
+
+- *std::string* — `text`, shortened with an ellipsis to fit `width`.
+
+---
+
+### text(box, text, font, color, align)
+
+Draws text, shortened with an ellipsis to fit the box.
+
+**Parameters:**
+
+- **box** : *const [Rect](/docs/api/viz/rect) &*
+  The box.
+
+- **text** : *std::string_view*
+  UTF-8 text.
+
+- **font** : *const [Font](/docs/api/viz/font) &*
+  The font.
+
+- **color** : *[Color](/docs/api/viz/color)*
+  The colour.
+
+- **align** : *Align*
+  Placement in `box`.
+
+---
+
+### wrapped(text, font, width, max_lines)
+
+Breaks text into lines at spaces so that each fits a width.
+
+**Parameters:**
+
+- **text** : *std::string_view*
+  UTF-8 text.
+
+- **font** : *const [Font](/docs/api/viz/font) &*
+  Its font.
+
+- **width** : *double*
+  The width of a line.
+
+- **max_lines** : *int*
+  Most lines; the last one is shortened with an ellipsis. 0 for no limit.
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The lines.
+
+---
+
+### text_block(box, text, font, color, line_height, max_lines)
+
+Draws text broken into lines.
+
+**Parameters:**
+
+- **box** : *const [Rect](/docs/api/viz/rect) &*
+  Rectangle of the first line's top left and of the width; the height is not limiting.
+
+- **text** : *std::string_view*
+  UTF-8 text.
+
+- **font** : *const [Font](/docs/api/viz/font) &*
+  The font.
+
+- **color** : *[Color](/docs/api/viz/color)*
+  The colour.
+
+- **line_height** : *double*
+  Distance between baselines.
+
+- **max_lines** : *int*
+  Most lines, 0 for no limit.
+
+**Returns:**
+
+- *double* — The height of the drawn lines.
+
+---
+
+### shadow(rect, radius, shadow)
+
+Draws a soft shadow below a rounded rectangle.
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  The outline of the raised surface.
+
+- **radius** : *double*
+  Its corner radius.
+
+- **shadow** : *const [ThemeShadow](/docs/api/viz/theme-shadow) &*
+  The shadow.
+
+---
+
+### surface(rect, radius, fill, outline, elevation)
+
+Draws a surface: its shadow, fill and hairline outline.
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  The outline.
+
+- **radius** : *double*
+  Corner radius.
+
+- **fill** : *[Color](/docs/api/viz/color)*
+  Fill colour.
+
+- **outline** : *[Color](/docs/api/viz/color)*
+  Outline colour; transparent for none.
+
+- **elevation** : *[Theme](/docs/api/viz/theme)::Elevation*
+  Raised level, for the shadow.
+
+---
+
+### focus_ring(rect, radius)
+
+Draws the focus halo (ice) around a control.
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  The control's outline.
+
+- **radius** : *double*
+  Its corner radius.
+
+---
+
+### icon(icon, box, color)
+
+Draws an icon with the theme's stroke width.
+
+**Parameters:**
+
+- **icon** : *Icon*
+  The icon.
+
+- **box** : *const [Rect](/docs/api/viz/rect) &*
+  Its square.
+
+- **color** : *[Color](/docs/api/viz/color)*
+  Its colour.
+
+---
+
+### icon_button(rect, icon, state)
+
+Draws a square button with an icon, without outline until hovered.
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  The button.
+
+- **icon** : *Icon*
+  Its icon.
+
+- **state** : *const [ControlState](/docs/api/viz/control-state) &*
+  Its state; active tints it with the accent.
+
+---
+
+### button_width(label, has_icon)
+
+**Parameters:**
+
+- **label** : *std::string_view*
+  Text of a button.
+
+- **has_icon** : *bool*
+  Whether it shows an icon before the text.
+
+**Returns:**
+
+- *double* — The width of a button showing them.
+
+---
+
+### button(rect, label, kind, state, icon)
+
+Draws a button.
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  The button.
+
+- **label** : *std::string_view*
+  Its text.
+
+- **kind** : *ButtonKind*
+  Its emphasis.
+
+- **state** : *const [ControlState](/docs/api/viz/control-state) &*
+  Its state.
+
+- **icon** : *std::optional&lt; Icon &gt;*
+  An icon before the text, if any.
+
+---
+
+### chip_width(label, has_mark)
+
+**Parameters:**
+
+- **label** : *std::string_view*
+  Text of a chip.
+
+- **has_mark** : *bool*
+  Whether it shows a severity mark before the text.
+
+**Returns:**
+
+- *double* — The width of the chip.
+
+---
+
+### chip(rect, label, severity, has_mark)
+
+Draws a status chip: a tinted pill with a shape-coded mark and text in the severity's colour.
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  The chip.
+
+- **label** : *std::string_view*
+  Its text.
+
+- **severity** : *StatusSeverity*
+  Its severity.
+
+- **has_mark** : *bool*
+  Whether the severity mark is drawn.
+
+---
+
+### status_mark(center, size, severity)
+
+Draws a small mark whose shape shows the severity: a dot (neutral, positive), a ring (info, low alarm), a triangle (warning, medium alarm) or an octagon (negative, high alarm).
+
+**Parameters:**
+
+- **center** : *[Point](/docs/api/viz/point)*
+  Its centre.
+
+- **size** : *double*
+  Its diameter.
+
+- **severity** : *StatusSeverity*
+  The severity.
+
+---
+
+### keycap_width(key)
+
+**Parameters:**
+
+- **key** : *std::string_view*
+  Text of a key, e.g. "⌘K".
+
+**Returns:**
+
+- *double* — The width of its key cap.
+
+---
+
+### keycap(rect, key)
+
+Draws a key cap for a shortcut.
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  The cap.
+
+- **key** : *std::string_view*
+  Its text.
+
+---
+
+### switch_control(rect, on, state)
+
+Draws a switch (36 x 20 at the default size).
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  Its track.
+
+- **on** : *bool*
+  Whether it is on.
+
+- **state** : *const [ControlState](/docs/api/viz/control-state) &*
+  Its state.
+
+---
+
+### segmented(rect, options, selected, hovered, state)
+
+Draws a segmented control of equally wide options.
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  The control.
+
+- **options** : *std::span&lt; const std::string &gt;*
+  Text of the options.
+
+- **selected** : *int*
+  Index of the selected option, -1 for none.
+
+- **hovered** : *int*
+  Index of the hovered option, -1 for none.
+
+- **state** : *const [ControlState](/docs/api/viz/control-state) &*
+  State of the whole control.
+
+---
+
+### slider(rect, fraction, state)
+
+Draws a slider: a track filled to the value and a round thumb.
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  The control; the track runs along its vertical centre.
+
+- **fraction** : *double*
+  Position of the value, 0 to 1.
+
+- **state** : *const [ControlState](/docs/api/viz/control-state) &*
+  Its state.
+
+---
+
+### select_box(rect, value, state)
+
+Draws a select box: the value and a chevron.
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  The box.
+
+- **value** : *std::string_view*
+  The shown value.
+
+- **state** : *const [ControlState](/docs/api/viz/control-state) &*
+  Its state.
+
+---
+
+### level_bar(rect, fraction, color)
+
+Draws a thin progress or level bar.
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  The bar.
+
+- **fraction** : *double*
+  Filled part, 0 to 1.
+
+- **color** : *[Color](/docs/api/viz/color)*
+  Colour of the filled part.
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (runs under CTest)
+
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 536"
+const ChromePainter painter(canvas, t, metrics);
+const double gutter = 96.0;
+const double ruler = showRuler ? 40.0 : 0.0;
+const Rect plot{area.x + gutter, area.y + 54.0, area.width - gutter - 12.0, area.height - ruler - 58.0};
+const std::size_t n = set.channels.size();
+if (n == 0 || plot.width < 20.0) {
+    return;
+}
+const double rowHeight = plot.height / static_cast<double>(n);
+const std::size_t samples = set.channels.front().samples.size();
+const double seconds = static_cast<double>(samples) / set.sfreq;
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -367,24 +367,28 @@ for (const int code : codes) {
     eventCodes.push_back(code);
 ````
 
-### [ex_base](../../examples/base/ex_base.mdx)
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
 
-Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_base/main.cpp, line 268"
-//       cfg["channels"] = QJsonArray{"MEG 0113", "EEG 001"};
-//       QByteArray out = QJsonDocument(cfg).toJson(QJsonDocument::Compact);
-JSONParseError parseError;
-JSONObject cfg = JSONDocument::from_json(R"({"sfreq": 600, "device": "neuromag"})", &parseError).object();
-const int rate = cfg.value("sfreq").to_int(1000);       // safe fallback on a missing key or wrong type
-const bool hasGain = !cfg.value("gain").is_undefined(); // missing keys are undefined; non-const [] inserts, as in Qt
-cfg["channels"] = JSONArray{"MEG 0113", "EEG 001"};
-const std::string out = JSONDocument(cfg).to_json(JSONDocument::Compact); // keys sorted, like Qt
-ok &= expect(parseError.error == JSONParseError::NoError && rate == 600 && !hasGain && out == R"({"channels":["MEG 0113","EEG 001"],"device":"neuromag","sfreq":600})",
-             "JSONDocument parsed, edited and wrote the configuration");
+````cpp title="src/examples/ex_engine_live/main.cpp, line 211"
+    return executor->running();
+};
+stop.handler = [executor](const JSONObject& /*params*/) -> CommandOutcome {
+    executor->stop();
+    return JSONValue(JSONObject{{"stopped", true}});
+};
+ok &= expect(registry.add(std::move(stop)).has_value(), "Application command scan.stop added");
+Engine engine;
+const auto operations = add_operations(registry, OperationRegistry::instance(), engine);
+auto amplifier = AcquisitionDevice::open("synthetic://?eeg=4&meg=0&realtime=false&duration=1");
+std::shared_ptr<AcquisitionDevice> device = amplifier ? std::make_shared<AcquisitionDevice>(std::move(*amplifier)) : nullptr;
+const auto controls = add_device_controls(registry, "amp", device);
+const auto parameters = add_node_parameters(registry, executor);
+ok &= expect(operations && controls && parameters && changes.load() == 4,
 ````
 
-Also used in [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx).
+Also used in [ex_base](../../examples/base/ex_base.mdx), [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx).
 
 ## Authors of this file
 

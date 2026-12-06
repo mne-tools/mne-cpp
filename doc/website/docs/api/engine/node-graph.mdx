@@ -238,6 +238,27 @@ when devices are wired to one clock; it replaces `SourceNode::clock()`.
 
 ---
 
+### replace(id, node, attributes)
+
+Replaces a node, keeping its connections, policy and clock; how a parameter that needs a restart is applied.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  Id of a node of this graph; nothing happens if there is none.
+
+- **node** : *std::shared_ptr&lt; [Node](/docs/api/engine/node) &gt;*
+  The new node.
+
+- **attributes** : *[JSONObject](/docs/api/base/json-object)*
+  The attributes it stands for.
+
+**Returns:**
+
+- *[NodeGraph](/docs/api/engine/node-graph) &* — The graph, to chain further calls.
+
+---
+
 ## Example
 
 - Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
@@ -293,6 +314,8 @@ while ((*compiled)->acquire(0ns) && (*compiled)->process()) {
     const BlockView out = (*compiled)->output("model");
     streamed.middleCols(done, out.samples()) = out.data();
 ````
+
+Also used in [ex_engine_live](../../examples/engine/ex_engine_live.mdx).
 
 ## Authors of this file
 

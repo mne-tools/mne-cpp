@@ -232,6 +232,22 @@ For each row (channel), the mean of the samples in [bminSamp, bminSamp+nBase) is
 
 ## Used in examples
 
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 89"
+/** Evoked responses in display units, with sensor positions on the head plane. */
+struct EvokedSet
+{
+    std::vector<std::vector<float>> grad; // fT/cm
+    std::vector<std::vector<float>> mag;  // fT
+    std::vector<Point> magPositions;
+    std::vector<double> times; // s
+    int nave = 55;
+};
+````
+
 ### [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx)
 
 Inverse library: equivalent current dipole fitting in a sphere model.
@@ -264,22 +280,7 @@ ok &= expect(evokedSet.evoked.size() == 4 && leftAuditory.comment == "Left Audit
              "EvokedSet/Evoked: 4 conditions; Left Auditory averages 55 epochs over 421 samples");
 ````
 
-### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
-
-BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
-
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 418"
-averaging.categories.push_back(leftCategory);
-const RejectionParams& rejection = averaging.rej; // MNE-C defaults unless set (EEG 100 uV, ...)
-std::string log;
-const EvokedSet averages = EvokedSet::computeAverages(raw, averaging, events.events, log);
-// mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=(-0.1, 0)).average(): 6 epochs, |MEG| 2.01258e-13, EEG 001 at 0 s 7.77233e-10
-const bool averaged = averaging.categories.size() == 1 && rejection.eegReject == 100e-6f && averages.evoked.size() == 1;
-ok &= expect(averaged && averages.evoked[0].nave == 6 && averages.evoked[0].data.cols() == 121 && near(averages.evoked[0].data.topRows(306).norm(), 2.0125814419559757e-13, 1e-5) && near(averages.evoked[0].data(315, 30), 7.77233498919796e-10, 1e-5),
-             "AverageDescription: one category averages like mne.Epochs with a baseline");
-````
-
-Also used in [ex_engine](../../examples/engine/ex_engine.mdx), [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx).
+Also used in [ex_engine_live](../../examples/engine/ex_engine_live.mdx), [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_engine](../../examples/engine/ex_engine.mdx), [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx).
 
 ## Authors of this file
 

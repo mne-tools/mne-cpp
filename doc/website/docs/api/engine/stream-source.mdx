@@ -284,6 +284,27 @@ if (!live) {
 BlockExecutor executor(*live);
 ````
 
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 164"
+// replay -> band-pass 1-40 Hz -> moving average of the newest 20 epochs per event code, and -> a view
+auto replay = StreamSource::open(std::format("fiff://{}?realtime=1&speed={}", path, parser.value("speed")));
+if (!replay) {
+    std::println(stderr, "{}", replay.error().message);
+    return EXIT_FAILURE;
+}
+auto filter = std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0, .picks = {}});
+EvokedStream::Settings epochs;
+epochs.pre_stim = static_cast<int>(std::lround(0.1 * sfreq));
+epochs.post_stim = static_cast<int>(std::lround(0.3 * sfreq));
+epochs.trigger_channel = trigger;
+epochs.averages = 20;
+epochs.baseline = std::pair(-0.1f, 0.0f);
+epochs.event_codes = codes;
+````
+
 ### [ex_engine_audio_output](../../examples/engine/ex_engine_audio_output.mdx)
 
 Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream.

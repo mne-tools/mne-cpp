@@ -75,6 +75,27 @@ classDiagram
 
 ## Used in examples
 
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 156"
+mne::Expected<mne::Raw> raw = mne::read_raw_fif(file);
+if (!raw) {
+    return false;
+}
+const std::vector<std::pair<std::string, Theme::TraceType>> megNames = {
+    {"MEG 0113", Theme::TraceType::MEGGradiometer}, {"MEG 0112", Theme::TraceType::MEGGradiometer}, {"MEG 0122", Theme::TraceType::MEGGradiometer}, {"MEG 0123", Theme::TraceType::MEGGradiometer}, {"MEG 0132", Theme::TraceType::MEGGradiometer}, {"MEG 0133", Theme::TraceType::MEGGradiometer}, {"MEG 0143", Theme::TraceType::MEGGradiometer}, {"MEG 0142", Theme::TraceType::MEGGradiometer}, {"MEG 0213", Theme::TraceType::MEGGradiometer}, {"MEG 0212", Theme::TraceType::MEGGradiometer}, {"MEG 0111", Theme::TraceType::MEGMagnetometer}, {"MEG 0121", Theme::TraceType::MEGMagnetometer}, {"MEG 0131", Theme::TraceType::MEGMagnetometer}, {"MEG 0141", Theme::TraceType::MEGMagnetometer}, {"EEG 001", Theme::TraceType::EEG}, {"EEG 002", Theme::TraceType::EEG}, {"EEG 003", Theme::TraceType::EEG}, {"EEG 004", Theme::TraceType::EEG}, {"EEG 005", Theme::TraceType::EEG}, {"EEG 006", Theme::TraceType::EEG}, {"EEG 053", Theme::TraceType::EEG}, {"EOG 061", Theme::TraceType::EOG}, {"STI 014", Theme::TraceType::Stimulus}};
+std::vector<int> picks;
+std::vector<std::pair<std::string, Theme::TraceType>> found;
+for (const auto& [name, type] : megNames) {
+    const auto it = std::ranges::find(raw->info.ch_names, name);
+    if (it != raw->info.ch_names.end()) {
+        picks.push_back(static_cast<int>(it - raw->info.ch_names.begin()));
+        found.emplace_back(name, type);
+    }
+````
+
 ### [ex_base](../../examples/base/ex_base.mdx)
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.

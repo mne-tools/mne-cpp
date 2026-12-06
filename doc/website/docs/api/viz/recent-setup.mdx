@@ -1,0 +1,72 @@
+---
+id: recent-setup
+title: "mne::viz::RecentSetup"
+sidebar_label: RecentSetup
+sidebar_position: 238
+---
+
+# RecentSetup
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/workbench_shell.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/workbench_shell.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/workbench_shell.h>`
+
+```cpp
+struct mne::viz::RecentSetup
+```
+
+A recently used setup on the welcome screen.
+
+```cpp title="src/examples/ex_viz_workbench/main.cpp"
+WorkbenchShell& shell = screen.shell();
+shell.set_text_metrics(&metrics);
+RenderSurfaceSize size;
+size.width = width;
+size.height = height;
+size.pixel_width = static_cast<int>(width * ratio);
+size.pixel_height = static_cast<int>(height * ratio);
+size.device_pixel_ratio = ratio;
+shell.resize(size);
+GPUFrameTarget target;
+target.pixel_width = size.pixel_width;
+target.pixel_height = size.pixel_height;
+target.device_pixel_ratio = ratio;
+return renderer.render(shell.frame(target), shell.resources());
+```
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (runs under CTest)
+
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 1727"
+    RecentSetup setup;
+    setup.id = std::move(id);
+    setup.title = std::move(title);
+    setup.subtitle = std::move(subtitle);
+    setup.tags = std::move(tags);
+    setup.when = std::move(when);
+    setup.icon = icon;
+    return setup;
+};
+welcome.recent = {recent("oddball", "Auditory oddball", "TRIUX \xC2\xB7 averaging + HPI", {"MEG", "EEG"}, "Today, 09:12", Icon::Head),
+                  recent("nfb", "Alpha neurofeedback", "BrainAmp DC \xC2\xB7 32 ch", {"EEG"}, "Yesterday", Icon::Activity),
+                  recent("rtfmri", "Closed-loop rt-fMRI", "Bloch simulator + EEG trigger", {"MRI", "EEG"}, "Tue, 16:40", Icon::Magnet),
+                  recent("tapping", "Finger tapping", "NIRx \xC2\xB7 16 \xC3\x97 16 optodes", {"fNIRS"}, "Mon, 11:05", Icon::Droplet)};
+welcome.footer = "Every action is also in the command palette";
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

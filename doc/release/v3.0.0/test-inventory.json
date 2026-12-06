@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 329,
+    "directories": 333,
     "registration": {
-      "unconditional": 316,
+      "unconditional": 320,
       "conditional": 10,
       "unregistered": 3
     },
@@ -43,6 +43,7 @@
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_base_latest_value",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -76,11 +77,13 @@
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_engine_api",
+          "test_engine_command_registry",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_live",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
@@ -124,7 +127,8 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
-          "test_viz_raw_stream_browser"
+          "test_viz_raw_stream_browser",
+          "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
@@ -268,6 +272,7 @@
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_base_latest_value",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -301,11 +306,13 @@
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_engine_api",
+          "test_engine_command_registry",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_live",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
@@ -349,7 +356,8 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
-          "test_viz_raw_stream_browser"
+          "test_viz_raw_stream_browser",
+          "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
@@ -493,6 +501,7 @@
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_base_latest_value",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -526,11 +535,13 @@
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_engine_api",
+          "test_engine_command_registry",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_live",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
@@ -574,7 +585,8 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
-          "test_viz_raw_stream_browser"
+          "test_viz_raw_stream_browser",
+          "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
@@ -718,6 +730,7 @@
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_base_latest_value",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -751,11 +764,13 @@
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_engine_api",
+          "test_engine_command_registry",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_live",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
@@ -799,7 +814,8 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
-          "test_viz_raw_stream_browser"
+          "test_viz_raw_stream_browser",
+          "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
@@ -943,6 +959,7 @@
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_base_latest_value",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -976,11 +993,13 @@
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_engine_api",
+          "test_engine_command_registry",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_live",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
@@ -1024,7 +1043,8 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
-          "test_viz_raw_stream_browser"
+          "test_viz_raw_stream_browser",
+          "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
@@ -1168,6 +1188,7 @@
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_base_latest_value",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -1201,11 +1222,13 @@
           "test_dsp_spectrum",
           "test_dsp_streaming_kernels",
           "test_engine_api",
+          "test_engine_command_registry",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
           "test_engine_inference_stream",
           "test_engine_latency",
+          "test_engine_live",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
@@ -1249,7 +1272,8 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_qt_render_surface_view",
-          "test_viz_raw_stream_browser"
+          "test_viz_raw_stream_browser",
+          "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
@@ -2476,6 +2500,40 @@
         "JSONParseError",
         "JSONStreamParser",
         "JSONValue"
+      ]
+    },
+    {
+      "name": "test_base_latest_value",
+      "cmake": "src/tests/test_base_latest_value/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_base_latest_value"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "LatestValue"
       ]
     },
     {
@@ -5269,6 +5327,42 @@
       ]
     },
     {
+      "name": "test_engine_command_registry",
+      "cmake": "src/tests/test_engine_command_registry/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_engine_command_registry"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 300,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "CommandEntry",
+        "CommandError",
+        "CommandRegistry"
+      ]
+    },
+    {
       "name": "test_engine_covariance_stream",
       "cmake": "src/tests/test_engine_covariance_stream/CMakeLists.txt",
       "registration": {
@@ -5461,6 +5555,50 @@
       },
       "registry_classes": [
         "TriggerOutput"
+      ]
+    },
+    {
+      "name": "test_engine_live",
+      "cmake": "src/tests/test_engine_live/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_engine_live"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 300,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "DisplayMemory",
+        "DisplayMemoryProvider",
+        "DisplayOutput",
+        "DisplayRing",
+        "NodeParameterInfo",
+        "ParameterChange",
+        "ParameterCommit",
+        "ParameterSwap",
+        "PublishedResultInfo",
+        "SignalGeometry",
+        "StreamGeometry"
       ]
     },
     {
@@ -10519,7 +10657,6 @@
       "labels": [
         "gui",
         "integration",
-        "parity",
         "requires-data"
       ],
       "timeout": 900,
@@ -12286,7 +12423,8 @@
         "FormView",
         "ItemList",
         "ItemTree",
-        "Theme"
+        "Theme",
+        "ThemeShadow"
       ]
     },
     {
@@ -12588,7 +12726,8 @@
       },
       "registry_classes": [
         "RenderSurfaceView",
-        "RhiFrameRenderer"
+        "RhiFrameRenderer",
+        "WorkbenchWindow"
       ]
     },
     {
@@ -13144,6 +13283,74 @@
         "BIDSTree",
         "ChannelTable",
         "SpectrumTable"
+      ]
+    },
+    {
+      "name": "test_viz_workbench",
+      "cmake": "src/tests/test_viz_workbench/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_viz_workbench"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "AlertEntry",
+        "ChromePainter",
+        "CommandPalette",
+        "ConfirmationDialog",
+        "ControlDescription",
+        "ControlState",
+        "DetachedTileView",
+        "EmbeddedSurface",
+        "EventStripContent",
+        "HealthIndicator",
+        "HitRegion",
+        "HitRegions",
+        "InspectorRow",
+        "InspectorSection",
+        "MarkerKey",
+        "MenuItemDescription",
+        "PaletteEntry",
+        "PopupMenu",
+        "PresetCard",
+        "QuickControl",
+        "RailEntry",
+        "RecentSetup",
+        "StatusItem",
+        "SurfaceCompositor",
+        "TileArrangement",
+        "TileDividerSlot",
+        "TileLayout",
+        "TileStackSlot",
+        "TileWorkspace",
+        "TimelineMarker",
+        "ToastMessage",
+        "WelcomeContent",
+        "WorkbenchShell",
+        "WorkbenchTile",
+        "WorkflowStep"
       ]
     },
     {

@@ -131,6 +131,53 @@ Starts a new estimate.
 
 ---
 
+### parameters()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — `parameter_infos()`.
+
+---
+
+### parameter(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "fft_length" or "blocks".
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — Its value, or InvalidParameter.
+
+---
+
+### replacement(id, value)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  "fft_length" or "blocks".
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; [Node](/docs/api/engine/node) &gt; &gt;* — A new node with the sampling rate of this one, or InvalidParameter.
+
+---
+
+## Static Methods
+
+### parameter_infos()
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — The live parameters fft_length and blocks, both applied by restart; the descriptions [`NodeRegistry`](/docs/api/engine/node-registry) gives for "noise_psd_stream".
+
+---
+
 ## Example
 
 - Start here: [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.

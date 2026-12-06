@@ -531,6 +531,134 @@ Call it often enough that the rings (4096 records per thread) do not fill up; th
 
 ---
 
+### parameters(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — The node's live parameters (`Node::parameters()`); empty if there is no such node or it has none.
+
+---
+
+### parameter(id, parameter)
+
+Reads a parameter back on the control path: the value the node was created with or the last one set.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+- **parameter** : *std::string_view*
+  One of its parameters.
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — The value, or UnknownData (no such node) or InvalidParameter (no such parameter).
+
+---
+
+### set_parameter(id, parameter, value, at)
+
+Changes a live parameter without blocking the real-time thread.
+
+On the calling thread the value is checked and the node stages the change (`Node::stage_parameter()`); a preallocated lock-free mailbox carries it to the thread that runs the graph, which commits it at the start of the first block whose first sample is at or after `at` (kNow: the next block), so the change never takes effect before `at`; it is reported as a ParameterCommitted event with the sample it applies from, and by `retire_parameters()`. Changes take effect in the order they were set. The new value is recorded in the node's attributes, so a graph compiled against this one (`NodeRegistry::instantiate()`) takes the node over, and `store_parameters()` saves it. Thread-safe on the control path; never waits for the real-time thread.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+- **parameter** : *std::string_view*
+  One of its parameters; not `ParameterApply::Restart` (`BlockExecutor::set_parameter()` applies those).
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+- **at** : *std::uint64_t*
+  The earliest sample of the reference source it may apply to; kNow for the next block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::uint64_t &gt;* — A ticket that identifies the change in `retire_parameters()`, or UnknownData (no such node), InvalidParameter (no such parameter, a value it rejects, a restart parameter, an isolated node) or Busy (kParameterCapacity changes are posted and not yet retired).
+
+---
+
+### retire_parameters()
+
+Retire phase, on the control path: takes the changes the real-time thread has committed, releases the state they replaced and reports them.
+
+Call it now and then (`BlockExecutor::retire_parameters()` does it for every graph it owns); `set_parameter()` calls it when the mailbox is full. Thread-safe.
+
+**Returns:**
+
+- *std::vector&lt; [ParameterCommit](/docs/api/engine/parameter-commit) &gt;* — The changes committed since the last call, oldest first.
+
+---
+
+### pending_parameters()
+
+**Returns:**
+
+- *std::size_t* — Changes set and not yet retired; thread-safe.
+
+---
+
+### commit_parameters()
+
+Commits every change in the mailbox now, whatever its `at`; the [`BlockExecutor`](/docs/api/engine/block-executor) calls it on the graph it swaps out, at the block boundary of the swap, so no staged change is lost.
+
+Call it on the thread that runs the graph, between blocks, or while the graph does not run.
+
+---
+
+### rebuild(id, parameter, value, running)
+
+Applies a `ParameterApply::Restart` change: compiles, off the real-time path, a copy of this graph in which the node is replaced by `Node::replacement()` and every other node is taken over with its state, with the options this graph was compiled with; the new graph reports the change as committed in its first block.
+
+Swap it in with `BlockExecutor::swap()` (`BlockExecutor::set_parameter()` does both).
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+- **parameter** : *std::string_view*
+  One of its parameters.
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+- **running** : *const CompiledGraph **
+  The graph that runs now, whose nodes must not be prepared again; nullptr if none runs.
+
+**Returns:**
+
+- *EngineExpected&lt; std::pair&lt; std::shared_ptr&lt; CompiledGraph &gt;, std::uint64_t &gt; &gt;* — The new graph and the ticket of the change, or UnknownData, InvalidParameter, the error of `Node::replacement()` or why the rebuilt graph does not compile (e.g. a node downstream would have to be prepared again).
+
+---
+
+### store_parameters(tree)
+
+Saves every parameter changed live into a parameter tree as "&lt;node id&gt;/&lt;parameter&gt;", e.g.
+
+the tree of the setup's graph, so the setup reloads with the values in effect now.
+
+**Parameters:**
+
+- **tree** : *[ParameterTree](/docs/api/mna/parameter-tree) &*
+  The tree.
+
+**Returns:**
+
+- *std::size_t* — Values written.
+
+---
+
 ## Static Methods
 
 ### compile(graph, options)
@@ -615,7 +743,7 @@ while ((*compiled)->acquire(0ns) && (*compiled)->process()) {
     done += out.samples();
 ````
 
-Also used in [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx).
+Also used in [ex_engine_live](../../examples/engine/ex_engine_live.mdx), [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx).
 
 ## Authors of this file
 

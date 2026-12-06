@@ -1,0 +1,72 @@
+---
+id: event-strip-content
+title: "mne::viz::EventStripContent"
+sidebar_label: EventStripContent
+sidebar_position: 227
+---
+
+# EventStripContent
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/workbench_shell.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/workbench_shell.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/workbench_shell.h>`
+
+```cpp
+struct mne::viz::EventStripContent
+```
+
+Content of the event strip: a time window with the latest events and the marker keys.
+
+```cpp title="src/examples/ex_viz_workbench/main.cpp"
+WorkbenchShell& shell = screen.shell();
+shell.set_text_metrics(&metrics);
+RenderSurfaceSize size;
+size.width = width;
+size.height = height;
+size.pixel_width = static_cast<int>(width * ratio);
+size.pixel_height = static_cast<int>(height * ratio);
+size.device_pixel_ratio = ratio;
+shell.resize(size);
+GPUFrameTarget target;
+target.pixel_width = size.pixel_width;
+target.pixel_height = size.pixel_height;
+target.device_pixel_ratio = ratio;
+return renderer.render(shell.frame(target), shell.resources());
+```
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (runs under CTest)
+
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 1914"
+EventStripContent strip;
+strip.start = 694.0;
+strip.end = 754.0;
+strip.now = 754.0;
+strip.keys = {MarkerKey{"1", "Standard", m_theme.accent_foreground}, MarkerKey{"2", "Deviant", m_theme.trace_color(Theme::TraceType::EOG)},
+              MarkerKey{"M", "Note", m_theme.lime}};
+for (int stepIndex = 0; 694.6 + 1.1 * static_cast<double>(stepIndex) < 754.0; ++stepIndex) {
+    const double time = 694.6 + 1.1 * static_cast<double>(stepIndex);
+    const bool deviant2 = static_cast<int>(time * 3.0) % 5 == 0;
+    strip.markers.push_back(TimelineMarker{time, deviant2 ? "2" : "1", deviant2 ? m_theme.trace_color(Theme::TraceType::EOG) : m_theme.accent_foreground, false});
+}
+strip.markers.push_back(TimelineMarker{731.2, "Subject coughed", m_theme.lime, true});
+strip.summary = "684 events \xC2\xB7 128 deviants";
+m_shell.set_event_strip(strip);
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -1,0 +1,72 @@
+---
+id: inspector-section
+title: "mne::viz::InspectorSection"
+sidebar_label: InspectorSection
+sidebar_position: 231
+---
+
+# InspectorSection
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/workbench_shell.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/workbench_shell.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/workbench_shell.h>`
+
+```cpp
+struct mne::viz::InspectorSection
+```
+
+A collapsible section of the inspector: rows, or a child client such as a [`FormView`](/docs/api/viz/form-view) of generated controls.
+
+```cpp title="src/examples/ex_viz_workbench/main.cpp"
+WorkbenchShell& shell = screen.shell();
+shell.set_text_metrics(&metrics);
+RenderSurfaceSize size;
+size.width = width;
+size.height = height;
+size.pixel_width = static_cast<int>(width * ratio);
+size.pixel_height = static_cast<int>(height * ratio);
+size.device_pixel_ratio = ratio;
+shell.resize(size);
+GPUFrameTarget target;
+target.pixel_width = size.pixel_width;
+target.pixel_height = size.pixel_height;
+target.device_pixel_ratio = ratio;
+return renderer.render(shell.frame(target), shell.resources());
+```
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (runs under CTest)
+
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 1881"
+                                                    toggle("reject", "Reject EOG artifacts", "", true)};
+add_controls(averaging, parameters);
+FormView& averagingView = form_view(averaging, true);
+std::vector<InspectorSection> sections;
+InspectorSection session;
+session.id = "session";
+session.title = "Recording";
+session.rows = {InspectorRow{"File", "sub-07_run-02_meg.fif", StatusSeverity::Neutral, false, -1.0},
+                InspectorRow{"Duration", "00:12:34", StatusSeverity::Neutral, true, -1.0},
+                InspectorRow{"Size", "1.84 GB", StatusSeverity::Neutral, true, -1.0},
+                InspectorRow{"Free disk", "412 GB", StatusSeverity::Neutral, true, 0.62}};
+sections.push_back(session);
+InspectorSection averagingSection;
+averagingSection.id = "averaging";
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -23,6 +23,8 @@ The host's side: what a view may ask of the window it is shown in.
 
 ```mermaid
 classDiagram
+    RenderSurface <|-- EmbeddedSurface
+    click EmbeddedSurface href "../../viz/embedded-surface/"
     RenderSurface <|-- SDLHost
     click SDLHost href "../../viz-sdl/sdl-host/"
 ```
@@ -65,6 +67,22 @@ Shows another pointer shape over the surface.
 ## Example
 
 No example of its own: Interface a backend implements to host a view; mne::viz::sdl::SDLHost implements it and ex_viz_sdl uses it.
+
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 64"
+/** A surface without a window, for headless frames. */
+class HeadlessSurface : public RenderSurface
+{
+public:
+    void request_update() override
+    {
+    }
+````
 
 ## Authors of this file
 

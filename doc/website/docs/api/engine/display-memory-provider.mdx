@@ -1,0 +1,92 @@
+---
+id: display-memory-provider
+title: "mne::DisplayMemoryProvider"
+sidebar_label: DisplayMemoryProvider
+sidebar_position: 107
+---
+
+# DisplayMemoryProvider
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/display_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/display_output.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/display_output.h>`
+
+```cpp
+class mne::DisplayMemoryProvider
+```
+
+Where a [`DisplayOutput`](/docs/api/engine/display-output) takes the memory of its ring from.
+
+`heap()` serves this process; a provider for named shared memory serves readers in other processes (the acquisition service and its window).
+
+Allocates the memory of display rings: on the heap or, in an implementation of the service, shared.
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+// The view's tap: every 4th sample of the EEG channel and the stimulus channel, 10 s in a lock-free ring
+auto display = std::make_shared<DisplayOutput>(DisplayOutput::Settings{.decimation = 4, .picks = {eeg, trigger}, .seconds = 10.0, .name = "eeg", .memory = nullptr});
+```
+
+---
+
+## Public Methods
+
+### ~DisplayMemoryProvider()
+
+---
+
+### allocate(name, bytes)
+
+Allocates one block; on the control path (`DisplayOutput::prepare()`).
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  Name of the block, e.g. "&lt;setup&gt;/&lt;node&gt;"; a shared-memory provider derives its segment name.
+
+- **bytes** : *std::size_t*
+  Size of the block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; [DisplayMemory](/docs/api/engine/display-memory) &gt; &gt;* — The block, zero-filled, or why there is none (Failed).
+
+---
+
+### DisplayMemoryProvider()
+
+---
+
+### operator=()
+
+---
+
+### DisplayMemoryProvider()
+
+---
+
+### operator=()
+
+---
+
+## Static Methods
+
+### heap()
+
+**Returns:**
+
+- *std::shared_ptr&lt; DisplayMemoryProvider &gt;* — The process-wide provider of heap memory.
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

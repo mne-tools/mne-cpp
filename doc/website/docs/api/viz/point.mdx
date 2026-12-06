@@ -27,6 +27,19 @@ No example of its own: Coordinate pair taken by Canvas and the plots.
 
 ## Used in examples
 
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 92"
+    std::vector<std::vector<float>> grad; // fT/cm
+    std::vector<std::vector<float>> mag;  // fT
+    std::vector<Point> magPositions;
+    std::vector<double> times; // s
+    int nave = 55;
+};
+````
+
 ### [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx)
 
 Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
@@ -53,20 +66,7 @@ const double yMin = centre.y() - 0.5 * plotHeight / scale;
 const double yMax = centre.y() + 0.5 * plotHeight / scale;
 ````
 
-### [ex_math](../../examples/viz/ex_math.mdx)
-
-Math library on inputs with known answers.
-
-````cpp title="src/examples/ex_math/main.cpp, line 149"
-    return viz::Point{left + 0.5 * plotWidth + (p.x() - centre.x()) * scale, top + 0.5 * plotHeight - (p.y() - centre.y()) * scale};
-};
-const double xMin = centre.x() - 0.5 * plotWidth / scale;
-const double xMax = centre.x() + 0.5 * plotWidth / scale;
-const double yMin = centre.y() - 0.5 * plotHeight / scale;
-const double yMax = centre.y() + 0.5 * plotHeight / scale;
-````
-
-Also used in [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx), [ex_warp](../../examples/viz/ex_warp.mdx).
+Also used in [ex_math](../../examples/viz/ex_math.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx), [ex_warp](../../examples/viz/ex_warp.mdx).
 
 ## Authors of this file
 

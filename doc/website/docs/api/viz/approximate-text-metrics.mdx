@@ -146,6 +146,23 @@ const ApproximateTextMetrics metrics;
 const DisplayList chart = plot.render(480, 320, metrics, Font{"", 0.0, 13.0});
 ````
 
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 490"
+private:
+    const Theme& m_theme;
+    Paint m_paint;
+    ApproximateTextMetrics m_approximate;
+    const TextMetrics* m_metrics = &m_approximate;
+    SurfaceCompositor m_compositor;
+    double m_width = 0.0;
+    double m_height = 0.0;
+    std::uint64_t m_revision = 1;
+};
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

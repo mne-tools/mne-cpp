@@ -72,6 +72,27 @@ EngineExpected<RunStats> liveStats;
 std::thread runner([&] { liveStats = executor.run({.timeout = 2s}); }); // the real-time thread
 ````
 
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 299"
+const RunStats stats = executor->stats();
+const auto changed = std::ranges::find(commits, std::string("h_freq"), &ParameterCommit::parameter);
+ok &= expect(lowered && fewer && longer && commits.size() == 3 && changed != commits.end(),
+             std::format("Three changes took effect at block boundaries; the cut-off from sample {} ({:.2f} s)", changed != commits.end() ? changed->sample : 0,
+                         changed != commits.end() ? static_cast<double>(changed->sample) / sfreq : 0.0));
+ok &= expect(ran && stats.gaps == 0 && stats.swaps == 1 && stats.samples > 0,
+             std::format("{} samples in {} blocks, one graph swapped in for the new epoch length, no gap", stats.samples, stats.blocks));
+ok &= expect(viewFrames + display->overruns() == (stats.samples + 3) / 4,
+             std::format("The view read {} frames of every 4th sample, {} dropped", viewFrames, display->overruns()));
+const auto replaced = executor->graph()->node_as<EvokedStream>("average");
+EvokedSet finalEvoked;
+ok &= expect(replaced && replaced != average && replaced->latest(finalEvoked) > 0 && replaced->settings().post_stim == std::lround(0.4 * sfreq),
+             std::format("The rebuilt averaging node publishes epochs of {} samples", replaced ? replaced->settings().post_stim : 0));
+ParameterTree saved;
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

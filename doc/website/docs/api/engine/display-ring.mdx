@@ -1,0 +1,256 @@
+---
+id: display-ring
+title: "mne::DisplayRing"
+sidebar_label: DisplayRing
+sidebar_position: 105
+---
+
+# DisplayRing
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/display_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/display_output.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/display_output.h>`
+
+```cpp
+class mne::DisplayRing
+```
+
+A single-producer, single-consumer ring of frames in a [`DisplayMemory`](/docs/api/engine/display-memory) block.
+
+A frame is one value per channel of one sample, stored channel after channel; each frame carries the index of its sample in the source stream. The writer ([`DisplayOutput`](/docs/api/engine/display-output), on the real-time thread) never waits: frames that do not fit are dropped and counted (`overruns()`). One reader at a time consumes frames (`read()`); it may live in another process that maps the same memory (`attach()`).
+
+[`Layout`](/docs/api/channels/layout) of the block (version 1): a 256-byte header (magic "MNDR", version, channels, capacity, sampling rate, then the frames written, the frames read and the frames dropped, each a 64-bit atomic on a cache line of its own), the frames (capacity x channels doubles) and their sample indices (capacity 64-bit integers).
+
+Lock-free ring of display frames with their sample indices, in memory that may be shared between processes.
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+const std::shared_ptr<DisplayRing> ring = display->ring();
+Eigen::MatrixXd frames;
+std::vector<std::uint64_t> samples;
+while (running.load() || ring->available() > 0) {
+    const Eigen::Index n = ring->read(frames, samples);
+    for (Eigen::Index k = 0; k < n; ++k) {
+        viewTimes.push_back(static_cast<double>(samples[static_cast<std::size_t>(k)]) / sfreq);
+        viewValues.push_back(frames(0, k));
+    }
+    viewFrames += static_cast<std::uint64_t>(n);
+    std::this_thread::sleep_for(16ms); // a view repaints at its own rate
+}
+```
+
+---
+
+## Public Methods
+
+### write(block, rows, decimation)
+
+Writer: appends every `decimation` -th sample of a block (those whose index in the source stream is a multiple of it), with the rows `rows` (all if empty).
+
+Never waits and allocates nothing; frames that do not fit are dropped and counted.
+
+**Parameters:**
+
+- **block** : *const [BlockView](/docs/api/engine/block-view) &*
+  The block.
+
+- **rows** : *std::span&lt; const int &gt;*
+  Rows of the block, one per channel of the ring; empty for the first `channels()` rows.
+
+- **decimation** : *Eigen::Index*
+  Keep one sample in this many, at least one.
+
+**Returns:**
+
+- *Eigen::Index* — Frames written.
+
+---
+
+### read(data, samples, max_frames)
+
+Reader: takes up to `max_frames` of the oldest frames.
+
+**Parameters:**
+
+- **data** : *double **
+  Receives `channels()` x frames values, frame after frame (column major).
+
+- **samples** : *std::uint64_t **
+  Receives the sample index of each frame.
+
+- **max_frames** : *Eigen::Index*
+  Most frames to take; `data` must hold max_frames x `channels()` values.
+
+**Returns:**
+
+- *Eigen::Index* — Frames taken; 0 if there are none.
+
+---
+
+### read(data, samples, max_frames)
+
+Reader: takes every frame there is, up to `max_frames`, into matrices it sizes.
+
+**Parameters:**
+
+- **data** : *Eigen::MatrixXd &*
+  Receives `channels()` x frames.
+
+- **samples** : *std::vector&lt; std::uint64_t &gt; &*
+  Receives the sample index of each frame.
+
+- **max_frames** : *Eigen::Index*
+  Most frames to take; 0 for all there are.
+
+**Returns:**
+
+- *Eigen::Index* — Frames taken.
+
+---
+
+### available()
+
+**Returns:**
+
+- *Eigen::Index* — Frames the reader may take now.
+
+---
+
+### channels()
+
+**Returns:**
+
+- *Eigen::Index* — Values per frame.
+
+---
+
+### capacity()
+
+**Returns:**
+
+- *Eigen::Index* — Frames the ring holds.
+
+---
+
+### sfreq()
+
+**Returns:**
+
+- *double* — Frames per second.
+
+---
+
+### written()
+
+**Returns:**
+
+- *std::uint64_t* — Frames written since the ring was created.
+
+---
+
+### overruns()
+
+**Returns:**
+
+- *std::uint64_t* — Frames dropped because the ring was full.
+
+---
+
+### memory()
+
+**Returns:**
+
+- *const std::shared_ptr&lt; [DisplayMemory](/docs/api/engine/display-memory) &gt; &* — The memory the ring lives in, e.g. to pass its name() to a reader in another process.
+
+---
+
+## Static Methods
+
+### bytes_for(channels, capacity)
+
+**Parameters:**
+
+- **channels** : *Eigen::Index*
+  Values per frame.
+
+- **capacity** : *Eigen::Index*
+  Frames.
+
+**Returns:**
+
+- *std::size_t* — Bytes a block for such a ring needs.
+
+---
+
+### create(memory, channels, capacity, sfreq)
+
+Lays out an empty ring in a block; the writer's side.
+
+**Parameters:**
+
+- **memory** : *std::shared_ptr&lt; [DisplayMemory](/docs/api/engine/display-memory) &gt;*
+  The block, at least bytes_for(channels, capacity) bytes.
+
+- **channels** : *Eigen::Index*
+  Values per frame, at least one.
+
+- **capacity** : *Eigen::Index*
+  Frames, at least one.
+
+- **sfreq** : *double*
+  Frames per second (the sampling rate after decimation).
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; DisplayRing &gt; &gt;* — The ring, or InvalidParameter (a shape that does not fit the block).
+
+---
+
+### attach(memory)
+
+Attaches to a ring another object, possibly in another process, laid out in the block; the reader's side.
+
+**Parameters:**
+
+- **memory** : *std::shared_ptr&lt; [DisplayMemory](/docs/api/engine/display-memory) &gt;*
+  The block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; DisplayRing &gt; &gt;* — The ring, or InvalidParameter (no ring of this version, or one larger than the block).
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 247"
+    const std::shared_ptr<DisplayRing> ring = display->ring();
+    Eigen::MatrixXd frames;
+    std::vector<std::uint64_t> samples;
+    while (running.load() || ring->available() > 0) {
+        const Eigen::Index n = ring->read(frames, samples);
+        for (Eigen::Index k = 0; k < n; ++k) {
+            viewTimes.push_back(static_cast<double>(samples[static_cast<std::size_t>(k)]) / sfreq);
+            viewValues.push_back(frames(0, k));
+        }
+        viewFrames += static_cast<std::uint64_t>(n);
+        std::this_thread::sleep_for(16ms); // a view repaints at its own rate
+    }
+});
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

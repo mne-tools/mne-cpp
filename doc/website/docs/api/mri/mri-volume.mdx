@@ -175,6 +175,27 @@ ok &= expect(white && white->np == 155407 && white->ntri == 310810 && geometry.r
              "SourceSpace::load_surface reads lh.white like nibabel read_geometry");
 ````
 
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 354"
+constexpr int kSize = 256;
+data.sliceSize = kSize;
+data.slice.assign(static_cast<std::size_t>(kSize) * static_cast<std::size_t>(kSize), 0.f);
+mne::MRIVolume volume;
+if (std::filesystem::exists(file) && volume.read(file.string()) && volume.dimX() == kSize && volume.dimY() == kSize && volume.dimZ() == kSize) {
+    const std::vector<float> voxels = volume.voxelDataAsFloat();
+    // FreeSurfer's conformed volumes run (x: right to left, y: superior to inferior, z: posterior to anterior);
+    // an axial slice above the ventricles
+    const int y = 112;
+    float maximum = 1.f;
+    for (int z = 0; z < kSize; ++z) {
+        for (int x = 0; x < kSize; ++x) {
+            const float v = voxels[cell(x, y + kSize * z, kSize)];
+            data.slice[cell(x, kSize - 1 - z, kSize)] = v;
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -1,0 +1,83 @@
+---
+id: quick-control
+title: "mne::viz::QuickControl"
+sidebar_label: QuickControl
+sidebar_position: 236
+---
+
+# QuickControl
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/tile_workspace.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/tile_workspace.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/tile_workspace.h>`
+
+```cpp
+struct mne::viz::QuickControl
+```
+
+A compact control floating over a tile's content: a toggle, a stepper with a value, a short choice or an action.
+
+Quick-control groups give the few settings a view needs at hand (scale, time window, filter on/off).
+
+```cpp title="src/examples/ex_viz_workbench/mockups.cpp"
+WorkbenchTile rawTile = tile("raw", "Raw data", "MEG 306 \xC2\xB7 EEG 60 \xC2\xB7 600 Hz", Icon::Wave, raw);
+rawTile.view_kinds = {"Traces", "Spectrum"};
+rawTile.status = StatusSeverity::Positive;
+rawTile.status_text = "Live";
+QuickControl scale = quick("scale", QuickControl::Kind::Stepper, "Scale");
+scale.value = "60 fT/cm";
+QuickControl window = quick("window", QuickControl::Kind::Stepper, "Window");
+window.value = "10 s";
+QuickControl filter = quick("filter", QuickControl::Kind::Toggle, "1\xE2\x80\x93"
+                                                                  "40 Hz",
+                            Icon::Filter);
+filter.on = true;
+QuickControl ssp = quick("ssp", QuickControl::Kind::Toggle, "SSP", Icon::Layers);
+ssp.on = true;
+rawTile.quick_controls = {scale, window, filter, ssp};
+rawTile.closable = false;
+m_workspace.add_tile(rawTile);
+
+// Evoked responses
+PaintedView& butterfly = painted([this](Canvas& canvas, const Rect& area, const Theme& t, const TextMetrics& metrics) {
+    paint_butterfly(canvas, area, t, metrics, m_data.evoked);
+});
+WorkbenchTile evoked = tile("evoked", "Evoked \xC2\xB7 Auditory left", std::to_string(m_data.evoked.nave) + " averages", Icon::Activity, butterfly);
+evoked.view_kinds = {"Butterfly", "Layout"};
+QuickControl sensors = quick("sensors", QuickControl::Kind::Choice, "Sensors");
+sensors.options = {"Grad", "Mag", "EEG"};
+evoked.quick_controls = {sensors};
+m_workspace.add_tile(evoked, "raw", DockSide::Right);
+```
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (runs under CTest)
+
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 1661"
+static QuickControl quick(std::string id, QuickControl::Kind kind, std::string label, std::optional<Icon> icon = std::nullopt)
+{
+    QuickControl q;
+    q.id = std::move(id);
+    q.kind = kind;
+    q.label = std::move(label);
+    q.icon = icon;
+    return q;
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -27,9 +27,12 @@ The catalog of the node types an MNA graph can name in streaming mode.
 | recording_source | `RecordingSource::open()` | path |
 | filter_stream | [`FilterStream`](/docs/api/engine/filter-stream) | type (lowpass, highpass, bandpass, bandstop), order, l_freq, h_freq, picks |
 | filter_bandpass | [`FilterStream`](/docs/api/engine/filter-stream) | l_freq, h_freq, order: the streaming form of the batch operation |
-| evoked_stream | [`EvokedStream`](/docs/api/engine/evoked-stream) | pre_stim, post_stim, trigger_channel, trigger_threshold, averages, baseline, reject, event_codes |
-| covariance_stream | [`CovarianceStream`](/docs/api/engine/covariance-stream) | half_life (seconds) |
+| evoked_stream | [`EvokedStream`](/docs/api/engine/evoked-stream) | pre_stim, post_stim, trigger_channel, trigger_threshold, averages, baseline, reject (or reject_grad, reject_mag, reject_eeg, reject_eog), event_codes |
+| covariance_stream | [`CovarianceStream`](/docs/api/engine/covariance-stream) | half_life (seconds), publish_interval (seconds) |
 | noise_psd_stream | [`NoisePSDStream`](/docs/api/engine/noise-psd-stream) | fft_length, blocks |
+| display_output | [`DisplayOutput`](/docs/api/engine/display-output) | decimation, picks, seconds |
+
+Each type also describes its live parameters (`parameters()`); their ids are attribute names, so a value changed while the graph runs is saved into the setup's [`ParameterTree`](/docs/api/mna/parameter-tree) and a reloaded setup creates the node with it.
 
 The other stream nodes need data, not attributes ([`SourceEstimateStream`](/docs/api/engine/source-estimate-stream) a forward solution, [`HeadPositionStream`](/docs/api/engine/head-position-stream) digitized coils, [`ConnectivityStream`](/docs/api/engine/connectivity-stream) its metrics) and are built in code.
 
@@ -84,7 +87,7 @@ An empty registry.
 
 ---
 
-### register_node(type, description, factory)
+### register_node(type, description, factory, parameters)
 
 Registers a node type; replaces an earlier one of the same name.
 
@@ -98,6 +101,22 @@ Registers a node type; replaces an earlier one of the same name.
 
 - **factory** : *Factory*
   Creates the node.
+
+- **parameters** : *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;*
+  Its live parameters (`Node::parameters()`), so the command registry and generated panels know them before a node exists; their ids are attribute names of the factory.
+
+---
+
+### parameters(type)
+
+**Parameters:**
+
+- **type** : *std::string_view*
+  A type name.
+
+**Returns:**
+
+- *std::vector&lt; [NodeParameterInfo](/docs/api/engine/node-parameter-info) &gt;* — The live parameters it was registered with; empty if it has none or is not registered.
 
 ---
 

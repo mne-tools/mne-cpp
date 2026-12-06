@@ -22,7 +22,8 @@
       "Mipmapped textures of the GPU frame description": "RhiFrameRenderer generating mipmaps for GPUTexture::mipmaps (the depth frame of the video decal) raised the viz/backends/qt ceilings once (tokens 5774 -> 5785, gui 1711 -> 1722); BrainViewCore moving onto BrainFrameBuilder and RhiFrameRenderer lowers them again.",
       "Brain view on the GPU frame description": "BrainViewCore records its frames from viz::BrainFrameComposer through RhiFrameRenderer and owns the depth target over the QRhiWidget texture, raising the viz/backends/qt ceilings once (tokens 5785 -> 5793); the superseded BrainRenderer stays as deprecated public API, and its removal lowers them by its QRhi code.",
       "Generic panel host": "PanelWidget (kit/panelwidget.h) shows any toolkit-free viz::Panel, and SettingsPanel gained the colour button, colour dialog and toned read-only texts of the new Info and Color fields, raising the gui category once (1725 -> 1733); the compensator and projector views replaced by viz::CompensatorPanel and viz::ProjectorsPanel lowered the total (tokens 5743 -> 5722), the forward settings view replaced by viz::ForwardPanel further (5722 -> 5686), and every further view ported to a panel lowers it again.",
-      "One look for every backend": "qttheme.h (theme_style_sheet(), apply_theme()) gives Qt panels the viz::Theme of the toolkit-free FormView and registers the bundled Source Sans 3 / Source Code Pro with QFontDatabase, and SettingsPanel lays rows out like FormView (labels left, editors right) with toned status chips, raising the viz/backends/qt ceilings once (tokens 5686 -> 5720, public header includes 133 -> 134)."
+      "One look for every backend": "qttheme.h (theme_style_sheet(), apply_theme()) gives Qt panels the viz::Theme of the toolkit-free FormView and registers the bundled Source Sans 3 / Source Code Pro with QFontDatabase, and SettingsPanel lays rows out like FormView (labels left, editors right) with toned status chips, raising the viz/backends/qt ceilings once (tokens 5686 -> 5720, public header includes 133 -> 134).",
+      "Workbench window host": "WorkbenchWindow (kit/workbench_window.h) hosts the toolkit-free workbench of the 3.0 MNE Scan (D37): one RenderSurfaceView filling a QMainWindow, the native menu bar (macOS global menu) built from viz::MenuItemDescription, native file dialogs and a top-level window per detached tile, raising the viz/backends/qt ceilings once (tokens 2450 -> 2498, public header includes 77 -> 78); the application chrome itself is drawn by mne_viz and adds no Qt."
     }
   },
   "summary": {
@@ -51,7 +52,7 @@
       "viz",
       "viz/backends/sdl"
     ],
-    "tokens": 2450,
+    "tokens": 2498,
     "gui_outside_design": []
   },
   "libraries": {
@@ -76,7 +77,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 36,
+      "files": 37,
       "modules": []
     },
     "channels": {
@@ -116,7 +117,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 56,
+      "files": 64,
       "modules": []
     },
     "fs": {
@@ -220,24 +221,24 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 253,
+      "files": 273,
       "modules": []
     },
     "viz/backends/qt": {
-      "tokens": 2450,
+      "tokens": 2498,
       "by_category": {
         "containers": 11,
-        "files": 31,
-        "global": 375,
-        "gui": 832,
-        "objects_signals": 226,
-        "other": 701,
-        "strings": 269,
+        "files": 33,
+        "global": 379,
+        "gui": 834,
+        "objects_signals": 235,
+        "other": 719,
+        "strings": 282,
         "time": 5
       },
-      "public_header_includes": 77,
-      "q_object": 29,
-      "files": 109,
+      "public_header_includes": 78,
+      "q_object": 30,
+      "files": 111,
       "modules": [
         "Core",
         "Gui",

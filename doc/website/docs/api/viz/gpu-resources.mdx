@@ -169,6 +169,19 @@ Releases a buffer, texture or pipeline; its handle becomes invalid.
 
 No example of its own: Store of buffers, textures and pipelines filled by frame producers such as TraceFrameBuilder; exercised by test_viz_gpu_frame.
 
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 485"
+const GPUResources& resources() const override
+{
+    return m_compositor.resources();
+}
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

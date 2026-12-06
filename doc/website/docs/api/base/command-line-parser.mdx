@@ -253,13 +253,15 @@ const std::string speed = parser.value("speed");
 bool ok = true;
 ````
 
-### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
 
-An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
 
-````cpp title="src/examples/ex_engine_setup/main.cpp, line 144"
-CommandLineParser parser("Saves an engine setup with a project, loads it and runs it in order and on a thread pool.");
+````cpp title="src/examples/ex_engine_live/main.cpp, line 132"
+CommandLineParser parser("Changes parameters of a running graph, feeds a view and publishes everything in a command registry.");
 parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", (executable_dir() / ".." / "resources" / "data" / "mne-cpp-test-data").string()});
+parser.add_option({{"speed"}, "Pace of the real-time replay relative to the recording.", "factor", "10"});
+parser.add_option({{"registry-json"}, "Write the command registry as JSON to <file>.", "file", ""});
 if (!parser.parse(argc, argv)) {
     std::println(stderr, "{}", parser.error_text());
     return EXIT_FAILURE;
@@ -267,6 +269,8 @@ if (!parser.parse(argc, argv)) {
 const std::string path = (std::filesystem::path(parser.value("data")) / "MEG" / "sample" / "sample_audvis_trunc_raw.fif").string();
 bool ok = true;
 ````
+
+Also used in [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx).
 
 ## Authors of this file
 

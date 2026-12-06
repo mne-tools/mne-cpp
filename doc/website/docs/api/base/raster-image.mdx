@@ -306,6 +306,24 @@ const std::vector<std::uint8_t> png = frame.encode_png(); // or frame.save_png(p
 ok &= expect(frame.pixel(32, 30) == RGB{255, 128, 0} && png.size() > 8 && png[1] == 'P', "RasterImage filled a triangle and encoded a PNG");
 ````
 
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 83"
+mne::RasterImage to_rgb(const Image& image)
+{
+    mne::RasterImage rgb(image.width, image.height);
+    for (int y = 0; y < image.height; ++y) {
+        for (int x = 0; x < image.width; ++x) {
+            const Color c = image.pixel(x, y);
+            rgb.set_pixel(x, y, {c.r, c.g, c.b});
+        }
+    }
+    return rgb;
+}
+````
+
 ### [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx)
 
 Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.

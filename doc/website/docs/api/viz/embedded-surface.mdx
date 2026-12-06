@@ -1,0 +1,92 @@
+---
+id: embedded-surface
+title: "mne::viz::EmbeddedSurface"
+sidebar_label: EmbeddedSurface
+sidebar_position: 222
+---
+
+# EmbeddedSurface
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/surface_compositor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/surface_compositor.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/surface_compositor.h>`
+
+```cpp
+class mne::viz::EmbeddedSurface
+```
+
+The surface a composing client gives each child client: requests for frames and cursors go to the composing client's own surface, so a child does not know that it is embedded.
+
+### Inheritance
+
+```mermaid
+classDiagram
+    RenderSurface <|-- EmbeddedSurface
+    click RenderSurface href "../../viz/render-surface/"
+```
+
+---
+
+## Public Methods
+
+### EmbeddedSurface(owner)
+
+Forwards to the surface of a composing client.
+
+**Parameters:**
+
+- **owner** : *const [RenderSurfaceClient](/docs/api/viz/render-surface-client) &*
+  The composing client; it outlives this surface.
+
+---
+
+### request_update()
+
+Forwards the request to the owner's surface and remembers it until `take_update()`.
+
+---
+
+### set_cursor(shape)
+
+Forwards the cursor to the owner's surface.
+
+**Parameters:**
+
+- **shape** : *CursorShape*
+  The pointer shape.
+
+---
+
+### now_ms()
+
+**Returns:**
+
+- *std::int64_t* — The owner's surface clock, or 0 without a surface.
+
+---
+
+### take_update()
+
+**Returns:**
+
+- *bool* — Whether the child asked for a frame since the last call; clears the request.
+
+---
+
+### cursor()
+
+**Returns:**
+
+- *CursorShape* — The cursor the child asked for last.
+
+---
+
+## Example
+
+No example of its own: The RenderSurface a SurfaceCompositor gives each child client; exercised by test_viz_workbench.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

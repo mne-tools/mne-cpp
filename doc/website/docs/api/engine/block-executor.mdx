@@ -154,6 +154,60 @@ Takes the events of the graphs (`CompiledGraph::take_events()`), including those
 
 ---
 
+### set_parameter(id, parameter, value, at)
+
+Changes a live parameter of a node of the graph that runs (or, after a `swap()` not yet taken, of the graph swapped in) without blocking the running thread; thread-safe, from the control path.
+
+A `ParameterApply::Restart` parameter is applied by a rebuilt graph (`CompiledGraph::rebuild()`) swapped in at the next block boundary, every other one through the graph's mailbox (`CompiledGraph::set_parameter()`). Either way it is reported by `retire_parameters()` with the sample it took effect at.
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+- **parameter** : *std::string_view*
+  One of its parameters.
+
+- **value** : *const NodeParameterValue &*
+  The new value.
+
+- **at** : *std::uint64_t*
+  The earliest sample it may apply to; `CompiledGraph::kNow` for the next block. A restart takes effect at the next block boundary.
+
+**Returns:**
+
+- *EngineExpected&lt; std::uint64_t &gt;* — The ticket of the change, or the error of `CompiledGraph::set_parameter()`, `CompiledGraph::rebuild()` or `swap()`.
+
+---
+
+### parameter(id, parameter)
+
+Reads a parameter back from the latest graph (the one swapped in, or the one that runs).
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+- **parameter** : *std::string_view*
+  One of its parameters.
+
+**Returns:**
+
+- *EngineExpected&lt; NodeParameterValue &gt;* — The value, or the error of `CompiledGraph::parameter()`.
+
+---
+
+### retire_parameters()
+
+Retires the committed parameter changes of every graph, including those swapped out, and releases the state they replaced; thread-safe, from the control path.
+
+**Returns:**
+
+- *std::vector&lt; [ParameterCommit](/docs/api/engine/parameter-commit) &gt;* — The changes that took effect since the last call.
+
+---
+
 ## Example
 
 - Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
@@ -187,6 +241,27 @@ auto compiled = CompiledGraph::compile(graph, {.block_size = 10});
 if (!compiled || !BlockExecutor(*compiled).run()) {
     return EXIT_FAILURE;
 }
+````
+
+### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+
+The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+
+````cpp title="src/examples/ex_engine_live/main.cpp, line 194"
+// One registry: an application command, the operations, the controls of a device, the parameters of the graph
+auto executor = std::make_shared<BlockExecutor>(*compiled);
+CommandRegistry registry;
+std::atomic<std::uint64_t> changes{0};
+registry.subscribe([&changes](std::uint64_t /*version*/) { changes.fetch_add(1); });
+CommandEntry stop;
+stop.id = "scan.stop";
+stop.label = "Stop";
+stop.group = "Acquisition";
+stop.menu_path = "Acquisition/Stop";
+stop.default_shortcut = "Ctrl+.";
+stop.description = "Stops the running graph after the current block.";
+stop.kind = CommandKind::Instant;
+stop.effects = EffectAcquire;
 ````
 
 ## Authors of this file

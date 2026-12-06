@@ -2118,6 +2118,33 @@
       "topics": []
     },
     {
+      "name": "ex_viz_workbench",
+      "title": "Draw the MNE Scan workbench in Clinic Light and Recording Dark, headless or in SDL windows",
+      "brief": "The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark",
+      "url": "/docs/examples/viz/ex_viz_workbench/",
+      "library": "viz",
+      "libraries": [
+        "viz_qt",
+        "viz_sdl",
+        "viz",
+        "mri",
+        "io",
+        "core",
+        "base"
+      ],
+      "tasks": [
+        "visualization",
+        "real-time"
+      ],
+      "modalities": [
+        "meg",
+        "eeg",
+        "mri"
+      ],
+      "level": "intermediate",
+      "topics": []
+    },
+    {
       "name": "ex_warp",
       "title": "Thin-plate-spline warping",
       "brief": "Example demonstrating thin-plate-spline (TPS) warping with mne::Warp",

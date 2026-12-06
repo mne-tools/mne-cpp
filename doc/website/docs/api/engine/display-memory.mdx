@@ -1,0 +1,82 @@
+---
+id: display-memory
+title: "mne::DisplayMemory"
+sidebar_label: DisplayMemory
+sidebar_position: 106
+---
+
+# DisplayMemory
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/display_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/display_output.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/display_output.h>`
+
+```cpp
+class mne::DisplayMemory
+```
+
+One block of bytes that holds a [`DisplayRing`](/docs/api/engine/display-ring): on the heap, or a named shared-memory segment that a reader in another process maps by its name.
+
+The block stays valid as long as the object lives.
+
+Memory of a display ring, as a [`DisplayMemoryProvider`](/docs/api/engine/display-memory-provider) hands it out.
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+// The view's tap: every 4th sample of the EEG channel and the stimulus channel, 10 s in a lock-free ring
+auto display = std::make_shared<DisplayOutput>(DisplayOutput::Settings{.decimation = 4, .picks = {eeg, trigger}, .seconds = 10.0, .name = "eeg", .memory = nullptr});
+```
+
+---
+
+## Public Methods
+
+### ~DisplayMemory()
+
+Releases or unmaps the block.
+
+---
+
+### bytes()
+
+**Returns:**
+
+- *std::span&lt; std::byte &gt;* — The bytes, aligned to 64; their size is at least what was asked for.
+
+---
+
+### name()
+
+**Returns:**
+
+- *std::string_view* — The name a reader finds the block by; empty for memory only this process sees.
+
+---
+
+### DisplayMemory()
+
+---
+
+### operator=()
+
+---
+
+### DisplayMemory()
+
+---
+
+### operator=()
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

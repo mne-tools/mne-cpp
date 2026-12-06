@@ -1,0 +1,137 @@
+---
+id: latest-value
+title: "mne::LatestValue"
+sidebar_label: LatestValue
+sidebar_position: 101
+---
+
+# LatestValue
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/latest_value.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/latest_value.h)
+
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/latest_value.h>`
+
+```cpp
+template <class T>
+class mne::LatestValue
+```
+
+Latest-value slot: a lock-free triple buffer with one real-time writer and readers on any thread.
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+// Any thread reads the newest evoked responses the real-time thread published, without waiting for it
+EvokedSet evokedSoFar;
+const std::uint64_t version = average->latest(evokedSoFar);
+```
+
+---
+
+## Public Methods
+
+### LatestValue(initial)
+
+Allocates the three values as copies of `initial`; nothing is published yet.
+
+**Parameters:**
+
+- **initial** : *const T &*
+  The value every slot starts with, with the size the writer keeps.
+
+---
+
+### LatestValue()
+
+---
+
+### operator=()
+
+---
+
+### LatestValue()
+
+---
+
+### operator=()
+
+---
+
+### ~LatestValue()
+
+---
+
+### back()
+
+Writer: the value to fill before `publish()`; it holds an older value, not necessarily the last one published.
+
+**Returns:**
+
+- *T &* — The writer's value.
+
+---
+
+### publish(tag)
+
+Writer: publishes the value `back()` was filled with, tagged with `tag` (e.g.
+
+the sample it was computed at); then `back()` is another slot. One atomic exchange; never waits and never allocates.
+
+**Parameters:**
+
+- **tag** : *std::uint64_t*
+  Stored with the value and returned by `read()`.
+
+---
+
+### version()
+
+**Returns:**
+
+- *std::uint64_t* — Values published so far; any thread.
+
+---
+
+### read(value, tag)
+
+Reader: copies the newest published value into `value`.
+
+**Parameters:**
+
+- **value** : *T &*
+  Receives the value; unchanged if nothing was published yet.
+
+- **tag** : *std::uint64_t **
+  Receives the tag of the value if not null.
+
+**Returns:**
+
+- *std::uint64_t* — The version of the value (1 for the first `publish()`), or 0 if nothing was published yet.
+
+---
+
+### visit(visit)
+
+Reader: calls `visit` with the newest published value without copying it; other readers wait meanwhile, the writer does not.
+
+**Parameters:**
+
+- **visit** : *Visit &&*
+  Called as visit(const T& value, std::uint64_t version, std::uint64_t tag) if anything was published.
+
+**Returns:**
+
+- *std::uint64_t* — The version visited, or 0 if nothing was published yet.
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

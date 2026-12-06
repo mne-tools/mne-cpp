@@ -1,0 +1,85 @@
+---
+id: command-error
+title: "mne::CommandError"
+sidebar_label: CommandError
+sidebar_position: 110
+---
+
+# CommandError
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/command_registry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/command_registry.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/command_registry.h>`
+
+```cpp
+struct mne::CommandError
+```
+
+Why an invocation failed: a stable code for programs, a message and a hint for people and agents.
+
+```cpp title="src/examples/ex_engine_live/main.cpp"
+// One registry: an application command, the operations, the controls of a device, the parameters of the graph
+auto executor = std::make_shared<BlockExecutor>(*compiled);
+CommandRegistry registry;
+std::atomic<std::uint64_t> changes{0};
+registry.subscribe([&changes](std::uint64_t /*version*/) { changes.fetch_add(1); });
+CommandEntry stop;
+stop.id = "scan.stop";
+stop.label = "Stop";
+stop.group = "Acquisition";
+stop.menu_path = "Acquisition/Stop";
+stop.default_shortcut = "Ctrl+.";
+stop.description = "Stops the running graph after the current block.";
+stop.kind = CommandKind::Instant;
+stop.effects = EffectAcquire;
+stop.source = "application";
+stop.examples.emplace_back();
+stop.enabled = [executor]() {
+    return executor->running();
+};
+stop.handler = [executor](const JSONObject& /*params*/) -> CommandOutcome {
+    executor->stop();
+    return JSONValue(JSONObject{{"stopped", true}});
+};
+ok &= expect(registry.add(std::move(stop)).has_value(), "Application command scan.stop added");
+Engine engine;
+const auto operations = add_operations(registry, OperationRegistry::instance(), engine);
+auto amplifier = AcquisitionDevice::open("synthetic://?eeg=4&meg=0&realtime=false&duration=1");
+std::shared_ptr<AcquisitionDevice> device = amplifier ? std::make_shared<AcquisitionDevice>(std::move(*amplifier)) : nullptr;
+const auto controls = add_device_controls(registry, "amp", device);
+const auto parameters = add_node_parameters(registry, executor);
+ok &= expect(operations && controls && parameters && changes.load() == 4,
+             std::format("Registry: {} operations, {} device controls, {} node parameters and results; {} notifications, version {}",
+                         operations.value_or(0), controls.value_or(0), parameters.value_or(0), changes.load(), registry.version()));
+const CommandOutcome gain = registry.invoke("devices/amp/gain", JSONObject{{"value", 2.0}});
+ok &= expect(gain && gain->to_object()["value"].to_double() == 2.0, "devices/amp/gain set to 2 through the registry and read back");
+const CommandOutcome refused = registry.invoke("pipeline/filter/order", JSONObject{{"value", 99}});
+ok &= expect(!refused && refused.error().code == "invalid_params",
+             std::format("An order of 99 is refused: {} ({})", refused ? std::string() : refused.error().message, refused ? std::string() : refused.error().hint));
+std::println("{}", JSONDocument(registry.find("pipeline/filter/h_freq")->to_json()).to_json(JSONDocument::Compact));
+```
+
+---
+
+## Public Methods
+
+### to_json()
+
+**Returns:**
+
+- *[JSONObject](/docs/api/base/json-object)* — The error as JSON: \{"code", "message", "hint"\}.
+
+---
+
+## Example
+
+- Start here: [ex_engine_live](../../examples/engine/ex_engine_live.mdx) — The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+- Full source: [`src/examples/ex_engine_live/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_live/main.cpp)
+- Build target: `ex_engine_live` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
