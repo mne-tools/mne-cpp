@@ -68,6 +68,8 @@ namespace mne::viz
  * view.setSlice(0, &slices[0]); // a BrainSceneView
  * @endcode
  *
+ * @snippet ex_brain_scene/main.cpp slice_object_usage
+ *
  * @since 3.0.0
  */
 class VIZSHARED_EXPORT MRISliceObject

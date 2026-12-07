@@ -105,6 +105,8 @@ enum class SplitterHit
  * splitters sit at fractions of the width and height, clamped to 0.15 .. 0.85, and no pane gets narrower than
  * the minimum pane size.
  *
+ * @snippet ex_brain_scene/main.cpp multi_view_layout_usage
+ *
  * @since 3.0.0
  */
 class VIZSHARED_EXPORT PaneLayout

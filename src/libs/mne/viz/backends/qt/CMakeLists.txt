@@ -4,8 +4,9 @@
 #   Johannes Vorwerk <j.vorw01@gmail.com>
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
-# mne_viz_qt is the Qt backend of mne_viz: QRhi rendering of GPU frames, QWindow hosts, 2-D plots and viewers,
-# the 3-D brain view (3d/) and Qt item models adapting the view models of mne_viz.
+# mne_viz_qt is the Qt backend of mne_viz: QRhi rendering of GPU frames, QWindow hosts, 2-D plots and viewers and
+# Qt item models adapting the view models of mne_viz. The 3-D brain scene is toolkit-free (mne::viz::BrainSceneView);
+# RenderSurfaceView hosts it like any other client.
 
 cmake_minimum_required(VERSION 3.14)
 project(mne_viz_qt LANGUAGES CXX)
@@ -64,25 +65,6 @@ set(SOURCES
     viewers/helpers/channel_info_model.cpp
     viewers/helpers/preprocessing_operator.cpp
     viewers/helpers/bids_view_model.cpp
-    3d/input/raypicker.cpp
-    3d/model/braintreemodel.cpp
-    3d/model/items/abstracttreeitem.cpp
-    3d/model/items/surfacetreeitem.cpp
-    3d/model/items/bem_tree_item.cpp
-    3d/model/items/sensortreeitem.cpp
-    3d/model/items/dipoletreeitem.cpp
-    3d/model/items/sourcespacetreeitem.cpp
-    3d/model/items/digitizertreeitem.cpp
-    3d/model/items/digitizersettreeitem.cpp
-    3d/model/items/networktreeitem.cpp
-    3d/renderable/sliceobject.cpp
-    3d/scene/multimodalscene.cpp
-    3d/scene/sensor_stream_manager.cpp
-    3d/scene/sourceestimatemanager.cpp
-    3d/view/brainview.cpp
-    3d/view/brainviewcore.cpp
-    3d/view/brainwindow.cpp
-    3d/view/multiviewlayout.cpp
 )
 
 set(HEADERS
@@ -119,26 +101,6 @@ set(HEADERS
     viewers/helpers/channel_info_model.h
     viewers/helpers/preprocessing_operator.h
     viewers/helpers/bids_view_model.h
-    3d/input/raypicker.h
-    3d/model/braintreemodel.h
-    3d/model/items/abstracttreeitem.h
-    3d/model/items/surfacetreeitem.h
-    3d/model/items/bem_tree_item.h
-    3d/model/items/sensortreeitem.h
-    3d/model/items/dipoletreeitem.h
-    3d/model/items/sourcespacetreeitem.h
-    3d/model/items/digitizertreeitem.h
-    3d/model/items/digitizersettreeitem.h
-    3d/model/items/networktreeitem.h
-    3d/renderable/sliceobject.h
-    3d/renderable/videooverlay.h
-    3d/scene/multimodalscene.h
-    3d/scene/sensor_stream_manager.h
-    3d/scene/sourceestimatemanager.h
-    3d/view/brainview.h
-    3d/view/brainviewcore.h
-    3d/view/brainwindow.h
-    3d/view/multiviewlayout.h
     services/qtconversions.h
     host/qtdispatcher.h
     services/qtsettingsstore.h
@@ -229,9 +191,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Eigen3::Eigen
 )
 
-target_compile_definitions(${PROJECT_NAME}
-    PUBLIC MNE_VIZ_QT_3D
-    PRIVATE MNE_VIZ_QT_LIBRARY)
+target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_VIZ_QT_LIBRARY)
 
 if(NOT BUILD_SHARED_LIBS)
   target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)

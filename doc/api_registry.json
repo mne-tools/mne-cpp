@@ -4082,6 +4082,92 @@
       "python_url": null
     },
     {
+      "name": "BrainSceneView",
+      "module": "viz",
+      "header": "viz/brain/brain_scene_view.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_brain_scene_view",
+      "example": "ex_brain_scene",
+      "example_snippet": [
+        "ex_brain_scene/main.cpp#brain_view_usage",
+        "ex_brain_scene/main.cpp#video_overlay_usage",
+        "ex_brain_scene/main.cpp#brain_scene_view_window_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 255,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
+      "name": "BrainMarker",
+      "module": "viz",
+      "header": "viz/brain/brain_scene_view.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_brain_scene_integration",
+      "example": "ex_brain_scene",
+      "example_snippet": [
+        "ex_brain_scene/main.cpp#brain_view_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 256,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
+      "name": "BrainSceneTree",
+      "module": "viz",
+      "header": "viz/brain/brain_scene_tree.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_brain_scene_view",
+      "example": "ex_fs_surface",
+      "example_snippet": [
+        "ex_fs_surface/main.cpp#brain_scene_tree_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 257,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
+      "name": "MRISliceObject",
+      "module": "viz",
+      "header": "viz/brain/mri_slice_object.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_brain_scene_view",
+      "example": "ex_brain_scene",
+      "example_snippet": [
+        "ex_brain_scene/main.cpp#slice_object_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 258,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
       "name": "GeometryInfo",
       "module": "viz",
       "header": "viz/brain/geometryinfo.h",
@@ -4119,27 +4205,6 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 2,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "MultimodalScene",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/scene/multimodalscene.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_multimodal_scene",
-      "example": "ex_brain_scene",
-      "example_snippet": [
-        "ex_brain_scene/main.cpp#multimodal_scene_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 67,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -4225,48 +4290,6 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 132,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "SliceObject",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/renderable/sliceobject.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "example": "ex_brain_scene",
-      "example_snippet": [
-        "ex_brain_scene/main.cpp#slice_object_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 73,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "VideoOverlay",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/renderable/videooverlay.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "example": "ex_brain_scene",
-      "example_snippet": [
-        "ex_brain_scene/main.cpp#video_overlay_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 74,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -9639,38 +9662,6 @@
       "python_url": null
     },
     {
-      "name": "AbstractTreeItem",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/model/items/abstracttreeitem.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 80,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "BEMTreeItem",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/model/items/bem_tree_item.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 81,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "BrainSurface",
       "module": "viz",
       "header": "viz/brain/brainsurface.h",
@@ -9687,43 +9678,6 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 117,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "BrainTreeModel",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/model/braintreemodel.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 84,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "BrainView",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/view/brainview.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "example": "ex_brain_scene",
-      "example_snippet": [
-        "ex_brain_scene/main.cpp#brain_view_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 85,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -9750,38 +9704,6 @@
       "example_mode": "run"
     },
     {
-      "name": "DigitizerSetTreeItem",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/model/items/digitizersettreeitem.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 89,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "DigitizerTreeItem",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/model/items/digitizertreeitem.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 90,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "DipoleObject",
       "module": "viz",
       "header": "viz/brain/dipoleobject.h",
@@ -9789,7 +9711,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_viz_qt_brainview",
+      "test": "test_viz_brain_scene_integration",
       "example": "ex_brain_scene",
       "example_snippet": [
         "ex_brain_scene/main.cpp#dipole_object_usage"
@@ -9798,43 +9720,6 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 120,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "DipoleTreeItem",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/model/items/dipoletreeitem.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 92,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "LiveMarker",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/view/brainviewcore.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "example": "ex_brain_scene",
-      "example_snippet": [
-        "ex_brain_scene/main.cpp#brain_view_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 93,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -9861,27 +9746,6 @@
       "python_url": null
     },
     {
-      "name": "MultiViewLayout",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/view/multiviewlayout.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "example": "ex_brain_scene",
-      "example_snippet": [
-        "ex_brain_scene/main.cpp#multi_view_layout_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 95,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "NetworkObject",
       "module": "viz",
       "header": "viz/brain/networkobject.h",
@@ -9889,7 +9753,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_viz_qt_brainview",
+      "test": "test_viz_brain_scene_integration",
       "example": "ex_brain_scene",
       "example_snippet": [
         "ex_brain_scene/main.cpp#network_object_usage"
@@ -9903,22 +9767,6 @@
       "python_url": null
     },
     {
-      "name": "NetworkTreeItem",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/model/items/networktreeitem.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 97,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "PolylineObject",
       "module": "viz",
       "header": "viz/brain/polylineobject.h",
@@ -9926,7 +9774,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_viz_qt_brainview",
+      "test": "test_viz_brain_scene_integration",
       "example": "ex_brain_scene",
       "example_snippet": [
         "ex_brain_scene/main.cpp#polyline_object_usage"
@@ -9938,59 +9786,6 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null
-    },
-    {
-      "name": "RayHit",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/input/raypicker.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 99,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "RayPicker",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/input/raypicker.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 100,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "SensorStreamManager",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/scene/sensor_stream_manager.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 102,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Real-time sensor streaming state owned privately by BrainView; exercised through BrainView's streaming API (test_viz_qt_brainview, test_sensor_streaming).",
-      "example_used_in": [
-        "ex_brain_scene/main.cpp#brain_view_usage"
-      ]
     },
     {
       "name": "SensorFieldMapper",
@@ -10014,43 +9809,6 @@
       "python_url": null
     },
     {
-      "name": "SensorTreeItem",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/model/items/sensortreeitem.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 105,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "SourceEstimateManager",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/scene/sourceestimatemanager.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 106,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Source-estimate loading and playback state owned privately by BrainView; exercised through BrainView (test_viz_qt_brainview).",
-      "example_used_in": [
-        "ex_brain_scene/main.cpp#brain_view_usage"
-      ]
-    },
-    {
       "name": "SourceEstimateOverlay",
       "module": "viz",
       "header": "viz/brain/sourceestimateoverlay.h",
@@ -10058,7 +9816,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_viz_qt_brainview",
+      "test": "test_viz_brain_scene_integration",
       "example": "ex_brain_scene",
       "example_snippet": [
         "ex_brain_scene/main.cpp#source_estimate_overlay_usage"
@@ -10072,22 +9830,6 @@
       "python_url": null
     },
     {
-      "name": "SourceSpaceTreeItem",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/model/items/sourcespacetreeitem.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 108,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "STCLoadingWorker",
       "module": "viz",
       "header": "viz/brain/streams/stc_loading_worker.h",
@@ -10095,7 +9837,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_viz_qt_brainview",
+      "test": "test_viz_brain_scene_integration",
       "status": "documented",
       "documented": true,
       "sidebar_position": 133,
@@ -10123,22 +9865,6 @@
         "ex_brain_scene/main.cpp#view_state_usage"
       ],
       "example_mode": "run"
-    },
-    {
-      "name": "SurfaceTreeItem",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/model/items/surfacetreeitem.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brainview",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 111,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
     },
     {
       "name": "VertexData",
@@ -10211,7 +9937,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_viz_qt_brainview",
+      "test": "test_viz_brain_scene_integration",
       "example": "ex_brain_scene",
       "example_snippet": [
         "ex_brain_scene/main.cpp#render_streams_usage"
@@ -10232,7 +9958,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_viz_qt_brainview",
+      "test": "test_viz_brain_scene_integration",
       "example": "ex_brain_scene",
       "example_snippet": [
         "ex_brain_scene/main.cpp#render_streams_usage"
@@ -12402,8 +12128,11 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Pane geometry and splitters of the multi-view 3-D brain view; driven by BrainViewInteraction and wrapped by viz::qt::MultiViewLayout."
+      "example": "ex_brain_scene",
+      "example_snippet": [
+        "ex_brain_scene/main.cpp#multi_view_layout_usage"
+      ],
+      "example_mode": "run"
     },
     {
       "name": "PixelRect",
@@ -12457,7 +12186,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Input state machine of the 3-D brain view; driven by viz::qt::BrainViewCore and exercised by test_viz_brain_view, it has no standalone use without a 3-D host."
+      "example_exempt_reason": "Input state machine of the 3-D brain view; driven by BrainSceneView and exercised by test_viz_brain_view, it has no standalone use without a 3-D host."
     },
     {
       "name": "BrainViewOverlay",
@@ -12475,7 +12204,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Head-up display of the 3-D brain view; painted by viz::qt::BrainViewCore with paint_scene() and exercised by test_viz_brain_view with a golden SVG."
+      "example_exempt_reason": "Head-up display of the 3-D brain view; drawn by BrainSceneView and exercised by test_viz_brain_view with a golden SVG."
     },
     {
       "name": "TraceBuffer",
@@ -13900,63 +13629,6 @@
       "python_url": null
     },
     {
-      "name": "BrainViewCore",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/view/brainviewcore.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brain_window",
-      "example_exempt": true,
-      "example_exempt_reason": "Widgets-free scene core that needs a host surface and a QRhi; applications use it through BrainView or BrainWindow.",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 126,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "BrainViewHost",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/view/brainviewcore.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brain_window",
-      "example_exempt": true,
-      "example_exempt_reason": "Abstract interface implemented by BrainView, BrainWindow and test doubles; not used directly by applications.",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 127,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "BrainWindow",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/3d/view/brainwindow.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_brain_window",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 128,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example": "ex_fs_surface",
-      "example_snippet": [
-        "ex_fs_surface/main.cpp#brain_window_usage"
-      ],
-      "example_mode": "run"
-    },
-    {
       "name": "SettingsStore",
       "module": "viz",
       "header": "viz/host/settings_store.h",
@@ -14058,7 +13730,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_viz_qt_brainview",
+      "test": "test_viz_brain_scene_integration",
       "example": null,
       "status": "documented",
       "documented": true,
@@ -14075,7 +13747,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_viz_qt_brainview",
+      "test": "test_viz_brain_scene_integration",
       "example": null,
       "status": "documented",
       "documented": true,
@@ -20131,7 +19803,7 @@
           "mri"
         ],
         "level": "intermediate",
-        "library": "viz_qt"
+        "library": "viz"
       },
       "ex_plot_source_estimate": {
         "title": "Show a source estimate on the cortex in 3D",

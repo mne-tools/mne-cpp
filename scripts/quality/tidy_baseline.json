@@ -776,33 +776,6 @@
     "src/libs/mne/stats/covariance_estimator.cpp": {
       "bugprone-random-generator-seed": 1
     },
-    "src/libs/mne/viz/backends/qt/3d/model/items/abstracttreeitem.h": {
-      "modernize-use-override": 1
-    },
-    "src/libs/mne/viz/backends/qt/3d/model/items/bem_tree_item.h": {
-      "modernize-use-override": 1
-    },
-    "src/libs/mne/viz/backends/qt/3d/model/items/digitizersettreeitem.h": {
-      "modernize-use-override": 1
-    },
-    "src/libs/mne/viz/backends/qt/3d/model/items/digitizertreeitem.h": {
-      "modernize-use-override": 1
-    },
-    "src/libs/mne/viz/backends/qt/3d/model/items/dipoletreeitem.h": {
-      "modernize-use-override": 1
-    },
-    "src/libs/mne/viz/backends/qt/3d/model/items/sensortreeitem.h": {
-      "modernize-use-override": 1
-    },
-    "src/libs/mne/viz/backends/qt/3d/model/items/sourcespacetreeitem.h": {
-      "modernize-use-override": 1
-    },
-    "src/libs/mne/viz/backends/qt/3d/view/brainview.cpp": {
-      "performance-unnecessary-copy-initialization": 1
-    },
-    "src/libs/mne/viz/backends/qt/3d/view/brainview.h": {
-      "modernize-use-override": 1
-    },
     "src/libs/mne/viz/backends/qt/plots/axes_widget.cpp": {
       "bugprone-integer-division": 6
     },

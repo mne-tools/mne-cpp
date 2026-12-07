@@ -37,9 +37,9 @@ constexpr const char* kBemLayerId = "head_bem";
 constexpr const char* kAcquiredLayerId = "acquired_points";
 constexpr FiducialId kFiducialOrder[] = {FiducialId::NAS, FiducialId::LPA, FiducialId::RPA};
 
-BrainMarker marker(const QVector3D& position, const QColor& color, float radius, bool transparent = false)
+BrainMarker marker(const QVector3D& position, Color color, float radius, bool transparent = false)
 {
-    return BrainMarker{to_eigen(position), to_color(color), radius, transparent};
+    return BrainMarker{to_eigen(position), color, radius, transparent};
 }
 } // namespace
 
@@ -233,11 +233,11 @@ void Align3DView::onLiveUpdateTick()
     constexpr float kAxisLength = 0.015f;    // 1.5 cm axis arm
 
     // Per-station colours: distinct hues for up to 4 stations.
-    static const QColor kStationColors[] = {
-        QColor(255, 220, 40), // station 1 — yellow
-        QColor(255, 120, 0),  // station 2 — orange
-        QColor(180, 60, 255), // station 3 — purple
-        QColor(0, 220, 220),  // station 4 — cyan
+    static const Color kStationColors[] = {
+        Color{255, 220, 40, 255}, // station 1 — yellow
+        Color{255, 120, 0, 255},  // station 2 — orange
+        Color{180, 60, 255, 255}, // station 3 — purple
+        Color{0, 220, 220, 255},  // station 4 — cyan
     };
     constexpr int kMaxStationColors = 4;
 
@@ -248,7 +248,7 @@ void Align3DView::onLiveUpdateTick()
     // Base station (transmitter origin, transformed)
     if (m_digitizerConnected) {
         markers.push_back(marker(devToMri.map(QVector3D(0.0f, 0.0f, 0.0f)),
-                                 QColor(60, 120, 255), kBaseRadius));
+                                 Color{60, 120, 255, 255}, kBaseRadius));
     }
 
     QVector3D focusPos;
@@ -257,7 +257,7 @@ void Align3DView::onLiveUpdateTick()
     for (auto it = m_stationPoses.constBegin(); it != m_stationPoses.constEnd(); ++it) {
         const int station = it.key();
         const StationPose& pose = it.value();
-        const QColor tipColor = kStationColors[qBound(0, station - 1, kMaxStationColors - 1)];
+        const Color tipColor = kStationColors[qBound(0, station - 1, kMaxStationColors - 1)];
 
         // Transform tracker positions into MRI space
         const QVector3D pos = devToMri.map(pose.position);
@@ -278,9 +278,9 @@ void Align3DView::onLiveUpdateTick()
         const QVector3D zTip = devToMri.map(
             pose.position + pose.orientation.rotatedVector(QVector3D(0.0f, 0.0f, kAxisLength)));
 
-        markers.push_back(marker(xTip, QColor(255, 50, 50), kAxisRadius));
-        markers.push_back(marker(yTip, QColor(50, 220, 50), kAxisRadius));
-        markers.push_back(marker(zTip, QColor(80, 140, 255), kAxisRadius));
+        markers.push_back(marker(xTip, Color{255, 50, 50, 255}, kAxisRadius));
+        markers.push_back(marker(yTip, Color{50, 220, 50, 255}, kAxisRadius));
+        markers.push_back(marker(zTip, Color{80, 140, 255, 255}, kAxisRadius));
 
         // Use pen station for camera focus
         if (station == m_penStation) {
@@ -419,10 +419,10 @@ void Align3DView::rebuildStaticMarkers()
     constexpr float kHspRadius = 0.002f; // 2 mm
 
     // Twin fiducials (BEM-space, clicked on surface)
-    static const QColor kTwinColors[] = {
-        QColor(0, 220, 0), // NAS — green
-        QColor(220, 0, 0), // LPA — red
-        QColor(0, 0, 220), // RPA — blue
+    static const Color kTwinColors[] = {
+        Color{0, 220, 0, 255}, // NAS — green
+        Color{220, 0, 0, 255}, // LPA — red
+        Color{0, 0, 220, 255}, // RPA — blue
     };
     for (int i = 0; i < 3; ++i) {
         if (m_pPoints->has_twin_fiducial(kFiducialOrder[i])) {
@@ -432,10 +432,10 @@ void Align3DView::rebuildStaticMarkers()
     }
 
     // Captured fiducial colors — match twin colors but lighter/brighter
-    static const QColor kCapFidColors[] = {
-        QColor(120, 255, 120), // NAS — bright green
-        QColor(255, 120, 120), // LPA — bright red
-        QColor(120, 120, 255), // RPA — bright blue
+    static const Color kCapFidColors[] = {
+        Color{120, 255, 120, 255}, // NAS — bright green
+        Color{255, 120, 120, 255}, // LPA — bright red
+        Color{120, 120, 255, 255}, // RPA — bright blue
     };
     constexpr float kCapFidRadius = 0.005f; // 5 mm — slightly larger than twins
 
@@ -451,10 +451,10 @@ void Align3DView::rebuildStaticMarkers()
                 break;
             }
             case DigitizedPointKind::Eeg:
-                markers.push_back(marker(pos, QColor(220, 120, 255), kEegRadius)); // purple
+                markers.push_back(marker(pos, Color{220, 120, 255, 255}, kEegRadius)); // purple
                 break;
             case DigitizedPointKind::HeadShape:
-                markers.push_back(marker(pos, QColor(200, 200, 200), kHspRadius)); // light grey
+                markers.push_back(marker(pos, Color{200, 200, 200, 255}, kHspRadius)); // light grey
                 break;
         }
     }

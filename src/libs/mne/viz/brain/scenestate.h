@@ -82,7 +82,7 @@ enum class SceneLayerKind
  * generic visibility / opacity flags to drive draw order; the renderer
  * downcasts the payload by @c mne::viz::SceneLayer::kind "kind".
  *
- * This indirection keeps `3d/scene/` free of QRhi includes and means
+ * This indirection keeps the scene free of renderer types and means
  * new renderables (sEEG, ECoG, future fNIRS optodes, …) plug in without
  * touching this header.
  *
@@ -96,7 +96,7 @@ struct VIZSHARED_EXPORT SceneLayer
     bool visible = true;
     float opacity = 1.0f;
     int drawOrder = 0;             /**< Tie-breaker within the same kind. */
-    std::shared_ptr<void> payload; /**< Renderable-specific data (ElectrodeObject, SliceObject, BrainSurface, …). */
+    std::shared_ptr<void> payload; /**< Renderable-specific data (ElectrodeObject, MRISliceObject, BrainSurface, …). */
 };
 
 //=============================================================================================================
@@ -115,9 +115,9 @@ struct VIZSHARED_EXPORT SceneLayer
  *     a layer producer reports a hit; consumers (Pick dock, status bar,
  *     MRI ortho viewer) subscribe to that signal.
  *
- * It is a pure data/dispatch hub with no rendering logic; qt::MultimodalScene
- * adds Qt signals on top. A renderer reads layers via @ref layers() and per-kind
- * downcasts the payload pointer.
+ * It is a pure data/dispatch hub with no rendering logic; listeners
+ * (addListener()) follow its changes in any toolkit. A renderer reads layers via
+ * @ref layers() and per-kind downcasts the payload pointer.
  *
  * @snippet ex_brain_scene/main.cpp multimodal_scene_usage
  */

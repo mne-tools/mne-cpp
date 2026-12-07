@@ -83,6 +83,8 @@ namespace mne::viz
  * tree.setVisible(tree.find({"sample", "lh", "pial"}), false);
  * @endcode
  *
+ * @snippet ex_fs_surface/main.cpp brain_scene_tree_usage
+ *
  * @since 3.0.0
  */
 class VIZSHARED_EXPORT BrainSceneTree

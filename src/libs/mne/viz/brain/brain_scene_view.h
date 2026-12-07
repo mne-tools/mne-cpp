@@ -95,6 +95,8 @@ namespace mne::viz
 /**
  * @brief A transient marker of the brain scene, drawn as a sphere: a tracker tip, a fiducial, an avatar.
  *
+ * @snippet ex_brain_scene/main.cpp brain_view_usage
+ *
  * @since 3.0.0
  */
 struct BrainMarker
@@ -131,6 +133,16 @@ struct BrainMarker
  * surface.setClient(&view);
  * surface.show();
  * @endcode
+ *
+ * @snippet ex_brain_scene/main.cpp brain_view_usage
+ *
+ * The video overlay, a billboard or a decal on the head, takes frames of a camera:
+ *
+ * @snippet ex_brain_scene/main.cpp video_overlay_usage
+ *
+ * The multimodal scene of MNE Inspect, shown by ex_brain_scene --show qt|sdl:
+ *
+ * @snippet ex_brain_scene/main.cpp brain_scene_view_window_usage
  *
  * @since 3.0.0
  */

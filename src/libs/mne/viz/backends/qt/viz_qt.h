@@ -10,8 +10,9 @@
  * @brief    Access header of mne_viz_qt, the Qt backend of mne_viz, in a single include.
  *
  * mne_viz_qt shows the toolkit-free figures, views and view models of mne_viz with Qt: QRhi rendering of GPU frames,
- * widgets and hosts (kit), 2-D plots (plots), viewers (viewers) and the 3-D brain view (3d). It is the only access
- * header that includes Qt; mne/viz/viz.h stays free of it.
+ * widgets and hosts (kit), 2-D plots (plots) and viewers (viewers); RenderSurfaceView also hosts the toolkit-free
+ * 3-D brain scene (mne::viz::BrainSceneView). It is the only access header that includes Qt; mne/viz/viz.h stays
+ * free of it.
  */
 
 #ifndef VIZ_QT_VIZ_QT_H
@@ -22,32 +23,6 @@
 //=============================================================================================================
 
 #include "viz_qt_global.h"
-
-#include "3d/input/raypicker.h"
-
-#include "3d/model/braintreemodel.h"
-
-#include "3d/model/items/abstracttreeitem.h"
-#include "3d/model/items/bem_tree_item.h"
-#include "3d/model/items/digitizersettreeitem.h"
-#include "3d/model/items/digitizertreeitem.h"
-#include "3d/model/items/dipoletreeitem.h"
-#include "3d/model/items/networktreeitem.h"
-#include "3d/model/items/sensortreeitem.h"
-#include "3d/model/items/sourcespacetreeitem.h"
-#include "3d/model/items/surfacetreeitem.h"
-
-#include "3d/renderable/sliceobject.h"
-#include "3d/renderable/videooverlay.h"
-
-#include "3d/scene/multimodalscene.h"
-#include "3d/scene/sensor_stream_manager.h"
-#include "3d/scene/sourceestimatemanager.h"
-
-#include "3d/view/brainview.h"
-#include "3d/view/brainviewcore.h"
-#include "3d/view/brainwindow.h"
-#include "3d/view/multiviewlayout.h"
 
 #include "host/qt_workbench_host.h"
 #include "host/qtdispatcher.h"

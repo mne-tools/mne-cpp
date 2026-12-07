@@ -96,7 +96,7 @@ struct VIZSHARED_EXPORT PickResult
     float value = std::numeric_limits<float>::quiet_NaN();
 
     /** Source renderable identifier — opaque string assigned by the
-     *  MultimodalScene when the renderable was added. Lets consumers
+     *  scene (BrainSceneView, SceneState) when the renderable was added. Lets consumers
      *  route the pick back to the originating layer (e.g. "cortex_lh",
      *  "mri_axial", "seeg_LH"). */
     std::string sourceId;

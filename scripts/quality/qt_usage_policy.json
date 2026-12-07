@@ -139,8 +139,8 @@
       "modules": []
     },
     "viz/backends/qt": {
-      "tokens": 2434,
-      "public_header_includes": 77,
+      "tokens": 1656,
+      "public_header_includes": 42,
       "modules": [
         "Core",
         "Gui",
@@ -148,14 +148,14 @@
         "Widgets"
       ],
       "by_category": {
-        "containers": 8,
-        "files": 40,
-        "global": 379,
-        "gui": 819,
-        "objects_signals": 241,
-        "other": 675,
-        "strings": 265,
-        "time": 7
+        "containers": 3,
+        "files": 38,
+        "global": 313,
+        "gui": 463,
+        "objects_signals": 174,
+        "other": 473,
+        "strings": 190,
+        "time": 2
       }
     },
     "viz/backends/sdl": {
@@ -439,16 +439,7 @@
         "qt_free": true
       },
       "visualization/mne_screenshot_regression": {
-        "tokens": 6,
-        "non_ui_tokens": 0,
-        "non_ui_files": 0,
-        "modules": [
-          "Widgets"
-        ],
-        "by_category": {
-          "other": 1,
-          "strings": 5
-        }
+        "qt_free": true
       }
     }
   },
@@ -460,11 +451,20 @@
       "$comment": "Unit -> { use: reason } for a Qt use that raises a ceiling (G13).",
       "mne_scan": {
         "Qt host of the MNE Scan 3.0 window": "app/qt_host.cpp hosted the toolkit-free ScanWindow (mne_scan_ui) in a viz::qt::WorkbenchWindow with native menus, file dialogs and a 16 ms update timer; the window itself, its views and the service are Qt-free. It raised the mne_scan ceilings once (tokens 1764 -> 1774); removing the 2.x application, its libraries and plugins (T4.6) lowered them to the Qt host alone (tokens 1774 -> 10); the toolkit-free host interface (D43: viz::WorkbenchHost, qt::QtWorkbenchHost in mne_viz_qt, mne_scan --backend qt|sdl) moved that host into mne_viz_qt (tokens 10 -> 0, no Qt module)."
+      },
+      "mne_align": {
+        "Qt host of the toolkit-free brain scene (D44, T18.9)": "Align3DView shows viz::BrainSceneView in a viz::qt::RenderSurfaceView instead of the removed qt::BrainView: it keeps the pane layout in QSettings through viz::qt::QtSettingsStore and syncs the pane and shader combo boxes once the event loop runs (QTimer::singleShot), raising the files 15 -> 18, objects_signals 66 -> 71, strings 257 -> 258 and time 4 -> 5 ceilings once; the markers taking viz::Color instead of QColor lowered tokens 626 -> 617 and gui 92 -> 73."
+      },
+      "mne_analyze": {
+        "Qt tree of the toolkit-free brain scene (D44, T18.9)": "The 3-D view plugin hosts viz::BrainSceneView in a viz::qt::RenderSurfaceView, and the control manager mirrors its viz::BrainSceneTree into a QStandardItemModel for its tree view (checkable visibility, removal), which the removed qt::BrainTreeModel of mne_viz_qt provided before; this raised the mne_analyze ceilings once (tokens 3215 -> 3233) while mne_viz_qt lost its 3-D stack (tokens 2434 -> 1656)."
+      },
+      "mne_inspect": {
+        "Qt host of the toolkit-free brain scene (D44, T18.9)": "The main window hosts viz::BrainSceneView in a viz::qt::RenderSurfaceView with its pane layout in QSettings, and opens the preset menu the view asks for, instead of the removed qt::BrainView and qt::MultimodalScene, raising the files 77 -> 80 and other 571 -> 575 ceilings once; tokens fell 1173 -> 1167."
       }
     },
     "ceilings": {
       "mne_align": {
-        "tokens": 626,
+        "tokens": 617,
         "non_ui_tokens": 0,
         "non_ui_files": 0,
         "modules": [
@@ -474,17 +474,17 @@
         ],
         "by_category": {
           "containers": 9,
-          "files": 15,
+          "files": 18,
           "global": 18,
-          "gui": 92,
-          "objects_signals": 66,
+          "gui": 73,
+          "objects_signals": 71,
           "other": 165,
-          "strings": 257,
-          "time": 4
+          "strings": 258,
+          "time": 5
         }
       },
       "mne_analyze": {
-        "tokens": 3215,
+        "tokens": 3233,
         "non_ui_tokens": 332,
         "non_ui_files": 36,
         "modules": [
@@ -494,14 +494,14 @@
         "by_category": {
           "containers": 156,
           "files": 91,
-          "global": 475,
+          "global": 481,
           "gui": 243,
-          "objects_signals": 428,
-          "other": 861,
-          "smart_pointers": 321,
-          "strings": 596,
+          "objects_signals": 433,
+          "other": 864,
+          "smart_pointers": 322,
+          "strings": 598,
           "threads": 35,
-          "time": 9
+          "time": 10
         }
       },
       "mne_analyze_studio": {
@@ -580,7 +580,7 @@
         }
       },
       "mne_inspect": {
-        "tokens": 1173,
+        "tokens": 1167,
         "non_ui_tokens": 0,
         "non_ui_files": 0,
         "modules": [
@@ -590,12 +590,12 @@
         ],
         "by_category": {
           "containers": 9,
-          "files": 77,
+          "files": 80,
           "global": 46,
-          "gui": 49,
-          "objects_signals": 49,
-          "other": 571,
-          "strings": 367,
+          "gui": 45,
+          "objects_signals": 43,
+          "other": 575,
+          "strings": 364,
           "time": 5
         }
       },
@@ -787,12 +787,9 @@
         "src/libs/mne/viz/backends/qt/viewers/helpers/channel_info_model.*",
         "src/libs/mne/viz/backends/qt/viewers/helpers/evoked_set_model.*",
         "src/libs/mne/viz/backends/qt/viewers/helpers/preprocessing_operator.*",
-        "src/libs/mne/viz/backends/qt/viewers/helpers/selectionitem.*",
-        "src/libs/mne/viz/backends/qt/3d/*"
+        "src/libs/mne/viz/backends/qt/viewers/helpers/selectionitem.*"
       ],
-      "exclude": [
-        "src/libs/mne/viz/backends/qt/3d/view/brainview.*"
-      ]
+      "exclude": []
     }
   }
 }
