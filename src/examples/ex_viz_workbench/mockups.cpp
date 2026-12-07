@@ -1989,9 +1989,9 @@ private:
         for (int stepIndex = 0; 694.6 + 1.1 * static_cast<double>(stepIndex) < 754.0; ++stepIndex) {
             const double time = 694.6 + 1.1 * static_cast<double>(stepIndex);
             const bool deviant2 = static_cast<int>(time * 3.0) % 5 == 0;
-            strip.markers.push_back(TimelineMarker{time, deviant2 ? "2" : "1", deviant2 ? m_theme.trace_color(Theme::TraceType::EOG) : m_theme.accent_foreground, false});
+            strip.markers.push_back(TimelineMarker{time, deviant2 ? "2" : "1", deviant2 ? m_theme.trace_color(Theme::TraceType::EOG) : m_theme.accent_foreground, false, 0.0});
         }
-        strip.markers.push_back(TimelineMarker{731.2, "Subject coughed", m_theme.lime, true});
+        strip.markers.push_back(TimelineMarker{731.2, "Subject coughed", m_theme.lime, true, 0.0});
         strip.summary = "684 events \xC2\xB7 128 deviants";
         m_shell.set_event_strip(strip);
         common_status("Acquisition service \xC2\xB7 pid 41213", "oddball-study.mna");
@@ -2094,11 +2094,11 @@ private:
         strip.keys = {MarkerKey{"V", "Volume", m_theme.accent_foreground}, MarkerKey{"1", "Feedback", m_theme.lime}};
         for (int stepIndex = 0; 368.4 + 2.0 * static_cast<double>(stepIndex) < 428.0; ++stepIndex) {
             const double time = 368.4 + 2.0 * static_cast<double>(stepIndex);
-            strip.markers.push_back(TimelineMarker{time, "V", m_theme.accent_foreground, false});
+            strip.markers.push_back(TimelineMarker{time, "V", m_theme.accent_foreground, false, 0.0});
         }
         for (int stepIndex = 0; 371.0 + 9.7 * static_cast<double>(stepIndex) < 428.0; ++stepIndex) {
             const double time = 371.0 + 9.7 * static_cast<double>(stepIndex);
-            strip.markers.push_back(TimelineMarker{time, "1", m_theme.lime, true});
+            strip.markers.push_back(TimelineMarker{time, "1", m_theme.lime, true, 0.0});
         }
         strip.summary = "214 volumes \xC2\xB7 22 feedback";
         m_shell.set_event_strip(strip);
@@ -2160,7 +2160,7 @@ private:
         for (int stepIndex = 0; 130.0 + 15.0 * static_cast<double>(stepIndex) < 186.0; ++stepIndex) {
             const double time = 130.0 + 15.0 * static_cast<double>(stepIndex);
             const bool task = static_cast<int>((time - 130.0) / 15.0) % 2 == 0;
-            strip.markers.push_back(TimelineMarker{time, task ? "1" : "2", task ? m_theme.accent_foreground : m_theme.subtle_text, false});
+            strip.markers.push_back(TimelineMarker{time, task ? "1" : "2", task ? m_theme.accent_foreground : m_theme.subtle_text, false, 0.0});
         }
         strip.summary = "12 blocks";
         m_shell.set_event_strip(strip);

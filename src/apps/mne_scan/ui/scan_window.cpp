@@ -1726,7 +1726,7 @@ void ScanWindow::update_strip()
         if (time < strip.start) {
             continue;
         }
-        strip.markers.push_back(TimelineMarker{time, std::to_string(trigger.code), trigger.code == 2 || trigger.code == 4 ? m_theme.trace_color(Theme::TraceType::EOG) : m_theme.accent_foreground, false});
+        strip.markers.push_back(TimelineMarker{time, std::to_string(trigger.code), trigger.code == 2 || trigger.code == 4 ? m_theme.trace_color(Theme::TraceType::EOG) : m_theme.accent_foreground, false, 0.0});
         ++triggers;
     }
     const double sfreq = m_status["run"]["sfreq"].to_double(0.0);
@@ -1739,7 +1739,7 @@ void ScanWindow::update_strip()
         }
         const double time = static_cast<double>(sample) / sfreq;
         if (time >= strip.start) {
-            strip.markers.push_back(TimelineMarker{time, kind == "marker" ? std::string(event["text"].to_string()) : "Agent", kind == "marker" ? m_theme.lime : m_theme.alarm_low, true});
+            strip.markers.push_back(TimelineMarker{time, kind == "marker" ? std::string(event["text"].to_string()) : "Agent", kind == "marker" ? m_theme.lime : m_theme.alarm_low, true, 0.0});
             ++markers;
         }
     }

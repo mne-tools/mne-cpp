@@ -1173,7 +1173,7 @@ void build_shell(WorkbenchShell& shell, TileWorkspace& workspace, RenderSurfaceC
     strip.end = 30.0;
     strip.now = 30.0;
     strip.keys = {MarkerKey{"1", "Standard", Color{1, 76, 163}}};
-    strip.markers = {TimelineMarker{10.0, "1", Color{1, 76, 163}, false}, TimelineMarker{20.0, "Note", Color{141, 198, 63}, true}};
+    strip.markers = {TimelineMarker{10.0, "1", Color{1, 76, 163}, false, 0.0}, TimelineMarker{20.0, "Note", Color{141, 198, 63}, true, 0.0}};
     shell.set_event_strip(strip);
     WorkbenchTile t = tile("raw", view);
     QuickControl filter;
@@ -1437,6 +1437,67 @@ void test_shell_text_input()
     CHECK(!shell.handle_text_editing(composing));
 }
 
+void test_event_strip_ticks()
+{
+    // Labels of 6 units per character, as a monospaced font would give them
+    const auto measure = [](const std::string& label) {
+        return 6.0 * static_cast<double>(label.size());
+    };
+    const auto labels_of = [](const std::vector<EventStripTick>& ticks) {
+        std::vector<std::string> labels;
+        for (const EventStripTick& tick : ticks) {
+            if (!tick.label.empty()) {
+                labels.push_back(tick.label);
+            }
+        }
+        return labels;
+    };
+    // No label runs into its neighbour or out of the axis, at any width
+    EventStripContent minute;
+    minute.start = 940.0;
+    minute.end = 1000.0;
+    minute.now = 1000.0;
+    for (double width = 20.0; width <= 1600.0; width += 7.0) {
+        const std::vector<EventStripTick> ticks = event_strip_ticks(minute, width, measure);
+        double labelEnd = -1e9;
+        for (const EventStripTick& tick : ticks) {
+            CHECK(tick.x >= 0.0 && tick.x <= width + 1e-9 && tick.offset <= 0.0);
+            if (!tick.label.empty()) {
+                CHECK(tick.x + 4.0 >= labelEnd + 10.0 - 1e-9);
+                labelEnd = tick.x + 4.0 + measure(tick.label);
+                CHECK(labelEnd <= width + 1e-9);
+            }
+        }
+    }
+    // The narrow strip of the Pipeline rail at 1440 x 900 (about 150 units) labels every half minute, not every 10 s
+    CHECK(labels_of(event_strip_ticks(minute, 150.0, measure)) == (std::vector<std::string>{"-60 s", "-30 s"}));
+    // A wider strip every 10 s; the current time has a tick but no label
+    const std::vector<EventStripTick> wide = event_strip_ticks(minute, 500.0, measure);
+    CHECK(labels_of(wide) == (std::vector<std::string>{"-60 s", "-50 s", "-40 s", "-30 s", "-20 s", "-10 s"}));
+    CHECK(!wide.empty() && wide.back().offset == 0.0 && wide.back().label.empty() && std::abs(wide.back().x - 500.0) < 1e-9);
+    CHECK(labels_of(event_strip_ticks(minute, 900.0, measure)).size() == 12);
+    // The ticks stay at whole steps back from the current time while the window moves with it
+    EventStripContent later = minute;
+    later.start += 0.37;
+    later.end += 0.37;
+    later.now += 0.37;
+    const std::vector<EventStripTick> moved = event_strip_ticks(later, 500.0, measure);
+    CHECK(labels_of(moved) == labels_of(wide) && moved.size() == wide.size() && std::abs(moved.front().x - wide.front().x) < 1e-9);
+    // An hour is labelled in minutes, in the unit of the step
+    EventStripContent hour;
+    hour.start = 0.0;
+    hour.end = 3600.0;
+    hour.now = 3600.0;
+    CHECK(labels_of(event_strip_ticks(hour, 400.0, measure)) == (std::vector<std::string>{"-60 min", "-50 min", "-40 min", "-30 min", "-20 min", "-10 min"}));
+    // Nothing for an empty window
+    EventStripContent empty;
+    empty.start = 5.0;
+    empty.end = 5.0;
+    CHECK(event_strip_ticks(empty, 400.0, measure).empty());
+}
+
+//=============================================================================================================
+
 int main()
 {
     test_layout_operations();
@@ -1456,6 +1517,7 @@ int main()
     test_shell();
     test_shell_damage();
     test_shell_text_input();
+    test_event_strip_ticks();
     test_goldens();
     if (g_failures != 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);

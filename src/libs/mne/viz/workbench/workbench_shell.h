@@ -185,10 +185,11 @@ struct MarkerKey
  */
 struct TimelineMarker
 {
-    double time = 0.0;   /**< Time in seconds. */
-    std::string label;   /**< Short label, e.g. "1" or "Blink". */
-    Color color;         /**< Colour. */
-    bool manual = false; /**< Added by the operator (drawn as a flag) rather than by a trigger (a tick). */
+    double time = 0.0;     /**< Time in seconds. */
+    std::string label;     /**< Short label, e.g. "1" or "Blink". */
+    Color color;           /**< Colour. */
+    bool manual = false;   /**< Added by the operator (drawn as a flag) rather than by a trigger (a tick). */
+    double duration = 0.0; /**< Length in seconds, e.g. of a task block, drawn as a box from the onset; 0 for an instant. @since 3.0.0 */
 };
 
 //=============================================================================================================
@@ -208,6 +209,39 @@ struct EventStripContent
     std::vector<TimelineMarker> markers; /**< Events in the window. */
     std::string summary;                 /**< Text on the right, e.g. "214 events". */
 };
+
+//=============================================================================================================
+/**
+ * @brief A tick of the event strip's time axis, as event_strip_ticks() places it.
+ *
+ * @snippet ex_viz_workbench/main.cpp workbench_usage
+ *
+ * @since 3.0.0
+ */
+struct EventStripTick
+{
+    double offset = 0.0; /**< Seconds from EventStripContent::now, at most 0. */
+    double x = 0.0;      /**< Distance from the left edge of the axis. */
+    std::string label;   /**< E.g. "-30 s"; empty for the current time and for a label without room. */
+};
+
+//=============================================================================================================
+/**
+ * Places the ticks of the event strip's time axis like a time axis of a plot: back from the current time in whole
+ * steps, the step the shortest of 1, 2, 5, 10, 15 and 30 s, 1, 2, 5, 10, 15 and 30 min and 1 h whose labels keep a
+ * gap between them. A label lies right of its tick; one that would run into its left neighbour or out of the axis
+ * is left out, so narrow strips show fewer labels instead of overlapping ones.
+ *
+ * @param[in] strip     The time window (start, end, now).
+ * @param[in] width     Width of the axis.
+ * @param[in] measure   Width of a label in the font it is drawn with.
+ *
+ * @return The ticks inside the window, from left to right.
+ *
+ * @since 3.0.0
+ */
+VIZSHARED_EXPORT std::vector<EventStripTick> event_strip_ticks(const EventStripContent& strip, double width,
+                                                               const std::function<double(const std::string&)>& measure);
 
 //=============================================================================================================
 /**

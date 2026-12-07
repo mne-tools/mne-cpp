@@ -26,6 +26,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <format>
 #include <utility>
 
 //=============================================================================================================
@@ -139,7 +140,79 @@ bool matches(const KeyEvent& event, std::string_view shortcut)
     return key.size() == 1 && event.is_character(static_cast<char32_t>(static_cast<unsigned char>(key[0])));
 }
 
+constexpr double kTickLabelInset = 4.0; // Label right of its tick
+constexpr double kTickLabelGap = 10.0;  // Between two labels
+
+/** The label of a tick @p seconds before now in the unit of the @p step: "-45 s", "-20 min", "-2 h". */
+std::string tick_offset_label(double seconds, double step)
+{
+    const auto whole = std::llround(seconds);
+    if (step >= 3600.0) {
+        return std::format("-{} h", whole / 3600);
+    }
+    if (step >= 60.0) {
+        return std::format("-{} min", whole / 60);
+    }
+    return std::format("-{} s", whole);
+}
+
 } // namespace
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+std::vector<EventStripTick> mne::viz::event_strip_ticks(const EventStripContent& strip, double width,
+                                                        const std::function<double(const std::string&)>& measure)
+{
+    constexpr std::array<double, 13> kSteps = {1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0, 900.0, 1800.0, 3600.0};
+    std::vector<EventStripTick> ticks;
+    const double span = strip.end - strip.start;
+    if (span <= 0.0 || width <= 0.0 || !measure) {
+        return ticks;
+    }
+    const double perSecond = width / span;
+    const double back = strip.now - strip.start; // seconds from the left edge to now
+    // The shortest step whose widest label fits between two ticks; the longest if none does
+    double step = kSteps.back();
+    const double narrowest = measure("-1 s");
+    for (const double candidate : kSteps) {
+        if (narrowest + kTickLabelInset + kTickLabelGap > candidate * perSecond) {
+            continue;
+        }
+        double widest = 0.0;
+        for (double offset = candidate; offset <= back + 1e-9; offset += candidate) {
+            widest = std::max(widest, measure(tick_offset_label(offset, candidate)));
+        }
+        if (widest + kTickLabelInset + kTickLabelGap <= candidate * perSecond) {
+            step = candidate;
+            break;
+        }
+    }
+    const auto first = static_cast<long long>(std::floor(back / step + 1e-9));
+    const auto last = static_cast<long long>(std::ceil((strip.now - strip.end) / step - 1e-9));
+    ticks.reserve(static_cast<std::size_t>(std::max(0LL, first - last + 1)));
+    double labelEnd = -kTickLabelGap; // right edge of the last label drawn
+    for (long long k = first; k >= last; --k) {
+        EventStripTick tick;
+        tick.offset = -static_cast<double>(k) * step;
+        tick.x = (strip.now + tick.offset - strip.start) * perSecond;
+        if (tick.x < -1e-9 || tick.x > width + 1e-9) {
+            continue;
+        }
+        if (k > 0) {
+            std::string label = tick_offset_label(static_cast<double>(k) * step, step);
+            const double left = tick.x + kTickLabelInset;
+            const double right = left + measure(label);
+            if (left >= labelEnd + kTickLabelGap && right <= width) {
+                tick.label = std::move(label);
+                labelEnd = right;
+            }
+        }
+        ticks.push_back(std::move(tick));
+    }
+    return ticks;
+}
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -1866,16 +1939,34 @@ DisplayList WorkbenchShell::draw_strip(const Rect& r)
     const EventStripContent& strip = *m_strip;
     const double cy = r.center().y;
 
-    // Marker keys
+    // Marker keys, then the timeline; a narrow strip first hides the summary (its tooltip then), then the key labels
+    const Font keyFont = t.font(t.caption_font_size + 1.0);
+    const Font summaryFont = t.font(t.caption_font_size + 0.5);
+    const auto keys_width = [&](bool withLabels) {
+        double w = 0.0;
+        for (const MarkerKey& key : strip.keys) {
+            w += painter.keycap_width(key.key) + (withLabels ? painter.text_width(keyFont, key.label) + 1.0 + 26.0 : 18.0) + 4.0;
+        }
+        return w;
+    };
+    const double keysStart = r.x + 16.0 + 24.0;
+    const double fullSummary = strip.summary.empty() ? 0.0 : painter.text_width(summaryFont, strip.summary) + 24.0;
+    const auto axis_width = [&](bool withLabels, double summary) {
+        return r.right() - (keysStart + keys_width(withLabels)) - 28.0 - summary - 12.0;
+    };
+    constexpr double kComfortableAxis = 260.0;
+    const bool showSummary = fullSummary > 0.0 && axis_width(true, fullSummary) >= kComfortableAxis;
+    const double summaryWidth = showSummary ? fullSummary : 0.0;
+    const bool labelled = axis_width(true, summaryWidth) >= kComfortableAxis;
+
     double x = r.x + 16.0;
     painter.icon(Icon::Flag, Rect{x, cy - 8.0, 16.0, 16.0}, t.muted_text);
-    x += 24.0;
-    const Font keyFont = t.font(t.caption_font_size + 1.0);
+    x = keysStart;
     for (const MarkerKey& key : strip.keys) {
         const std::string id = "marker.add." + key.key;
-        const double lw = painter.text_width(keyFont, key.label) + 1.0;
+        const double lw = labelled ? painter.text_width(keyFont, key.label) + 1.0 : 0.0;
         const double kw = painter.keycap_width(key.key);
-        const Rect cell{x - 4.0, cy - 14.0, kw + lw + 26.0, 28.0};
+        const Rect cell{x - 4.0, cy - 14.0, kw + (labelled ? lw + 26.0 : 18.0), 28.0};
         const ControlState s = control_state(id);
         if (s.hovered) {
             canvas.set_pen(Pen::none());
@@ -1886,7 +1977,9 @@ DisplayList WorkbenchShell::draw_strip(const Rect& r)
         canvas.set_pen(Pen::none());
         canvas.set_brush(Brush::solid(key.color));
         canvas.draw_rounded_rect(Rect{x + kw + 6.0, cy - 5.0, 4.0, 10.0}, 2.0, 2.0);
-        painter.text(Rect{x + kw + 14.0, r.y, lw, r.height}, key.label, keyFont, t.text);
+        if (labelled) {
+            painter.text(Rect{x + kw + 14.0, r.y, lw, r.height}, key.label, keyFont, t.text);
+        }
         if (s.focused) {
             painter.focus_ring(cell, t.radius_medium);
         }
@@ -1895,8 +1988,6 @@ DisplayList WorkbenchShell::draw_strip(const Rect& r)
     }
 
     // Timeline
-    const Font summaryFont = t.font(t.caption_font_size + 0.5);
-    const double summaryWidth = strip.summary.empty() ? 0.0 : painter.text_width(summaryFont, strip.summary) + 24.0;
     const Rect axis{x + 12.0, r.y + 8.0, r.right() - x - 28.0 - summaryWidth, r.height - 16.0};
     if (axis.width > 80.0 && strip.end > strip.start) {
         canvas.set_pen(Pen::none());
@@ -1905,29 +1996,37 @@ DisplayList WorkbenchShell::draw_strip(const Rect& r)
         const auto at = [&](double time) {
             return axis.x + (time - strip.start) / (strip.end - strip.start) * axis.width;
         };
-        const double span = strip.end - strip.start;
-        const double tick = span > 120.0 ? 30.0 : (span > 40.0 ? 10.0 : 5.0);
         const Font tickFont = t.mono_font(9.5);
         const double labelBand = 12.0;
+        const double top = axis.y + 5.0;
+        const double bottom = axis.bottom() - labelBand - 3.0;
         canvas.save();
         canvas.clip_rect(axis);
-        const auto firstTick = static_cast<long long>(std::ceil(strip.start / tick));
-        const auto lastTick = static_cast<long long>(std::floor(strip.end / tick));
-        for (long long n = firstTick; n <= lastTick; ++n) {
-            const double time = static_cast<double>(n) * tick;
-            const double px = std::round(at(time)) + 0.5;
+        // Events with a length (task blocks) as boxes below the ticks
+        for (const TimelineMarker& marker : strip.markers) {
+            if (marker.duration <= 0.0 || marker.time + marker.duration < strip.start || marker.time > strip.end) {
+                continue;
+            }
+            const double left = std::round(at(std::max(marker.time, strip.start)));
+            const double right = std::round(at(std::min(marker.time + marker.duration, strip.end)));
+            const Rect box{left, top + 2.0, std::max(1.0, right - left), bottom - top + 1.0};
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(with_alpha(marker.color, t.is_dark ? 64 : 44)));
+            canvas.draw_rounded_rect(box, 2.0, 2.0);
+            if (!marker.label.empty() && painter.text_width(tickFont, marker.label) + 12.0 <= box.width) {
+                painter.text(Rect{box.x + 6.0, box.y, box.width - 8.0, box.height}, marker.label, tickFont, t.muted_text);
+            }
+        }
+        for (const EventStripTick& tick : event_strip_ticks(strip, axis.width, [&](const std::string& label) { return painter.text_width(tickFont, label) + 1.0; })) {
+            const double px = std::round(axis.x + tick.x) + 0.5;
             canvas.set_pen(Pen{t.border, 1.0});
             canvas.draw_line({px, axis.y}, {px, axis.bottom()});
-            const double relative = time - strip.now;
-            std::array<char, 16> text{};
-            std::snprintf(text.data(), text.size(), "%+.0f s", relative);
-            if (relative != 0.0) {
-                painter.text(Rect{px + 4.0, axis.bottom() - labelBand - 1.0, 40.0, labelBand}, text.data(), tickFont, t.subtle_text);
+            if (!tick.label.empty()) {
+                painter.text(Rect{px + 4.0, axis.bottom() - labelBand - 1.0, painter.text_width(tickFont, tick.label) + 1.0, labelBand}, tick.label, tickFont,
+                             t.subtle_text);
             }
         }
         // Events above the labels: triggers as ticks, operator markers as flags
-        const double top = axis.y + 5.0;
-        const double bottom = axis.bottom() - labelBand - 3.0;
         for (const TimelineMarker& marker : strip.markers) {
             if (marker.time < strip.start || marker.time > strip.end) {
                 continue;
@@ -1949,8 +2048,11 @@ DisplayList WorkbenchShell::draw_strip(const Rect& r)
         canvas.set_pen(Pen::none());
         canvas.set_brush(Brush::solid(m_recording == RecordingState::Recording ? t.recording : t.accent_foreground));
         canvas.draw_rounded_rect(Rect{now - 1.0, axis.y - 2.0, 2.5, axis.height + 4.0}, 1.0, 1.0);
+        if (!showSummary && !strip.summary.empty()) {
+            regions.add(HitRegion{axis, "strip.summary", strip.summary, false});
+        }
     }
-    if (!strip.summary.empty()) {
+    if (showSummary) {
         painter.text(Rect{r.right() - summaryWidth - 4.0, r.y, summaryWidth - 12.0, r.height}, strip.summary, summaryFont, t.muted_text,
                      Align::Right | Align::VCenter);
     }
