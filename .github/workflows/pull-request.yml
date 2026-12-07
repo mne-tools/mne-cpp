@@ -170,6 +170,11 @@ jobs:
     - name: Check access headers, include style and toolkit use
       run: python3 scripts/quality/check_headers.py
 
+    # D44: each backend of mne_viz is a host, a GPUFrame renderer and host services; the legacy files of viz_qt
+    # (the Qt-only 3-D stack, the QWidget forms and views) may only become fewer (backend_structure_policy.json).
+    - name: Check the parts of the mne_viz backends
+      run: python3 scripts/quality/check_backend_structure.py
+
     # G11: the examples without a figure may only become fewer (example_figures_policy.json).
     - name: Check the examples without a figure
       run: python3 scripts/quality/audit_example_figures.py --check

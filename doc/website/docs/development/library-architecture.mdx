@@ -210,6 +210,55 @@ without SDL3 simply has one backend fewer. MNE Scan is the first user
 (`mne_scan --backend qt|sdl`, `run_scan_window()` in `src/apps/mne_scan/ui`); MNE
 Inspect and the other applications of the workbench (T18.5) follow the same pattern.
 
+### The parts of a backend and its shaders
+
+The two backends are symmetric and thin (D44). Each consists of the same three parts, one
+directory each under `viz/backends/<name>`, and nothing else; everything a view computes or
+draws (figures, the trace and brain views, forms, the workbench) is in `viz`.
+
+| Part | `viz_qt` | `viz_sdl` |
+|---|---|---|
+| `host/`: `WorkbenchHost` and `RenderSurface` - windows, input, run loop | `QtWorkbenchHost`, `WorkbenchWindow`, `RenderSurfaceView` | `SDLHost` |
+| `renderer/`: the `GPUFrame` renderer | `RhiFrameRenderer` (QRhi: Metal, Vulkan, Direct3D, OpenGL) | `SDLGPURenderer` (SDL3 GPU API: Metal, Direct3D 12, Vulkan), `SDLOffscreenRenderer` |
+| `services/`: dialogs, clipboard, input methods, pointer shapes, theme, settings | `QtTheme`, `QtSettingsStore` (the widget `RenderSurfaceView` offers dialogs, clipboard, input method and pointer shapes itself) | pointer shapes, clipboard, text input |
+
+`scripts/quality/check_backend_structure.py` (Quality job) fails on any other file. `viz_qt`
+still holds the Qt-only 3-D stack (retired by T18.9) and the QWidget forms and views (T18.10);
+`backend_structure_policy.json` lists those files, and the list may only shrink.
+
+The shaders belong to `viz`: GLSL in the Vulkan dialect, one `.vert` and `.frag` per shader
+id of `GPUFrame`, in `viz/gpu/shaders`, with a C++ twin per id in the software renderer.
+
+```mermaid
+flowchart LR
+  glsl["viz/gpu/shaders<br/>GLSL (Vulkan dialect)"]
+  sw["software renderer<br/>C++ twins"]
+  qsb["qt_add_shaders (qsb)<br/>at build time"]
+  gen["generate_sdl_shaders.py<br/>glslang + SDL_shadercross"]
+  inc["sdl_gpu_shaders.inc (committed)<br/>SPIR-V, MSL, DXIL"]
+  glsl --> qsb --> qt["viz_qt: RhiFrameRenderer"]
+  glsl --> gen --> inc --> sdl["viz_sdl: SDLGPURenderer"]
+  glsl -.-> sw
+```
+
+`viz_qt` compiles them with `qt_add_shaders`. The SDL backend's shaders are precompiled
+without Qt: `scripts/viz/generate_sdl_shaders.py` rewrites the bindings to SDL's resource
+layout and compiles them with glslang (SPIR-V for Vulkan) and SDL_shadercross (SPIRV-Cross for
+MSL, DirectXShaderCompiler for DXIL) at the commits of `scripts/viz/shader_tools.json`, built
+by `scripts/viz/build_shader_tools.sh`. The output is committed, so building needs no shader
+compiler; a CI job rebuilds the pinned tools and regenerates the file bit for bit, and
+`check_headers.py` (rule `toolkit`) fails on any mention of Qt on the SDL side. On Windows SDL
+draws with Direct3D 12 (Vulkan where it is chosen), on macOS with Metal, on Linux with Vulkan.
+
+`test_viz_backend_conformance` draws one scene per shader - traces and their overlay, screen
+overlays, lit meshes with depth, anatomical and holographic surfaces, channel data on a
+surface, electrodes, dipoles, MRI slices, normals, the video disk and decals - with the
+software renderer, SDL GPU on every driver the machine has and QRhi, and compares the images:
+SDL (Metal and Vulkan) and QRhi (Metal) draw the same bytes, and the software renderer may
+differ in the edge pixels of silhouettes and one-pixel lines (tolerances and their reasons in
+`src/tests/common/backend_conformance.h`). It also checks that the SPIR-V of `qsb` and of
+glslang have the same entry points, inputs, outputs, uniform block layouts and samplers.
+
 ### Data model and formats
 
 In MNE-Python, `mne.Epochs`, `mne.Evoked` and `mne.Covariance` are top-level objects,
