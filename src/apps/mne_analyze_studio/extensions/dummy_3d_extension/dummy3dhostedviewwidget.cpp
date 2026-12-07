@@ -21,6 +21,7 @@
 #include <mne/fwd/fwd.h>
 #include <mne/io/io.h>
 #include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 #include <QComboBox>
 #include <QDir>
@@ -94,6 +95,12 @@ public:
 
 }
 
+Dummy3DHostedViewWidget::~Dummy3DHostedViewWidget()
+{
+    // The surface widget is deleted after the members; it must not draw the view after it is gone
+    m_brainSurface->setClient(nullptr);
+}
+
 void Dummy3DHostedViewWidget::registerViewFactory()
 {
     static const Dummy3DExtensionViewFactory factory;
@@ -109,8 +116,9 @@ Dummy3DHostedViewWidget::Dummy3DHostedViewWidget(QWidget* parent)
 , m_statusLabel(new QLabel(this))
 , m_surfaceTypeCombo(new QComboBox(this))
 , m_loadedFilesList(new QListWidget(this))
-, m_brainView(new BrainView(this))
-, m_model(new BrainTreeModel(this))
+, m_model(std::make_unique<mne::viz::BrainSceneTree>())
+, m_brainView(std::make_unique<mne::viz::BrainSceneView>(mne::viz::qt::queued_dispatcher(this)))
+, m_brainSurface(new mne::viz::qt::RenderSurfaceView(this))
 {
     setMinimumSize(920, 640);
 
@@ -143,7 +151,7 @@ Dummy3DHostedViewWidget::Dummy3DHostedViewWidget(QWidget* parent)
 
     QSplitter* splitter = new QSplitter(Qt::Horizontal, this);
     splitter->addWidget(sidePanel);
-    splitter->addWidget(m_brainView);
+    splitter->addWidget(m_brainSurface);
     splitter->setStretchFactor(0, 0);
     splitter->setStretchFactor(1, 1);
     splitter->setSizes(QList<int>() << 240 << 900);
@@ -156,7 +164,8 @@ Dummy3DHostedViewWidget::Dummy3DHostedViewWidget(QWidget* parent)
     layout->addWidget(m_statusLabel);
     layout->addWidget(splitter, 1);
 
-    m_brainView->setModel(m_model);
+    m_brainView->setTree(m_model.get());
+    m_brainSurface->setClient(m_brainView.get());
 
     connect(m_surfaceTypeCombo,
             &QComboBox::currentTextChanged,
@@ -340,7 +349,7 @@ bool Dummy3DHostedViewWidget::loadSurfaceFile(const QString& filePath, QString* 
     const QString surfaceType = inferSurfaceType(filePath);
     const QString subjectName = inferSubjectName(filePath);
 
-    m_model->addSurface(subjectName, hemi, surfaceType, surface);
+    m_model->addSurface(subjectName.toStdString(), hemi.toStdString(), surfaceType.toStdString(), surface);
     if (!m_surfaceTypes.contains(surfaceType)) {
         m_surfaceTypes.append(surfaceType);
     }
@@ -362,7 +371,7 @@ bool Dummy3DHostedViewWidget::loadBemFile(const QString& filePath, QString* erro
 
     const QString subjectName = inferSubjectName(filePath);
     for (std::size_t i = 0; i < bem.size(); ++i) {
-        m_model->addBemSurface(subjectName, bemSurfaceName(bem[i], i), bem[i]);
+        m_model->addBemSurface(subjectName.toStdString(), bemSurfaceName(bem[i], i).toStdString(), bem[i]);
     }
 
     return true;

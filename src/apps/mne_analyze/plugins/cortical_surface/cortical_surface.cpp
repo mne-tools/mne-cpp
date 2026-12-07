@@ -23,6 +23,7 @@
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
 #include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 #include "cortical_surface.h"
 
 #include <anShared/Management/communicator.h>
@@ -204,7 +205,7 @@ private:
 //=============================================================================================================
 
 CorticalSurface::CorticalSurface()
-: m_pScene(std::make_unique<MultimodalScene>())
+: m_pScene(std::make_unique<SceneState>())
 {
 }
 
@@ -296,7 +297,7 @@ QWidget* CorticalSurface::getView()
 {
     // The 3-D rendering itself is owned by the existing View3D plugin in
     // v2.3.0; this plugin only contributes data layers to the shared
-    // MultimodalScene. Returning nullptr keeps the host from creating an
+    // scene state. Returning nullptr keeps the host from creating an
     // empty central widget.
     return nullptr;
 }
@@ -318,7 +319,7 @@ QVector<EVENT_TYPE> CorticalSurface::getEventSubscriptions() const
 
 //=============================================================================================================
 
-MultimodalScene* CorticalSurface::scene() const
+SceneState* CorticalSurface::scene() const
 {
     return m_pScene.get();
 }

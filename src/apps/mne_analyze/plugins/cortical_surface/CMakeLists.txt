@@ -14,7 +14,7 @@ set(QT_REQUIRED_COMPONENTS Core Widgets)
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
 
-# This plugin pulls in mne_viz_qt's MultimodalScene; skip on builds without mne_viz_qt.
+# This plugin shows its surfaces with mne_viz_qt; skip on builds without mne_viz_qt.
 if(NOT TARGET mne_viz_qt)
     message(STATUS "analyze_cortical_surface: mne_viz_qt not built — skipping")
     return()

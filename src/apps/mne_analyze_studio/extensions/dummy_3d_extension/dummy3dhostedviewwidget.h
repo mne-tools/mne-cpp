@@ -19,15 +19,22 @@
 #include <QStringList>
 #include <QWidget>
 
+#include <memory>
+
 class QLabel;
 class QListWidget;
 class QComboBox;
 
+namespace mne::viz
+{
+class BrainSceneTree;
+class BrainSceneView;
+} // namespace mne::viz
+
 namespace mne::viz::qt
 {
-class BrainTreeModel;
-class BrainView;
-}
+class RenderSurfaceView;
+} // namespace mne::viz::qt
 
 namespace MNEANALYZESTUDIO
 {
@@ -41,6 +48,7 @@ class Dummy3DHostedViewWidget : public QWidget
 
 public:
     explicit Dummy3DHostedViewWidget(QWidget* parent = nullptr);
+    ~Dummy3DHostedViewWidget() override;
 
     /** Makes the workbench create this view for its widget type; call before opening files. */
     static void registerViewFactory();
@@ -83,8 +91,9 @@ private:
     QLabel* m_statusLabel;
     QComboBox* m_surfaceTypeCombo;
     QListWidget* m_loadedFilesList;
-    mne::viz::qt::BrainView* m_brainView;
-    mne::viz::qt::BrainTreeModel* m_model;
+    std::unique_ptr<mne::viz::BrainSceneTree> m_model;
+    std::unique_ptr<mne::viz::BrainSceneView> m_brainView;
+    mne::viz::qt::RenderSurfaceView* m_brainSurface;
 };
 
 } // namespace MNEANALYZESTUDIO

@@ -44,14 +44,16 @@ class AbstractModel;
 class DipoleFitModel;
 }
 
+namespace mne::viz
+{
+class BrainSceneTree;
+class BrainSceneView;
+} // namespace mne::viz
+
 namespace mne::viz::qt
 {
-class BrainView;
-class BrainTreeModel;
-class BEMTreeItem;
-class DigitizerSetTreeItem;
-class DipoleTreeItem;
-}
+class RenderSurfaceView;
+} // namespace mne::viz::qt
 
 namespace mne
 {
@@ -153,7 +155,7 @@ private:
 
     //=========================================================================================================
     /**
-     * Handle incoming picking event from BrainView.
+     * Handle incoming picking event from the 3-D view.
      */
     void newPickingEvent(const QVector3D& worldIntersection);
 
@@ -163,7 +165,7 @@ private:
      *
      * @param[in] pModel   new 3D model to be emitted.
      */
-    void new3DModel(QSharedPointer<mne::viz::qt::BrainTreeModel> pModel);
+    void new3DModel(QSharedPointer<mne::viz::BrainSceneTree> pModel);
 
     //=========================================================================================================
     /**
@@ -200,11 +202,12 @@ private:
 
     int m_iFiducial; /**< Currently selected fiducial. */
 
-    QSharedPointer<mne::viz::qt::BrainTreeModel> m_p3DModel;                        /**< The 3D model data. */
-    QHash<const mne::analyze::AbstractModel*, QPersistentModelIndex> m_dipoleItems; /**< Scene item of each dipole fit model. */
-    mne::viz::qt::BEMTreeItem* m_pBemTreeCoreg;                                     /**< TThe BEM head model of the coregistration plugin. */
+    QSharedPointer<mne::viz::BrainSceneTree> m_p3DModel;          /**< The objects of the 3-D scene. */
+    QHash<const mne::analyze::AbstractModel*, int> m_dipoleItems; /**< Scene node of each dipole fit model. */
+    int m_bemTreeCoreg = -1;                                      /**< Scene node of the BEM head model of the coregistration plugin. */
 
-    QPointer<mne::viz::qt::BrainView> m_pView3D; /**< The Disp3D view; the main window owns it once getView() handed it over. */
+    QPointer<mne::viz::qt::RenderSurfaceView> m_pView3D; /**< The widget of the 3-D view; the main window owns it once getView() handed it over. */
+    mne::viz::BrainSceneView* m_pBrainView = nullptr;    /**< The 3-D view it shows; lives as long as the widget. */
 
     bool m_bPickingActivated; /**< If Picking is activated*/
 

@@ -11,7 +11,7 @@
  *           and visualiser for mne_analyze.
  *
  *           This first slice ships the plugin shell, FreeSurfer subject
- *           browser, hemisphere/surface-type selection, and a `MultimodalScene`
+ *           browser, hemisphere/surface-type selection, and a `SceneState`
  *           registration of the loaded surfaces. The QRhi rendering, vertex
  *           picking dock, and STC overlay loading land in subsequent slices
  *           with STC overlays, vertex picking, inverse dispatch and labels.
@@ -75,9 +75,9 @@ class Communicator;
 class Event;
 }
 
-namespace mne::viz::qt
+namespace mne::viz
 {
-class MultimodalScene;
+class SceneState;
 }
 
 namespace mne
@@ -162,7 +162,7 @@ struct CORTICAL_SURFACE_SHARED_EXPORT CorticalPickedVertex
  *   3. The user picks subject + hemisphere set + surface type.
  *   4. The plugin loads the requested @ref mne::FreeSurferSurface objects and
  *      registers them as @c BrainSurface layers on the shared
- *      @ref mne::viz::qt::MultimodalScene.
+ *      @ref mne::viz::SceneState.
  *   5. The hemisphere toggle and surface-type combo box let the user
  *      switch what is shown without re-opening the dialog.
  *
@@ -195,10 +195,10 @@ public:
 
     //=========================================================================================================
     /**
-     * @return Pointer to the shared MultimodalScene used by this plugin.
+     * @return Pointer to the shared scene state used by this plugin.
      *         Owned by the plugin; consumers must not delete it.
      */
-    mne::viz::qt::MultimodalScene* scene() const;
+    mne::viz::SceneState* scene() const;
 
     //=========================================================================================================
     /**
@@ -241,7 +241,7 @@ public:
     /**
      * Install an already-constructed source estimate as the active overlay.
      * Resets the time slider to sample 0 and re-publishes the overlay layer
-     * on the shared @ref mne::viz::qt::MultimodalScene.
+     * on the shared @ref mne::viz::SceneState.
      */
     void setSourceEstimate(const mne::SourceEstimate& stc);
 
@@ -539,7 +539,7 @@ private:
 
     /** Per-plugin scene; a future slice will share this with the
      *  MNE Inspect application via the AnalyzeData store. */
-    std::unique_ptr<mne::viz::qt::MultimodalScene> m_pScene;
+    std::unique_ptr<mne::viz::SceneState> m_pScene;
 
     QString m_lastSubjectsDir;
     QString m_lastSubjectId;

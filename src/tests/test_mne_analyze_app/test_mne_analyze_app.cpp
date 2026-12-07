@@ -21,7 +21,7 @@
 #include <anShared/Management/event.h>
 #include <anShared/Model/dipolefitmodel.h>
 #include <anShared/Plugins/abstractplugin.h>
-#include <mne/viz/backends/qt/3d/model/braintreemodel.h>
+#include <mne/viz/brain/brain_scene_tree.h>
 #include <mne/inv/dipole_fit/dipole.h>
 
 //=============================================================================================================
@@ -217,13 +217,13 @@ void TestMneAnalyzeApp::showsEachDipoleFitOnceAndRemovesIt()
 
     // The plugin publishes its scene model when asked for its view
     mne::analyze::Communicator listener(QVector<mne::analyze::EVENT_TYPE>{mne::analyze::SET_DATA3D_TREE_MODEL});
-    QSharedPointer<mne::viz::qt::BrainTreeModel> tree;
+    QSharedPointer<mne::viz::BrainSceneTree> tree;
     connect(&listener, &mne::analyze::Communicator::receivedEvent, this, [&tree](const QSharedPointer<mne::analyze::Event> e) {
-        tree = e->getData().value<QSharedPointer<mne::viz::qt::BrainTreeModel>>();
+        tree = e->getData().value<QSharedPointer<mne::viz::BrainSceneTree>>();
     });
     view3d->getView();
     QTRY_VERIFY(tree);
-    const int rows = tree->rowCount();
+    const int rows = static_cast<int>(tree->children(-1).size());
 
     mne::Dipole set;
     set.push_back(mne::ECD());
@@ -231,9 +231,9 @@ void TestMneAnalyzeApp::showsEachDipoleFitOnceAndRemovesIt()
     // Selecting the same fit again must not draw a second copy
     for (int i = 0; i < 2; ++i)
         view3d->handleEvent(QSharedPointer<mne::analyze::Event>::create(mne::analyze::SELECTED_MODEL_CHANGED, nullptr, fit));
-    QCOMPARE(tree->rowCount(), rows + 1);
+    QCOMPARE(static_cast<int>(tree->children(-1).size()), rows + 1);
     view3d->handleEvent(QSharedPointer<mne::analyze::Event>::create(mne::analyze::MODEL_REMOVED, nullptr, fit));
-    QCOMPARE(tree->rowCount(), rows);
+    QCOMPARE(static_cast<int>(tree->children(-1).size()), rows);
 }
 
 //=============================================================================================================

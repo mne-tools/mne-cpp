@@ -21,6 +21,7 @@
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 #include <anShared/Management/communicator.h>
 #include <anShared/Management/analyzedata.h>
 #include <anShared/Model/bemdatamodel.h>
@@ -42,7 +43,6 @@ using namespace mne;
 
 View3D::View3D()
 : m_pCommu(nullptr)
-, m_pBemTreeCoreg(nullptr)
 , m_pView3D()
 , m_bPickingActivated(false)
 {
@@ -53,6 +53,10 @@ View3D::View3D()
 
 View3D::~View3D()
 {
+    // The view may outlive the plugin in the main window; it must not keep the plugin's tree
+    if (m_pBrainView) {
+        m_pBrainView->setTree(nullptr);
+    }
 }
 
 //=============================================================================================================
@@ -68,7 +72,7 @@ QSharedPointer<AbstractPlugin> View3D::clone() const
 void View3D::init()
 {
     m_pCommu = new Communicator(this);
-    m_p3DModel = QSharedPointer<BrainTreeModel>::create();
+    m_p3DModel = QSharedPointer<BrainSceneTree>::create();
 }
 
 //=============================================================================================================
@@ -96,24 +100,34 @@ QMenu* View3D::getMenu()
 QWidget* View3D::getView()
 {
     // The main window adopts the view
-    std::unique_ptr<BrainView> view;
+    std::unique_ptr<RenderSurfaceView> view;
     if (!m_pView3D) {
-        view = std::make_unique<BrainView>();
+        // The toolkit-free brain scene in a QRhi surface; the scene lives as long as the widget, whose destructor
+        // still hands it back
+        view = std::make_unique<RenderSurfaceView>();
+        view->setMinimumSize(800, 600);
+        auto* brainView = new BrainSceneView(queued_dispatcher(view.get()));
+        brainView->setTree(m_p3DModel.data());
+        view->setClient(brainView);
+        connect(view.get(), &QObject::destroyed, [brainView]() { delete brainView; });
+        connect(view.get(), &QObject::destroyed, this, [this]() { m_pBrainView = nullptr; });
+        m_pBrainView = brainView;
         m_pView3D = view.get();
-    }
 
-    m_pView3D->setModel(m_p3DModel.data());
+        // The view has no scene colour, coordinate axes or light colour; it takes screenshots and turns
+        connect(this, &View3D::takeScreenshotChanged, m_pView3D.data(), [this]() {
+            if (m_pBrainView) {
+                m_pBrainView->saveSnapshot();
+            }
+        });
+        connect(this, &View3D::rotationChanged, m_pView3D.data(), [this](bool enabled) {
+            if (m_pBrainView) {
+                m_pBrainView->setAutomatedRotation(enabled);
+            }
+        });
+    }
     new3DModel(m_p3DModel);
 
-    // Note: BrainView (QRhiWidget) does not support scene color, coord axis toggle
-    // or light color/intensity via direct slots.
-    // Use BrainView::saveSnapshot() for screenshots, setLightingEnabled() for lighting.
-    connect(this, &View3D::takeScreenshotChanged,
-            m_pView3D.data(), &BrainView::saveSnapshot);
-    connect(this, &View3D::rotationChanged,
-            m_pView3D.data(), &BrainView::setAutomatedRotation);
-
-    // BrainView is a QWidget (QRhiWidget), can be embedded directly
     return view ? view.release() : m_pView3D.data();
 }
 
@@ -186,13 +200,12 @@ void View3D::updateCoregBem(QSharedPointer<mne::analyze::BemDataModel> pNewModel
         Log::warning("[View3D::updateCoregBem] Null Bem Model pointer.");
         return;
     } else if (!m_p3DModel) {
-        Log::warning("[View3D::updateCoregBem] Null BrainTreeModel");
+        Log::warning("[View3D::updateCoregBem] Null scene tree");
         return;
     } else if (pNewModel->getType() == ANSHAREDLIB_BEMDATA_MODEL) {
         if (!pNewModel->getBem().get()->empty()) {
-            m_pBemTreeCoreg = m_p3DModel->addBemSurface("Co-Registration",
-                                                        QFileInfo(pNewModel->getModelPath()).fileName(),
-                                                        (*pNewModel->getBem().get())[0]);
+            m_bemTreeCoreg = m_p3DModel->addBemSurface("Co-Registration", QFileInfo(pNewModel->getModelPath()).fileName().toStdString(),
+                                                       (*pNewModel->getBem().get())[0]);
         }
     }
     return;
@@ -218,7 +231,7 @@ void View3D::updateCoregMriFid(const DigPointSet& digSetFid)
 void View3D::updateCoregTrans(const mne::Transform& headMriTrans)
 {
     // Note: Per-item transforms for digitizers are not yet supported in mne_viz_qt.
-    // The coregistration transform will need to be applied via BrainView's scene transform
+    // The coregistration transform will need to be applied via the scene tree's node transforms
     // or by rebuilding the digitizer data in the transformed space.
     Q_UNUSED(headMriTrans)
     return;
@@ -247,7 +260,7 @@ void View3D::newPickingEvent(const QVector3D& worldIntersection)
 
 void View3D::onFiducialChanged(const int iFiducial)
 {
-    // Note: BrainView does not have setCameraRotation(int degrees).
+    // Note: the 3-D view has no setCameraRotation(int degrees).
     // Camera rotation for fiducial picking is not yet supported in mne_viz_qt.
     Q_UNUSED(iFiducial)
     m_iFiducial = iFiducial;
@@ -255,7 +268,7 @@ void View3D::onFiducialChanged(const int iFiducial)
 
 //=============================================================================================================
 
-void View3D::new3DModel(QSharedPointer<BrainTreeModel> pModel)
+void View3D::new3DModel(QSharedPointer<BrainSceneTree> pModel)
 {
     m_pCommu->publishEvent(EVENT_TYPE::SET_DATA3D_TREE_MODEL, QVariant::fromValue(pModel));
 }
@@ -303,8 +316,7 @@ void View3D::newDipoleFit(const mne::Dipole& ecdSet)
 void View3D::onModelChanged(QSharedPointer<mne::analyze::AbstractModel> pNewModel)
 {
     if (pNewModel->getType() == MODEL_TYPE::ANSHAREDLIB_DIPOLEFIT_MODEL && !m_dipoleItems.contains(pNewModel.data())) {
-        newDipoleFit(qSharedPointerCast<DipoleFitModel>(pNewModel)->data(QModelIndex()).value<mne::Dipole>());
-        m_dipoleItems.insert(pNewModel.data(), QPersistentModelIndex(m_p3DModel->index(m_p3DModel->rowCount() - 1, 0)));
+        m_dipoleItems.insert(pNewModel.data(), m_p3DModel->addDipoles(qSharedPointerCast<DipoleFitModel>(pNewModel)->data(QModelIndex()).value<mne::Dipole>()));
     }
 }
 
@@ -313,40 +325,23 @@ void View3D::onModelChanged(QSharedPointer<mne::analyze::AbstractModel> pNewMode
 void View3D::onModelRemoved(QSharedPointer<mne::analyze::AbstractModel> pRemovedModel)
 {
     if (pRemovedModel->getType() == MODEL_TYPE::ANSHAREDLIB_DIPOLEFIT_MODEL) {
-        const QPersistentModelIndex index = m_dipoleItems.take(pRemovedModel.data());
-        if (index.isValid()) {
-            m_p3DModel->removeRow(index.row(), index.parent());
+        if (m_dipoleItems.contains(pRemovedModel.data())) {
+            m_p3DModel->remove(m_dipoleItems.take(pRemovedModel.data()));
         }
-
         if (m_pView3D) {
-            m_pView3D->hide();
-            m_pView3D->show();
+            m_pView3D->update();
         }
 
     } else if (pRemovedModel->getType() == MODEL_TYPE::ANSHAREDLIB_BEMDATA_MODEL) {
-        if (!m_pBemTreeCoreg) {
+        if (!m_p3DModel->contains(m_bemTreeCoreg)) {
             return;
         }
-
-        QModelIndex index = m_p3DModel->indexFromItem(m_pBemTreeCoreg);
-
-        m_p3DModel->removeRows(index.row(),
-                               1,
-                               index.parent());
-
-        m_p3DModel->removeRows(index.parent().row(),
-                               1,
-                               index.parent().parent());
-
-        m_p3DModel->removeRows(index.parent().parent().row(),
-                               1,
-                               index.parent().parent().parent());
-
-        m_pBemTreeCoreg = nullptr;
-
+        // The BEM goes with its "Co-Registration" subject
+        const int subject = m_p3DModel->parent(m_bemTreeCoreg);
+        m_p3DModel->remove(subject >= 0 ? subject : m_bemTreeCoreg);
+        m_bemTreeCoreg = -1;
         if (m_pView3D) {
-            m_pView3D->hide();
-            m_pView3D->show();
+            m_pView3D->update();
         }
     }
 }

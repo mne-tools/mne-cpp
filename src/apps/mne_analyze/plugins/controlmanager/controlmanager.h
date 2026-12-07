@@ -58,12 +58,10 @@ namespace mne::viz::qt
 class PanelWidget;
 }
 
-#ifdef MNE_VIZ_QT_3D
-namespace mne::viz::qt
+namespace mne::viz
 {
-class BrainTreeModel;
+class BrainSceneTree;
 }
-#endif
 
 //=============================================================================================================
 // DEFINE NAMESPACE SURFERPLUGIN
@@ -179,9 +177,13 @@ private:
      *
      * @param[in] pModel   new 3D Model.
      */
-#ifdef MNE_VIZ_QT_3D
-    void init3DGui(QSharedPointer<mne::viz::qt::BrainTreeModel> pModel);
-#endif
+    void init3DGui(QSharedPointer<mne::viz::BrainSceneTree> pModel);
+
+    //=========================================================================================================
+    /**
+     * Rebuilds the tree view's items from the scene tree: one checkable row per object.
+     */
+    void refreshDataTree();
 
     //=========================================================================================================
     /**
@@ -245,11 +247,16 @@ private:
      *
      * @return The tree view.
      */
-    static QTreeView* createDataTreeView(QWidget* parent);
+    QTreeView* createDataTreeView(QWidget* parent);
 
     QPointer<mne::analyze::Communicator> m_pCommu; /**< Communicator to send events trhoug hevent manager. */
 
-    QPointer<QTreeView> m_pDataTreeView; /**< Tree of the loaded 3D data in the 3D controls; null until getControl() and after the dock is closed. */
+    QPointer<QTreeView> m_pDataTreeView;                   /**< Tree of the loaded 3D data in the 3D controls; null until getControl() and after the dock is closed. */
+    QSharedPointer<mne::viz::BrainSceneTree> m_pSceneTree; /**< Objects of the 3-D view, shown in m_pDataTreeView. */
+    int m_iSceneTreeListener = 0;                          /**< Listener on m_pSceneTree. */
+    QPointer<QStandardItemModel> m_pDataTreeModel;         /**< Rows of m_pSceneTree: text, visibility, node id. */
+    bool m_bDataTreeRefreshPending = false;                /**< A rebuild of m_pDataTreeModel is posted. */
+    bool m_bSyncingDataTree = false;                       /**< m_pDataTreeModel is being rebuilt. */
 
     QPointer<mne::viz::qt::PanelWidget> m_pApplyToView;  /**< Shows m_pApplyTo; null until getControl() and after the dock is closed. */
     std::shared_ptr<mne::viz::ApplyToPanel> m_pApplyTo;  /**< Controls for selecting views to apply settings. */

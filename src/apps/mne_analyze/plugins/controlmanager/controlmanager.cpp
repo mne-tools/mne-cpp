@@ -32,12 +32,15 @@
 #include <QListWidgetItem>
 #include <QMenu>
 #include <QMessageBox>
+#include <QStandardItemModel>
+#include <QTimer>
 #include <QTreeView>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <functional>
 #include <memory>
 
 //=============================================================================================================
@@ -61,6 +64,9 @@ ControlManager::ControlManager()
 
 ControlManager::~ControlManager()
 {
+    if (m_pSceneTree) {
+        m_pSceneTree->removeListener(m_iSceneTreeListener);
+    }
 }
 
 //=============================================================================================================
@@ -215,6 +221,9 @@ QDockWidget* ControlManager::getControl()
     if (QWidget* pDataContainer = pControl3DView->formPanel()->customWidget(Control3DPanel::data_key)) {
         m_pDataTreeView = createDataTreeView(pDataContainer);
         pDataContainer->layout()->addWidget(m_pDataTreeView);
+        if (m_pDataTreeModel) {
+            m_pDataTreeView->setModel(m_pDataTreeModel);
+        }
     }
 
     pTabWidget->addTab(pControl3DView, "3D");
@@ -250,11 +259,9 @@ void ControlManager::handleEvent(QSharedPointer<Event> e)
             }
             break;
 
-#ifdef MNE_VIZ_QT_3D
         case EVENT_TYPE::SET_DATA3D_TREE_MODEL:
-            init3DGui(e->getData().value<QSharedPointer<BrainTreeModel>>());
+            init3DGui(e->getData().value<QSharedPointer<BrainSceneTree>>());
             break;
-#endif
         default:
             mne::Log::warning("[ControlManager::handleEvent] received an Event that is not handled by switch-cases");
             break;
@@ -267,9 +274,7 @@ QVector<EVENT_TYPE> ControlManager::getEventSubscriptions(void) const
 {
     QVector<EVENT_TYPE> temp;
     temp.push_back(SELECTED_MODEL_CHANGED);
-#ifdef MNE_VIZ_QT_3D
     temp.push_back(SET_DATA3D_TREE_MODEL);
-#endif
 
     return temp;
 }
@@ -369,16 +374,22 @@ QTreeView* ControlManager::createDataTreeView(QWidget* parent)
     pTreeView->setSelectionMode(QAbstractItemView::SingleSelection);
     pTreeView->setSelectionBehavior(QAbstractItemView::SelectItems);
     pTreeView->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(pTreeView, &QWidget::customContextMenuRequested, pTreeView, [pTreeView](const QPoint& pos) {
+    connect(pTreeView, &QWidget::customContextMenuRequested, pTreeView, [this, pTreeView](const QPoint& pos) {
         auto* pMenu = new QMenu(pTreeView);
         pMenu->setAttribute(Qt::WA_DeleteOnClose);
         connect(pMenu->addAction(tr("Toggle header")), &QAction::triggered, pTreeView, [pTreeView]() {
             pTreeView->setHeaderHidden(!pTreeView->isHeaderHidden());
         });
         const QPersistentModelIndex index = pTreeView->indexAt(pos);
-        connect(pMenu->addAction(tr("Remove")), &QAction::triggered, pTreeView, [pTreeView, index]() {
+        connect(pMenu->addAction(tr("Remove")), &QAction::triggered, pTreeView, [this, pTreeView, index]() {
             if (index.isValid() && QMessageBox::question(pTreeView, tr("Remove item"), tr("Are you sure you want to delete the item?")) == QMessageBox::Yes && index.isValid()) {
-                pTreeView->model()->removeRow(index.row(), index.parent());
+                // Rows of the 3-D scene go through its tree, which the view follows
+                const QVariant node = index.data(Qt::UserRole + 1);
+                if (node.isValid() && m_pSceneTree) {
+                    m_pSceneTree->remove(node.toInt());
+                } else {
+                    pTreeView->model()->removeRow(index.row(), index.parent());
+                }
             }
         });
         pMenu->popup(pTreeView->viewport()->mapToGlobal(pos));
@@ -388,13 +399,67 @@ QTreeView* ControlManager::createDataTreeView(QWidget* parent)
 
 //=============================================================================================================
 
-#ifdef MNE_VIZ_QT_3D
-void ControlManager::init3DGui(QSharedPointer<BrainTreeModel> pModel)
+void ControlManager::init3DGui(QSharedPointer<BrainSceneTree> pModel)
 {
-    if (m_pDataTreeView)
-        m_pDataTreeView->setModel(pModel.data());
+    if (m_pSceneTree != pModel) {
+        if (m_pSceneTree) {
+            m_pSceneTree->removeListener(m_iSceneTreeListener);
+        }
+        m_pSceneTree = pModel;
+        if (m_pSceneTree) {
+            // Rebuild once per burst of changes, e.g. a group hiding all its sensors
+            m_iSceneTreeListener = m_pSceneTree->addListener([this](const BrainSceneTree::Change&) {
+                if (!m_bDataTreeRefreshPending) {
+                    m_bDataTreeRefreshPending = true;
+                    QTimer::singleShot(0, this, [this]() {
+                        m_bDataTreeRefreshPending = false;
+                        refreshDataTree();
+                    });
+                }
+            });
+        }
+    }
+    if (!m_pDataTreeModel) {
+        m_pDataTreeModel = new QStandardItemModel(this);
+        connect(m_pDataTreeModel, &QStandardItemModel::itemChanged, this, [this](QStandardItem* item) {
+            const QVariant node = item->data(Qt::UserRole + 1);
+            if (!m_bSyncingDataTree && m_pSceneTree && node.isValid()) {
+                m_pSceneTree->setVisible(node.toInt(), item->checkState() == Qt::Checked);
+            }
+        });
+    }
+    if (m_pDataTreeView) {
+        m_pDataTreeView->setModel(m_pDataTreeModel);
+    }
+    refreshDataTree();
 }
-#endif
+
+//=============================================================================================================
+
+void ControlManager::refreshDataTree()
+{
+    if (!m_pDataTreeModel) {
+        return;
+    }
+    m_bSyncingDataTree = true;
+    m_pDataTreeModel->clear();
+    m_pDataTreeModel->setHorizontalHeaderLabels({QStringLiteral("Data")});
+    if (m_pSceneTree) {
+        const std::function<void(QStandardItem*, int)> addChildren = [this, &addChildren](QStandardItem* parent, int id) {
+            for (const int child : m_pSceneTree->children(id)) {
+                auto* item = new QStandardItem(QString::fromStdString(m_pSceneTree->text(child)));
+                item->setEditable(false);
+                item->setCheckable(true);
+                item->setCheckState(m_pSceneTree->node(child).visible ? Qt::Checked : Qt::Unchecked);
+                item->setData(child, Qt::UserRole + 1);
+                parent->appendRow(item);
+                addChildren(item, child);
+            }
+        };
+        addChildren(m_pDataTreeModel->invisibleRootItem(), -1);
+    }
+    m_bSyncingDataTree = false;
+}
 
 //=============================================================================================================
 
