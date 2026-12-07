@@ -283,11 +283,11 @@ public:
     /** @param[in] seconds   Length of a task block. @since 3.0.0 */
     void set_block(double seconds);
 
-    /** @return Blocks averaged in the last paint. @since 3.0.0 */
-    [[nodiscard]] int blocks() const
-    {
-        return m_blocks;
-    }
+    /**
+     * @return The task blocks complete in the history (2 s before the onset, the block and 10 s of recovery after),
+     *         which the average holds. @since 3.0.0
+     */
+    [[nodiscard]] int blocks() const;
 
     std::string kind() const override;
     JSONObject inspect() const override;
@@ -296,9 +296,10 @@ protected:
     void paint(viz::Canvas& canvas, const viz::Rect& area, const viz::ChromePainter& painter) override;
 
 private:
+    [[nodiscard]] double block_seconds() const;
+
     const ScanStreamData& m_stream;
     double m_block = 15.0;
-    int m_blocks = 0;
 };
 
 //=============================================================================================================

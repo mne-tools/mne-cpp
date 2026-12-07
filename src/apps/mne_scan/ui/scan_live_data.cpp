@@ -25,6 +25,7 @@
 #include <cmath>
 #include <cstring>
 #include <format>
+#include <functional>
 #include <utility>
 
 //=============================================================================================================
@@ -378,6 +379,8 @@ void ScanStreamData::configure(std::string node, const JSONObject& info, double 
     m_frames = 0;
     m_lastSample = 0;
     m_triggers.clear();
+    m_pending.clear();
+    m_triggerFrames = std::max<std::int64_t>(m_capacity, std::llround(std::max(1.0, m_sfreq) * 60.0));
     m_stim = index_of("STI 014");
     if (m_stim < 0) {
         m_stim = first_of(ScanChannelType::Stim);
@@ -405,12 +408,56 @@ void ScanStreamData::store(const double* frame, std::uint64_t sample)
     if (m_stim >= 0) {
         const auto v = static_cast<float>(frame[m_stim]);
         if (v > 0.f && m_lastStim <= 0.f) {
-            m_triggers.push_back(Trigger{m_frames, static_cast<int>(std::lround(v))});
+            m_triggers.push_back(Trigger{m_frames, static_cast<int>(std::lround(v)), 0});
         }
         m_lastStim = v;
     }
+    while (!m_pending.empty() && m_pending.front().sample <= static_cast<std::int64_t>(sample)) {
+        place_trigger(m_pending.front(), m_frames, sample);
+        m_pending.pop_front();
+    }
     m_lastSample = sample;
     ++m_frames;
+}
+
+//=============================================================================================================
+
+void ScanStreamData::place_trigger(const PendingTrigger& trigger, std::int64_t frame, std::uint64_t sample)
+{
+    // The frame of the trigger's sample, counted back from a frame whose sample is known
+    const auto back = std::llround(static_cast<double>(static_cast<std::int64_t>(sample) - trigger.sample) / m_decimation);
+    const Trigger placed{frame - back, trigger.code, std::llround(static_cast<double>(trigger.duration) / m_decimation)};
+    if (placed.frame < m_frames - m_triggerFrames) {
+        return;
+    }
+    const auto at = std::ranges::upper_bound(m_triggers, placed.frame, std::less<>(), &Trigger::frame);
+    m_triggers.insert(at, placed);
+}
+
+//=============================================================================================================
+
+void ScanStreamData::add_trigger(std::int64_t sample, int code, std::int64_t duration)
+{
+    if (m_capacity == 0) {
+        return;
+    }
+    const PendingTrigger trigger{sample, code, duration};
+    if (m_frames > 0 && sample <= static_cast<std::int64_t>(m_lastSample)) {
+        place_trigger(trigger, m_frames - 1, m_lastSample);
+        ++m_revision;
+        return;
+    }
+    const auto at = std::ranges::upper_bound(m_pending, sample, std::less<>(), &PendingTrigger::sample);
+    m_pending.insert(at, trigger);
+}
+
+//=============================================================================================================
+
+void ScanStreamData::drop_old_triggers()
+{
+    while (!m_triggers.empty() && m_triggers.front().frame < m_frames - m_triggerFrames) {
+        m_triggers.pop_front();
+    }
 }
 
 //=============================================================================================================
@@ -423,9 +470,7 @@ void ScanStreamData::append(const Eigen::MatrixXd& frames)
     for (Eigen::Index f = 0; f < frames.cols(); ++f) {
         store(frames.col(f).data(), m_lastSample + static_cast<std::uint64_t>(m_decimation));
     }
-    while (!m_triggers.empty() && m_triggers.front().frame < oldest()) {
-        m_triggers.pop_front();
-    }
+    drop_old_triggers();
     ++m_revision;
 }
 
@@ -455,9 +500,7 @@ std::size_t ScanStreamData::pull()
         }
     }
     if (total > 0) {
-        while (!m_triggers.empty() && m_triggers.front().frame < oldest()) {
-            m_triggers.pop_front();
-        }
+        drop_old_triggers();
         ++m_revision;
     }
     return total;

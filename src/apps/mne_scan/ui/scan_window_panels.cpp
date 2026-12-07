@@ -856,7 +856,12 @@ void ScanWindow::update_event_panel()
         row.badge = time.size() >= 19 ? time.substr(11, 8) : time;
         const std::string severity(event["severity"].to_string());
         row.status = severity == "high" ? StatusSeverity::AlarmHigh : (severity == "medium" ? StatusSeverity::AlarmMedium : StatusSeverity::Neutral);
-        row.icon = kind == "marker" ? Icon::Flag : (kind == "alert" ? Icon::AlertTriangle : (kind == "recording" ? Icon::Record : (kind == "change" ? Icon::Sliders : Icon::Info)));
+        row.icon = kind == "marker" ? Icon::Flag
+            : kind == "trigger"     ? Icon::Zap
+            : kind == "alert"       ? Icon::AlertTriangle
+            : kind == "recording"   ? Icon::Record
+            : kind == "change"      ? Icon::Sliders
+                                    : Icon::Info;
         if (kind == "change" && event["data"]["client"]["kind"].to_string() == "agent") {
             row.icon = Icon::Sparkle;
             row.detail = "agent";

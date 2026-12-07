@@ -272,6 +272,7 @@ private:
     void apply_status(const JSONObject& status);
     void apply_stopped(const JSONValue& status);
     void apply_event(const JSONObject& event);
+    void apply_trigger(const JSONObject& event);
     void apply_setup(const JSONObject& setup);
     void refresh_registry();
     void refresh_presets();

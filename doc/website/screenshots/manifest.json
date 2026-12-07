@@ -326,7 +326,8 @@
                         "wait_for": {"step": "record", "modality": "fnirs", "state": "running", "tiles": ["optodes", "hb", "block"]},
                         "timeout_s": 90
                     },
-                    {"wait_s": 40}
+                    {"wait_for": {"view": "block", "key": "blocks", "above": 0}, "timeout_s": 90},
+                    {"wait_s": 1}
                 ]
             }
         },

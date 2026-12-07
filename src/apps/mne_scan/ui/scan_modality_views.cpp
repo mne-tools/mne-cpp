@@ -932,8 +932,9 @@ void ScanHaemoglobinView::paint(Canvas& canvas, const Rect& area, const ChromePa
     // Task blocks from the triggers
     for (const ScanStreamData::Trigger& trigger : m_stream.triggers()) {
         const double start = m_stream.time_of(trigger.frame);
+        const double length = trigger.duration > 0 ? static_cast<double>(trigger.duration) / m_stream.sfreq() : 15.0;
         const double x0 = std::max(plot.x, x_of(start));
-        const double x1 = std::min(plot.right(), x_of(start + 15.0));
+        const double x1 = std::min(plot.right(), x_of(start + length));
         if (x1 <= x0) {
             continue;
         }
@@ -1022,8 +1023,32 @@ std::string ScanBlockAverageView::kind() const
 JSONObject ScanBlockAverageView::inspect() const
 {
     JSONObject json = ScanView::inspect();
-    json.insert("blocks", m_blocks);
+    json.insert("blocks", blocks());
     return json;
+}
+
+//=============================================================================================================
+
+double ScanBlockAverageView::block_seconds() const
+{
+    // The length of the blocks as their triggers give it, else as the setup describes it
+    const auto described = std::ranges::find_if(m_stream.triggers(), [](const ScanStreamData::Trigger& trigger) { return trigger.duration > 0; });
+    return described != m_stream.triggers().end() && m_stream.sfreq() > 0.0 ? static_cast<double>(described->duration) / m_stream.sfreq() : m_block;
+}
+
+//=============================================================================================================
+
+int ScanBlockAverageView::blocks() const
+{
+    const double sfreq = m_stream.sfreq();
+    if (sfreq <= 0.0 || haemoglobin_pairs(m_stream).empty()) {
+        return 0;
+    }
+    const auto pre = static_cast<std::int64_t>(std::llround(2.0 * sfreq));
+    const auto post = static_cast<std::int64_t>(std::llround((block_seconds() + 10.0) * sfreq));
+    return static_cast<int>(std::ranges::count_if(m_stream.triggers(), [&](const ScanStreamData::Trigger& trigger) {
+        return trigger.frame - pre >= m_stream.oldest() && trigger.frame + post < m_stream.frames();
+    }));
 }
 
 //=============================================================================================================
@@ -1032,8 +1057,9 @@ void ScanBlockAverageView::paint(Canvas& canvas, const Rect& area, const ChromeP
 {
     const Theme& t = theme();
     const double sfreq = m_stream.sfreq();
+    const double block = block_seconds();
     const double before = 2.0;
-    const double after = m_block + 10.0;
+    const double after = block + 10.0;
     const auto pre = static_cast<std::int64_t>(std::llround(before * sfreq));
     const auto post = static_cast<std::int64_t>(std::llround(after * sfreq));
     const auto pairs = haemoglobin_pairs(m_stream);
@@ -1067,8 +1093,8 @@ void ScanBlockAverageView::paint(Canvas& canvas, const Rect& area, const ChromeP
             epochs.at(static_cast<std::size_t>(kind)).push_back(std::move(epoch));
         }
     }
-    m_blocks = static_cast<int>(epochs[0].size());
-    if (m_blocks == 0 || sfreq <= 0.0) {
+    const auto averaged = static_cast<int>(epochs[0].size());
+    if (averaged == 0 || sfreq <= 0.0) {
         scan_draw_empty(painter, area, Icon::Activity, "No complete block yet", "The block average appears after the first task block and its recovery.");
         return;
     }
@@ -1105,7 +1131,7 @@ void ScanBlockAverageView::paint(Canvas& canvas, const Rect& area, const ChromeP
     };
     canvas.set_pen(Pen::none());
     canvas.set_brush(Brush::solid(with_alpha(t.ice, t.is_dark ? 22 : 60)));
-    canvas.draw_rect(Rect{x_of(0.0), plot.y, x_of(m_block) - x_of(0.0), plot.height});
+    canvas.draw_rect(Rect{x_of(0.0), plot.y, x_of(block) - x_of(0.0), plot.height});
     canvas.set_pen(Pen{t.border_strong, 1.0});
     canvas.draw_line({plot.x, y_of(0.0)}, {plot.right(), y_of(0.0)});
     for (std::size_t kind = 0; kind < 2; ++kind) {
@@ -1136,7 +1162,7 @@ void ScanBlockAverageView::paint(Canvas& canvas, const Rect& area, const ChromeP
         painter.text(Rect{x_of(time) - 30.0, plot.bottom() + 8.0, 60.0, 14.0}, std::format("{:.0f} s", time), tickFont, t.subtle_text, Align::Center);
     }
     painter.text(Rect{area.x + 12.0, area.y + 12.0, 60.0, 14.0}, "\xC2\xB5M", tickFont, t.subtle_text);
-    painter.text(Rect{plot.right() - 200.0, area.y + 12.0, 200.0, 14.0}, std::format("{} blocks  \xC2\xB7  mean \xC2\xB1 s.e.", m_blocks), t.font(t.caption_font_size), t.subtle_text,
+    painter.text(Rect{plot.right() - 200.0, area.y + 12.0, 200.0, 14.0}, std::format("{} blocks  \xC2\xB7  mean \xC2\xB1 s.e.", averaged), t.font(t.caption_font_size), t.subtle_text,
                  Align::Right | Align::VCenter);
 }
 

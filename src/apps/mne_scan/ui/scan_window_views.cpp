@@ -153,6 +153,18 @@ void ScanWindow::attach_streams()
                 const bool slow = info["sfreq"].to_double(0.0) < 50.0;
                 stream->configure(node, info.to_object(), slow ? 150.0 : 12.0);
                 stream->attach(std::move(*ring));
+                // Triggers of this run logged before the stream was shown, e.g. when the window attached to a running
+                // acquisition
+                if (!stream->has_stimulus_channel()) {
+                    const auto started = std::ranges::find_if(m_events.rbegin(), m_events.rend(), [](const JSONObject& event) {
+                        return event["kind"].to_string() == "session" && event["text"].to_string().starts_with("Acquisition started");
+                    });
+                    for (auto it = started.base(); it != m_events.end(); ++it) {
+                        if ((*it)["kind"].to_string() == "trigger" && (*it)["sample"].to_integer(-1) >= 0) {
+                            stream->add_trigger((*it)["sample"].to_integer(), (*it)["data"]["code"].to_int(0), (*it)["data"]["duration_samples"].to_integer(0));
+                        }
+                    }
+                }
                 m_modality = detect_modality();
                 if (!m_layoutApplied && (m_step == "record" || m_step == "check")) {
                     const std::string step = m_step;
@@ -1169,6 +1181,10 @@ JSONObject ScanWindow::inspect()
     json.insert("palette_open", m_shell.palette().is_open());
     json.insert("menu_open", m_root->menu_open());
     json.insert("events", static_cast<std::int64_t>(m_events.size()));
+    if (const EventStripContent* strip = m_shell.event_strip()) {
+        const auto blocks = std::ranges::count_if(strip->markers, [](const TimelineMarker& marker) { return marker.duration > 0.0; });
+        json.insert("strip", JSONObject{{"markers", static_cast<std::int64_t>(strip->markers.size())}, {"blocks", static_cast<std::int64_t>(blocks)}, {"summary", strip->summary}});
+    }
     return json;
 }
 

@@ -1175,6 +1175,7 @@ void build_shell(WorkbenchShell& shell, TileWorkspace& workspace, RenderSurfaceC
     strip.keys = {MarkerKey{"1", "Standard", Color{1, 76, 163}}};
     strip.markers = {TimelineMarker{10.0, "1", Color{1, 76, 163}, false, 0.0}, TimelineMarker{20.0, "Note", Color{141, 198, 63}, true, 0.0}};
     shell.set_event_strip(strip);
+    CHECK(shell.event_strip() != nullptr && shell.event_strip()->markers.size() == 2);
     WorkbenchTile t = tile("raw", view);
     QuickControl filter;
     filter.id = "filter";

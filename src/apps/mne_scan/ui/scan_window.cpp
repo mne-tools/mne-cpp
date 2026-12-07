@@ -27,11 +27,13 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <ctime>
 #include <format>
 #include <fstream>
+#include <map>
 #include <utility>
 
 //=============================================================================================================
@@ -765,9 +767,28 @@ void ScanWindow::apply_event(const JSONObject& event)
         }
     } else if (kind == "session" || kind == "device") {
         update_chrome();
+    } else if (kind == "trigger") {
+        apply_trigger(event);
     }
     update_strip();
     update_event_panel();
+}
+
+//=============================================================================================================
+
+void ScanWindow::apply_trigger(const JSONObject& event)
+{
+    // A trigger the service logged for a source without a stimulus channel, e.g. a task block of fNIRS or fUS: the
+    // streams without a stimulus channel take it like the onsets of one
+    const std::int64_t sample = event["sample"].to_integer(-1);
+    if (sample < 0) {
+        return;
+    }
+    for (auto& [node, stream] : m_streams) {
+        if (stream && !stream->has_stimulus_channel()) {
+            stream->add_trigger(sample, event["data"]["code"].to_int(0), event["data"]["duration_samples"].to_integer(0));
+        }
+    }
 }
 
 //=============================================================================================================
@@ -1720,14 +1741,29 @@ void ScanWindow::update_strip()
     strip.now = now;
     strip.keys = {MarkerKey{"1", marker_label(1), m_theme.accent_foreground}, MarkerKey{"2", marker_label(2), m_theme.trace_color(Theme::TraceType::EOG)},
                   MarkerKey{"M", "Note", m_theme.lime}};
+    // Names of the codes of logged triggers, e.g. "Task" for the blocks of fNIRS and fUS
+    std::map<std::int64_t, std::string> names;
+    for (const JSONObject& event : m_events) {
+        if (event["kind"].to_string() == "trigger") {
+            std::string name(event["data"]["label"].to_string());
+            if (!name.empty()) {
+                name.front() = static_cast<char>(std::toupper(static_cast<unsigned char>(name.front())));
+                names[event["data"]["code"].to_integer(0)] = std::move(name);
+            }
+        }
+    }
     int triggers = 0;
+    int blocks = 0;
     for (const ScanStreamData::Trigger& trigger : stream->triggers()) {
         const double time = stream->time_of(trigger.frame);
-        if (time < strip.start) {
+        const double duration = static_cast<double>(trigger.duration) / stream->sfreq();
+        if (time + duration < strip.start) {
             continue;
         }
-        strip.markers.push_back(TimelineMarker{time, std::to_string(trigger.code), trigger.code == 2 || trigger.code == 4 ? m_theme.trace_color(Theme::TraceType::EOG) : m_theme.accent_foreground, false, 0.0});
-        ++triggers;
+        const auto name = names.find(trigger.code);
+        const Color color = trigger.duration > 0 ? m_theme.accent_foreground : (trigger.code == 2 || trigger.code == 4 ? m_theme.trace_color(Theme::TraceType::EOG) : m_theme.accent_foreground);
+        strip.markers.push_back(TimelineMarker{time, name != names.end() ? name->second : std::to_string(trigger.code), color, false, trigger.duration > 0 ? duration : 0.0});
+        ++(trigger.duration > 0 ? blocks : triggers);
     }
     const double sfreq = m_status["run"]["sfreq"].to_double(0.0);
     int markers = 0;
@@ -1743,7 +1779,8 @@ void ScanWindow::update_strip()
             ++markers;
         }
     }
-    strip.summary = std::format("{} triggers \xC2\xB7 {} markers in the last minute", triggers, markers);
+    strip.summary = blocks > 0 ? std::format("{} blocks \xC2\xB7 {} markers in the last minute", blocks, markers)
+                               : std::format("{} triggers \xC2\xB7 {} markers in the last minute", triggers, markers);
     m_shell.set_event_strip(std::move(strip));
 }
 

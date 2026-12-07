@@ -444,6 +444,13 @@ void WorkbenchShell::set_event_strip(EventStripContent content)
 
 //=============================================================================================================
 
+const EventStripContent* WorkbenchShell::event_strip() const
+{
+    return m_strip ? &*m_strip : nullptr;
+}
+
+//=============================================================================================================
+
 void WorkbenchShell::set_status(std::vector<StatusItem> items)
 {
     m_status = std::move(items);

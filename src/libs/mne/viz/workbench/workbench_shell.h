@@ -600,6 +600,9 @@ public:
      */
     void set_event_strip(EventStripContent content);
 
+    /** @return The event strip; nullptr while it is hidden. @since 3.0.0 */
+    [[nodiscard]] const EventStripContent* event_strip() const;
+
     //=========================================================================================================
     /**
      * Sets the status bar.

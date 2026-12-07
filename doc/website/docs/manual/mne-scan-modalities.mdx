@@ -41,13 +41,17 @@ delivers each new volume as one sample: DICOM (Siemens mosaics or single slices 
 
 The preset **Synthetic fNIRS** streams oxy- and deoxyhaemoglobin (HbO, HbR) with cardiac pulsation, short-separation
 channels, motion artefacts and task blocks. The fNIRS layout shows the optodes at their montage positions with their
-signal quality, the haemoglobin traces and the block averages.
+signal quality, the haemoglobin traces and the block averages, which fill after the first task block and its recovery.
+
+An fNIRS stream has no stimulus channel: the source marks its task blocks as events of the stream. The acquisition
+service logs them as triggers (with their length), the event strip shows them as boxes and a recording keeps them as
+annotations, as it does for the triggers of a stimulus channel of MEG and EEG.
 
 ![The fNIRS layout](/img/manual/auto/mne-scan/layout-fnirs.png)
 
 ## Functional ultrasound
 
 The preset **Synthetic functional ultrasound** streams power-Doppler frames in a block design; the layout shows the
-frames with their activation. Real fUS devices are planned for a later release.
+frames with their activation, the event strip the task blocks. Real fUS devices are planned for a later release.
 
 ![The functional ultrasound layout](/img/manual/auto/mne-scan/layout-fus.png)

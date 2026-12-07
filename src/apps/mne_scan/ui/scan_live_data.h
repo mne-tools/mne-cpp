@@ -145,18 +145,21 @@ struct ScanStreamGeometry
 //=============================================================================================================
 /**
  * @brief A live stream of the service: the display ring of a display_output node, read into a history of the last
- * seconds, with the triggers found on its stimulus channel. Read on the window's thread (pull() once per frame).
+ * seconds, with the triggers found on its stimulus channel or, for a stream without one, the triggers the service
+ * logged for its source (add_trigger(), e.g. the task blocks of fNIRS and fUS). Triggers are kept for the last minute
+ * (the event strip) or the history, whichever is longer. Read on the window's thread (pull() once per frame).
  *
  * @since 3.0.0
  */
 class ScanStreamData
 {
 public:
-    /** @brief A trigger found on the stimulus channel. */
+    /** @brief A trigger found on the stimulus channel or added by add_trigger(). */
     struct Trigger
     {
-        std::int64_t frame = 0; /**< Frame of the onset, counted from the first frame read. */
-        int code = 0;           /**< Value of the channel after the onset. */
+        std::int64_t frame = 0;    /**< Frame of the onset, counted from the first frame read; may lie before oldest(). */
+        int code = 0;              /**< Value of the channel after the onset. */
+        std::int64_t duration = 0; /**< Frames of a trigger with a length, e.g. a task block; 0 for an onset. @since 3.0.0 */
     };
 
     //=========================================================================================================
@@ -270,7 +273,26 @@ public:
         return m_lastSample;
     }
 
-    /** @return The triggers in the history, oldest first. @since 3.0.0 */
+    //=========================================================================================================
+    /**
+     * Adds a trigger the service logged for the stream's source (a "trigger" event), for a stream without a stimulus
+     * channel. A trigger of a sample not read yet is placed when its frame arrives.
+     *
+     * @param[in] sample     Its sample in the service's sample indices (those of the ring, of the reference source).
+     * @param[in] code       Its code.
+     * @param[in] duration   Its length in samples; 0 for an onset.
+     *
+     * @since 3.0.0
+     */
+    void add_trigger(std::int64_t sample, int code, std::int64_t duration = 0);
+
+    /** @return Whether the stream has a stimulus channel, whose onsets are its triggers. @since 3.0.0 */
+    [[nodiscard]] bool has_stimulus_channel() const
+    {
+        return m_stim >= 0;
+    }
+
+    /** @return The triggers of the last minute or the history, oldest first. @since 3.0.0 */
     [[nodiscard]] const std::deque<Trigger>& triggers() const
     {
         return m_triggers;
@@ -306,7 +328,16 @@ public:
     [[nodiscard]] int index_of(std::string_view name) const;
 
 private:
+    struct PendingTrigger
+    {
+        std::int64_t sample = 0;
+        int code = 0;
+        std::int64_t duration = 0;
+    };
+
     void store(const double* frame, std::uint64_t sample);
+    void place_trigger(const PendingTrigger& trigger, std::int64_t frame, std::uint64_t sample);
+    void drop_old_triggers();
 
     std::string m_node;
     std::vector<ScanChannel> m_channels;
@@ -319,6 +350,8 @@ private:
     std::int64_t m_frames = 0;
     std::uint64_t m_lastSample = 0;
     std::deque<Trigger> m_triggers;
+    std::deque<PendingTrigger> m_pending; // added triggers whose frame has not arrived, by sample
+    std::int64_t m_triggerFrames = 0;     // frames the triggers are kept
     int m_stim = -1;
     float m_lastStim = 0.f;
     std::vector<double> m_readBuffer;

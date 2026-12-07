@@ -41,6 +41,7 @@
 #include <mne/engine/application_instance.h>
 #include <mne/engine/control_channel.h>
 #include <mne/viz/panels/form_view.h>
+#include <mne/viz/workbench/tile_workspace.h>
 #include <mne/viz/workbench/workbench_host.h>
 #include <mne/viz/workbench/workbench_shell.h>
 
@@ -62,8 +63,10 @@
 #include <cstring>
 #include <filesystem>
 #include <format>
+#include <fstream>
 #include <functional>
 #include <future>
+#include <iterator>
 #include <memory>
 #include <span>
 #include <string>
@@ -307,6 +310,39 @@ JSONObject tile_of(const JSONObject& inspected, const std::string& id)
     return {};
 }
 
+/**
+ * Renders the window at a size and checks the header of every shown tile: its icon and title region is there, the
+ * title is drawn whole or is the region's tooltip, and a tile with a short badge (the averages) shows its badge.
+ * Returns the problems found, empty if none.
+ */
+std::string header_problems(ScanWindow& window, int width, int height)
+{
+    if (!window.screenshot({}, width, height, 1.0)) {
+        return "no screenshot";
+    }
+    std::string problems;
+    TileWorkspace& workspace = window.workspace();
+    for (const std::string& id : workspace.layout().tiles()) {
+        const WorkbenchTile* tile = workspace.tile(id);
+        if (tile == nullptr || !workspace.content_rect(id)) {
+            continue; // a tab behind another
+        }
+        const std::optional<Rect> title = workspace.region_rect("tab:" + id);
+        if (!title) {
+            problems += std::format("{} ({}x{}): no header; ", id, width, height);
+            continue;
+        }
+        const std::string tooltip = workspace.tooltip(title->x + 14.0, title->center().y);
+        if (tooltip != "Drag to move" && !tooltip.starts_with(tile->title)) {
+            problems += std::format("{} ({}x{}): tooltip '{}' does not name '{}'; ", id, width, height, tooltip, tile->title);
+        }
+        if (!tile->short_badge.empty() && !workspace.region_rect("badge:" + id)) {
+            problems += std::format("{} ({}x{}): badge '{}' not shown; ", id, width, height, tile->badge);
+        }
+    }
+    return problems;
+}
+
 /** Closes the toasts of earlier steps, so the screenshots of the documentation show the window alone. */
 void dismiss_toasts(ScanWindow& window)
 {
@@ -332,6 +368,7 @@ private slots:
     void generatesControlsFromTheRegistry();
     void describesSetupsSourcesAndAxes();
     void readsStreamsAndResults();
+    void takesTheTriggersOfAStreamWithoutAStimulusChannel();
     void parsesTheCommandLine();
     void drawsTheViewsInBothThemes();
     void sweepsTheLiveTracesInTheirDamage();
@@ -345,6 +382,7 @@ private slots:
     void recordsReviewsAndAsksBeforeClosing();
     void writesTheScreenshotsOfTheDocumentation();
     void showsEveryModality();
+    void showsTheTaskBlocksOfFNIRSAndFUS();
     void showsTheSourceEstimateOnTheCortex();
     void cleanupTestCase();
 
@@ -503,8 +541,11 @@ void TestScanWindow::readsStreamsAndResults()
     stream.append(frames);
     QCOMPARE(stream.frames(), std::int64_t{150});
     QCOMPARE(stream.oldest(), std::int64_t{50});
-    QCOMPARE(stream.triggers().size(), std::size_t{1}); // the trigger at 40 left the history
-    QCOMPARE(stream.triggers().front().code, 1);
+    // The trigger at 40 left the history but stays for the event strip's minute
+    QCOMPARE(stream.triggers().size(), std::size_t{2});
+    QVERIFY(stream.triggers().front().frame < stream.oldest());
+    QCOMPARE(stream.triggers().back().code, 1);
+    QVERIFY(stream.has_stimulus_channel());
     QCOMPARE(stream.index_of("STI 014"), 2);
     QCOMPARE(stream.first_of(ScanChannelType::EEG), 0);
     QVERIFY(std::abs(stream.time_of(149) - stream.time_of(148) - 0.01) < 1e-9);
@@ -529,6 +570,51 @@ void TestScanWindow::readsStreamsAndResults()
     QCOMPARE(decoded->scalars["nfree"].to_integer(), std::int64_t{10});
     QVERIFY(!decode_scan_result(JSONObject{{"encoding", "json"}}).has_value());
     QCOMPARE(scan_head_plane({Eigen::Vector3f(0.0f, 0.0f, 0.1f), Eigen::Vector3f(0.05f, 0.0f, 0.08f)}).size(), std::size_t{2});
+}
+
+//=============================================================================================================
+
+void TestScanWindow::takesTheTriggersOfAStreamWithoutAStimulusChannel()
+{
+    // An fNIRS stream at 10 Hz without a stimulus channel; its task blocks (15 s) come as triggers the service logged
+    JSONArray channels;
+    for (int c = 0; c < 4; ++c) {
+        channels.append(JSONObject{{"name", std::format("S{}_D{} {}", c / 2 + 1, c / 2 + 1, c % 2 == 0 ? "hbo" : "hbr")}, {"type", c % 2 == 0 ? "hbo" : "hbr"}});
+    }
+    ScanStreamData stream;
+    stream.configure("nirs", JSONObject{{"sfreq", 10.0}, {"channels", channels}}, 120.0);
+    QVERIFY(!stream.has_stimulus_channel());
+    // A trigger logged before its frame arrives waits for it, one logged after it is placed back in the history
+    stream.add_trigger(150, 3, 150);
+    QVERIFY(stream.triggers().empty());
+    Eigen::MatrixXd frames(4, 1000);
+    for (int f = 0; f < 1000; ++f) {
+        // A haemodynamic response to the blocks at 15 s and 45 s (frames 149 and 449)
+        const double t = std::fmod(static_cast<double>(f) / 10.0 + 15.0, 30.0);
+        for (int c = 0; c < 4; ++c) {
+            frames(c, f) = (c % 2 == 0 ? 1e-6 : -0.4e-6) * (t >= 2.0 && t < 25.0 ? 1.0 : 0.0);
+        }
+    }
+    stream.append(frames); // samples 1 to 1000
+    stream.add_trigger(450, 3, 150);
+    stream.add_trigger(5000, 3, 150); // not read yet
+    QCOMPARE(stream.triggers().size(), std::size_t{2});
+    QCOMPARE(stream.triggers()[0].frame, std::int64_t{149});
+    QCOMPARE(stream.triggers()[1].frame, std::int64_t{449});
+    QCOMPARE(stream.triggers()[0].code, 3);
+    QCOMPARE(stream.triggers()[1].duration, std::int64_t{150});
+
+    // The block average fills from them, with the block length they give
+    ScanBlockAverageView average(Theme::light(), stream);
+    const FontTextMetrics metrics(FontLibrary::shared());
+    average.set_text_metrics(&metrics);
+    average.resize(RenderSurfaceSize{640, 480, 640, 480, 1.0});
+    GPUFrameTarget target;
+    target.pixel_width = 640;
+    target.pixel_height = 480;
+    target.device_pixel_ratio = 1.0;
+    static_cast<void>(average.frame(target));
+    QCOMPARE(average.blocks(), 2);
 }
 
 //=============================================================================================================
@@ -879,6 +965,18 @@ void TestScanWindow::walksTheWorkflowOnTheSampleReplay()
     QVERIFY(pump(*m_window, [&]() { return !tile_of(m_window->inspect(), "evoked_3").empty(); }, 30s));
     QVERIFY(!tile_of(m_window->inspect(), "topo").empty());
     QVERIFY(tile_of(m_window->inspect(), "evoked_0")["title"].to_string().find("Auditory left") != std::string_view::npos);
+    // Narrow windows, also with the Pipeline rail open: every shown tile keeps its icon and names itself, and the
+    // evoked responses keep their averages
+    for (const auto& [width, height] : {std::pair{1440, 900}, std::pair{1280, 800}, std::pair{1024, 640}}) {
+        const std::string problems = header_problems(*m_window, width, height);
+        QVERIFY2(problems.empty(), problems.c_str());
+    }
+    m_window->trigger("rail.pipeline");
+    for (const auto& [width, height] : {std::pair{1440, 900}, std::pair{1280, 800}}) {
+        const std::string problems = header_problems(*m_window, width, height);
+        QVERIFY2(problems.empty(), problems.c_str());
+    }
+    m_window->trigger("rail.pipeline");
     const std::optional<Image> raw = m_window->screenshot("raw", 0, 0, 1.0);
     QVERIFY(raw.has_value());
     QVERIFY2(drawn(*raw), (std::to_string(raw->width) + "x" + std::to_string(raw->height)).c_str());
@@ -1207,6 +1305,10 @@ void TestScanWindow::showsEveryModality()
                      60s),
                  (modality.preset + ": " + JSONDocument(m_window->inspect()["tiles"].to_array()).to_json(JSONDocument::Compact).substr(0, 1500)).c_str());
         pump(*m_window, []() { return false; }, 3000ms);
+        for (const auto& [width, height] : {std::pair{1280, 800}, std::pair{1024, 640}}) {
+            const std::string problems = header_problems(*m_window, width, height);
+            QVERIFY2(problems.empty(), problems.c_str());
+        }
         const std::optional<Image> image = m_window->screenshot(modality.tiles.front(), 640, 480, 1.0);
         QVERIFY(image.has_value());
         QVERIFY2(drawn(*image), modality.preset.c_str());
@@ -1235,6 +1337,60 @@ void TestScanWindow::showsEveryModality()
         }
         m_window->set_dark(false);
     }
+}
+
+//=============================================================================================================
+
+void TestScanWindow::showsTheTaskBlocksOfFNIRSAndFUS()
+{
+    if (!m_window) {
+        QSKIP("no service");
+    }
+    // The fNIRS and fUS setups with task blocks of 2 s at four times real time, opened through the host's file dialog
+    ServiceSurface host;
+    m_window->root().attach(&host);
+    struct Case
+    {
+        std::string setup;
+        std::string from;
+        std::string to;
+        std::string modality;
+        std::string tile;
+    };
+    const std::vector<Case> cases = {{"scan_fnirs.mna", "task_block=15&realtime=1", "task_block=2&realtime=1&speed=4", "fnirs", "block"},
+                                     {"scan_fus.mna", "fus=64&design=blocks&task_block=10&realtime=1", "fus=24&design=blocks&task_block=2&realtime=1&speed=4", "fus", "doppler"}};
+    for (const Case& c : cases) {
+        std::ifstream in(here() / ".." / "resources" / "mne_scan" / "setups" / c.setup);
+        std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        const std::size_t at = text.find(c.from);
+        QVERIFY2(at != std::string::npos, c.setup.c_str());
+        text.replace(at, c.from.size(), c.to);
+        const std::filesystem::path file = std::filesystem::path(m_dir.path().toStdString()) / ("blocks_" + c.setup);
+        std::ofstream(file) << text;
+        host.answer = file.string();
+        m_window->trigger("file.open");
+        QVERIFY2(pump(
+                     *m_window,
+                     [&]() {
+                         const JSONObject inspected = m_window->inspect();
+                         return inspected["project"].to_string().ends_with("blocks_" + c.setup) && m_window->modality() == c.modality &&
+                             inspected["state"].to_string() == "running" && tile_of(inspected, c.tile).contains("view");
+                     },
+                     90s),
+                 (c.setup + ": " + JSONDocument(m_window->inspect()).to_json(JSONDocument::Compact).substr(0, 1500)).c_str());
+        // The task blocks reach the event strip as boxes, as the triggers of a stimulus channel do
+        QVERIFY2(pump(*m_window, [&]() { return m_window->inspect()["strip"]["blocks"].to_integer(0) >= 2; }, 60s), (c.setup + ": " + JSONDocument(m_window->inspect()["strip"].to_object()).to_json(JSONDocument::Compact)).c_str());
+        QVERIFY(m_window->inspect()["strip"]["summary"].to_string().starts_with("2 blocks") || m_window->inspect()["strip"]["blocks"].to_integer(0) > 2);
+        if (c.modality == "fnirs") {
+            // The block average fills after the first block and its recovery (2 s of rest, 2 s of task, 10 s after)
+            QVERIFY2(pump(*m_window, [&]() { return tile_of(m_window->inspect(), "block")["view"]["blocks"].to_integer(0) >= 1; }, 60s), JSONDocument(tile_of(m_window->inspect(), "block")).to_json(JSONDocument::Compact).c_str());
+        }
+        const std::string problems = header_problems(*m_window, 1024, 640);
+        QVERIFY2(problems.empty(), problems.c_str());
+    }
+    host.answer.clear();
+    m_window->trigger("scan.stop");
+    m_window->root().attach(nullptr);
 }
 
 //=============================================================================================================
