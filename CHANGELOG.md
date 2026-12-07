@@ -2376,6 +2376,58 @@ backends README.
 - MNE Scan reads its recent setups from a named document instead of a reference into a destroyed temporary (GCC
   `-Wdangling-reference`); `ScanSession::stream_info` appends named JSON values (GCC 14 `-Wmaybe-uninitialized`).
 
+
+### MNE Scan visual polish and documentation screenshots (T4.4, G4; N9/P12)
+
+**Welcome screen.** The examples carry the modality of their setup, read from its sources and nodes
+(`scan_setup_modality()`, also for sources such as `volume_folder_source`): "Real-time fMRI" now says fMRI (was EEG),
+the head-position example MEG and HPI. The hero between the subtitle and the cards gives way in a short window, so the
+hint "Every action is also in the command palette" stays above the event strip at 1280 x 800 (was clipped by it).
+
+**No local paths on screen.** The Pipeline rail shows a source by its scheme and file name
+(`fiff://sample_audvis_raw.fif`, was `fiff:///Users/.../sample_audvis_raw.fif?realtime=1`); the full URI is the row's
+tooltip (`scan_source_label()`, new `ScanListRow::tooltip`, `ScanListPanel::tooltip()`).
+
+**Narrow tiles.** A tile header without room for its title shows its first part ("Evoked · Auditory left" to
+"Evoked"), then its short title, then a few letters, then the icon alone, with the full title as tooltip; it gives the
+room of its maximise button to the title (the overflow menu still maximises). New field `WorkbenchTile::short_title`
+(MNE Scan: Topo, Cov, HPI, Hb, Blocks, Frame, Sources, Network, Loop, PSD, Doppler, Raw, EEG, fNIRS); "To..." and
+"Co..." are gone. Quick controls that do not fit whole are hidden instead of drawing an empty group. The colour bars of
+the topography and the covariance keep their values readable: beside the bar where it leaves 60 units, below its ends
+otherwise (`scan_draw_colour_bar()`; was "-487 ▌▌ 487 fT" over the bar); the low value has a proper minus sign.
+
+**Modalities.** fNIRS: the haemoglobin traces fill the window from the left, the window grows in steps of 30 s up to
+the history and then scrolls, and the time axis has round, distinct ticks (`scan_time_ticks()`; was "0 s 0 s 0 s 0 s
+0 s 0 s 5 s" with the traces at the right edge). Real-time fMRI: the tiles are titled Axial, Sagittal and Coronal
+(was "Volume" three times) and follow the plane chosen in the switcher. MRI: the arrows of the closed-loop diagram
+shorten before the boxes, a name too long for its box takes a smaller size, the detail wraps to two lines, and a short
+tile makes the boxes lower so "Loop latency" stays in view.
+
+**Head position example.** New example setup `resources/mne_scan/setups/scan_hpi.mna` ("Head position", window
+command `example.scan_hpi`): `head_position_stream` fits the coils of `mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif`
+(replayed in a loop) on the raw data, the live view shows the MEG band-passed 1 to 40 Hz, and the head-position layout
+follows. Listed on the manual's modalities, shipped-setups and head-position pages.
+
+**Traces.** The live trace browser marks every second with a faint grey hairline (14 %) instead of darkening every
+other second by 8 %, as in the Clinical Calm design (overlay.frag, its software twin in mne_viz, the regenerated SDL
+GPU shaders). The image export of `TraceGeometry` (`style.grid`) keeps its lane lines and time ticks and drops the
+bands. Goldens `trace_browser.png`, `trace_frame.png` and `trace_figure.svg` updated.
+
+**Errors instead of a crash.** `source_estimate_stream` reads its `forward` file with `Forward::read()`: a file that
+cannot be read is an `InvalidParameter` error naming it (setup.load fails, the event log says why, the service goes on)
+instead of an uncaught exception that ended the acquisition service.
+
+**Documentation screenshots (G4).** New `mne_doc_shots` kind `mne_scan_window`: it starts the acquisition service with
+private settings, attaches the MNE Scan window without a host, runs window commands and waits for facts of the window
+(`trigger`, `wait_s`, `wait_for` step/modality/state/tiles/view key), dismisses the toasts and draws the window through
+the software renderer (`test_doc_shots` covers it). Eleven manifest entries at 1440 x 900 (`mne-scan/session`, `devices`, `check`, `record-meg`,
+`inspector-parameters`, `pipeline`, `layout-hpi`, `layout-mri`, `layout-rtfmri`, `layout-fnirs`, `layout-fus`) replace
+the `TODO(screenshot P6c)` placeholders of the MNE Scan manual pages. The DocShots job clones mne-cpp-test-data, links
+the cached MNE-sample-data (`mne-sample-data-v4`) and sets `MNE_DOC_SHOTS_HAVE_SAMPLE_DATA` for the shots that replay
+recordings; the others use the synthetic and simulated devices. The hardware page now says where impedances are
+measured (the device controls on the Devices step, not the Check step). The retired 2.x shots (`mne-scan/main-window`,
+`plugin-toolbar`, `pipeline-fiffsim-writetofile`, `writetofile-setup`) are gone from the 3.0 visual baseline.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
