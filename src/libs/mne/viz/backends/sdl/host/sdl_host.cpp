@@ -15,7 +15,8 @@
 //=============================================================================================================
 
 #include "sdl_host.h"
-#include "sdl_gpu_renderer.h"
+#include <mne/viz/backends/sdl/renderer/sdl_gpu_renderer.h>
+#include <mne/viz/backends/sdl/services/sdl_host_services.h>
 #include <mne/viz/gpu/software_renderer.h>
 
 #include <SDL3/SDL.h>
@@ -40,6 +41,8 @@
 
 using namespace mne::viz;
 using namespace mne::viz::sdl;
+using mne::viz::sdl::detail::code_points_in;
+using mne::viz::sdl::detail::code_points_of;
 
 //=============================================================================================================
 // DEFINE STATIC FUNCTIONS
@@ -152,55 +155,6 @@ KeyEvent key_of(const SDL_KeyboardEvent& event, std::int64_t now)
     return key;
 }
 
-// Decodes UTF-8 text, e.g. of SDL_EVENT_TEXT_INPUT, into code points
-std::vector<char32_t> code_points_of(const char* text)
-{
-    std::vector<char32_t> result;
-    for (const auto* p = reinterpret_cast<const unsigned char*>(text); p && *p;) {
-        const unsigned char lead = *p++;
-        const int continuation = lead >= 0xF0 ? 3 : lead >= 0xE0 ? 2
-            : lead >= 0xC0                                       ? 1
-                                                                 : 0;
-        char32_t c = continuation == 0 ? lead : lead & (0x3F >> continuation);
-        for (int i = 0; i < continuation && (*p & 0xC0) == 0x80; ++i) {
-            c = (c << 6) | (*p++ & 0x3F);
-        }
-        result.push_back(c);
-    }
-    return result;
-}
-
-SDL_SystemCursor system_cursor_of(CursorShape shape)
-{
-    switch (shape) {
-        case CursorShape::SizeHorizontal:
-            return SDL_SYSTEM_CURSOR_EW_RESIZE;
-        case CursorShape::SizeVertical:
-            return SDL_SYSTEM_CURSOR_NS_RESIZE;
-        case CursorShape::SizeAll:
-            return SDL_SYSTEM_CURSOR_MOVE;
-        case CursorShape::Text:
-            return SDL_SYSTEM_CURSOR_TEXT;
-        case CursorShape::Pointer:
-            return SDL_SYSTEM_CURSOR_POINTER;
-        case CursorShape::Crosshair:
-            return SDL_SYSTEM_CURSOR_CROSSHAIR;
-        case CursorShape::Wait:
-            return SDL_SYSTEM_CURSOR_WAIT;
-        case CursorShape::Busy:
-            return SDL_SYSTEM_CURSOR_PROGRESS;
-        case CursorShape::Forbidden:
-            return SDL_SYSTEM_CURSOR_NOT_ALLOWED;
-        case CursorShape::SizeDiagonalDown:
-            return SDL_SYSTEM_CURSOR_NWSE_RESIZE;
-        case CursorShape::SizeDiagonalUp:
-            return SDL_SYSTEM_CURSOR_NESW_RESIZE;
-        case CursorShape::Default:
-            break;
-    }
-    return SDL_SYSTEM_CURSOR_DEFAULT;
-}
-
 // The size of a window in logical units and pixels
 RenderSurfaceSize size_of(SDL_Window* window)
 {
@@ -209,16 +163,6 @@ RenderSurfaceSize size_of(SDL_Window* window)
     SDL_GetWindowSizeInPixels(window, &size.pixel_width, &size.pixel_height);
     size.device_pixel_ratio = size.width > 0 ? static_cast<double>(size.pixel_width) / size.width : 1.0;
     return size;
-}
-
-// Number of code points in the first @p bytes bytes of UTF-8 text
-int code_points_in(const char* text, int bytes)
-{
-    int count = 0;
-    for (int i = 0; text && i < bytes && text[i] != 0; ++i) {
-        count += (static_cast<unsigned char>(text[i]) & 0xC0) != 0x80 ? 1 : 0;
-    }
-    return count;
 }
 
 SDLHost::Rendering rendering_of(SDLHost::Rendering requested)
@@ -247,7 +191,7 @@ struct SDLHost::Native
 {
     SDL_GPUDevice* device = nullptr;
     SDL_Window* window = nullptr;
-    std::array<SDL_Cursor*, 12> cursors{}; // one per CursorShape, created on first use
+    mne::viz::sdl::detail::SDLCursors cursors;
 };
 
 //=============================================================================================================
@@ -405,9 +349,6 @@ SDLHost::~SDLHost()
 {
     m_extraWindows.clear();
     m_main.reset();
-    for (SDL_Cursor* cursor : m_native->cursors) {
-        SDL_DestroyCursor(cursor);
-    }
     if (m_native->device) {
         SDL_DestroyGPUDevice(m_native->device);
     }
@@ -623,14 +564,7 @@ void SDLHost::request_update()
 
 void SDLHost::set_cursor(CursorShape shape)
 {
-    const auto index = static_cast<std::size_t>(shape);
-    if (index >= m_native->cursors.size()) {
-        return;
-    }
-    if (!m_native->cursors[index]) {
-        m_native->cursors[index] = SDL_CreateSystemCursor(system_cursor_of(shape));
-    }
-    SDL_SetCursor(m_native->cursors[index]);
+    m_native->cursors.set(shape);
 }
 
 //=============================================================================================================
@@ -713,17 +647,14 @@ void SDLHost::finish_dialogs()
 
 void SDLHost::set_clipboard_text(const std::string& text)
 {
-    SDL_SetClipboardText(text.c_str());
+    mne::viz::sdl::detail::set_sdl_clipboard_text(text);
 }
 
 //=============================================================================================================
 
 std::string SDLHost::clipboard_text() const
 {
-    char* text = SDL_GetClipboardText();
-    std::string result = text ? text : "";
-    SDL_free(text);
-    return result;
+    return mne::viz::sdl::detail::sdl_clipboard_text();
 }
 
 //=============================================================================================================
@@ -739,17 +670,7 @@ void SDLHost::set_text_input(bool active, const Rect& caret)
 
 bool SDLHost::set_text_input_of(Output& output, bool active, const Rect& caret)
 {
-    SDL_Window* window = output.window;
-    if (!window) {
-        return false;
-    }
-    if (!active) {
-        return SDL_StopTextInput(window);
-    }
-    const SDL_Rect area{static_cast<int>(std::lround(caret.x)), static_cast<int>(std::lround(caret.y)), static_cast<int>(std::lround(caret.width)),
-                        static_cast<int>(std::lround(caret.height))};
-    SDL_SetTextInputArea(window, &area, 0);
-    return SDL_StartTextInput(window);
+    return mne::viz::sdl::detail::set_sdl_text_input(output.window, active, caret);
 }
 
 //=============================================================================================================

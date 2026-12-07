@@ -24,6 +24,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <utility>
@@ -52,7 +53,7 @@ struct SDLOffscreenRenderer::Impl
 
 //=============================================================================================================
 
-SDLOffscreenRenderer::SDLOffscreenRenderer()
+SDLOffscreenRenderer::SDLOffscreenRenderer(const std::string& driver)
 : m_impl(std::make_unique<Impl>())
 {
     Impl& d = *m_impl;
@@ -61,7 +62,7 @@ SDLOffscreenRenderer::SDLOffscreenRenderer()
         d.error = SDL_GetError();
         return;
     }
-    d.device = SDL_CreateGPUDevice(SDLGPURenderer::shader_formats(), false, nullptr);
+    d.device = SDL_CreateGPUDevice(SDLGPURenderer::shader_formats(), false, driver.empty() ? nullptr : driver.c_str());
     if (!d.device) {
         d.error = SDL_GetError();
         return;
@@ -81,6 +82,27 @@ SDLOffscreenRenderer::~SDLOffscreenRenderer()
     if (d.video) {
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
     }
+}
+
+//=============================================================================================================
+
+std::vector<std::string> SDLOffscreenRenderer::gpu_drivers()
+{
+    std::vector<std::string> drivers;
+    // Whether a driver is usable is asked of its library, which needs the video subsystem
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
+        return drivers;
+    }
+    const int count = SDL_GetNumGPUDrivers();
+    drivers.reserve(static_cast<std::size_t>(std::max(count, 0)));
+    for (int i = 0; i < count; ++i) {
+        const char* name = SDL_GetGPUDriver(i);
+        if (name && SDL_GPUSupportsShaderFormats(SDLGPURenderer::shader_formats(), name)) {
+            drivers.emplace_back(name);
+        }
+    }
+    SDL_QuitSubSystem(SDL_INIT_VIDEO);
+    return drivers;
 }
 
 //=============================================================================================================

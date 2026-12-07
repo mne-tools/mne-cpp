@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "sdl_gpu_renderer.h"
+#include "sdl_gpu_shaders.h"
 #include <mne/base/thread_pool.h>
 #include <mne/viz/figures/font_source.h>
 #include <mne/viz/gpu/software_renderer.h>
@@ -52,35 +53,9 @@ using namespace mne::viz::sdl;
 namespace
 {
 
-/** One stage of a precompiled shader: SPIR-V words, MSL source and the original binding of each slot. */
-struct SDLShaderStage
-{
-    const std::uint32_t* spirv = nullptr;
-    std::size_t spirv_words = 0;
-    const char* msl = nullptr;
-    std::array<int, 4> uniforms{};
-    int uniform_count = 0;
-    std::array<int, 4> samplers{};
-    int sampler_count = 0;
-};
-
-/** A precompiled shader pair by its id. */
-struct SDLShaderPair
-{
-    const char* id = nullptr;
-    SDLShaderStage vertex;
-    SDLShaderStage fragment;
-};
-
-#include "sdl_gpu_shaders.inc"
-
-const SDLShaderPair* find_shader(std::string_view id)
-{
-    const auto* found = std::ranges::find_if(kSDLShaders, [id](const SDLShaderPair& pair) {
-        return id == pair.id;
-    });
-    return found != kSDLShaders.end() ? found : nullptr;
-}
+using mne::viz::sdl::detail::find_shader;
+using mne::viz::sdl::detail::SDLShaderPair;
+using mne::viz::sdl::detail::SDLShaderStage;
 
 constexpr SDL_GPUTextureFormat kColorFormat = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
 
@@ -303,11 +278,13 @@ struct SDLGPURenderer::Impl
             info.entrypoint = "main0";
             info.format = SDL_GPU_SHADERFORMAT_MSL;
         } else {
-            const std::span<const std::byte> words = std::as_bytes(std::span(stage.spirv, stage.spirv_words));
-            info.code = reinterpret_cast<const Uint8*>(words.data()); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): SDL takes SPIR-V as bytes
+            const bool dxil = (format & SDL_GPU_SHADERFORMAT_DXIL) != 0;
+            const std::span<const std::byte> words = dxil ? std::as_bytes(std::span(stage.dxil, stage.dxil_words))
+                                                          : std::as_bytes(std::span(stage.spirv, stage.spirv_words));
+            info.code = reinterpret_cast<const Uint8*>(words.data()); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): SDL takes SPIR-V and DXIL as bytes
             info.code_size = words.size();
             info.entrypoint = "main";
-            info.format = SDL_GPU_SHADERFORMAT_SPIRV;
+            info.format = dxil ? SDL_GPU_SHADERFORMAT_DXIL : SDL_GPU_SHADERFORMAT_SPIRV;
         }
         info.stage = kind;
         info.num_samplers = static_cast<Uint32>(stage.sampler_count);
@@ -771,7 +748,7 @@ void SDLGPURenderer::Impl::draw(SDL_GPURenderPass* pass, SDL_GPUCommandBuffer* c
 
 unsigned int SDLGPURenderer::shader_formats()
 {
-    return SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_MSL;
+    return SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_MSL | SDL_GPU_SHADERFORMAT_DXIL;
 }
 
 //=============================================================================================================
@@ -785,7 +762,14 @@ SDLGPURenderer::SDLGPURenderer(SDL_GPUDevice* device)
         return;
     }
     const SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(device);
-    d.format = (formats & SDL_GPU_SHADERFORMAT_MSL) != 0 ? SDL_GPU_SHADERFORMAT_MSL : SDL_GPU_SHADERFORMAT_SPIRV;
+    // Metal takes MSL, Direct3D 12 DXIL and Vulkan SPIR-V; a device offers one of them for our shaders
+    if ((formats & SDL_GPU_SHADERFORMAT_MSL) != 0) {
+        d.format = SDL_GPU_SHADERFORMAT_MSL;
+    } else if ((formats & SDL_GPU_SHADERFORMAT_DXIL) != 0) {
+        d.format = SDL_GPU_SHADERFORMAT_DXIL;
+    } else {
+        d.format = SDL_GPU_SHADERFORMAT_SPIRV;
+    }
     d.depthFormat = SDL_GPUTextureSupportsFormat(device, SDL_GPU_TEXTUREFORMAT_D32_FLOAT, SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET)
         ? SDL_GPU_TEXTUREFORMAT_D32_FLOAT
         : SDL_GPU_TEXTUREFORMAT_D24_UNORM;
@@ -1020,5 +1004,11 @@ std::string SDLGPURenderer::backend_name() const
         return {};
     }
     const char* driver = SDL_GetGPUDeviceDriver(d.device);
-    return std::string(driver ? driver : "?") + ((d.format & SDL_GPU_SHADERFORMAT_MSL) != 0 ? "/msl" : "/spirv");
+    const char* format = "/spirv";
+    if ((d.format & SDL_GPU_SHADERFORMAT_MSL) != 0) {
+        format = "/msl";
+    } else if ((d.format & SDL_GPU_SHADERFORMAT_DXIL) != 0) {
+        format = "/dxil";
+    }
+    return std::string(driver ? driver : "?") + format;
 }

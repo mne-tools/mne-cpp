@@ -33,8 +33,8 @@ Dependencies: `mne_viz` (public), SDL3 (private).
 
 | Class | Header | Description |
 |---|---|---|
-| `SDLHost` | `viz/backends/sdl/sdl_host.h` | An SDL3 window that hosts a `RenderSurfaceClient` (a `FigureView`, a `FormView`, the `TraceViewClient` of the trace view) and runs its event loop; `SDLHost::sdl_version()` names the SDL library in use |
-| `SDLOffscreenRenderer` | `viz/backends/sdl/sdl_offscreen_renderer.h` | Draws `GPUFrame`s with the SDL3 GPU API (Metal, Vulkan) on a device it owns, without a window: render a frame and wait, download the image, e.g. to compare it with the software renderer or to measure frame times |
+| `SDLHost` | `viz/backends/sdl/host/sdl_host.h` | An SDL3 window that hosts a `RenderSurfaceClient` (a `FigureView`, a `FormView`, the `TraceViewClient` of the trace view) and runs its event loop; `SDLHost::sdl_version()` names the SDL library in use |
+| `SDLOffscreenRenderer` | `viz/backends/sdl/renderer/sdl_offscreen_renderer.h` | Draws `GPUFrame`s with the SDL3 GPU API (Metal, Vulkan) on a device it owns, without a window: render a frame and wait, download the image, e.g. to compare it with the software renderer or to measure frame times |
 
 ## Usage Example
 

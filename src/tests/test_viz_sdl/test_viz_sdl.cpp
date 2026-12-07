@@ -8,16 +8,16 @@
  * @since    3.0.0
  * @date     December 2026
  * @brief    Tests the SDL3 backend of mne_viz: SDLHost on SDL's dummy video driver (software fallback, input, text
- *           editing, cursors, clipboard, windows) and SDLOffscreenRenderer against the software renderer where a GPU
- *           device exists without a window.
+ *           editing, cursors, clipboard, windows) and SDLOffscreenRenderer against the software renderer on every
+ *           GPU driver usable without a window (Metal, Direct3D 12, Vulkan).
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/backends/sdl/sdl_host.h>
-#include <mne/viz/backends/sdl/sdl_offscreen_renderer.h>
+#include <mne/viz/backends/sdl/host/sdl_host.h>
+#include <mne/viz/backends/sdl/renderer/sdl_offscreen_renderer.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/gpu/brain_frame.h>
@@ -328,18 +328,19 @@ void test_host_on_dummy_driver()
 
 //=============================================================================================================
 
-void test_gpu_renderer_matches_software()
+void test_gpu_renderer_matches_software(const std::string& driver)
 {
     // The GPU device needs the platform's video driver (not the dummy one) but no window
-    if (!SDLOffscreenRenderer().is_available()) {
-        std::printf("SKIP gpu_renderer_matches_software: no GPU device (%s)\n", SDLOffscreenRenderer().error().c_str());
+    if (!SDLOffscreenRenderer(driver).is_available()) {
+        std::printf("SKIP gpu_renderer_matches_software on %s: no GPU device (%s)\n", driver.c_str(), SDLOffscreenRenderer(driver).error().c_str());
         return;
     }
+    std::printf("gpu_renderer_matches_software on %s\n", SDLOffscreenRenderer(driver).backend_name().c_str());
     {
         // Composed layers at twice the pixel density: the same pixels as the software renderer
         CardClient client;
-        SDLOffscreenRenderer renderer;
-        CHECK(!renderer.backend_name().empty());
+        SDLOffscreenRenderer renderer(driver);
+        CHECK(renderer.backend_name().starts_with(driver + "/"));
         renderer.set_fonts(FontLibrary::shared());
         SoftwareRenderer software;
         software.set_fonts(FontLibrary::shared());
@@ -368,7 +369,7 @@ void test_gpu_renderer_matches_software()
         const Sphere sphere(0.05f);
         BrainFrameBuilder gpuBuilder;
         BrainFrameBuilder softwareBuilder;
-        SDLOffscreenRenderer renderer;
+        SDLOffscreenRenderer renderer(driver);
         GPUFrameTarget plain;
         plain.pixel_width = 320;
         plain.pixel_height = 240;
@@ -391,9 +392,18 @@ void test_gpu_renderer_matches_software()
 
 int main(int argc, char* argv[])
 {
-    // test_viz_sdl runs the host on the dummy video driver, test_viz_sdl --gpu the renderer on the platform's GPU
+    // test_viz_sdl runs the host on the dummy video driver, test_viz_sdl --gpu the renderer on every GPU driver of
+    // the platform: Metal; Direct3D 12 and Vulkan on Windows; Vulkan on Linux
     if (argc > 1 && std::string(argv[1]) == "--gpu") {
-        test_gpu_renderer_matches_software();
+        const std::vector<std::string> drivers = SDLOffscreenRenderer::gpu_drivers();
+        if (drivers.empty()) {
+            std::printf("SKIP gpu_renderer_matches_software: no SDL GPU driver usable here\n");
+        }
+        for (const std::string& driver : drivers) {
+            test_gpu_renderer_matches_software(driver);
+        }
+        // SDL's own choice, as SDLHost makes it: Metal, else Direct3D 12, else Vulkan
+        CHECK(drivers.empty() || SDLOffscreenRenderer().backend_name().starts_with(drivers.front() + "/") || !SDLOffscreenRenderer().is_available());
     } else {
         test_host_on_dummy_driver();
     }

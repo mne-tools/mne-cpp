@@ -7,13 +7,14 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    SDLGPURenderer executes a GPUFrame with the SDL3 GPU API (Metal, Vulkan), drawing only its damage;
+ * @brief    SDLGPURenderer executes a GPUFrame with the SDL3 GPU API (Metal, Direct3D 12, Vulkan), drawing only its damage;
  *           internal to mne_viz_sdl.
  *
  * The SDL counterpart of the QRhi backend (qt::RhiFrameRenderer): buffers, textures and pipelines of a
  * GPUResources store become SDL GPU objects that are uploaded again when their revision changes; figure textures
  * are rasterized by mne_viz on the CPU (the text atlases of the views), meshes are drawn with depth. The shaders are
- * the Vulkan GLSL of the views, precompiled to SPIR-V and MSL by scripts/viz/generate_sdl_shaders.py.
+ * the GLSL of mne_viz (viz/gpu/shaders), precompiled without Qt to SPIR-V (Vulkan), MSL (Metal) and DXIL (Direct3D 12)
+ * by scripts/viz/generate_sdl_shaders.py with glslang and SDL_shadercross.
  */
 
 #ifndef VIZ_SDL_SDL_GPU_RENDERER_H
@@ -23,7 +24,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "viz_sdl_global.h"
+#include <mne/viz/backends/sdl/viz_sdl_global.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/gpu/gpu_frame.h>
 
@@ -74,7 +75,7 @@ class SDLGPURenderer
 public:
     //=========================================================================================================
     /**
-     * @return The shader formats the precompiled shaders come in (SPIR-V and MSL), for SDL_CreateGPUDevice().
+     * @return The shader formats the precompiled shaders come in (SPIR-V, MSL and DXIL), for SDL_CreateGPUDevice().
      *
      * @since 3.0.0
      */
@@ -183,7 +184,7 @@ public:
 
     //=========================================================================================================
     /**
-     * @return Names of the driver and shader format in use, e.g. "metal/msl".
+     * @return Names of the driver and shader format in use, e.g. "metal/msl", "direct3d12/dxil" or "vulkan/spirv".
      *
      * @since 3.0.0
      */

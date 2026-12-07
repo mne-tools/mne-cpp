@@ -3,7 +3,7 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # mne_viz_sdl is the SDL3 backend of mne_viz: SDL windows and input, frames drawn with the SDL3 GPU API (Metal,
-# Vulkan) or, without a GPU, by the software renderer.
+# Direct3D 12, Vulkan) or, without a GPU, by the software renderer.
 
 cmake_minimum_required(VERSION 3.14)
 project(mne_viz_sdl LANGUAGES CXX)
@@ -14,28 +14,36 @@ if(NOT SDL3_FOUND)
   return()
 endif()
 
+# The backend is a host (SDLHost: windows, input, run loop), a GPUFrame renderer (SDLGPURenderer on the SDL3 GPU API,
+# SDLOffscreenRenderer without a window) and the host services (pointer shapes, clipboard, input methods), as the
+# Qt backend (scripts/quality/check_backend_structure.py)
 set(SOURCES
-  sdl_gpu_renderer.cpp
-  sdl_host.cpp
-  sdl_offscreen_renderer.cpp
+  host/sdl_host.cpp
+  renderer/sdl_gpu_renderer.cpp
+  renderer/sdl_offscreen_renderer.cpp
+  services/sdl_host_services.cpp
 )
 
 # The public headers: free of SDL, so that consumers use SDL only through mne_viz_sdl
 set(HEADERS
   viz_sdl.h
   viz_sdl_global.h
-  sdl_host.h
-  sdl_offscreen_renderer.h
+  host/sdl_host.h
+  renderer/sdl_offscreen_renderer.h
 )
 
-# Internal: SDLGPURenderer records into SDL command buffers of the hosts and the offscreen renderer
+# Internal: SDLGPURenderer records into SDL command buffers of the hosts and the offscreen renderer; the precompiled
+# shaders and the host services
 set(PRIVATE_HEADERS
-  sdl_gpu_renderer.h
+  renderer/sdl_gpu_renderer.h
+  renderer/sdl_gpu_shaders.h
+  services/sdl_host_services.h
 )
 
-# The shaders of SDLGPURenderer, precompiled by scripts/viz/generate_sdl_shaders.py (SPIR-V and MSL)
+# The shaders of SDLGPURenderer, precompiled from viz/gpu/shaders by scripts/viz/generate_sdl_shaders.py (SPIR-V, MSL
+# and DXIL, with glslang and SDL_shadercross)
 set(GENERATED
-  sdl_gpu_shaders.inc
+  renderer/sdl_gpu_shaders.inc
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${PRIVATE_HEADERS} ${GENERATED})
@@ -64,8 +72,9 @@ install(TARGETS ${PROJECT_NAME} ${MNE_CPP_EXPORT_SET}
 
 # Install public headers for SDK
 foreach(_header ${HEADERS})
+    get_filename_component(_dir "${_header}" DIRECTORY)
     install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/${_header}"
-        DESTINATION include/mne/viz/backends/sdl
+        DESTINATION include/mne/viz/backends/sdl/${_dir}
         COMPONENT sdk
     )
 endforeach()

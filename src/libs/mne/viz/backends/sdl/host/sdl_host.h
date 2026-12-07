@@ -11,7 +11,7 @@
  *
  * SDLHost opens an SDL3 window, translates SDL mouse, wheel, key and text-input (IME) events to the input events of
  * mne_viz and hands them to a SurfaceClient. Each frame the client describes is executed on the GPU by
- * SDLGPURenderer (Metal, Vulkan) or, without a GPU device, by the software renderer of mne_viz and shown as an SDL
+ * SDLGPURenderer (Metal, Direct3D 12, Vulkan) or, without a GPU device, by the software renderer of mne_viz and shown as an SDL
  * texture; both draw only the damage of a frame. The host gives views the native file dialogs, the clipboard,
  * the system's pointer shapes and HiDPI per window; SDL's dummy video driver runs it headless. As a WorkbenchHost it
  * runs whole applications such as MNE Scan (`mne_scan --backend sdl`): their menu is drawn by the application, the
@@ -25,7 +25,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "viz_sdl_global.h"
+#include <mne/viz/backends/sdl/viz_sdl_global.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/host/render_surface.h>
@@ -125,7 +125,7 @@ public:
 
     //=========================================================================================================
     /**
-     * @return What draws the frames, e.g. "gpu metal/msl" or "software".
+     * @return What draws the frames, e.g. "gpu metal/msl", "gpu direct3d12/dxil" or "software".
      *
      * @since 3.0.0
      */

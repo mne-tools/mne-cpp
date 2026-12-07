@@ -13746,7 +13746,7 @@
     },
     {
       "name": "SDLHost",
-      "header": "viz/backends/sdl/sdl_host.h",
+      "header": "viz/backends/sdl/host/sdl_host.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
@@ -13767,7 +13767,7 @@
     },
     {
       "name": "SDLOffscreenRenderer",
-      "header": "viz/backends/sdl/sdl_offscreen_renderer.h",
+      "header": "viz/backends/sdl/renderer/sdl_offscreen_renderer.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,

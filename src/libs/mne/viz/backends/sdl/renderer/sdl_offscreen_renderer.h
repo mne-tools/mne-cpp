@@ -17,7 +17,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "viz_sdl_global.h"
+#include <mne/viz/backends/sdl/viz_sdl_global.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/gpu/gpu_frame.h>
 
@@ -47,7 +47,7 @@ namespace mne::viz::sdl
 
 //=============================================================================================================
 /**
- * @brief Renders GPUFrames with the SDL3 GPU API (Metal, Vulkan) into an image, without a window.
+ * @brief Renders GPUFrames with the SDL3 GPU API (Metal, Direct3D 12, Vulkan) into an image, without a window.
  *
  * It creates its own GPU device and keeps the target of the last frame, so a frame with damage draws only its damage,
  * like in an SDLHost window. render() submits the frame and waits for the device; download() reads the target back.
@@ -64,9 +64,12 @@ public:
     /**
      * Initialises SDL's video subsystem and creates a GPU device for the precompiled shaders. Check is_available().
      *
+     * @param[in] driver    The SDL GPU driver, one of gpu_drivers(), e.g. "metal", "direct3d12" or "vulkan"; empty
+     *                      for SDL's choice (Metal on macOS, Direct3D 12 before Vulkan on Windows).
+     *
      * @since 3.0.0
      */
-    SDLOffscreenRenderer();
+    explicit SDLOffscreenRenderer(const std::string& driver = {});
 
     //=========================================================================================================
     /**
@@ -78,6 +81,15 @@ public:
 
     SDLOffscreenRenderer(const SDLOffscreenRenderer&) = delete;
     SDLOffscreenRenderer& operator=(const SDLOffscreenRenderer&) = delete;
+
+    //=========================================================================================================
+    /**
+     * @return The SDL GPU drivers of this build that take one of the precompiled shader formats (SPIR-V, MSL, DXIL)
+     *         and are usable on this machine, in SDL's order of preference, e.g. {"metal"} or {"direct3d12", "vulkan"}.
+     *
+     * @since 3.0.0
+     */
+    static std::vector<std::string> gpu_drivers();
 
     //=========================================================================================================
     /**
@@ -97,7 +109,8 @@ public:
 
     //=========================================================================================================
     /**
-     * @return Names of the driver and shader format in use, e.g. "metal/msl"; empty without a device.
+     * @return Names of the driver and shader format in use, e.g. "metal/msl", "direct3d12/dxil" or "vulkan/spirv";
+     *         empty without a device.
      *
      * @since 3.0.0
      */

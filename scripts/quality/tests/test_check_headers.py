@@ -443,7 +443,7 @@ class TestToolkits(HeaderTestCase):
         path.write_text(text, encoding="utf-8")
 
     def test_the_backend_and_third_party_code_may_use_sdl(self) -> None:
-        self.source("src/libs/mne/viz/backends/sdl/sdl_host.cpp", "#include <SDL3/SDL.h>\n")
+        self.source("src/libs/mne/viz/backends/sdl/host/sdl_host.cpp", "#include <SDL3/SDL.h>\n")
         self.source("src/libs/mne/viz/backends/sdl/CMakeLists.txt",
                     "find_package(SDL3 CONFIG QUIET)\ntarget_link_libraries(mne_viz_sdl PRIVATE SDL3::SDL3)\n")
         self.source("src/3rdparty/sdl/SDL.c", "#include <SDL3/SDL_internal.h>\n")

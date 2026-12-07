@@ -13803,7 +13803,7 @@
     {
       "name": "SDLHost",
       "module": "viz_sdl",
-      "header": "viz/backends/sdl/sdl_host.h",
+      "header": "viz/backends/sdl/host/sdl_host.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -13824,7 +13824,7 @@
     {
       "name": "SDLOffscreenRenderer",
       "module": "viz_sdl",
-      "header": "viz/backends/sdl/sdl_offscreen_renderer.h",
+      "header": "viz/backends/sdl/renderer/sdl_offscreen_renderer.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
