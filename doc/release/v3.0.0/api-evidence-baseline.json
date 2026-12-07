@@ -1525,16 +1525,6 @@
       "library": "pybridge"
     },
     {
-      "name": "theme_style_sheet",
-      "header": "viz/backends/qt/services/qttheme.h",
-      "library": "viz"
-    },
-    {
-      "name": "apply_theme",
-      "header": "viz/backends/qt/services/qttheme.h",
-      "library": "viz"
-    },
-    {
       "name": "scene_timestamp_ms",
       "header": "viz/backends/qt/host/sceneinput.h",
       "library": "viz"
@@ -1577,6 +1567,16 @@
     {
       "name": "to_scene_line_style",
       "header": "viz/backends/qt/renderer/scenepainter.h",
+      "library": "viz"
+    },
+    {
+      "name": "theme_style_sheet",
+      "header": "viz/backends/qt/services/qttheme.h",
+      "library": "viz"
+    },
+    {
+      "name": "apply_theme",
+      "header": "viz/backends/qt/services/qttheme.h",
       "library": "viz"
     },
     {
@@ -13098,6 +13098,67 @@
       "exempt_reason": null
     },
     {
+      "name": "QtWorkbenchHost",
+      "header": "viz/backends/qt/host/qt_workbench_host.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_qt_render_surface_view",
+      "test_resolves": true,
+      "example": "ex_viz_workbench",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_workbench/qt_window.cpp#qt_workbench_host_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz-qt/qt-workbench-host.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "RenderSurfaceView",
+      "header": "viz/backends/qt/host/render_surface_view.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_qt_render_surface_view",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz-qt/render-surface-view.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Qt host of any viz::RenderSurfaceClient; exercised by test_viz_qt_render_surface_view and used by the raw data browsers."
+    },
+    {
+      "name": "WorkbenchWindow",
+      "header": "viz/backends/qt/host/workbench_window.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_qt_render_surface_view",
+      "test_resolves": true,
+      "example": "ex_viz_workbench",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_workbench/qt_window.cpp#workbench_window_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz-qt/workbench-window.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "ItemListView",
       "header": "viz/backends/qt/kit/itemlistview.h",
       "library": "viz",
@@ -13155,46 +13216,6 @@
       "exempt_reason": "registry: Qt host of the toolkit-free viz::Panel classes, created by the MNE Scan plugins; exercised by test_viz_qt_viewers."
     },
     {
-      "name": "QtWorkbenchHost",
-      "header": "viz/backends/qt/host/qt_workbench_host.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_qt_render_surface_view",
-      "test_resolves": true,
-      "example": "ex_viz_workbench",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_viz_workbench/qt_window.cpp#qt_workbench_host_usage"
-      ],
-      "api_page": "doc/website/docs/api/viz-qt/qt-workbench-host.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "RenderSurfaceView",
-      "header": "viz/backends/qt/host/render_surface_view.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_qt_render_surface_view",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz-qt/render-surface-view.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Qt host of any viz::RenderSurfaceClient; exercised by test_viz_qt_render_surface_view and used by the raw data browsers."
-    },
-    {
       "name": "SceneViewport",
       "header": "viz/backends/qt/kit/sceneviewport.h",
       "library": "viz",
@@ -13231,27 +13252,6 @@
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "registry: Qt Widgets builder of viz::SettingsForm used inside the settings views; exercised by test_viz_qt_viewers."
-    },
-    {
-      "name": "WorkbenchWindow",
-      "header": "viz/backends/qt/host/workbench_window.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_qt_render_surface_view",
-      "test_resolves": true,
-      "example": "ex_viz_workbench",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_viz_workbench/qt_window.cpp#workbench_window_usage"
-      ],
-      "api_page": "doc/website/docs/api/viz-qt/workbench-window.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
     },
     {
       "name": "AxesWidget",
@@ -13338,44 +13338,6 @@
       "exempt_reason": null
     },
     {
-      "name": "RhiFrameRenderer",
-      "header": "viz/backends/qt/renderer/rhiframerenderer.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_qt_render_surface_view",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz-qt/rhi-frame-renderer.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: QRhi backend of viz::GPUFrame used by qt::RenderSurfaceView and the brain view; exercised by test_viz_qt_render_surface_view."
-    },
-    {
-      "name": "QtTextMetrics",
-      "header": "viz/backends/qt/renderer/scenepainter.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_qt_plots",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz-qt/qt-text-metrics.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Measures text for the plot widgets' QPainter backend inside their paintEvent(); not called by applications."
-    },
-    {
       "name": "SVGWriter",
       "header": "viz/backends/qt/plots/helpers/svg_writer.h",
       "library": "viz",
@@ -13458,6 +13420,44 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
+    },
+    {
+      "name": "RhiFrameRenderer",
+      "header": "viz/backends/qt/renderer/rhiframerenderer.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_qt_render_surface_view",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz-qt/rhi-frame-renderer.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: QRhi backend of viz::GPUFrame used by qt::RenderSurfaceView and the brain view; exercised by test_viz_qt_render_surface_view."
+    },
+    {
+      "name": "QtTextMetrics",
+      "header": "viz/backends/qt/renderer/scenepainter.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_qt_plots",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz-qt/qt-text-metrics.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Measures text for the plot widgets' QPainter backend inside their paintEvent(); not called by applications."
     },
     {
       "name": "QtSettingsStore",

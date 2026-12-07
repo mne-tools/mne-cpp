@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 341,
+    "directories": 342,
     "registration": {
-      "unconditional": 328,
+      "unconditional": 329,
       "conditional": 10,
       "unregistered": 3
     },
@@ -138,6 +138,7 @@
           "test_source_token",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
+          "test_viz_backend_conformance",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -385,6 +386,7 @@
           "test_source_token",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
+          "test_viz_backend_conformance",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -632,6 +634,7 @@
           "test_source_token",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
+          "test_viz_backend_conformance",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -879,6 +882,7 @@
           "test_source_token",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
+          "test_viz_backend_conformance",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -1126,6 +1130,7 @@
           "test_source_token",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
+          "test_viz_backend_conformance",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -1373,6 +1378,7 @@
           "test_source_token",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
+          "test_viz_backend_conformance",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -12637,6 +12643,38 @@
       "registry_classes": [
         "TRAPMUSIC"
       ]
+    },
+    {
+      "name": "test_viz_backend_conformance",
+      "cmake": "src/tests/test_viz_backend_conformance/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_viz_backend_conformance"
+      ],
+      "labels": [
+        "integration"
+      ],
+      "timeout": 300,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
     },
     {
       "name": "test_viz_brain_view",
