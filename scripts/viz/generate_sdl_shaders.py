@@ -39,25 +39,25 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-QT_BACKEND = ROOT / "src/libs/mne/viz/backends/qt"
+SHADER_DIR = ROOT / "src/libs/mne/viz/gpu/shaders"
 OUTPUT = ROOT / "src/libs/mne/viz/backends/sdl/sdl_gpu_shaders.inc"
 WORK = ROOT / "build" / "generate_sdl_shaders"
 
 # Shader id -> directory of its .vert and .frag
 SHADERS = {
-    "channeldata": QT_BACKEND / "viewers/helpers/shaders",
-    "overlay": QT_BACKEND / "viewers/helpers/shaders",
-    "anatomical": QT_BACKEND / "3d/shaders",
-    "dipole": QT_BACKEND / "3d/shaders",
-    "electrode": QT_BACKEND / "3d/shaders",
-    "holographic": QT_BACKEND / "3d/shaders",
-    "screen_overlay": QT_BACKEND / "3d/shaders",
-    "shownormals": QT_BACKEND / "3d/shaders",
-    "slice": QT_BACKEND / "3d/shaders",
-    "standard": QT_BACKEND / "3d/shaders",
-    "video_decal": QT_BACKEND / "3d/shaders",
-    "video_decal_depth": QT_BACKEND / "3d/shaders",
-    "video_overlay": QT_BACKEND / "3d/shaders",
+    "channeldata": SHADER_DIR,
+    "overlay": SHADER_DIR,
+    "anatomical": SHADER_DIR,
+    "dipole": SHADER_DIR,
+    "electrode": SHADER_DIR,
+    "holographic": SHADER_DIR,
+    "screen_overlay": SHADER_DIR,
+    "shownormals": SHADER_DIR,
+    "slice": SHADER_DIR,
+    "standard": SHADER_DIR,
+    "video_decal": SHADER_DIR,
+    "video_decal_depth": SHADER_DIR,
+    "video_overlay": SHADER_DIR,
 }
 
 # Changes whenever the rewriting or the output format changes, so --check notices

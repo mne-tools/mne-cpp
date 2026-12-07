@@ -153,45 +153,51 @@ set(CMAKE_AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/viewers/formfiles")
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${UI})
 
 # ── QRhi / shader compilation ───────────────────────────────────────────────
+# The GLSL (Vulkan dialect) belongs to mne_viz (viz/gpu/shaders, one source per shader id); qsb compiles it here into
+# the resources that RhiFrameRenderer looks up by id. mne_viz_sdl gets the same sources precompiled without Qt
+# (scripts/viz/generate_sdl_shaders.py).
+set(MNE_VIZ_SHADER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../gpu/shaders")
+
+# The 2-D views look them up under :/disp/shaders/viewers/helpers/shaders/
 qt_add_shaders(${PROJECT_NAME} "channeldata_shaders"
     BATCHABLE
     PRECOMPILE
-    PREFIX "/disp/shaders"
+    PREFIX "/disp/shaders/viewers/helpers/shaders"
+    BASE "${MNE_VIZ_SHADER_DIR}"
     FILES
-        viewers/helpers/shaders/channeldata.vert
-        viewers/helpers/shaders/channeldata.frag
-        viewers/helpers/shaders/overlay.vert
-        viewers/helpers/shaders/overlay.frag
+        "${MNE_VIZ_SHADER_DIR}/channeldata.vert"
+        "${MNE_VIZ_SHADER_DIR}/channeldata.frag"
+        "${MNE_VIZ_SHADER_DIR}/overlay.vert"
+        "${MNE_VIZ_SHADER_DIR}/overlay.frag"
 )
 
+# The 3-D views look them up under :/
 qt_add_shaders(${PROJECT_NAME} "brain_shaders"
-    PREFIX
-        "/"
-    BASE
-        "3d/shaders"
+    PREFIX "/"
+    BASE "${MNE_VIZ_SHADER_DIR}"
     FILES
-        "3d/shaders/standard.vert"
-        "3d/shaders/standard.frag"
-        "3d/shaders/holographic.vert"
-        "3d/shaders/holographic.frag"
-        "3d/shaders/anatomical.vert"
-        "3d/shaders/anatomical.frag"
-        "3d/shaders/dipole.vert"
-        "3d/shaders/dipole.frag"
-        "3d/shaders/shownormals.vert"
-        "3d/shaders/shownormals.frag"
-        "3d/shaders/electrode.vert"
-        "3d/shaders/electrode.frag"
-        "3d/shaders/slice.vert"
-        "3d/shaders/slice.frag"
-        "3d/shaders/video_overlay.vert"
-        "3d/shaders/video_overlay.frag"
-        "3d/shaders/screen_overlay.vert"
-        "3d/shaders/screen_overlay.frag"
-        "3d/shaders/video_decal.vert"
-        "3d/shaders/video_decal.frag"
-        "3d/shaders/video_decal_depth.vert"
-        "3d/shaders/video_decal_depth.frag"
+        "${MNE_VIZ_SHADER_DIR}/standard.vert"
+        "${MNE_VIZ_SHADER_DIR}/standard.frag"
+        "${MNE_VIZ_SHADER_DIR}/holographic.vert"
+        "${MNE_VIZ_SHADER_DIR}/holographic.frag"
+        "${MNE_VIZ_SHADER_DIR}/anatomical.vert"
+        "${MNE_VIZ_SHADER_DIR}/anatomical.frag"
+        "${MNE_VIZ_SHADER_DIR}/dipole.vert"
+        "${MNE_VIZ_SHADER_DIR}/dipole.frag"
+        "${MNE_VIZ_SHADER_DIR}/shownormals.vert"
+        "${MNE_VIZ_SHADER_DIR}/shownormals.frag"
+        "${MNE_VIZ_SHADER_DIR}/electrode.vert"
+        "${MNE_VIZ_SHADER_DIR}/electrode.frag"
+        "${MNE_VIZ_SHADER_DIR}/slice.vert"
+        "${MNE_VIZ_SHADER_DIR}/slice.frag"
+        "${MNE_VIZ_SHADER_DIR}/video_overlay.vert"
+        "${MNE_VIZ_SHADER_DIR}/video_overlay.frag"
+        "${MNE_VIZ_SHADER_DIR}/screen_overlay.vert"
+        "${MNE_VIZ_SHADER_DIR}/screen_overlay.frag"
+        "${MNE_VIZ_SHADER_DIR}/video_decal.vert"
+        "${MNE_VIZ_SHADER_DIR}/video_decal.frag"
+        "${MNE_VIZ_SHADER_DIR}/video_decal_depth.vert"
+        "${MNE_VIZ_SHADER_DIR}/video_decal_depth.frag"
 )
 
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../../..> $<INSTALL_INTERFACE:include>)
