@@ -104,7 +104,7 @@ bool renderMneAlignApp(const ShotSpec& spec,
     MneAlign mw;
 
     // Switch every QRhiWidget under the window to the Null backend BEFORE
-    // showing — otherwise BrainView will try to bring up Metal/Vulkan/OpenGL
+    // showing — otherwise the 3-D view will try to bring up Metal/Vulkan/OpenGL
     // and crash on a typical headless CI box.
     forceQRhiNullOnRhiWidgets(&mw);
 

@@ -19,14 +19,15 @@
 #include <mne/fwd/fwd.h>
 #include <mne/io/io.h>
 #include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
+#include <QSettings>
 #include <QVBoxLayout>
 
 using namespace mne;
 using namespace MNEALIGN;
 using namespace mne::viz;
 using namespace mne::viz::qt;
-using mne::viz::qt::MultimodalScene;
 using mne::viz::SceneLayer;
 using mne::viz::SceneLayerKind;
 
@@ -35,6 +36,11 @@ namespace
 constexpr const char* kBemLayerId = "head_bem";
 constexpr const char* kAcquiredLayerId = "acquired_points";
 constexpr FiducialId kFiducialOrder[] = {FiducialId::NAS, FiducialId::LPA, FiducialId::RPA};
+
+BrainMarker marker(const QVector3D& position, const QColor& color, float radius, bool transparent = false)
+{
+    return BrainMarker{to_eigen(position), to_color(color), radius, transparent};
+}
 } // namespace
 
 //=============================================================================================================
@@ -42,25 +48,39 @@ constexpr FiducialId kFiducialOrder[] = {FiducialId::NAS, FiducialId::LPA, Fiduc
 Align3DView::Align3DView(mne::DigitizedPointSet* acquired, QWidget* parent)
 : QWidget(parent)
 , m_pPoints(acquired)
-, m_pScene(std::make_unique<MultimodalScene>())
+, m_pScene(std::make_unique<SceneState>())
+, m_pBrainModel(std::make_unique<BrainSceneTree>())
+, m_pViewSettings(std::make_unique<QSettings>())
+, m_pViewSettingsStore(std::make_unique<QtSettingsStore>(*m_pViewSettings))
+, m_pBrainView(std::make_unique<BrainSceneView>(queued_dispatcher(this), m_pViewSettingsStore.get()))
 {
     auto* lay = new QVBoxLayout(this);
     lay->setContentsMargins(0, 0, 0, 0);
 
-    m_pBrainView = new BrainView(this);
-    lay->addWidget(m_pBrainView);
+    m_pBrainView->setTree(m_pBrainModel.get());
+    m_pBrainSurface = new RenderSurfaceView(this);
+    m_pBrainSurface->setMinimumSize(320, 240);
+    m_pBrainSurface->setClient(m_pBrainView.get());
+    lay->addWidget(m_pBrainSurface);
 
-    m_pBrainModel = new BrainTreeModel(m_pBrainView);
-    m_pBrainView->setModel(m_pBrainModel);
-
-    connect(m_pBrainView, &BrainView::viewCountChanged,
-            this, &Align3DView::viewCountChanged);
-    connect(m_pBrainView, &BrainView::shaderModeChanged,
-            this, &Align3DView::renderModeChanged);
-    connect(m_pBrainView, &BrainView::surfacePointClicked,
-            this, &Align3DView::surfacePointClicked);
-    connect(m_pBrainView, &BrainView::surfacePointDoubleClicked,
-            this, &Align3DView::surfacePointDoubleClicked);
+    BrainSceneView::Callbacks& callbacks = m_pBrainView->callbacks();
+    callbacks.view_count_changed = [this](int count) {
+        emit viewCountChanged(count);
+    };
+    callbacks.shader_mode_changed = [this](const std::string& mode) {
+        emit renderModeChanged(QString::fromStdString(mode));
+    };
+    callbacks.surface_point_clicked = [this](const Eigen::Vector3f& position) {
+        emit surfacePointClicked(to_qvector3d(position));
+    };
+    callbacks.surface_point_double_clicked = [this](const Eigen::Vector3f& position) {
+        emit surfacePointDoubleClicked(to_qvector3d(position));
+    };
+    // The window's combos follow the restored pane state once they are connected
+    QTimer::singleShot(0, this, [this]() {
+        emit viewCountChanged(m_pBrainView->viewCount());
+        emit renderModeChanged(QString::fromStdString(m_pBrainView->shaderModeForTarget(m_pBrainView->visualizationEditTarget())));
+    });
 
     // Throttle live tracker redraws to ~15 fps so the scene stays stable.
     m_liveUpdateTimer.setInterval(66);
@@ -71,9 +91,15 @@ Align3DView::Align3DView(mne::DigitizedPointSet* acquired, QWidget* parent)
     rebuildDigitizerLayer();
 }
 
-Align3DView::~Align3DView() = default;
+Align3DView::~Align3DView()
+{
+    // The widget is deleted after the members; it must not draw the view after it is gone
+    if (m_pBrainSurface) {
+        m_pBrainSurface->setClient(nullptr);
+    }
+}
 
-MultimodalScene* Align3DView::scene() const
+SceneState* Align3DView::scene() const
 {
     return m_pScene.get();
 }
@@ -110,7 +136,7 @@ void Align3DView::setCameraFocus(CameraFocus focus)
         return;
 
     if (focus == CameraFocus::Pointer && m_stationPoses.contains(m_penStation)) {
-        m_pBrainView->setCameraFocusOverride(m_stationPoses[m_penStation].position, 0.08f);
+        m_pBrainView->setCameraFocusOverride(to_eigen(m_stationPoses[m_penStation].position), 0.08f);
     } else {
         m_pBrainView->clearCameraFocusOverride();
     }
@@ -215,14 +241,14 @@ void Align3DView::onLiveUpdateTick()
     };
     constexpr int kMaxStationColors = 4;
 
-    std::vector<LiveMarker> markers;
+    std::vector<BrainMarker> markers;
 
     const QMatrix4x4 devToMri = trackerToMri();
 
     // Base station (transmitter origin, transformed)
     if (m_digitizerConnected) {
-        markers.push_back({devToMri.map(QVector3D(0.0f, 0.0f, 0.0f)),
-                           QColor(60, 120, 255), kBaseRadius});
+        markers.push_back(marker(devToMri.map(QVector3D(0.0f, 0.0f, 0.0f)),
+                                 QColor(60, 120, 255), kBaseRadius));
     }
 
     QVector3D focusPos;
@@ -238,10 +264,10 @@ void Align3DView::onLiveUpdateTick()
 
         // Tracker tip — pen station gets a transparent aura sphere
         if (station == m_penStation) {
-            markers.push_back({pos, tipColor, 0.008f, true});   // 8 mm transparent aura
-            markers.push_back({pos, tipColor, kTrackerRadius}); // solid core
+            markers.push_back(marker(pos, tipColor, 0.008f, true));   // 8 mm transparent aura
+            markers.push_back(marker(pos, tipColor, kTrackerRadius)); // solid core
         } else {
-            markers.push_back({pos, tipColor, kTrackerRadius});
+            markers.push_back(marker(pos, tipColor, kTrackerRadius));
         }
 
         // Orientation axes: R/G/B tip spheres (transformed)
@@ -252,9 +278,9 @@ void Align3DView::onLiveUpdateTick()
         const QVector3D zTip = devToMri.map(
             pose.position + pose.orientation.rotatedVector(QVector3D(0.0f, 0.0f, kAxisLength)));
 
-        markers.push_back({xTip, QColor(255, 50, 50), kAxisRadius});
-        markers.push_back({yTip, QColor(50, 220, 50), kAxisRadius});
-        markers.push_back({zTip, QColor(80, 140, 255), kAxisRadius});
+        markers.push_back(marker(xTip, QColor(255, 50, 50), kAxisRadius));
+        markers.push_back(marker(yTip, QColor(50, 220, 50), kAxisRadius));
+        markers.push_back(marker(zTip, QColor(80, 140, 255), kAxisRadius));
 
         // Use pen station for camera focus
         if (station == m_penStation) {
@@ -266,7 +292,7 @@ void Align3DView::onLiveUpdateTick()
     m_pBrainView->setLiveMarkers(markers);
 
     if (m_cameraFocus == CameraFocus::Pointer && haveFocus) {
-        m_pBrainView->setCameraFocusOverride(focusPos, 0.08f);
+        m_pBrainView->setCameraFocusOverride(to_eigen(focusPos), 0.08f);
     }
 }
 
@@ -332,7 +358,7 @@ void Align3DView::rebuildBemSurfaces()
                 name = QString::number(i);
                 break;
         }
-        m_pBrainModel->addBemSurface(QStringLiteral("align"), name, (*m_pBem)[i]);
+        m_pBrainModel->addBemSurface("align", name.toStdString(), (*m_pBem)[i]);
     }
 }
 
@@ -386,7 +412,7 @@ void Align3DView::rebuildStaticMarkers()
     if (!m_pBrainView || !m_pPoints)
         return;
 
-    std::vector<LiveMarker> markers;
+    std::vector<BrainMarker> markers;
 
     constexpr float kFidRadius = 0.004f; // 4 mm
     constexpr float kEegRadius = 0.003f; // 3 mm
@@ -400,8 +426,8 @@ void Align3DView::rebuildStaticMarkers()
     };
     for (int i = 0; i < 3; ++i) {
         if (m_pPoints->has_twin_fiducial(kFiducialOrder[i])) {
-            markers.push_back({toQt(m_pPoints->twin_fiducial(kFiducialOrder[i])),
-                               kTwinColors[i], kFidRadius});
+            markers.push_back(marker(toQt(m_pPoints->twin_fiducial(kFiducialOrder[i])),
+                                     kTwinColors[i], kFidRadius));
         }
     }
 
@@ -421,14 +447,14 @@ void Align3DView::rebuildStaticMarkers()
             case DigitizedPointKind::Fiducial: {
                 // Color per identity so captured NAS/LPA/RPA are visually distinct
                 const int idx = qBound(0, pt.ident_number - 1, 2); // FiducialId 1..3 → 0..2
-                markers.push_back({pos, kCapFidColors[idx], kCapFidRadius});
+                markers.push_back(marker(pos, kCapFidColors[idx], kCapFidRadius));
                 break;
             }
             case DigitizedPointKind::Eeg:
-                markers.push_back({pos, QColor(220, 120, 255), kEegRadius}); // purple
+                markers.push_back(marker(pos, QColor(220, 120, 255), kEegRadius)); // purple
                 break;
             case DigitizedPointKind::HeadShape:
-                markers.push_back({pos, QColor(200, 200, 200), kHspRadius}); // light grey
+                markers.push_back(marker(pos, QColor(200, 200, 200), kHspRadius)); // light grey
                 break;
         }
     }
@@ -459,7 +485,7 @@ void Align3DView::applyViewConfiguration()
         return;
     }
 
-    // Read the authoritative state from BrainView itself — setters that
+    // Read the authoritative state from the brain view itself — setters that
     // call us have already pushed their values down.
     const int viewCount = qBound(1, m_pBrainView->viewCount(), 4);
     const std::string renderMode = m_pBrainView->shaderModeForTarget(-1);
@@ -470,7 +496,7 @@ void Align3DView::applyViewConfiguration()
     static constexpr int kFallbackMultiViewPresets[4] = {1, 2, 3, 0};
 
     m_pBrainView->resetSingleViewCameraState();
-    m_pBrainView->setInitialCameraRotation(to_qquaternion(view_preset_rotation(m_cameraPreset)));
+    m_pBrainView->setInitialCameraRotation(view_preset_rotation(m_cameraPreset));
 
     if (viewCount > 1) {
         for (int i = 0; i < viewCount; ++i) {

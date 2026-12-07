@@ -9,13 +9,12 @@
  * @date     May, 2026
  * @brief    Lightweight 3-D viewer for MNE Align.
  *
- *           Hosts a @ref mne::viz::qt::MultimodalScene and registers two
- *           layers: the loaded head BEM mesh (`SceneLayerKind::BrainSurface`)
- *           and the live set of acquired digitisation points
- *           (`SceneLayerKind::Custom`, id="acquired_points"). The actual
- *           QRhi rendering plugs in via `MultimodalScene` consumers; this
- *           widget keeps a status placeholder until the renderer is wired
- *           up.
+ *           Shows the head BEM, the digitised points and the live tracker in
+ *           the toolkit-free brain scene (mne::viz::BrainSceneView) on a
+ *           RenderSurfaceView, and registers two layers on a scene state
+ *           (mne::viz::SceneState): the loaded head BEM mesh
+ *           (`SceneLayerKind::BrainSurface`) and the acquired digitisation
+ *           points (`SceneLayerKind::Custom`, id="acquired_points").
  */
 
 #ifndef MNE_ALIGN_ALIGN_3D_VIEW_H
@@ -48,16 +47,19 @@
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-namespace mne::viz::qt
+class QSettings;
+namespace mne::viz
 {
-class BrainTreeModel;
-class BrainView;
-}
+class BrainSceneTree;
+class BrainSceneView;
+class SceneState;
+} // namespace mne::viz
 
 namespace mne::viz::qt
 {
-class MultimodalScene;
-}
+class QtSettingsStore;
+class RenderSurfaceView;
+} // namespace mne::viz::qt
 namespace mne
 {
 class BEMSurfaceSet;
@@ -84,7 +86,7 @@ enum class CameraFocus
 /**
  * @brief 3-D viewer widget for the MNE Align digitisation workflow.
  *
- * Hosts a @ref mne::viz::qt::MultimodalScene, renders the head BEM mesh,
+ * Hosts a @ref mne::viz::BrainSceneView, renders the head BEM mesh,
  * digitised points, and live Polhemus tracker markers. Manages the
  * device→head and head→MRI transform chain.
  */
@@ -164,7 +166,7 @@ public:
     }
 
     /** @return The underlying multimodal scene. */
-    mne::viz::qt::MultimodalScene* scene() const;
+    mne::viz::SceneState* scene() const;
 
     /** @return The loaded BEM data (may be null). */
     std::shared_ptr<mne::BEMSurfaceSet> bem() const
@@ -252,7 +254,7 @@ private:
     void applyViewConfiguration();
 
     mne::DigitizedPointSet* m_pPoints = nullptr;
-    std::unique_ptr<mne::viz::qt::MultimodalScene> m_pScene;
+    std::unique_ptr<mne::viz::SceneState> m_pScene;
     std::shared_ptr<mne::BEMSurfaceSet> m_pBem;
     int m_cameraPreset = 1;
     CameraFocus m_cameraFocus = CameraFocus::Brain;
@@ -273,8 +275,11 @@ private:
     bool m_haveHeadToMriOverride = false;
     QMatrix4x4 m_headToMriOverride;
 
-    QPointer<mne::viz::qt::BrainView> m_pBrainView;
-    QPointer<mne::viz::qt::BrainTreeModel> m_pBrainModel;
+    std::unique_ptr<mne::viz::BrainSceneTree> m_pBrainModel; /**< Objects of the scene. */
+    std::unique_ptr<QSettings> m_pViewSettings;              /**< Persisted pane state. */
+    std::unique_ptr<mne::viz::qt::QtSettingsStore> m_pViewSettingsStore;
+    std::unique_ptr<mne::viz::BrainSceneView> m_pBrainView;    /**< The toolkit-free 3-D view. */
+    QPointer<mne::viz::qt::RenderSurfaceView> m_pBrainSurface; /**< The widget drawing it. */
 };
 
 } // namespace MNEALIGN

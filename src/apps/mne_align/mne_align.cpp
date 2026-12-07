@@ -236,8 +236,8 @@ void MneAlign::buildMenus()
                     m_pWizard->setPenStation(station);
             });
 
-    // Push-based UI sync: when BrainView changes its persisted state —
-    // either at startup (after loadMultiViewSettings) or on user action —
+    // Push-based UI sync: when the brain view changes its persisted state —
+    // either at startup (once restored) or on user action —
     // it forwards through Align3DView and we update the combos here.
     // blockSignals prevents the combo's currentIndexChanged from looping
     // back into setViewCount/setRenderMode.
