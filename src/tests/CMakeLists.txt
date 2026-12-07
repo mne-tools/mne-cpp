@@ -45,6 +45,11 @@ add_subdirectory(test_acq_minimal_program)
 add_subdirectory(test_engine_scan_nodes)
 add_subdirectory(test_engine_scan2x_equivalence)
 
+# The SDL backend of mne_viz and the conformance of every renderer with the shaders of mne_viz, also without Qt: the
+# Qt-free CI job runs them on Metal (macOS) and on Direct3D 12 with the WARP adapter (Windows)
+add_subdirectory(test_viz_sdl)
+add_subdirectory(test_viz_backend_conformance)
+
 # The tests below are QtTest programs. Without Qt, the Qt-free examples registered as tests in
 # src/examples and test_tool_smoke cover the libraries and the tools.
 if(NOT MNE_BUILD_QT)
@@ -87,8 +92,6 @@ add_subdirectory(test_viz_trace_browser)
 add_subdirectory(test_viz_trace_buffer)
 add_subdirectory(test_viz_raw_stream_browser)
 add_subdirectory(test_viz_gpu_frame)
-add_subdirectory(test_viz_sdl)
-add_subdirectory(test_viz_backend_conformance)
 add_subdirectory(test_viz_settings_form)
 add_subdirectory(test_viz_figure_view)
 add_subdirectory(test_viz_topomap_python)
