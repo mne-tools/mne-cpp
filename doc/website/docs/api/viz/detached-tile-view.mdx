@@ -22,36 +22,12 @@ A detached tile in a window of its own: the tile's header with a Dock button ove
 Made and owned by `TileWorkspace::detached_view()`; hosts show it like any other client.
 
 ```cpp title="src/examples/ex_viz_workbench/main.cpp"
-std::map<std::string, int> windows;
-TileWorkspace::Callbacks callbacks;
-callbacks.detach_requested = [&](const std::string& tile) {
-    if (RenderSurfaceClient* view = workspace.detached_view(tile)) {
-        view->set_text_metrics(&metrics);
-        windows[tile] = host.open_window(*view, workspace.tile(tile)->title, 900, 600);
-    }
-};
-callbacks.redock_requested = [&](const std::string& tile) {
-    if (const auto it = windows.find(tile); it != windows.end()) {
-        host.close_window(it->second);
-        windows.erase(it);
-    }
-    workspace.redock(tile);
-};
-workspace.set_callbacks(callbacks);
-if (!detach.empty() && (!workspace.detach(detach) || host.window_count() != 1)) {
+// A tile detached at the start gets its window at once
+if (!detach.empty() && (!workspace.detach(detach) || host.detached_tile_window(detach) == 0)) {
     std::fprintf(stderr, "Tile %s was not shown in a window of its own\n", detach.c_str());
+    host.show_detached_tiles(nullptr);
     return 1;
 }
-host.set_window_closed_handler([&](int id) {
-    for (auto it = windows.begin(); it != windows.end(); ++it) {
-        if (it->second == id) {
-            const std::string tile = it->first;
-            windows.erase(it);
-            workspace.redock(tile);
-            return;
-        }
-    }
-});
 ```
 
 ### Inheritance

@@ -216,21 +216,12 @@ No example of its own: Interface of a hosted view; TraceViewClient implements it
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 397"
-    if (RenderSurfaceClient* view = workspace.detached_view(tile)) {
-        view->set_text_metrics(&metrics);
-        windows[tile] = host.open_window(*view, workspace.tile(tile)->title, 900, 600);
-    }
-};
-callbacks.redock_requested = [&](const std::string& tile) {
-    if (const auto it = windows.find(tile); it != windows.end()) {
-        host.close_window(it->second);
-        windows.erase(it);
-    }
-    workspace.redock(tile);
-};
-workspace.set_callbacks(callbacks);
-if (!detach.empty() && (!workspace.detach(detach) || host.window_count() != 1)) {
+````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 435"
+/** A view whose content a function paints; the content is drawn again only when it changes. */
+class PaintedView : public mne::viz::RenderSurfaceClient
+{
+public:
+    using Paint = std::function<void(Canvas& canvas, const Rect& area, const Theme& theme, const TextMetrics& metrics)>;
 ````
 
 ## Authors of this file

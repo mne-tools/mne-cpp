@@ -104,6 +104,22 @@ Ticks the client's animations and records its frame into a render target; `rende
 
 ---
 
+### frameCount()
+
+**Returns:**
+
+- *std::int64_t* — The number of frames `renderFrame()` has drawn since the view was made.
+
+---
+
+### rendererName()
+
+**Returns:**
+
+- *std::string* — What draws the frames: "QRhi" and its graphics API once the view drew, e.g. "QRhi Metal".
+
+---
+
 ### setFileDialogHook(hook)
 
 Replaces showing the file dialogs the client asks for, e.g.

@@ -555,11 +555,14 @@ Describes the next frame.
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 374"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 427"
 const Theme theme = dark ? Theme::dark() : Theme::light();
 std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data, true);
 WorkbenchShell& shell = screen->shell();
 TileWorkspace& workspace = shell.workspace();
+std::printf("Window drawn by %s\n", host.renderer_name().c_str());
+const FontTextMetrics metrics(FontLibrary::shared());
+shell.set_text_metrics(&metrics);
 ````
 
 ## Authors of this file

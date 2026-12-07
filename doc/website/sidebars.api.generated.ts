@@ -829,7 +829,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/workflow-step',
         'api/viz/text-editing-event',
         'api/viz/file-dialog-filter',
-        'api/viz/file-dialog-request'
+        'api/viz/file-dialog-request',
+        'api/viz/workbench-host',
+        'api/viz/workbench-host-options'
       ],
     },
     {
@@ -893,7 +895,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz-qt/item-list-view',
         'api/viz-qt/item-tree-view',
         'api/viz-qt/render-surface-view',
-        'api/viz-qt/workbench-window'
+        'api/viz-qt/workbench-window',
+        'api/viz-qt/qt-workbench-host'
       ],
     },
     {

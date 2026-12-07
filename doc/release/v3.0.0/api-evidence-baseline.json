@@ -3,24 +3,24 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 535,
+    "exported_classes": 537,
     "exported_free_functions": 341,
-    "registered_classes": 764,
+    "registered_classes": 767,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
-    "registered_header_only": 221,
+    "registered_header_only": 222,
     "registered_stale": 0,
-    "registered_with_test": 657,
+    "registered_with_test": 660,
     "registered_test_unresolved": 0,
-    "registered_with_example": 557,
+    "registered_with_example": 560,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 111,
     "registered_without_api_page": 0,
-    "with_snippet": 590,
-    "public_api_units": 769,
-    "example_eligible": 560,
+    "with_snippet": 593,
+    "public_api_units": 772,
+    "example_eligible": 563,
     "example_exempt": 209,
-    "eligible_backed_by_registry_example": 555,
+    "eligible_backed_by_registry_example": 558,
     "eligible_used_by_some_example": 3,
     "examples_on_disk": 92,
     "examples_built": 92
@@ -189,13 +189,13 @@
       "with_snippet": 8
     },
     "viz": {
-      "public": 285,
-      "registered": 285,
-      "with_test": 274,
-      "eligible": 111,
-      "eligible_with_registry_example": 111,
+      "public": 288,
+      "registered": 288,
+      "with_test": 277,
+      "eligible": 114,
+      "eligible_with_registry_example": 114,
       "eligible_used_by_example": 0,
-      "with_snippet": 128
+      "with_snippet": 131
     }
   },
   "exported_free_functions": [
@@ -13155,6 +13155,27 @@
       "exempt_reason": "registry: Qt host of the toolkit-free viz::Panel classes, created by the MNE Scan plugins; exercised by test_viz_qt_viewers."
     },
     {
+      "name": "QtWorkbenchHost",
+      "header": "viz/backends/qt/kit/qt_workbench_host.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_qt_render_surface_view",
+      "test_resolves": true,
+      "example": "ex_viz_workbench",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_workbench/qt_window.cpp#qt_workbench_host_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz-qt/qt-workbench-host.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "RenderSurfaceView",
       "header": "viz/backends/qt/kit/render_surface_view.h",
       "library": "viz",
@@ -18023,6 +18044,50 @@
         "ex_viz_workbench/main.cpp#detached_tiles_usage"
       ],
       "api_page": "doc/website/docs/api/viz/workbench-tile.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "WorkbenchHost",
+      "header": "viz/workbench/workbench_host.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_workbench",
+      "test_resolves": true,
+      "example": "ex_viz_workbench",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_workbench/qt_window.cpp#qt_workbench_host_usage",
+        "ex_viz_workbench/main.cpp#workbench_host_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz/workbench-host.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "WorkbenchHostOptions",
+      "header": "viz/workbench/workbench_host.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_workbench",
+      "test_resolves": true,
+      "example": "ex_viz_workbench",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_viz_workbench/qt_window.cpp#qt_workbench_host_usage",
+        "ex_viz_workbench/main.cpp#workbench_host_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz/workbench-host-options.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null

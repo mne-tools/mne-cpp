@@ -31,20 +31,19 @@ No example of its own: One recorded drawing call of a DisplayList, built by Canv
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/mockups.cpp, line 1847"
-    number("threshold", "Impedance threshold", "Impedance", 10.0, 5.0, 50.0, 1.0, 0, "k\xCE\xA9"),
-    status("impedances", "Electrodes", "Impedance", "29 of 32 below threshold", SettingField::Tone::Warning),
-    status("ground", "Ground", "Impedance", "2.1 k\xCE\xA9", SettingField::Tone::Positive),
-    control("measure", ControlDescription::Kind::Command, "Measure impedances", "Impedance"),
-    status("connection", "Connection", "Device", "USB 2.0 \xC2\xB7 firmware 1.24", SettingField::Tone::Positive),
-    status("battery", "Battery", "Device", "86 %", SettingField::Tone::Positive),
-};
-add_controls(form, controls);
-ControlDescription trigger = toggle("trigger", "Trigger input", "Device", true);
-trigger.enabled = false;
-trigger.description = "Not available while impedances are measured";
-add_controls(form, std::span<const ControlDescription>(&trigger, 1));
-FormView& panel = form_view(form, false);
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 436"
+// The host - Qt or SDL - shows the tiles the workspace detaches in windows of their own and docks them again when
+// a window closes or its Dock button is pressed; the menus are native where the host has them
+host.show_detached_tiles(&workspace, &metrics);
+host.set_menus({menu_of("File", {entry_of("palette.open", "Command palette", "Ctrl+K")}), menu_of("View", {entry_of("view.inspector", "Inspector", "Ctrl+I")})});
+host.set_command_handler([&shell](const std::string& id) {
+    shell.trigger(id);
+});
+// A tile detached at the start gets its window at once
+if (!detach.empty() && (!workspace.detach(detach) || host.detached_tile_window(detach) == 0)) {
+    std::fprintf(stderr, "Tile %s was not shown in a window of its own\n", detach.c_str());
+    host.show_detached_tiles(nullptr);
+    return 1;
 ````
 
 ### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)

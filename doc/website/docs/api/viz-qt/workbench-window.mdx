@@ -200,6 +200,69 @@ Asks for a file to save to with the native dialog.
 
 ---
 
+### openWindow(client, title, width, height)
+
+Opens a top-level window showing `client`, e.g.
+
+a detached tile or a second view.
+
+**Parameters:**
+
+- **client** : *[RenderSurfaceClient](/docs/api/viz/render-surface-client) &*
+  The view to show, not owned; it outlives the window or the window is closed first.
+
+- **title** : *const std::string &*
+  Title of the window.
+
+- **width** : *int*
+  Width in logical units.
+
+- **height** : *int*
+  Height in logical units.
+
+**Returns:**
+
+- *int* — An id of the window, greater than 0.
+
+---
+
+### closeWindow(id)
+
+Closes a window of `openWindow()`; its client is detached at once.
+
+The window closed handler is not called.
+
+**Parameters:**
+
+- **id** : *int*
+  The window.
+
+---
+
+### setWindowClosedHandler(handler)
+
+Sets a handler called when the user closes a window of `openWindow()` that does not show a detached tile.
+
+**Parameters:**
+
+- **handler** : *std::function&lt; void(int id)&gt;*
+  Called with the window's id after it closed.
+
+---
+
+### setCloseHandler(handler)
+
+Sets who decides when the window is asked to close, e.g.
+
+to ask before a recording would end.
+
+**Parameters:**
+
+- **handler** : *std::function&lt; bool()&gt;*
+  Returns whether the window may close; without a handler it closes.
+
+---
+
 ## Example
 
 - Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.

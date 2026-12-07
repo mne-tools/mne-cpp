@@ -1,0 +1,223 @@
+---
+id: qt-workbench-host
+title: "mne::viz::qt::QtWorkbenchHost"
+sidebar_label: QtWorkbenchHost
+sidebar_position: 134
+---
+
+# QtWorkbenchHost
+
+**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/kit/qt_workbench_host.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/kit/qt_workbench_host.h)
+
+`#include <mne/viz/backends/qt/viz_qt.h>`
+
+Minimal include: `#include <mne/viz/backends/qt/kit/qt_workbench_host.h>`
+
+```cpp
+class mne::viz::qt::QtWorkbenchHost
+```
+
+Runs an application drawn by mne_viz in Qt: a [`WorkbenchWindow`](/docs/api/viz-qt/workbench-window) with native menus and file dialogs, top-level windows for detached tiles and the Qt event loop.
+
+Makes the QApplication if there is none yet.
+
+```cpp title="src/examples/ex_viz_workbench/qt_window.cpp"
+// The workbench in Qt through the toolkit-free host interface; the same run_in_host() runs it in SDL
+WorkbenchHostOptions options;
+options.application = "ex_viz_workbench";
+options.title = "MNE Scan";
+qt::QtWorkbenchHost host(options);
+return run_in_host(host, which, dark, frames, data, detach);
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    WorkbenchHost <|-- QtWorkbenchHost
+    click WorkbenchHost href "../../viz/workbench-host/"
+```
+
+---
+
+## Public Methods
+
+### QtWorkbenchHost(options)
+
+Makes the QApplication if needed and the main window, not shown before `run()`.
+
+**Parameters:**
+
+- **options** : *const [WorkbenchHostOptions](/docs/api/viz/workbench-host-options) &*
+  Application name, title, size and icon of the main window.
+
+---
+
+### ~QtWorkbenchHost()
+
+Closes the windows and the QApplication it made.
+
+---
+
+### QtWorkbenchHost()
+
+---
+
+### operator=()
+
+---
+
+### QtWorkbenchHost()
+
+---
+
+### operator=()
+
+---
+
+### window()
+
+**Returns:**
+
+- *[WorkbenchWindow](/docs/api/viz-qt/workbench-window) &* — The main window, e.g. for its native file dialogs.
+
+---
+
+### is_open()
+
+**Returns:**
+
+- *bool* — true: Qt opens its windows or aborts.
+
+---
+
+### error()
+
+**Returns:**
+
+- *const std::string &* — An empty text.
+
+---
+
+### renderer_name()
+
+**Returns:**
+
+- *std::string* — "QRhi" and its graphics API once the main window drew, e.g. "QRhi Metal".
+
+---
+
+### native_menus()
+
+**Returns:**
+
+- *bool* — true: the menus are the native menu bar (the global menu on macOS).
+
+---
+
+### set_menus(menus)
+
+Builds the native menu bar.
+
+**Parameters:**
+
+- **menus** : *const std::vector&lt; [MenuItemDescription](/docs/api/viz/menu-item-description) &gt; &*
+  The menus; they replace the previous ones.
+
+---
+
+### run(root, tick)
+
+Shows `root` in the main window and runs the Qt event loop until the window closes.
+
+**Parameters:**
+
+- **root** : *[RenderSurfaceClient](/docs/api/viz/render-surface-client) &*
+  The client of the main window.
+
+- **tick** : *const std::function&lt; void(std::int64_t now_ms)&gt; &*
+  Called every 16 ms with the clock of the views in milliseconds.
+
+**Returns:**
+
+- *int* — The number of frames the main window drew.
+
+---
+
+### close()
+
+Closes the main window without asking the close handler and ends `run()`.
+
+---
+
+### open_window(client, title, width, height)
+
+Opens a top-level window showing `client`.
+
+**Parameters:**
+
+- **client** : *[RenderSurfaceClient](/docs/api/viz/render-surface-client) &*
+  The view to show; it outlives the window or the window is closed first.
+
+- **title** : *const std::string &*
+  Title of the window.
+
+- **width** : *int*
+  Width in logical units.
+
+- **height** : *int*
+  Height in logical units.
+
+**Returns:**
+
+- *int* — An id of the window, greater than 0.
+
+---
+
+### close_window(id)
+
+Closes a window of `open_window()`.
+
+**Parameters:**
+
+- **id** : *int*
+  The window.
+
+---
+
+### post(task)
+
+Runs `task` in the Qt event loop after the current event; safe to call from any thread.
+
+**Parameters:**
+
+- **task** : *std::function&lt; void()&gt;*
+  What to run.
+
+---
+
+### last_frame_ms()
+
+**Returns:**
+
+- *double* — The milliseconds the main window's last frame took on the CPU: building and recording it.
+
+---
+
+### frame_count()
+
+**Returns:**
+
+- *std::int64_t* — The number of frames the main window has drawn.
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -35,6 +35,8 @@ const FontTextMetrics metrics(options.fonts);
 classDiagram
     RenderSurface <|-- SDLHost
     click RenderSurface href "../../viz/render-surface/"
+    WorkbenchHost <|-- SDLHost
+    click WorkbenchHost href "../../viz/workbench-host/"
 ```
 
 ---
@@ -57,6 +59,14 @@ Check `is_open()` afterwards.
 ### ~SDLHost()
 
 Closes the window and shuts SDL down.
+
+---
+
+### SDLHost()
+
+---
+
+### operator=()
 
 ---
 
@@ -100,6 +110,25 @@ Closes the window and shuts SDL down.
 
 ---
 
+### native_menus()
+
+**Returns:**
+
+- *bool* — false: the application draws its menu itself (e.g. [`WorkbenchShell`](/docs/api/viz/workbench-shell)'s application menu).
+
+---
+
+### set_menus(menus)
+
+Ignores the menus: SDL has no native menu bar.
+
+**Parameters:**
+
+- **menus** : *const std::vector&lt; [MenuItemDescription](/docs/api/viz/menu-item-description) &gt; &*
+  The menus.
+
+---
+
 ### set_key_handler(handler)
 
 Sets a handler that sees key presses before the client, e.g.
@@ -116,6 +145,8 @@ for the application's shortcuts.
 ### run(client, before_frame)
 
 Shows `client` and runs the event loop until the window closes, Escape is pressed or the frame limit is reached.
+
+Closing the window or Escape ask the close handler (`set_close_handler()`) first; while it refuses, the loop runs on.
 
 **Parameters:**
 
@@ -170,16 +201,14 @@ The closed handler is not called.
 
 ---
 
-### set_window_closed_handler(handler)
+### post(task)
 
-Sets a handler called when the user closes a window opened by `open_window()`, e.g.
-
-to dock a tile again.
+Runs `task` in the event loop of `run()` before the next frame; safe to call from any thread.
 
 **Parameters:**
 
-- **handler** : *std::function&lt; void(int id)&gt;*
-  Called with the window's id after it closed.
+- **task** : *std::function&lt; void()&gt;*
+  What to run.
 
 ---
 
@@ -193,9 +222,9 @@ to dock a tile again.
 
 ### close()
 
-Ends `run()` before its next frame, e.g.
+Ends `run()` before its next frame without asking the close handler, e.g.
 
-from `before_frame` when the application is done; the window stays open until the host is destroyed.
+from `before_frame` when the application is done; before `run()` it makes the next `run()` return at once. The window stays open until the host is destroyed.
 
 ---
 
@@ -212,6 +241,14 @@ from `before_frame` when the application is done; the window stays open until th
 **Returns:**
 
 - *double* — The milliseconds the last frame of the main window took to build, draw and present.
+
+---
+
+### frame_count()
+
+**Returns:**
+
+- *std::int64_t* — The number of frames the main window has drawn since the host was made.
 
 ---
 

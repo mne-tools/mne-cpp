@@ -13,7 +13,7 @@ Coverage from `4e4bef9ad` (https://github.com/mne-tools/mne-cpp/actions/runs/463
 | G2 | Applications >= 70.0% line | 60.77% | **open** |
 | G2 | Tools >= 85.0% line | 92.29% | met |
 | G2 | Libraries >= 70.0% branch | 70.52% | met |
-| G3 | Eligible APIs have an executable example | 99.11% of 560; 590 snippets | **open** |
+| G3 | Eligible APIs have an executable example | 99.11% of 563; 593 snippets | **open** |
 | G3 | Exported API is registered | 5 exported classes unregistered | **open** |
 | G4 | Documentation images generated in CI | 15 referenced, 0 without producer, placeholders in 0 workflows | met |
 | G4 | Visual regression compares to goldens | 15 golden comparisons | met |
@@ -26,9 +26,9 @@ Coverage from `4e4bef9ad` (https://github.com/mne-tools/mne-cpp/actions/runs/463
 | G8 | Documented setup works on linux | passed in 31 min, checkout 0.8 GiB; setup minutes over pinned runs: 22 -> 20 -> 18 -> 16 -> 31 | met |
 | G8 | Documented setup works on macos | passed in 26 min, checkout 1.0 GiB; setup minutes over pinned runs: 27 -> 31 -> 23 -> 29 -> 26 | met |
 | G8 | Documented setup works on windows | passed in 64 min, checkout 1.5 GiB; setup minutes over pinned runs: 1 -> 1 -> 2 -> 1 -> 64 | met |
-| G13 | Libraries Qt-free except `viz_qt` | 22 of 23 libraries Qt-free; 2,409 Qt tokens in `viz/backends/qt` | met |
+| G13 | Libraries Qt-free except `viz_qt` | 22 of 23 libraries Qt-free; 2,434 Qt tokens in `viz/backends/qt` | met |
 | G13 | Command-line tools Qt-free except window code | 2 of 86 tools use Qt (acquisition/mne_acq, visualization/mne_screenshot_regression); 0 Qt tokens in 0 non-window files, 0 std-replaceable tokens in window files | met |
-| G13 | Applications: no Qt in non-UI files | 96 non-UI files with 2,739 Qt tokens in 2 of 8 applications and MNE Scan plugins; 181 UI files, 18,799 Qt tokens in all | **open** |
+| G13 | Applications: no Qt in non-UI files | 96 non-UI files with 2,739 Qt tokens in 2 of 8 applications and MNE Scan plugins; 181 UI files, 18,789 Qt tokens in all | **open** |
 
 Detailed reports: [test inventory](test-inventory.md), [coverage](coverage-baseline.md), [API evidence](api-evidence-baseline.md), [visual](visual-baseline.md), [maintainability](maintainability-baseline.md), [parity evidence](parity-baseline.md), [MNE-Python gap](mne-python-gap.md), [Qt usage](qt-usage-baseline.md).
 
