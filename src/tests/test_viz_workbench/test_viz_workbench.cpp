@@ -1437,6 +1437,85 @@ void test_shell_text_input()
     CHECK(!shell.handle_text_editing(composing));
 }
 
+void test_narrow_headers()
+{
+    SolidView view(Color{255, 255, 255});
+    const FontTextMetrics metrics(FontLibrary::shared());
+    // A stack of four conditions, as MNE Scan shows its evoked responses
+    TileWorkspace workspace;
+    workspace.set_text_metrics(&metrics);
+    for (int i = 0; i < 4; ++i) {
+        WorkbenchTile evoked = tile("e" + std::to_string(i), view);
+        evoked.title = "Evoked \xC2\xB7 Auditory " + std::string(i % 2 == 0 ? "left" : "right") + (i >= 2 ? " deviant" : "");
+        evoked.badge = "11 averages";
+        evoked.short_badge = "11 avg";
+        evoked.view_kinds = {"Butterfly", "Layout"};
+        workspace.add_tile(evoked, i == 0 ? std::string() : "e0");
+    }
+    workspace.focus_tile("e0");
+    // At every width the header keeps the icon, the full title as its tooltip, a way to every tab and, from the
+    // width of the narrowest MNE Scan layout on, the number of averages
+    for (double width = 120.0; width <= 1200.0; width += 10.0) {
+        workspace.set_view_size(width, 400.0);
+        static_cast<void>(workspace.frame(target_of(static_cast<int>(width), 400)));
+        const std::optional<Rect> title = workspace.region_rect("tab:e0");
+        CHECK(title.has_value());
+        if (!title) {
+            continue;
+        }
+        const bool tabs = workspace.region_rect("tab:e1").has_value();
+        CHECK(tabs != workspace.region_rect("tile:e0:stack").has_value() || width < 140.0);
+        if (!tabs) {
+            CHECK(workspace.tooltip(title->x + 14.0, title->center().y).starts_with("Evoked \xC2\xB7 Auditory left"));
+        }
+        if (width >= 260.0) {
+            CHECK(workspace.region_rect("badge:e0").has_value());
+            CHECK(workspace.tooltip(workspace.region_rect("badge:e0")->center().x, workspace.region_rect("badge:e0")->center().y) == "11 averages");
+        }
+    }
+    // A narrow stack keeps its view kinds and shows a switcher, which lists the conditions
+    workspace.set_view_size(440.0, 400.0);
+    static_cast<void>(workspace.frame(target_of(440, 400)));
+    CHECK(workspace.region_rect("tile:e0:kind:1").has_value() && workspace.region_rect("badge:e0").has_value());
+    CHECK(workspace.region_rect("tile:e0:stack").has_value());
+    click(workspace, workspace.region_rect("tile:e0:stack")->center());
+    workspace.handle_key(key(Key::End));
+    workspace.handle_key(key(Key::Return));
+    CHECK(workspace.layout().focused_tile() == "e3");
+    // Wide, the stack shows its tabs again
+    workspace.set_view_size(1400.0, 400.0);
+    static_cast<void>(workspace.frame(target_of(1400, 400)));
+    CHECK(workspace.region_rect("tab:e1").has_value() && !workspace.region_rect("tile:e3:stack").has_value());
+
+    // A tile too narrow for its view kinds lists them in its overflow menu
+    TileWorkspace narrow;
+    narrow.set_text_metrics(&metrics);
+    std::vector<int> kinds;
+    TileWorkspace::Callbacks callbacks;
+    callbacks.view_kind_changed = [&](const std::string&, int kind) {
+        kinds.push_back(kind);
+    };
+    narrow.set_callbacks(callbacks);
+    WorkbenchTile raw = tile("raw", view);
+    raw.title = "Raw data";
+    raw.badge = "MEG 306 \xC2\xB7 1 kHz";
+    raw.view_kinds = {"Traces", "Spectrum"};
+    narrow.add_tile(raw);
+    narrow.set_view_size(260.0, 300.0);
+    static_cast<void>(narrow.frame(target_of(260, 300)));
+    CHECK(!narrow.region_rect("tile:raw:kind:0").has_value());
+    click(narrow, narrow.region_rect("tile:raw:menu")->center());
+    narrow.handle_key(key(Key::Home));
+    narrow.handle_key(key(Key::Down));
+    narrow.handle_key(key(Key::Return));
+    CHECK(kinds == std::vector<int>{1} && narrow.tile("raw")->view_kind == 1);
+    // The badge shortened to its first part keeps the full badge as its tooltip
+    const std::optional<Rect> badge = narrow.region_rect("badge:raw");
+    CHECK(badge.has_value() && badge->width < 90.0 && narrow.tooltip(badge->center().x, badge->center().y) == "MEG 306 \xC2\xB7 1 kHz");
+}
+
+//=============================================================================================================
+
 void test_event_strip_ticks()
 {
     // Labels of 6 units per character, as a monospaced font would give them
@@ -1518,6 +1597,7 @@ int main()
     test_shell_damage();
     test_shell_text_input();
     test_event_strip_ticks();
+    test_narrow_headers();
     test_goldens();
     if (g_failures != 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);

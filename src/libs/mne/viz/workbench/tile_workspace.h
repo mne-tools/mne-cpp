@@ -121,6 +121,7 @@ struct WorkbenchTile
     std::string status_text;                         /**< Status chip in the header, e.g. "Live"; empty for none. */
     bool closable = true;                            /**< Whether the tile can be closed. */
     std::string short_title;                         /**< Title of a narrow tile, e.g. "Topo"; empty to shorten the title. @since 3.0.0 */
+    std::string short_badge;                         /**< Badge of a narrow tile, e.g. "48 avg", kept before the title; empty to shorten the badge to its first part, dropped before the title. @since 3.0.0 */
 };
 
 //=============================================================================================================
@@ -129,7 +130,11 @@ struct WorkbenchTile
  * whose tabs are reordered and docked by dragging, maximise and restore, close, and detach into a window of the host.
  *
  * Every tile has a header (icon, title, stream badge, status chip, view-kind switcher, maximise and overflow menu)
- * and optional quick-control groups floating over its content. The workspace composes the frames of its children
+ * and optional quick-control groups floating over its content. A narrow header keeps the icon and gives up the rest
+ * in order of importance: the maximise button (the overflow menu maximises too), the title (to its first part, its
+ * short title, a few letters, then the tooltip), the badge (to its short form; a tile with a short badge keeps it
+ * before its title) and last the view-kind switcher, whose kinds the overflow menu then lists. A tab stack whose tabs do not fit shows its active tile with a switcher that
+ * lists the others. The workspace composes the frames of its children
  * with a SurfaceCompositor, routes input to the tile under the pointer (or the focused tile for keys) and gives each
  * child an EmbeddedSurface. Detaching asks the host (Callbacks::detach_requested) to show detached_view() in a
  * window of its own; docking asks it (Callbacks::redock_requested) to close that window.
@@ -449,6 +454,7 @@ private:
         Rect content;
         RenderSurfaceSize size;
         std::unique_ptr<DetachedTileView> detached;
+        bool kinds_in_menu = false; /**< The header had no room for the view-kind switcher. */
     };
 
     struct Drag
@@ -488,6 +494,8 @@ private:
     ControlState control_state(const std::string& id, bool enabled = true) const;
     void activate_region(const std::string& id);
     void open_tile_menu(const std::string& tile, const Rect& anchor);
+    void open_stack_menu(const std::string& tile, const Rect& anchor);
+    void choose_menu_item(const std::string& chosen);
     void update_drop_target(Point p);
     void changed_layout();
     std::string child_at(Point p) const;

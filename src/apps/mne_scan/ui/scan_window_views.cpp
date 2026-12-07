@@ -300,6 +300,7 @@ void ScanWindow::apply_result(const std::shared_ptr<ScanResultData>& result)
                     const std::string name = condition_name(evoked->condition_name());
                     tile.title = name.empty() ? "Evoked" : "Evoked \xC2\xB7 " + name;
                     tile.badge = std::format("{} averages", evoked->averages());
+                    tile.short_badge = std::format("{} avg", evoked->averages());
                     tile.status = evoked->averages() > before ? StatusSeverity::Positive : StatusSeverity::Neutral;
                     tile.status_text = evoked->averages() > 0 ? std::string() : "Waiting";
                     m_workspace.update_tile(tile);
@@ -329,6 +330,7 @@ void ScanWindow::apply_result(const std::shared_ptr<ScanResultData>& result)
             if (const WorkbenchTile* existing = m_workspace.tile(id)) {
                 WorkbenchTile tile = *existing;
                 tile.badge = averaged ? std::format("{} \xC2\xB7 {} averages", method, sources->averages()) : method + " \xC2\xB7 live";
+                tile.short_badge = averaged ? std::format("{} avg", sources->averages()) : method;
                 tile.status = StatusSeverity::Positive;
                 tile.status_text = averaged ? "Averaged" : "Live";
                 m_workspace.update_tile(tile);
@@ -633,6 +635,7 @@ bool ScanWindow::add_tile(const TileSpec& spec)
         tile.title = "Evoked";
         tile.icon = Icon::Activity;
         tile.badge = "0 averages";
+        tile.short_badge = "0 avg";
         tile.view_kinds = {"Butterfly", "Layout"};
         QuickControl sensorsControl = quick("sensors", QuickControl::Kind::Choice, "Sensors");
         sensorsControl.options = {"Grad", "Mag", "EEG"};
@@ -708,6 +711,7 @@ bool ScanWindow::add_tile(const TileSpec& spec)
         tile.short_title = "Hb";
         tile.icon = Icon::Droplet;
         tile.badge = "HbO \xC2\xB7 HbR";
+        tile.short_badge = "HbO/HbR";
         tile.status = running ? StatusSeverity::Positive : StatusSeverity::Neutral;
         tile.status_text = running ? "Live" : std::string();
     } else if (spec.kind == "block_average") {

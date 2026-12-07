@@ -23,6 +23,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <format>
+#include <limits>
 #include <numbers>
 #include <tuple>
 #include <utility>
@@ -562,7 +564,7 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
     const Rect& r = stack.rect;
     const Rect header{r.x, r.y, r.width, kHeader};
     const std::string& activeId = stack.tiles[static_cast<std::size_t>(stack.active)];
-    const TileState* active = state(activeId);
+    TileState* active = state(activeId);
     if (!active) {
         return;
     }
@@ -571,18 +573,146 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
     canvas.set_pen(Pen{t.separator, 1.0});
     canvas.draw_line({r.x + 1.0, header.bottom() - 0.5}, {r.right() - 1.0, header.bottom() - 0.5});
 
-    // Right side: overflow menu, maximise, view kinds
-    double right = header.right() - 6.0;
+    // The overflow menu is always there; maximise and the view kinds only with room
     const double by = header.center().y - kHeaderButton / 2.0;
-    const Rect menu{right - kHeaderButton, by, kHeaderButton, kHeaderButton};
+    const Rect menu{header.right() - 6.0 - kHeaderButton, by, kHeaderButton, kHeaderButton};
     painter.icon_button(menu, Icon::More, control_state("tile:" + activeId + ":menu"));
     m_regions.add(HitRegion{menu, "tile:" + activeId + ":menu", "More", true});
-    right = menu.x - 2.0;
     const bool maximised = m_layout.maximised() == activeId;
     const Font titleFont = t.font(t.label_font_size, true);
-    const double titleStart = header.x + 12.0 + t.icon_size + 8.0;
-    // A narrow tile gives the room of its maximise button to the title; the overflow menu still maximises it
-    if (maximised || stack.tiles.size() > 1 || titleStart + painter.text_width(titleFont, tile.title) + 1.0 <= right - kHeaderButton - 8.0) {
+    const Font badgeFont = t.mono_font(t.caption_font_size);
+    const Font kindFont = t.font(t.font_size, true);
+    double kindCell = 0.0;
+    for (const std::string& kind : tile.view_kinds) {
+        kindCell = std::max(kindCell, painter.text_width(kindFont, kind) + 20.0);
+    }
+    const double kindsWidth = std::ceil(kindCell * static_cast<double>(tile.view_kinds.size()) + 4.0);
+    const bool kindsFit = tile.view_kinds.size() > 1 && kindsWidth < r.width * 0.45;
+    const auto furniture_right = [&](bool withMaximise, bool withKinds) {
+        return (withMaximise ? menu.x - 2.0 - kHeaderButton - 8.0 : menu.x - 6.0) - (withKinds ? kindsWidth + 10.0 : 0.0);
+    };
+
+    const double left = header.x + 12.0;
+    const double iconRoom = t.icon_size + 8.0;
+    // The tabs of a stack, if all fit beside the furniture with the shortest badge and the status of the shown tile
+    double tabsWidth = 0.0;
+    for (const std::string& id : stack.tiles) {
+        if (const TileState* s = state(id)) {
+            tabsWidth += std::min(220.0, t.icon_size_small + 8.0 + painter.text_width(titleFont, s->tile.title) + 20.0 + (s->tile.closable ? 20.0 : 0.0)) + 4.0;
+        }
+    }
+    const std::string& shortestBadge = tile.short_badge.empty() ? tile.badge : tile.short_badge;
+    const double tabsRoom = tabsWidth + 6.0 + (shortestBadge.empty() ? 0.0 : painter.text_width(badgeFont, shortestBadge) + 14.0 + 8.0) +
+        (tile.status_text.empty() ? 0.0 : painter.chip_width(tile.status_text) + 1.0);
+    const bool tabs = stack.tiles.size() > 1 && left + tabsRoom <= furniture_right(true, kindsFit);
+
+    // The header that keeps the most, by the cost of what it gives up: the maximise button first, then the title
+    // (to its first part, its short title, a few letters, nothing), the badge (to its short form, then nothing) and
+    // the view kinds
+    struct Level
+    {
+        std::string text;
+        double cost = 0.0;
+        bool elide = false;
+    };
+    std::vector<Level> titles{{tile.title, 0.0, false}};
+    std::vector<Level> badges{{tile.badge, 0.0, false}};
+    if (!tabs) {
+        if (const std::size_t part = tile.title.find(" \xC2\xB7 "); part != std::string::npos) {
+            titles.push_back({tile.title.substr(0, part), 1.0, false});
+        }
+        if (!tile.short_title.empty() && tile.short_title != tile.title) {
+            titles.push_back({tile.short_title, 2.0, false});
+        }
+        titles.push_back({tile.title, 4.0, true});
+        titles.push_back({std::string(), 6.0, false});
+        if (!tile.badge.empty()) {
+            if (!tile.short_badge.empty() && tile.short_badge != tile.badge) {
+                badges.push_back({tile.short_badge, 1.0, false});
+            }
+            if (const std::size_t part = tile.badge.find(" \xC2\xB7 "); part != std::string::npos) {
+                badges.push_back({tile.badge.substr(0, part), 2.0, false});
+            }
+            // A tile with a short badge (e.g. the number of averages) keeps it before its title, others drop it first
+            badges.push_back({std::string(), tile.short_badge.empty() ? 4.5 : 7.0, false});
+        }
+    } else if (!tile.short_badge.empty() && tile.short_badge != tile.badge) {
+        badges.push_back({tile.short_badge, 1.0, false});
+    }
+    std::vector<Level> chips{{tile.status_text, 0.0, false}};
+    if (!tile.status_text.empty()) {
+        chips.push_back({std::string(), 5.0, false});
+    }
+    struct Furniture
+    {
+        bool maximise = true;
+        bool kinds = false;
+        double cost = 0.0;
+    };
+    std::vector<Furniture> furnitures{{true, kindsFit, 0.0}};
+    furnitures.push_back({maximised, kindsFit, 0.5});
+    if (kindsFit) {
+        furnitures.push_back({maximised, false, 7.0});
+    }
+    // A stack whose tabs do not fit shows its active tile with a switcher of the others
+    const std::string stackText = tabs || stack.tiles.size() < 2 ? std::string() : std::format("{}/{}", stack.active + 1, stack.tiles.size());
+    const Font stackFont = t.font(t.caption_font_size, true);
+    const double switcherWidth = stackText.empty() ? 0.0 : painter.text_width(stackFont, stackText) + t.icon_size_small + 20.0;
+    const double minElided = painter.text_width(titleFont, "Abcd\xE2\x80\xA6") + 1.0;
+    const auto width_of = [&](const Font& font, const std::string& text) {
+        return text.empty() ? 0.0 : painter.text_width(font, text) + 1.0;
+    };
+    double best = std::numeric_limits<double>::infinity();
+    Furniture chosenFurniture{true, kindsFit, 0.0};
+    std::string shown;
+    std::string badge;
+    std::string chip;
+    for (const Furniture& f : furnitures) {
+        const double room = furniture_right(f.maximise, f.kinds) - left - (tabs ? 0.0 : iconRoom);
+        for (const Level& title : titles) {
+            for (const Level& b : badges) {
+                for (const Level& c : chips) {
+                    const double cost = f.cost + title.cost + b.cost + c.cost;
+                    if (cost >= best) {
+                        continue;
+                    }
+                    const double others = (switcherWidth > 0.0 ? switcherWidth + 8.0 : 0.0) + (b.text.empty() ? 0.0 : width_of(badgeFont, b.text) + 13.0 + 8.0) +
+                        (c.text.empty() ? 0.0 : painter.chip_width(c.text) + 1.0);
+                    double titleWidth = 0.0;
+                    if (tabs) {
+                        titleWidth = tabsWidth - 4.0;
+                    } else if (title.elide) {
+                        titleWidth = room - others - 10.0;
+                        if (titleWidth < minElided || titleWidth >= width_of(titleFont, title.text)) {
+                            continue; // too narrow, or not shortened at all
+                        }
+                    } else if (!title.text.empty()) {
+                        titleWidth = width_of(titleFont, title.text);
+                    }
+                    const double used = (titleWidth > 0.0 ? titleWidth + 10.0 : 0.0) + others;
+                    if (used > room) {
+                        continue;
+                    }
+                    best = cost;
+                    chosenFurniture = f;
+                    shown = title.elide ? painter.elided(title.text, titleFont, titleWidth) : title.text;
+                    badge = b.text;
+                    chip = c.text;
+                }
+            }
+        }
+    }
+    if (!std::isfinite(best)) {
+        // Not even the icon has room beside the overflow menu
+        chosenFurniture = Furniture{maximised, false, 0.0};
+        shown.clear();
+        badge.clear();
+        chip.clear();
+    }
+
+    // Right side: maximise, view kinds
+    double right = menu.x - 2.0;
+    if (chosenFurniture.maximise) {
         const Rect maximise{right - kHeaderButton, by, kHeaderButton, kHeaderButton};
         painter.icon_button(maximise, maximised ? Icon::Restore : Icon::Maximize, control_state("tile:" + activeId + ":maximise"));
         m_regions.add(HitRegion{maximise, "tile:" + activeId + ":maximise", maximised ? "Restore" : "Maximise", true});
@@ -590,59 +720,51 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
     } else {
         right = menu.x - 6.0;
     }
-
-    if (tile.view_kinds.size() > 1) {
-        const Font font = t.font(t.font_size, true);
-        double cell = 0.0;
-        for (const std::string& kind : tile.view_kinds) {
-            cell = std::max(cell, painter.text_width(font, kind) + 20.0);
-        }
-        const double w = std::ceil(cell * static_cast<double>(tile.view_kinds.size()) + 4.0);
-        if (w < r.width * 0.45) {
-            const Rect seg{right - w, header.center().y - 13.0, w, 26.0};
-            int hovered = -1;
-            for (std::size_t i = 0; i < tile.view_kinds.size(); ++i) {
-                const std::string id = "tile:" + activeId + ":kind:" + std::to_string(i);
-                const Rect cellRect{seg.x + cell * static_cast<double>(i) + 2.0, seg.y, cell, seg.height};
-                if (m_hovered == id) {
-                    hovered = static_cast<int>(i);
-                }
-                m_regions.add(HitRegion{cellRect, id, tile.view_kinds[i], true});
+    active->kinds_in_menu = tile.view_kinds.size() > 1 && !chosenFurniture.kinds;
+    if (chosenFurniture.kinds) {
+        const Rect seg{right - kindsWidth, header.center().y - 13.0, kindsWidth, 26.0};
+        int hovered = -1;
+        for (std::size_t i = 0; i < tile.view_kinds.size(); ++i) {
+            const std::string id = "tile:" + activeId + ":kind:" + std::to_string(i);
+            const Rect cellRect{seg.x + kindCell * static_cast<double>(i) + 2.0, seg.y, kindCell, seg.height};
+            if (m_hovered == id) {
+                hovered = static_cast<int>(i);
             }
-            painter.segmented(seg, tile.view_kinds, tile.view_kind, hovered, ControlState{});
-            right = seg.x - 10.0;
+            m_regions.add(HitRegion{cellRect, id, tile.view_kinds[i], true});
         }
+        painter.segmented(seg, tile.view_kinds, tile.view_kind, hovered, ControlState{});
+        right = seg.x - 10.0;
     }
 
-    // Left side: tabs, or the title with its badge and status
-    double x = header.x + 12.0;
-    if (stack.tiles.size() == 1) {
+    // Left side: the tabs, or the icon and title of the shown tile (with the stack's switcher), then badge and status
+    double x = left;
+    if (!tabs) {
         const std::string id = "tab:" + activeId;
         painter.icon(tile.icon, Rect{x, header.center().y - t.icon_size / 2.0, t.icon_size, t.icon_size}, focused ? t.accent_foreground : t.muted_text);
-        x += t.icon_size + 8.0;
-        // A title without room degrades to its first part ("Evoked · Deviant" to "Evoked"), its short title, a few
-        // letters, then the icon alone; the full title is the tooltip then
-        const double room = std::max(0.0, right - x);
-        std::string shown = tile.title;
-        if (painter.text_width(titleFont, shown) + 1.0 > room) {
-            const std::size_t part = shown.find(" \xC2\xB7 ");
-            if (part != std::string::npos && painter.text_width(titleFont, shown.substr(0, part)) + 1.0 <= room) {
-                shown.resize(part);
-            } else if (!tile.short_title.empty() && painter.text_width(titleFont, tile.short_title) + 1.0 <= room) {
-                shown = tile.short_title;
-            } else if (painter.text_width(titleFont, "Abcd\xE2\x80\xA6") + 1.0 <= room) {
-                shown = painter.elided(shown, titleFont, room);
-            } else {
-                shown.clear();
-            }
-        }
-        const double titleWidth = shown.empty() ? 0.0 : painter.text_width(titleFont, shown) + 1.0;
+        x += iconRoom;
+        const double titleWidth = width_of(titleFont, shown);
         if (!shown.empty()) {
             painter.text(Rect{x, header.y, titleWidth, header.height}, shown, titleFont, t.text);
         }
         m_regions.add(HitRegion{Rect{header.x, header.y, std::max(x - header.x, x + titleWidth - header.x), header.height}, id,
-                                shown == tile.title ? std::string("Drag to move") : tile.title + " \xC2\xB7 drag to move", false});
-        x += titleWidth + 10.0;
+                                shown == tile.title && stackText.empty() ? std::string("Drag to move") : tile.title + " \xC2\xB7 drag to move", false});
+        x += titleWidth > 0.0 ? titleWidth + 10.0 : 0.0;
+        if (!stackText.empty()) {
+            const std::string switcherId = "tile:" + activeId + ":stack";
+            const Rect switcher{x, header.center().y - 11.0, switcherWidth, 22.0};
+            const ControlState s = control_state(switcherId);
+            canvas.set_pen(Pen{t.border, 1.0});
+            canvas.set_brush(Brush::solid(s.hovered ? t.hover : t.surface));
+            canvas.draw_rounded_rect(switcher.adjusted(0.5, 0.5, -0.5, -0.5), t.radius_small, t.radius_small);
+            painter.text(Rect{switcher.x + 8.0, switcher.y, switcher.width - 12.0 - t.icon_size_small, switcher.height}, stackText, stackFont, t.muted_text);
+            painter.icon(Icon::ChevronDown, Rect{switcher.right() - 6.0 - t.icon_size_small, header.center().y - t.icon_size_small / 2.0, t.icon_size_small, t.icon_size_small},
+                         t.muted_text);
+            if (s.focused) {
+                painter.focus_ring(switcher, t.radius_small);
+            }
+            m_regions.add(HitRegion{switcher, switcherId, std::format("{} views here: choose one", stack.tiles.size()), true});
+            x = switcher.right() + 8.0;
+        }
     } else {
         for (std::size_t i = 0; i < stack.tiles.size(); ++i) {
             const TileState* s = state(stack.tiles[i]);
@@ -653,10 +775,7 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
             const std::string id = "tab:" + s->tile.id;
             const double textWidth = painter.text_width(titleFont, s->tile.title);
             const double closeRoom = s->tile.closable ? 20.0 : 0.0;
-            const double w = std::min(220.0, t.icon_size + 8.0 + textWidth + 20.0 + closeRoom);
-            if (x + w > right) {
-                break;
-            }
+            const double w = std::min(220.0, t.icon_size_small + 8.0 + textWidth + 20.0 + closeRoom);
             const Rect tab{x - 6.0, header.y + 5.0, w, header.height - 10.0};
             if (isActive) {
                 canvas.set_pen(Pen::none());
@@ -687,25 +806,26 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
         }
     }
 
-    // Stream badge and status of the shown tile, each only if it fits whole
-    const Font badgeFont = t.mono_font(t.caption_font_size);
-    const double badgeWidth = tile.badge.empty() ? 0.0 : painter.text_width(badgeFont, tile.badge) + 14.0;
-    if (!tile.badge.empty() && x + badgeWidth <= right) {
-        const double w = badgeWidth;
-        const Rect badge{x, header.center().y - 10.0, w, 20.0};
-        canvas.set_pen(Pen::none());
-        canvas.set_brush(Brush::solid(t.surface_sunken));
-        canvas.draw_rounded_rect(badge, t.radius_small, t.radius_small);
-        canvas.set_pen(Pen{t.separator, 1.0});
-        canvas.set_brush(Brush{});
-        canvas.draw_rounded_rect(badge.adjusted(0.5, 0.5, -0.5, -0.5), t.radius_small, t.radius_small);
-        painter.text(badge.adjusted(7.0, 0.0, -7.0, 0.0), tile.badge, badgeFont, t.muted_text, Align::Center);
-        x = badge.right() + 8.0;
+    // Stream badge and status of the shown tile; beside tabs each only if it fits whole
+    if (!badge.empty()) {
+        const double w = width_of(badgeFont, badge) + 13.0;
+        if (x + w <= right) {
+            const Rect box{x, header.center().y - 10.0, w, 20.0};
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(t.surface_sunken));
+            canvas.draw_rounded_rect(box, t.radius_small, t.radius_small);
+            canvas.set_pen(Pen{t.separator, 1.0});
+            canvas.set_brush(Brush{});
+            canvas.draw_rounded_rect(box.adjusted(0.5, 0.5, -0.5, -0.5), t.radius_small, t.radius_small);
+            painter.text(box.adjusted(6.0, 0.0, -6.0, 0.0), badge, badgeFont, t.muted_text, Align::Center);
+            m_regions.add(HitRegion{box, "badge:" + activeId, tile.badge, false});
+            x = box.right() + 8.0;
+        }
     }
-    if (!tile.status_text.empty()) {
-        const double w = painter.chip_width(tile.status_text);
-        if (x + w < right) {
-            painter.chip(Rect{x, header.center().y - 10.0, w, 20.0}, tile.status_text, tile.status);
+    if (!chip.empty()) {
+        const double w = painter.chip_width(chip);
+        if (x + w <= right + 1e-9) {
+            painter.chip(Rect{x, header.center().y - 10.0, w, 20.0}, chip, tile.status);
         }
     }
 }
@@ -1061,6 +1181,10 @@ void TileWorkspace::activate_region(const std::string& id)
             if (const HitRegion* r = m_regions.find(id)) {
                 open_tile_menu(tile, r->rect);
             }
+        } else if (parts[2] == "stack") {
+            if (const HitRegion* r = m_regions.find(id)) {
+                open_stack_menu(tile, r->rect);
+            }
         } else if (parts[2] == "kind" && parts.size() == 4) {
             TileState* s = state(tile);
             const int kind = std::stoi(parts[3]);
@@ -1117,6 +1241,18 @@ void TileWorkspace::open_tile_menu(const std::string& id, const Rect& anchor)
     if (!items.empty()) {
         items.push_back(menu_separator());
     }
+    if (s->kinds_in_menu) {
+        // The header had no room for the view-kind switcher
+        for (std::size_t i = 0; i < s->tile.view_kinds.size(); ++i) {
+            MenuItemDescription kind;
+            kind.id = "@kind:" + std::to_string(i);
+            kind.label = s->tile.view_kinds[i];
+            kind.checkable = true;
+            kind.checked = static_cast<int>(i) == s->tile.view_kind;
+            items.push_back(std::move(kind));
+        }
+        items.push_back(menu_separator());
+    }
     const bool maximised = m_layout.maximised() == id;
     items.push_back(menu_item("@maximise", maximised ? "Restore" : "Maximise", maximised ? Icon::Restore : Icon::Maximize));
     items.push_back(menu_item("@detach", "Open in new window", Icon::Detach));
@@ -1133,6 +1269,58 @@ void TileWorkspace::open_tile_menu(const std::string& id, const Rect& anchor)
 
 //=============================================================================================================
 
+void TileWorkspace::open_stack_menu(const std::string& id, const Rect& anchor)
+{
+    const TileArrangement arranged = arrangement();
+    const auto stack = std::ranges::find_if(arranged.stacks, [&](const TileStackSlot& slot) { return std::ranges::find(slot.tiles, id) != slot.tiles.end(); });
+    if (stack == arranged.stacks.end()) {
+        return;
+    }
+    std::vector<MenuItemDescription> items;
+    items.reserve(stack->tiles.size());
+    for (const std::string& other : stack->tiles) {
+        if (const TileState* s = state(other)) {
+            MenuItemDescription item = menu_item("@tab:" + other, s->tile.title, s->tile.icon);
+            item.checkable = true;
+            item.checked = other == id;
+            items.push_back(std::move(item));
+        }
+    }
+    m_menuTile = id;
+    m_menu.open(items, anchor, Rect{0.0, 0.0, m_width, m_height}, m_theme, *m_metrics);
+    invalidate();
+}
+
+//=============================================================================================================
+
+void TileWorkspace::choose_menu_item(const std::string& chosen)
+{
+    const std::string tile = m_menuTile;
+    if (chosen == "@maximise") {
+        toggle_maximised(tile);
+    } else if (chosen == "@detach") {
+        detach(tile);
+    } else if (chosen == "@close") {
+        close_tile(tile);
+    } else if (chosen == "@split_right" || chosen == "@split_down") {
+        // Beside the neighbouring tile, or the tile's own stack
+        for (const std::string& other : m_layout.tiles()) {
+            if (other != tile) {
+                move_tile(tile, other, chosen == "@split_right" ? DockSide::Right : DockSide::Bottom);
+                break;
+            }
+        }
+    } else if (starts_with(chosen, "@kind:")) {
+        activate_region("tile:" + tile + ":kind:" + chosen.substr(6));
+    } else if (starts_with(chosen, "@tab:")) {
+        focus_tile(chosen.substr(5));
+    } else if (m_callbacks.menu_item) {
+        m_callbacks.menu_item(tile, chosen);
+    }
+}
+
+//=============================================================================================================
+
 bool TileWorkspace::handle_pointer(const PointerEvent& event)
 {
     layout_children();
@@ -1142,24 +1330,7 @@ bool TileWorkspace::handle_pointer(const PointerEvent& event)
         const std::string chosen = m_menu.handle_pointer(event);
         invalidate();
         if (!chosen.empty()) {
-            const std::string tile = m_menuTile;
-            if (chosen == "@maximise") {
-                toggle_maximised(tile);
-            } else if (chosen == "@detach") {
-                detach(tile);
-            } else if (chosen == "@close") {
-                close_tile(tile);
-            } else if (chosen == "@split_right" || chosen == "@split_down") {
-                // Beside the neighbouring tile, or the tile's own stack
-                for (const std::string& other : m_layout.tiles()) {
-                    if (other != tile) {
-                        move_tile(tile, other, chosen == "@split_right" ? DockSide::Right : DockSide::Bottom);
-                        break;
-                    }
-                }
-            } else if (m_callbacks.menu_item) {
-                m_callbacks.menu_item(tile, chosen);
-            }
+            choose_menu_item(chosen);
             return true;
         }
         if (m_menu.is_open() || event.type != PointerEvent::Type::Move) {
@@ -1322,16 +1493,7 @@ bool TileWorkspace::handle_key(const KeyEvent& event)
         const std::string chosen = m_menu.handle_key(event);
         invalidate();
         if (!chosen.empty()) {
-            const std::string tile = m_menuTile;
-            if (chosen == "@maximise") {
-                toggle_maximised(tile);
-            } else if (chosen == "@detach") {
-                detach(tile);
-            } else if (chosen == "@close") {
-                close_tile(tile);
-            } else if (m_callbacks.menu_item) {
-                m_callbacks.menu_item(tile, chosen);
-            }
+            choose_menu_item(chosen);
         }
         return true;
     }
