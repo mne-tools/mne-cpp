@@ -2316,6 +2316,66 @@ are recreated as setups.
   runtimes wait on locks of their own; the cortical-surface tests copy their plugin in one shared build step instead of
   two racing ones.
 
+
+### One MNE Scan, the window backend chosen at runtime (D43, N9/P11)
+
+**`mne_scan --backend qt|sdl`.** The SDL host of the MNE Scan window is no longer a separate executable: `mne_scan`
+runs the acquisition service with `--headless` (unchanged) and otherwise the window, in Qt (`--backend qt`, the default
+of a build with Qt) or in SDL3 (`--backend sdl`, the default of a build without Qt). An unknown backend, or one the
+executable is not built with, is a usage error (exit code 2, `ScanExitUsage`) that names the backends built; a window
+that does not open exits with 1. `mne_scan --help` lists the backends built, then the options of the service. Both
+backends show the same window and print their renderer with `--stats`; Escape in SDL and closing the window in either
+backend ask before a running recording would be left. The macOS bundle `mne_scan.app`, `bin/mne_scan` and the Windows
+icon are unchanged; a Qt-free build now opens the window in SDL instead of only running the service.
+
+| Before | Now |
+|---|---|
+| `mne_scan_sdl [options]` | `mne_scan --backend sdl [options]` |
+| `mne_scan [options]` (Qt host) | `mne_scan [options]` or `mne_scan --backend qt [options]` |
+| Qt-free build: `mne_scan` without `--headless` printed "open the window with mne_scan_sdl" | Qt-free build: `mne_scan` opens the window in SDL |
+| `mne_scan_sdl` exited with 2 on a wrong command line, `mne_scan` with `ScanExitUsage` | both: `ScanExitUsage` (2) |
+| target `mne_scan_sdl`, `src/apps/mne_scan/sdl`, `src/apps/mne_scan/app/qt_host.{h,cpp}` | removed; `src/apps/mne_scan/app/scan_backend_qt.cpp`, `scan_backend_sdl.cpp` and a CMake-generated backend table |
+
+**`viz::WorkbenchHost` (mne_viz, new).** A toolkit-free interface of an application window for any application drawn
+by mne_viz (`viz/workbench/workbench_host.h`): `run(root, tick)` until the window closes, `close()`, windows for
+detached tiles (`open_window()`, `close_window()`, `set_window_closed_handler()`), native menus where the toolkit has
+them (`native_menus()`, `set_menus()`, `set_command_handler()`), a close request the application may refuse
+(`set_close_handler()`), `post()` of a task after the current event, `last_frame_ms()`, `frame_count()` and
+`renderer_name()`; `show_detached_tiles(TileWorkspace*, const TextMetrics*)` undocks and docks the tiles of a
+workspace once for every backend. `viz::WorkbenchHostOptions` names the application, title, size and icon.
+- `viz::qt::QtWorkbenchHost` (mne_viz_qt, new) implements it with a `WorkbenchWindow` and the Qt event loop (makes the
+  `QApplication` if there is none).
+- `viz::sdl::SDLHost` implements it directly: its own `set_window_closed_handler()` is now the one of `WorkbenchHost`;
+  `close()` before `run()` makes `run()` return at once; closing the main window, Escape or a quit request ask the
+  close handler first and the loop runs on while it refuses; new `post()`, `frame_count()`, `native_menus()` (false)
+  and `set_menus()` (ignored: the application draws its menu).
+- `viz::qt::WorkbenchWindow` gained `openWindow()`, `closeWindow()`, `setWindowClosedHandler()` and
+  `setCloseHandler()`; the windows of detached tiles are built on them. `viz::qt::RenderSurfaceView` gained
+  `frameCount()` and `rendererName()`.
+- `ex_viz_workbench --qt-host` runs the screens through `QtWorkbenchHost` with the same code as `--window` (SDL).
+
+**MNE Scan window code (mne_scan_ui).** All window logic of the hosts exists once in `scan_window_host.h`:
+`run_scan_window(viz::WorkbenchHost&, ScanWindowArguments)` (menus, detached tiles, the close request while recording,
+the service executable, `--frames`, `--stats`) and `run_scan_window(const ScanWindowArguments&,
+std::span<const ScanWindowBackend>)` (usage, errors, backend choice). `ScanWindowArguments`,
+`parse_scan_window_arguments()`, `scan_window_usage()` and `ScanFrameStatistics` moved there from `scan_window.h`;
+`parse_scan_window_arguments(argc, argv)` no longer takes the host name and reads `--backend` into
+`ScanWindowArguments::backend`; `scan_window_usage(program, backends)` lists the backends built. `ScanExitCode` moved
+from the application's `headless.h` to `mne_scan_core` (`scan_exit_code.h`).
+
+**Quality.** mne_scan's Qt usage fell to zero (tokens 10 -> 0, no Qt module); the viz/backends/qt ceilings rose once
+for `QtWorkbenchHost` (tokens 2409 -> 2434, reason in `qt_usage_policy.json`). The coverage scope
+`src/apps/mne_scan/sdl/` is gone with its code. New tests: the `WorkbenchHost` logic with a fake host
+(test_viz_workbench), `QtWorkbenchHost` (test_viz_qt_render_surface_view), `SDLHost` as a `WorkbenchHost`
+(test_viz_sdl), `run_scan_window()` with a fake host and both backends as processes (test_scan_window). Documentation:
+the MNE Scan manual (`--backend`), the library architecture page (application hosts of the workbench) and the
+backends README.
+
+### Fixes for staging CI (7 Dec 2026)
+
+- MNE Scan reads its recent setups from a named document instead of a reference into a destroyed temporary (GCC
+  `-Wdangling-reference`); `ScanSession::stream_info` appends named JSON values (GCC 14 `-Wmaybe-uninitialized`).
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
