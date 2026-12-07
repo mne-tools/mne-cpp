@@ -3,30 +3,29 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     qttheme.h
+ * @file     qtsettingsstore.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    The viz::Theme of the toolkit-free panels applied to Qt Widgets.
+ * @brief    QtSettingsStore stores the view state of mne_viz in a QSettings.
  */
 
-#ifndef VIZ_QT_QTTHEME_H
-#define VIZ_QT_QTTHEME_H
+#ifndef VIZ_QT_QTSETTINGSSTORE_H
+#define VIZ_QT_QTSETTINGSSTORE_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "../viz_qt_global.h"
-#include <mne/viz/figures/theme.h>
+#include <mne/viz/backends/qt/viz_qt_global.h>
+
+#include <mne/viz/host/settings_store.h>
 
 //=============================================================================================================
-// QT INCLUDES
+// FORWARD DECLARATIONS
 //=============================================================================================================
 
-#include <QString>
-
-class QWidget;
+class QSettings;
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne::viz::qt
@@ -37,26 +36,28 @@ namespace mne::viz::qt
 
 //=============================================================================================================
 /**
- * @param[in] theme   Colours, fonts and metrics of the panels.
+ * @brief viz::SettingsStore on a QSettings, which it does not own.
  *
- * @return A Qt style sheet that gives group boxes, fields, spin boxes, combo boxes and buttons the look of
- *         viz::FormView, so panels look alike in every backend.
+ * Booleans, integers and numbers are written as such, so settings written before keep their types.
  *
  * @since 3.0.0
  */
-VIZQTSHARED_EXPORT QString theme_style_sheet(const viz::Theme& theme);
+class VIZQTSHARED_EXPORT QtSettingsStore : public viz::SettingsStore
+{
+public:
+    /**
+     * @param[in] settings   Settings to read and write; must outlive the store.
+     */
+    explicit QtSettingsStore(QSettings& settings);
 
-//=============================================================================================================
-/**
- * Gives a widget and its children the theme: style sheet, font and palette.
- *
- * @param[in] widget   Widget, e.g. a PanelWidget.
- * @param[in] theme    Colours, fonts and metrics of the panels.
- *
- * @since 3.0.0
- */
-VIZQTSHARED_EXPORT void apply_theme(QWidget* widget, const viz::Theme& theme);
+    std::optional<viz::SettingValue> value(const std::string& key) const override;
+    void set_value(const std::string& key, const viz::SettingValue& value) override;
+    std::vector<std::string> child_keys(const std::string& group) const override;
+
+private:
+    QSettings& m_settings; /**< The wrapped settings. */
+};
 
 } // namespace mne::viz::qt
 
-#endif // VIZ_QT_QTTHEME_H
+#endif // VIZ_QT_QTSETTINGSSTORE_H

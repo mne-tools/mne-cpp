@@ -16,9 +16,9 @@
 
 #include "render_surface_view.h"
 
-#include <mne/viz/backends/qt/plots/helpers/rhiframerenderer.h>
-#include <mne/viz/backends/qt/plots/helpers/sceneinput.h>
-#include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
+#include <mne/viz/backends/qt/renderer/rhiframerenderer.h>
+#include "sceneinput.h"
+#include <mne/viz/backends/qt/renderer/scenepainter.h>
 #include <mne/viz/host/render_surface.h>
 #include <rhi/qrhi.h>
 

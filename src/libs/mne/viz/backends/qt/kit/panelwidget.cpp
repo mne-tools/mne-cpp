@@ -17,10 +17,10 @@
 #include "panelwidget.h"
 #include "itemlistview.h"
 #include "itemtreeview.h"
-#include "qttheme.h"
+#include <mne/viz/backends/qt/services/qttheme.h>
 #include "sceneviewport.h"
 #include "settingspanel.h"
-#include "../qtsettingsstore.h"
+#include <mne/viz/backends/qt/services/qtsettingsstore.h>
 #include <mne/viz/figures/scene_figure.h>
 #include <mne/viz/panels/panel.h>
 

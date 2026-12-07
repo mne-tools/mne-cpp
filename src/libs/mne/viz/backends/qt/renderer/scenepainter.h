@@ -20,7 +20,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../../viz_qt_global.h"
+#include <mne/viz/backends/qt/viz_qt_global.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/text_metrics.h>
 

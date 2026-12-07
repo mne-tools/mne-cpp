@@ -15,8 +15,8 @@
 //=============================================================================================================
 
 #include "sceneviewport.h"
-#include "../plots/helpers/sceneinput.h"
-#include "../plots/helpers/scenepainter.h"
+#include <mne/viz/backends/qt/host/sceneinput.h>
+#include <mne/viz/backends/qt/renderer/scenepainter.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/scene_figure.h>
 #include <mne/viz/figures/theme.h>

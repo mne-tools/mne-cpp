@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "sensor_stream_manager.h"
-#include <mne/viz/backends/qt/qtdispatcher.h>
+#include <mne/viz/backends/qt/host/qtdispatcher.h>
 
 //=============================================================================================================
 // USED NAMESPACES

@@ -55,7 +55,7 @@
 #include <mne/core/evoked.h>
 #include <mne/fwd/compute/sensor_coil_set.h>
 #include <mne/fwd/field_map.h>
-#include <mne/viz/backends/qt/qtconversions.h>
+#include <mne/viz/backends/qt/services/qtconversions.h>
 #include <mne/viz/figures/colormap.h>
 #include <mne/inv/source_estimate.h>
 #include <mne/viz/brain/viewstate.h>

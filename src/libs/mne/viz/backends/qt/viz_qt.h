@@ -21,9 +21,6 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "qtconversions.h"
-#include "qtdispatcher.h"
-#include "qtsettingsstore.h"
 #include "viz_qt_global.h"
 
 #include "3d/input/raypicker.h"
@@ -52,15 +49,17 @@
 #include "3d/view/brainwindow.h"
 #include "3d/view/multiviewlayout.h"
 
+#include "host/qt_workbench_host.h"
+#include "host/qtdispatcher.h"
+#include "host/render_surface_view.h"
+#include "host/sceneinput.h"
+#include "host/workbench_window.h"
+
 #include "kit/itemlistview.h"
 #include "kit/itemtreeview.h"
 #include "kit/panelwidget.h"
-#include "kit/qt_workbench_host.h"
-#include "kit/qttheme.h"
-#include "kit/render_surface_view.h"
 #include "kit/sceneviewport.h"
 #include "kit/settingspanel.h"
-#include "kit/workbench_window.h"
 
 #include "plots/axes_widget.h"
 #include "plots/filterplot.h"
@@ -70,10 +69,14 @@
 #include "plots/time_frequency_plot.h"
 
 #include "plots/helpers/figureexporter.h"
-#include "plots/helpers/rhiframerenderer.h"
-#include "plots/helpers/sceneinput.h"
-#include "plots/helpers/scenepainter.h"
 #include "plots/helpers/svg_writer.h"
+
+#include "renderer/rhiframerenderer.h"
+#include "renderer/scenepainter.h"
+
+#include "services/qtconversions.h"
+#include "services/qtsettingsstore.h"
+#include "services/qttheme.h"
 
 #include "viewers/abstractview.h"
 #include "viewers/multiview.h"

@@ -53,7 +53,7 @@
       "mne_connectivity": 72,
       "mne_inv": 34,
       "mne_viz": 207,
-      "mne_viz_qt": 76
+      "mne_viz_qt": 64
     }
   },
   "$consumers_comment": "Rule consumer (T11.4, decided 3 Dec 2026): examples, tools and applications include one access header per library they use (<mne/core/core.h>, not <mne/core/raw.h>), like import mne; tests keep specific includes and are not checked. ceilings: findings allowed per area. single_class_exceptions: file -> reason, for an application file that needs a single class of mne_viz and/or a single class of mne_viz_qt and keeps that class's header, because <mne/viz/viz.h> and <mne/viz/backends/qt/viz_qt.h> are the most expensive access headers; an exception that no longer applies fails. Listed on 3 Dec 2026 for MNE Analyze, MNE Inspect and MNE Scan, whose targets compiled in 144 s (Analyze and Inspect) and 236 s (Scan) before T11.4, in 197 s and 276 s with the viz access headers, and in 182 s and 249 s with these exceptions (sequential compile on an idle machine, precompiled headers on).",

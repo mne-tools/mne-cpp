@@ -19,7 +19,7 @@
 #include <mne/viz/brain/viewstate.h>
 #include <mne/viz/brain/rendertypes.h>
 #include <mne/viz/host/settings_store.h>
-#include <mne/viz/backends/qt/qtsettingsstore.h>
+#include <mne/viz/backends/qt/services/qtsettingsstore.h>
 #include <mne/viz/brain/surfacekeys.h>
 
 //=============================================================================================================

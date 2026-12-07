@@ -230,7 +230,7 @@ display lists to SVG (`to_svg`, `write_svg`) and, through `mne::RasterImage`, to
 the plot models: `LineChart`, `BarChart`, `SplinePlot`, `ImagePlot`, `VectorPlot`, `ButterflyPlot` and
 `AverageTile` (`figures/`). The widgets of `mne_viz_qt` (`LinePlot`, `HeatmapPlot`, `TimeFrequencyPlot`,
 `Plot`, `ButterflyView` and the channel tiles of `AverageLayoutView`) keep such a model and paint it through the
-QPainter backend in `viz/backends/qt/plots/helpers/scenepainter.h`, so a figure looks the same on screen, in an
+QPainter backend in `viz/backends/qt/renderer/scenepainter.h`, so a figure looks the same on screen, in an
 SVG file and in a PNG written by a tool without Qt. `test_viz_render` compares each plot's SVG and PNG output
 with golden files in `src/tests/test_viz_render/data`; run it with `MNE_UPDATE_GOLDEN=1` to rewrite them after
 an intended change.

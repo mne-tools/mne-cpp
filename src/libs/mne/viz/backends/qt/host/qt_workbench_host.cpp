@@ -17,7 +17,7 @@
 #include "qt_workbench_host.h"
 #include "render_surface_view.h"
 #include "workbench_window.h"
-#include <mne/viz/backends/qt/plots/helpers/sceneinput.h>
+#include "sceneinput.h"
 
 //=============================================================================================================
 // QT INCLUDES

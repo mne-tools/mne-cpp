@@ -1526,57 +1526,57 @@
     },
     {
       "name": "theme_style_sheet",
-      "header": "viz/backends/qt/kit/qttheme.h",
+      "header": "viz/backends/qt/services/qttheme.h",
       "library": "viz"
     },
     {
       "name": "apply_theme",
-      "header": "viz/backends/qt/kit/qttheme.h",
+      "header": "viz/backends/qt/services/qttheme.h",
       "library": "viz"
     },
     {
       "name": "scene_timestamp_ms",
-      "header": "viz/backends/qt/plots/helpers/sceneinput.h",
+      "header": "viz/backends/qt/host/sceneinput.h",
       "library": "viz"
     },
     {
       "name": "to_scene_pointer_event",
-      "header": "viz/backends/qt/plots/helpers/sceneinput.h",
+      "header": "viz/backends/qt/host/sceneinput.h",
       "library": "viz"
     },
     {
       "name": "to_scene_wheel_event",
-      "header": "viz/backends/qt/plots/helpers/sceneinput.h",
+      "header": "viz/backends/qt/host/sceneinput.h",
       "library": "viz"
     },
     {
       "name": "to_scene_key_event",
-      "header": "viz/backends/qt/plots/helpers/sceneinput.h",
+      "header": "viz/backends/qt/host/sceneinput.h",
       "library": "viz"
     },
     {
       "name": "paint_scene",
-      "header": "viz/backends/qt/plots/helpers/scenepainter.h",
+      "header": "viz/backends/qt/renderer/scenepainter.h",
       "library": "viz"
     },
     {
       "name": "to_qfont",
-      "header": "viz/backends/qt/plots/helpers/scenepainter.h",
+      "header": "viz/backends/qt/renderer/scenepainter.h",
       "library": "viz"
     },
     {
       "name": "to_scene_font",
-      "header": "viz/backends/qt/plots/helpers/scenepainter.h",
+      "header": "viz/backends/qt/renderer/scenepainter.h",
       "library": "viz"
     },
     {
       "name": "to_scene_color",
-      "header": "viz/backends/qt/plots/helpers/scenepainter.h",
+      "header": "viz/backends/qt/renderer/scenepainter.h",
       "library": "viz"
     },
     {
       "name": "to_scene_line_style",
-      "header": "viz/backends/qt/plots/helpers/scenepainter.h",
+      "header": "viz/backends/qt/renderer/scenepainter.h",
       "library": "viz"
     },
     {
@@ -13156,7 +13156,7 @@
     },
     {
       "name": "QtWorkbenchHost",
-      "header": "viz/backends/qt/kit/qt_workbench_host.h",
+      "header": "viz/backends/qt/host/qt_workbench_host.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
@@ -13177,7 +13177,7 @@
     },
     {
       "name": "RenderSurfaceView",
-      "header": "viz/backends/qt/kit/render_surface_view.h",
+      "header": "viz/backends/qt/host/render_surface_view.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
@@ -13234,7 +13234,7 @@
     },
     {
       "name": "WorkbenchWindow",
-      "header": "viz/backends/qt/kit/workbench_window.h",
+      "header": "viz/backends/qt/host/workbench_window.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
@@ -13339,7 +13339,7 @@
     },
     {
       "name": "RhiFrameRenderer",
-      "header": "viz/backends/qt/plots/helpers/rhiframerenderer.h",
+      "header": "viz/backends/qt/renderer/rhiframerenderer.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
@@ -13358,7 +13358,7 @@
     },
     {
       "name": "QtTextMetrics",
-      "header": "viz/backends/qt/plots/helpers/scenepainter.h",
+      "header": "viz/backends/qt/renderer/scenepainter.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
@@ -13461,7 +13461,7 @@
     },
     {
       "name": "QtSettingsStore",
-      "header": "viz/backends/qt/qtsettingsstore.h",
+      "header": "viz/backends/qt/services/qtsettingsstore.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,

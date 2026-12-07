@@ -17,7 +17,7 @@
 
 #include "channeldatamodel.h"
 
-#include "../../plots/helpers/scenepainter.h"
+#include <mne/viz/backends/qt/renderer/scenepainter.h>
 
 #include <mne/base/string_utils.h>
 #include <mne/core/info.h>

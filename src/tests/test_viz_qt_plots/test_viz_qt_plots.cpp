@@ -15,13 +15,13 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/backends/qt/qtconversions.h>
+#include <mne/viz/backends/qt/services/qtconversions.h>
 #include <mne/viz/figures/colormap.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
 #include <mne/viz/backends/qt/plots/heatmap_plot.h>
 #include <mne/viz/backends/qt/plots/plot.h>
-#include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
+#include <mne/viz/backends/qt/renderer/scenepainter.h>
 #include <mne/viz/figures/bar_chart.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/spline_plot.h>

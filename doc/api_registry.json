@@ -11988,7 +11988,7 @@
     {
       "name": "QtTextMetrics",
       "module": "viz_qt",
-      "header": "viz/backends/qt/plots/helpers/scenepainter.h",
+      "header": "viz/backends/qt/renderer/scenepainter.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -13423,7 +13423,7 @@
       "python_url": null,
       "name": "WorkbenchWindow",
       "module": "viz_qt",
-      "header": "viz/backends/qt/kit/workbench_window.h",
+      "header": "viz/backends/qt/host/workbench_window.h",
       "test": "test_viz_qt_render_surface_view",
       "example": "ex_viz_workbench",
       "sidebar_position": 133,
@@ -13435,7 +13435,7 @@
     {
       "name": "QtWorkbenchHost",
       "module": "viz_qt",
-      "header": "viz/backends/qt/kit/qt_workbench_host.h",
+      "header": "viz/backends/qt/host/qt_workbench_host.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -13845,7 +13845,7 @@
     {
       "name": "RhiFrameRenderer",
       "module": "viz_qt",
-      "header": "viz/backends/qt/plots/helpers/rhiframerenderer.h",
+      "header": "viz/backends/qt/renderer/rhiframerenderer.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -14001,7 +14001,7 @@
     {
       "name": "QtSettingsStore",
       "module": "viz_qt",
-      "header": "viz/backends/qt/qtsettingsstore.h",
+      "header": "viz/backends/qt/services/qtsettingsstore.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -14945,7 +14945,7 @@
       "python_url": null,
       "name": "RenderSurfaceView",
       "module": "viz_qt",
-      "header": "viz/backends/qt/kit/render_surface_view.h",
+      "header": "viz/backends/qt/host/render_surface_view.h",
       "test": "test_viz_qt_render_surface_view",
       "example": null,
       "example_exempt": true,

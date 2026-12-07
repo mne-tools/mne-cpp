@@ -28,7 +28,7 @@
 #include <mne/viz/panels/trigger_detection_panel.h>
 #include <mne/viz/panels/raw_view_panel.h>
 #include <mne/viz/panels/filter_design_panel.h>
-#include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
+#include <mne/viz/backends/qt/renderer/scenepainter.h>
 #include <mne/viz/backends/qt/kit/settingspanel.h>
 #include <mne/viz/backends/qt/kit/itemtreeview.h>
 #include <mne/viz/models/item_tree.h>
@@ -36,7 +36,7 @@
 #include <mne/viz/backends/qt/kit/itemlistview.h>
 #include <mne/viz/models/item_list.h>
 #include <mne/viz/panels/channel_selection_panel.h>
-#include <mne/viz/backends/qt/kit/render_surface_view.h>
+#include <mne/viz/backends/qt/host/render_surface_view.h>
 #include <mne/viz/host/trace_browser_client.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/views/trace_geometry.h>
@@ -49,7 +49,7 @@
 #include <mne/viz/panels/average_selection_panel.h>
 #include <mne/viz/panels/butterfly_panel.h>
 #include <mne/viz/panels/spectrum_panel.h>
-#include <mne/viz/backends/qt/kit/render_surface_view.h>
+#include <mne/viz/backends/qt/host/render_surface_view.h>
 #include <mne/viz/backends/qt/viewers/helpers/evoked_set_model.h>
 #include <mne/viz/backends/qt/viewers/helpers/channel_info_model.h>
 #include <mne/viz/panels/dipole_fit_panel.h>

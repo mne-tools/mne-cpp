@@ -17,7 +17,7 @@
 
 #include "conformance_renderers.h"
 #include "../common/spirv_reflection.h"
-#include <mne/viz/backends/qt/plots/helpers/rhiframerenderer.h>
+#include <mne/viz/backends/qt/renderer/rhiframerenderer.h>
 #include <mne/viz/backends/sdl/renderer/sdl_gpu_shaders.h>
 
 #include <rhi/qrhi.h>

@@ -20,7 +20,7 @@
 #include <mne/base/string_utils.h>
 
 #include "../../../../brain/brainframecomposer.h"
-#include <mne/viz/backends/qt/plots/helpers/rhiframerenderer.h>
+#include <mne/viz/backends/qt/renderer/rhiframerenderer.h>
 #include "../../../../brain/brainsurface.h"
 #include "../../../../brain/dipoleobject.h"
 #include "../../../../brain/electrodeobject.h"
@@ -31,8 +31,8 @@
 #include "../../../../brain/surfacekeys.h"
 #include <mne/viz/brain/brain_data_loader.h>
 #include "../input/raypicker.h"
-#include "../../qtconversions.h"
-#include "../../qtsettingsstore.h"
+#include <mne/viz/backends/qt/services/qtconversions.h>
+#include <mne/viz/backends/qt/services/qtsettingsstore.h>
 #include "../../../../brain/meshfactory.h"
 #include "../model/braintreemodel.h"
 #include "../model/items/surfacetreeitem.h"
@@ -47,8 +47,8 @@
 #include <mne/core/evoked_set.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/connectivity/network/connectivity_network.h>
-#include <mne/viz/backends/qt/plots/helpers/sceneinput.h>
-#include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
+#include <mne/viz/backends/qt/host/sceneinput.h>
+#include <mne/viz/backends/qt/renderer/scenepainter.h>
 #include <mne/viz/views/ray_picking.h>
 
 //=============================================================================================================

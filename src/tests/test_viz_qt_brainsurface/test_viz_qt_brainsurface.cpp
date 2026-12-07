@@ -19,7 +19,7 @@
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/brain/meshfactory.h>
 #include <mne/viz/brain/rendertypes.h>
-#include <mne/viz/backends/qt/qtconversions.h>
+#include <mne/viz/backends/qt/services/qtconversions.h>
 #include <mne/fs/freesurfer_annotation.h>
 
 //=============================================================================================================

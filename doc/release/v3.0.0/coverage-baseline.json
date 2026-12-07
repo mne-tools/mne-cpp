@@ -11774,7 +11774,7 @@
       "branches_hit": 0
     },
     {
-      "path": "src/libs/mne/viz/backends/qt/kit/qttheme.cpp",
+      "path": "src/libs/mne/viz/backends/qt/services/qttheme.cpp",
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 49,
@@ -11934,7 +11934,7 @@
       "branches_hit": 8
     },
     {
-      "path": "src/libs/mne/viz/backends/qt/plots/helpers/rhiframerenderer.cpp",
+      "path": "src/libs/mne/viz/backends/qt/renderer/rhiframerenderer.cpp",
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 393,
@@ -11944,7 +11944,7 @@
       "branches_hit": 199
     },
     {
-      "path": "src/libs/mne/viz/backends/qt/plots/helpers/sceneinput.cpp",
+      "path": "src/libs/mne/viz/backends/qt/host/sceneinput.cpp",
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 52,
@@ -11954,7 +11954,7 @@
       "branches_hit": 32
     },
     {
-      "path": "src/libs/mne/viz/backends/qt/plots/helpers/scenepainter.cpp",
+      "path": "src/libs/mne/viz/backends/qt/renderer/scenepainter.cpp",
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 172,
@@ -11964,7 +11964,7 @@
       "branches_hit": 49
     },
     {
-      "path": "src/libs/mne/viz/backends/qt/plots/helpers/scenepainter.h",
+      "path": "src/libs/mne/viz/backends/qt/renderer/scenepainter.h",
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 1,
@@ -12084,7 +12084,7 @@
       "branches_hit": 0
     },
     {
-      "path": "src/libs/mne/viz/backends/qt/qtconversions.h",
+      "path": "src/libs/mne/viz/backends/qt/services/qtconversions.h",
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 48,
@@ -12094,7 +12094,7 @@
       "branches_hit": 14
     },
     {
-      "path": "src/libs/mne/viz/backends/qt/qtdispatcher.h",
+      "path": "src/libs/mne/viz/backends/qt/host/qtdispatcher.h",
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 4,
@@ -12104,7 +12104,7 @@
       "branches_hit": 0
     },
     {
-      "path": "src/libs/mne/viz/backends/qt/qtsettingsstore.cpp",
+      "path": "src/libs/mne/viz/backends/qt/services/qtsettingsstore.cpp",
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 41,
@@ -12114,7 +12114,7 @@
       "branches_hit": 16
     },
     {
-      "path": "src/libs/mne/viz/backends/qt/qtsettingsstore.h",
+      "path": "src/libs/mne/viz/backends/qt/services/qtsettingsstore.h",
       "scope": "libs",
       "component": "src/libs/mne/viz",
       "lines_found": 1,

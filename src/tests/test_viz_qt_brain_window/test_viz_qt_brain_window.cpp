@@ -16,7 +16,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/backends/qt/plots/helpers/rhiframerenderer.h>
+#include <mne/viz/backends/qt/renderer/rhiframerenderer.h>
 #include <mne/viz/backends/qt/3d/view/brainviewcore.h>
 #include <mne/viz/backends/qt/3d/view/brainwindow.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>

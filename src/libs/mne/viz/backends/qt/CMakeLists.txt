@@ -30,7 +30,7 @@ set(QT_NO_PRIVATE_MODULE_WARNING ON)
 find_package(Qt6 REQUIRED COMPONENTS GuiPrivate ShaderTools)
 
 set(SOURCES
-    qtsettingsstore.cpp
+    services/qtsettingsstore.cpp
     plots/heatmap_plot.cpp
     plots/plot.cpp
     plots/axes_widget.cpp
@@ -39,9 +39,9 @@ set(SOURCES
     plots/filterplot.cpp
     plots/helpers/figureexporter.cpp
     plots/helpers/svg_writer.cpp
-    plots/helpers/sceneinput.cpp
-    plots/helpers/scenepainter.cpp
-    plots/helpers/rhiframerenderer.cpp
+    host/sceneinput.cpp
+    renderer/scenepainter.cpp
+    renderer/rhiframerenderer.cpp
     detail/map_value.h
     detail/layout_reset.h
     detail/scoped_flag.h
@@ -52,12 +52,12 @@ set(SOURCES
     kit/itemlistview.cpp
     kit/itemtreeview.cpp
     kit/panelwidget.cpp
-    kit/qttheme.cpp
+    services/qttheme.cpp
     kit/sceneviewport.cpp
     kit/settingspanel.cpp
-    kit/qt_workbench_host.cpp
-    kit/render_surface_view.cpp
-    kit/workbench_window.cpp
+    host/qt_workbench_host.cpp
+    host/render_surface_view.cpp
+    host/workbench_window.cpp
     viewers/helpers/channeldatamodel.cpp
     viewers/helpers/timerulerwidget.cpp
     viewers/helpers/evoked_set_model.cpp
@@ -96,9 +96,9 @@ set(HEADERS
     plots/filterplot.h
     plots/helpers/figureexporter.h
     plots/helpers/svg_writer.h
-    plots/helpers/sceneinput.h
-    plots/helpers/scenepainter.h
-    plots/helpers/rhiframerenderer.h
+    host/sceneinput.h
+    renderer/scenepainter.h
+    renderer/rhiframerenderer.h
     viewers/abstractview.h
     viewers/progressview.h
     viewers/multiviewwindow.h
@@ -106,12 +106,12 @@ set(HEADERS
     kit/itemlistview.h
     kit/itemtreeview.h
     kit/panelwidget.h
-    kit/qttheme.h
+    services/qttheme.h
     kit/sceneviewport.h
     kit/settingspanel.h
-    kit/qt_workbench_host.h
-    kit/render_surface_view.h
-    kit/workbench_window.h
+    host/qt_workbench_host.h
+    host/render_surface_view.h
+    host/workbench_window.h
     viewers/helpers/channeldatamodel.h
     viewers/helpers/timerulerwidget.h
     viewers/helpers/evoked_set_model.h
@@ -139,9 +139,9 @@ set(HEADERS
     3d/view/brainviewcore.h
     3d/view/brainwindow.h
     3d/view/multiviewlayout.h
-    qtconversions.h
-    qtdispatcher.h
-    qtsettingsstore.h
+    services/qtconversions.h
+    host/qtdispatcher.h
+    services/qtsettingsstore.h
 )
 
 set(UI

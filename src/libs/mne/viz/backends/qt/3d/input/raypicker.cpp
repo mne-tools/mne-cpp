@@ -20,7 +20,7 @@
 #include "../../../../brain/dipoleobject.h"
 #include "../model/items/abstracttreeitem.h"
 #include "../model/items/digitizertreeitem.h"
-#include "../../qtconversions.h"
+#include <mne/viz/backends/qt/services/qtconversions.h>
 
 #include <mne/viz/views/ray_picking.h>
 

@@ -18,7 +18,7 @@
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/backends/qt/qtconversions.h>
+#include <mne/viz/backends/qt/services/qtconversions.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 

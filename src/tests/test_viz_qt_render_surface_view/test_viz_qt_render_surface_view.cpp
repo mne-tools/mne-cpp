@@ -18,10 +18,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/backends/qt/kit/qt_workbench_host.h>
-#include <mne/viz/backends/qt/kit/render_surface_view.h>
-#include <mne/viz/backends/qt/kit/workbench_window.h>
-#include <mne/viz/backends/qt/plots/helpers/rhiframerenderer.h>
+#include <mne/viz/backends/qt/host/qt_workbench_host.h>
+#include <mne/viz/backends/qt/host/render_surface_view.h>
+#include <mne/viz/backends/qt/host/workbench_window.h>
+#include <mne/viz/backends/qt/renderer/rhiframerenderer.h>
 #include <mne/viz/gpu/software_renderer.h>
 #include <mne/viz/host/trace_browser_client.h>
 #include <mne/viz/views/trace_buffer.h>
