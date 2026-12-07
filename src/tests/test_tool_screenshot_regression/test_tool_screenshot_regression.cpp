@@ -73,10 +73,6 @@ QString fixtures()
 ToolResult runTool(const QStringList& arguments)
 {
     QProcess process;
-    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    // The brain view renders through QRhiWidget, which has no QRhi on the offscreen platform (no GPU needed)
-    env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
-    process.setProcessEnvironment(env);
     process.start(toolPath(), arguments);
     ToolResult result;
     if (!process.waitForFinished(60000)) {
@@ -153,7 +149,7 @@ private slots:
     void unreadableReferencesFail();
     void renderWithoutAnnotationOrRightHemisphere();
     void unwritableOutputFails();
-    void brainViewNeedsGpu();
+    void brainViewRenders();
 
 private:
     QTemporaryDir m_dir;
@@ -323,28 +319,32 @@ void TestToolScreenshotRegression::unwritableOutputFails()
 
 //=============================================================================================================
 
-void TestToolScreenshotRegression::brainViewNeedsGpu()
+void TestToolScreenshotRegression::brainViewRenders()
 {
-    // The brain view of mne_viz_qt renders through QRhiWidget, which has no QRhi on the offscreen platform; it then
-    // writes nothing and says so. Where it does render, the image has the requested size.
+    // The brain view (BrainSceneView) renders on the CPU, so it needs no GPU, window system or toolkit: the default
+    // renderer writes two lit hemispheres of the requested size, and does so deterministically
+    const QStringList scene = {QStringLiteral("--subjects-dir"), fixtures() + QStringLiteral("/subjects"), QStringLiteral("--subject"),
+                               QStringLiteral("tiny"), QStringLiteral("--width"), QStringLiteral("320"), QStringLiteral("--height"),
+                               QStringLiteral("240")};
     const QString out = m_dir.filePath(QStringLiteral("brain_view.png"));
-    const ToolResult result = runTool({QStringLiteral("--subjects-dir"), fixtures() + QStringLiteral("/subjects"), QStringLiteral("--subject"),
-                                       QStringLiteral("tiny"), QStringLiteral("--width"), QStringLiteral("320"), QStringLiteral("--height"),
-                                       QStringLiteral("240"), QStringLiteral("--out"), out});
-    if (result.err.contains(QStringLiteral("this build has no brain view"))) {
-        QCOMPARE(result.exitCode, 1);
-        QSKIP("mne_screenshot_regression was built without mne_viz_qt");
-    }
-    if (result.exitCode == 1) {
-        QVERIFY2(result.err.contains(QStringLiteral("offscreen render failed")), qPrintable(result.err));
-        QVERIFY(!QFile::exists(out));
-        return;
-    }
+    const ToolResult result = runTool(scene + QStringList{QStringLiteral("--out"), out});
     QVERIFY2(result.exitCode == 0, qPrintable(result.out + result.err));
     const auto image = RasterImage::load_png(path(out));
     QVERIFY(image.has_value());
     QCOMPARE(image->width(), 320);
     QCOMPARE(image->height(), 240);
+    int lit = 0;
+    for (int y = 0; y < image->height(); ++y) {
+        for (int x = 0; x < image->width(); ++x) {
+            lit += image->pixel(x, y) == RGB{0, 0, 0} ? 0 : 1;
+        }
+    }
+    QVERIFY2(lit > 320 * 240 / 20 && lit < 320 * 240 * 9 / 10, qPrintable(QString::number(lit)));
+
+    // "qt", the former name of this renderer, is an alias of "view"
+    const ToolResult alias = runTool(scene + QStringList{QStringLiteral("--renderer"), QStringLiteral("qt"), QStringLiteral("--out"), m_dir.filePath(QStringLiteral("brain_view_qt.png")), QStringLiteral("--ref"), out, QStringLiteral("--tolerance"), QStringLiteral("0")});
+    QVERIFY2(alias.exitCode == 0, qPrintable(alias.out + alias.err));
+    QCOMPARE(reportedRmse(alias), 0.0);
 }
 
 //=============================================================================================================

@@ -7,20 +7,20 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     June 2026
- * @brief    Headless screenshot regression tool for the brain view of mne_viz_qt.
+ * @brief    Headless screenshot regression tool for the brain view (mne::viz::BrainSceneView).
  *
- * Loads FreeSurfer surfaces from a subjects directory, renders them offscreen via BrainView::savePng() or on the
- * CPU via mne::viz::BrainSnapshot and optionally compares the result against a golden reference image (pixel RMSE
- * with tolerance).
+ * Loads FreeSurfer surfaces from a subjects directory, renders them offscreen in the brain view
+ * (BrainSceneView::savePng()) or in mne::viz::BrainSnapshot and optionally compares the result against a golden
+ * reference image (pixel RMSE with tolerance).
  *
  * Usage:
  *   mne_screenshot_regression --subjects-dir <path> --subject <name>
  *       --out <output.png> [--ref <golden.png>] [--tolerance <0.0-1.0>]
- *       [--width 1200] [--height 800] [--renderer qt|software]
+ *       [--width 1200] [--height 800] [--renderer view|software]
  *
- * Only the brain view renderer needs Qt (brain_render_qt.cpp); reading the surfaces, the software renderer, the
- * PNG codec (mne::RasterImage) and the comparison do not. A build without mne_viz_qt reports the brain view
- * renderer as unavailable (exit code 1). Exit codes: 0 success, 1 error or a difference beyond the tolerance.
+ * The tool needs no toolkit: both renderers, the surface readers, the PNG codec (mne::RasterImage) and the
+ * comparison run on the CPU. "qt", the name of the brain view renderer when it was a Qt widget, is accepted as an
+ * alias of "view". Exit codes: 0 success, 1 error or a difference beyond the tolerance.
  */
 
 //=============================================================================================================
@@ -85,7 +85,7 @@ double imageRmse(const RasterImage& a, const RasterImage& b)
 
 int main(int argc, char* argv[])
 {
-    CommandLineParser parser("Headless screenshot regression for mne_viz_qt");
+    CommandLineParser parser("Headless screenshot regression for the brain view");
     parser.add_help_option();
     parser.add_version_option();
     parser.add_option({{"s", "subjects-dir"}, "FreeSurfer subjects directory.", "path", ""});
@@ -95,7 +95,7 @@ int main(int argc, char* argv[])
     parser.add_option({{"t", "tolerance"}, "Max RMSE tolerance (0.0–1.0).", "value", "0.01"});
     parser.add_option({{"W", "width"}, "Render width in pixels.", "px", "1200"});
     parser.add_option({{"H", "height"}, "Render height in pixels.", "px", "800"});
-    parser.add_option({{"renderer"}, "qt: the brain view of mne_viz_qt (needs a GPU); software: on the CPU (mne_viz).", "name", "qt"});
+    parser.add_option({{"renderer"}, "view: the brain view (BrainSceneView); software: BrainSnapshot. Both on the CPU.", "name", "view"});
     parser.process(argc, argv, "mne_screenshot_regression", MNE_CPP_VERSION);
 
     const std::string subjectsDir = parser.value("subjects-dir");
@@ -106,7 +106,7 @@ int main(int argc, char* argv[])
     const double tolerance = to_double(parser.value("tolerance")).value_or(0.0);
     const int width = to_int(parser.value("width")).value_or(0);
     const int height = to_int(parser.value("height")).value_or(0);
-    const std::string renderer = parser.value("renderer");
+    const std::string renderer = parser.value("renderer") == "qt" ? std::string("view") : parser.value("renderer");
 
     if (subjectsDir.empty()) {
         Log::critical("Error: --subjects-dir is required.");
@@ -116,8 +116,8 @@ int main(int argc, char* argv[])
         Log::critical("Error: --width and --height need positive pixel counts.");
         return 1;
     }
-    if (renderer != "qt" && renderer != "software") {
-        Log::critical("Error: --renderer must be qt or software, not '{}'.", renderer);
+    if (renderer != "view" && renderer != "software") {
+        Log::critical("Error: --renderer must be view or software, not '{}'.", renderer);
         return 1;
     }
 
@@ -150,7 +150,7 @@ int main(int argc, char* argv[])
     Log::info("Surfaces loaded, rendering offscreen with the {} renderer ({}x{})...", renderer, width, height);
     const std::string error = renderer == "software"
         ? renderBrainSoftware(surfaces, path_from_utf8(outPath), width, height)
-        : renderBrainScreenshot(argc, argv, subject, surfaces, path_from_utf8(outPath), width, height);
+        : renderBrainView(subject, surfaces, path_from_utf8(outPath), width, height);
     if (!error.empty()) {
         Log::critical("Error: {}", error);
         return 1;

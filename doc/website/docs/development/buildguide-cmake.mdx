@@ -205,8 +205,8 @@ This builds all libraries except `mne_viz_qt`, every command-line tool, and the 
 only (`ex_base`, `ex_channels`, `ex_network`, `ex_mna`, `ex_make_layout`, `ex_viz_figures`, `ex_acq_performance`,
 `ex_acq_polhemus`); with `BUILD_TESTS=ON` those examples run as tests, and `test_tool_smoke` runs every tool with
 `--help` and `--version`. The unit tests use QtTest and are built with Qt only. A tool uses Qt only for a window it
-opens and is built without that window when Qt is off: `mne_screenshot_regression` then reports that it cannot
-render with the brain view (exit code 1) and still renders with `--renderer software`, and `mne_acq view` shows its traces in an SDL3 window when `BUILD_VIZ_SDL=ON`, or else
+opens and is built without that window when Qt is off: `mne_screenshot_regression` renders the brain view on the
+CPU and needs no Qt at all, and `mne_acq view` shows its traces in an SDL3 window when `BUILD_VIZ_SDL=ON`, or else
 reports that it is unavailable (exit code 2).
 The installed `MNE-CPPConfig.cmake` neither looks for Qt nor passes it on to your targets.
 `scripts/ci/qt_free_sdk.sh` does all of this with Qt hidden from CMake, checks that nothing installed

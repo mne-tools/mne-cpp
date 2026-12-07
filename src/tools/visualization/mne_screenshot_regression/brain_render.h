@@ -7,9 +7,9 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    The renderers of mne_screenshot_regression: FreeSurfer surfaces offscreen in the brain view
- *           (brain_render_qt.cpp, or brain_render_unavailable.cpp where the build has none) or on the CPU
- *           (brain_render_software.cpp).
+ * @brief    The renderers of mne_screenshot_regression: FreeSurfer surfaces in the brain view
+ *           (mne::viz::BrainSceneView, brain_render_view.cpp) or in mne::viz::BrainSnapshot
+ *           (brain_render_software.cpp), both on the CPU without a toolkit.
  */
 
 #ifndef MNE_SCREENSHOT_REGRESSION_BRAIN_RENDER_H
@@ -43,26 +43,25 @@ struct HemisphereSurface
 
 //=============================================================================================================
 /**
- * Renders @p surfaces offscreen in the brain view of mne_viz_qt and writes the image as a PNG file. Creates the
- * QApplication itself, so the caller needs no Qt. In a build without mne_viz_qt it renders nothing and says so.
+ * Renders @p surfaces offscreen in the brain view (mne::viz::BrainSceneView with a mne::viz::BrainSceneTree, as the
+ * applications show them) and writes the image as a PNG file. The view renders on the CPU, so neither a toolkit, a
+ * window system nor a GPU is needed.
  *
- * @param[in] argc       Argument count of main(); QApplication keeps a reference to it.
- * @param[in] argv       Arguments of main().
- * @param[in] subject    Subject name, the key of the surfaces in the brain view.
+ * @param[in] subject    Subject name, the key of the surfaces in the scene tree.
  * @param[in] surfaces   The surfaces to show.
  * @param[in] out        Output PNG file.
  * @param[in] width      Render width in pixels.
  * @param[in] height     Render height in pixels.
  *
  * @return An empty string when the image was written, otherwise why not.
+ *
+ * @since 3.0.0
  */
-std::string renderBrainScreenshot(int& argc,
-                                  char** argv,
-                                  const std::string& subject,
-                                  const std::vector<HemisphereSurface>& surfaces,
-                                  const std::filesystem::path& out,
-                                  int width,
-                                  int height);
+std::string renderBrainView(const std::string& subject,
+                            const std::vector<HemisphereSurface>& surfaces,
+                            const std::filesystem::path& out,
+                            int width,
+                            int height);
 
 //=============================================================================================================
 /**

@@ -196,10 +196,6 @@
     {
       "pattern": "src/apps/mne_scan/app/scan_backend_sdl.cpp",
       "reason": "The SDL backend of the MNE Scan window, built only with mne_viz_sdl (BUILD_VIZ_SDL=ON, SDL3); the coverage build has no SDL3. The Qt-free CI job builds it, and test_scan_window starts mne_scan --backend sdl where it is built."
-    },
-    {
-      "pattern": "src/tools/visualization/mne_screenshot_regression/brain_render_unavailable.cpp",
-      "reason": "Built only without mne_viz_qt (MNE_BUILD_QT=OFF), where it reports that rendering is unavailable; the coverage build has Qt and builds brain_render_qt.cpp instead. The Qt-free CI job builds it and test_tool_smoke runs the tool."
     }
   ]
 }
