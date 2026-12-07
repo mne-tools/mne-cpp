@@ -2480,6 +2480,56 @@ T18.9 and T18.10) are listed in `scripts/quality/backend_structure_policy.json` 
 files of `qt_usage_policy.json` follow (`renderer/*`, the dispatcher, conversions and settings store). Documented in
 `src/libs/mne/viz/backends/README.md` and on the library architecture page (shader pipeline).
 
+
+### MNE Scan: event strip time axis, narrow tile headers, task blocks of fNIRS and fUS (T4.4; N9/P16)
+
+**Event strip time axis.** The time labels of the event strip no longer run into each other in narrow windows (was
+"-58 s-48 s-38 s..." with the Pipeline rail open at 1440 x 900). The new free function `event_strip_ticks()` (with
+`EventStripTick`, `<mne/viz/workbench/workbench_shell.h>`) places the ticks like a time axis: in whole steps back from
+the current time (1, 2, 5, 10, 15, 30 s, 1, 2, 5, 10, 15, 30 min, 1 h; labels in the unit of the step, "-30 s",
+"-20 min"), the step the shortest whose labels keep a gap; a label that would overlap its neighbour or leave the axis
+is left out. The ticks stay in place while the window moves (was: ticks at absolute times with labels relative to now,
+changing every second). A narrow strip first hides its summary (shown as the axis' tooltip then), then the labels of its
+marker keys. `TimelineMarker::duration` (new) draws an event with a length as a box; `WorkbenchShell::event_strip()`
+(new) returns the shown content. MNE Scan keeps the triggers of the last minute for the strip (was: only those still
+in the 12 s sample history, so a "last minute" strip showed triggers in its last 12 s only), counts only the markers
+of the current run, and says "1 block", "1 trigger", "1 marker" (was "1 blocks").
+
+**Narrow tile headers.** A tile header chooses what to keep by importance (was: the title took the room first, and a
+tab stack whose tabs did not fit showed neither icon nor title, e.g. the evoked responses of four conditions in the
+Record step with the Pipeline rail and the Session inspector at 1440 x 900): it gives up the maximise button, then the
+title (first part, short title, a few letters, nothing; the full title is the tooltip), the badge (to its short form)
+and last the view-kind switcher, whose kinds the overflow menu then lists. A tab stack without room for its tabs shows
+its active tile with a switcher ("1/4 v") that lists the stacked tiles. New field `WorkbenchTile::short_badge`: a tile
+with a short badge keeps it before its title (MNE Scan: "11 avg" for evoked responses and averaged source estimates,
+"HbO/HbR"); other badges shorten to their first part ("MEG 306 · 600 Hz" to "MEG 306") and are dropped before the
+title. The badge shows its full text as tooltip. The overflow menu handles split right/down from the keyboard too.
+
+**fNIRS and fUS task blocks reach the window.** Sources without a stimulus channel describe their triggers as events
+of their stream (the synthetic fNIRS and fUS sources mark each task block with code 3, "task", and its length; a
+stimulus channel is impossible on an image stream such as fUS). The acquisition service (`ScanSession`) now reads the
+events of every such stream of its devices that a `stream_source` reads (a reader of its own, without gating) and logs
+them as `"trigger"` events (sample of the reference source, code, label, duration in seconds and samples, source,
+stream); an active recording keeps them as annotations with their length ("task", 15 s). Streams with a stimulus
+channel are unchanged (their triggers stay in the samples). The window gives these triggers to its streams without a
+stimulus channel (`ScanStreamData::add_trigger()`, `has_stimulus_channel()`, `Trigger::duration`), also those logged
+before a stream was shown: the event strip shows the task blocks as boxes ("2 blocks · 0 markers in the last minute"),
+the haemoglobin traces the block lengths, and the fNIRS block average fills after the first task block and its
+recovery (was: always "No complete block yet"), with the block length the triggers give. The event log shows them with
+a bolt icon; `ui.inspect` reports the strip (`strip.markers`, `strip.blocks`, `strip.summary`) and the block average
+the complete blocks independent of painting.
+
+**Documentation.** The fNIRS screenshot waits for the first filled block average instead of a fixed 40 s; the manual's
+modalities page explains how the task blocks of fNIRS and fUS reach the event strip and recordings.
+
+### Fixes for staging CI (7 Dec 2026, afternoon)
+
+- The shader tools are built with clang on Linux, as on macOS (DirectXShaderCompiler built with GCC failed on
+  `dipole.vert`); `find_shader()` returns the element instead of an iterator (MSVC); the backend conformance test keeps
+  `mne_viz_qt` loaded on Linux to read its shader resources.
+- MNE Scan keeps the operator's theme when a saved workspace arrives later, and `ui.screenshot` waits up to two minutes
+  for a whole window drawn in software.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
