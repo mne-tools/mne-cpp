@@ -11,7 +11,8 @@
  *           QRhi Null backend: size, mouse, wheel, key and tooltip forwarding, frames and their shaders, the host
  *           services (clipboard, cursors, input methods, file dialogs through a hook); and
  *           WorkbenchWindow: native menus from menu descriptions and windows of detached tiles; QtWorkbenchHost: the
- *           event loop with its close request, menus and windows behind viz::WorkbenchHost.
+ *           event loop with its close request, menus and windows behind viz::WorkbenchHost; the brain scene
+ *           (viz::BrainSceneView) in the view, and every brain shader against the draws of BrainFrameBuilder.
  */
 
 //=============================================================================================================
@@ -22,6 +23,9 @@
 #include <mne/viz/backends/qt/host/render_surface_view.h>
 #include <mne/viz/backends/qt/host/workbench_window.h>
 #include <mne/viz/backends/qt/renderer/rhiframerenderer.h>
+#include <mne/viz/brain/brain_scene_view.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/gpu/brain_frame.h>
 #include <mne/viz/gpu/software_renderer.h>
 #include <mne/viz/host/trace_browser_client.h>
 #include <mne/viz/views/trace_buffer.h>
@@ -57,10 +61,13 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -74,6 +81,21 @@ using namespace mne::viz::qt;
 
 namespace
 {
+
+/** The brain scene, remembering its last frame. */
+class CountingBrainScene : public BrainSceneView
+{
+public:
+    int frames = 0;
+    GPUFrame last;
+
+    GPUFrame frame(const GPUFrameTarget& target) override
+    {
+        ++frames;
+        last = BrainSceneView::frame(target);
+        return last;
+    }
+};
 
 /** The browser, counting its frames and remembering the last one. */
 class CountingBrowser : public TraceBrowserClient
@@ -274,6 +296,8 @@ private slots:
     void host_runsTheWindow();
     void renderer_drawsOnlyDamage();
     void renderer_matchesSoftware();
+    void brainScene_rendersInTheView();
+    void brainFrames_matchTheirShaders();
     void cleanupTestCase();
 
 private:
@@ -767,6 +791,98 @@ void TestVizQtSurfaceView::host_runsTheWindow()
     host.close();
     QCOMPARE(host.run(workspace, {}), 0);
     host.show_detached_tiles(nullptr);
+}
+
+//=============================================================================================================
+
+void TestVizQtSurfaceView::brainScene_rendersInTheView()
+{
+    // The brain scene is a client like any other: the view sizes it, forwards input and records its frames
+    CountingBrainScene scene;
+    scene.setViewCount(1);
+    scene.showMultiView();
+    scene.setViewCount(4);
+    scene.setLiveMarkers({BrainMarker{Eigen::Vector3f(0.0f, 0.0f, 0.05f), Color{255, 0, 0, 255}, 0.01f, false}});
+    {
+        RenderSurfaceView view;
+        view.setApi(QRhiWidget::Api::Null);
+        view.resize(640, 400);
+        view.setClient(&scene);
+        view.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+        // A click in the bottom-right pane makes it the edited one
+        QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, QPoint(480, 300));
+        QCOMPARE(scene.visualizationEditTarget(), 3);
+
+        NullTarget target(QSize(1280, 800));
+        QVERIFY(target.frame(view));
+        QVERIFY(scene.frames >= 1);
+        QCOMPARE(scene.last.pixel_width, 1280);
+        QVERIFY(!scene.last.passes.empty());
+
+        // Every draw of the scene fits the uniform blocks, samplers and inputs of the .qsb shaders
+        RhiFrameRenderer renderer;
+        renderer.addShaderPrefix(":/");
+        const std::vector<std::string> mismatches = renderer.checkShaders(scene.last, scene.resources());
+        QVERIFY2(mismatches.empty(), mismatches.empty() ? "" : mismatches.front().c_str());
+        view.setClient(nullptr);
+    }
+    scene.showSingleView();
+}
+
+//=============================================================================================================
+
+void TestVizQtSurfaceView::brainFrames_matchTheirShaders()
+{
+    // One triangle as a surface and as an instanced glyph shape, one glyph instance
+    const std::vector<float> geometry = {0.f, 0.f, 0.f, 0.f, 0.f, 1.f, 1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f};
+    const std::vector<std::uint32_t> colors = {0xff808080u, 0xff808080u, 0xff808080u};
+    const std::vector<std::uint32_t> indices = {0, 1, 2};
+    const std::vector<float> instance = {1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 1.f, 0.f, 0.f, 1.f, 0.f};
+    BrainSurfaceStreams surface;
+    surface.geometry = {std::as_bytes(std::span(geometry)), 1};
+    surface.colors = {std::as_bytes(std::span(colors)), 1};
+    surface.annotations = {std::as_bytes(std::span(colors)), 1};
+    surface.indices = {std::as_bytes(std::span(indices)), 1};
+    surface.index_count = 3;
+    BrainInstancedStreams glyphs;
+    glyphs.vertices = surface.geometry;
+    glyphs.instances = {std::as_bytes(std::span(instance)), 1};
+    glyphs.indices = surface.indices;
+    glyphs.index_count = 3;
+    glyphs.instance_count = 1;
+
+    BrainFrameBuilder builder;
+    GPUFrameTarget target;
+    target.pixel_width = 64;
+    target.pixel_height = 48;
+    const GPURect pane{0, 0, 64, 48};
+    builder.begin(target);
+    for (const BrainShader shader : {BrainShader::Standard, BrainShader::Holographic, BrainShader::Anatomical,
+                                     BrainShader::XRay, BrainShader::ShowNormals}) {
+        QVERIFY(builder.draw_surface(1, surface, shader, BrainSurfaceUniforms{}, pane));
+    }
+    QVERIFY(builder.draw_instanced(2, glyphs, BrainShader::Dipole, BrainInstanceUniforms{}, pane));
+    QVERIFY(builder.draw_instanced(2, glyphs, BrainShader::Electrode, BrainInstanceUniforms{}, pane));
+    // Textured draws: an MRI slice, the video disk and the video decal, flat and following a depth frame
+    Image pixels = Image::transparent(4, 4);
+    const std::array<float, 20> quad = {0.f, 0.f, 0.f, 0.f, 1.f, 1.f, 0.f, 0.f, 1.f, 1.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f, 1.f, 0.f, 1.f, 0.f};
+    QVERIFY(builder.draw_slice(3, BrainTextureView{&pixels, 1}, quad, BrainSliceUniforms{}, pane));
+    QVERIFY(builder.draw_video_billboard(4, 4, BrainTextureView{&pixels, 1}, quad, BrainVideoBillboardUniforms{}, pane));
+    QVERIFY(builder.draw_video_decal(1, surface, 5, BrainTextureView{&pixels, 1}, BrainTextureView{}, BrainVideoDecalUniforms{}, pane));
+    QVERIFY(builder.draw_video_decal(1, surface, 6, BrainTextureView{&pixels, 1}, BrainTextureView{&pixels, 1}, BrainVideoDecalUniforms{},
+                                     pane));
+    builder.draw_overlay(Canvas(64, 48).display_list());
+    const GPUFrame frame = builder.finish();
+
+    RhiFrameRenderer renderer;
+    renderer.addShaderPrefix(":/");
+    const std::vector<std::string> problems = renderer.checkShaders(frame, builder.resources());
+    for (const std::string& problem : problems) {
+        qWarning("%s", problem.c_str());
+    }
+    QVERIFY(problems.empty());
 }
 
 //=============================================================================================================

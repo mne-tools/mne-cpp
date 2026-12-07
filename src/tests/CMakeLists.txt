@@ -275,8 +275,7 @@ add_subdirectory(test_viz_qt_plots)
 add_subdirectory(test_viz_qt_svg_writer)
 add_subdirectory(test_viz_qt_viewstate)
 add_subdirectory(test_viz_qt_brainsurface)
-add_subdirectory(test_viz_qt_brainview)
-add_subdirectory(test_viz_qt_brain_window)
+add_subdirectory(test_viz_brain_scene_integration)
 
 # MNE Analyze Studio coverage tests
 add_subdirectory(test_mne_analyze_studio_core_capabilities)
