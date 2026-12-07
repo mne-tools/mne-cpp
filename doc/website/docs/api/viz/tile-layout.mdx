@@ -311,7 +311,7 @@ Reads a layout written by `to_json()`.
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 378"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 379"
     // The arrangement of the tiles is saved with the session and restored from its JSON
     const std::string json = shell.workspace().layout().to_json();
     const std::optional<TileLayout> restored = TileLayout::from_json(json);
