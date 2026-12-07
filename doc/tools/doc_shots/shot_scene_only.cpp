@@ -29,81 +29,82 @@
  * TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
- * @brief    "scene_only" shot kind: renders a labelled placeholder PNG.
+ * @brief    "scene_only" shot kind: the multimodal brain scene of MNE Inspect without its window.
  *
- *           A real Metal/QRhi readback of a MultimodalScene requires a
- *           dedicated mne::viz::qt renderer which does not yet exist (the
- *           current MultimodalScene class is a pure controller).  Until
- *           that renderer lands, this implementation produces a clearly
- *           labelled gradient placeholder so the documentation pipeline
- *           stays unblocked.
+ *           Builds the demo scene of the mne_inspect_app shots (the MRI slab cut by the three orthogonal slices and
+ *           the four-array electrode montage) in a toolkit-free mne::viz::BrainSceneView and renders it with the
+ *           software renderer (BrainSceneView::snapshot()), the frame description every backend draws. Unlike
+ *           the app shots, whose 3-D view the offscreen platform cannot draw (no QRhi), this shows the scene itself,
+ *           identically on every platform. Setup keys: "panes" (1 or 4, default 1), "mri_dim" (voxels per side of
+ *           the slab, default 48), "focus_size" (metres the camera frames, default 0.11).
  */
 
 #include "shot_capture.h"
 #include "shot_kinds.h"
 
-#include <QFont>
+#include "fixtures/inspect_demo_fixtures.h"
+
+#include <mne/mri/mri.h>
+#include <mne/viz/viz.h>
+
 #include <QImage>
 #include <QJsonObject>
-#include <QLinearGradient>
-#include <QPainter>
-#include <QPen>
 #include <QString>
+
+#include <Eigen/Core>
+
+#include <cstring>
+#include <memory>
+#include <vector>
 
 namespace DOCSHOTS
 {
 
-bool renderSceneOnly(const ShotSpec& spec, const QString& outPath,
-                     bool& skipped, QString& err)
+bool renderSceneOnly(const ShotSpec& spec, const QString& outPath, bool& skipped, QString& err)
 {
+    using namespace mne::viz;
     skipped = false;
 
-    QImage img(spec.size, QImage::Format_ARGB32_Premultiplied);
-    if (img.isNull()) {
-        err = QStringLiteral("Failed to allocate QImage %1x%2")
-                  .arg(spec.size.width())
-                  .arg(spec.size.height());
+    const int panes = spec.setup.value(QStringLiteral("panes")).toInt(1);
+    const int mriDim = spec.setup.value(QStringLiteral("mri_dim")).toInt(48);
+    const float focusSize = static_cast<float>(spec.setup.value(QStringLiteral("focus_size")).toDouble(0.11));
+    if (panes != 1 && panes != 4) {
+        err = QStringLiteral("scene_only: \"panes\" must be 1 or 4, not %1").arg(panes);
         return false;
     }
 
-    QPainter p(&img);
-    p.setRenderHint(QPainter::Antialiasing, true);
+    const std::unique_ptr<mne::MRIVolume> volume = MNEINSPECT::demoMriSlab(mriDim);
+    if (!volume || !volume->isValid()) {
+        err = QStringLiteral("scene_only: demoMriSlab() produced an invalid MRIVolume");
+        return false;
+    }
+    const std::vector<MRISliceObject> slices = MRISliceObject::orthogonal(*volume, Eigen::Vector3f::Zero());
+    ElectrodeObject electrodes;
+    electrodes.setImplantation(MNEINSPECT::demoFourArrayMontage());
 
-    QLinearGradient grad(0, 0, spec.size.width(), spec.size.height());
-    grad.setColorAt(0.0, QColor("#10131a"));
-    grad.setColorAt(1.0, QColor("#2c313c"));
-    p.fillRect(img.rect(), grad);
+    BrainSceneView view;
+    for (std::size_t i = 0; i < slices.size(); ++i) {
+        view.setSlice(static_cast<int>(i), &slices[i]);
+    }
+    view.setElectrodes(&electrodes);
+    view.setCameraFocusOverride(Eigen::Vector3f::Zero(), focusSize);
+    if (panes == 4) {
+        view.setViewCount(4);
+    } else {
+        view.showSingleView();
+    }
 
-    // Subtle 3D axes hint, centred.
-    const QPointF c(spec.size.width() / 2.0, spec.size.height() / 2.0);
-    const qreal a = qMin(spec.size.width(), spec.size.height()) * 0.18;
-    p.setPen(QPen(QColor(220, 70, 70), 2.0));
-    p.drawLine(c, c + QPointF(a, 0));
-    p.setPen(QPen(QColor(70, 200, 90), 2.0));
-    p.drawLine(c, c + QPointF(0, -a));
-    p.setPen(QPen(QColor(80, 130, 230), 2.0));
-    p.drawLine(c, c + QPointF(-a * 0.6, a * 0.6));
-
-    // Labels.
-    const QString title = spec.setup.value(QStringLiteral("canvas_title")).toString(QStringLiteral("MultimodalScene"));
-    p.setPen(QColor(225, 225, 225));
-    QFont f = p.font();
-    f.setBold(true);
-    f.setPointSize(f.pointSize() + 4);
-    p.setFont(f);
-    p.drawText(QRect(0, 24, spec.size.width(), 40), Qt::AlignHCenter, title);
-
-    f.setBold(false);
-    f.setPointSize(f.pointSize() - 3);
-    p.setFont(f);
-    p.setPen(QColor(160, 160, 160));
-    p.drawText(QRect(0, spec.size.height() - 48, spec.size.width(), 24),
-               Qt::AlignHCenter,
-               QStringLiteral("scene_only placeholder — %1").arg(spec.id));
-
-    p.end();
-
-    return savePng(img, outPath, err);
+    const Image frame = view.snapshot(spec.size.width(), spec.size.height());
+    if (frame.width != spec.size.width() || frame.height != spec.size.height()) {
+        err = QStringLiteral("scene_only: the software renderer drew no %1x%2 frame").arg(spec.size.width()).arg(spec.size.height());
+        return false;
+    }
+    QImage image(frame.width, frame.height, QImage::Format_RGBA8888);
+    for (int y = 0; y < frame.height; ++y) {
+        std::memcpy(image.scanLine(y), frame.rgba.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(frame.width) * 4,
+                    static_cast<std::size_t>(frame.width) * 4);
+    }
+    return savePng(image, outPath, err);
 }
 
 } // namespace DOCSHOTS

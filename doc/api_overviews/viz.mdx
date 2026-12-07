@@ -11,6 +11,7 @@ sidebar_label: "Visualization"
 |---|---|
 | `figures/` | Figures as display lists (`Canvas`, line, bar, butterfly, image, spline and vector plots, sensor and average layouts, ticks, colour maps), rendered to SVG (`SvgRenderer`) or images (`RasterRenderer`) |
 | `views/` | The logic of the interactive views: `TraceView` with its buffers, geometry, markers and animation, the brain view's `OrbitCamera`, picking, pane layout, interaction and overlay, and toolkit-neutral input events |
+| `brain/` | The 3-D brain scene described below: `BrainSceneView`, `BrainSceneTree`, the renderables (`BrainSurface`, `DipoleObject`, `NetworkObject`, `ElectrodeObject`, `MRISliceObject`, `SourceEstimateOverlay`), `SceneState` and the source and sensor streams |
 | `gpu/` | `GPUFrame`, a backend-neutral description of a GPU frame (buffers, pipelines, draw calls); `TraceFrameBuilder` and `BrainFrameBuilder` produce it and the built-in `SoftwareRenderer` executes it headless |
 | `forms/` | `SettingsForm`, the description of a settings panel from which a backend builds its widgets |
 | `models/` | View models: `ChannelTable`, `SpectrumTable`, `BIDSTree`, evoked conditions |
@@ -31,6 +32,60 @@ target_link_libraries(my_app PRIVATE MNE-CPP::viz)
 ```cpp
 #include <mne/viz/viz.h>   // the whole library
 ```
+
+## 3-D Brain Scene (`brain/`)
+
+`BrainSceneView` is the interactive 3-D brain scene of MNE Inspect, MNE Align and MNE Analyze, and of the examples. It
+shows the objects of a `BrainSceneTree` — cortical surfaces with annotations, BEM surfaces, MEG and EEG sensors,
+digitizer points, dipoles, source spaces and connectivity networks, each a node with visibility, colour, opacity and a
+transform — plus intracranial electrodes (`ElectrodeObject`), up to three MRI slices (`MRISliceObject`), a video
+overlay and transient markers. It needs no toolkit and no GPU:
+
+- **One scene, any host.** As a `RenderSurfaceClient` it describes every frame as a `GPUFrame` (`BrainFrameComposer`).
+  `qt::RenderSurfaceView` draws it with QRhi, `sdl::SDLHost` with SDL GPU, and `snapshot()` / `savePng()` with the
+  software renderer, so screenshots and tests run headless.
+- **Panes.** One view, or two to four panes (`PaneLayout`), each with its own camera preset and render state
+  (`SubView`: surface type, shaders, overlay mode, visibility of every kind of object); `BrainViewInteraction` turns
+  pointer, wheel and key events into orbit, pan, zoom, splitter drags and pane selection.
+- **Picking.** Hovering names the region, contact or object under the pointer; a click reports a `PickResult`
+  (cortical vertex, electrode contact, MRI voxel, sensor, BEM triangle or dipole) through the `picked` callback.
+- **Data over time.** Source estimates (`SourceEstimateSession`) and sensor fields (`SensorFieldMapper`) play from files
+  or real-time streams on worker threads; their results reach the drawing thread through the `Dispatcher` given to the
+  constructor (`qt::queued_dispatcher`, `SDLHost::post`).
+- **Callbacks instead of signals.** Everything the view reports (time point, loaded estimate, hovered region, clicked
+  surface point, pick, pane count, shader, preset menu) is a `std::function` in `callbacks()`.
+
+`SceneState` is the shared state of a multimodal scene (layers, time sample, last pick) that the plugins of MNE Inspect
+follow through listeners.
+
+```cpp
+#include <mne/viz/viz.h>
+
+mne::viz::BrainSceneTree tree;
+mne::viz::BrainSceneView view;             // no streams: the immediate dispatcher suffices
+view.setTree(&tree);
+tree.addSurface("sample", "lh", "pial", lhPial);
+tree.addAnnotation("sample", "lh", lhAparc);
+view.setViewCount(4);                      // 2 x 2 panes
+view.callbacks().picked = [](const mne::viz::PickResult& pick) { std::println("{}", pick.label); };
+view.savePng("brain.png", 1200, 800);      // software rendering, no window
+```
+
+`ex_brain_scene --show qt|sdl` opens the multimodal scene of MNE Inspect — MRI slices, depth electrodes and a grid,
+and a video overlay — in either backend; the other 3-D examples take `--backend qt|sdl`.
+
+| Removed Qt class (v2.x) | Counterpart in `mne_viz` |
+|---|---|
+| `qt::BrainView`, `qt::BrainViewCore` | `BrainSceneView`, hosted by `qt::RenderSurfaceView` or `sdl::SDLHost` |
+| `qt::BrainWindow` | none needed: `qt::RenderSurfaceView` and `sdl::SDLHost` host every client |
+| `qt::BrainTreeModel` and its tree items | `BrainSceneTree` (an `ItemTree`; `qt::ItemTreeView` or a mirror model shows it) |
+| `qt::MultimodalScene` | `SceneState` with listeners |
+| `qt::SliceObject` | `MRISliceObject` |
+| `qt::VideoOverlay` | the video overlay of `BrainSceneView` (`pushVideoOverlayFrame()`, `pushVideoDepthFrame()`) |
+| `qt::RayPicker`, `qt::RayHit` | `BrainSceneView::castRay()`, `PickResult` |
+| `qt::MultiViewLayout` | `PaneLayout` |
+| `qt::LiveMarker` | `BrainMarker` |
+| `qt::SourceEstimateManager`, `qt::SensorStreamManager` | `SourceEstimateSession`, `SensorStreamSession` |
 
 ## Usage Example
 
@@ -60,7 +115,7 @@ const mne::Expected<void> written = write_svg(chart, "sine.svg");
 ```
 
 The example `ex_viz_figures` (`src/examples/ex_viz_figures`) draws figures with the canvas and renders them to SVG and PNG; the
-examples of the [Qt backend](/docs/api/viz-qt/) show the interactive views.
+examples of the [Qt backend](/docs/api/viz-qt/) show the interactive views, and `ex_brain_scene` the 3-D brain scene.
 
 ## See Also
 

@@ -223,8 +223,9 @@ draws (figures, the trace and brain views, forms, the workbench) is in `viz`.
 | `services/`: dialogs, clipboard, input methods, pointer shapes, theme, settings | `QtTheme`, `QtSettingsStore` (the widget `RenderSurfaceView` offers dialogs, clipboard, input method and pointer shapes itself) | pointer shapes, clipboard, text input |
 
 `scripts/quality/check_backend_structure.py` (Quality job) fails on any other file. `viz_qt`
-still holds the Qt-only 3-D stack (retired by T18.9) and the QWidget forms and views (T18.10);
-`backend_structure_policy.json` lists those files, and the list may only shrink.
+still holds the QWidget forms and views (T18.10); `backend_structure_policy.json` lists those
+files, and the list may only shrink. Its Qt-only 3-D stack is gone (T18.9): the 3-D brain scene
+is `viz::BrainSceneView`, which `RenderSurfaceView` and `SDLHost` host like any other client.
 
 The shaders belong to `viz`: GLSL in the Vulkan dialect, one `.vert` and `.frag` per shader
 id of `GPUFrame`, in `viz/gpu/shaders`, with a C++ twin per id in the software renderer.

@@ -6,7 +6,7 @@ sidebar_label: MNE Align
 
 `mne_align` is the standalone coregistration helper that ships with mne-cpp (since v2.3.0). It walks an operator through a seven-step wizard that takes a subject's head BEM, the corresponding live or recorded digitisation, and produces a `-trans.fif` head→MRI transform suitable for downstream forward / inverse modelling.
 
-The app is built on the same `MultimodalScene` foundation as `mne_inspect`, and integrates direct serial capture from a Polhemus FASTRAK digitiser through the `polhemus://` source of `mne_acq`. It also accepts a previously recorded digitisation FIFF file when no hardware is available.
+The app is built on the same toolkit-free brain scene (`BrainSceneView`) as `mne_inspect`, and integrates direct serial capture from a Polhemus FASTRAK digitiser through the `polhemus://` source of `mne_acq`. It also accepts a previously recorded digitisation FIFF file when no hardware is available.
 
 ![mne_align overview](/img/manual/auto/mne-align/overview.png)
 

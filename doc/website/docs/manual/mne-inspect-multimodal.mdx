@@ -22,11 +22,20 @@ The multimodal workflow targets intracranial users (sEEG, ECoG, DBS)
 who need to look at electrode positions, the MRI they were planned
 from, and the cortical surface they sit on **in the same scene**, and
 to see recorded data and source estimates rendered in registration with
-that anatomy. The same `MultimodalScene` controller backs `mne_align`
-and the cortical workflow in `mne_analyze`, so layer / pick / overlay
-behaviour is consistent across the apps.
+that anatomy. The same toolkit-free brain scene (`BrainSceneView` with
+its `SceneState`) backs `mne_align` and the cortical workflow in
+`mne_analyze`, so layer / pick / overlay behaviour is consistent across
+the apps. `ex_brain_scene --show qt|sdl` opens the same scene with
+synthetic data in a Qt or an SDL window.
 
 ![Multimodal scene overview](/img/manual/auto/inspect-multimodal/overview.png)
+
+The scene itself, here the demo MRI slab cut by its three orthogonal slices
+and the four-array electrode montage (two depth leads, a strip and a 4 x 4
+grid), is drawn the same way by every backend; this image comes from the
+software renderer:
+
+![The multimodal scene with MRI slices and electrodes](/img/manual/auto/inspect-multimodal/scene.png)
 
 ## Prerequisites
 
@@ -65,7 +74,7 @@ into the MRI frame before you load them here.
 bin\mne_inspect.exe
 ```
 
-The main window opens with an empty `MultimodalScene` in the centre,
+The main window opens with an empty brain scene in the centre,
 the **Layers** dock on the left, and the **Pick** / **Overlay** docks
 stacked on the right. The scene is empty until you load data through
 the `File` menu.
@@ -282,7 +291,7 @@ and [`show_mna`](tools-show-mna.mdx) for a CLI inspector.
 - [MNE Align](mne-align.mdx) — coregistration wizard that produces the
   `-trans.fif` consumed by this workflow.
 - [MNE Analyze](analyze.mdx) — the cortical / vertex workflow that
-  shares the same `MultimodalScene` primitives.
+  shares the same brain scene.
 - [MNA BIDS Converter](tools-mna-bids-converter.mdx) — resample BIDS
   electrodes into the MRI frame before loading.
 - [MNA / MNX Project Format](mna-format.mdx) — on-disk layout for

@@ -27,9 +27,9 @@ Every backend consists of the same three parts, one directory each, and nothing 
 | `services/`: dialogs, clipboard, input methods, pointer shapes, theme, settings | `QtTheme`, `QtSettingsStore`, Qt conversions | pointer shapes, clipboard, text input (the native file dialogs run in `SDLHost`'s event loop) |
 
 plus the build file and the access and export headers at the top. Everything a view computes or draws - figures, the
-trace and brain views, forms, the workbench - is in `mne_viz`. `viz_qt` still holds the Qt-only 3-D stack (`3d/`,
-retired by T18.9) and the QWidget forms and views (`kit/` widgets, `viewers/`, `plots/`, `detail/`, retired by
-T18.10); the policy lists those files and the list may only shrink.
+trace and brain views, forms, the workbench - is in `mne_viz`; the 3-D brain scene (`viz::BrainSceneView`) replaced
+the Qt-only 3-D stack of `viz_qt` (T18.9). `viz_qt` still holds the QWidget forms and views (`kit/` widgets,
+`viewers/`, `plots/`, `detail/`, retired by T18.10); the policy lists those files and the list may only shrink.
 
 ## Shaders
 

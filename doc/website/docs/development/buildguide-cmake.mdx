@@ -219,9 +219,9 @@ Visualization is split into a toolkit-free core and backends:
 
 ```text
 src/libs/mne/viz/                 mne_viz       what the viewers show and how they behave, no GUI toolkit
-  figures/  views/  gpu/  forms/  models/
+  figures/  views/  gpu/  forms/  models/  brain/ (the 3-D brain scene)
   backends/
-    qt/                           mne_viz_qt    Qt backend: QRhi rendering, windows, widgets, item models, 3d/
+    qt/                           mne_viz_qt    Qt backend: QRhi rendering, windows, widgets, item models
 ```
 
 `mne_viz` describes a figure as a display list of lines, paths, rectangles, text and images with their pens,
@@ -238,7 +238,8 @@ an intended change.
 The interactive views keep their state in `mne_viz` as well (`views/`), driven by toolkit-neutral input events
 (`views/input_event.h`): `TraceView` for the raw-data traces, and for the 3-D brain view `OrbitCamera` (camera
 matrices and view presets), `BrainViewInteraction` (orbit, pan, zoom and pane splitters), the pick rays of
-`views/ray_picking.h` and the head-up display `BrainViewOverlay`. Their frames are described as `GPUFrame`s
+`views/ray_picking.h` and the head-up display `BrainViewOverlay`, which `BrainSceneView` (`brain/`), the 3-D
+brain scene of the applications, combines with its objects. Their frames are described as `GPUFrame`s
 (`gpu/`), which the built-in `SoftwareRenderer` draws headless, `mne_viz_qt` draws with QRhi and `mne_viz_sdl` with
 the SDL3 GPU API (`SDLGPURenderer`, Metal or Vulkan, falling back to the software renderer). A frame carries its
 damage (`GPUFrame::damage`, computed by `SurfaceCompositor` from its layers and children), and all three renderers
