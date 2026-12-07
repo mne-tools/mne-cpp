@@ -1658,11 +1658,13 @@ EngineExpected<JSONObject> ScanSession::stream_info(std::string_view node) const
             }
             JSONArray loc;
             for (const float v : ch.chpos.r0) {
-                loc.append(static_cast<double>(v));
+                const JSONValue value(static_cast<double>(v));
+                loc.append(value);
             }
             for (const auto& axis : {ch.chpos.ex, ch.chpos.ey, ch.chpos.ez}) {
                 for (const float v : axis) {
-                    loc.append(static_cast<double>(v));
+                    const JSONValue value(static_cast<double>(v));
+                    loc.append(value);
                 }
             }
             channel.insert("name", ch.ch_name);
@@ -1685,25 +1687,30 @@ EngineExpected<JSONObject> ScanSession::stream_info(std::string_view node) const
     if (info) {
         for (int r = 0; r < 4; ++r) {
             for (int c = 0; c < 4; ++c) {
-                devHead.append(static_cast<double>(info->dev_head_t.trans(r, c)));
+                const JSONValue value(static_cast<double>(info->dev_head_t.trans(r, c)));
+                devHead.append(value);
             }
         }
     }
     constexpr std::array<const char*, 4> kGeometryNames = {"none", "image", "volume", "kspace"};
-    // Built member by member from named values: GCC 14 warns falsely (-Wmaybe-uninitialized) about JSONValue
-    // temporaries in initializer lists
+    // Named values throughout: moving a JSONValue temporary into an array or an initializer list trips GCC 14's
+    // -Wmaybe-uninitialized
     JSONArray shape;
     JSONArray voxelSize;
     for (std::size_t axis = 0; axis < 3; ++axis) {
-        shape.append(static_cast<std::int64_t>(signal.geometry.shape[axis]));
-        voxelSize.append(signal.geometry.voxel_size[axis]);
+        const JSONValue extent(static_cast<std::int64_t>(signal.geometry.shape[axis]));
+        const JSONValue size(signal.geometry.voxel_size[axis]);
+        shape.append(extent);
+        voxelSize.append(size);
     }
     JSONArray affine;
     for (const double v : signal.geometry.affine) {
-        affine.append(v);
+        const JSONValue value(v);
+        affine.append(value);
     }
     JSONObject geometry;
-    geometry.insert("kind", std::string(kGeometryNames.at(static_cast<std::size_t>(signal.geometry.kind))));
+    const JSONValue kind(std::string(kGeometryNames.at(static_cast<std::size_t>(signal.geometry.kind))));
+    geometry.insert("kind", kind);
     geometry.insert("shape", shape);
     geometry.insert("voxel_size", voxelSize);
     geometry.insert("affine", affine);
