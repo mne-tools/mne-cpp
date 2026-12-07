@@ -61,6 +61,10 @@ void ensure_application()
         static char* argv[] = {name, nullptr};
         static QGuiApplication application(argc, argv);
     }
+    // The qsb shaders are resources of mne_viz_qt, registered when the library is loaded. Off macOS the test draws
+    // nothing with it, so it uses one of its classes here: otherwise the linker (MSVC, or --as-needed on Linux) drops
+    // the library and the resources are never registered
+    [[maybe_unused]] const RhiFrameRenderer keepLoaded;
 }
 
 /** An offscreen QRhi target with colour and depth that the renderer draws into and reads back. */
