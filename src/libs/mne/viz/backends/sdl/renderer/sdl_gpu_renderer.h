@@ -10,10 +10,10 @@
  * @brief    SDLGPURenderer executes a GPUFrame with the SDL3 GPU API (Metal, Direct3D 12, Vulkan), drawing only its damage;
  *           internal to mne_viz_sdl.
  *
- * The SDL counterpart of the QRhi backend (qt::RhiFrameRenderer): buffers, textures and pipelines of a
+ * The GPUFrame renderer of the SDL backend, as each backend of mne_viz has one: buffers, textures and pipelines of a
  * GPUResources store become SDL GPU objects that are uploaded again when their revision changes; figure textures
  * are rasterized by mne_viz on the CPU (the text atlases of the views), meshes are drawn with depth. The shaders are
- * the GLSL of mne_viz (viz/gpu/shaders), precompiled without Qt to SPIR-V (Vulkan), MSL (Metal) and DXIL (Direct3D 12)
+ * the GLSL of mne_viz (viz/gpu/shaders), precompiled to SPIR-V (Vulkan), MSL (Metal) and DXIL (Direct3D 12)
  * by scripts/viz/generate_sdl_shaders.py with glslang and SDL_shadercross.
  */
 

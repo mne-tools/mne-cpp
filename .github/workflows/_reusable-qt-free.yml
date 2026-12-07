@@ -11,7 +11,8 @@
 # with a --help/--version smoke test of every tool), installs the SDK, checks
 # that nothing installed refers to Qt and builds scripts/ci/sdk_consumer
 # against the install tree alone. On Windows there is no system zlib, so the
-# pinned zlib release is built as well.
+# pinned zlib release is built as well. SDL3 (the SDL backend of mne_viz) is
+# installed on macOS (Metal) and Windows (Direct3D 12 on the WARP adapter).
 # ---------------------------------------------------------------------------
 name: Reusable Qt-free SDK
 
@@ -75,6 +76,20 @@ jobs:
       run: |
         brew install sdl3
         echo "SDL_ARGS=-DBUILD_VIZ_SDL=ON -DSDL3_DIR=$(brew --prefix sdl3)/lib/cmake/SDL3" >> "$GITHUB_ENV"
+
+    # On Windows SDL's GPU API draws with Direct3D 12 (DXIL): the runners have no GPU, so the frames of test_viz_sdl_gpu and
+    # test_viz_backend_conformance go to the WARP software adapter, the only one DXGI lists there
+    - name: Install SDL3 (Windows)
+      if: runner.os == 'Windows'
+      shell: bash
+      run: |
+        archive="$RUNNER_TEMP/SDL3-devel-3.4.20-VC.zip"
+        curl -fsSL -o "$archive" https://github.com/libsdl-org/SDL/releases/download/release-3.4.20/SDL3-devel-3.4.20-VC.zip
+        echo "1ec3009655ee37b1f73e52b3b120acc5afd8abaf9532f3303b1bf1dfe91b5969  $archive" | sha256sum -c -
+        unzip -q "$archive" -d "$RUNNER_TEMP"
+        sdl="$(cygpath -m "$RUNNER_TEMP/SDL3-3.4.20")"
+        echo "SDL_ARGS=-DBUILD_VIZ_SDL=ON -DSDL3_DIR=$sdl/cmake" >> "$GITHUB_ENV"
+        cygpath -w "$RUNNER_TEMP/SDL3-3.4.20/lib/x64" >> "$GITHUB_PATH"
 
     - name: Build, test, install and consume the Qt-free SDK
       shell: bash

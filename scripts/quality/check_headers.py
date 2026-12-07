@@ -56,7 +56,11 @@ Rules
                   ``find_package(SDL3)`` or links ``SDL3::SDL3``; applications, examples
                   and SDK consumers link ``mne_viz_sdl`` only. ``TOOLKITS`` lists the
                   exceptions (the backend's white-box test); one whose directory exists but
-                  no longer uses the toolkit fails. No finding is allowed.
+                  no longer uses the toolkit fails. The other way round, nothing on the SDL
+                  side mentions Qt (``TOOLKIT_FREE_ZONES``): the sources of
+                  ``src/libs/mne/viz/backends/sdl``, the shader generator and tool builder of
+                  ``scripts/viz`` and their CI workflow build and regenerate without Qt (D44).
+                  No finding is allowed.
 
 The counts of ``access``, ``style`` and ``relative`` per library may not exceed the
 policy's ``ceilings`` (today's values), so they can only fall; the ``consumer`` count per
@@ -132,6 +136,33 @@ TOOLKITS = (
         exceptions={
             "src/tests/test_viz_sdl": "the white-box test of mne_viz_sdl pushes SDL events into SDLHost",
         },
+    ),
+)
+
+
+@dataclass(frozen=True)
+class ToolkitFreeZone:
+    """Files that must not mention a toolkit at all, not even in comments: the side of the other backend."""
+
+    name: str
+    paths: tuple[str, ...]  # repository-relative files or directories, posix
+    pattern: re.Pattern[str]
+    reason: str
+
+
+TOOLKIT_FREE_ZONES = (
+    ToolkitFreeZone(
+        name="Qt",
+        paths=(
+            "src/libs/mne/viz/backends/sdl",
+            "scripts/viz/generate_sdl_shaders.py",
+            "scripts/viz/build_shader_tools.sh",
+            "scripts/viz/shader_tools.json",
+            ".github/workflows/_reusable-sdl-shaders.yml",
+        ),
+        # Qt, Qt6, QtGui, QRhi, QWidget, QT_..., qsb, qt_add_shaders, qt::
+        pattern=re.compile(r"\bQt\w*|\bQ[A-Z][a-z]\w*|\bQT_\w*|\bqsb\b|\bqt_\w+|\bqt::"),
+        reason="the SDL backend, its shader generator and its CI workflow build and regenerate without Qt (D44)",
     ),
 )
 
@@ -648,6 +679,26 @@ def scan_toolkits(repo_root: Path, toolkits: tuple[Toolkit, ...] = TOOLKITS) -> 
     return findings, problems
 
 
+def scan_toolkit_free_zones(repo_root: Path, zones: tuple[ToolkitFreeZone, ...] = TOOLKIT_FREE_ZONES) -> tuple[list[Finding], list[str]]:
+    """Findings of the rule ``toolkit`` (library = toolkit) for mentions of a toolkit where it must not appear."""
+    findings: list[Finding] = []
+    problems: list[str] = []  # none so far; the paths are checked by test_check_headers.py
+    for zone in zones:
+        for relative in zone.paths:
+            root = repo_root / relative
+            if not root.exists():
+                continue
+            files = [root] if root.is_file() else sorted(path for path in root.rglob("*") if path.is_file())
+            for path in files:
+                location = path.relative_to(repo_root).as_posix()
+                text = path.read_text(encoding="utf-8", errors="replace")
+                for match in zone.pattern.finditer(text):
+                    line = text.count("\n", 0, match.start()) + 1
+                    findings.append(Finding(TOOLKIT_RULE, zone.name, f"{location}:{line}",
+                                            f"mentions '{match.group(0)}': {zone.reason}"))
+    return findings, problems
+
+
 def build_report(repo_root: Path, policy: dict[str, Any]) -> dict[str, Any]:
     libraries_dir = repo_root / LIBRARIES_SUBDIR
     libraries = discover_libraries(libraries_dir)
@@ -655,6 +706,9 @@ def build_report(repo_root: Path, policy: dict[str, Any]) -> dict[str, Any]:
     completeness, status = check_completeness(libraries, libraries_dir, policy)
     consumer_findings, consumer_problems = scan_consumers(repo_root, libraries, policy)
     toolkit_findings, toolkit_problems = scan_toolkits(repo_root)
+    zone_findings, zone_problems = scan_toolkit_free_zones(repo_root)
+    toolkit_findings += zone_findings
+    toolkit_problems += zone_problems
     counts = count_by_rule(include_findings)
     failures, notes = check_ceilings(counts, policy)
     consumer_counts = {area: 0 for area in _consumer_policy(policy)["areas"]}
@@ -664,7 +718,7 @@ def build_report(repo_root: Path, policy: dict[str, Any]) -> dict[str, Any]:
     consumer_failures, consumer_notes = check_consumer_ceilings(consumer_counts, policy)
     failures += consumer_failures + consumer_problems
     notes += consumer_notes
-    counts[TOOLKIT_RULE] = {toolkit.name: 0 for toolkit in TOOLKITS}
+    counts[TOOLKIT_RULE] = {toolkit.name: 0 for toolkit in TOOLKITS} | {zone.name: 0 for zone in TOOLKIT_FREE_ZONES}
     for finding in toolkit_findings:
         counts[TOOLKIT_RULE][finding.library] = counts[TOOLKIT_RULE].get(finding.library, 0) + 1
     failures += [f"toolkit: {f.location}: {f.message}" for f in toolkit_findings] + toolkit_problems

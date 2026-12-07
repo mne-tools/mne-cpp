@@ -484,6 +484,41 @@ class TestToolkits(HeaderTestCase):
         self.assertIn("the SDL3 exception for src/tests/test_viz_sdl no longer applies", output)
 
 
+class TestToolkitFreeZones(HeaderTestCase):
+    """Rule toolkit, the other way round: the SDL backend, its shader generator and CI workflow never mention Qt."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.clean_tree()
+
+    def source(self, relative: str, text: str) -> None:
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def test_the_sdl_side_without_qt_passes(self) -> None:
+        self.source("src/libs/mne/viz/backends/sdl/host/sdl_host.cpp", "// Quits the event loop; quality matters\n#include <SDL3/SDL.h>\n")
+        self.source("scripts/viz/generate_sdl_shaders.py", "# compiles with glslang and SDL_shadercross\n")
+        status, output = self.run_checker()
+        self.assertEqual(0, status, output)
+        self.assertIn("toolkit       0  SDL3 0, Qt 0", output)
+
+    def test_a_mention_of_qt_on_the_sdl_side_fails(self) -> None:
+        self.source("src/libs/mne/viz/backends/sdl/renderer/sdl_gpu_renderer.h", "// The counterpart of the QRhi renderer\n")
+        self.source("scripts/viz/generate_sdl_shaders.py", "import os\nQSB = os.environ.get('qsb')\n")
+        self.source(".github/workflows/_reusable-sdl-shaders.yml", "steps:\n  - run: echo Qt6\n")
+        status, output = self.run_checker()
+        self.assertEqual(1, status, output)
+        self.assertIn("toolkit: src/libs/mne/viz/backends/sdl/renderer/sdl_gpu_renderer.h:1: mentions 'QRhi'", output)
+        self.assertIn("toolkit: scripts/viz/generate_sdl_shaders.py:2: mentions 'qsb'", output)
+        self.assertIn("toolkit: .github/workflows/_reusable-sdl-shaders.yml:2: mentions 'Qt6'", output)
+
+    def test_the_zones_exist_in_the_repository(self) -> None:
+        for zone in checker.TOOLKIT_FREE_ZONES:
+            for relative in zone.paths:
+                self.assertTrue((checker.REPO_ROOT / relative).exists(), relative)
+
+
 class TestShippedTree(unittest.TestCase):
     def test_current_tree_passes(self) -> None:
         out = io.StringIO()

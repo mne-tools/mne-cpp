@@ -19,8 +19,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "host/sdl_host.h"
-#include "renderer/sdl_offscreen_renderer.h"
 #include "viz_sdl_global.h"
+
+#include "host/sdl_host.h"
+
+#include "renderer/sdl_offscreen_renderer.h"
 
 #endif // VIZ_SDL_VIZ_SDL_H

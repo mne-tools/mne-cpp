@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+# ---------------------------------------------------------------------------
+# Reusable workflow: the precompiled shaders of mne_viz_sdl are reproducible
+# Called by pull-request.yml, staging.yml and main.yml.
+# Builds the pinned shader tools (glslang, SDL_shadercross with its vendored
+# SPIRV-Cross and DirectXShaderCompiler, SDL3; scripts/viz/shader_tools.json)
+# from source, cached by their pins, regenerates
+# src/libs/mne/viz/backends/sdl/renderer/sdl_gpu_shaders.inc (SPIR-V, MSL,
+# DXIL) from the GLSL of mne_viz and fails unless the committed file has the
+# same bytes. Only CMake, Ninja, a compiler and Python are installed.
+# ---------------------------------------------------------------------------
+name: Reusable SDL shaders
+
+on:
+  workflow_call:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  SDLShaders:
+    runs-on: ubuntu-24.04
+    # A cold build of DirectXShaderCompiler takes about 40 minutes; the cache makes it seconds
+    timeout-minutes: 90
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+
+    - name: Install build tools
+      run: sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build
+
+    - name: Restore the shader tools
+      id: tools
+      uses: actions/cache@v5
+      with:
+        path: ~/.cache/mne-cpp/shader-tools
+        key: sdl-shader-tools-${{ runner.os }}-${{ hashFiles('scripts/viz/shader_tools.json', 'scripts/viz/build_shader_tools.sh') }}
+
+    - name: Build the pinned shader tools
+      if: steps.tools.outputs.cache-hit != 'true'
+      run: scripts/viz/build_shader_tools.sh --prefix "$HOME/.cache/mne-cpp/shader-tools" --jobs 4
+
+    # --check compares the digest of the sources and pins; --verify regenerates and compares the bytes
+    - name: Regenerate the SDL shaders bit for bit
+      run: |
+        python3 scripts/viz/generate_sdl_shaders.py --check
+        python3 scripts/viz/generate_sdl_shaders.py --tools "$HOME/.cache/mne-cpp/shader-tools" --verify

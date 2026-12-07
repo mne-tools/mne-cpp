@@ -300,6 +300,13 @@ jobs:
     permissions:
       contents: read
 
+  # ── The SDL shaders regenerate bit for bit with the pinned tools ─────────
+  SDLShaders:
+    if: ${{ !inputs.release_only }}
+    uses: ./.github/workflows/_reusable-sdl-shaders.yml
+    permissions:
+      contents: read
+
   # ── Static libraries, dead-code elimination, size of the minimal program ─
   StaticBuild:
     if: ${{ !inputs.release_only }}

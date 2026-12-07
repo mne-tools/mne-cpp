@@ -15,8 +15,8 @@ if(NOT SDL3_FOUND)
 endif()
 
 # The backend is a host (SDLHost: windows, input, run loop), a GPUFrame renderer (SDLGPURenderer on the SDL3 GPU API,
-# SDLOffscreenRenderer without a window) and the host services (pointer shapes, clipboard, input methods), as the
-# Qt backend (scripts/quality/check_backend_structure.py)
+# SDLOffscreenRenderer without a window) and the host services (pointer shapes, clipboard, input methods), as every
+# backend of mne_viz (scripts/quality/check_backend_structure.py)
 set(SOURCES
   host/sdl_host.cpp
   renderer/sdl_gpu_renderer.cpp

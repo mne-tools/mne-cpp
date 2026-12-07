@@ -95,6 +95,11 @@ jobs:
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     uses: ./.github/workflows/_reusable-qt-free.yml
 
+  # ── The SDL shaders regenerate bit for bit with the pinned tools ─────────
+  SDLShaders:
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    uses: ./.github/workflows/_reusable-sdl-shaders.yml
+
   # ── Doxygen API documentation (production) ───────────────────────────────
   Doxygen:
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
