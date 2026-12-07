@@ -733,10 +733,10 @@ public:
         return clipboard;
     }
 
-    void set_text_input(bool active, const Rect& caret) override
+    void set_text_input(bool active, const Rect& area) override
     {
         input = active;
-        this->caret = caret;
+        caret = area;
     }
 
     std::vector<FileDialogRequest> requests;
