@@ -11,9 +11,9 @@
 # @brief    Checks that the precompiled SDL GPU shaders come from the current GLSL sources.
 """Tests for ``scripts/viz/generate_sdl_shaders.py``.
 
-The committed ``sdl_gpu_shaders.inc`` records a digest of the GLSL sources it was compiled from; a changed shader
-source without a regenerated include file fails here. The rewriting of the resource bindings to SDL's layout is
-checked on a source of its own, without qsb.
+The committed ``sdl_gpu_shaders.inc`` records a digest of the GLSL sources and the tool pins it was compiled from; a
+changed shader source or pin without a regenerated include file fails here. The rewriting of the resource bindings to
+SDL's layout, the pins and the clear failure without the tools are checked without glslang or SDL_shadercross.
 
 Run with::
 
@@ -23,6 +23,8 @@ Run with::
 from __future__ import annotations
 
 import importlib.util
+import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -35,12 +37,41 @@ _spec.loader.exec_module(generate_sdl_shaders)
 class GenerateSDLShadersTest(unittest.TestCase):
     def test_committed_shaders_are_current(self):
         self.assertEqual(generate_sdl_shaders.committed_digest(), generate_sdl_shaders.digest(),
-                         "run scripts/viz/generate_sdl_shaders.py --qsb <Qt>/bin/qsb after changing a shader")
+                         "run scripts/viz/generate_sdl_shaders.py after changing a shader or a tool pin")
 
     def test_every_shader_has_both_stages(self):
-        for shader_id, directory in generate_sdl_shaders.SHADERS.items():
+        for shader_id in generate_sdl_shaders.SHADERS:
             for stage in ("vert", "frag"):
-                self.assertTrue((directory / f"{shader_id}.{stage}").is_file(), f"{shader_id}.{stage}")
+                self.assertTrue((generate_sdl_shaders.SHADER_DIR / f"{shader_id}.{stage}").is_file(), f"{shader_id}.{stage}")
+
+    def test_every_shader_source_is_generated(self):
+        sources = {path.stem for path in generate_sdl_shaders.SHADER_DIR.glob("*.vert")}
+        self.assertEqual(sources, set(generate_sdl_shaders.SHADERS))
+
+    def test_tools_are_pinned_to_commits(self):
+        pins = generate_sdl_shaders.pins()
+        self.assertEqual(set(pins), {"glslang", "SDL_shadercross", "SDL"})
+        for name, pin in pins.items():
+            self.assertRegex(pin["commit"], r"^[0-9a-f]{40}$", name)
+
+    def test_missing_or_unpinned_tools_fail_clearly(self):
+        generate_sdl_shaders.WORK_ROOT.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=generate_sdl_shaders.WORK_ROOT) as prefix:
+            with self.assertRaisesRegex(generate_sdl_shaders.ToolError, "build_shader_tools.sh"):
+                generate_sdl_shaders.Tools(prefix)
+            bin_dir = Path(prefix) / "bin"
+            bin_dir.mkdir()
+            for tool in ("glslang", "shadercross"):
+                (bin_dir / tool).write_text("")
+            with self.assertRaisesRegex(generate_sdl_shaders.ToolError, "not found: build the pinned tools"):
+                generate_sdl_shaders.Tools(prefix)
+            other = json.loads(generate_sdl_shaders.LOCK.read_text())
+            other["glslang"]["commit"] = "0" * 40
+            (Path(prefix) / "shader_tools.json").write_text(json.dumps(other))
+            with self.assertRaisesRegex(generate_sdl_shaders.ToolError, "other pins"):
+                generate_sdl_shaders.Tools(prefix)
+            (Path(prefix) / "shader_tools.json").write_text(generate_sdl_shaders.LOCK.read_text())
+            self.assertTrue(generate_sdl_shaders.Tools(prefix).glslang.endswith("glslang"))
 
     def test_bindings_get_sdl_sets_and_slots(self):
         source = ("layout(binding = 2) uniform sampler2D depthTex;\n"

@@ -50,6 +50,7 @@ SHADER_DIR = ROOT / "src/libs/mne/viz/gpu/shaders"
 OUTPUT = ROOT / "src/libs/mne/viz/backends/sdl/renderer/sdl_gpu_shaders.inc"
 LOCK = ROOT / "scripts/viz/shader_tools.json"
 DEFAULT_TOOLS = Path.home() / ".cache/mne-cpp/shader-tools"
+WORK_ROOT = ROOT / "build"  # the intermediate files of a run, removed after it
 
 # The shader ids of GPUFrame, each with a .vert and a .frag in SHADER_DIR
 SHADERS = (
@@ -207,7 +208,8 @@ def generate(tools):
         "",
     ]
     entries = []
-    with tempfile.TemporaryDirectory(prefix="mne_sdl_shaders_") as work_dir:
+    WORK_ROOT.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="generate_sdl_shaders_", dir=WORK_ROOT) as work_dir:
         work = Path(work_dir)
         for shader_id in SHADERS:
             stages = []
