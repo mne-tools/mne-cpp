@@ -12,7 +12,8 @@
  * A view keeps its buffers, textures and pipelines in a GPUResources store across frames and builds one GPUFrame
  * per frame that lists the passes and draws referring to them. A backend executes the frame: the QRhi backend of
  * mne_disp uploads changed resources and records the draws, SoftwareRenderer rasterizes them into an image.
- * Shaders are named by an id; every backend implements the id (precompiled .qsb for QRhi, C++ for software).
+ * Shaders are named by an id: the GLSL of viz/gpu/shaders (one .vert and .frag per id) that the GPU backends compile
+ * (qsb for QRhi, glslang and SDL_shadercross for SDL GPU), and its C++ twin in the software renderer.
  */
 
 #ifndef VIZ_GPU_FRAME_H

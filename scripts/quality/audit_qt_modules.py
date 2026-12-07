@@ -147,8 +147,9 @@ RULES: dict[str, dict[str, Any]] = {
     "CorePrivate": {"verdict": "red flag", "replacement": "public QtCore API", "classes": {}},
     "WidgetsPrivate": {"verdict": "red flag", "replacement": "public API", "classes": {}},
     "ShaderTools": {"verdict": "build-time",
-                    "replacement": "only needed by qt_add_shaders at build time (qsb); keep as a build tool or "
-                                   "precompile .qsb files and drop the component",
+                    "replacement": "only needed by qt_add_shaders at build time (qsb) for the QRhi backend; the "
+                                   "GLSL is mne_viz's (viz/gpu/shaders), and the SDL backend's shaders are "
+                                   "precompiled without Qt (glslang, SDL_shadercross: generate_sdl_shaders.py)",
                     "classes": {}},
     "OpenGL": {"verdict": "gui", "replacement": "QRhi (Gui) on a QWindow", "classes": {}},
     "OpenGLWidgets": {"verdict": "gui", "replacement": "QWindow + QRhi (Gui), or QRhiWidget while Widgets stays",
