@@ -139,6 +139,7 @@ private slots:
     void exportsASimulatedFMRIRun();
     void runsRealTimeFMRIFromTheSimulatedExport();
     void refusesAnUnreadableForwardSolution();
+    void loadsTheHeadPositionExample();
 
 private:
     std::filesystem::path resources() const;
@@ -639,6 +640,23 @@ void TestScanSession::refusesAnUnreadableForwardSolution()
     const auto other = session.load(resources() / "mne_scan" / "setups" / "scan_default.mna");
     QVERIFY2(other, other ? "" : other.error().message.c_str());
     QCOMPARE(session.state(), std::string("ready"));
+}
+
+//=============================================================================================================
+
+void TestScanSession::loadsTheHeadPositionExample()
+{
+    // The example of the head-position layout: the cHPI recording of the test data, its coils fitted on the raw data
+    if (!std::filesystem::exists(resources() / "data" / "mne-cpp-test-data" / "MEG" / "sample" / "test_hpiFit_raw.fif")) {
+        QSKIP("mne-cpp-test-data is missing");
+    }
+    ScanSession session(ScanSession::Options{.application = "test_scan", .version = "3.0.0", .output_dir = std::filesystem::path(m_dir.path().toStdString()) / "hpi", .presets_file = {}, .shared_displays = true, .timing = false});
+    const auto loaded = session.load(resources() / "mne_scan" / "setups" / "scan_hpi.mna");
+    QVERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
+    QCOMPARE(session.state(), std::string("ready"));
+    QVERIFY(session.registry().find("pipeline/hpi/coil_frequencies"));
+    QVERIFY(session.registry().find("pipeline/hpi/results/head_position"));
+    QVERIFY(session.registry().find("pipeline/filter/l_freq"));
 }
 
 //=============================================================================================================
