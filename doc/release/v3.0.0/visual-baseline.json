@@ -2,14 +2,15 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_visual_assets.py",
   "summary": {
-    "manifest_shots": 15,
-    "referenced_images": 15,
+    "manifest_shots": 26,
+    "referenced_images": 26,
     "referenced_without_producer": 0,
     "produced_without_consumer": 0,
     "implemented_kinds": [
       "mne_align_app",
       "mne_analyze_studio_app",
       "mne_inspect_app",
+      "mne_scan_window",
       "scene_only",
       "widget_mockup"
     ],
@@ -203,6 +204,139 @@
       "producer": "implemented",
       "consumers": [
         "doc/website/docs/manual/mne-analyze-studio.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/check",
+      "kind": "mne_scan_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-scan-hardware.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/devices",
+      "kind": "mne_scan_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-scan-hardware.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/inspector-parameters",
+      "kind": "mne_scan_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-scan-quickstart.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/layout-fnirs",
+      "kind": "mne_scan_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-scan-modalities.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/layout-fus",
+      "kind": "mne_scan_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-scan-modalities.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/layout-hpi",
+      "kind": "mne_scan_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/scan-headmonitoring.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/layout-mri",
+      "kind": "mne_scan_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-scan-modalities.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/layout-rtfmri",
+      "kind": "mne_scan_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-scan-modalities.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/pipeline",
+      "kind": "mne_scan_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-scan-processing.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/record-meg",
+      "kind": "mne_scan_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-scan-quickstart.mdx",
+        "doc/website/docs/manual/scan.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/session",
+      "kind": "mne_scan_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-scan-quickstart.mdx"
       ]
     }
   ]
