@@ -2276,16 +2276,15 @@ void TestVizQtViewers2::traceBrowser_renderToImage()
         QVERIFY(!isClipRed(color));
     }
 
-    // The per-second hairlines belong to the grid: a faint grey line at every second, like the overlay shader
+    // The grid marks the time with tick lines and has no per-second bands, like the overlay shader
     browser.set_z_score_mode(false);
     browser.view().set_sfreq(100.0);
-    QCOMPARE(renderBrowserImage(browser, QSize(400, 200)).pixelColor(200, 10), QColor(Qt::white));
+    QCOMPARE(renderBrowserImage(browser, QSize(400, 200)).pixelColor(300, 10), QColor(Qt::white));
     browser.traces().style().grid = true;
     image = renderBrowserImage(browser, QSize(400, 200));
     QCOMPARE(image.pixelColor(150, 10), QColor(Qt::white));
     QCOMPARE(image.pixelColor(350, 10), QColor(Qt::white));
-    const QColor second = image.pixelColor(200, 10);
-    QVERIFY2(second.red() == second.blue() && second.red() >= 230 && second.red() <= 245, qPrintable(second.name()));
+    QCOMPARE(image.pixelColor(300, 10), QColor(205, 205, 210));
 
     QVERIFY(renderBrowserImage(browser, QSize(0, 10)).isNull());
 }

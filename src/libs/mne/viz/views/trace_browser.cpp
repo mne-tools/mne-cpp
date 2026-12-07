@@ -40,7 +40,7 @@ using namespace mne::viz;
 namespace
 {
 
-// The same intervals as the per-second lines of the traces, so ticks and lines line up
+// The same intervals as the time ticks of the traces' grid, so the ruler and the grid line up
 constexpr std::array<double, 10> kNiceIntervals = {0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 30.0, 60.0};
 constexpr double kMinMajorPx = 80.0;
 constexpr int kMinorPerMajor = 5;

@@ -396,24 +396,8 @@ void mne::viz::draw_trace_figure(Canvas& canvas, const TextMetrics& metrics, con
     const int firstSample = static_cast<int>(scrollSample);
     const int lastSample = firstSample + static_cast<int>(static_cast<float>(pw) * spp) + 1;
 
-    // A hairline at every second: neutral grey at 14 % opacity, as in overlay.frag
-    if (style.grid && sfreq > 0.f && spp > 0.f) {
-        const float origin = static_cast<float>(firstFileSample);
-        const float firstSecond = std::ceil((scrollSample - origin) / sfreq);
-        canvas.set_pen(Pen{Color{128, 128, 128, 36}, 1.0});
-        for (int k = 0;; ++k) {
-            const float s = origin + (firstSecond + static_cast<float>(k)) * sfreq;
-            if (s >= static_cast<float>(lastSample)) {
-                break;
-            }
-            const double x = std::floor(static_cast<double>((s - scrollSample) / spp)) + 0.5;
-            if (x >= 0.0 && x < static_cast<double>(pw)) {
-                canvas.draw_line({x, 0.0}, {x, static_cast<double>(ph)});
-            }
-        }
-    }
-
-    // Grid: lane separators, ±45 % guides, centre lines and time ticks at least 80 px apart
+    // Grid: lane separators, ±45 % guides, centre lines and time ticks at least 80 px apart; the ticks mark the time as
+    // the hairlines of overlay.frag do on screen, without bands
     if (style.grid) {
         for (int i = 0; i < laneCount; ++i) {
             const float yMid = (static_cast<float>(i) + 0.5f) * laneH;

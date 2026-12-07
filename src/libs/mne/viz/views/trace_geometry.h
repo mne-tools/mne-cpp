@@ -139,7 +139,7 @@ struct TraceStyle
     bool z_score = false;            /**< Whether the vertices hold z-scores (amplitude scale 4). */
     bool show_clipping = true;       /**< Whether clipped segments of good channels are red. */
     bool hide_bad_channels = false;  /**< Whether bad channels are hidden. */
-    bool grid = true;                /**< Whether the image export draws the grid and the per-second lines. */
+    bool grid = true;                /**< Whether the image export draws the grid: lane lines and time ticks. */
 
     /** @return The colour of bad channels. */
     static constexpr Color bad_color()
@@ -261,8 +261,7 @@ private:
 };
 
 /**
- * Draws the view as an image would show it, into (0, 0, width, height) of @p canvas: the per-second lines and
- * the grid (if style.grid), the annotations, the traces as polylines (clipped segments in red) and the event
+ * Draws the view as an image would show it, into (0, 0, width, height) of @p canvas: the grid (if style.grid), the annotations, the traces as polylines (clipped segments in red) and the event
  * and epoch lines. The time span of @p view is kept at any canvas width; the traces are fetched from
  * @p source at the canvas resolution.
  *

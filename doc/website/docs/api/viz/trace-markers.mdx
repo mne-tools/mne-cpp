@@ -284,7 +284,7 @@ if (ended) {
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
 ````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 116"
- * per-second lines, with the channel names on the left, a title above and the time in seconds below.
+ * grid, with the channel names on the left, a title above and the time in seconds below.
  */
 viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
                              const std::vector<viz::TraceView::Annotation>& spans, const viz::TraceMarkers& markers, double width,
@@ -305,7 +305,7 @@ viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, dou
 Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result.
 
 ````cpp title="src/examples/ex_filtering/main.cpp, line 85"
- * per-second lines, with the channel names on the left, a title above and the time in seconds below.
+ * grid, with the channel names on the left, a title above and the time in seconds below.
  */
 viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
                              const std::vector<viz::TraceView::Annotation>& spans, const viz::TraceMarkers& markers, double width,
