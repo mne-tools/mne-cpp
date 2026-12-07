@@ -28,8 +28,9 @@ foreach(_backend IN LISTS MNE_SCAN_BACKENDS)
     string(APPEND MNE_SCAN_BACKEND_ENTRIES "mne::ScanWindowBackend{\"${_backend}\", &mne::make_scan_${_backend}_host}, ")
 endforeach()
 list(LENGTH MNE_SCAN_BACKENDS MNE_SCAN_BACKEND_COUNT)
-configure_file(scan_backends.cpp.in ${CMAKE_CURRENT_BINARY_DIR}/scan_backends.cpp @ONLY)
-target_sources(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/scan_backends.cpp)
+# Generated outside a src/ path, so the coverage report (which takes src/apps/) does not count it as a source file
+configure_file(scan_backends.cpp.in ${CMAKE_BINARY_DIR}/generated/mne_scan/scan_backends.cpp @ONLY)
+target_sources(${PROJECT_NAME} PRIVATE ${CMAKE_BINARY_DIR}/generated/mne_scan/scan_backends.cpp)
 message(STATUS "mne_scan window backends: ${MNE_SCAN_BACKENDS}")
 
 # The "Sc" icon of MNE Scan
