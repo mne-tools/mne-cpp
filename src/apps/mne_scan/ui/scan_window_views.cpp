@@ -32,6 +32,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <ranges>
 #include <utility>
 
 //=============================================================================================================
@@ -156,12 +157,9 @@ void ScanWindow::attach_streams()
                 // Triggers of this run logged before the stream was shown, e.g. when the window attached to a running
                 // acquisition
                 if (!stream->has_stimulus_channel()) {
-                    const auto started = std::ranges::find_if(m_events.rbegin(), m_events.rend(), [](const JSONObject& event) {
-                        return event["kind"].to_string() == "session" && event["text"].to_string().starts_with("Acquisition started");
-                    });
-                    for (auto it = started.base(); it != m_events.end(); ++it) {
-                        if ((*it)["kind"].to_string() == "trigger" && (*it)["sample"].to_integer(-1) >= 0) {
-                            stream->add_trigger((*it)["sample"].to_integer(), (*it)["data"]["code"].to_int(0), (*it)["data"]["duration_samples"].to_integer(0));
+                    for (const JSONObject& event : std::ranges::subrange(run_events(), m_events.cend())) {
+                        if (event["kind"].to_string() == "trigger" && event["sample"].to_integer(-1) >= 0) {
+                            stream->add_trigger(event["sample"].to_integer(), event["data"]["code"].to_int(0), event["data"]["duration_samples"].to_integer(0));
                         }
                     }
                 }

@@ -1162,7 +1162,7 @@ void ScanBlockAverageView::paint(Canvas& canvas, const Rect& area, const ChromeP
         painter.text(Rect{x_of(time) - 30.0, plot.bottom() + 8.0, 60.0, 14.0}, std::format("{:.0f} s", time), tickFont, t.subtle_text, Align::Center);
     }
     painter.text(Rect{area.x + 12.0, area.y + 12.0, 60.0, 14.0}, "\xC2\xB5M", tickFont, t.subtle_text);
-    painter.text(Rect{plot.right() - 200.0, area.y + 12.0, 200.0, 14.0}, std::format("{} blocks  \xC2\xB7  mean \xC2\xB1 s.e.", averaged), t.font(t.caption_font_size), t.subtle_text,
+    painter.text(Rect{plot.right() - 200.0, area.y + 12.0, 200.0, 14.0}, std::format("{} block{}  \xC2\xB7  mean \xC2\xB1 s.e.", averaged, averaged == 1 ? "" : "s"), t.font(t.caption_font_size), t.subtle_text,
                  Align::Right | Align::VCenter);
 }
 

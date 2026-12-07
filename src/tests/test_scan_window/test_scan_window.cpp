@@ -1349,6 +1349,11 @@ void TestScanWindow::showsTheTaskBlocksOfFNIRSAndFUS()
     // The fNIRS and fUS setups with task blocks of 2 s at four times real time, opened through the host's file dialog
     ServiceSurface host;
     m_window->root().attach(&host);
+    // The window lets go of the host however the test ends
+    const auto detach = [](ScanWindow* window) {
+        window->root().attach(nullptr);
+    };
+    const std::unique_ptr<ScanWindow, decltype(detach)> attached(m_window.get(), detach);
     struct Case
     {
         std::string setup;
@@ -1380,7 +1385,8 @@ void TestScanWindow::showsTheTaskBlocksOfFNIRSAndFUS()
                  (c.setup + ": " + JSONDocument(m_window->inspect()).to_json(JSONDocument::Compact).substr(0, 1500)).c_str());
         // The task blocks reach the event strip as boxes, as the triggers of a stimulus channel do
         QVERIFY2(pump(*m_window, [&]() { return m_window->inspect()["strip"]["blocks"].to_integer(0) >= 2; }, 60s), (c.setup + ": " + JSONDocument(m_window->inspect()["strip"].to_object()).to_json(JSONDocument::Compact)).c_str());
-        QVERIFY(m_window->inspect()["strip"]["summary"].to_string().starts_with("2 blocks") || m_window->inspect()["strip"]["blocks"].to_integer(0) > 2);
+        QVERIFY2(m_window->inspect()["strip"]["summary"].to_string().ends_with("blocks \xC2\xB7 0 markers in the last minute"),
+                 std::string(m_window->inspect()["strip"]["summary"].to_string()).c_str());
         if (c.modality == "fnirs") {
             // The block average fills after the first block and its recovery (2 s of rest, 2 s of task, 10 s after)
             QVERIFY2(pump(*m_window, [&]() { return tile_of(m_window->inspect(), "block")["view"]["blocks"].to_integer(0) >= 1; }, 60s), JSONDocument(tile_of(m_window->inspect(), "block")).to_json(JSONDocument::Compact).c_str());
@@ -1390,7 +1396,7 @@ void TestScanWindow::showsTheTaskBlocksOfFNIRSAndFUS()
     }
     host.answer.clear();
     m_window->trigger("scan.stop");
-    m_window->root().attach(nullptr);
+    QVERIFY(pump(*m_window, [&]() { return m_window->inspect()["state"].to_string() != "running"; }, 30s));
 }
 
 //=============================================================================================================

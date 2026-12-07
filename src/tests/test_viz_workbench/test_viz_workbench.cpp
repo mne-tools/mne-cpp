@@ -1456,9 +1456,10 @@ void test_narrow_headers()
     workspace.focus_tile("e0");
     // At every width the header keeps the icon, the full title as its tooltip, a way to every tab and, from the
     // width of the narrowest MNE Scan layout on, the number of averages
-    for (double width = 120.0; width <= 1200.0; width += 10.0) {
+    for (int pixels = 120; pixels <= 1200; pixels += 10) {
+        const auto width = static_cast<double>(pixels);
         workspace.set_view_size(width, 400.0);
-        static_cast<void>(workspace.frame(target_of(static_cast<int>(width), 400)));
+        static_cast<void>(workspace.frame(target_of(pixels, 400)));
         const std::optional<Rect> title = workspace.region_rect("tab:e0");
         CHECK(title.has_value());
         if (!title) {
@@ -1537,7 +1538,8 @@ void test_event_strip_ticks()
     minute.start = 940.0;
     minute.end = 1000.0;
     minute.now = 1000.0;
-    for (double width = 20.0; width <= 1600.0; width += 7.0) {
+    for (int pixels = 20; pixels <= 1600; pixels += 7) {
+        const auto width = static_cast<double>(pixels);
         const std::vector<EventStripTick> ticks = event_strip_ticks(minute, width, measure);
         double labelEnd = -1e9;
         for (const EventStripTick& tick : ticks) {

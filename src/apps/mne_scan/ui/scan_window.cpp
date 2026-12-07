@@ -34,6 +34,7 @@
 #include <format>
 #include <fstream>
 #include <map>
+#include <ranges>
 #include <utility>
 
 //=============================================================================================================
@@ -772,6 +773,17 @@ void ScanWindow::apply_event(const JSONObject& event)
     }
     update_strip();
     update_event_panel();
+}
+
+//=============================================================================================================
+
+std::deque<JSONObject>::const_iterator ScanWindow::run_events() const
+{
+    // The events of the current run: those after its "Acquisition started"; samples count from every start anew
+    const auto started = std::ranges::find_if(m_events.rbegin(), m_events.rend(), [](const JSONObject& event) {
+        return event["kind"].to_string() == "session" && event["text"].to_string().starts_with("Acquisition started");
+    });
+    return started.base();
 }
 
 //=============================================================================================================
@@ -1743,7 +1755,8 @@ void ScanWindow::update_strip()
                   MarkerKey{"M", "Note", m_theme.lime}};
     // Names of the codes of logged triggers, e.g. "Task" for the blocks of fNIRS and fUS
     std::map<std::int64_t, std::string> names;
-    for (const JSONObject& event : m_events) {
+    const auto first = run_events();
+    for (const JSONObject& event : std::ranges::subrange(first, m_events.cend())) {
         if (event["kind"].to_string() == "trigger") {
             std::string name(event["data"]["label"].to_string());
             if (!name.empty()) {
@@ -1767,20 +1780,23 @@ void ScanWindow::update_strip()
     }
     const double sfreq = m_status["run"]["sfreq"].to_double(0.0);
     int markers = 0;
-    for (const JSONObject& event : m_events) {
+    for (const JSONObject& event : std::ranges::subrange(first, m_events.cend())) {
         const std::string kind(event["kind"].to_string());
         const std::int64_t sample = event["sample"].to_integer(-1);
         if ((kind != "marker" && !(kind == "change" && event["data"]["client"]["kind"].to_string() == "agent")) || sample < 0 || sfreq <= 0.0) {
             continue;
         }
         const double time = static_cast<double>(sample) / sfreq;
-        if (time >= strip.start) {
+        if (time >= strip.start && time <= strip.end) {
             strip.markers.push_back(TimelineMarker{time, kind == "marker" ? std::string(event["text"].to_string()) : "Agent", kind == "marker" ? m_theme.lime : m_theme.alarm_low, true, 0.0});
             ++markers;
         }
     }
-    strip.summary = blocks > 0 ? std::format("{} blocks \xC2\xB7 {} markers in the last minute", blocks, markers)
-                               : std::format("{} triggers \xC2\xB7 {} markers in the last minute", triggers, markers);
+    const auto counted = [](int n, std::string_view one, std::string_view many) {
+        return std::format("{} {}", n, n == 1 ? one : many);
+    };
+    strip.summary = std::format("{} \xC2\xB7 {} in the last minute", blocks > 0 ? counted(blocks, "block", "blocks") : counted(triggers, "trigger", "triggers"),
+                                counted(markers, "marker", "markers"));
     m_shell.set_event_strip(std::move(strip));
 }
 

@@ -181,8 +181,9 @@ std::vector<EventStripTick> mne::viz::event_strip_ticks(const EventStripContent&
             continue;
         }
         double widest = 0.0;
-        for (double offset = candidate; offset <= back + 1e-9; offset += candidate) {
-            widest = std::max(widest, measure(tick_offset_label(offset, candidate)));
+        const auto count = static_cast<long long>(std::floor(back / candidate + 1e-9));
+        for (long long k = 1; k <= count; ++k) {
+            widest = std::max(widest, measure(tick_offset_label(static_cast<double>(k) * candidate, candidate)));
         }
         if (widest + kTickLabelInset + kTickLabelGap <= candidate * perSecond) {
             step = candidate;
