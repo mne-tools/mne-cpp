@@ -54,6 +54,27 @@ Samples a texture with clamp-to-edge addressing and the texture's filter.
 
 ---
 
+### sample_level(binding, uv, level)
+
+Samples a mip level of a texture, as GLSL's textureLod(): the levels halve the size (at least one texel), each texel the mean of the base texels it covers; a fractional level blends the two levels around it.
+
+**Parameters:**
+
+- **binding** : *int*
+  Binding number of the sampler.
+
+- **uv** : *const Eigen::Vector2f &*
+  Texture coordinates, (0, 0) at the top left of the image.
+
+- **level** : *float*
+  Mip level; 0 is the image, levels beyond the last one sample the last one.
+
+**Returns:**
+
+- *Eigen::Vector4f* — RGBA from 0 to 1, or transparent black for a missing texture.
+
+---
+
 ## Example
 
 No example of its own: Read-only view of a draw's uniform blocks and textures passed to software shaders.

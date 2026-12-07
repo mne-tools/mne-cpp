@@ -17,7 +17,7 @@ Minimal include: `#include <mne/viz/backends/sdl/renderer/sdl_offscreen_renderer
 class mne::viz::sdl::SDLOffscreenRenderer
 ```
 
-Renders GPUFrames with the SDL3 GPU API (Metal, Vulkan) into an image, without a window.
+Renders GPUFrames with the SDL3 GPU API (Metal, Direct3D 12, Vulkan) into an image, without a window.
 
 It creates its own GPU device and keeps the target of the last frame, so a frame with damage draws only its damage, like in an [`SDLHost`](/docs/api/viz-sdl/sdl-host) window. `render()` submits the frame and waits for the device; `download()` reads the target back. Benchmarks and tests use it to compare the GPU with the software renderer; SDL stays inside mne_viz_sdl.
 
@@ -62,11 +62,16 @@ const auto timed = [&](bool advance, bool whole) {
 
 ## Public Methods
 
-### SDLOffscreenRenderer()
+### SDLOffscreenRenderer(driver)
 
 Initialises SDL's video subsystem and creates a GPU device for the precompiled shaders.
 
 Check `is_available()`.
+
+**Parameters:**
+
+- **driver** : *const std::string &*
+  The SDL GPU driver, one of `gpu_drivers()`, e.g. "metal", "direct3d12" or "vulkan"; empty for SDL's choice (Metal on macOS, Direct3D 12 before Vulkan on Windows).
 
 ---
 
@@ -104,7 +109,7 @@ Releases the device and the targets.
 
 **Returns:**
 
-- *std::string* — Names of the driver and shader format in use, e.g. "metal/msl"; empty without a device.
+- *std::string* — Names of the driver and shader format in use, e.g. "metal/msl", "direct3d12/dxil" or "vulkan/spirv"; empty without a device.
 
 ---
 
@@ -156,6 +161,14 @@ Reads the target back.
 ---
 
 ## Static Methods
+
+### gpu_drivers()
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The SDL GPU drivers of this build that take one of the precompiled shader formats (SPIR-V, MSL, DXIL) and are usable on this machine, in SDL's order of preference, e.g. \{"metal"\} or \{"direct3d12", "vulkan"\}.
+
+---
 
 ### frame_target(pixel_width, pixel_height, device_pixel_ratio)
 
