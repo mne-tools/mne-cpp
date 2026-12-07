@@ -842,7 +842,7 @@ void ScanWindow::apply_setup(const JSONObject& setup)
     m_modality = detect_modality();
     update_chrome();
     if (!m_setupName.empty()) {
-        call("workspace.get", {}, [this](const JSONValue& result) { m_savedWorkspace = result["workspace"].to_object(JSONObject()); }, true);
+        call("workspace.get", {}, [this, revision = m_themeRevision](const JSONValue& result) { take_saved_workspace(result["workspace"].to_object(JSONObject()), revision); }, true);
     }
 }
 
@@ -1145,8 +1145,8 @@ void ScanWindow::load_setup(const std::string& file, const std::string& uri, con
         m_nodeForms.clear();
         call("setup.get", {}, [this, next_step](const JSONValue& setup) {
             apply_setup(setup.to_object());
-            call("workspace.get", {}, [this, next_step](const JSONValue& saved) {
-                m_savedWorkspace = saved["workspace"].to_object(JSONObject());
+            call("workspace.get", {}, [this, next_step, revision = m_themeRevision](const JSONValue& saved) {
+                take_saved_workspace(saved["workspace"].to_object(JSONObject()), revision);
                 if (next_step == "devices") {
                     show_device_panels();
                     return;
@@ -1375,6 +1375,10 @@ void ScanWindow::set_dark(bool dark)
         return;
     }
     m_theme = dark ? Theme::dark() : Theme::light();
+    ++m_themeRevision;
+    if (!m_savedWorkspace.empty()) {
+        m_savedWorkspace.insert("theme", std::string(dark ? "dark" : "light"));
+    }
     m_shell.set_theme(m_theme);
     for (auto& [id, view] : m_views) {
         view->changed();

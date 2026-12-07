@@ -338,6 +338,7 @@ private:
     void refresh_live_views(std::int64_t now_ms);
     void save_workspace();
     void restore_workspace(const JSONObject& workspace);
+    void take_saved_workspace(JSONObject workspace, std::uint64_t theme_revision);
     [[nodiscard]] std::string detect_modality() const;
     [[nodiscard]] ScanStreamData* main_stream() const;
     [[nodiscard]] ScanStreamData* main_image_stream() const;
@@ -376,6 +377,7 @@ private:
     std::vector<std::string> m_recent;
     std::vector<std::string> m_recentFiles;
     JSONObject m_savedWorkspace;
+    std::uint64_t m_themeRevision = 0; // counts theme changes, so a workspace that arrives later keeps the operator's theme
     std::set<std::string> m_acknowledged;
 
     // Workflow

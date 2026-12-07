@@ -982,6 +982,17 @@ void ScanWindow::save_workspace()
 
 //=============================================================================================================
 
+void ScanWindow::take_saved_workspace(JSONObject workspace, std::uint64_t theme_revision)
+{
+    // A theme the operator chose while the request was under way wins over the one stored with the workspace
+    if (theme_revision != m_themeRevision && !workspace.empty()) {
+        workspace.insert("theme", std::string(m_theme.is_dark ? "dark" : "light"));
+    }
+    m_savedWorkspace = std::move(workspace);
+}
+
+//=============================================================================================================
+
 void ScanWindow::restore_workspace(const JSONObject& workspace)
 {
     clear_tiles();

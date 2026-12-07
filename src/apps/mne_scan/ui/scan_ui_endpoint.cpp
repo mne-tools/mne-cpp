@@ -216,6 +216,8 @@ void ScanUIEndpoint::register_commands()
         .effects = EffectObserve,
         .examples = {JSONObject{{"tile", "raw"}, {"width", 800}, {"height", 600}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
+            // A whole window drawn in software takes long on a loaded machine
+            constexpr auto kScreenshotTimeout = std::chrono::seconds(120);
             return on_window([this, params]() -> CommandOutcome {
                 const std::string theme(params["theme"].to_string());
                 const bool dark = m_window.theme().is_dark;
@@ -247,7 +249,8 @@ void ScanUIEndpoint::register_commands()
                     result.insert("png", to_base64(std::as_bytes(std::span(png))));
                 }
                 return JSONValue(result);
-            });
+            },
+                             kScreenshotTimeout);
         },
     });
     entries.push_back(CommandEntry{
