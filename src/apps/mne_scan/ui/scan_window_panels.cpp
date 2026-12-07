@@ -284,7 +284,12 @@ void ScanWindow::select_preset(const std::string& id)
         row.selected = row.id == id;
     }
     m_devicePanel->set_rows(std::move(rows));
-    // The preset's parameters as a generated form, with the button that opens it in the service
+    // The preset's parameters as a generated form, with the button that opens it in the service. The old view
+    // leaves the workspace first, then goes before its form, from which it unregisters its listener
+    if (m_workspace.tile("preset") != nullptr) {
+        m_workspace.remove_tile("preset");
+    }
+    m_presetView.reset();
     m_presetForm = std::make_unique<SettingsForm>();
     std::vector<ControlDescription> controls;
     for (const JSONValue& parameter : (*preset)["parameters"].to_array()) {
@@ -761,6 +766,10 @@ void ScanWindow::show_command_form(const ScanCommand& command)
 {
     // The command's parameters as a generated form in the inspector, with a button that runs it
     m_commandId = command.id;
+    // The previous form and its view live until the inspector let go of the view; the view goes first, as it
+    // unregisters its listener from the form
+    const std::unique_ptr<SettingsForm> previousForm = std::move(m_commandForm);
+    const std::unique_ptr<FormView> previousView = std::move(m_commandView);
     m_commandForm = std::make_unique<SettingsForm>();
     std::vector<ControlDescription> controls;
     const JSONObject properties = command.params["properties"].to_object(JSONObject());
