@@ -206,7 +206,8 @@ void bench_sdl_gpu(const std::filesystem::path& data, int frames)
         // The GPU image against the software renderer's
         SoftwareRenderer software;
         software.set_fonts(FontLibrary::shared());
-        const Image reference = software.render(shell.frame(target), shell.resources());
+        const GPUFrame frame = shell.frame(target); // before its resources: the order of arguments is unspecified
+        const Image reference = software.render(frame, shell.resources());
         const Image gpu = renderer.download();
         int differing = 0;
         int largest = 0;

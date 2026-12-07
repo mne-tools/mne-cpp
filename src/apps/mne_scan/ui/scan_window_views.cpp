@@ -1208,7 +1208,9 @@ std::optional<Image> ScanWindow::screenshot(const std::string& tile, int width, 
     // A renderer per screenshot: its texture cache is keyed by the client's resource handles
     SoftwareRenderer renderer;
     renderer.set_fonts(FontLibrary::shared());
-    Image image = renderer.render(client->frame(target), client->resources());
+    // The frame first: a client may only know its resources once it built a frame (the order of arguments is unspecified)
+    const GPUFrame frame = client->frame(target);
+    Image image = renderer.render(frame, client->resources());
     // The client goes back to the size its host gave it
     const double hostRatio = host.device_pixel_ratio > 0.0 ? host.device_pixel_ratio : 1.0;
     if (restore) {

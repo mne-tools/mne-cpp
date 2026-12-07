@@ -269,7 +269,8 @@ bool AcqView::save_screenshot(const std::string& path, int width, int height)
     target.pixel_height = height;
     SoftwareRenderer renderer;
     renderer.set_fonts(FontLibrary::shared());
-    const Image image = renderer.render(m_browser.frame(target), m_browser.resources());
+    const GPUFrame frame = m_browser.frame(target); // before its resources: the order of arguments is unspecified
+    const Image image = renderer.render(frame, m_browser.resources());
     // The browser paints an opaque background; compose over white all the same
     RasterImage rgb(image.width, image.height, RGB{255, 255, 255});
     for (int y = 0; y < image.height; ++y) {

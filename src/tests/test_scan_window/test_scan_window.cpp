@@ -653,7 +653,10 @@ void TestScanWindow::drawsTheViewsInBothThemes()
             target.pixel_width = 640;
             target.pixel_height = 480;
             target.device_pixel_ratio = 1.0;
-            const Image picture = renderer.render(view->frame(target), view->resources());
+            // The frame before the resources: the order of function arguments is unspecified (GCC on x86-64 takes them
+            // from the right), and a view knows its resources once it built a frame
+            const GPUFrame frame = view->frame(target);
+            const Image picture = renderer.render(frame, view->resources());
             QVERIFY2(drawn(picture), view->kind().c_str());
             // The traces are drawn by mne_viz's raw browser, the other views paint their canvas once
             QCOMPARE(view->paints(), view->kind() == "traces" ? std::uint64_t{0} : std::uint64_t{1});

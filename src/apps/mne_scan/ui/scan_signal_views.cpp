@@ -625,7 +625,7 @@ GPUFrame ScanTraceView::frame(const GPUFrameTarget& target)
 
 const GPUResources& ScanTraceView::resources() const
 {
-    return live() && m_configured ? m_composite.resources() : ScanView::resources();
+    return live() ? m_composite.resources() : ScanView::resources();
 }
 
 //=============================================================================================================
