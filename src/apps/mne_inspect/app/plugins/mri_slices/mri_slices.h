@@ -9,7 +9,7 @@
  * @date     May, 2026
  * @brief    MriSlicesPlugin — mne_inspect plugin that loads a 3-D MRI volume
  *           (MGH / MGZ via MRIVolume) and publishes axial, coronal and
- *           sagittal ortho slices into a MultimodalScene. Supports a shared
+ *           sagittal ortho slices into the multimodal scene (SceneState). Supports a shared
  *           crosshair that follows scene picks.
  *
  *           NOTE: mne_inspect does not yet ship a plugin loader. The plugin
@@ -25,8 +25,7 @@
 //=============================================================================================================
 
 #include <mne/mri/mri.h>
-#include <mne/viz/backends/qt/3d/renderable/sliceobject.h>
-#include <mne/viz/brain/pickresult.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -53,10 +52,6 @@
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-namespace mne::viz::qt
-{
-class MultimodalScene;
-}
 
 namespace MRISLICESPLUGIN
 {
@@ -68,14 +63,14 @@ namespace MRISLICESPLUGIN
  * Responsibilities:
  *   - Load a 3-D volume from MGH / MGZ / NIfTI via `mne::MRIVolume::read`.
  *   - Maintain a crosshair in MRI RAS coordinates and (re-)materialise three
- *     `mne::viz::qt::SliceObject` payloads (axial, coronal, sagittal) that
+ *     `mne::viz::MRISliceObject` payloads (axial, coronal, sagittal) that
  *     intersect that crosshair.
- *   - Register / refresh the three layers on a `MultimodalScene` under the
+ *   - Register / refresh the three layers on the multimodal scene (`mne::viz::SceneState`) under the
  *     ids `mri_axial`, `mri_coronal`, `mri_sagittal`.
  *   - When the scene reports a pick whose `kind == MriVoxel`, snap the
  *     crosshair to that hit point so the other ortho views follow.
  *
- * The plugin owns the `MRIVolume` and the three `SliceObject` payloads; it
+ * The plugin owns the `MRIVolume` and the three `MRISliceObject` payloads; it
  * carries no GUI or QRhi state of its own.
  */
 class MriSlicesPlugin : public QObject
@@ -180,21 +175,21 @@ public:
     //=========================================================================================================
     /** @return Renderable for the axial slice. May be null when
      *  no volume is loaded. */
-    mne::viz::qt::SliceObject* axialSlice() const
+    mne::viz::MRISliceObject* axialSlice() const
     {
         return m_slices[0].get();
     }
 
     //=========================================================================================================
     /** @return Renderable for the coronal slice. */
-    mne::viz::qt::SliceObject* coronalSlice() const
+    mne::viz::MRISliceObject* coronalSlice() const
     {
         return m_slices[1].get();
     }
 
     //=========================================================================================================
     /** @return Renderable for the sagittal slice. */
-    mne::viz::qt::SliceObject* sagittalSlice() const
+    mne::viz::MRISliceObject* sagittalSlice() const
     {
         return m_slices[2].get();
     }
@@ -205,13 +200,13 @@ public:
 
     //=========================================================================================================
     /**
-     * Attach the plugin to a `MultimodalScene`. Registers (or updates) the
-     * three `SceneLayerKind::MRISlice` layers and subscribes to the scene's
-     * `picked` signal so MRI-voxel picks move the crosshair.
+     * Attach the plugin to the multimodal scene state. Registers (or updates) the
+     * three `SceneLayerKind::MRISlice` layers and listens to the scene's
+     * picks so MRI-voxel picks move the crosshair.
      *
      * Passing a null pointer detaches.
      */
-    void attachScene(mne::viz::qt::MultimodalScene* scene);
+    void attachScene(mne::viz::SceneState* scene);
 
 public slots:
     //=========================================================================================================
@@ -234,8 +229,9 @@ private:
     Eigen::Vector3f volumeCenter() const;
 
     std::unique_ptr<mne::MRIVolume> m_volume;
-    std::array<std::unique_ptr<mne::viz::qt::SliceObject>, 3> m_slices;
-    mne::viz::qt::MultimodalScene* m_scene = nullptr;
+    std::array<std::unique_ptr<mne::viz::MRISliceObject>, 3> m_slices;
+    mne::viz::SceneState* m_scene = nullptr;
+    int m_sceneListener = 0;
     Eigen::Vector3f m_crosshair = Eigen::Vector3f::Zero();
     QString m_sourcePath;
 };

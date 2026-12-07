@@ -7,108 +7,48 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
- * @brief    Tests for MultimodalScene, PickResult and ElectrodeObject lead bodies.
+ * @brief    Tests for the multimodal scene state (SceneState with its listeners), PickResult and ElectrodeObject lead bodies.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
+#include <mne/viz/brain/scenestate.h>
 #include <mne/viz/brain/pickresult.h>
 #include <mne/viz/brain/electrodeobject.h>
 #include <mne/channels/ieeg/ieeg_implantation.h>
 
 //=============================================================================================================
-// QT INCLUDES
+// STL INCLUDES
 //=============================================================================================================
 
-#include <QObject>
-#include <QSignalSpy>
-#include <QtTest>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+//=============================================================================================================
+// USED NAMESPACES
+//=============================================================================================================
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
-
-//=============================================================================================================
-class TestMultimodalScene : public QObject
-{
-    Q_OBJECT
-
-private slots:
-    // PickResult
-    void testPickResultDefaults();
-    void testIsHitHelper();
-
-    // MultimodalScene — registry
-    void testAddAndFindLayer();
-    void testAddReplacesByIdInPlace();
-    void testRemoveLayer();
-    void testRemoveUnknownLayerReturnsFalse();
-    void testClearEmitsLayersChanged();
-    void testRejectsEmptyId();
-
-    // MultimodalScene — ordering
-    void testLayersSortedByKindThenDrawOrder();
-    void testDrawOrderTieBreaker();
-
-    // MultimodalScene — visibility / opacity
-    void testSetLayerVisibleEmitsChange();
-    void testSetLayerOpacityClampedToUnit();
-    void testNoSignalOnUnchangedFlag();
-
-    // MultimodalScene — timeline
-    void testCurrentTimeSampleDefaultsToMinusOne();
-    void testSetCurrentTimeSampleEmitsAndClampsNegative();
-    void testSetCurrentTimeSampleNoSignalOnSameValue();
-
-    // MultimodalScene — picking
-    void testReportPickStoresLastAndEmits();
-
-    // MultimodalScene — bounds
-    void testWorldBoundsFallsBackToUnitCubeWhenEmpty();
-    void testWorldBoundsUnionWithRegisteredFn();
-
-    // ElectrodeObject
-    void testStripLayoutSkipsCylinderGeometry();
-};
-
-//=============================================================================================================
-// PickResult
-//=============================================================================================================
-
-void TestMultimodalScene::testPickResultDefaults()
-{
-    PickResult r;
-    QCOMPARE(r.kind, PickKind::None);
-    QCOMPARE(r.objectId, std::int64_t(-1));
-    QCOMPARE(r.hemisphere, -1);
-    QCOMPARE(r.sliceOrientation, -1);
-    QCOMPARE(r.timeSample, -1);
-    QVERIFY(std::isnan(r.value));
-    QVERIFY(r.label.empty());
-    QVERIFY(r.sourceId.empty());
-    QVERIFY(r.extras.empty());
-}
-
-void TestMultimodalScene::testIsHitHelper()
-{
-    PickResult r;
-    QVERIFY(!is_hit(r));
-    r.kind = PickKind::CorticalVertex;
-    QVERIFY(is_hit(r));
-}
-
-//=============================================================================================================
-// MultimodalScene — registry
-//=============================================================================================================
 
 namespace
 {
 
-SceneLayer makeLayer(const std::string& id,
-                     SceneLayerKind kind = SceneLayerKind::Custom,
-                     int drawOrder = 0)
+int g_failures = 0;
+
+#define CHECK(condition)                                                                       \
+    do {                                                                                       \
+        if (!(condition)) {                                                                    \
+            std::fprintf(stderr, "%s:%d: CHECK(%s) failed\n", __FILE__, __LINE__, #condition); \
+            ++g_failures;                                                                      \
+        }                                                                                      \
+    } while (false)
+
+SceneLayer makeLayer(const std::string& id, SceneLayerKind kind = SceneLayerKind::Custom, int drawOrder = 0)
 {
     SceneLayer l;
     l.id = id;
@@ -118,184 +58,163 @@ SceneLayer makeLayer(const std::string& id,
     return l;
 }
 
-} // namespace
-
-void TestMultimodalScene::testAddAndFindLayer()
+/** Counts what a scene reports to one listener. */
+struct Spy
 {
-    MultimodalScene s;
-    QSignalSpy spy(&s, &MultimodalScene::layersChanged);
+    explicit Spy(SceneState& scene)
+    : m_scene(scene)
+    {
+        SceneState::Listener listener;
+        listener.layers_changed = [this]() {
+            ++layers;
+        };
+        listener.time_sample_changed = [this](int sample) {
+            samples.push_back(sample);
+        };
+        listener.time_cursor_changed = [this](double seconds) {
+            cursors.push_back(seconds);
+        };
+        listener.overlay_thresholds_changed = [this](float, float, float) {
+            ++thresholds;
+        };
+        listener.picked = [this](const PickResult& pick) {
+            picks.push_back(pick);
+        };
+        m_id = scene.addListener(std::move(listener));
+    }
+    ~Spy()
+    {
+        m_scene.removeListener(m_id);
+    }
+    Spy(const Spy&) = delete;
+    Spy& operator=(const Spy&) = delete;
 
-    s.addLayer(makeLayer("cortex_lh", SceneLayerKind::BrainSurface));
+    int layers = 0;
+    std::vector<int> samples;
+    std::vector<double> cursors;
+    int thresholds = 0;
+    std::vector<PickResult> picks;
 
-    QCOMPARE(spy.count(), 1);
-    QCOMPARE(s.layers().size(), std::size_t(1));
-    const SceneLayer* l = s.findLayer("cortex_lh");
-    QVERIFY(l != nullptr);
-    QCOMPARE(l->kind, SceneLayerKind::BrainSurface);
-    QVERIFY(s.findLayer("missing") == nullptr);
+private:
+    SceneState& m_scene;
+    int m_id = 0;
+};
+
+//=============================================================================================================
+// PickResult
+//=============================================================================================================
+
+void testPickResultDefaults()
+{
+    PickResult r;
+    CHECK(r.kind == PickKind::None);
+    CHECK(r.objectId == std::int64_t(-1));
+    CHECK(r.hemisphere == -1);
+    CHECK(r.sliceOrientation == -1);
+    CHECK(r.timeSample == -1);
+    CHECK(std::isnan(r.value));
+    CHECK(r.label.empty());
+    CHECK(r.sourceId.empty());
+    CHECK(r.extras.empty());
+    CHECK(!is_hit(r));
+    r.kind = PickKind::CorticalVertex;
+    CHECK(is_hit(r));
 }
 
-void TestMultimodalScene::testAddReplacesByIdInPlace()
-{
-    MultimodalScene s;
-    s.addLayer(makeLayer("seeg_LH", SceneLayerKind::Electrode));
+//=============================================================================================================
+// Registry
+//=============================================================================================================
 
-    SceneLayer replacement = makeLayer("seeg_LH", SceneLayerKind::Electrode);
+void testLayers()
+{
+    SceneState s;
+    Spy spy(s);
+    s.addLayer(makeLayer("cortex_lh", SceneLayerKind::BrainSurface));
+    CHECK(spy.layers == 1);
+    CHECK(s.layers().size() == 1);
+    const SceneLayer* l = s.findLayer("cortex_lh");
+    CHECK(l != nullptr && l->kind == SceneLayerKind::BrainSurface);
+    CHECK(s.findLayer("missing") == nullptr);
+
+    // A layer of the same id replaces the old one in place
+    SceneLayer replacement = makeLayer("cortex_lh", SceneLayerKind::BrainSurface);
     replacement.displayName = "replaced";
     s.addLayer(replacement);
+    CHECK(s.layers().size() == 1 && s.findLayer("cortex_lh")->displayName == "replaced");
 
-    QCOMPARE(s.layers().size(), std::size_t(1));
-    QCOMPARE(s.findLayer("seeg_LH")->displayName, QString("replaced"));
-}
-
-void TestMultimodalScene::testRemoveLayer()
-{
-    MultimodalScene s;
-    s.addLayer(makeLayer("a"));
     s.addLayer(makeLayer("b"));
+    spy.layers = 0;
+    CHECK(s.removeLayer("cortex_lh"));
+    CHECK(spy.layers == 1 && s.layers().size() == 1 && s.layers().front().id == "b");
+    CHECK(!s.removeLayer("nope"));
 
-    QSignalSpy spy(&s, &MultimodalScene::layersChanged);
-    QVERIFY(s.removeLayer("a"));
-    QCOMPARE(spy.count(), 1);
-    QCOMPARE(s.layers().size(), std::size_t(1));
-    QCOMPARE(s.layers().front().id, std::string("b"));
-}
-
-void TestMultimodalScene::testRemoveUnknownLayerReturnsFalse()
-{
-    MultimodalScene s;
-    QVERIFY(!s.removeLayer("nope"));
-}
-
-void TestMultimodalScene::testClearEmitsLayersChanged()
-{
-    MultimodalScene s;
-    s.addLayer(makeLayer("a"));
-
-    QSignalSpy spy(&s, &MultimodalScene::layersChanged);
+    // Clearing an empty scene reports nothing; empty ids are refused
     s.clear();
-    QCOMPARE(spy.count(), 1);
-    QVERIFY(s.layers().empty());
-
-    // Clearing an already-empty scene is a no-op (no spurious signal).
+    CHECK(spy.layers == 2 && s.layers().empty());
     s.clear();
-    QCOMPARE(spy.count(), 1);
-}
-
-void TestMultimodalScene::testRejectsEmptyId()
-{
-    MultimodalScene s;
-    QSignalSpy spy(&s, &MultimodalScene::layersChanged);
+    CHECK(spy.layers == 2);
     s.addLayer(makeLayer(""));
-    QCOMPARE(spy.count(), 0);
-    QVERIFY(s.layers().empty());
+    CHECK(spy.layers == 2 && s.layers().empty());
 }
 
 //=============================================================================================================
-// Ordering
+// Ordering, visibility and opacity
 //=============================================================================================================
 
-void TestMultimodalScene::testLayersSortedByKindThenDrawOrder()
+void testOrderVisibilityOpacity()
 {
-    MultimodalScene s;
-    // Insertion order intentionally reversed against expected draw order.
+    SceneState s;
+    // Inserted against the draw order
     s.addLayer(makeLayer("net", SceneLayerKind::Network));
     s.addLayer(makeLayer("seeg", SceneLayerKind::Electrode));
     s.addLayer(makeLayer("cortex", SceneLayerKind::BrainSurface));
-
     const auto layers = s.layers();
-    QCOMPARE(layers.size(), std::size_t(3));
-    QCOMPARE(layers[0].kind, SceneLayerKind::BrainSurface);
-    QCOMPARE(layers[1].kind, SceneLayerKind::Electrode);
-    QCOMPARE(layers[2].kind, SceneLayerKind::Network);
-}
+    CHECK(layers.size() == 3);
+    CHECK(layers[0].kind == SceneLayerKind::BrainSurface && layers[1].kind == SceneLayerKind::Electrode && layers[2].kind == SceneLayerKind::Network);
 
-void TestMultimodalScene::testDrawOrderTieBreaker()
-{
-    MultimodalScene s;
-    s.addLayer(makeLayer("seeg_b", SceneLayerKind::Electrode, /*drawOrder*/ 5));
-    s.addLayer(makeLayer("seeg_a", SceneLayerKind::Electrode, /*drawOrder*/ 1));
+    SceneState t;
+    t.addLayer(makeLayer("seeg_b", SceneLayerKind::Electrode, 5));
+    t.addLayer(makeLayer("seeg_a", SceneLayerKind::Electrode, 1));
+    CHECK(t.layers().front().id == "seeg_a" && t.layers().back().id == "seeg_b");
 
-    const auto layers = s.layers();
-    QCOMPARE(layers.front().id, std::string("seeg_a"));
-    QCOMPARE(layers.back().id, std::string("seeg_b"));
-}
-
-//=============================================================================================================
-// Visibility / opacity
-//=============================================================================================================
-
-void TestMultimodalScene::testSetLayerVisibleEmitsChange()
-{
-    MultimodalScene s;
-    s.addLayer(makeLayer("a"));
-
-    QSignalSpy spy(&s, &MultimodalScene::layersChanged);
-    s.setLayerVisible("a", false);
-    QCOMPARE(spy.count(), 1);
-    QVERIFY(!s.findLayer("a")->visible);
-}
-
-void TestMultimodalScene::testSetLayerOpacityClampedToUnit()
-{
-    MultimodalScene s;
-    s.addLayer(makeLayer("a"));
-
-    s.setLayerOpacity("a", 2.5f);
-    QCOMPARE(s.findLayer("a")->opacity, 1.0f);
-
-    s.setLayerOpacity("a", -0.5f);
-    QCOMPARE(s.findLayer("a")->opacity, 0.0f);
-}
-
-void TestMultimodalScene::testNoSignalOnUnchangedFlag()
-{
-    MultimodalScene s;
-    s.addLayer(makeLayer("a"));
-    QSignalSpy spy(&s, &MultimodalScene::layersChanged);
-    s.setLayerVisible("a", true); // already true
-    QCOMPARE(spy.count(), 0);
+    Spy spy(t);
+    t.setLayerVisible("seeg_a", false);
+    CHECK(spy.layers == 1 && !t.findLayer("seeg_a")->visible);
+    t.setLayerVisible("seeg_b", true);
+    CHECK(spy.layers == 1);
+    t.setLayerOpacity("seeg_b", 2.5f);
+    CHECK(t.findLayer("seeg_b")->opacity == 1.0f);
+    t.setLayerOpacity("seeg_b", -0.5f);
+    CHECK(t.findLayer("seeg_b")->opacity == 0.0f);
 }
 
 //=============================================================================================================
-// Timeline
+// Timeline, thresholds and picks reach every listener and the single callbacks
 //=============================================================================================================
 
-void TestMultimodalScene::testCurrentTimeSampleDefaultsToMinusOne()
+void testTimelineAndPicks()
 {
-    MultimodalScene s;
-    QCOMPARE(s.currentTimeSample(), -1);
-}
-
-void TestMultimodalScene::testSetCurrentTimeSampleEmitsAndClampsNegative()
-{
-    MultimodalScene s;
-    QSignalSpy spy(&s, &MultimodalScene::timeSampleChanged);
+    SceneState s;
+    CHECK(s.currentTimeSample() == -1);
+    Spy first(s);
+    int single = 0;
+    s.setTimeSampleChangedCallback([&single](int) { ++single; });
+    {
+        Spy second(s);
+        s.setCurrentTimeSample(42);
+        CHECK(first.samples.size() == 1 && first.samples.front() == 42);
+        CHECK(second.samples.size() == 1 && single == 1);
+    }
     s.setCurrentTimeSample(42);
-    QCOMPARE(spy.count(), 1);
-    QCOMPARE(spy.takeFirst().at(0).toInt(), 42);
-
+    CHECK(first.samples.size() == 1);
     s.setCurrentTimeSample(-7);
-    QCOMPARE(s.currentTimeSample(), -1);
-}
+    CHECK(s.currentTimeSample() == -1 && first.samples.back() == -1);
 
-void TestMultimodalScene::testSetCurrentTimeSampleNoSignalOnSameValue()
-{
-    MultimodalScene s;
-    s.setCurrentTimeSample(10);
-    QSignalSpy spy(&s, &MultimodalScene::timeSampleChanged);
-    s.setCurrentTimeSample(10);
-    QCOMPARE(spy.count(), 0);
-}
-
-//=============================================================================================================
-// Picking
-//=============================================================================================================
-
-void TestMultimodalScene::testReportPickStoresLastAndEmits()
-{
-    MultimodalScene s;
-    QSignalSpy spy(&s, &MultimodalScene::picked);
+    s.setTimeCursor(0.25);
+    s.setTimeCursor(0.25);
+    CHECK(first.cursors.size() == 1 && s.timeCursor() == 0.25);
+    s.setOverlayThresholds(1.0f, 2.0f, 3.0f);
+    CHECK(first.thresholds == 1 && s.overlayFmax() == 3.0f);
 
     PickResult p;
     p.kind = PickKind::ElectrodeContact;
@@ -303,60 +222,39 @@ void TestMultimodalScene::testReportPickStoresLastAndEmits()
     p.label = "LH3";
     p.world = Eigen::Vector3f(1.0f, 2.0f, 3.0f);
     p.sourceId = "seeg_LH";
-
     s.reportPick(p);
-
-    QCOMPARE(spy.count(), 1);
-    QCOMPARE(s.lastPick().kind, PickKind::ElectrodeContact);
-    QCOMPARE(s.lastPick().label, std::string("LH3"));
-    QCOMPARE(s.lastPick().objectId, std::int64_t(17));
+    CHECK(first.picks.size() == 1 && first.picks.front().label == "LH3");
+    CHECK(s.lastPick().kind == PickKind::ElectrodeContact && s.lastPick().objectId == std::int64_t(17));
 }
 
 //=============================================================================================================
 // Bounds
 //=============================================================================================================
 
-void TestMultimodalScene::testWorldBoundsFallsBackToUnitCubeWhenEmpty()
+void testWorldBounds()
 {
-    MultimodalScene s;
+    SceneState s;
     Eigen::Vector3f mn;
     Eigen::Vector3f mx;
     s.worldBounds(mn, mx);
-    QVERIFY(mn == Eigen::Vector3f::Constant(-1.0f));
-    QVERIFY(mx == Eigen::Vector3f::Constant(1.0f));
-}
+    CHECK(mn == Eigen::Vector3f::Constant(-1.0f) && mx == Eigen::Vector3f::Constant(1.0f));
 
-void TestMultimodalScene::testWorldBoundsUnionWithRegisteredFn()
-{
-    MultimodalScene s;
     s.addLayer(makeLayer("a", SceneLayerKind::Custom));
     s.addLayer(makeLayer("b", SceneLayerKind::Custom));
-
-    // Each Custom layer reports a fixed AABB via the extras map.
-    s.registerBoundsFn(SceneLayerKind::Custom,
-                       [](const SceneLayer& l, Eigen::Vector3f& mn, Eigen::Vector3f& mx) {
-                           if (l.id == "a") {
-                               mn = Eigen::Vector3f::Constant(-1.0f);
-                               mx = Eigen::Vector3f::Constant(1.0f);
-                               return true;
-                           }
-                           mn = Eigen::Vector3f::Constant(2.0f);
-                           mx = Eigen::Vector3f::Constant(3.0f);
-                           return true;
-                       });
-
-    Eigen::Vector3f mn;
-    Eigen::Vector3f mx;
+    s.registerBoundsFn(SceneLayerKind::Custom, [](const SceneLayer& l, Eigen::Vector3f& lo, Eigen::Vector3f& hi) {
+        lo = Eigen::Vector3f::Constant(l.id == "a" ? -1.0f : 2.0f);
+        hi = Eigen::Vector3f::Constant(l.id == "a" ? 1.0f : 3.0f);
+        return true;
+    });
     s.worldBounds(mn, mx);
-    QVERIFY(mn == Eigen::Vector3f::Constant(-1.0f));
-    QVERIFY(mx == Eigen::Vector3f::Constant(3.0f));
+    CHECK(mn == Eigen::Vector3f::Constant(-1.0f) && mx == Eigen::Vector3f::Constant(3.0f));
 }
 
 //=============================================================================================================
 // ElectrodeObject
 //=============================================================================================================
 
-void TestMultimodalScene::testStripLayoutSkipsCylinderGeometry()
+void testStripLayoutSkipsCylinderGeometry()
 {
     // A strip has no shaft: its two contacts are joined by one thin tie
     mne::IEEGContact c0;
@@ -367,11 +265,29 @@ void TestMultimodalScene::testStripLayoutSkipsCylinderGeometry()
 
     ElectrodeObject obj;
     obj.setImplantation(mne::IEEGImplantation({c0, c1}));
-
-    QCOMPARE(obj.implantation().leads().front().type, mne::IEEGLeadType::Strip);
-    QCOMPARE(obj.bodyStreams().instanceCount, 1);
-    QCOMPARE(obj.contactStreams().instanceCount, 2);
+    CHECK(obj.implantation().leads().front().type == mne::IEEGLeadType::Strip);
+    CHECK(obj.bodyStreams().instanceCount == 1);
+    CHECK(obj.contactStreams().instanceCount == 2);
 }
 
-QTEST_GUILESS_MAIN(TestMultimodalScene)
-#include "test_multimodal_scene.moc"
+} // namespace
+
+//=============================================================================================================
+// MAIN
+//=============================================================================================================
+
+int main()
+{
+    testPickResultDefaults();
+    testLayers();
+    testOrderVisibilityOpacity();
+    testTimelineAndPicks();
+    testWorldBounds();
+    testStripLayoutSkipsCylinderGeometry();
+    if (g_failures > 0) {
+        std::fprintf(stderr, "%d check(s) failed\n", g_failures);
+        return 1;
+    }
+    std::printf("All multimodal scene tests passed\n");
+    return 0;
+}

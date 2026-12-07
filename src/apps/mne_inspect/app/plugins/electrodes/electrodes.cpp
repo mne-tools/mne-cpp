@@ -21,7 +21,6 @@
 #include <mne/core/core.h>
 #include <mne/io/io.h>
 #include <mne/mri/mri.h>
-#include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
 #include "electrodes.h"
 #include "electrode_tables.h"
 
@@ -52,7 +51,6 @@
 
 using namespace ELECTRODESPLUGIN;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 
 
@@ -66,7 +64,12 @@ ElectrodesPlugin::ElectrodesPlugin(QObject* parent)
 
 //=============================================================================================================
 
-ElectrodesPlugin::~ElectrodesPlugin() = default;
+ElectrodesPlugin::~ElectrodesPlugin()
+{
+    if (m_scene) {
+        m_scene->removeListener(m_sceneListener);
+    }
+}
 
 //=============================================================================================================
 
@@ -222,23 +225,25 @@ bool ElectrodesPlugin::loadBids(const QString& path, const QString& t1Path)
 
 //=============================================================================================================
 
-void ElectrodesPlugin::attachScene(MultimodalScene* scene)
+void ElectrodesPlugin::attachScene(SceneState* scene)
 {
     if (m_scene == scene) {
         return;
     }
 
     if (m_scene) {
-        QObject::disconnect(m_scene, &MultimodalScene::picked,
-                            this, &ElectrodesPlugin::handlePick);
+        m_scene->removeListener(m_sceneListener);
         m_scene->removeLayer(sceneLayerId().toStdString());
     }
 
     m_scene = scene;
 
     if (m_scene) {
-        QObject::connect(m_scene, &MultimodalScene::picked,
-                         this, &ElectrodesPlugin::handlePick);
+        SceneState::Listener listener;
+        listener.picked = [this](const PickResult& pick) {
+            handlePick(pick);
+        };
+        m_sceneListener = m_scene->addListener(std::move(listener));
         publishToScene();
     }
 }

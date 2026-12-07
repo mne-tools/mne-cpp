@@ -52,23 +52,30 @@ PickReadoutModel::PickReadoutModel(QObject* parent)
 
 //=============================================================================================================
 
-PickReadoutModel::~PickReadoutModel() = default;
+PickReadoutModel::~PickReadoutModel()
+{
+    if (m_scene) {
+        m_scene->removeListener(m_sceneListener);
+    }
+}
 
 //=============================================================================================================
 
-void PickReadoutModel::attachScene(MultimodalScene* scene)
+void PickReadoutModel::attachScene(SceneState* scene)
 {
     if (m_scene == scene) {
         return;
     }
     if (m_scene) {
-        QObject::disconnect(m_scene, &MultimodalScene::picked,
-                            this, &PickReadoutModel::handlePick);
+        m_scene->removeListener(m_sceneListener);
     }
     m_scene = scene;
     if (m_scene) {
-        QObject::connect(m_scene, &MultimodalScene::picked,
-                         this, &PickReadoutModel::handlePick);
+        SceneState::Listener listener;
+        listener.picked = [this](const PickResult& pick) {
+            handlePick(pick);
+        };
+        m_sceneListener = m_scene->addListener(std::move(listener));
     }
 }
 

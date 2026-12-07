@@ -46,7 +46,7 @@
 #include "plugins/electrodes/electrodes.h"
 #include "plugins/mri_slices/mri_slices.h"
 
-#include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
+#include <mne/viz/viz.h>
 #include <mne/viz/brain/pickresult.h>
 
 #include <QApplication>

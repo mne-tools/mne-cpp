@@ -10,7 +10,7 @@
  * @brief    ElectrodesPlugin — mne_inspect plugin that loads an sEEG / ECoG
  *           implantation from BIDS, FIFF or CSV into an mne::IEEGImplantation,
  *           draws it through mne::viz::ElectrodeObject, and publishes the
- *           selection through MultimodalScene.
+ *           selection through the multimodal scene (SceneState).
  *
  *           NOTE: mne_inspect does not yet ship a plugin loader. The plugin
  *           is built as a standalone static library that the host owns and
@@ -46,9 +46,9 @@
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-namespace mne::viz::qt
+namespace mne::viz
 {
-class MultimodalScene;
+class SceneState;
 }
 
 namespace ELECTRODESPLUGIN
@@ -228,14 +228,14 @@ public:
 
     //=========================================================================================================
     /**
-     * Attach the plugin to a `MultimodalScene`. Registers (or updates) a
+     * Attach the plugin to the multimodal scene state. Registers (or updates) a
      * `SceneLayerKind::Electrode` layer carrying the current
      * `ElectrodeObject` payload, and subscribes to the scene's `picked`
      * signal so that contact picks are routed through @ref handlePick.
      *
      * Passing a null pointer detaches.
      */
-    void attachScene(mne::viz::qt::MultimodalScene* scene);
+    void attachScene(mne::viz::SceneState* scene);
 
     //=========================================================================================================
     /**
@@ -292,7 +292,8 @@ private:
     void rebuild(const mne::IEEGImplantation& implantation);
 
     std::unique_ptr<mne::viz::ElectrodeObject> m_object;
-    mne::viz::qt::MultimodalScene* m_scene = nullptr;
+    mne::viz::SceneState* m_scene = nullptr;
+    int m_sceneListener = 0;
     ElectrodeSource m_source = ElectrodeSource::None;
     QString m_sourcePath;
     QString m_lastError;

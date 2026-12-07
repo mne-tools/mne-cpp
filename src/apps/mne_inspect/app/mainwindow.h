@@ -21,7 +21,7 @@
 #include "plugins/mri_slices/mri_slices.h"
 #include "pickreadoutmodel.h"
 #include <mne/mna/mna.h>
-#include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
+#include <mne/viz/viz.h>
 #include "inspect_project.h"
 
 //=============================================================================================================
@@ -31,6 +31,12 @@
 #include <QMainWindow>
 #include <QElapsedTimer>
 #include <QStringList>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <memory>
 
 //=============================================================================================================
 // FORWARD DECLARATIONS
@@ -53,11 +59,12 @@ class QProgressBar;
 class QToolButton;
 class QTreeWidget;
 class QTreeWidgetItem;
+class QSettings;
 namespace mne::viz::qt
 {
-class BrainView;
-class BrainTreeModel;
-}
+class QtSettingsStore;
+class RenderSurfaceView;
+} // namespace mne::viz::qt
 class OverlayColorBar;
 
 
@@ -119,7 +126,7 @@ public:
      * not go through these — they exist solely so we can drive the real
      * widget tree from a documentation / test harness.
      */
-    mne::viz::qt::MultimodalScene& scene()
+    mne::viz::SceneState& scene()
     {
         return m_scene;
     }
@@ -241,7 +248,7 @@ private:
     void createPickDock();
 
     /** Create the "Layers" QDockWidget with one visibility checkbox per
-     *  SceneLayerKind backed by the shared MultimodalScene. */
+     *  SceneLayerKind backed by the shared scene state. */
     void createLayersDock();
 
     /** Create the data-driven "Overlay" QDockWidget (data source / colormap
@@ -277,9 +284,15 @@ private:
     void refreshPickDockLabels();
 
 private:
-    // Core components
-    mne::viz::qt::BrainView* m_brainView = nullptr;
-    mne::viz::qt::BrainTreeModel* m_model = nullptr;
+    /** Pops up the camera presets of a pane where its name was clicked. */
+    void showViewportPresetMenu(int viewport, mne::viz::Point position);
+
+    // Core components: the objects, the persisted pane state, the toolkit-free view and the widget showing it
+    mne::viz::BrainSceneTree m_tree;
+    std::unique_ptr<QSettings> m_viewSettings;
+    std::unique_ptr<mne::viz::qt::QtSettingsStore> m_viewSettingsStore;
+    std::unique_ptr<mne::viz::BrainSceneView> m_brainView;
+    mne::viz::qt::RenderSurfaceView* m_brainSurface = nullptr;
 
     // Group boxes (disabled until data is loaded)
     QGroupBox* m_surfGroup = nullptr;
@@ -464,7 +477,7 @@ private:
     //=========================================================================================================
     // Multimodal scene + co-located inspection plugins (electrodes, MRI slices)
     //=========================================================================================================
-    mne::viz::qt::MultimodalScene m_scene;
+    mne::viz::SceneState m_scene;
     ELECTRODESPLUGIN::ElectrodesPlugin m_electrodesPlugin;
     QString m_subjectDir; /**< FreeSurfer subject directory of the loaded surfaces, for its T1. */
     MRISLICESPLUGIN::MriSlicesPlugin m_mriSlicesPlugin;

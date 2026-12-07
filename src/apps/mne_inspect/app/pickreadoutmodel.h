@@ -8,7 +8,7 @@
  * @since    2.3.0
  * @date     May, 2026
  * @brief    PickReadoutModel — testable model behind MNE Inspect's "Pick"
- *           dock. Listens to MultimodalScene::picked, formats kind-specific
+ *           dock. Listens to the picks of the multimodal scene (SceneState), formats kind-specific
  *           text rows (contact name / world / voxel / value), and drives
  *           cross-modality jumps (surface → MRI crosshair, MRI → nearest
  *           electrode contact).
@@ -38,9 +38,9 @@
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-namespace mne::viz::qt
+namespace mne::viz
 {
-class MultimodalScene;
+class SceneState;
 }
 
 namespace ELECTRODESPLUGIN
@@ -60,7 +60,7 @@ namespace MNEINSPECT
 /**
  * @brief Reactive model behind the "Pick" dock.
  *
- * Subscribes to @ref mne::viz::qt::MultimodalScene::picked and exposes the
+ * Subscribes to the picks of @ref mne::viz::SceneState and exposes the
  * latest pick as four formatted rows. Optionally drives cross-modality
  * jumps:
  *   - On a `CorticalVertex` or `ElectrodeContact` pick, asks the attached
@@ -82,7 +82,7 @@ public:
     /**
      * Subscribe to the scene's `picked` signal. Passing nullptr detaches.
      */
-    void attachScene(mne::viz::qt::MultimodalScene* scene);
+    void attachScene(mne::viz::SceneState* scene);
 
     //=========================================================================================================
     /**
@@ -156,7 +156,8 @@ private:
     void formatRows(const mne::viz::PickResult& pick);
     static QString formatVec(const QVector3D& v);
 
-    mne::viz::qt::MultimodalScene* m_scene = nullptr;
+    mne::viz::SceneState* m_scene = nullptr;
+    int m_sceneListener = 0;
     ELECTRODESPLUGIN::ElectrodesPlugin* m_electrodes = nullptr;
     MRISLICESPLUGIN::MriSlicesPlugin* m_mriSlices = nullptr;
     mne::viz::PickResult m_lastPick;

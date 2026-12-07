@@ -16,8 +16,8 @@ find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS}
 
 # Pulls in DISP3D's ElectrodeObject and MultimodalScene; skip on builds
 # without mne_viz_qt (e.g. WASM without QRhi).
-if(NOT TARGET mne_viz_qt)
-    message(STATUS "inspect_electrodes: mne_viz_qt not built — skipping")
+if(NOT TARGET mne_viz)
+    message(STATUS "inspect_electrodes: mne_viz not built — skipping")
     return()
 endif()
 
@@ -41,7 +41,7 @@ set(QT_REQUIRED_COMPONENT_LIBS ${QT_REQUIRED_COMPONENTS})
 list(TRANSFORM QT_REQUIRED_COMPONENT_LIBS PREPEND "Qt${QT_VERSION_MAJOR}::")
 
 set(MNE_LIBS_REQUIRED
-    mne_viz_qt
+    mne_viz
     mne_channels
     mne_mri
     mne_io

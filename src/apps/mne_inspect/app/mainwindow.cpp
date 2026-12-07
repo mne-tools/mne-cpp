@@ -73,16 +73,19 @@
 #include <QPainter>
 #include <QPaintEvent>
 #include <QSignalBlocker>
+#include <QMenu>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <set>
 #include <vector>
@@ -253,15 +256,34 @@ static QWidget* createFlatDockTitleBar(QDockWidget* dock, const QString& title)
     return bar;
 }
 
+namespace
+{
+
+/** Adds @p callback after what @p slot already calls, so several parts of the window follow one view callback. */
+template<typename... Args, typename Callback>
+void add_callback(std::function<void(Args...)>& slot, Callback callback)
+{
+    slot = [previous = std::move(slot), callback = std::move(callback)](Args... args) {
+        if (previous) {
+            previous(args...);
+        }
+        callback(args...);
+    };
+}
+
+} // namespace
+
 //=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
 MainWindow::~MainWindow()
 {
-    // Clear GPU-visible slice pointers before plugin members (which own the
-    // SliceObjects) are destroyed.  Prevents stale-pointer access if a
-    // deferred render event fires during widget teardown.
+    // The surface widget outlives the members; it must not draw the view after it is gone
+    if (m_brainSurface) {
+        m_brainSurface->setClient(nullptr);
+    }
+    // The plugins own the slices and electrodes; the view forgets them before they go
     if (m_brainView) {
         m_brainView->setElectrodes(nullptr);
         for (int i = 0; i < 3; ++i) {
@@ -275,7 +297,6 @@ MainWindow::~MainWindow()
 
 MainWindow::MainWindow(QWidget* parent)
 : QMainWindow(parent)
-, m_scene(this)
 , m_electrodesPlugin(this)
 , m_mriSlicesPlugin(this)
 , m_pickReadout(this)
@@ -301,7 +322,7 @@ MainWindow::MainWindow(QWidget* parent)
 
     restoreSettings();
 
-    // Sync view-count combo to the value BrainView restored from its own settings.
+    // Sync view-count combo to the value the brain view restored from its settings.
     // This triggers currentIndexChanged which rebuilds edit-target combo, etc.
     const int restoredCount = m_brainView->viewCount();
     m_viewCountCombo->setCurrentIndex(restoredCount - 1);
@@ -879,16 +900,24 @@ void MainWindow::setupUI()
     sideLayout->addStretch();
 
     // ===== Brain View =====
-    m_brainView = new BrainView(this);
-    m_model = new BrainTreeModel(m_brainView);
-    m_brainView->setModel(m_model);
+    // The toolkit-free brain scene, shown by a QRhi surface; it keeps its pane layout in the application's settings
+    m_viewSettings = std::make_unique<QSettings>();
+    m_viewSettingsStore = std::make_unique<QtSettingsStore>(*m_viewSettings);
+    m_brainView = std::make_unique<BrainSceneView>(queued_dispatcher(this), m_viewSettingsStore.get());
+    m_brainView->setTree(&m_tree);
+    m_brainSurface = new RenderSurfaceView(this);
+    m_brainSurface->setMinimumSize(320, 240);
+    m_brainSurface->setClient(m_brainView.get());
+    m_brainView->callbacks().preset_menu_requested = [this](int viewport, Point position) {
+        showViewportPresetMenu(viewport, position);
+    };
 
-    // Wrap BrainView + per-viewport time strips in a vertical layout
+    // Wrap the brain view + per-viewport time strips in a vertical layout
     QWidget* viewContainer = new QWidget(this);
     QVBoxLayout* viewContainerLayout = new QVBoxLayout(viewContainer);
     viewContainerLayout->setContentsMargins(0, 0, 0, 0);
     viewContainerLayout->setSpacing(0);
-    viewContainerLayout->addWidget(m_brainView, 1);
+    viewContainerLayout->addWidget(m_brainSurface, 1);
 
     // ===== Controls Dock Widget =====
     m_controlsDock = new QDockWidget("Controls", this);
@@ -910,22 +939,25 @@ void MainWindow::setupConnections()
 {
     // ── Electrodes: drawn by the 3-D view, picks reported through the shared scene ──
     m_brainView->setElectrodes(m_electrodesPlugin.electrodeObject());
-    connect(&m_electrodesPlugin, &ELECTRODESPLUGIN::ElectrodesPlugin::electrodesChanged, m_brainView, [this]() { m_brainView->update(); });
-    connect(&m_electrodesPlugin, &ELECTRODESPLUGIN::ElectrodesPlugin::contactPicked, m_brainView, [this]() { m_brainView->update(); });
-    connect(&m_electrodesPlugin, &ELECTRODESPLUGIN::ElectrodesPlugin::valuesChanged, m_brainView,
+    connect(&m_electrodesPlugin, &ELECTRODESPLUGIN::ElectrodesPlugin::electrodesChanged, this, [this]() { m_brainSurface->update(); });
+    connect(&m_electrodesPlugin, &ELECTRODESPLUGIN::ElectrodesPlugin::contactPicked, this, [this]() { m_brainSurface->update(); });
+    connect(&m_electrodesPlugin, &ELECTRODESPLUGIN::ElectrodesPlugin::valuesChanged, this,
             [this]() {
                 std::map<std::string, float> values;
                 for (auto it = m_electrodesPlugin.values().cbegin(); it != m_electrodesPlugin.values().cend(); ++it)
                     values.emplace(it.key().toStdString(), it.value());
                 m_brainView->setElectrodeValues(values);
             });
-    connect(m_brainView, &BrainView::electrodeContactClicked, this, [this](const QString& name, const QVector3D& position) {
-        mne::viz::PickResult pick;
-        pick.kind = mne::viz::PickKind::ElectrodeContact;
-        pick.world = to_eigen(position);
-        pick.label = name.toStdString();
-        pick.sourceId = m_electrodesPlugin.sceneLayerId().toStdString();
-        m_scene.reportPick(pick);
+    // Clicks in the 3-D view (contacts, cortex, MRI voxels) are reported to every listener of the shared scene
+    add_callback(m_brainView->callbacks().picked, [this](const mne::viz::PickResult& pick) {
+        if (!mne::viz::is_hit(pick)) {
+            return;
+        }
+        mne::viz::PickResult reported = pick;
+        if (reported.kind == mne::viz::PickKind::ElectrodeContact) {
+            reported.sourceId = m_electrodesPlugin.sceneLayerId().toStdString();
+        }
+        m_scene.reportPick(reported);
     });
 
     // ── Project ────────────────────────────────────────────────────────
@@ -968,7 +1000,7 @@ void MainWindow::setupConnections()
     });
 
     // Surface type
-    connect(m_surfCombo, &QComboBox::currentTextChanged, m_brainView, [this](const QString& text) { m_brainView->setActiveSurface(text.toStdString()); });
+    connect(m_surfCombo, &QComboBox::currentTextChanged, this, [this](const QString& text) { m_brainView->setActiveSurface(text.toStdString()); });
 
     // Inflated surface logic
     connect(m_surfCombo, &QComboBox::currentTextChanged, [this](const QString& text) {
@@ -984,13 +1016,13 @@ void MainWindow::setupConnections()
     });
 
     // Shaders
-    connect(m_shaderCombo, &QComboBox::currentTextChanged, m_brainView, [this](const QString& text) { m_brainView->setShaderMode(text.toStdString()); });
+    connect(m_shaderCombo, &QComboBox::currentTextChanged, this, [this](const QString& text) { m_brainView->setShaderMode(text.toStdString()); });
     connect(m_shaderCombo, &QComboBox::currentTextChanged, [this](const QString& text) {
         if (m_linkShadersCheck->isChecked()) {
             m_bemShaderCombo->setCurrentText(text);
         }
     });
-    connect(m_bemShaderCombo, &QComboBox::currentTextChanged, m_brainView, [this](const QString& text) { m_brainView->setBemShaderMode(text.toStdString()); });
+    connect(m_bemShaderCombo, &QComboBox::currentTextChanged, this, [this](const QString& text) { m_brainView->setBemShaderMode(text.toStdString()); });
     connect(m_linkShadersCheck, &QCheckBox::toggled, [this](bool checked) {
         m_bemShaderCombo->setEnabled(!checked);
         if (checked) {
@@ -1034,7 +1066,7 @@ void MainWindow::setupConnections()
     connect(m_headCheck, &QCheckBox::toggled, [this](bool checked) { m_brainView->setBemVisible("head", checked); });
     connect(m_outerCheck, &QCheckBox::toggled, [this](bool checked) { m_brainView->setBemVisible("outer_skull", checked); });
     connect(m_innerCheck, &QCheckBox::toggled, [this](bool checked) { m_brainView->setBemVisible("inner_skull", checked); });
-    connect(m_bemColorCheck, &QCheckBox::toggled, m_brainView, &BrainView::setBemHighContrast);
+    connect(m_bemColorCheck, &QCheckBox::toggled, this, [this](bool on) { m_brainView->setBemHighContrast(on); });
 
     // Multi-view: view count
     connect(m_viewCountCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), [this](int index) {
@@ -1067,7 +1099,7 @@ void MainWindow::setupConnections()
 
     // Multi-view: edit target selection
     connect(m_editTargetCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), [this](int index) {
-        if (m_brainView->viewMode() == BrainView::SingleView)
+        if (m_brainView->viewMode() == BrainSceneView::SingleView)
             return;
         const int target = m_editTargetCombo->itemData(index).toInt();
         m_brainView->setVisualizationEditTarget(target);
@@ -1076,7 +1108,7 @@ void MainWindow::setupConnections()
 
     // Multi-view: camera preset for the selected viewport
     connect(m_cameraPresetCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), [this](int presetIndex) {
-        if (m_brainView->viewMode() == BrainView::SingleView)
+        if (m_brainView->viewMode() == BrainSceneView::SingleView)
             return;
         const int target = m_brainView->visualizationEditTarget();
         if (target >= 0) {
@@ -1084,8 +1116,8 @@ void MainWindow::setupConnections()
         }
     });
 
-    // Multi-view: bidirectional sync when user clicks viewport labels inside BrainView
-    connect(m_brainView, &BrainView::visualizationEditTargetChanged, [this](int target) {
+    // Multi-view: bidirectional sync when user clicks viewport labels inside the brain view
+    add_callback(m_brainView->callbacks().visualization_edit_target_changed, [this](int target) {
         if (target < 0)
             return;
         // Update combo without re-triggering the connection
@@ -1122,7 +1154,7 @@ void MainWindow::setupConnections()
 
             FreeSurferSurface surf(path.toStdU16String());
             if (!surf.empty()) {
-                m_model->addSurface("User", hemi, type, surf);
+                m_tree.addSurface("User", hemi.toStdString(), type.toStdString(), surf);
                 m_surfGroup->setEnabled(true);
                 trackLoadedFile(path, static_cast<int>(ProjectFileRole::Surface));
                 Log::info("Loaded surface: {} {} (load the opposite hemisphere separately in browser mode)", hemi.toStdString(), type.toStdString());
@@ -1146,7 +1178,7 @@ void MainWindow::setupConnections()
 
         FreeSurferSurface surf(path.toStdU16String());
         if (!surf.empty()) {
-            m_model->addSurface("User", hemi, type, surf);
+            m_tree.addSurface("User", hemi.toStdString(), type.toStdString(), surf);
             m_surfGroup->setEnabled(true);
             trackLoadedFile(path, static_cast<int>(ProjectFileRole::Surface));
             Log::info("Loaded surface: {} {}", hemi.toStdString(), type.toStdString());
@@ -1158,7 +1190,7 @@ void MainWindow::setupConnections()
         if (QFile::exists(otherPath)) {
             FreeSurferSurface otherSurf(otherPath.toStdU16String());
             if (!otherSurf.empty()) {
-                m_model->addSurface("User", otherHemi, type, otherSurf);
+                m_tree.addSurface("User", otherHemi.toStdString(), type.toStdString(), otherSurf);
                 trackLoadedFile(otherPath, static_cast<int>(ProjectFileRole::Surface));
                 Log::info("Auto-loaded opposite hemisphere: {} {}", otherHemi.toStdString(), type.toStdString());
             }
@@ -1180,7 +1212,7 @@ void MainWindow::setupConnections()
 
             FreeSurferAnnotation annot(path.toStdU16String());
             if (!annot.empty()) {
-                m_model->addAnnotation("User", hemi, annot);
+                m_tree.addAnnotation("User", hemi.toStdString(), annot);
                 trackLoadedFile(path, static_cast<int>(ProjectFileRole::Annotation));
             }
         });
@@ -1195,7 +1227,7 @@ void MainWindow::setupConnections()
 
         FreeSurferAnnotation annot(path.toStdU16String());
         if (!annot.empty()) {
-            m_model->addAnnotation("User", hemi, annot);
+            m_tree.addAnnotation("User", hemi.toStdString(), annot);
             trackLoadedFile(path, static_cast<int>(ProjectFileRole::Annotation));
             Log::info("Loaded annotation: {}", hemi.toStdString());
         }
@@ -1206,7 +1238,7 @@ void MainWindow::setupConnections()
         if (QFile::exists(otherPath)) {
             FreeSurferAnnotation otherAnnot(otherPath.toStdU16String());
             if (!otherAnnot.empty()) {
-                m_model->addAnnotation("User", otherHemi, otherAnnot);
+                m_tree.addAnnotation("User", otherHemi.toStdString(), otherAnnot);
                 trackLoadedFile(otherPath, static_cast<int>(ProjectFileRole::Annotation));
                 Log::info("Auto-loaded opposite hemisphere annotation: {}", otherHemi.toStdString());
             }
@@ -1255,12 +1287,12 @@ void MainWindow::setupConnections()
         m_brainView->loadSourceEstimate(lhPath.toStdU16String(), rhPath.toStdU16String());
     });
 
-    connect(m_brainView, &BrainView::stcLoadingProgress, [this](int percent, const QString& message) {
+    add_callback(m_brainView->callbacks().stc_loading_progress, [this](int percent, const std::string& message) {
         m_stcProgressBar->setValue(percent);
-        m_stcStatusLabel->setText(message);
+        m_stcStatusLabel->setText(QString::fromStdString(message));
     });
 
-    connect(m_brainView, &BrainView::sourceEstimateLoaded, [this](int numPoints) {
+    add_callback(m_brainView->callbacks().source_estimate_loaded, [this](int numPoints) {
         m_stcStatusLabel->hide();
         m_stcProgressBar->hide();
         m_actLoadStc->setEnabled(true);
@@ -1288,7 +1320,7 @@ void MainWindow::setupConnections()
     connect(m_timeSlider, &QSlider::valueChanged, [this](int value) {
         m_brainView->setTimePoint(value);
     });
-    connect(m_brainView, &BrainView::timePointChanged, [this](int /*index*/, float time) {
+    add_callback(m_brainView->callbacks().time_point_changed, [this](int /*index*/, float time) {
         m_timeLabel->setText(QString("Time: %1 s").arg(time, 0, 'f', 3));
 
         // Sync sensor field time if enabled (skip if already syncing from evoked)
@@ -1305,7 +1337,7 @@ void MainWindow::setupConnections()
         }
     });
 
-    connect(m_colormapCombo, &QComboBox::currentTextChanged, m_brainView, [this](const QString& text) { m_brainView->setSourceColormap(text.toStdString()); });
+    connect(m_colormapCombo, &QComboBox::currentTextChanged, this, [this](const QString& text) { m_brainView->setSourceColormap(text.toStdString()); });
 
     auto updateThresholds = [this]() {
         m_brainView->setSourceThresholds(
@@ -1318,7 +1350,7 @@ void MainWindow::setupConnections()
     connect(m_maxThresh, QOverload<double>::of(&QDoubleSpinBox::valueChanged), updateThresholds);
 
     // Auto-thresholds from loaded STC data
-    connect(m_brainView, &BrainView::sourceThresholdsUpdated, [this](float min, float mid, float max) {
+    add_callback(m_brainView->callbacks().source_thresholds_updated, [this](float min, float mid, float max) {
         m_minThresh->blockSignals(true);
         m_midThresh->blockSignals(true);
         m_maxThresh->blockSignals(true);
@@ -1525,7 +1557,7 @@ void MainWindow::setupConnections()
         m_brainView->loadMegHelmetSurface(helmetPath.toStdU16String());
     });
 
-    connect(m_applyTransCheck, &QCheckBox::toggled, m_brainView, &BrainView::setSensorTransEnabled);
+    connect(m_applyTransCheck, &QCheckBox::toggled, this, [this](bool on) { m_brainView->setSensorTransEnabled(on); });
 
     // Dipoles
     connect(m_actLoadDipoles, &QAction::triggered, [this]() {
@@ -1611,7 +1643,7 @@ void MainWindow::setupConnections()
             if (path.isEmpty())
                 return;
 
-            const std::vector<std::string> sets = BrainView::probeEvokedSets(path.toStdU16String());
+            const std::vector<std::string> sets = BrainSceneView::probeEvokedSets(path.toStdU16String());
             m_evokedSetCombo->blockSignals(true);
             m_evokedSetCombo->clear();
             if (sets.empty()) {
@@ -1638,7 +1670,7 @@ void MainWindow::setupConnections()
             return;
 
         // Probe available evoked sets and populate combo
-        const std::vector<std::string> sets = BrainView::probeEvokedSets(path.toStdU16String());
+        const std::vector<std::string> sets = BrainSceneView::probeEvokedSets(path.toStdU16String());
         m_evokedSetCombo->blockSignals(true);
         m_evokedSetCombo->clear();
         if (sets.empty()) {
@@ -1672,7 +1704,7 @@ void MainWindow::setupConnections()
         m_brainView->loadSensorField(path.toStdU16String(), index);
     });
 
-    connect(m_brainView, &BrainView::sensorFieldLoaded, [this](int numTimePoints, int initialTimePoint) {
+    add_callback(m_brainView->callbacks().sensor_field_loaded, [this](int numTimePoints, int initialTimePoint) {
         // Enable field-map controls
         m_evokedGroup->setEnabled(true);
         m_sensorStreamGroup->setEnabled(true);
@@ -1718,7 +1750,7 @@ void MainWindow::setupConnections()
     });
 
     // Info panel
-    connect(m_showInfoCheck, &QCheckBox::toggled, m_brainView, &BrainView::setInfoPanelVisible);
+    connect(m_showInfoCheck, &QCheckBox::toggled, this, [this](bool on) { m_brainView->setInfoPanelVisible(on); });
 
     // MEG helmet surface selection
     connect(m_megHelmetCombo, &QComboBox::currentTextChanged, [this](const QString& text) {
@@ -1749,7 +1781,7 @@ void MainWindow::setupConnections()
     });
 
     // Update sensor field time label
-    connect(m_brainView, &BrainView::sensorFieldTimePointChanged, [this](int /*index*/, float time) {
+    add_callback(m_brainView->callbacks().sensor_field_time_point_changed, [this](int /*index*/, float time) {
         m_sensorFieldTimeLabel->setText(QString("Field Time: %1 s").arg(time, 0, 'f', 3));
     });
 
@@ -1779,8 +1811,8 @@ void MainWindow::setupConnections()
         m_brainView->setRealtimeSensorColormap(text.toStdString());
     });
 
-    // ── Sync UI widgets to saved BrainView state ──
-    // BrainView::loadMultiViewSettings() has already restored the persisted
+    // ── Sync UI widgets to the saved brain view state ──
+    // BrainSceneView has already restored the persisted
     // view state (surface type, visibility, shaders, overlay).  Sync the
     // MainWindow controls to match so that there is no mismatch between
     // what the user sees in the controls and what the renderer uses.
@@ -1901,13 +1933,13 @@ void MainWindow::setupConnections()
 
     // ── Status Bar Updates ────────────────────────────────────────────
 
-    connect(m_brainView, &BrainView::stcLoadingProgress, [this](int /*percent*/, const QString& message) {
-        m_statusLabel->setText(message);
+    add_callback(m_brainView->callbacks().stc_loading_progress, [this](int /*percent*/, const std::string& message) {
+        m_statusLabel->setText(QString::fromStdString(message));
     });
-    connect(m_brainView, &BrainView::sourceEstimateLoaded, [this](int /*numPoints*/) {
+    add_callback(m_brainView->callbacks().source_estimate_loaded, [this](int /*numPoints*/) {
         m_statusLabel->setText("Ready");
     });
-    connect(m_brainView, &BrainView::timePointChanged, [this](int /*index*/, float time) {
+    add_callback(m_brainView->callbacks().time_point_changed, [this](int /*index*/, float time) {
         m_statusTimeLabel->setText(QString("Time: %1 s").arg(time, 0, 'f', 3));
     });
 
@@ -1925,7 +1957,7 @@ void MainWindow::setupConnections()
     connect(&m_mriSlicesPlugin, &MRISLICESPLUGIN::MriSlicesPlugin::crosshairChanged,
             this, &MainWindow::syncMriSlidersFromCrosshair);
 
-    // Plugin crosshair → push updated slice objects to BrainView for 3-D rendering
+    // Plugin crosshair → push updated slice objects to the brain view for 3-D rendering
     connect(&m_mriSlicesPlugin, &MRISLICESPLUGIN::MriSlicesPlugin::crosshairChanged,
             this, [this]() {
                 applyMriDisplayPreferences();
@@ -1987,7 +2019,7 @@ void MainWindow::setupConnections()
         }
         syncMriSlidersFromCrosshair();
 
-        // Push initial slice objects to BrainView
+        // Push initial slice objects to the brain view
         applyMriDisplayPreferences();
     });
 }
@@ -2039,14 +2071,14 @@ void MainWindow::loadInitialData(const QString& subjectPath,
         if (!lhAnnotPath.isEmpty() && QFile::exists(lhAnnotPath)) {
             FreeSurferAnnotation annot(lhAnnotPath.toStdU16String());
             if (!annot.empty()) {
-                m_model->addAnnotation(subjectName, "lh", annot);
+                m_tree.addAnnotation(subjectName.toStdString(), "lh", annot);
                 Log::info("Added atlas annotation for lh");
             }
         }
         if (!rhAnnotPath.isEmpty() && QFile::exists(rhAnnotPath)) {
             FreeSurferAnnotation annot(rhAnnotPath.toStdU16String());
             if (!annot.empty()) {
-                m_model->addAnnotation(subjectName, "rh", annot);
+                m_tree.addAnnotation(subjectName.toStdString(), "rh", annot);
                 Log::info("Added atlas annotation for rh");
             }
         }
@@ -2072,7 +2104,7 @@ void MainWindow::loadInitialData(const QString& subjectPath,
             // UI reflects what was saved last session.
             syncUIToEditTarget(m_brainView->visualizationEditTarget());
 
-            // Now push the (possibly restored) checkbox states into BrainView.
+            // Now push the (possibly restored) checkbox states into the brain view.
             // Helmet is set AFTER MEG so the MEG→Helmet cascade doesn't
             // override the independently persisted helmet state.
             m_brainView->setSensorVisible("MEG", m_showMegCheck->isChecked());
@@ -2136,7 +2168,7 @@ void MainWindow::loadInitialData(const QString& subjectPath,
         Log::info("Auto-loading evoked from: {}", evokedPath.toStdString());
         trackLoadedFile(evokedPath, static_cast<int>(ProjectFileRole::Evoked));
 
-        const std::vector<std::string> sets = BrainView::probeEvokedSets(evokedPath.toStdU16String());
+        const std::vector<std::string> sets = BrainSceneView::probeEvokedSets(evokedPath.toStdU16String());
         m_evokedSetCombo->blockSignals(true);
         m_evokedSetCombo->clear();
         if (!sets.empty()) {
@@ -2223,7 +2255,7 @@ void MainWindow::loadHemisphere(const QString& subjectPath, const QString& subje
         }
         FreeSurferSurface surf(surfPath.toStdU16String());
         if (!surf.empty()) {
-            m_model->addSurface(subjectName, hemi, type, surf);
+            m_tree.addSurface(subjectName.toStdString(), hemi.toStdString(), type.toStdString(), surf);
             m_surfGroup->setEnabled(true);
             trackLoadedFile(surfPath, static_cast<int>(ProjectFileRole::Surface));
             Log::info("Added {} {}", hemi.toStdString(), type.toStdString());
@@ -2235,7 +2267,7 @@ void MainWindow::loadHemisphere(const QString& subjectPath, const QString& subje
     if (QFile::exists(annotPath)) {
         FreeSurferAnnotation annot(annotPath.toStdU16String());
         if (!annot.empty()) {
-            m_model->addAnnotation(subjectName, hemi, annot);
+            m_tree.addAnnotation(subjectName.toStdString(), hemi.toStdString(), annot);
             trackLoadedFile(annotPath, static_cast<int>(ProjectFileRole::Annotation));
             Log::info("Added annotation for {}", hemi.toStdString());
         }
@@ -2270,7 +2302,7 @@ void MainWindow::loadBem(const QString& subjectName, const QString& bemPath)
                     name = QString("%1").arg(i);
                     break;
             }
-            m_model->addBemSurface(subjectName, name, bem[i]);
+            m_tree.addBemSurface(subjectName.toStdString(), name.toStdString(), bem[i]);
             Log::info("Added BEM: {}", name.toStdString());
         }
         m_bemGroup->setEnabled(true);
@@ -2524,7 +2556,7 @@ void MainWindow::importMnaProject(const QString& path)
                 const SurfaceKind kind = surfaceKindOf(fn);
                 FreeSurferSurface surf(filePath.toStdU16String());
                 if (!surf.empty()) {
-                    m_model->addSurface(subjectId, QString::fromStdString(kind.hemi), QString::fromStdString(kind.type), surf);
+                    m_tree.addSurface(subjectId.toStdString(), kind.hemi, kind.type, surf);
                     m_surfGroup->setEnabled(true);
                     Log::info("Imported surface: {}", fn);
                 }
@@ -2534,7 +2566,7 @@ void MainWindow::importMnaProject(const QString& path)
                 const std::string fn = utf8_from_path(path_from_utf8(file.path).filename());
                 FreeSurferAnnotation annot(filePath.toStdU16String());
                 if (!annot.empty()) {
-                    m_model->addAnnotation(subjectId, QString::fromStdString(surfaceKindOf(fn).hemi), annot);
+                    m_tree.addAnnotation(subjectId.toStdString(), surfaceKindOf(fn).hemi, annot);
                     Log::info("Imported annotation: {}", fn);
                 }
                 break;
@@ -2572,7 +2604,7 @@ void MainWindow::importMnaProject(const QString& path)
                 Log::info("Imported STC: {}", refPath.toStdString());
                 break;
             case ProjectFileRole::Evoked: {
-                const std::vector<std::string> sets = BrainView::probeEvokedSets(filePath.toStdU16String());
+                const std::vector<std::string> sets = BrainSceneView::probeEvokedSets(filePath.toStdU16String());
                 m_evokedSetCombo->blockSignals(true);
                 m_evokedSetCombo->clear();
                 if (!sets.empty()) {
@@ -2915,8 +2947,8 @@ void MainWindow::closeEvent(QCloseEvent* event)
 {
     saveSettings();
 
-    // Clear BrainView's slice pointers before the plugin (which owns the
-    // SliceObjects) is destroyed. This prevents stale-pointer access if
+    // Clear the view's slice pointers before the plugin (which owns the
+    // MRISliceObjects) is destroyed. This prevents stale-pointer access if
     // a deferred render event fires during widget teardown.
     if (m_brainView) {
         for (int i = 0; i < 3; ++i) {
@@ -3039,7 +3071,7 @@ void MainWindow::createLayersDock()
     connect(m_layerElectrodesCheck, &QCheckBox::toggled, this, [this, toggleKind](bool v) {
         toggleKind(mne::viz::SceneLayerKind::Electrode, v);
         m_electrodesPlugin.electrodeObject()->setVisible(v);
-        m_brainView->update();
+        m_brainSurface->update();
     });
     connect(m_layerMriCheck, &QCheckBox::toggled, this, [toggleKind](bool v) {
         toggleKind(mne::viz::SceneLayerKind::MRISlice, v);
@@ -3146,25 +3178,25 @@ void MainWindow::createOverlayDock()
 
     // Bidirectional sync: external setTimeCursor / setOverlayThresholds
     // updates should reflect in the dock without firing a feedback loop.
-    connect(&m_scene, &mne::viz::qt::MultimodalScene::overlayThresholdsChanged,
-            this, [this](float fmin, float fmid, float fmax) {
-                QSignalBlocker b1(m_overlayFminSpin);
-                QSignalBlocker b2(m_overlayFmidSpin);
-                QSignalBlocker b3(m_overlayFmaxSpin);
-                m_overlayFminSpin->setValue(fmin);
-                m_overlayFmidSpin->setValue(fmid);
-                m_overlayFmaxSpin->setValue(fmax);
-                if (m_overlayColorBar) {
-                    m_overlayColorBar->setRange(fmin, fmid, fmax);
-                }
-            });
-    connect(&m_scene, &mne::viz::qt::MultimodalScene::timeCursorChanged,
-            this, [this](double seconds) {
-                QSignalBlocker b(m_overlayTimeSlider);
-                const int v = qBound(0, static_cast<int>(std::lround(seconds * 1000.0)), 1000);
-                m_overlayTimeSlider->setValue(v);
-                m_overlayTimeLabel->setText(QString::number(seconds, 'f', 3) + " s");
-            });
+    mne::viz::SceneState::Listener overlayListener;
+    overlayListener.overlay_thresholds_changed = [this](float fmin, float fmid, float fmax) {
+        QSignalBlocker b1(m_overlayFminSpin);
+        QSignalBlocker b2(m_overlayFmidSpin);
+        QSignalBlocker b3(m_overlayFmaxSpin);
+        m_overlayFminSpin->setValue(fmin);
+        m_overlayFmidSpin->setValue(fmid);
+        m_overlayFmaxSpin->setValue(fmax);
+        if (m_overlayColorBar) {
+            m_overlayColorBar->setRange(fmin, fmid, fmax);
+        }
+    };
+    overlayListener.time_cursor_changed = [this](double seconds) {
+        QSignalBlocker b(m_overlayTimeSlider);
+        const int v = qBound(0, static_cast<int>(std::lround(seconds * 1000.0)), 1000);
+        m_overlayTimeSlider->setValue(v);
+        m_overlayTimeLabel->setText(QString::number(seconds, 'f', 3) + " s");
+    };
+    m_scene.addListener(std::move(overlayListener));
 }
 
 //=============================================================================================================
@@ -3401,9 +3433,9 @@ void MainWindow::applyMriDisplayPreferences()
     m_mriOpacityLabel->setText(QString("%1%").arg(qRound(opacity * 100)));
 
     for (int i = 0; i < 3; ++i) {
-        mne::viz::qt::SliceObject* slice = (i == 0) ? m_mriSlicesPlugin.axialSlice()
-            : (i == 1)                              ? m_mriSlicesPlugin.coronalSlice()
-                                                    : m_mriSlicesPlugin.sagittalSlice();
+        mne::viz::MRISliceObject* slice = (i == 0) ? m_mriSlicesPlugin.axialSlice()
+            : (i == 1)                             ? m_mriSlicesPlugin.coronalSlice()
+                                                   : m_mriSlicesPlugin.sagittalSlice();
         if (slice) {
             slice->setWindowLevel(center, width);
             slice->setOpacity(opacity);
@@ -3441,4 +3473,26 @@ void MainWindow::refreshPickDockLabels()
     m_pickWorldLine->setText(m_pickReadout.worldRow());
     m_pickVoxelLine->setText(m_pickReadout.voxelRow());
     m_pickValueLine->setText(m_pickReadout.valueRow());
+}
+//=============================================================================================================
+
+void MainWindow::showViewportPresetMenu(int viewport, mne::viz::Point position)
+{
+    static constexpr std::array<const char*, 7> kPresetNames = {"Top", "Perspective", "Front", "Left", "Bottom", "Back", "Right"};
+    QMenu menu(this);
+    const int current = std::clamp(m_brainView->viewportCameraPreset(viewport), 0, 6);
+    std::array<QAction*, kPresetNames.size()> actions{};
+    for (std::size_t preset = 0; preset < kPresetNames.size(); ++preset) {
+        if (preset == 4) {
+            menu.addSeparator();
+        }
+        actions[preset] = menu.addAction(QString::fromLatin1(kPresetNames[preset]));
+        actions[preset]->setCheckable(true);
+        actions[preset]->setChecked(static_cast<int>(preset) == current);
+    }
+    QAction* selected = menu.exec(m_brainSurface->mapToGlobal(QPoint(static_cast<int>(position.x), static_cast<int>(position.y))));
+    const auto chosen = std::ranges::find(actions, selected);
+    if (selected && chosen != actions.end()) {
+        m_brainView->setViewportCameraPreset(viewport, static_cast<int>(chosen - actions.begin()));
+    }
 }

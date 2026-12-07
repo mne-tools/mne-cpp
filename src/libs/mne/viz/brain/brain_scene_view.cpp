@@ -2319,6 +2319,7 @@ void BrainSceneView::castRay(const Point& pos)
         static constexpr std::array<const char*, 3> kPlanes = {"Axial", "Coronal", "Sagittal"};
         const int orientation = static_cast<int>(slice.orientation());
         pick.kind = PickKind::MriVoxel;
+        pick.world = hit.point;
         pick.voxel = slice.voxelAt(hit.point);
         pick.sliceOrientation = orientation;
         pick.value = slice.intensityAt(hit.point);

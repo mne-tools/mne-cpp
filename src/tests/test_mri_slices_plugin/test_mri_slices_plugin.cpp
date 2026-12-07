@@ -18,7 +18,7 @@
 
 #include <mri_slices.h>
 
-#include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
+#include <mne/viz/brain/scenestate.h>
 #include <mne/viz/brain/pickresult.h>
 
 //=============================================================================================================
@@ -32,7 +32,6 @@
 
 using namespace MRISLICESPLUGIN;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 
 //=============================================================================================================
 
@@ -89,7 +88,7 @@ void TestMriSlicesPlugin::loadVolumeRejectsUnsupportedFormat()
 void TestMriSlicesPlugin::attachSceneWithoutVolumeDoesNotCrash()
 {
     MriSlicesPlugin plugin;
-    MultimodalScene scene;
+    SceneState scene;
     plugin.attachScene(&scene);
 
     // No volume, so no layers should be published.

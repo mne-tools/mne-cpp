@@ -20,7 +20,7 @@
 #include <electrodes.h>
 
 #include <mne/viz/brain/electrodeobject.h>
-#include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
+#include <mne/viz/brain/scenestate.h>
 #include <mne/viz/brain/pickresult.h>
 #include <mne/channels/ieeg/ieeg_implantation.h>
 #include <mne/base/log.h>
@@ -42,7 +42,6 @@
 
 using namespace ELECTRODESPLUGIN;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 
 namespace
@@ -333,7 +332,7 @@ void TestElectrodesPlugin::attachScenePublishesLayer()
 
     plugin.setImplantation(oneLead(1));
 
-    MultimodalScene scene;
+    SceneState scene;
     plugin.attachScene(&scene);
 
     const SceneLayer* layer = scene.findLayer(plugin.sceneLayerId().toStdString());

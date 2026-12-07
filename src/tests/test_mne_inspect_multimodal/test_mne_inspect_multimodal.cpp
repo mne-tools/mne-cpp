@@ -11,7 +11,8 @@
  *
  * @brief    Headless integration tests for MNE Inspect's multimodal scene wiring
  *           wiring: ElectrodesPlugin + MriSlicesPlugin + PickReadoutModel
- *           composed on top of a single mne::viz::qt::MultimodalScene.
+ *           composed on top of a single mne::viz::SceneState, and the MRI voxel
+ *           picks of the brain scene view (mne::viz::BrainSceneView) driving them.
  *
  *           These tests exercise model state, not widget pixels — the
  *           MainWindow itself is intentionally not constructed so the
@@ -28,9 +29,14 @@
 #include <electrodes.h>
 #include <mri_slices.h>
 
+#include <mne/viz/brain/brain_scene_view.h>
 #include <mne/viz/brain/electrodeobject.h>
-#include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
+#include <mne/viz/brain/mri_slice_object.h>
 #include <mne/viz/brain/pickresult.h>
+#include <mne/viz/brain/scenestate.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/mri/mri_types.h>
+#include <mne/mri/mri_volume.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -41,8 +47,14 @@
 #include <QTest>
 #include <QVector3D>
 
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <array>
+#include <vector>
+
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace ELECTRODESPLUGIN;
 using namespace MRISLICESPLUGIN;
 using namespace MNEINSPECT;
@@ -62,6 +74,7 @@ private slots:
     void pickContactDrivesReadoutAndJumpsMri();
     void pickMriVoxelHighlightsNearestContact();
     void pickCorticalVertexFormatsReadout();
+    void voxelPickInTheViewMovesCrosshair();
 
 private:
     static mne::IEEGImplantation sampleImplantation();
@@ -87,7 +100,7 @@ mne::IEEGImplantation TestMneInspectMultimodal::sampleImplantation()
 
 void TestMneInspectMultimodal::twoPluginsShareSceneAndToggleIndependently()
 {
-    MultimodalScene scene;
+    SceneState scene;
     ElectrodesPlugin electrodes;
     MriSlicesPlugin mri;
 
@@ -112,13 +125,18 @@ void TestMneInspectMultimodal::twoPluginsShareSceneAndToggleIndependently()
     scene.addLayer(fake);
     QVERIFY(scene.findLayer(fake.id) != nullptr);
 
-    QSignalSpy layersSpy(&scene, &MultimodalScene::layersChanged);
+    int layersChanged = 0;
+    SceneState::Listener layersListener;
+    layersListener.layers_changed = [&layersChanged]() {
+        ++layersChanged;
+    };
+    scene.addListener(std::move(layersListener));
 
     // Toggle electrodes off; MRI layer remains visible.
     scene.setLayerVisible(electrodes.sceneLayerId().toStdString(), false);
     QCOMPARE(scene.findLayer(electrodes.sceneLayerId().toStdString())->visible, false);
     QCOMPARE(scene.findLayer(fake.id)->visible, true);
-    QVERIFY(layersSpy.count() >= 1);
+    QVERIFY(layersChanged >= 1);
 
     // Toggle MRI off; electrodes still hidden.
     scene.setLayerVisible(fake.id, false);
@@ -136,52 +154,61 @@ void TestMneInspectMultimodal::twoPluginsShareSceneAndToggleIndependently()
 
 void TestMneInspectMultimodal::timeCursorPropagatesToSubscribers()
 {
-    MultimodalScene scene;
+    SceneState scene;
 
-    QSignalSpy spy(&scene, &MultimodalScene::timeCursorChanged);
+    std::vector<double> cursors;
+    SceneState::Listener listener;
+    listener.time_cursor_changed = [&cursors](double seconds) {
+        cursors.push_back(seconds);
+    };
+    scene.addListener(std::move(listener));
     QCOMPARE(scene.timeCursor(), 0.0);
 
     scene.setTimeCursor(0.250);
     QCOMPARE(scene.timeCursor(), 0.250);
-    QCOMPARE(spy.count(), 1);
-    QCOMPARE(spy.first().first().toDouble(), 0.250);
+    QCOMPARE(cursors.size(), std::size_t(1));
+    QCOMPARE(cursors.front(), 0.250);
 
     // Setting the same value must not re-emit.
     scene.setTimeCursor(0.250);
-    QCOMPARE(spy.count(), 1);
+    QCOMPARE(cursors.size(), std::size_t(1));
 
     scene.setTimeCursor(-0.100);
     QCOMPARE(scene.timeCursor(), -0.100);
-    QCOMPARE(spy.count(), 2);
+    QCOMPARE(cursors.size(), std::size_t(2));
 }
 
 //=============================================================================================================
 
 void TestMneInspectMultimodal::overlayThresholdsRoundTrip()
 {
-    MultimodalScene scene;
-    QSignalSpy spy(&scene, &MultimodalScene::overlayThresholdsChanged);
+    SceneState scene;
+    std::vector<std::array<float, 3>> thresholds;
+    SceneState::Listener listener;
+    listener.overlay_thresholds_changed = [&thresholds](float fmin, float fmid, float fmax) {
+        thresholds.push_back({fmin, fmid, fmax});
+    };
+    scene.addListener(std::move(listener));
 
     scene.setOverlayThresholds(0.1f, 0.5f, 0.9f);
     QCOMPARE(scene.overlayFmin(), 0.1f);
     QCOMPARE(scene.overlayFmid(), 0.5f);
     QCOMPARE(scene.overlayFmax(), 0.9f);
-    QCOMPARE(spy.count(), 1);
-    const auto args = spy.first();
-    QCOMPARE(args.at(0).toFloat(), 0.1f);
-    QCOMPARE(args.at(1).toFloat(), 0.5f);
-    QCOMPARE(args.at(2).toFloat(), 0.9f);
+    QCOMPARE(thresholds.size(), std::size_t(1));
+    QCOMPARE(thresholds.front()[0], 0.1f);
+    QCOMPARE(thresholds.front()[1], 0.5f);
+    QCOMPARE(thresholds.front()[2], 0.9f);
 
     // Identical values should not re-emit.
     scene.setOverlayThresholds(0.1f, 0.5f, 0.9f);
-    QCOMPARE(spy.count(), 1);
+    QCOMPARE(thresholds.size(), std::size_t(1));
 }
 
 //=============================================================================================================
 
 void TestMneInspectMultimodal::overlayThresholdsClampMonotone()
 {
-    MultimodalScene scene;
+    SceneState scene;
     scene.setOverlayThresholds(0.5f, 0.2f, 0.1f);
     // Clamped to fmin <= fmid <= fmax.
     QCOMPARE(scene.overlayFmin(), 0.5f);
@@ -193,7 +220,7 @@ void TestMneInspectMultimodal::overlayThresholdsClampMonotone()
 
 void TestMneInspectMultimodal::pickContactDrivesReadoutAndJumpsMri()
 {
-    MultimodalScene scene;
+    SceneState scene;
     ElectrodesPlugin electrodes;
     MriSlicesPlugin mri;
     electrodes.setImplantation(sampleImplantation());
@@ -232,7 +259,7 @@ void TestMneInspectMultimodal::pickContactDrivesReadoutAndJumpsMri()
 
 void TestMneInspectMultimodal::pickMriVoxelHighlightsNearestContact()
 {
-    MultimodalScene scene;
+    SceneState scene;
     ElectrodesPlugin electrodes;
     MriSlicesPlugin mri;
     electrodes.setImplantation(sampleImplantation());
@@ -273,7 +300,7 @@ void TestMneInspectMultimodal::pickMriVoxelHighlightsNearestContact()
 
 void TestMneInspectMultimodal::pickCorticalVertexFormatsReadout()
 {
-    MultimodalScene scene;
+    SceneState scene;
     MriSlicesPlugin mri;
     mri.attachScene(&scene);
 
@@ -301,6 +328,70 @@ void TestMneInspectMultimodal::pickCorticalVertexFormatsReadout()
 
     // Surface picks also jump the MRI crosshair.
     QCOMPARE(crossSpy.count(), 1);
+}
+
+//=============================================================================================================
+
+void TestMneInspectMultimodal::voxelPickInTheViewMovesCrosshair()
+{
+    // A 16^3 volume of 10 mm voxels around the origin
+    auto volume = std::make_unique<mne::MRIVolume>();
+    volume->version = mne::MRI_MGH_VERSION;
+    volume->width = 16;
+    volume->height = 16;
+    volume->depth = 16;
+    volume->nframes = 1;
+    volume->xsize = 10.0f;
+    volume->ysize = 10.0f;
+    volume->zsize = 10.0f;
+    volume->slices.resize(16);
+    for (mne::MRISlice& slice : volume->slices) {
+        slice.width = 16;
+        slice.height = 16;
+        slice.pixelFormat = FIFFV_MRI_PIXEL_BYTE;
+        slice.pixels.assign(256, 128);
+    }
+
+    SceneState scene;
+    MriSlicesPlugin mri;
+    mri.attachScene(&scene);
+    QVERIFY(mri.setVolume(std::move(volume)));
+    QVERIFY(mri.axialSlice() && mri.coronalSlice() && mri.sagittalSlice());
+
+    // The view shows the plugin's slices and reports its clicks to the scene, as MNE Inspect's window does
+    BrainSceneView view;
+    view.setSlice(0, mri.axialSlice());
+    view.setSlice(1, mri.coronalSlice());
+    view.setSlice(2, mri.sagittalSlice());
+    view.callbacks().picked = [&scene](const PickResult& pick) {
+        if (is_hit(pick)) {
+            scene.reportPick(pick);
+        }
+    };
+    RenderSurfaceSize size;
+    size.width = size.pixel_width = 300;
+    size.height = size.pixel_height = 200;
+    view.resize(size);
+
+    // A click beside the centre hits a slice away from the crosshair at the origin
+    QSignalSpy crossSpy(&mri, &MriSlicesPlugin::crosshairChanged);
+    PointerEvent press;
+    press.type = PointerEvent::Type::Press;
+    press.x = 170.0;
+    press.y = 110.0;
+    press.button = MouseButton::Left;
+    press.buttons = MouseButtons::Left;
+    PointerEvent release = press;
+    release.type = PointerEvent::Type::Release;
+    release.buttons = MouseButtons::None;
+    view.handle_pointer(press);
+    view.handle_pointer(release);
+
+    QCOMPARE(view.lastPick().kind, PickKind::MriVoxel);
+    QCOMPARE(scene.lastPick().kind, PickKind::MriVoxel);
+    QCOMPARE(crossSpy.count(), 1);
+    QVERIFY(mri.crosshair().norm() > 1e-4f);
+    QVERIFY((mri.crosshair() - view.lastPick().world).norm() < 1e-5f);
 }
 
 //=============================================================================================================

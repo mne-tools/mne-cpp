@@ -6,7 +6,7 @@ are introduced as part of the v2.3.0 quality push (tasks 10.1 and 10.2):
 | Folder         | Static-lib target      | Purpose                                                |
 |----------------|------------------------|--------------------------------------------------------|
 | `electrodes/`  | `inspect_electrodes`   | Load sEEG / ECoG contacts from BIDS, CSV or FIFF into an `mne::IEEGImplantation`, show it as a `mne::disp::ElectrodeObject` and handle picks via `mne::disp::PickResult`. |
-| `mri_slices/`  | `inspect_mri_slices`   | Load an MRI volume (MGH / MGZ), publish axial / coronal / sagittal `Disp3D::SliceObject`s, and follow `PickKind::MriVoxel` picks with a shared crosshair. |
+| `mri_slices/`  | `inspect_mri_slices`   | Load an MRI volume (MGH / MGZ), publish axial / coronal / sagittal `mne::viz::MRISliceObject`s, and follow `PickKind::MriVoxel` picks with a shared crosshair. |
 
 ## Why static libraries (and not plugins)?
 
@@ -18,18 +18,16 @@ plugin-loader pattern in the repository (`anShared::AbstractPlugin`) lives in
 
 Rather than inventing a parallel mechanism, both plugins are scaffolded as
 **self-contained QObject-based static libraries** that compile against
-`mne_viz_qt`, `mne_io` and `mne_mri`. The library entry point is the plugin
+`mne_viz`, `mne_io` and `mne_mri`. The library entry point is the plugin
 class itself (`ElectrodesPlugin`, `MriSlicesPlugin`); the host instantiates
-it, attaches it to a `MultimodalScene`, and drives it via direct method
-calls.
+it, attaches it to the multimodal scene state (`mne::viz::SceneState`), and
+drives it via direct method calls.
 
-## Host-side wiring still required
+## Host-side wiring
 
-The build wires both static libraries into the `mne_inspect` executable, but
-nothing in `mainwindow.cpp` currently calls them. To finish the integration
-the host needs to:
+`mainwindow.cpp` wires both plugins into the `mne_inspect` executable:
 
-1. Construct a `mne::disp::MultimodalScene` (single instance per main
+1. Construct a `mne::viz::SceneState` (single instance per main
    window).
 2. Construct `ELECTRODESPLUGIN::ElectrodesPlugin` and
    `MRISLICESPLUGIN::MriSlicesPlugin`, then call `attachScene(&scene)` on
@@ -44,8 +42,10 @@ the host needs to:
      status-bar / inspector label.
    - `MriSlicesPlugin::crosshairChanged(QVector3D)` →
      ortho-view crosshair widgets.
-5. Forward picks from whichever rendering backend the host uses by emitting
-   `MultimodalScene::picked` on the scene the plugins are attached to.
+5. Forward the picks of the 3-D view (`mne::viz::BrainSceneView`, whose
+   `picked` callback reports contacts, cortical vertices and MRI voxels) with
+   `SceneState::reportPick` on the scene the plugins are attached to; each
+   plugin listens through `SceneState::addListener`.
 
 ## Open questions
 

@@ -27,6 +27,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <map>
 #include <vector>
 
 //=============================================================================================================
@@ -78,9 +79,7 @@ void SceneState::addLayer(SceneLayer layer)
         m_layers.push_back(std::move(layer));
     }
     rebuildOrder();
-    if (m_layersChangedCallback) {
-        m_layersChangedCallback();
-    }
+    notifyLayersChanged();
 }
 
 //=============================================================================================================
@@ -93,9 +92,7 @@ bool SceneState::removeLayer(const std::string& id)
     }
     m_layers.erase(m_layers.begin() + static_cast<std::ptrdiff_t>(it->second));
     rebuildOrder();
-    if (m_layersChangedCallback) {
-        m_layersChangedCallback();
-    }
+    notifyLayersChanged();
     return true;
 }
 
@@ -108,9 +105,7 @@ void SceneState::clear()
     }
     m_layers.clear();
     m_indexById.clear();
-    if (m_layersChangedCallback) {
-        m_layersChangedCallback();
-    }
+    notifyLayersChanged();
 }
 
 //=============================================================================================================
@@ -143,9 +138,7 @@ void SceneState::setLayerVisible(const std::string& id, bool visible)
         return;
     }
     m_layers[it->second].visible = visible;
-    if (m_layersChangedCallback) {
-        m_layersChangedCallback();
-    }
+    notifyLayersChanged();
 }
 
 //=============================================================================================================
@@ -161,9 +154,7 @@ void SceneState::setLayerOpacity(const std::string& id, float opacity)
         return;
     }
     m_layers[it->second].opacity = opacity;
-    if (m_layersChangedCallback) {
-        m_layersChangedCallback();
-    }
+    notifyLayersChanged();
 }
 
 //=============================================================================================================
@@ -184,9 +175,7 @@ void SceneState::setCurrentTimeSample(int sample)
         return;
     }
     m_currentTimeSample = sample;
-    if (m_timeSampleChangedCallback) {
-        m_timeSampleChangedCallback(sample);
-    }
+    notifyTimeSampleChanged(sample);
 }
 
 //=============================================================================================================
@@ -204,9 +193,7 @@ void SceneState::setTimeCursor(double seconds)
         return;
     }
     m_timeCursor = seconds;
-    if (m_timeCursorChangedCallback) {
-        m_timeCursorChangedCallback(seconds);
-    }
+    notifyTimeCursorChanged(seconds);
 }
 
 //=============================================================================================================
@@ -248,9 +235,7 @@ void SceneState::setOverlayThresholds(float fmin, float fmid, float fmax)
     m_overlayFmin = fmin;
     m_overlayFmid = fmid;
     m_overlayFmax = fmax;
-    if (m_overlayThresholdsChangedCallback) {
-        m_overlayThresholdsChangedCallback(fmin, fmid, fmax);
-    }
+    notifyOverlayThresholdsChanged(fmin, fmid, fmax);
 }
 
 //=============================================================================================================
@@ -265,9 +250,7 @@ const PickResult& SceneState::lastPick() const
 void SceneState::reportPick(const PickResult& pick)
 {
     m_lastPick = pick;
-    if (m_pickedCallback) {
-        m_pickedCallback(pick);
-    }
+    notifyPicked(pick);
 }
 
 //=============================================================================================================
@@ -363,4 +346,91 @@ void SceneState::setOverlayThresholdsChangedCallback(std::function<void(float, f
 void SceneState::setPickedCallback(std::function<void(const mne::viz::PickResult&)> callback)
 {
     m_pickedCallback = std::move(callback);
+}
+
+//=============================================================================================================
+
+int SceneState::addListener(Listener listener)
+{
+    const int id = m_nextListener++;
+    m_listeners.emplace(id, std::move(listener));
+    return id;
+}
+
+//=============================================================================================================
+
+void SceneState::removeListener(int id)
+{
+    m_listeners.erase(id);
+}
+
+//=============================================================================================================
+
+void SceneState::notifyLayersChanged() const
+{
+    if (m_layersChangedCallback) {
+        m_layersChangedCallback();
+    }
+    // A listener may remove itself; call a copy
+    for (const auto& [id, listener] : std::map<int, Listener>(m_listeners)) {
+        if (listener.layers_changed) {
+            listener.layers_changed();
+        }
+    }
+}
+
+//=============================================================================================================
+
+void SceneState::notifyTimeSampleChanged(int sample) const
+{
+    if (m_timeSampleChangedCallback) {
+        m_timeSampleChangedCallback(sample);
+    }
+    for (const auto& [id, listener] : std::map<int, Listener>(m_listeners)) {
+        if (listener.time_sample_changed) {
+            listener.time_sample_changed(sample);
+        }
+    }
+}
+
+//=============================================================================================================
+
+void SceneState::notifyTimeCursorChanged(double seconds) const
+{
+    if (m_timeCursorChangedCallback) {
+        m_timeCursorChangedCallback(seconds);
+    }
+    for (const auto& [id, listener] : std::map<int, Listener>(m_listeners)) {
+        if (listener.time_cursor_changed) {
+            listener.time_cursor_changed(seconds);
+        }
+    }
+}
+
+//=============================================================================================================
+
+void SceneState::notifyOverlayThresholdsChanged(float fmin, float fmid, float fmax) const
+{
+    if (m_overlayThresholdsChangedCallback) {
+        m_overlayThresholdsChangedCallback(fmin, fmid, fmax);
+    }
+    for (const auto& [id, listener] : std::map<int, Listener>(m_listeners)) {
+        if (listener.overlay_thresholds_changed) {
+            listener.overlay_thresholds_changed(fmin, fmid, fmax);
+        }
+    }
+}
+
+//=============================================================================================================
+
+void SceneState::notifyPicked(const PickResult& pick) const
+{
+    if (m_pickedCallback) {
+        m_pickedCallback(pick);
+    }
+    for (const auto& [id, listener] : std::map<int, Listener>(m_listeners)) {
+        if (listener.picked) {
+            listener.picked(pick);
+        }
+    }
 }

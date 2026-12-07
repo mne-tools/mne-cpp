@@ -42,6 +42,7 @@
 
 #include <cstddef>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -344,7 +345,49 @@ public:
      */
     void setPickedCallback(std::function<void(const mne::viz::PickResult&)> callback);
 
+    /**
+     * @brief Callbacks of one more party interested in the scene, next to the single callbacks above; each is optional.
+     *
+     * @since 3.0.0
+     */
+    struct Listener
+    {
+        std::function<void()> layers_changed;                                /**< The layers changed. */
+        std::function<void(int)> time_sample_changed;                        /**< The time index changed. */
+        std::function<void(double)> time_cursor_changed;                     /**< The time cursor changed. */
+        std::function<void(float, float, float)> overlay_thresholds_changed; /**< The overlay thresholds changed. */
+        std::function<void(const mne::viz::PickResult&)> picked;             /**< A pick was reported. */
+    };
+
+    //=========================================================================================================
+    /**
+     * Adds a listener, so several views, docks and plugins follow one scene.
+     *
+     * @param[in] listener   Its callbacks; they run where the change happened, after the single callbacks.
+     *
+     * @return An id for removeListener().
+     *
+     * @since 3.0.0
+     */
+    int addListener(Listener listener);
+
+    //=========================================================================================================
+    /**
+     * Removes a listener.
+     *
+     * @param[in] id   An id of addListener(); unknown ids are ignored.
+     *
+     * @since 3.0.0
+     */
+    void removeListener(int id);
+
 private:
+    void notifyLayersChanged() const;
+    void notifyTimeSampleChanged(int sample) const;
+    void notifyTimeCursorChanged(double seconds) const;
+    void notifyOverlayThresholdsChanged(float fmin, float fmid, float fmax) const;
+    void notifyPicked(const PickResult& pick) const;
+
     std::vector<SceneLayer> m_layers;                         /**< Insertion-ordered layers. */
     std::unordered_map<std::string, std::size_t> m_indexById; /**< id -> position in m_layers. */
     std::unordered_map<int, BoundsFn> m_boundsFns;            /**< kind -> AABB extractor. */
@@ -363,6 +406,8 @@ private:
     std::function<void(double)> m_timeCursorChangedCallback;                     /**< Receives timeCursorChanged. */
     std::function<void(float, float, float)> m_overlayThresholdsChangedCallback; /**< Receives overlayThresholdsChanged. */
     std::function<void(const mne::viz::PickResult&)> m_pickedCallback;           /**< Receives picked. */
+    std::map<int, Listener> m_listeners;                                         /**< Listeners by id. */
+    int m_nextListener = 1;                                                      /**< Id of the next listener. */
 };
 
 } // namespace mne::viz

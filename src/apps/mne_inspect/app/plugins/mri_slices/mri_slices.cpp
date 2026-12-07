@@ -18,7 +18,6 @@
 
 #include <mne/base/base.h>
 #include <mne/mri/mri.h>
-#include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
 #include "mri_slices.h"
 
 //=============================================================================================================
@@ -26,7 +25,6 @@
 //=============================================================================================================
 
 #include <QFileInfo>
-#include <QImage>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -41,34 +39,8 @@
 
 using namespace MRISLICESPLUGIN;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 
-namespace
-{
-
-QImage sliceImageToQImage(const MRISliceImage& slice)
-{
-    // pixels is stored as pixels(col, row) — Eigen column-major.
-    // extractSlice fills pixels(ix, iy) where ix indexes across width, iy across height.
-    // QImage scanLine(y) walks rows (height), scanLine[x] walks columns (width).
-    // So QImage(x, y) = pixels(x, y).
-    QImage img(slice.width, slice.height, QImage::Format_Grayscale8);
-    for (int y = 0; y < slice.height; ++y) {
-        uchar* row = img.scanLine(y);
-        for (int x = 0; x < slice.width; ++x) {
-            float v = slice.pixels(x, y);
-            if (v < 0.0f)
-                v = 0.0f;
-            if (v > 1.0f)
-                v = 1.0f;
-            row[x] = static_cast<uchar>(v * 255.0f + 0.5f);
-        }
-    }
-    return img;
-}
-
-} // anonymous namespace
 
 //=============================================================================================================
 
@@ -79,7 +51,12 @@ MriSlicesPlugin::MriSlicesPlugin(QObject* parent)
 
 //=============================================================================================================
 
-MriSlicesPlugin::~MriSlicesPlugin() = default;
+MriSlicesPlugin::~MriSlicesPlugin()
+{
+    if (m_scene) {
+        m_scene->removeListener(m_sceneListener);
+    }
+}
 
 //=============================================================================================================
 
@@ -207,15 +184,14 @@ float MriSlicesPlugin::intensityAt(const QVector3D& worldPosition) const
 
 //=============================================================================================================
 
-void MriSlicesPlugin::attachScene(MultimodalScene* scene)
+void MriSlicesPlugin::attachScene(SceneState* scene)
 {
     if (m_scene == scene) {
         return;
     }
 
     if (m_scene) {
-        QObject::disconnect(m_scene, &MultimodalScene::picked,
-                            this, &MriSlicesPlugin::handlePick);
+        m_scene->removeListener(m_sceneListener);
         for (const QString& id : sceneLayerIds()) {
             m_scene->removeLayer(id.toStdString());
         }
@@ -224,8 +200,11 @@ void MriSlicesPlugin::attachScene(MultimodalScene* scene)
     m_scene = scene;
 
     if (m_scene) {
-        QObject::connect(m_scene, &MultimodalScene::picked,
-                         this, &MriSlicesPlugin::handlePick);
+        SceneState::Listener listener;
+        listener.picked = [this](const PickResult& pick) {
+            handlePick(pick);
+        };
+        m_sceneListener = m_scene->addListener(std::move(listener));
         publishToScene();
     }
 }
@@ -269,26 +248,16 @@ void MriSlicesPlugin::rebuildSlices()
         return;
     }
 
-    const std::vector<MRISliceImage> ortho =
-        MRISlicer::extractOrthogonal(*m_volume, m_crosshair);
-
-    // extractOrthogonal documents the result order as {axial, coronal, sagittal}.
+    // The axial, coronal and sagittal slices through the crosshair
+    std::vector<MRISliceObject> ortho = MRISliceObject::orthogonal(*m_volume, m_crosshair);
     if (ortho.size() != 3) {
         Log::warning("MriSlicesPlugin: unexpected ortho slice count {}", ortho.size());
         publishToScene();
         return;
     }
-
-    for (int i = 0; i < 3; ++i) {
-        const MRISliceImage& src = ortho[i];
-        auto so = std::make_unique<SliceObject>();
-        so->setSliceToWorld(sliceImageToQImage(src),
-                            src.orientation,
-                            src.sliceIndex,
-                            src.sliceToRas.cast<double>());
-        m_slices[i] = std::move(so);
+    for (std::size_t i = 0; i < ortho.size(); ++i) {
+        m_slices[i] = std::make_unique<MRISliceObject>(std::move(ortho[i]));
     }
-
     publishToScene();
 }
 
@@ -315,7 +284,7 @@ void MriSlicesPlugin::publishToScene()
         layer.kind = SceneLayerKind::MRISlice;
         layer.drawOrder = i;
         // Non-owning shared_ptr: the plugin retains ownership of the object.
-        SliceObject* raw = m_slices[i].get();
+        MRISliceObject* raw = m_slices[i].get();
         layer.payload = std::shared_ptr<void>(raw, [](void*) {});
         m_scene->addLayer(std::move(layer));
     }

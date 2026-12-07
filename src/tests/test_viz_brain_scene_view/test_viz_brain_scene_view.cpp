@@ -501,6 +501,7 @@ void test_frames_picking_and_overlay(const ScratchFolder& folder)
         CHECK(near(voxel.x(), 8.0, 0.6) && near(voxel.y(), 8.0, 0.6) && near(voxel.z(), 8.0, 0.6));
         CHECK(picks.back().sliceOrientation >= 0 && picks.back().label.starts_with("MRI "));
         CHECK(view.lastPick().kind == PickKind::MriVoxel);
+        CHECK(picks.back().world.norm() < 0.02f);
     }
     // Slices hidden in the pane are not picked
     view.setMriSlicesVisible(false);
