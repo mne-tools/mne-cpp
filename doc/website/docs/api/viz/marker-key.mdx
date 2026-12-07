@@ -60,9 +60,9 @@ strip.keys = {MarkerKey{"1", "Standard", m_theme.accent_foreground}, MarkerKey{"
 for (int stepIndex = 0; 694.6 + 1.1 * static_cast<double>(stepIndex) < 754.0; ++stepIndex) {
     const double time = 694.6 + 1.1 * static_cast<double>(stepIndex);
     const bool deviant2 = static_cast<int>(time * 3.0) % 5 == 0;
-    strip.markers.push_back(TimelineMarker{time, deviant2 ? "2" : "1", deviant2 ? m_theme.trace_color(Theme::TraceType::EOG) : m_theme.accent_foreground, false});
+    strip.markers.push_back(TimelineMarker{time, deviant2 ? "2" : "1", deviant2 ? m_theme.trace_color(Theme::TraceType::EOG) : m_theme.accent_foreground, false, 0.0});
 }
-strip.markers.push_back(TimelineMarker{731.2, "Subject coughed", m_theme.lime, true});
+strip.markers.push_back(TimelineMarker{731.2, "Subject coughed", m_theme.lime, true, 0.0});
 strip.summary = "684 events \xC2\xB7 128 deviants";
 m_shell.set_event_strip(strip);
 common_status("Acquisition service \xC2\xB7 pid 41213", "oddball-study.mna");

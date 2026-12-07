@@ -831,7 +831,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/file-dialog-filter',
         'api/viz/file-dialog-request',
         'api/viz/workbench-host',
-        'api/viz/workbench-host-options'
+        'api/viz/workbench-host-options',
+        'api/viz/event-strip-tick'
       ],
     },
     {

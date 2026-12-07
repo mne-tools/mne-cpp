@@ -11198,7 +11198,7 @@
         "sample-data"
       ],
       "gui": false,
-      "qskip_sites": 14,
+      "qskip_sites": 15,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
@@ -13787,6 +13787,7 @@
         "DetachedTileView",
         "EmbeddedSurface",
         "EventStripContent",
+        "EventStripTick",
         "FileDialogFilter",
         "FileDialogRequest",
         "HealthIndicator",
