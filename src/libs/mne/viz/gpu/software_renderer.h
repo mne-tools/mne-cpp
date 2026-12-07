@@ -94,6 +94,21 @@ public:
      */
     Eigen::Vector4f sample(int binding, const Eigen::Vector2f& uv) const;
 
+    //=========================================================================================================
+    /**
+     * Samples a mip level of a texture, as GLSL's textureLod(): the levels halve the size (at least one texel),
+     * each texel the mean of the base texels it covers; a fractional level blends the two levels around it.
+     *
+     * @param[in] binding   Binding number of the sampler.
+     * @param[in] uv        Texture coordinates, (0, 0) at the top left of the image.
+     * @param[in] level     Mip level; 0 is the image, levels beyond the last one sample the last one.
+     *
+     * @return RGBA from 0 to 1, or transparent black for a missing texture.
+     *
+     * @since 3.0.0
+     */
+    Eigen::Vector4f sample_level(int binding, const Eigen::Vector2f& uv, float level) const;
+
 private:
     friend class SoftwareRenderer;
 

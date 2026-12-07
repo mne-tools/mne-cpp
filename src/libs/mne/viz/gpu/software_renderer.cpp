@@ -252,6 +252,13 @@ void SoftwareBindings::copy_uniforms(int binding, void* target, std::size_t size
 
 Eigen::Vector4f SoftwareBindings::sample(int binding, const Eigen::Vector2f& uv) const
 {
+    return sample_level(binding, uv, 0.f);
+}
+
+//=============================================================================================================
+
+Eigen::Vector4f SoftwareBindings::sample_level(int binding, const Eigen::Vector2f& uv, float level) const
+{
     const auto bound = std::find_if(m_textures.begin(), m_textures.end(), [binding](const BoundTexture& t) {
         return t.binding == binding;
     });
@@ -260,24 +267,58 @@ Eigen::Vector4f SoftwareBindings::sample(int binding, const Eigen::Vector2f& uv)
     }
     const Image& image = *bound->image;
     const std::uint8_t* rgba = image.rgba.data();
-    const auto texel = [&image, rgba](int x, int y) -> Eigen::Vector4f {
-        const std::uint8_t* c = rgba + (static_cast<std::size_t>(std::clamp(y, 0, image.height - 1)) * static_cast<std::size_t>(image.width) + static_cast<std::size_t>(std::clamp(x, 0, image.width - 1))) * 4;
+    const auto base = [&image, rgba](int x, int y) -> Eigen::Vector4f {
+        const std::uint8_t* c = rgba + (static_cast<std::size_t>(y) * static_cast<std::size_t>(image.width) + static_cast<std::size_t>(x)) * 4;
         return Eigen::Vector4f(c[0], c[1], c[2], c[3]) / 255.f;
     };
-    const float u = uv.x() * static_cast<float>(image.width);
-    const float v = uv.y() * static_cast<float>(image.height);
-    if (!bound->linear) {
-        return texel(static_cast<int>(std::floor(u)), static_cast<int>(std::floor(v)));
+    // Mip level n halves the size n times (at least one texel); its texels are box averages of the base texels
+    int top = 0;
+    while ((image.width >> (top + 1)) > 0 || (image.height >> (top + 1)) > 0) {
+        ++top;
     }
-    const float x = u - 0.5f;
-    const float y = v - 0.5f;
-    const int x0 = static_cast<int>(std::floor(x));
-    const int y0 = static_cast<int>(std::floor(y));
-    const float fx = x - static_cast<float>(x0);
-    const float fy = y - static_cast<float>(y0);
-    const Eigen::Vector4f top = (1.f - fx) * texel(x0, y0) + fx * texel(x0 + 1, y0);
-    const Eigen::Vector4f bottom = (1.f - fx) * texel(x0, y0 + 1) + fx * texel(x0 + 1, y0 + 1);
-    return (1.f - fy) * top + fy * bottom;
+    const auto at_level = [&](int n) -> Eigen::Vector4f {
+        const int width = std::max(image.width >> n, 1);
+        const int height = std::max(image.height >> n, 1);
+        const auto texel = [&](int x, int y) -> Eigen::Vector4f {
+            x = std::clamp(x, 0, width - 1);
+            y = std::clamp(y, 0, height - 1);
+            if (n == 0) {
+                return base(x, y);
+            }
+            const int x0 = x * image.width / width;
+            const int x1 = std::max((x + 1) * image.width / width, x0 + 1);
+            const int y0 = y * image.height / height;
+            const int y1 = std::max((y + 1) * image.height / height, y0 + 1);
+            Eigen::Vector4f sum = Eigen::Vector4f::Zero();
+            for (int by = y0; by < y1; ++by) {
+                for (int bx = x0; bx < x1; ++bx) {
+                    sum += base(bx, by);
+                }
+            }
+            return sum / static_cast<float>((x1 - x0) * (y1 - y0));
+        };
+        const float u = uv.x() * static_cast<float>(width);
+        const float v = uv.y() * static_cast<float>(height);
+        if (!bound->linear) {
+            return texel(static_cast<int>(std::floor(u)), static_cast<int>(std::floor(v)));
+        }
+        const float x = u - 0.5f;
+        const float y = v - 0.5f;
+        const int x0 = static_cast<int>(std::floor(x));
+        const int y0 = static_cast<int>(std::floor(y));
+        const float fx = x - static_cast<float>(x0);
+        const float fy = y - static_cast<float>(y0);
+        const Eigen::Vector4f upper = (1.f - fx) * texel(x0, y0) + fx * texel(x0 + 1, y0);
+        const Eigen::Vector4f lower = (1.f - fx) * texel(x0, y0 + 1) + fx * texel(x0 + 1, y0 + 1);
+        return (1.f - fy) * upper + fy * lower;
+    };
+    const float clamped = std::clamp(level, 0.f, static_cast<float>(top));
+    const int below = static_cast<int>(std::floor(clamped));
+    const float fraction = clamped - static_cast<float>(below);
+    if (fraction <= 0.f || below >= top) {
+        return at_level(below);
+    }
+    return (1.f - fraction) * at_level(below) + fraction * at_level(below + 1);
 }
 
 //=============================================================================================================
@@ -683,17 +724,19 @@ void SoftwareRenderer::draw(Target& target, const GPUDraw& draw, const GPUResour
             return;
         }
         Eigen::Vector4f& dst = (*target.color)[pixel];
-        const float a = std::clamp(color->w(), 0.f, 1.f);
+        // As on the GPU, an 8-bit target clamps the fragment's colour before it is blended
+        const Eigen::Vector4f src = color->cwiseMax(0.f).cwiseMin(1.f);
+        const float a = src.w();
         switch (pipeline->blend) {
             case GPUBlend::None:
-                dst = *color;
+                dst = src;
                 break;
             case GPUBlend::Alpha:
-                dst.head<3>() = color->head<3>() * a + dst.head<3>() * (1.f - a);
+                dst.head<3>() = src.head<3>() * a + dst.head<3>() * (1.f - a);
                 dst.w() = a + dst.w() * (1.f - a);
                 break;
             case GPUBlend::Additive:
-                dst.head<3>() += color->head<3>() * a;
+                dst.head<3>() += src.head<3>() * a;
                 dst.w() += a;
                 break;
         }
