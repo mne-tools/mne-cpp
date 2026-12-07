@@ -24,6 +24,8 @@
 #include "viz_global.h"
 
 #include "brain/brain_data_loader.h"
+#include "brain/brain_scene_tree.h"
+#include "brain/brain_scene_view.h"
 #include "brain/brain_snapshot.h"
 #include "brain/brainframecomposer.h"
 #include "brain/brainsurface.h"
@@ -33,6 +35,7 @@
 #include "brain/instancing.h"
 #include "brain/mesh_interpolation.h"
 #include "brain/meshfactory.h"
+#include "brain/mri_slice_object.h"
 #include "brain/networkobject.h"
 #include "brain/pickresult.h"
 #include "brain/polylineobject.h"

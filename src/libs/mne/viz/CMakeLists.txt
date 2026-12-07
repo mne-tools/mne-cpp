@@ -8,6 +8,8 @@ project(mne_viz
 )
 
 set(SOURCES
+  brain/brain_scene_tree.cpp
+  brain/brain_scene_view.cpp
   brain/brain_snapshot.cpp
   brain/brainframecomposer.cpp
   brain/brainsurface.cpp
@@ -17,6 +19,7 @@ set(SOURCES
   brain/geometryinfo.cpp
   brain/mesh_interpolation.cpp
   brain/meshfactory.cpp
+  brain/mri_slice_object.cpp
   brain/networkobject.cpp
   brain/polylineobject.cpp
   brain/streams/periodictask.cpp
@@ -134,6 +137,8 @@ set(SOURCES
 )
 
 set(HEADERS
+  brain/brain_scene_tree.h
+  brain/brain_scene_view.h
   brain/brain_snapshot.h
   brain/brainframecomposer.h
   brain/brainsurface.h
@@ -144,6 +149,7 @@ set(HEADERS
   brain/instancing.h
   brain/mesh_interpolation.h
   brain/meshfactory.h
+  brain/mri_slice_object.h
   brain/networkobject.h
   brain/pickresult.h
   brain/polylineobject.h
@@ -306,6 +312,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
   mne_io
   mne_fs
   mne_channels
+  mne_mri
   mne_fwd
   mne_inv
   mne_connectivity
