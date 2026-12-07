@@ -2428,6 +2428,58 @@ recordings; the others use the synthetic and simulated devices. The hardware pag
 measured (the device controls on the Devices step, not the Check step). The retired 2.x shots (`mne-scan/main-window`,
 `plugin-toolbar`, `pipeline-fiffsim-writetofile`, `writetofile-setup`) are gone from the 3.0 visual baseline.
 
+
+### Shaders in mne_viz, a Qt-free shader toolchain, Direct3D 12 and symmetric backends (D44, T18.8; N10/P13)
+
+**Shaders belong to mne_viz.** The GLSL sources (Vulkan dialect, one `.vert`/`.frag` per shader id of `GPUFrame`) moved
+from the Qt backend to `src/libs/mne/viz/gpu/shaders` (was `viz/backends/qt/3d/shaders` and
+`viz/backends/qt/viewers/helpers/shaders`). `mne_viz_qt` compiles them from there with `qt_add_shaders` under the same
+resource paths, so `RhiFrameRenderer` finds them as before.
+
+**SDL shaders without Qt.** `scripts/viz/generate_sdl_shaders.py` compiles the GLSL with glslang (SPIR-V) and
+SDL_shadercross (SPIRV-Cross for MSL, DirectXShaderCompiler for DXIL) instead of Qt's `qsb`; the committed
+`src/libs/mne/viz/backends/sdl/renderer/sdl_gpu_shaders.inc` (was `sdl/sdl_gpu_shaders.inc`, SPIR-V and MSL) now holds
+SPIR-V, MSL and DXIL, and the resource counts of every stage are checked against SDL_shadercross' reflection. The tools
+are pinned in `scripts/viz/shader_tools.json` (glslang 16.7.0, SDL_shadercross 44d743a8 with its vendored SPIRV-Cross,
+SPIRV-Tools and DirectXShaderCompiler, SDL 3.4.20) and built from source by the new `scripts/viz/build_shader_tools.sh`;
+the generator fails with a clear message when a tool is missing or built from other pins (`--qsb` is gone; new
+`--tools`, `--glslang`, `--shadercross`, `--unpinned`, `--verify`). A new CI job (`_reusable-sdl-shaders.yml`, Linux,
+the tools cached by their pins) regenerates the file bit for bit; `--check` compares the digest of the sources and pins.
+`check_headers.py` (rule `toolkit`) now also fails on any mention of Qt in `viz/backends/sdl`, the generator, the tool
+builder and their workflow. glslang and SDL_shadercross are in the SOUP catalog as build tools.
+
+**Direct3D 12.** `SDLGPURenderer` draws with DXIL on Direct3D 12 (`SDLGPURenderer::shader_formats()` adds DXIL; the
+format is MSL on Metal, DXIL on Direct3D 12, SPIR-V on Vulkan); SDL picks Direct3D 12 before Vulkan on Windows.
+`renderer_name()`/`backend_name()` report e.g. "direct3d12/dxil". `SDLOffscreenRenderer` takes an SDL GPU driver
+(`SDLOffscreenRenderer("vulkan")`, default SDL's choice) and lists the usable ones (`SDLOffscreenRenderer::gpu_drivers()`);
+`test_viz_sdl --gpu` runs on every one of them. `test_viz_sdl` and the new conformance test are built in the Qt-free
+configuration too (they were QtTest-free but only built with Qt), and the Windows Qt-free CI job now builds
+`mne_viz_sdl` with the pinned SDL 3.4.20 and runs the GPU tests on Direct3D 12 with the WARP software adapter (the
+runners have no GPU).
+
+**Every backend draws every shader the same.** New `test_viz_backend_conformance` draws one scene per shader (traces
+with their overlay, screen overlay, lit meshes with depth, anatomical, holographic, channel data on a surface,
+normals, electrodes, dipoles, MRI slice, video disk, video decal with and without relief) with the software renderer,
+SDL GPU on every usable driver and QRhi offscreen, and compares the images within recorded tolerances
+(`src/tests/common/backend_conformance.h`): SDL Metal, SDL Vulkan (MoltenVK) and QRhi Metal draw identical bytes; the
+software renderer differs in single edge pixels and on one-pixel lines. It also checks that the SPIR-V of `qsb` and of
+glslang have the same entry points, inputs, outputs, uniform block layouts and samplers. Fixed on the way: the
+software renderer blended a fragment's colour before clamping it, so translucent glyphs brighter than white (dipoles)
+differed from the GPU on 1.5 % of the pixels; `video_decal_depth` had no software twin (new, with
+`SoftwareBindings::sample_level()` for GLSL's `textureLod()`).
+
+**Symmetric backends.** Both backends consist of `host/`, `renderer/` and `services/` (D44):
+`viz/backends/sdl/sdl_host.h` -> `sdl/host/sdl_host.h`, `sdl/sdl_offscreen_renderer.h` ->
+`sdl/renderer/sdl_offscreen_renderer.h` (also `sdl_gpu_renderer`, the shaders), new internal
+`sdl/services/sdl_host_services`; `viz/backends/qt/kit/{qt_workbench_host,workbench_window,render_surface_view}.h`,
+`plots/helpers/sceneinput.h` and `qtdispatcher.h` -> `qt/host/`, `plots/helpers/{rhiframerenderer,scenepainter}.h` ->
+`qt/renderer/`, `kit/qttheme.h`, `qtsettingsstore.h` and `qtconversions.h` -> `qt/services/`. The access headers `viz_qt.h` and
+`viz_sdl.h` include the new paths. New `scripts/quality/check_backend_structure.py` (Quality job) fails on any other
+file in a backend; the legacy files of `viz_qt` (the Qt-only 3-D stack and the QWidget forms and views, retired by
+T18.9 and T18.10) are listed in `scripts/quality/backend_structure_policy.json` and may only become fewer. The Widgets-free
+files of `qt_usage_policy.json` follow (`renderer/*`, the dispatcher, conversions and settings store). Documented in
+`src/libs/mne/viz/backends/README.md` and on the library architecture page (shader pipeline).
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
