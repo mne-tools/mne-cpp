@@ -36,10 +36,17 @@
  * States: "idle" (no setup), "ready" (a setup is compiled), "running", "stopped" (the run ended; start() runs the
  * setup again from its beginning).
  *
+ * Triggers: a stream with a stimulus channel carries its triggers in its samples, where the graph's nodes find them.
+ * A stream without one (fNIRS, functional ultrasound frames) describes them as events (StreamEvent, e.g. the task
+ * blocks of synthetic://?design=blocks); while the acquisition runs, the session reads the events of every such stream
+ * of its devices that a stream_source reads and logs them as "trigger" events (sample of the reference source, code,
+ * label, duration), which the window shows like the triggers of a stimulus channel and an active recording keeps as
+ * annotations.
+ *
  * Threads: every method is thread-safe. Registry handlers run on the thread that invokes them (a client thread of the
  * control channel); the graph runs on a thread of its own. The owner calls poll() regularly (every 20 to 100 ms): it
- * retires parameter changes, turns the executor's events into alerts, notices the end of a run and publishes the status
- * to subscribed clients.
+ * retires parameter changes, turns the executor's events into alerts, logs the events of the source streams, notices
+ * the end of a run and publishes the status to subscribed clients.
  */
 
 #ifndef MNE_SCAN_SESSION_H
@@ -80,6 +87,7 @@
 namespace mne
 {
 class AcquisitionDevice;
+class SampleStream;
 }
 
 //=============================================================================================================
@@ -342,8 +350,9 @@ public:
     //=========================================================================================================
     /**
      * Housekeeping on the control path: retires parameter changes into the event log, turns executor events and lost
-     * samples into alerts, notices the end of a run (and stops a recording then), and publishes "observe.status" to
-     * subscribed clients about once a second. Call it every 20 to 100 ms.
+     * samples into alerts, logs the events of source streams without a stimulus channel as "trigger" events, notices
+     * the end of a run (and stops a recording then), and publishes "observe.status" to subscribed clients about once a
+     * second. Call it every 20 to 100 ms.
      */
     void poll();
 
@@ -381,6 +390,7 @@ private:
         std::shared_ptr<AcquisitionDevice> device; /**< The device. */
         bool started = false;                      /**< Started by start(). */
     };
+    struct SourceEvents;
 
     void register_commands();
     void register_node_types();
@@ -403,6 +413,9 @@ private:
     EngineExpected<void> reopen_devices_locked();
     EngineExpected<JSONObject> stop_locked(const std::string& why);
     void finish_run_locked(const std::string& why);
+    [[nodiscard]] EngineExpected<std::optional<SampleStream>> source_stream_locked(const JSONObject& attributes) const;
+    void open_source_events_locked();
+    void read_source_events_locked();
 
     Options m_options;
     ScanPresetTable m_presets;
@@ -415,6 +428,7 @@ private:
     mutable std::mutex m_mutex; /**< The state below. */
     std::map<std::string, DeviceSlot, std::less<>> m_devices;
     std::vector<std::unique_ptr<ScanSimulatedExport>> m_exports; /**< Simulated scanner exports the setup's folder watches read. */
+    std::vector<std::unique_ptr<SourceEvents>> m_sourceEvents;   /**< Event readers of the source streams without a stimulus channel, while running. */
     Project m_project;
     std::filesystem::path m_projectFile;
     EngineSetup m_setup;

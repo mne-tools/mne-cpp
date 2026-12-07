@@ -135,6 +135,7 @@ private slots:
     void runsTheAuditorySetup();
     void savesSetupsWithTheirWorkspace();
     void recordsMarkersAndClientChanges();
+    void logsTheTaskBlocksOfStreamsWithoutAStimulusChannel();
     void servesAWindowFromAnotherProcess();
     void exportsASimulatedFMRIRun();
     void runsRealTimeFMRIFromTheSimulatedExport();
@@ -494,6 +495,8 @@ void TestScanSession::recordsMarkersAndClientChanges()
     QVERIFY(std::ranges::any_of(changes, [](const ScanEvent& event) { return event.data["client"]["kind"].to_string() == "agent"; }));
     QVERIFY(!session.events().since(0, 0, "client").empty());
     QCOMPARE(session.events().since(0, 0, "marker").size(), std::size_t{2});
+    // The synthetic stream has a stimulus channel: its triggers stay in the samples
+    QVERIFY(session.events().since(0, 0, "trigger").empty());
     FIFFStream stream(file.u16string());
     QVERIFY(stream.open());
     Annotations annotations;
@@ -509,6 +512,67 @@ void TestScanSession::recordsMarkersAndClientChanges()
     session.close_control_channel();
     QVERIFY(!std::filesystem::exists(instance->file));
     QVERIFY(ScanClient::find_services().empty());
+}
+
+//=============================================================================================================
+
+void TestScanSession::logsTheTaskBlocksOfStreamsWithoutAStimulusChannel()
+{
+    // The fNIRS and fUS setups with short task blocks at four times real time: rest 2 s, task 2 s, alternating
+    struct Case
+    {
+        std::string setup;
+        std::string from;
+        std::string to;
+        double sfreq = 0.0;
+    };
+    const std::vector<Case> cases = {{"scan_fnirs.mna", "task_block=15&realtime=1", "task_block=2&realtime=1&speed=4", 10.0},
+                                     {"scan_fus.mna", "fus=64&design=blocks&task_block=10&realtime=1", "fus=16&design=blocks&task_block=2&realtime=1&speed=4", 5.0}};
+    for (const Case& c : cases) {
+        QFile original(QString::fromStdString((resources() / "mne_scan" / "setups" / c.setup).string()));
+        QVERIFY(original.open(QIODevice::ReadOnly));
+        std::string text = original.readAll().toStdString();
+        const std::size_t at = text.find(c.from);
+        QVERIFY2(at != std::string::npos, c.setup.c_str());
+        text.replace(at, c.from.size(), c.to);
+        const std::filesystem::path setup = std::filesystem::path(m_dir.path().toStdString()) / ("blocks_" + c.setup);
+        QFile copy(QString::fromStdString(setup.string()));
+        QVERIFY(copy.open(QIODevice::WriteOnly));
+        copy.write(text.data(), static_cast<qint64>(text.size()));
+        copy.close();
+
+        const std::filesystem::path output = std::filesystem::path(m_dir.path().toStdString()) / ("blocks_" + c.setup.substr(0, c.setup.size() - 4));
+        ScanSession session(ScanSession::Options{.application = "mne_scan", .version = "3.0.0", .output_dir = output, .presets_file = {}, .shared_displays = false, .timing = false});
+        Poller poller(session);
+        const auto loaded = session.load(setup);
+        QVERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
+        QVERIFY(session.start());
+        QVERIFY(session.start_recording("blocks_raw.fif"));
+        // Two task blocks: at 2 s and 6 s of the stream, in under 3 s
+        QTRY_VERIFY2_WITH_TIMEOUT(session.events().since(0, 0, "trigger").size() >= 2, dump(session).c_str(), 20000);
+        QVERIFY(session.stop());
+        const std::vector<ScanEvent> triggers = session.events().since(0, 0, "trigger");
+        for (std::size_t i = 0; i < 2; ++i) {
+            const ScanEvent& task = triggers[i];
+            QCOMPARE(task.data["code"].to_integer(), std::int64_t{3});
+            QCOMPARE(task.data["label"].to_std_string(), std::string("task"));
+            QCOMPARE(task.data["duration"].to_double(), 2.0);
+            QCOMPARE(task.data["duration_samples"].to_integer(), std::llround(2.0 * c.sfreq));
+            QCOMPARE(task.data["source"].to_std_string(), c.setup == "scan_fnirs.mna" ? std::string("fnirs") : std::string("fus"));
+            // Samples of the reference source, here the stream itself
+            QCOMPARE(task.sample, std::llround((2.0 + 4.0 * static_cast<double>(i)) * c.sfreq));
+            QCOMPARE(task.text, std::string("Task (2 s)"));
+        }
+        // The recording keeps them as annotations with their length
+        FIFFStream stream((output / "blocks_raw.fif").u16string());
+        QVERIFY(stream.open());
+        Annotations annotations;
+        fiff_int_t origin[2] = {0, 0};
+        QVERIFY(stream.read_annotations(stream.dirtree(), annotations, origin));
+        const auto task = std::ranges::find_if(annotations, [](const Annotation& annotation) { return annotation.description == "task"; });
+        QVERIFY2(task != annotations.end(), c.setup.c_str());
+        QVERIFY(std::abs(task->duration - 2.0) < 1e-6);
+    }
 }
 
 //=============================================================================================================

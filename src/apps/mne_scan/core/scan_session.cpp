@@ -27,6 +27,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
+#include <chrono>
+#include <cmath>
 #include <cstring>
 #include <format>
 #include <iterator>
@@ -181,6 +184,17 @@ std::string_view device_state_text(DeviceState state)
 
 } // namespace
 
+/** The event reader of a source stream without a stimulus channel. */
+struct ScanSession::SourceEvents
+{
+    std::string source;              /**< The stream_source. */
+    std::string stream;              /**< Name of its stream. */
+    std::vector<std::string> labels; /**< Names of the event codes. */
+    double sfreq = 0.0;              /**< Of the stream. */
+    double scale = 1.0;              /**< Samples of the reference source per sample of the stream. */
+    StreamReader reader;             /**< Reads everything, without gating: a lagging reader loses its own events only. */
+};
+
 //=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
@@ -275,26 +289,12 @@ void ScanSession::register_node_types()
             // A replay that is not paced must wait for the graph, or it would overwrite what the graph has not read
             settings.gating = attributes.contains("gating") ? attributes["gating"].to_bool(false) : uri.find("realtime=0") != std::string::npos;
             settings.low_latency = attributes["low_latency"].to_bool(false);
-            const std::string name = attributes.contains("device") ? attributes["device"].to_std_string() : device_of_uri(uri);
-            if (const auto it = m_devices.find(name); !name.empty() && it != m_devices.end()) {
-                if (it->second.device->streams().empty()) {
-                    return engine_error(EngineErrorCode::Source, std::format("the device '{}' has no stream", name));
-                }
-                // "stream" names one of the device's input streams, e.g. "fnirs" of synthetic://; the first by default
-                const std::string streamName = attributes["stream"].to_std_string();
-                std::size_t index = 0;
-                if (!streamName.empty()) {
-                    const std::span<const SampleStream> streams = it->second.device->streams();
-                    const auto found = std::ranges::find_if(streams, [&](const SampleStream& candidate) {
-                        const auto info = candidate.info();
-                        return candidate.direction() == StreamDirection::Input && info && info->name == streamName;
-                    });
-                    if (found == streams.end()) {
-                        return engine_error(EngineErrorCode::Source, std::format("the device '{}' has no input stream '{}'", name, streamName));
-                    }
-                    index = static_cast<std::size_t>(std::distance(streams.begin(), found));
-                }
-                return std::shared_ptr<Node>(std::make_shared<StreamSource>(it->second.device->stream(index), nullptr, settings));
+            auto stream = source_stream_locked(attributes);
+            if (!stream) {
+                return std::unexpected(stream.error());
+            }
+            if (*stream) {
+                return std::shared_ptr<Node>(std::make_shared<StreamSource>(**stream, nullptr, settings));
             }
             if (uri.empty()) {
                 return engine_error(EngineErrorCode::InvalidParameter, "stream_source needs a uri or a device");
@@ -320,6 +320,124 @@ void ScanSession::register_node_types()
             return std::shared_ptr<Node>(std::make_shared<DisplayOutput>(std::move(settings)));
         },
         DisplayOutput::parameter_infos());
+}
+
+//=============================================================================================================
+
+EngineExpected<std::optional<SampleStream>> ScanSession::source_stream_locked(const JSONObject& attributes) const
+{
+    const std::string uri = attributes["uri"].to_std_string();
+    const std::string name = attributes.contains("device") ? attributes["device"].to_std_string() : device_of_uri(uri);
+    const auto it = m_devices.find(name);
+    if (name.empty() || it == m_devices.end()) {
+        return std::optional<SampleStream>(); // the source opens a device of its own
+    }
+    if (it->second.device->streams().empty()) {
+        return engine_error(EngineErrorCode::Source, std::format("the device '{}' has no stream", name));
+    }
+    // "stream" names one of the device's input streams, e.g. "fnirs" of synthetic://; the first by default
+    const std::string streamName = attributes["stream"].to_std_string();
+    std::size_t index = 0;
+    if (!streamName.empty()) {
+        const std::span<const SampleStream> streams = it->second.device->streams();
+        const auto found = std::ranges::find_if(streams, [&](const SampleStream& candidate) {
+            const auto info = candidate.info();
+            return candidate.direction() == StreamDirection::Input && info && info->name == streamName;
+        });
+        if (found == streams.end()) {
+            return engine_error(EngineErrorCode::Source, std::format("the device '{}' has no input stream '{}'", name, streamName));
+        }
+        index = static_cast<std::size_t>(std::distance(streams.begin(), found));
+    }
+    return std::optional<SampleStream>(it->second.device->stream(index));
+}
+
+//=============================================================================================================
+
+void ScanSession::open_source_events_locked()
+{
+    m_sourceEvents.clear();
+    if (!m_compiled || m_compiled->graph->source_ids().empty()) {
+        return;
+    }
+    const double reference = m_compiled->graph->signal(m_compiled->graph->source_ids().front()).sfreq;
+    std::vector<std::pair<std::string, JSONObject>> sources;
+    for (const SetupSource& source : m_setup.sources) {
+        if (source.type == "stream_source") {
+            sources.emplace_back(source.id, source.attributes);
+        }
+    }
+    for (const PipelineNode& node : m_setup.graph.nodes()) {
+        if (node.op_type == "stream_source") {
+            sources.emplace_back(node.id, node.attributes);
+        }
+    }
+    for (const auto& [id, attributes] : sources) {
+        const auto stream = source_stream_locked(attributes);
+        const auto info = stream && *stream ? (*stream)->info() : nullptr;
+        // A stimulus channel carries the triggers in the samples already
+        if (!info || info->sfreq <= 0.0 || reference <= 0.0 ||
+            std::ranges::any_of(info->channels, [](const StreamChannelInfo& channel) { return channel.kind == StreamChannelKind::Stim; })) {
+            continue;
+        }
+        auto reader = (*stream)->reader(StreamReader::ReadMode::Lossless);
+        if (!reader) {
+            log("session", "low", std::format("The events of '{}' are not shown: {}", id, reader.error().text()), JSONObject{{"source", id}});
+            continue;
+        }
+        auto events = std::make_unique<SourceEvents>();
+        events->source = id;
+        events->stream = info->name;
+        events->labels = info->eventLabels;
+        events->sfreq = info->sfreq;
+        events->scale = reference / info->sfreq;
+        events->reader = std::move(*reader);
+        m_sourceEvents.push_back(std::move(events));
+    }
+}
+
+//=============================================================================================================
+
+void ScanSession::read_source_events_locked()
+{
+    for (const std::unique_ptr<SourceEvents>& source : m_sourceEvents) {
+        // Everything the stream holds now, without waiting; the reader only looks at the events
+        for (int views = 0; views < 64; ++views) {
+            auto view = source->reader.acquire(0, std::chrono::nanoseconds(0));
+            if (!view) {
+                break;
+            }
+            const std::size_t samples = view->sampleCount();
+            const SpanPair<const StreamEvent>& events = view->events();
+            for (std::size_t i = 0; i < events.size(); ++i) {
+                const StreamEvent& event = events[i];
+                const std::string label = event.code >= 0 && static_cast<std::size_t>(event.code) < source->labels.size() && !source->labels[static_cast<std::size_t>(event.code)].empty()
+                    ? source->labels[static_cast<std::size_t>(event.code)]
+                    : std::format("event {}", event.code);
+                const auto sample = std::llround(static_cast<double>(event.sample) * source->scale);
+                const auto duration = std::llround(static_cast<double>(event.duration) * source->scale);
+                const double seconds = static_cast<double>(event.duration) / source->sfreq;
+                std::string text = label;
+                text.front() = static_cast<char>(std::toupper(static_cast<unsigned char>(text.front())));
+                if (event.duration > 0) {
+                    text += std::format(" ({:g} s)", seconds);
+                }
+                log("trigger", "info", std::move(text),
+                    JSONObject{{"code", static_cast<std::int64_t>(event.code)},
+                               {"label", label},
+                               {"duration", seconds},
+                               {"duration_samples", static_cast<std::int64_t>(duration)},
+                               {"source", source->source},
+                               {"stream", source->stream},
+                               {"stream_sample", static_cast<std::int64_t>(event.sample)}},
+                    static_cast<std::int64_t>(sample));
+            }
+            std::ignore = source->reader.release(*view);
+            if (samples == 0) {
+                break;
+            }
+        }
+    }
 }
 
 //=============================================================================================================
@@ -1200,6 +1318,8 @@ EngineExpected<JSONObject> ScanSession::start()
             return std::unexpected(reloaded.error());
         }
     }
+    // Readers of the source streams' events attach before the devices start, so they see the first events
+    open_source_events_locked();
     for (auto& [name, slot] : m_devices) {
         if (slot.started || slot.device->state() == DeviceState::Running) {
             continue;
@@ -1265,12 +1385,14 @@ void ScanSession::finish_run_locked(const std::string& why)
     if (m_runThread.joinable()) {
         m_runThread.join();
     }
+    read_source_events_locked();
     if (const std::shared_ptr<RecordingOutput> active = recorder(); active && active->status().state != RecordingOutputState::Idle) {
         auto finished = active->stop();
         log("recording", finished ? "info" : "high",
             finished ? std::format("Recording stopped with the acquisition: {}", finished->file) : std::format("Recording failed: {}", finished.error().message),
             finished ? finished->to_json() : JSONObject());
     }
+    m_sourceEvents.clear();
     for (auto& [name, slot] : m_devices) {
         if (slot.started) {
             std::ignore = slot.device->stop();
@@ -1421,10 +1543,18 @@ EngineExpected<JSONObject> ScanSession::add_marker(const std::string& label, std
 
 void ScanSession::annotate(const ScanEvent& event)
 {
-    if (event.kind != "marker" && event.kind != "change") {
+    if (event.kind != "marker" && event.kind != "change" && event.kind != "trigger") {
         return;
     }
     const std::shared_ptr<RecordingOutput> active = recorder();
+    if (active && active->status().state != RecordingOutputState::Idle && event.kind == "trigger") {
+        // A trigger of a stream without a stimulus channel at its sample, a task block with its length
+        if (event.sample >= 0) {
+            std::ignore = active->annotate(std::string(event.data["label"].to_string()), static_cast<std::uint64_t>(event.sample),
+                                           static_cast<std::uint64_t>(std::max<std::int64_t>(0, event.data["duration_samples"].to_integer(0))));
+        }
+        return;
+    }
     if (active && active->status().state != RecordingOutputState::Idle) {
         const std::string text = event.kind == "marker" && event.data["code"].to_integer(0) != 0
             ? std::format("{} ({})", event.text, event.data["code"].to_integer(0))
@@ -1918,6 +2048,9 @@ void ScanSession::poll()
             const std::string node = event.node < order.size() ? order[event.node] : std::string("graph");
             log("alert", std::string(severity_of(event.kind)), std::format("{}: {}", node, to_string(event.kind)),
                 JSONObject{{"event", to_string(event.kind)}, {"node", node}, {"block", static_cast<std::int64_t>(event.block)}, {"value", event.value}});
+        }
+        if (m_state.load() == kRunning) {
+            read_source_events_locked();
         }
         const RunStats stats = m_executor->stats();
         if (stats.lost > m_reportedLost) {

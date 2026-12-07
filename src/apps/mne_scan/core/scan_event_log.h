@@ -52,7 +52,7 @@ struct ScanEvent
 {
     std::uint64_t sequence = 0;   /**< Number in the log, from 1 on; set by ScanEventLog::append(). */
     std::string time{};           /**< When it happened, ISO 8601 UTC with milliseconds; set by append() if empty. */
-    std::string kind{};           /**< "marker", "alert", "parameter", "client", "device", "recording" or "session". */
+    std::string kind{};           /**< "marker", "trigger", "alert", "parameter", "client", "device", "recording" or "session". */
     std::string severity{"info"}; /**< "info", "low", "medium" or "high" (alarm priorities after IEC 60601-1-8). */
     std::string text{};           /**< What happened, for people. */
     std::int64_t sample = -1;     /**< Sample of the reference source; -1 if not known. */
