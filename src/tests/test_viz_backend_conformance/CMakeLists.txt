@@ -32,6 +32,11 @@ endif()
 
 add_executable(${PROJECT_NAME} ${SOURCES})
 target_link_libraries(${PROJECT_NAME} PRIVATE ${LIBS})
+if(TARGET mne_viz_qt AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # Off macOS the test calls nothing of mne_viz_qt, only reads its shader resources: keep the library loaded so it
+    # registers them (Ubuntu links with --as-needed)
+    target_link_options(${PROJECT_NAME} PRIVATE "LINKER:--no-as-needed")
+endif()
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
   WIN32_EXECUTABLE FALSE

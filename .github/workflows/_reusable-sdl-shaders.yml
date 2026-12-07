@@ -10,7 +10,7 @@
 # from source, cached by their pins, regenerates
 # src/libs/mne/viz/backends/sdl/renderer/sdl_gpu_shaders.inc (SPIR-V, MSL,
 # DXIL) from the GLSL of mne_viz and fails unless the committed file has the
-# same bytes. Only CMake, Ninja, a compiler and Python are installed.
+# same bytes. Only CMake, Ninja, clang and Python are installed.
 # ---------------------------------------------------------------------------
 name: Reusable SDL shaders
 
@@ -31,7 +31,7 @@ jobs:
       uses: actions/checkout@v5
 
     - name: Install build tools
-      run: sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build
+      run: sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build clang
 
     - name: Restore the shader tools
       id: tools

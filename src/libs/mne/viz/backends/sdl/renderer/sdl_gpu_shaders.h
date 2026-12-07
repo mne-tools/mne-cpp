@@ -78,10 +78,11 @@ struct SDLShaderPair
  */
 inline const SDLShaderPair* find_shader(std::string_view id)
 {
-    const auto* found = std::ranges::find_if(kSDLShaders, [id](const SDLShaderPair& pair) {
+    // An iterator, which is no pointer with every standard library (MSVC)
+    const auto found = std::ranges::find_if(kSDLShaders, [id](const SDLShaderPair& pair) {
         return id == pair.id;
     });
-    return found != kSDLShaders.end() ? found : nullptr;
+    return found != kSDLShaders.end() ? &*found : nullptr;
 }
 
 } // namespace mne::viz::sdl::detail

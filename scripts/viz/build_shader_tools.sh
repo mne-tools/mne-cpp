@@ -16,7 +16,7 @@
 #
 #   scripts/viz/build_shader_tools.sh [--prefix DIR] [--jobs N] [--sdl3-dir DIR]
 #
-# Needs git, CMake >= 3.22, Ninja, a C/C++ compiler and Python 3. Building DirectXShaderCompiler (an LLVM fork) takes
+# Needs git, CMake >= 3.22, Ninja, clang (or CC and CXX) and Python 3. Building DirectXShaderCompiler (an LLVM fork) takes
 # 20-40 minutes on four cores; a second run reuses the sources and the build directories.
 
 set -euo pipefail
@@ -67,6 +67,17 @@ case "$(uname -s)" in
     Darwin) RPATH='@loader_path/../lib' ;;
     *) RPATH='$ORIGIN/../lib' ;;
 esac
+
+# Clang everywhere, as on macOS where the committed shaders were made: DirectXShaderCompiler built with GCC fails on
+# some of the shaders ("cast<X>() argument of incompatible type" for dipole.vert)
+if [[ -z "${CC:-}" && -z "${CXX:-}" ]]; then
+    if ! command -v clang > /dev/null || ! command -v clang++ > /dev/null; then
+        echo "build_shader_tools.sh: clang not found (or set CC and CXX)" >&2
+        exit 1
+    fi
+    export CC=clang CXX=clang++
+fi
+echo "compilers: $(${CC} --version | head -n 1) / $(${CXX} --version | head -n 1)"
 
 mkdir -p "${PREFIX}/src" "${PREFIX}/build"
 
