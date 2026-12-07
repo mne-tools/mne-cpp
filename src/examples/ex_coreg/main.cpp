@@ -26,6 +26,8 @@
 #include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
+#include <brain_scene_window.h>
+
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
@@ -236,6 +238,9 @@ int main(int argc, char* argv[])
     parser.addOption(distOption);
     parser.addOption(iterOption);
 
+    QCommandLineOption backendOption("backend", "Window of the brain scene: qt or sdl.", "name", "qt");
+    parser.addOption(backendOption);
+
     parser.process(a);
 
     // get cli parameters
@@ -347,9 +352,12 @@ int main(int argc, char* argv[])
         return written ? 0 : 1;
     }
 
-    BrainView* pBrainView = new BrainView();
-    BrainTreeModel* pModel = new BrainTreeModel();
-    pBrainView->setModel(pModel);
+    // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
+    BrainSceneTree sceneTree;
+    BrainSceneView brainView(queued_dispatcher(&a));
+    BrainSceneTree* pModel = &sceneTree;
+    BrainSceneView* pBrainView = &brainView;
+    pBrainView->setTree(pModel);
     pModel->addDigitizerData(digSetSrc.points());
     pModel->addDigitizerData(digSetHsp.points());
 
@@ -358,7 +366,5 @@ int main(int argc, char* argv[])
         pModel->addBemSurface("Sample", "Head", bemHead[i]);
     }
 
-    pBrainView->show();
-
-    return a.exec();
+    return show_brain_scene(parser.value(backendOption).toStdString().c_str(), *pBrainView);
 }

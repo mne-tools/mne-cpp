@@ -33,6 +33,8 @@
 #include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
+#include <brain_scene_window.h>
+
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
@@ -261,6 +263,9 @@ int main(int argc, char* argv[])
     parser.addOption(rawFileOption);
     parser.addOption(tMinOption);
     parser.addOption(tMaxOption);
+
+    QCommandLineOption backendOption("backend", "Window of the brain scene: qt or sdl.", "name", "qt");
+    parser.addOption(backendOption);
 
     parser.process(a);
 
@@ -502,10 +507,12 @@ int main(int argc, char* argv[])
     }
 
     //Create NetworkView
-    // Create BrainView for visualization
-    BrainView* pBrainView = new BrainView();
-    BrainTreeModel* pModel = new BrainTreeModel();
-    pBrainView->setModel(pModel);
+    // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
+    BrainSceneTree sceneTree;
+    BrainSceneView brainView(queued_dispatcher(&a));
+    BrainSceneTree* pModel = &sceneTree;
+    BrainSceneView* pBrainView = &brainView;
+    pBrainView->setTree(pModel);
 
     // The connectivity settings as a standalone panel
     auto pConnPanel = std::make_shared<ConnectivityPanel>();
@@ -525,7 +532,7 @@ int main(int argc, char* argv[])
 
     QObject::connect(pConnectivitySettingsManager.data(), &ConnectivitySettingsManager::newConnectivityResultAvailable,
                      [&]([[maybe_unused]] const QString& a, const QString& b, const ConnectivityNetwork& c) {
-                         pBrainView->loadNetwork(c, b);
+                         pBrainView->loadNetwork(c, b.toStdString());
                          pBrainView->setNetworkThreshold(0.9);
                      });
 
@@ -563,16 +570,16 @@ int main(int argc, char* argv[])
             int hIdx = it->first;
             QString hemi = (it->second.hemi() == 0) ? "lh" : "rh";
             QString surfType = QString::fromStdString(it->second.surf().empty() ? "inflated" : it->second.surf());
-            pModel->addSurface("sample", hemi, surfType, it->second);
+            pModel->addSurface("sample", hemi.toStdString(), surfType.toStdString(), it->second);
             if (tAnnotSet.size() > hIdx)
-                pModel->addAnnotation("sample", hemi, tAnnotSet[hIdx]);
+                pModel->addAnnotation("sample", hemi.toStdString(), tAnnotSet[hIdx]);
         }
 
         // Load source estimate and configure
-        QObject::connect(pBrainView, &BrainView::sourceEstimateLoaded, [&](int /*nTimePoints*/) {
+        pBrainView->callbacks().source_estimate_loaded = [&](int /*nTimePoints*/) {
             pBrainView->setSourceColormap("Jet");
             pBrainView->setSourceThresholds(0.0f, 0.5f, 10.0f);
-        });
+        };
         pBrainView->loadSourceEstimate(lhStcPath.toStdU16String(), rhStcPath.toStdU16String());
     }
 
@@ -581,7 +588,5 @@ int main(int argc, char* argv[])
     pConnectivitySettingsManager->onFreqBandChanged(static_cast<float>(pConnPanel->lower_frequency()), static_cast<float>(pConnPanel->upper_frequency()));
 
     pConnSettingsView->show();
-    pBrainView->show();
-
-    return a.exec();
+    return show_brain_scene(parser.value(backendOption).toStdString().c_str(), *pBrainView);
 }

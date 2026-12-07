@@ -7,9 +7,13 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+ * @brief    3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers,
+ *           and MNE Inspect's multimodal scene in a window of either backend.
  *
- * Runs without a GPU: it exercises the CPU side that feeds the renderer.
+ * Runs without a GPU: it exercises the CPU side that feeds the renderer. With --show qt or --show sdl it opens the
+ * multimodal scene of MNE Inspect - the orthogonal slices of an MRI volume, intracranial electrodes, a video overlay
+ * and picking - in the toolkit-free brain scene view (BrainSceneView), hosted by a Qt RenderSurfaceView or an SDL
+ * window; --frames N closes it after N frames, --png PATH writes a snapshot of it.
  * Geodesic distances on a 4 x 4 grid equal scipy.sparse.csgraph.dijkstra
  * (Manhattan distances); everything else is a closed form. Exits non-zero on
  * any mismatch. With MNE_CPP_FIGURE_DIR set, the interpolated grid with its
@@ -21,20 +25,14 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "brain_scene_window.h"
+
 #include <mne/base/base.h>
 #include <mne/channels/channels.h>
 #include <mne/connectivity/connectivity.h>
 #include <mne/inv/inv.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/mri/mri.h>
 #include <mne/viz/viz.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
-#include <QImage>
-#include <QPainter>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -50,6 +48,7 @@
 #include <map>
 #include <memory>
 #include <print>
+#include <span>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -60,7 +59,6 @@
 //=============================================================================================================
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 using namespace Eigen;
 
@@ -77,6 +75,17 @@ bool expect(bool condition, std::string_view what)
     return condition;
 }
 
+/** @return Whether a picture shows more than its black background. */
+bool any_of_rgb(const Image& image)
+{
+    for (std::size_t i = 0; i + 3 < image.rgba.size(); i += 4) {
+        if (image.rgba[i] > 16 || image.rgba[i + 1] > 16 || image.rgba[i + 2] > 16) {
+            return true;
+        }
+    }
+    return false;
+}
+
 
 //=============================================================================================================
 /**
@@ -90,10 +99,10 @@ bool expect(bool condition, std::string_view what)
  * @param[in] sensorValues Value of each sensor.
  * @param[in] electrodes  The lead.
  * @param[in] rayOrigin   Origin of the picking ray, in metres.
- * @param[in] slice       The MRI slice, in millimetres.
+ * @param[in] slice       The axial MRI slice.
  */
 void writeSceneFigure(const MatrixX3f& vertices, const VectorXf& values, const MatrixX3f& sensors, const Vector2f& sensorValues,
-                      const ElectrodeObject& electrodes, const Vector3f& rayOrigin, const SliceObject& slice)
+                      const ElectrodeObject& electrodes, const Vector3f& rayOrigin, const MRISliceObject& slice)
 {
     constexpr float kUnit = 0.01f; // one grid unit drawn as 1 cm
     const float low = sensorValues.minCoeff();
@@ -161,23 +170,13 @@ void writeSceneFigure(const MatrixX3f& vertices, const VectorXf& values, const M
     lead.set_background(Color::white());
     drawPane(lead, 1, std::format("sEEG lead, the ray picks {}", electrodes.selectedContact()));
 
-    // The slice in metres; the intensity window of the example in 8-bit grey values
-    const QImage rgba = slice.image().convertToFormat(QImage::Format_RGBA8888);
-    Image pixels = Image::transparent(rgba.width(), rgba.height());
-    for (int y = 0; y < rgba.height(); ++y) {
-        const uchar* line = rgba.constScanLine(y);
-        std::copy_n(line, static_cast<std::size_t>(rgba.width()) * 4, pixels.rgba.begin() + static_cast<std::ptrdiff_t>(y) * rgba.width() * 4);
-    }
-    std::vector<float> quad;
-    slice.generateQuadVertices(quad);
+    // The slice as a brain view draws it, opaque
     BrainSliceLayer layer;
-    layer.image = BrainTextureView{&pixels, 1};
-    for (std::size_t i = 0; i < std::min(quad.size(), layer.quad.size()); ++i) {
-        layer.quad[i] = i % 5 < 3 ? 0.001f * quad[i] : quad[i];
-    }
+    layer.image = BrainTextureView{&slice.image(), slice.revision()};
+    layer.quad = slice.quad();
     layer.opacity = 1.0f;
-    layer.window_center = slice.windowCenter() / 255.0f;
-    layer.window_width = slice.windowWidth() / 255.0f;
+    layer.window_center = slice.windowCenter();
+    layer.window_width = slice.windowWidth();
     BrainSnapshot mri;
     mri.scene().slices.push_back(layer);
     mri.view().preset = static_cast<int>(ViewPreset::Perspective);
@@ -187,9 +186,156 @@ void writeSceneFigure(const MatrixX3f& vertices, const VectorXf& values, const M
 
     FigureWriter::save(canvas.take(), "scene_data",
                        std::format("Left: the 4 x 4 grid coloured by the values interpolated from the two sensors above vertices 0 and 15 (vertex 5 = {:g}); "
-                                   "middle: the 4-contact sEEG lead with {} selected by the ray cast down through it; right: the axial slice the "
-                                   "SliceObject spans from -128 to 128 mm.",
+                                   "middle: the 4-contact sEEG lead with {} selected by the ray cast down through it; right: the axial slice of the "
+                                   "phantom volume, spanning -128 to 128 mm.",
                                    values(5), electrodes.selectedContact()));
+}
+
+//=============================================================================================================
+/**
+ * @return A phantom MRI volume of 128^3 voxels of 2 mm around the origin: head, brain and two ventricles as
+ * ellipsoids of 8-bit grey values.
+ */
+std::unique_ptr<MRIVolume> phantomVolume()
+{
+    constexpr int kSize = 128;
+    auto volume = std::make_unique<MRIVolume>();
+    volume->version = MRI_MGH_VERSION;
+    volume->width = kSize;
+    volume->height = kSize;
+    volume->depth = kSize;
+    volume->nframes = 1;
+    volume->xsize = 2.0f;
+    volume->ysize = 2.0f;
+    volume->zsize = 2.0f;
+    volume->slices.resize(kSize);
+    // Grey value and semi-axes in voxels; the ventricles sit left and right of the centre
+    struct Ellipsoid
+    {
+        unsigned char grey;
+        float x;
+        float rx;
+        float ry;
+        float rz;
+    };
+    constexpr std::array<Ellipsoid, 4> kParts = {Ellipsoid{90, 64.0f, 50.0f, 60.0f, 56.0f}, Ellipsoid{170, 64.0f, 43.0f, 53.0f, 48.0f},
+                                                 Ellipsoid{40, 56.0f, 4.0f, 15.0f, 8.0f}, Ellipsoid{40, 72.0f, 4.0f, 15.0f, 8.0f}};
+    for (int z = 0; z < kSize; ++z) {
+        MRISlice& slice = volume->slices[static_cast<std::size_t>(z)];
+        slice.width = kSize;
+        slice.height = kSize;
+        slice.pixelFormat = FIFFV_MRI_PIXEL_BYTE;
+        slice.pixels.assign(static_cast<std::size_t>(kSize) * kSize, 0);
+        for (int y = 0; y < kSize; ++y) {
+            for (int x = 0; x < kSize; ++x) {
+                for (const Ellipsoid& part : kParts) {
+                    const float dx = (static_cast<float>(x) - part.x) / part.rx;
+                    const float dy = (static_cast<float>(y) - 64.0f) / part.ry;
+                    const float dz = (static_cast<float>(z) - 64.0f) / part.rz;
+                    if (dx * dx + dy * dy + dz * dz <= 1.0f) {
+                        slice.pixels[static_cast<std::size_t>(y) * kSize + static_cast<std::size_t>(x)] = part.grey;
+                    }
+                }
+            }
+        }
+    }
+    return volume;
+}
+
+//=============================================================================================================
+/**
+ * @return Intracranial electrodes around the phantom: two sEEG depth leads through the brain and an ECoG grid on it.
+ */
+IEEGImplantation phantomElectrodes()
+{
+    std::vector<IEEGContact> contacts;
+    for (int k = 0; k < 8; ++k) {
+        const float step = 0.005f * static_cast<float>(k);
+        IEEGContact left;
+        left.name = "LA" + std::to_string(k + 1);
+        left.position = Vector3f(-0.06f + step, 0.01f, 0.02f);
+        IEEGContact right;
+        right.name = "RH" + std::to_string(k + 1);
+        right.position = Vector3f(0.06f - step, -0.02f, 0.0f);
+        contacts.push_back(left);
+        contacts.push_back(right);
+    }
+    for (int row = 0; row < 4; ++row) {
+        for (int column = 0; column < 4; ++column) {
+            IEEGContact grid;
+            grid.name = "G" + std::to_string(4 * row + column + 1);
+            grid.position = Vector3f(-0.015f + 0.01f * static_cast<float>(column), -0.015f + 0.01f * static_cast<float>(row), 0.1f);
+            contacts.push_back(grid);
+        }
+    }
+    return IEEGImplantation(contacts);
+}
+
+//=============================================================================================================
+/**
+ * @param[in] width    Width in pixels.
+ * @param[in] height   Height in pixels.
+ *
+ * @return A synthetic camera frame: a warm gradient with a grid, standing in for an operating-room video.
+ */
+Image videoFrame(int width, int height)
+{
+    Image frame = Image::transparent(width, height);
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            const bool line = x % 16 == 0 || y % 16 == 0;
+            const std::size_t i = (static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x)) * 4;
+            frame.rgba[i] = line ? 255 : static_cast<std::uint8_t>(150 + (105 * x) / width);
+            frame.rgba[i + 1] = line ? 255 : static_cast<std::uint8_t>(90 + (80 * y) / height);
+            frame.rgba[i + 2] = line ? 255 : 70;
+            frame.rgba[i + 3] = 255;
+        }
+    }
+    return frame;
+}
+
+//=============================================================================================================
+/**
+ * Shows MNE Inspect's multimodal scene in a window of one backend.
+ *
+ * @param[in] backend   "qt" or "sdl".
+ * @param[in] frames    Frames to draw before closing; -1 to run until the window closes.
+ * @param[in] png       Snapshot file to write; empty for none.
+ *
+ * @return The exit code.
+ */
+int showMultimodalScene(const std::string& backend, int frames, const std::filesystem::path& png)
+{
+    //! [brain_scene_view_window_usage]
+    // The scene of MNE Inspect: the slices of an MRI volume, intracranial electrodes and a video overlay
+    const std::unique_ptr<MRIVolume> volume = phantomVolume();
+    const std::vector<MRISliceObject> slices = MRISliceObject::orthogonal(*volume, Vector3f::Zero());
+    ElectrodeObject electrodes;
+    electrodes.setImplantation(phantomElectrodes());
+
+    BrainSceneView view; // nothing loads on a worker here; a view that streams takes the host's dispatcher
+    for (std::size_t i = 0; i < slices.size(); ++i) {
+        view.setSlice(static_cast<int>(i), &slices[i]);
+    }
+    view.setElectrodes(&electrodes);
+    view.setVideoOverlayEnabled(true);
+    view.setVideoOverlayFocusPosition(Vector3f(0.1f, 0.02f, 0.07f));
+    view.setVideoOverlaySize(0.07f);
+    view.pushVideoOverlayFrame(videoFrame(160, 120));
+    view.setCameraFocusOverride(Vector3f::Zero(), 0.26f);
+    view.callbacks().picked = [](const PickResult& pick) {
+        std::println("picked {}: {}", static_cast<int>(pick.kind), pick.label);
+    };
+    //! [brain_scene_view_window_usage]
+    if (!png.empty()) {
+        // The same frame in software, as the documentation shows it
+        if (!view.savePng(png, 960, 640)) {
+            std::println(stderr, "Cannot write {}", png.string());
+            return EXIT_FAILURE;
+        }
+        std::println("Wrote {}", png.string());
+    }
+    return backend.empty() ? EXIT_SUCCESS : show_brain_scene(backend.c_str(), view, frames);
 }
 
 } // namespace
@@ -200,7 +346,23 @@ void writeSceneFigure(const MatrixX3f& vertices, const VectorXf& values, const M
 
 int main(int argc, char* argv[])
 {
-    QApplication app(argc, argv); // BrainView is a widget
+    const std::span<char*> args(argv, static_cast<std::size_t>(argc));
+    std::string backend;
+    int frames = -1;
+    std::filesystem::path png;
+    for (std::size_t i = 1; i < args.size(); ++i) {
+        const std::string_view arg = args[i];
+        if (arg == "--show" && i + 1 < args.size()) {
+            backend = args[++i];
+        } else if (arg == "--frames" && i + 1 < args.size()) {
+            frames = std::atoi(args[++i]);
+        } else if (arg == "--png" && i + 1 < args.size()) {
+            png = args[++i];
+        }
+    }
+    if (!backend.empty() || !png.empty()) {
+        return showMultimodalScene(backend, frames, png);
+    }
     bool ok = true;
 
     // 4 x 4 vertex grid with 1 mm spacing, 4-connected; vertex v = 4 * row + column
@@ -247,7 +409,7 @@ int main(int argc, char* argv[])
         shaft[k].name = "LH" + std::to_string(k + 1);
         shaft[k].position = Eigen::Vector3f(0.010f + 0.0035f * float(k), -0.020f, 0.005f); // surface RAS, metres
     }
-    ElectrodeObject electrodes; // a view of the implantation, drawn by BrainView::setElectrodes()
+    ElectrodeObject electrodes; // a view of the implantation, drawn by BrainSceneView::setElectrodes()
     electrodes.setImplantation(IEEGImplantation(shaft));
     electrodes.selectContact("LH3");
     float contactDistance = 0.0f;
@@ -257,41 +419,38 @@ int main(int argc, char* argv[])
                  "ElectrodeObject: 4 contacts on one shaft, a ray through LH3 picks it");
 
     //! [slice_object_usage]
-    QImage axial(256, 256, QImage::Format_Grayscale8); // a phantom: head, brain and two ventricles
-    axial.fill(0);
-    QPainter phantom(&axial);
-    phantom.setPen(Qt::NoPen);
-    for (const auto& [grey, x, rx, ry] : {std::tuple{90, 128, 100, 120}, std::tuple{170, 128, 86, 106}, std::tuple{40, 112, 8, 30}, std::tuple{40, 144, 8, 30}}) {
-        phantom.setBrush(QColor(grey, grey, grey));
-        phantom.drawEllipse(QPoint(x, 128), rx, ry);
-    }
-    phantom.end();
-    Matrix4d voxelToWorld = Matrix4d::Identity(); // 1 mm voxels, origin at the volume centre
-    voxelToWorld.block<3, 1>(0, 3) = Vector3d(-128.0, -128.0, -128.0);
-    SliceObject slice;
-    slice.setSlice(axial, mne::SliceOrientation::Axial, 128, voxelToWorld); // the z = 0 mm plane
-    slice.setWindowLevel(100.0f, 200.0f);
-    std::vector<float> quad; // 4 corners x (x, y, z, u, v)
-    slice.generateQuadVertices(quad);
+    const std::unique_ptr<MRIVolume> volume = phantomVolume();                                  // head, brain and two ventricles in 2 mm voxels
+    std::vector<MRISliceObject> slices = MRISliceObject::orthogonal(*volume, Vector3f::Zero()); // axial, coronal, sagittal
+    MRISliceObject& slice = slices.front();
+    slice.setWindowLevel(0.4f, 0.8f);                        // intensity window, 0 to 1
+    const std::array<float, 20> quad = slice.quad();         // 4 corners x (x, y, z, u, v), metres
+    const Vector3f centre = slice.voxelAt(Vector3f::Zero()); // the voxel a pick at the origin lands on
     //! [slice_object_usage]
-    ok &= expect(quad.size() == 20 && quad[0] == -128.0f && quad[1] == -128.0f && quad[2] == 0.0f && quad[15] == 128.0f && quad[16] == 128.0f && quad[17] == 0.0f && quad[18] == 1.0f && slice.windowWidth() == 200.0f,
-                 "SliceObject: the axial slice 128 spans [-128, 128] mm in x and y at z = 0");
+    const auto spans = [&quad](int axis) {
+        return std::abs(std::abs(quad[static_cast<std::size_t>(axis)]) - 0.128f) < 1e-5f && std::abs(std::abs(quad[static_cast<std::size_t>(15 + axis)]) - 0.128f) < 1e-5f;
+    };
+    ok &= expect(slices.size() == 3 && slice.orientation() == SliceOrientation::Axial && spans(0) && spans(1) && std::abs(quad[2]) < 1e-6f && quad[18] == 1.0f &&
+                     centre.isApprox(Vector3f::Constant(64.0f)) && slice.windowWidth() == 0.8f,
+                 "MRISliceObject: the axial slice through the centre spans [-128, 128] mm in x and y at z = 0");
 
     //! [video_overlay_usage]
-    VideoOverlay overlay; // CPU-side state; the renderer uploads frame() when frameGeneration() changes
-    overlay.setEnabled(true);
-    overlay.setFocusPosition(QVector3D(0.0f, 0.0f, 0.08f));
-    overlay.setSizeMeters(0.05f);
-    QImage frame(64, 48, QImage::Format_RGB32);
-    frame.fill(Qt::darkGreen);
-    overlay.setFrame(frame);
-    overlay.setFrame(QImage()); // null frames are ignored
+    BrainSceneView videoView; // the video overlay is part of the brain scene; a frame is uploaded once per change
+    videoView.setVideoOverlayEnabled(true);
+    videoView.setVideoOverlayFocusPosition(Vector3f(0.0f, 0.0f, 0.08f));
+    videoView.setVideoOverlaySize(0.05f);
+    videoView.pushVideoOverlayFrame(videoFrame(64, 48));
+    videoView.pushVideoOverlayFrame(Image{}); // empty frames are ignored
     //! [video_overlay_usage]
-    ok &= expect(overlay.isEnabled() && overlay.hasFrame() && overlay.frameGeneration() == 1 && overlay.frame().size() == QSize(64, 48),
-                 "VideoOverlay keeps the first frame and ignores the null one");
+    GPUFrameTarget videoTarget;
+    videoTarget.pixel_width = 320;
+    videoTarget.pixel_height = 240;
+    const GPUFrame videoFrameDrawn = videoView.frame(videoTarget);
+    const std::size_t videoDraws = videoFrameDrawn.passes.empty() ? 0 : videoFrameDrawn.passes.front().draws.size();
+    ok &= expect(videoView.isVideoOverlayEnabled() && videoDraws >= 1 && any_of_rgb(videoView.snapshot(160, 120)),
+                 "BrainSceneView draws the video overlay of the first frame and ignores the empty one");
 
     //! [multimodal_scene_usage]
-    MultimodalScene scene;
+    SceneState scene; // the layers, time cursor and picks MNE Inspect's docks share
     scene.registerBoundsFn(SceneLayerKind::Electrode, [](const SceneLayer& layer, Vector3f& bbMin, Vector3f& bbMax) {
         const auto* object = static_cast<const ElectrodeObject*>(layer.payload.get());
         const Eigen::MatrixX3f positions = object->implantation().positions();
@@ -312,7 +471,7 @@ int main(int argc, char* argv[])
     scene.worldBounds(bbMin, bbMax); // union over visible layers with a bounds function
     //! [multimodal_scene_usage]
     ok &= expect(scene.layers().size() == 1 && bbMin.isApprox(Vector3f(0.010f, -0.020f, 0.005f)) && bbMax.isApprox(Vector3f(0.0205f, -0.020f, 0.005f)) && scene.overlayFmid() == 4.0f,
-                 "MultimodalScene bounds equal the electrode extent");
+                 "SceneState bounds equal the electrode extent");
     scene.setLayerVisible("seeg_LH", false);
     scene.worldBounds(bbMin, bbMax);
     ok &= expect(bbMin == Vector3f::Constant(-1.0f) && bbMax == Vector3f::Constant(1.0f), "Hiding the only layer falls back to the unit cube");
@@ -333,7 +492,7 @@ int main(int argc, char* argv[])
     //! [pick_result_usage]
     ok &= expect(!hitBefore && is_hit(lastPick) && lastPick.sourceId == "seeg_LH" && lastPick.world.isApprox(Vector3f(0.010f, -0.020f, 0.005f)) && lastPick.value == 3.5f &&
                      lastPick.objectId == -1,
-                 "MultimodalScene keeps the reported contact pick");
+                 "SceneState keeps the reported contact pick");
 
     //! [brain_surface_usage]
     // A 2 x 2 cm flat patch at z = 0 (metres), picked by a ray cast straight down
@@ -342,7 +501,7 @@ int main(int argc, char* argv[])
     MatrixX3i patchTriangles(2, 3);
     patchTriangles << 0, 1, 2, 0, 2, 3;
     BrainSurface patch;
-    patch.createFromData(patchVertices, patchTriangles, to_color(QColor(Qt::gray)));
+    patch.createFromData(patchVertices, patchTriangles, Color{160, 160, 164});
     patch.setHemi(0);
     float hitDistance = 0.0f;
     int hitVertex = -1;
@@ -458,15 +617,15 @@ int main(int argc, char* argv[])
                  "BrainDataLoader: the helmet loads and moves with the transform; a missing file yields no sensors");
 
     //! [multi_view_layout_usage]
-    MultiViewLayout layout;
-    layout.setSplitX(0.25f);
-    const QSize canvas(800, 600);
-    const QRect left = layout.slotRect(0, 2, canvas);
-    const QRect bottomRight = layout.slotRect(2, 3, canvas);
-    const SplitterHit onBar = layout.hitTestSplitter(QPoint(200, 300), 2, canvas);
+    PaneLayout layout; // the panes of a multi-pane brain view
+    layout.set_split_x(0.25f);
+    const PixelSize canvas{800, 600};
+    const PixelRect left = layout.slot_rect(0, 2, canvas);
+    const PixelRect bottomRight = layout.slot_rect(2, 3, canvas);
+    const SplitterHit onBar = layout.hit_test_splitter(Point{200.0, 300.0}, 2, canvas);
     //! [multi_view_layout_usage]
-    ok &= expect(left == QRect(0, 0, 200, 600) && bottomRight == QRect(200, 300, 600, 300) && onBar == SplitterHit::Vertical,
-                 "MultiViewLayout: a 25 % split puts the bar at x = 200");
+    ok &= expect(left == PixelRect{0, 0, 200, 600} && bottomRight == PixelRect{200, 300, 600, 300} && onBar == SplitterHit::Vertical,
+                 "PaneLayout: a 25 % split puts the bar at x = 200");
 
     //! [sensor_field_mapper_usage]
     // Contour spacing for a field map spanning +-120 fT with about 10 lines
@@ -479,17 +638,21 @@ int main(int argc, char* argv[])
     ok &= expect(std::abs(contourSpacing - 50e-15f) < 1e-20f && headKey == "bem_head", "SensorFieldMapper: 50 fT contours, EEG map on bem_head");
 
     //! [brain_view_usage]
-    BrainView view; // QRhi widget; nothing is rendered until it is shown
-    view.setViewCount(2);
-    const bool twoPanes = view.viewCount() == 2 && view.viewMode() == BrainView::MultiView;
-    LiveMarker trackerTip;
-    trackerTip.position = QVector3D(0.0f, 0.08f, 0.04f);
-    trackerTip.color = Qt::yellow;
-    view.setLiveMarkers({trackerTip}); // transient, does not move the camera
+    BrainSceneTree tree; // the objects of the scene, listed by any item tree view
+    BrainSceneView view; // draws in any host: qt::RenderSurfaceView, sdl::SDLHost, or snapshot() in software
+    view.setTree(&tree);
+    tree.addSensors("EEG", std::vector<BrainSceneTree::Sensor>{{"EEG 001", {Vector3f(0.0f, 0.0f, 0.09f), 0.004f, std::nullopt}, Color{0, 200, 220}}});
+    view.setViewCount(2); // two panes, each with its own camera and render state
+    const bool twoPanes = view.viewCount() == 2 && view.viewMode() == BrainSceneView::MultiView;
+    view.setVisualizationEditTarget(1);
+    view.setShaderMode("Holographic");                                                                   // only the second pane
+    view.setLiveMarkers({BrainMarker{Vector3f(0.0f, 0.08f, 0.04f), Color{255, 255, 0}, 0.003f, false}}); // transient, does not move the camera
+    const Image picture = view.snapshot(320, 200);
     view.clearLiveMarkers();
     view.setViewCount(1);
     //! [brain_view_usage]
-    ok &= expect(twoPanes && view.viewCount() == 1, "BrainView switches between two panes and a single view");
+    ok &= expect(twoPanes && view.viewCount() == 1 && view.shaderModeForTarget(1) == "Holographic" && any_of_rgb(picture),
+                 "BrainSceneView switches between two panes and a single view and draws the sensor in software");
 
     if (FigureWriter::enabled()) {
         writeSceneFigure(vertices, atVertices, sensors, Vector2f(1.0f, 4.0f), electrodes, Vector3f(0.017f, -0.020f, 1.0f), slice);

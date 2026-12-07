@@ -21,6 +21,7 @@
 #include <mne/fwd/fwd.h>
 #include <mne/inv/inv.h>
 #include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -103,12 +104,14 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    // The model outlives the view that shows it
-    std::unique_ptr<BrainTreeModel> pModel;
-    std::unique_ptr<BrainView> pViewer;
+    // The tree outlives the view that shows it, the view the widget that draws it
+    std::unique_ptr<BrainSceneTree> pModel;
+    std::unique_ptr<BrainSceneView> pView;
+    std::unique_ptr<RenderSurfaceView> pViewer;
     if (settings.gui && app) {
-        pModel = std::make_unique<BrainTreeModel>();
-        pViewer = std::make_unique<BrainView>();
+        pModel = std::make_unique<BrainSceneTree>();
+        pView = std::make_unique<BrainSceneView>(queued_dispatcher(app.get()));
+        pViewer = std::make_unique<RenderSurfaceView>();
         pModel->addDipoles(set);
 
         // Load brain surface if available
@@ -119,7 +122,8 @@ int main(int argc, char* argv[])
             }
         }
 
-        pViewer->setModel(pModel.get());
+        pView->setTree(pModel.get());
+        pViewer->setClient(pView.get());
         pViewer->resize(800, 600);
         pViewer->show();
     }

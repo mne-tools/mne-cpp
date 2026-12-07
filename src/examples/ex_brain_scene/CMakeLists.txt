@@ -5,25 +5,50 @@
 cmake_minimum_required(VERSION 3.14)
 project(ex_brain_scene LANGUAGES CXX)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Gui Widgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Widgets)
-
-# qt_add_executable links the Emscripten runtime (embind) that Qt's WebAssembly build needs
-if(QT_VERSION_MAJOR GREATER_EQUAL 6)
-    qt_add_executable(${PROJECT_NAME} main.cpp)
+# The checks are toolkit-free; --show qt|sdl opens MNE Inspect's multimodal scene in the backends that are built.
+# ex_brain_scene_window shows a brain scene in either backend, one source file per backend (or one that reports it
+# missing), for this and the other examples with a brain scene window.
+set(WINDOW_SOURCES brain_scene_window.h brain_scene_window.cpp)
+if(TARGET mne_viz_qt)
+    find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Gui Widgets)
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Widgets)
+    list(APPEND WINDOW_SOURCES brain_scene_window_qt.cpp)
 else()
-    add_executable(${PROJECT_NAME} main.cpp)
+    list(APPEND WINDOW_SOURCES brain_scene_window_qt_unavailable.cpp)
+endif()
+if(TARGET mne_viz_sdl)
+    list(APPEND WINDOW_SOURCES brain_scene_window_sdl.cpp)
+else()
+    list(APPEND WINDOW_SOURCES brain_scene_window_sdl_unavailable.cpp)
+endif()
+add_library(ex_brain_scene_window STATIC ${WINDOW_SOURCES})
+target_include_directories(ex_brain_scene_window PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(ex_brain_scene_window PUBLIC mne_viz)
+if(TARGET mne_viz_qt)
+    target_link_libraries(ex_brain_scene_window PRIVATE mne_viz_qt Qt${QT_VERSION_MAJOR}::Widgets)
+endif()
+if(TARGET mne_viz_sdl)
+    target_link_libraries(ex_brain_scene_window PRIVATE mne_viz_sdl)
+endif()
+if(NOT BUILD_SHARED_LIBS)
+    target_compile_definitions(ex_brain_scene_window PRIVATE STATICBUILD)
 endif()
 
+add_executable(${PROJECT_NAME} main.cpp)
+
 target_link_libraries(${PROJECT_NAME} PRIVATE
-  Qt${QT_VERSION_MAJOR}::Core
-  Qt${QT_VERSION_MAJOR}::Gui
-  Qt${QT_VERSION_MAJOR}::Widgets
-  mne_viz_qt
+  ex_brain_scene_window
+  mne_viz
+  mne_mri
   mne_channels
   mne_inv
   mne_connectivity
   Eigen3::Eigen
+)
+
+set_target_properties(${PROJECT_NAME} PROPERTIES
+  WIN32_EXECUTABLE FALSE
+  MACOSX_BUNDLE FALSE
 )
 
 if(NOT BUILD_SHARED_LIBS)
@@ -31,5 +56,9 @@ if(NOT BUILD_SHARED_LIBS)
 endif()
 
 if(BUILD_TESTS)
-    mne_add_test(${PROJECT_NAME} LABELS example unit TIMEOUT 120 ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+    mne_add_test(${PROJECT_NAME} LABELS example unit TIMEOUT 120)
+    mne_add_test(${PROJECT_NAME}_sdl COMMAND $<TARGET_FILE:${PROJECT_NAME}> --show sdl --frames 5 ENVIRONMENT SDL_VIDEODRIVER=dummy
+                 LABELS example unit TIMEOUT 120 REQUIRES_TARGETS mne_viz_sdl)
+    mne_add_test(${PROJECT_NAME}_qt COMMAND $<TARGET_FILE:${PROJECT_NAME}> --show qt --frames 5 ENVIRONMENT QT_QPA_PLATFORM=offscreen
+                 LABELS example unit TIMEOUT 120 REQUIRES_TARGETS mne_viz_qt)
 endif()

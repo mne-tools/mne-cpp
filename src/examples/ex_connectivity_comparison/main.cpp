@@ -31,6 +31,8 @@
 #include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
+#include <brain_scene_window.h>
+
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
@@ -278,6 +280,9 @@ int main(int argc, char* argv[])
     parser.addOption(freqMinOption);
     parser.addOption(freqMaxOption);
 
+    QCommandLineOption backendOption("backend", "Window of the brain scene: qt or sdl.", "name", "qt");
+    parser.addOption(backendOption);
+
     parser.process(a);
 
     // Init from arguments
@@ -510,14 +515,16 @@ int main(int argc, char* argv[])
         return writeComparisonFigures(lNetworks, bDoSourceLoc ? &tSurfSetInflated : nullptr, iNumTrials) ? 0 : 1;
     }
 
-    // Create BrainView for visualization
-    BrainView* pBrainView = new BrainView();
-    BrainTreeModel* pModel = new BrainTreeModel();
-    pBrainView->setModel(pModel);
+    // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
+    BrainSceneTree sceneTree;
+    BrainSceneView brainView(queued_dispatcher(&a));
+    BrainSceneTree* pModel = &sceneTree;
+    BrainSceneView* pBrainView = &brainView;
+    pBrainView->setTree(pModel);
 
     // Load all networks
     for (int j = 0; j < std::ssize(lNetworks); ++j) {
-        pBrainView->loadNetwork(lNetworks[j], QString::fromStdString(lNetworks[j].method()));
+        pBrainView->loadNetwork(lNetworks[j], lNetworks[j].method());
     }
     pBrainView->setNetworkThreshold(0.9);
 
@@ -560,16 +567,16 @@ int main(int argc, char* argv[])
             int hIdx = it->first;
             QString hemi = (it->second.hemi() == 0) ? "lh" : "rh";
             QString surfType = QString::fromStdString(it->second.surf().empty() ? "inflated" : it->second.surf());
-            pModel->addSurface("sample", hemi, surfType, it->second);
+            pModel->addSurface("sample", hemi.toStdString(), surfType.toStdString(), it->second);
             if (tAnnotSet.size() > hIdx)
-                pModel->addAnnotation("sample", hemi, tAnnotSet[hIdx]);
+                pModel->addAnnotation("sample", hemi.toStdString(), tAnnotSet[hIdx]);
         }
 
         // Load source estimate and configure
-        QObject::connect(pBrainView, &BrainView::sourceEstimateLoaded, [&](int /*nTimePoints*/) {
+        pBrainView->callbacks().source_estimate_loaded = [&](int /*nTimePoints*/) {
             pBrainView->setSourceColormap("Jet");
             pBrainView->setSourceThresholds(0.0f, 0.5f, 10.0f);
-        });
+        };
         pBrainView->loadSourceEstimate(lhStcPath.toStdU16String(), rhStcPath.toStdU16String());
     }
 
@@ -584,7 +591,5 @@ int main(int argc, char* argv[])
     pConnPanel->set_callbacks(std::move(connCallbacks));
 
     pConnSettingsView->show();
-    pBrainView->show();
-
-    return a.exec();
+    return show_brain_scene(parser.value(backendOption).toStdString().c_str(), *pBrainView);
 }

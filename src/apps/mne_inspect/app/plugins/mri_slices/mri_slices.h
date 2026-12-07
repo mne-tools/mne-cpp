@@ -89,7 +89,7 @@ public:
      * not yet hooked up — see plugins/README.md.
      *
      * On success the crosshair is reset to the volume centre and the three
-     * ortho `SliceObject`s are rebuilt accordingly.
+     * ortho `MRISliceObject`s are rebuilt accordingly.
      *
      * @param[in] path   Path to the volume file.
      * @return true on success.

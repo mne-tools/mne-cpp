@@ -34,6 +34,8 @@
 #include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
+#include <brain_scene_window.h>
+
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
@@ -392,6 +394,8 @@ int main(int argc, char* argv[])
     parser.addOption(methodOption);
     parser.addOption(snrOption);
     parser.addOption(evokedIndexOption);
+    QCommandLineOption backendOption("backend", "Window of the brain scene: qt or sdl.", "name", "qt");
+    parser.addOption(backendOption);
     parser.process(a);
 
     bool bAddRtSourceLoc = false;
@@ -510,24 +514,27 @@ int main(int argc, char* argv[])
     }
 
     //Create 3D data model
-    BrainView* pBrainView = new BrainView();
-    BrainTreeModel* pModel = new BrainTreeModel();
-    pBrainView->setModel(pModel);
+    // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
+    BrainSceneTree sceneTree;
+    BrainSceneView brainView(queued_dispatcher(&a));
+    BrainSceneTree* pModel = &sceneTree;
+    BrainSceneView* pBrainView = &brainView;
+    pBrainView->setTree(pModel);
 
     //Add fressurfer surface set including both hemispheres
     for (auto it = tSurfSet.data().cbegin(); it != tSurfSet.data().cend(); ++it) {
         int hIdx = it->first;
         QString hemi = (it->second.hemi() == 0) ? "lh" : "rh";
         QString surfType = QString::fromStdString(it->second.surf().empty() ? "inflated" : it->second.surf());
-        pModel->addSurface(parser.value(subjectOption), hemi, surfType, it->second);
+        pModel->addSurface(parser.value(subjectOption).toStdString(), hemi.toStdString(), surfType.toStdString(), it->second);
         if (tAnnotSet.size() > hIdx)
-            pModel->addAnnotation(parser.value(subjectOption), hemi, tAnnotSet[hIdx]);
+            pModel->addAnnotation(parser.value(subjectOption).toStdString(), hemi.toStdString(), tAnnotSet[hIdx]);
     }
 
     //Read and show BEM
     BEMSurfaceSet t_Bem((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif").toStdU16String());
     for (std::size_t i = 0; i < t_Bem.size(); ++i) {
-        pModel->addBemSurface(parser.value(subjectOption), "BEM", t_Bem[i]);
+        pModel->addBemSurface(parser.value(subjectOption).toStdString(), "BEM", t_Bem[i]);
     }
 
     //Read and show sensor helmets
@@ -567,14 +574,12 @@ int main(int argc, char* argv[])
         }
 
         // Load source estimate and configure visualization
-        QObject::connect(pBrainView, &BrainView::sourceEstimateLoaded, [&](int /*nTimePoints*/) {
+        pBrainView->callbacks().source_estimate_loaded = [&](int /*nTimePoints*/) {
             pBrainView->setSourceColormap("Jet");
             pBrainView->setSourceThresholds(0.0f, 0.5f, 10.0f);
-        });
+        };
         pBrainView->loadSourceEstimate(lhStcPath.toStdU16String(), rhStcPath.toStdU16String());
     }
 
-    pBrainView->show();
-
-    return a.exec();
+    return show_brain_scene(parser.value(backendOption).toStdString().c_str(), *pBrainView);
 }

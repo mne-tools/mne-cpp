@@ -43,6 +43,7 @@ set(MNE_LIBS_REQUIRED
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
+    ex_brain_scene_window
   ${QT_REQUIRED_COMPONENT_LIBS}
   ${MNE_LIBS_REQUIRED}
   Eigen3::Eigen

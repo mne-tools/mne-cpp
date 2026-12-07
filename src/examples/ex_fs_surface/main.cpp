@@ -11,8 +11,8 @@
  * @date     July, 2012
  * @brief    Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.
  *
- * The surfaces are shown in a BrainWindow, the QWindow host of the 3-D brain view, so the example runs on a
- * QGuiApplication and needs no Qt Widgets.
+ * The surfaces are objects of a BrainSceneTree shown by the toolkit-free BrainSceneView, in a Qt RenderSurfaceView
+ * or, with --backend sdl, in an SDL window.
  *
  * With MNE_CPP_FIGURE_DIR set, the pial, inflated and white surfaces are rendered on the CPU (BrainSnapshot) and
  * written as figures, and the example exits instead of opening the interactive view.
@@ -27,11 +27,13 @@
 #include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
+#include <brain_scene_window.h>
+
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QGuiApplication>
+#include <QApplication>
 #include <QCommandLineParser>
 
 //=============================================================================================================
@@ -138,7 +140,7 @@ bool writeSurfaceFigure(const std::string& subject, const std::filesystem::path&
  */
 int main(int argc, char* argv[])
 {
-    QGuiApplication a(argc, argv);
+    QApplication a(argc, argv);
 
     // Command Line Parser
     QCommandLineParser parser;
@@ -152,6 +154,8 @@ int main(int argc, char* argv[])
     parser.addOption(hemiOption);
     parser.addOption(subjectOption);
     parser.addOption(subjectPathOption);
+    QCommandLineOption backendOption("backend", "Window of the brain scene: qt or sdl.", "name", "qt");
+    parser.addOption(backendOption);
 
     parser.process(a);
 
@@ -176,18 +180,18 @@ int main(int argc, char* argv[])
     //
     FreeSurferSurfaceSet tSurfSetPial(subject.toStdString(), hemi, "pial", subjectPath.toStdU16String());
 
-    //! [brain_window_usage]
-    // The brain view in a plain QWindow: no Qt Widgets, its own QRhi and swap chain
-    BrainTreeModel model;
-    BrainWindow window;
-    window.core()->setModel(&model);
-    window.setTitle(QString("FreeSurfer surfaces of %1").arg(subject));
-    window.resize(1024, 768);
-    //! [brain_window_usage]
+    //! [brain_scene_tree_usage]
+    // The surfaces as objects of a scene tree, shown by the toolkit-free brain scene view in a window of either
+    // backend: --backend qt (default) or sdl
+    BrainSceneTree model;
+    BrainSceneView view(queued_dispatcher(&a));
+    view.setTree(&model);
+    view.setActiveSurface("pial");
+    //! [brain_scene_tree_usage]
 
     for (auto it = tSurfSetPial.data().cbegin(); it != tSurfSetPial.data().cend(); ++it) {
         QString sHemi = (it->second.hemi() == 0) ? "lh" : "rh";
-        model.addSurface(subject, sHemi, "pial", it->second);
+        model.addSurface(subject.toStdString(), sHemi.toStdString(), "pial", it->second);
     }
 
     //
@@ -196,7 +200,7 @@ int main(int argc, char* argv[])
     FreeSurferSurfaceSet tSurfSetInflated(subject.toStdString(), hemi, "inflated", subjectPath.toStdU16String());
     for (auto it = tSurfSetInflated.data().cbegin(); it != tSurfSetInflated.data().cend(); ++it) {
         QString sHemi = (it->second.hemi() == 0) ? "lh" : "rh";
-        model.addSurface(subject, sHemi, "inflated", it->second);
+        model.addSurface(subject.toStdString(), sHemi.toStdString(), "inflated", it->second);
     }
 
     //
@@ -205,7 +209,7 @@ int main(int argc, char* argv[])
     FreeSurferSurfaceSet tSurfSetOrig(subject.toStdString(), hemi, "orig", subjectPath.toStdU16String());
     for (auto it = tSurfSetOrig.data().cbegin(); it != tSurfSetOrig.data().cend(); ++it) {
         QString sHemi = (it->second.hemi() == 0) ? "lh" : "rh";
-        model.addSurface(subject, sHemi, "orig", it->second);
+        model.addSurface(subject.toStdString(), sHemi.toStdString(), "orig", it->second);
     }
 
     //
@@ -214,10 +218,8 @@ int main(int argc, char* argv[])
     FreeSurferSurfaceSet tSurfSetWhite(subject.toStdString(), hemi, "white", subjectPath.toStdU16String());
     for (auto it = tSurfSetWhite.data().cbegin(); it != tSurfSetWhite.data().cend(); ++it) {
         QString sHemi = (it->second.hemi() == 0) ? "lh" : "rh";
-        model.addSurface(subject, sHemi, "white", it->second);
+        model.addSurface(subject.toStdString(), sHemi.toStdString(), "white", it->second);
     }
 
-    window.show();
-
-    return a.exec();
+    return show_brain_scene(parser.value(backendOption).toStdString().c_str(), view);
 }

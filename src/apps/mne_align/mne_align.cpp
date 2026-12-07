@@ -284,11 +284,11 @@ void MneAlign::loadSettings()
             m_pSplitter->restoreState(ss);
     }
 
-    // viewCount and renderMode are owned by BrainView and have already
+    // viewCount and renderMode are owned by the brain view and have already
     // been restored in its constructor; the toolbar combos are kept in
-    // sync via the BrainView → Align3DView → MneAlign signal chain set up
+    // sync via the BrainSceneView → Align3DView → MneAlign callback chain set up
     // in buildMenus(). Here we only restore the cameraPreset (which has
-    // no BrainView equivalent — BrainView stores the resulting camera
+    // no brain view equivalent — the view stores the resulting camera
     // quaternion) and the last BEM path.
     const int cameraPreset = qBound(0, s.value(QStringLiteral("cameraPreset"), 1).toInt(), 6);
     const QString bemPath = s.value(QStringLiteral("lastBemPath")).toString();

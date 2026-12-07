@@ -29,6 +29,8 @@
 #include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
+#include <brain_scene_window.h>
+
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
@@ -381,6 +383,9 @@ int main(int argc, char* argv[])
     parser.addOption(subjectOption);
     parser.addOption(subjectPathOption);
 
+    QCommandLineOption backendOption("backend", "Window of the brain scene: qt or sdl.", "name", "qt");
+    parser.addOption(backendOption);
+
     parser.process(app);
 
     //Parse inputs
@@ -571,31 +576,32 @@ int main(int argc, char* argv[])
         Log::warning("{}", written.error().what());
     }
 
-    BrainView* pBrainView = new BrainView();
-    BrainTreeModel* pModel = new BrainTreeModel();
-    pBrainView->setModel(pModel);
+    // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
+    BrainSceneTree sceneTree;
+    BrainSceneView brainView(queued_dispatcher(&app));
+    BrainSceneTree* pModel = &sceneTree;
+    BrainSceneView* pBrainView = &brainView;
+    pBrainView->setTree(pModel);
 
     // Add hemisphere surfaces
     for (auto it = t_surfSet.data().cbegin(); it != t_surfSet.data().cend(); ++it) {
         int hIdx = it->first;
         QString hemi = (it->second.hemi() == 0) ? "lh" : "rh";
         QString surfType = QString::fromStdString(it->second.surf().empty() ? "inflated" : it->second.surf());
-        pModel->addSurface(parser.value(subjectOption), hemi, surfType, it->second);
+        pModel->addSurface(parser.value(subjectOption).toStdString(), hemi.toStdString(), surfType.toStdString(), it->second);
         if (t_annotationSet.size() > hIdx)
-            pModel->addAnnotation(parser.value(subjectOption), hemi, t_annotationSet[hIdx]);
+            pModel->addAnnotation(parser.value(subjectOption).toStdString(), hemi.toStdString(), t_annotationSet[hIdx]);
     }
 
     // Load source estimate and start streaming when loaded
-    QObject::connect(pBrainView, &BrainView::sourceEstimateLoaded, [&](int /*nTimePoints*/) {
+    pBrainView->callbacks().source_estimate_loaded = [&](int /*nTimePoints*/) {
         pBrainView->setSourceColormap("Hot");
         pBrainView->setSourceThresholds(0.0f, 0.5f, 10.0f);
         pBrainView->setRealtimeLooping(true);
         pBrainView->setRealtimeInterval(17);
         pBrainView->startRealtimeStreaming();
-    });
+    };
     pBrainView->loadSourceEstimate(lhStcPath.toStdU16String(), rhStcPath.toStdU16String());
 
-    pBrainView->show();
-
-    return app.exec(); //1;
+    return show_brain_scene(parser.value(backendOption).toStdString().c_str(), *pBrainView); //1;
 }

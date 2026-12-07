@@ -25,6 +25,8 @@
 #include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
+#include <brain_scene_window.h>
+
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
@@ -221,6 +223,9 @@ int main(int argc, char* argv[])
     parser.addOption(subjectPathOption);
     parser.addOption(hemiOption);
 
+    QCommandLineOption backendOption("backend", "Window of the brain scene: qt or sdl.", "name", "qt");
+    parser.addOption(backendOption);
+
     parser.process(a);
 
     //Load data
@@ -239,24 +244,25 @@ int main(int argc, char* argv[])
         return written ? 0 : 1;
     }
 
-    BrainView* pBrainView = new BrainView();
-    BrainTreeModel* pModel = new BrainTreeModel();
-    pBrainView->setModel(pModel);
+    // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
+    BrainSceneTree sceneTree;
+    BrainSceneView brainView(queued_dispatcher(&a));
+    BrainSceneTree* pModel = &sceneTree;
+    BrainSceneView* pBrainView = &brainView;
+    pBrainView->setTree(pModel);
 
     for (auto it = t_surfSet.data().cbegin(); it != t_surfSet.data().cend(); ++it) {
         int hIdx = it->first;
         QString hemi = (it->second.hemi() == 0) ? "lh" : "rh";
         QString surfType = QString::fromStdString(it->second.surf().empty() ? "inflated" : it->second.surf());
-        pModel->addSurface(parser.value(subjectOption), hemi, surfType, it->second);
+        pModel->addSurface(parser.value(subjectOption).toStdString(), hemi.toStdString(), surfType.toStdString(), it->second);
         if (t_annotationSet.size() > hIdx)
-            pModel->addAnnotation(parser.value(subjectOption), hemi, t_annotationSet[hIdx]);
+            pModel->addAnnotation(parser.value(subjectOption).toStdString(), hemi.toStdString(), t_annotationSet[hIdx]);
     }
 
     // Load source space from forward solution file for visualization
     pBrainView->loadSourceSpace(parser.value(fwdFileOption).toStdU16String());
 
     //Visualize result in 3D
-    pBrainView->show();
-
-    return a.exec();
+    return show_brain_scene(parser.value(backendOption).toStdString().c_str(), *pBrainView);
 }
