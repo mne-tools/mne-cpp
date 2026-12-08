@@ -5,8 +5,8 @@
 cmake_minimum_required(VERSION 3.14)
 project(ex_acq_record LANGUAGES CXX)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Widgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Widgets)
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core)
 
 if(QT_VERSION_MAJOR GREATER_EQUAL 6)
     qt_add_executable(${PROJECT_NAME} main.cpp)
@@ -18,9 +18,8 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_acq
   mne_acq_fiff
   mne_io
-  mne_viz_qt
+  mne_viz
   Qt${QT_VERSION_MAJOR}::Core
-  Qt${QT_VERSION_MAJOR}::Widgets
   Eigen3::Eigen
 )
 

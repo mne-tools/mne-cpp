@@ -21,13 +21,13 @@
 #include <mne/core/core.h>
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QApplication>
+#include <QCoreApplication>
 #include <QCommandLineParser>
 #include <QFile>
 
@@ -43,7 +43,6 @@
 //=============================================================================================================
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace Eigen;
 using namespace mne;
 
@@ -62,7 +61,7 @@ using namespace mne;
  */
 int main(int argc, char* argv[])
 {
-    QApplication app(argc, argv);
+    QCoreApplication app(argc, argv);
 
     // Command Line Parser
     QCommandLineParser parser;
@@ -122,10 +121,10 @@ int main(int argc, char* argv[])
         times[s] = 1000.0 * (sourceEstimate.tmin + s * sourceEstimate.tstep);
     }
     VectorXd peaks = sourceEstimate.data.cwiseAbs().rowwise().maxCoeff();
-    LinePlot courses;
-    courses.setTitle(QString("%1 source time courses of '%2'").arg(method, evoked.comment));
-    courses.setXLabel("Time [ms]");
-    courses.setYLabel(method);
+    LineChart courses;
+    courses.set_title(QString("%1 source time courses of '%2'").arg(method, evoked.comment).toStdString());
+    courses.set_x_label("Time [ms]");
+    courses.set_y_label(method.toStdString());
     for (int i = 0; i < 5; ++i) {
         Index source;
         peaks.maxCoeff(&source);
@@ -133,9 +132,9 @@ int main(int argc, char* argv[])
         const VectorXd row = sourceEstimate.data.row(source).transpose();
         const QString hemi = sourceEstimate.nVerticesLh < 0 ? QString("source") : source < sourceEstimate.nVerticesLh ? QString("lh vertex")
                                                                                                                       : QString("rh vertex");
-        courses.addSeries(times, std::vector<double>(row.data(), row.data() + row.size()), QString("%1 %2").arg(hemi).arg(sourceEstimate.vertices(source)));
+        courses.add_series(times, std::vector<double>(row.data(), row.data() + row.size()), QString("%1 %2").arg(hemi).arg(sourceEstimate.vertices(source)).toStdString());
     }
-    FigureExporter::save(courses, "time_courses", QString("%1 time courses of the five sources with the largest peak, SNR %2, baseline -200 to 0 ms.").arg(method).arg(snr).toStdString());
+    FigureWriter::save(courses.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "time_courses", QString("%1 time courses of the five sources with the largest peak, SNR %2, baseline -200 to 0 ms.").arg(method).arg(snr).toStdString());
 
     if (!t_sFileNameStc.isEmpty()) {
         const std::filesystem::path stcPath = t_sFileNameStc.toStdU16String();

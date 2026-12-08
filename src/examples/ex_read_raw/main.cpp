@@ -18,13 +18,13 @@
 
 #include <mne/base/base.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QApplication>
+#include <QCoreApplication>
 #include <QCommandLineParser>
 #include <QFile>
 
@@ -42,7 +42,6 @@
 //=============================================================================================================
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 using namespace Eigen;
 
@@ -62,7 +61,7 @@ using namespace Eigen;
  */
 int main(int argc, char* argv[])
 {
-    QApplication app(argc, argv);
+    QCoreApplication app(argc, argv);
 
     // Command Line Parser
     QCommandLineParser parser;
@@ -161,10 +160,10 @@ int main(int argc, char* argv[])
         const RowVectorXd row = 1e13 * data.row(c);
         spread = std::max(spread, std::sqrt((row.array() - row.mean()).square().mean()));
     }
-    LinePlot traces;
-    traces.setTitle(QString("Raw MEG from %1 s to %2 s").arg(from).arg(to));
-    traces.setXLabel("Time [s]");
-    traces.setYLabel("Gradiometers [fT/cm], offset");
+    LineChart traces;
+    traces.set_title(QString("Raw MEG from %1 s to %2 s").arg(from).arg(to).toStdString());
+    traces.set_x_label("Time [s]");
+    traces.set_y_label("Gradiometers [fT/cm], offset");
     const std::vector<double> seconds(times.data(), times.data() + times.size());
     for (int i = 0; i < grads.size(); ++i) {
         const int c = grads[i];
@@ -173,9 +172,9 @@ int main(int argc, char* argv[])
         for (int s = 0; s < data.cols(); ++s) {
             values[s] = 1e13 * data(c, s) - mean - 6.0 * spread * i;
         }
-        traces.addSeries(seconds, values, QString::fromStdString(raw.info.ch_names[picks(c)]));
+        traces.add_series(seconds, values, raw.info.ch_names[picks(c)]);
     }
-    FigureExporter::save(traces, "raw", "The first six gradiometers of the segment with the SSP projectors applied.", QSize(800, 520));
+    FigureWriter::save(traces.render(800, 520, FontTextMetrics(FontLibrary::shared()), Font{}), "raw", "The first six gradiometers of the segment with the SSP projectors applied.");
 
     return 0;
 }

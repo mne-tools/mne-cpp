@@ -25,7 +25,7 @@
 #include <mne/fwd/fwd.h>
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 #ifdef MNE_USE_ONNXRUNTIME
 #include <mne/ml/backends/onnx/ml_onnx.h>
 #endif
@@ -34,7 +34,7 @@
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QApplication>
+#include <QCoreApplication>
 #include <QCommandLineParser>
 #include <QFile>
 
@@ -54,7 +54,6 @@
 //=============================================================================================================
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 using namespace Eigen;
 
@@ -88,7 +87,7 @@ std::string describePeak(const SourceEstimate& stc, int from, int to)
 
 int main(int argc, char* argv[])
 {
-    QApplication app(argc, argv);
+    QCoreApplication app(argc, argv);
 #ifdef MNE_USE_ONNXRUNTIME
     mne::register_onnx_backend(); // CMNE runs an --onnx model through InferenceModel; the program registers the backend
 #endif
@@ -177,13 +176,13 @@ int main(int argc, char* argv[])
     };
     const QList<std::tuple<QString, int, int>> hemispheres = {{"left", 0, nLh}, {"right", nLh, fwd.nsource - nLh}};
     for (const auto& [hemi, first, count] : hemispheres) {
-        LinePlot courses;
-        courses.setTitle(QString("Auditory cortex, %1 hemisphere: mean of %2 sources").arg(hemi).arg(count));
-        courses.setXLabel("Time [ms]");
-        courses.setYLabel("z-score");
-        courses.addSeries(ms, meanOver(cmne.stcSensing.data, first, count), "dSPM, rectified and z-scored", QColor(150, 150, 150));
-        courses.addSeries(ms, meanOver(cmne.stcCmne.data, first, count), settings.onnxModelPath.empty() ? "CMNE, control estimate" : "CMNE, LSTM context");
-        FigureExporter::save(courses, "cmne_" + hemi.toStdString(), QString("'Left Auditory' response in the %1 superior and transverse temporal sources: CMNE weights each sample by its %2-sample context.").arg(hemi).arg(k).toStdString());
+        LineChart courses;
+        courses.set_title(QString("Auditory cortex, %1 hemisphere: mean of %2 sources").arg(hemi).arg(count).toStdString());
+        courses.set_x_label("Time [ms]");
+        courses.set_y_label("z-score");
+        courses.add_series(ms, meanOver(cmne.stcSensing.data, first, count), "dSPM, rectified and z-scored", Color{150, 150, 150});
+        courses.add_series(ms, meanOver(cmne.stcCmne.data, first, count), settings.onnxModelPath.empty() ? "CMNE, control estimate" : "CMNE, LSTM context");
+        FigureWriter::save(courses.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "cmne_" + hemi.toStdString(), QString("'Left Auditory' response in the %1 superior and transverse temporal sources: CMNE weights each sample by its %2-sample context.").arg(hemi).arg(k).toStdString());
     }
 
     if (parser.isSet(stcOption)) {

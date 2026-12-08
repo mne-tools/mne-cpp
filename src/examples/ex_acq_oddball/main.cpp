@@ -35,13 +35,7 @@
 
 #include <mne/acq/acq.h>
 #include <mne/dsp/dsp.h>
-#include <mne/viz/backends/qt/viz_qt.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -61,6 +55,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <format>
 #include <limits>
 #include <string>
 #include <utility>
@@ -72,7 +67,6 @@
 
 using namespace mne;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace std::chrono_literals;
 
 namespace
@@ -217,7 +211,6 @@ Peak findPeak(const std::vector<double>& wave, std::size_t from, std::size_t to,
 
 int main(int argc, char* argv[])
 {
-    QApplication app(argc, argv);
     // A session of 400 trials with 8 ECoG contacts besides the EEG, replayed a hundred times faster than real time.
     const std::string uri = argc > 1 ? argv[1] : "synthetic://?seed=7&interval=1&duration=400&speed=100&ecog=8";
 
@@ -581,21 +574,17 @@ int main(int argc, char* argv[])
                     (static_cast<double>(ecogP300.index) / ecog.sfreq - kPreSeconds) * 1e3, ecog.names[contact].c_str());
     }
 
-    LinePlot plot;
-    plot.setTitle(QString("Oddball ERPs at %1").arg(QString::fromStdString(name)));
-    plot.setXLabel("Time after stimulus [ms]");
-    plot.setYLabel("Amplitude [uV]");
-    plot.addSeries(ms, standardUv, QString("standards (N = %1)").arg(standards.count));
-    plot.addSeries(ms, targetUv, QString("targets (N = %1)").arg(targets.count));
-    plot.addSeries(ms, differenceUv, "target - standard", QColor(), Qt::DashLine);
-    FigureExporter::save(plot, "oddball_erp",
-                         QString("Averages of a streamed oddball session at %1, baseline-corrected over -200 to 0 ms and "
-                                 "low-pass filtered at 30 Hz. The difference wave peaks at %2 ms with %3 uV (t = %4): the P300.")
-                             .arg(QString::fromStdString(name))
-                             .arg(ms[static_cast<int>(p300.index)], 0, 'f', 0)
-                             .arg(p300.value * 1e6, 0, 'f', 1)
-                             .arg(tValue, 0, 'f', 1)
-                             .toStdString());
+    LineChart plot;
+    plot.set_title(std::format("Oddball ERPs at {}", name));
+    plot.set_x_label("Time after stimulus [ms]");
+    plot.set_y_label("Amplitude [uV]");
+    plot.add_series(ms, standardUv, std::format("standards (N = {})", standards.count));
+    plot.add_series(ms, targetUv, std::format("targets (N = {})", targets.count));
+    plot.add_series(ms, differenceUv, "target - standard", std::nullopt, LineStyle::Dash);
+    FigureWriter::save(plot.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "oddball_erp",
+                       std::format("Averages of a streamed oddball session at {}, baseline-corrected over -200 to 0 ms and "
+                                   "low-pass filtered at 30 Hz. The difference wave peaks at {:.0f} ms with {:.1f} uV (t = {:.1f}): the P300.",
+                                   name, ms[static_cast<std::size_t>(p300.index)], p300.value * 1e6, tValue));
 
     return tValue > 5.0 ? 0 : 1;
 }

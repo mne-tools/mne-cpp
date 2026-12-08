@@ -5,8 +5,8 @@
 cmake_minimum_required(VERSION 3.14)
 project(ex_dsp_filter LANGUAGES CXX)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Widgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Widgets)
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core)
 
 # qt_add_executable links the Emscripten runtime (embind) that Qt's WebAssembly build needs
 if(QT_VERSION_MAJOR GREATER_EQUAL 6)
@@ -16,9 +16,8 @@ else()
 endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-  mne_viz_qt
+  mne_viz
   Qt${QT_VERSION_MAJOR}::Core
-  Qt${QT_VERSION_MAJOR}::Widgets
   mne_dsp
   Eigen3::Eigen
 )

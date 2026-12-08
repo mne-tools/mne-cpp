@@ -19,14 +19,14 @@
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 #include <math.h>
 
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QApplication>
+#include <QCoreApplication>
 #include <QCommandLineParser>
 #include <QFile>
 
@@ -43,7 +43,6 @@
 //=============================================================================================================
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 using namespace Eigen;
 
@@ -62,7 +61,7 @@ using namespace Eigen;
  */
 int main(int argc, char* argv[])
 {
-    QApplication a(argc, argv);
+    QCoreApplication a(argc, argv);
 
     // Command Line Parser
     QCommandLineParser parser;
@@ -163,20 +162,20 @@ int main(int argc, char* argv[])
     for (int s = 0; s < std::ssize(times); ++s) {
         times[s] = 1000.0 * evoked.times(s);
     }
-    LinePlot butterfly;
-    butterfly.setTitle(QString("Evoked response to event %1 (%2 epochs)").arg(event).arg(evoked.nave));
-    butterfly.setXLabel("Time [ms]");
-    butterfly.setYLabel("Gradiometers [fT/cm]");
+    LineChart butterfly;
+    butterfly.set_title(QString("Evoked response to event %1 (%2 epochs)").arg(event).arg(evoked.nave).toStdString());
+    butterfly.set_x_label("Time [ms]");
+    butterfly.set_y_label("Gradiometers [fT/cm]");
     for (int c = 0; c < evoked.data.rows(); ++c) {
         if (evoked.info.chs[c].unit == FIFF_UNIT_T_M && !std::ranges::contains(evoked.info.bads, evoked.info.ch_names[c])) {
             std::vector<double> values(times.size());
             for (int s = 0; s < std::ssize(times); ++s) {
                 values[s] = 1e13 * evoked.data(c, s);
             }
-            butterfly.addSeries(times, values, QString(), QColor(30, 60, 110, 70));
+            butterfly.add_series(times, values, {}, Color{30, 60, 110, 70});
         }
     }
-    FigureExporter::save(butterfly, "evoked", QString("Butterfly plot of the %1 good gradiometers averaged over %2 epochs of event %3, baseline-corrected over the prestimulus interval.").arg(butterfly.seriesCount()).arg(evoked.nave).arg(event).toStdString());
+    FigureWriter::save(butterfly.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "evoked", QString("Butterfly plot of the %1 good gradiometers averaged over %2 epochs of event %3, baseline-corrected over the prestimulus interval.").arg(butterfly.series().size()).arg(evoked.nave).arg(event).toStdString());
 
     return 0;
 }

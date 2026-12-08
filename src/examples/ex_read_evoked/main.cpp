@@ -18,14 +18,14 @@
 
 #include <mne/base/base.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 #include <math.h>
 
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QApplication>
+#include <QCoreApplication>
 #include <QCommandLineParser>
 #include <QFile>
 
@@ -42,7 +42,6 @@
 //=============================================================================================================
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 
 //=============================================================================================================
@@ -53,16 +52,16 @@ namespace
 {
 
 /** Writes a butterfly plot of the channels of @p evoked of @p kind measured in @p unit, scaled by @p scale. */
-void saveButterfly(const Evoked& evoked, int kind, int unit, double scale, const QString& name, const QString& yLabel, const QColor& color)
+void saveButterfly(const Evoked& evoked, int kind, int unit, double scale, const QString& name, const QString& yLabel, Color color)
 {
     std::vector<double> times(evoked.times.size());
     for (int s = 0; s < std::ssize(times); ++s) {
         times[s] = 1000.0 * evoked.times(s);
     }
-    LinePlot plot;
-    plot.setTitle(QString("%1 (%2 epochs)").arg(evoked.comment).arg(evoked.nave));
-    plot.setXLabel("Time [ms]");
-    plot.setYLabel(yLabel);
+    LineChart plot;
+    plot.set_title(QString("%1 (%2 epochs)").arg(evoked.comment).arg(evoked.nave).toStdString());
+    plot.set_x_label("Time [ms]");
+    plot.set_y_label(yLabel.toStdString());
     for (int c = 0; c < evoked.data.rows(); ++c) {
         if (evoked.info.chs[c].kind != kind || evoked.info.chs[c].unit != unit || std::ranges::contains(evoked.info.bads, evoked.info.ch_names[c])) {
             continue;
@@ -71,9 +70,9 @@ void saveButterfly(const Evoked& evoked, int kind, int unit, double scale, const
         for (int s = 0; s < std::ssize(times); ++s) {
             values[s] = scale * evoked.data(c, s);
         }
-        plot.addSeries(times, values, QString(), color);
+        plot.add_series(times, values, {}, color);
     }
-    FigureExporter::save(plot, name.toStdString(), QString("%1 of the '%2' response: one line per channel, baseline-corrected, bad channels excluded.").arg(yLabel.section(' ', 0, 0), evoked.comment).toStdString());
+    FigureWriter::save(plot.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), name.toStdString(), QString("%1 of the '%2' response: one line per channel, baseline-corrected, bad channels excluded.").arg(yLabel.section(' ', 0, 0), evoked.comment).toStdString());
 }
 
 } // namespace
@@ -93,7 +92,7 @@ void saveButterfly(const Evoked& evoked, int kind, int unit, double scale, const
  */
 int main(int argc, char* argv[])
 {
-    QApplication a(argc, argv);
+    QCoreApplication a(argc, argv);
 
     // Command Line Parser
     QCommandLineParser parser;
@@ -150,9 +149,9 @@ int main(int argc, char* argv[])
     Evoked corrected(p_Evoked);
     QPair<float, float> baseline(p_Evoked.times(0), 0.0f);
     corrected.applyBaselineCorrection(baseline);
-    saveButterfly(corrected, FIFFV_EEG_CH, FIFF_UNIT_V, 1e6, "eeg", "EEG [µV]", QColor(150, 40, 40, 90));
-    saveButterfly(corrected, FIFFV_MEG_CH, FIFF_UNIT_T_M, 1e13, "gradiometers", "Gradiometers [fT/cm]", QColor(30, 60, 110, 70));
-    saveButterfly(corrected, FIFFV_MEG_CH, FIFF_UNIT_T, 1e15, "magnetometers", "Magnetometers [fT]", QColor(30, 110, 70, 90));
+    saveButterfly(corrected, FIFFV_EEG_CH, FIFF_UNIT_V, 1e6, "eeg", "EEG [µV]", Color{150, 40, 40, 90});
+    saveButterfly(corrected, FIFFV_MEG_CH, FIFF_UNIT_T_M, 1e13, "gradiometers", "Gradiometers [fT/cm]", Color{30, 60, 110, 70});
+    saveButterfly(corrected, FIFFV_MEG_CH, FIFF_UNIT_T, 1e15, "magnetometers", "Magnetometers [fT]", Color{30, 110, 70, 90});
 
     return 0;
 }

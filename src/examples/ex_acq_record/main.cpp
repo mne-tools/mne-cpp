@@ -28,13 +28,12 @@
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QApplication>
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
@@ -60,7 +59,6 @@
 
 using namespace mne;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 
 //=============================================================================================================
 // MAIN
@@ -68,7 +66,6 @@ using namespace mne::viz::qt;
 
 int main(int argc, char* argv[])
 {
-    QApplication app(argc, argv);
     QTemporaryDir temporary;
     const QString directory = argc > 1 ? QString::fromLocal8Bit(argv[1]) : temporary.path();
     QDir().mkpath(directory);
@@ -159,10 +156,10 @@ int main(int argc, char* argv[])
     if (stats.lost != 0 || !raw.read_raw_segment(data, times, raw.first_samp, raw.first_samp + 1999)) {
         return 1;
     }
-    LinePlot plot;
-    plot.setTitle("Two seconds of the recording, read back from FIFF");
-    plot.setXLabel("Time [s]");
-    plot.setYLabel("Amplitude [uV], offset per channel");
+    LineChart plot;
+    plot.set_title("Two seconds of the recording, read back from FIFF");
+    plot.set_x_label("Time [s]");
+    plot.set_y_label("Amplitude [uV], offset per channel");
     std::vector<double> t(static_cast<std::size_t>(data.cols()));
     for (int s = 0; s < std::ssize(t); ++s) {
         t[static_cast<std::size_t>(s)] = times(0, s);
@@ -172,18 +169,18 @@ int main(int argc, char* argv[])
         for (int s = 0; s < std::ssize(y); ++s) {
             y[static_cast<std::size_t>(s)] = data(c, s) * 1e6 - 40.0 * c;
         }
-        plot.addSeries(t, y, QString::fromStdString(raw.info.ch_names[static_cast<std::size_t>(c)]));
+        plot.add_series(t, y, raw.info.ch_names[static_cast<std::size_t>(c)]);
     }
     std::vector<double> trigger(t.size());
     for (int s = 0; s < std::ssize(trigger); ++s) {
         trigger[static_cast<std::size_t>(s)] = data(raw.info.nchan - 1, s) * 10.0 - 200.0;
     }
-    plot.addSeries(t, trigger, QString("%1 x 10").arg(raw.info.ch_names.back()), QColor(), Qt::DashLine);
-    FigureExporter::save(plot, "acq_record",
-                         QString("The first EEG channels and the trigger channel of a 10 s simulated oddball session, as "
-                                 "FIFFRecorder stored them while the source ran (%1 samples, %2 events, none lost).")
-                             .arg(stats.samples)
-                             .arg(stats.events)
-                             .toStdString());
+    plot.add_series(t, trigger, raw.info.ch_names.back() + " x 10", std::nullopt, LineStyle::Dash);
+    FigureWriter::save(plot.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "acq_record",
+                       QString("The first EEG channels and the trigger channel of a 10 s simulated oddball session, as "
+                               "FIFFRecorder stored them while the source ran (%1 samples, %2 events, none lost).")
+                           .arg(stats.samples)
+                           .arg(stats.events)
+                           .toStdString());
     return 0;
 }
