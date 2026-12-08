@@ -40,8 +40,8 @@ namespace mne::viz
  * SplinePlot or any other painter - as a SceneFigure, so FigureView shows it in every backend.
  *
  * The figure fills the view and is not zoomable, as the chart lays itself out to the canvas size. The chart is
- * drawn by a painter function, which usually captures the chart by reference; call refresh() after changing the
- * chart. picture() renders it at any size, e.g. to save it with FigureWriter or write_svg().
+ * drawn by a painter function, e.g. painter_of() of a chart, which captures it by reference; call refresh() after
+ * changing the chart. picture() renders it at any size, e.g. to save it with FigureWriter or write_svg().
  *
  * @snippet ex_plot_widgets/main.cpp chart_figure_usage
  *
@@ -62,6 +62,28 @@ public:
      * @since 3.0.0
      */
     explicit ChartFigure(Painter painter = {});
+
+    //=========================================================================================================
+    /**
+     * Makes the painter of a chart that draws itself with draw(canvas, metrics, font) or draw(canvas, metrics).
+     *
+     * @param[in] chart   The chart; it must outlive the painter.
+     *
+     * @return A painter that draws the chart.
+     *
+     * @since 3.0.0
+     */
+    template<typename Chart>
+    static Painter painter_of(const Chart& chart)
+    {
+        return [&chart](Canvas& canvas, const TextMetrics& metrics, const Font& font) {
+            if constexpr (requires { chart.draw(canvas, metrics, font); }) {
+                chart.draw(canvas, metrics, font);
+            } else {
+                chart.draw(canvas, metrics);
+            }
+        };
+    }
 
     //=========================================================================================================
     /**

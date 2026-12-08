@@ -66,6 +66,18 @@ int show_tiles(const char* backend, const std::vector<std::pair<std::string, mne
 
 //=============================================================================================================
 
+const char* backend_option(int argc, char* argv[], const char* fallback)
+{
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (std::string_view(argv[i]) == "--backend") {
+            return argv[i + 1];
+        }
+    }
+    return fallback;
+}
+
+//=============================================================================================================
+
 int show_brain_scene(const char* backend, mne::viz::BrainSceneView& view, int frames)
 {
     return show_surface(backend, view, "MNE-CPP brain scene", frames);

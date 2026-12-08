@@ -28,6 +28,7 @@
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
 #include <mne/viz/figures/sensor_layout_figure.h>
+#include <mne/viz/figures/vector_plot.h>
 #include <mne/viz/gpu/software_renderer.h>
 #include <mne/viz/host/render_surface.h>
 #include <mne/viz/panels/average_layout_panel.h>
@@ -855,9 +856,7 @@ void test_chart_figure()
     LineChart chart;
     chart.set_title("Sine");
     chart.add_series({0.0, 1.0, 2.0, 3.0}, {0.0, 1.0, 0.0, -1.0}, "sine");
-    ChartFigure figure([&chart](Canvas& canvas, const TextMetrics& metrics, const Font& font) {
-        chart.draw(canvas, metrics, font);
-    });
+    ChartFigure figure(ChartFigure::painter_of(chart));
     CHECK(!figure.zoomable());
     FigureView view(figure);
     CountingSurface surface;
@@ -872,7 +871,11 @@ void test_chart_figure()
     figure.refresh();
     CHECK(surface.updates > updates);
 
-    // Without a painter the figure draws nothing
+    // A chart that draws without a font, and no chart at all
+    VectorPlot vector;
+    vector.set_data({1.0, 2.0, 3.0});
+    figure.set_painter(ChartFigure::painter_of(vector));
+    CHECK(!figure.picture(200, 100, metrics, Font{}).commands.empty());
     figure.set_painter({});
     CHECK(figure.picture(200, 100, metrics, Font{}).commands.empty());
     view.attach(nullptr);

@@ -16,10 +16,12 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "brain_scene_window.h"
+
 #include <mne/base/base.h>
 #include <mne/dsp/dsp.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 #include <math.h>
 
@@ -33,9 +35,7 @@
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QApplication>
-#include <QImage>
-#include <QGraphicsView>
+#include <QCoreApplication>
 #include <QCommandLineParser>
 #include <QFile>
 
@@ -45,7 +45,6 @@
 
 using namespace Eigen;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 
 //=============================================================================================================
@@ -63,7 +62,7 @@ using namespace mne;
  */
 int main(int argc, char* argv[])
 {
-    QApplication a(argc, argv);
+    QCoreApplication a(argc, argv);
 
     // Command Line Parser
     QCommandLineParser parser;
@@ -81,6 +80,8 @@ int main(int argc, char* argv[])
     parser.addOption(toOption);
     parser.addOption(inSamplesOption);
     parser.addOption(keepCompOption);
+    QCommandLineOption backendOption("backend", "Window of the plots: qt or sdl.", "name", "qt");
+    parser.addOption(backendOption);
 
     parser.process(a);
 
@@ -158,37 +159,45 @@ int main(int argc, char* argv[])
         gradData.row(i) = 1e13 * data.row(grads[i]);
     }
     const double limit = gradData.cwiseAbs().maxCoeff();
-    HeatmapPlot imagesc(gradData);
-    imagesc.setTitle(QString("%1 gradiometers").arg(grads.size()));
-    imagesc.setXLabel("Time [s]");
-    imagesc.setYLabel("Gradiometer");
-    imagesc.setColorbarLabel("fT/cm");
-    imagesc.setColorMap("RedBlue"); // also "Jet", "Hot", "Bone", "Viridis"
-    imagesc.setColorRange(-limit, limit);
-    imagesc.setExtent(times(0, 0), times(0, times.cols() - 1), grads.size(), 1);
+    ImagePlot imagesc;
+    imagesc.set_data(gradData);
+    imagesc.set_title(QString("%1 gradiometers").arg(grads.size()).toStdString());
+    imagesc.set_x_label("Time [s]");
+    imagesc.set_y_label("Gradiometer");
+    imagesc.set_colorbar_label("fT/cm");
+    imagesc.set_colormap("RedBlue"); // also "Jet", "Hot", "Bone", "Viridis"
+    imagesc.set_color_range(-limit, limit);
+    imagesc.set_extent(times(0, 0), times(0, times.cols() - 1), grads.size(), 1);
 
     //Plot example: the first channel over time
     VectorXd dataCol = data.row(0).transpose();
     VectorXd dataColFtCm = 1e13 * dataCol;
-    Plot plot(dataColFtCm);
-    plot.setTitle(QString::fromStdString(raw.info.ch_names[picks(0)]));
-    plot.setXLabel("Sample");
-    plot.setYLabel("Amplitude [fT/cm]");
-    plot.setWindowTitle("Corresponding function to MATLABs plot");
+    VectorPlot plot; // the counterpart of MATLAB's plot(v)
+    plot.set_data(std::vector<double>(dataColFtCm.data(), dataColFtCm.data() + dataColFtCm.size()));
+    plot.set_title(raw.info.ch_names[picks(0)]);
+    plot.set_x_label("Sample");
+    plot.set_y_label("Amplitude [fT/cm]");
 
     //tf plot example: spectrogram of the same channel
     MatrixXd dataSpectrum = Spectrogram::make_spectrogram(dataCol, raw.info.sfreq * 0.2);
-    TimeFrequencyPlot tfplot(dataSpectrum, raw.info.sfreq, 0, 100, ColorMaps::Jet, times(0, 0));
+    ImagePlot tfplot;
+    tfplot.set_colormap("Jet");
+    tfplot.set_time_frequency(dataSpectrum, raw.info.sfreq, 0.0, 100.0, times(0, 0));
 
-    FigureExporter::save(imagesc, "image_sc", QString("HeatmapPlot of %1 MEG channels from %2 s to %3 s.").arg(data.rows()).arg(from).arg(to).toStdString());
-    FigureExporter::save(plot, "plot", QString("Plot of %1 over the same segment.").arg(raw.info.ch_names[picks(0)]).toStdString());
-    FigureExporter::save(tfplot, "tf_plot", QString("TimeFrequencyPlot: spectrogram (0-100 Hz) of %1.").arg(raw.info.ch_names[picks(0)]).toStdString());
-    if (!FigureExporter::directory().empty()) {
+    FigureWriter::save(imagesc.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "image_sc", QString("HeatmapPlot of %1 MEG channels from %2 s to %3 s.").arg(data.rows()).arg(from).arg(to).toStdString());
+    FigureWriter::save(plot.render(800, 450, FontTextMetrics(FontLibrary::shared())), "plot", QString("Plot of %1 over the same segment.").arg(raw.info.ch_names[picks(0)]).toStdString());
+    FigureWriter::save(tfplot.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "tf_plot", QString("TimeFrequencyPlot: spectrogram (0-100 Hz) of %1.").arg(raw.info.ch_names[picks(0)]).toStdString());
+    if (!FigureWriter::directory().empty()) {
         return 0;
     }
-    imagesc.show();
-    plot.show();
-    tfplot.show();
 
-    return a.exec();
+    // The three plots as the tiles of one window; --backend qt (default) or sdl
+    ChartFigure imageFigure(ChartFigure::painter_of(imagesc));
+    ChartFigure plotFigure(ChartFigure::painter_of(plot));
+    ChartFigure tfFigure(ChartFigure::painter_of(tfplot));
+    FigureView imageView(imageFigure);
+    FigureView plotView(plotFigure);
+    FigureView tfView(tfFigure);
+    return show_tiles(parser.value(backendOption).toStdString().c_str(), {{"Gradiometers", &imageView}, {"Channel", &plotView}, {"Spectrogram", &tfView}},
+                      "MNE-CPP raw data plots");
 }

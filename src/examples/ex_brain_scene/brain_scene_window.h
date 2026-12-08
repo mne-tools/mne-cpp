@@ -87,6 +87,18 @@ int show_tiles(const char* backend, const std::vector<std::pair<std::string, mne
 
 //=============================================================================================================
 /**
+ * Reads the backend of the example window from the command line.
+ *
+ * @param[in] argc       Number of arguments.
+ * @param[in] argv       The arguments; "--backend qt" or "--backend sdl" chooses the backend.
+ * @param[in] fallback   The backend without the option.
+ *
+ * @return The chosen backend.
+ */
+const char* backend_option(int argc, char* argv[], const char* fallback = "qt");
+
+//=============================================================================================================
+/**
  * Shows a brain scene in the window of a backend.
  *
  * @param[in] backend  "qt" or "sdl".

@@ -17,10 +17,12 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "brain_scene_window.h"
+
 #include <math.h>
 #include <mne/base/base.h>
 #include <mne/math/math.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // Eigen
@@ -32,7 +34,6 @@
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QApplication>
 #include <QtMath>
 #include <numbers>
 
@@ -42,7 +43,6 @@
 
 using namespace Eigen;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 
 //=============================================================================================================
@@ -60,8 +60,6 @@ using namespace mne;
  */
 int main(int argc, char* argv[])
 {
-    QApplication a(argc, argv);
-
     // Generate input data
     int iNSamples = 500;
     double dSampFreq = 23.0;
@@ -93,9 +91,11 @@ int main(int argc, char* argv[])
 
     //Plot hanning window
     VectorXd hann = matTaps.row(0).transpose();
-    LinePlot plotWindow(toVector(hann), "Hanning window");
-    plotWindow.setXLabel("Sample");
-    plotWindow.setYLabel("Weight");
+    LineChart plotWindow;
+    plotWindow.set_title("Hanning window");
+    plotWindow.set_data(toVector(hann));
+    plotWindow.set_x_label("Sample");
+    plotWindow.set_y_label("Weight");
 
     //Compute Spectrum of first row of input data
     MatrixXcd matTapSpectrumSeed = Multitaper::computeTaperedSpectraRow(inputData.row(0), matTaps, iNfft);
@@ -134,28 +134,34 @@ int main(int argc, char* argv[])
     VectorXd csd = vecCsd.transpose().real();
 
     //Plot the PSD of channel 0 computed three ways: they coincide, so the later ones are dashed and dotted
-    LinePlot plotPsd;
-    plotPsd.setTitle("PSD of channel 0, computed three ways");
-    plotPsd.setXLabel("Frequency [Hz]");
-    plotPsd.setYLabel("Power spectral density [a.u.\u00b2/Hz]");
-    plotPsd.addSeries(freqs, toVector(psd), "psdFromTaperedSpectra");
-    plotPsd.addSeries(freqs, toVector(psdTest), "|spectrum|\u00b2, one-sided", QColor(), Qt::DashLine);
-    plotPsd.addSeries(freqs, toVector(psdTest2), "Re csdFromTaperedSpectra(x, x)", QColor(), Qt::DotLine);
+    LineChart plotPsd;
+    plotPsd.set_title("PSD of channel 0, computed three ways");
+    plotPsd.set_x_label("Frequency [Hz]");
+    plotPsd.set_y_label("Power spectral density [a.u.\u00b2/Hz]");
+    plotPsd.add_series(freqs, toVector(psd), "psdFromTaperedSpectra");
+    plotPsd.add_series(freqs, toVector(psdTest), "|spectrum|\u00b2, one-sided", std::nullopt, LineStyle::Dash);
+    plotPsd.add_series(freqs, toVector(psdTest2), "Re csdFromTaperedSpectra(x, x)", std::nullopt, LineStyle::Dot);
 
     //Plot real part of the CSD between channels 0 and 1
-    LinePlot plotCsd(freqs, toVector(csd), "Real part of the CSD of channels 0 and 1");
-    plotCsd.setXLabel("Frequency [Hz]");
-    plotCsd.setYLabel("Cross-spectral density [a.u.\u00b2/Hz]");
+    LineChart plotCsd;
+    plotCsd.set_title("Real part of the CSD of channels 0 and 1");
+    plotCsd.set_data(freqs, toVector(csd));
+    plotCsd.set_x_label("Frequency [Hz]");
+    plotCsd.set_y_label("Cross-spectral density [a.u.\u00b2/Hz]");
 
-    FigureExporter::save(plotWindow, "hanning", "The single Hanning taper applied before the FFT.");
-    FigureExporter::save(plotPsd, "psd", "PSD of channel 0 (sines at 0.46, 4.6 and 9.2 Hz) from the tapered spectrum, by hand and as the CSD of the signal with itself: the three curves coincide.");
-    FigureExporter::save(plotCsd, "csd", "Real part of the cross-spectral density of channels 0 and 1: only their shared 4.6 Hz sine remains.");
-    if (!FigureExporter::directory().empty()) {
+    FigureWriter::save(plotWindow.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "hanning", "The single Hanning taper applied before the FFT.");
+    FigureWriter::save(plotPsd.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "psd", "PSD of channel 0 (sines at 0.46, 4.6 and 9.2 Hz) from the tapered spectrum, by hand and as the CSD of the signal with itself: the three curves coincide.");
+    FigureWriter::save(plotCsd.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "csd", "Real part of the cross-spectral density of channels 0 and 1: only their shared 4.6 Hz sine remains.");
+    if (!FigureWriter::directory().empty()) {
         return 0;
     }
-    plotWindow.show();
-    plotPsd.show();
-    plotCsd.show();
 
-    return a.exec();
+    // The three plots as the tiles of one window; --backend qt (default) or sdl
+    ChartFigure windowFigure(ChartFigure::painter_of(plotWindow));
+    ChartFigure psdFigure(ChartFigure::painter_of(plotPsd));
+    ChartFigure csdFigure(ChartFigure::painter_of(plotCsd));
+    FigureView windowView(windowFigure);
+    FigureView psdView(psdFigure);
+    FigureView csdView(csdFigure);
+    return show_tiles(backend_option(argc, argv), {{"Hanning window", &windowView}, {"PSD", &psdView}, {"CSD", &csdView}}, "MNE-CPP spectral example");
 }

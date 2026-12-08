@@ -277,18 +277,12 @@ int main(int argc, char* argv[])
     if (!show.empty()) {
         //! [chart_figure_usage]
         // A chart drawn to the view size as a SceneFigure, shown by a FigureView in any backend
-        ChartFigure lineFigure([&line](Canvas& canvas, const TextMetrics& textMetrics, const Font& font) {
-            line.draw(canvas, textMetrics, font);
-        });
+        ChartFigure lineFigure(ChartFigure::painter_of(line));
         FigureView lineView(lineFigure);
         //! [chart_figure_usage]
-        ChartFigure imageFigure([&image](Canvas& canvas, const TextMetrics& textMetrics, const Font& font) {
-            image.draw(canvas, textMetrics, font);
-        });
+        ChartFigure imageFigure(ChartFigure::painter_of(image));
         FigureView imageView(imageFigure);
-        ChartFigure tfFigure([&tfPlot](Canvas& canvas, const TextMetrics& textMetrics, const Font& font) {
-            tfPlot.draw(canvas, textMetrics, font);
-        });
+        ChartFigure tfFigure(ChartFigure::painter_of(tfPlot));
         FigureView tfView(tfFigure);
         FigureView filterView(filterFigure);
         const int shown = show_tiles(show.c_str(), {{"Line chart", &lineView}, {"Image", &imageView}, {"Time-frequency", &tfView}, {"Filter response", &filterView}},
