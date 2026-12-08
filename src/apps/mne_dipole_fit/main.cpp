@@ -123,6 +123,8 @@ int main(int argc, char* argv[])
         }
 
         pView->setTree(pModel.get());
+        // The BEM as translucent shells, so that the dipoles inside stay visible
+        pView->setBemShaderMode("Holographic");
         pViewer->setClient(pView.get());
         pViewer->resize(800, 600);
         pViewer->show();

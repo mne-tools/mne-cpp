@@ -2758,6 +2758,19 @@ menu entries and formats are unchanged; a file name without extension gets the o
   minimum, because a pulse delayed past the next trigger on a loaded runner is measured from that trigger.
 - The `mne-cpp-test-data` submodule is restored after a commit had replaced it by a local link.
 
+
+### Brain scene: BEM compartments and clustered estimates (8 Dec 2026)
+
+- **viz (brain)**: `BrainSceneView` keys a BEM surface by its compartment (`bem_head`, `bem_outer_skull`,
+  `bem_inner_skull`, from the BEM id) instead of the node's name. Callers that named all layers alike (`"BEM"`) kept only
+  the last one, which ignored the BEM visibility and was always drawn; now each layer is kept, `setBemVisible()`
+  reaches it, and its pick label is the compartment ("BEM: Head").
+- **examples, mne_dipole_fit**: `ex_plot_source_estimate` and `mne_dipole_fit` draw the BEM as translucent shells
+  (holographic shader), so that the estimate on the cortex and the dipoles inside stay visible. The clustered-inverse
+  examples (`ex_plot_source_estimate`, `ex_clustered_inverse_*`, `ex_inverse_rap_music`, `ex_inverse_pwl_rap_music`,
+  `ex_roi_clustered_*`, `ex_st_clustered_*`) place their sources at the cluster centroids in the brain scene, as
+  `ex_connectivity` does; before, the label ids in `vertno` left almost all sources off the mesh.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 

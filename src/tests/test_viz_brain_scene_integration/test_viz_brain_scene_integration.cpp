@@ -646,25 +646,33 @@ void TestVizBrainSceneIntegration::brainView_pickLabels()
     view.callbacks().hovered_region_changed = [&](const std::string& name) {
         hovered = name;
     };
-    const int outer = tree.addBemSurface("sample", "outer_skin", boxBem(FIFFV_BEM_SURF_ID_HEAD, 0.08f));
-    tree.addBemSurface("sample", "inner_skull", boxBem(FIFFV_BEM_SURF_ID_BRAIN, 0.04f));
+    // Named alike, as a BEM file is often added; each compartment is known by its BEM id and keeps its own surface
+    const int outer = tree.addBemSurface("sample", "BEM", boxBem(FIFFV_BEM_SURF_ID_HEAD, 0.08f));
+    tree.addBemSurface("sample", "BEM", boxBem(FIFFV_BEM_SURF_ID_BRAIN, 0.04f));
     view.setCameraFocusOverride(Eigen::Vector3f::Zero(), 0.2f);
     click(view, 400, 300);
-    QCOMPARE(hovered, std::string("BEM: Outer skin"));
+    QCOMPARE(hovered, std::string("BEM: Head"));
     QCOMPARE(view.lastPick().kind, PickKind::Bem);
-    QCOMPARE(view.lastPick().label, std::string("BEM: Outer skin"));
+    QCOMPARE(view.lastPick().label, std::string("BEM: Head"));
 
     // Hidden surfaces are not picked; a ray beside the boxes misses
     tree.setVisible(outer, false);
     view.castRay(Point{400, 300});
     QCOMPARE(hovered, std::string("BEM: Inner skull"));
+    // The compartment name reaches the head whatever the node is called
+    tree.setVisible(outer, true);
+    view.setBemVisible("head", false);
+    view.castRay(Point{400, 300});
+    QCOMPARE(hovered, std::string("BEM: Inner skull"));
+    view.setBemVisible("head", true);
+    tree.setVisible(outer, false);
     view.castRay(Point{2, 2});
     QVERIFY(hovered.empty());
 
-    // The geometry answers world rays directly: the inner box face at z = 0.04
+    // The geometry answers world rays directly, from the head even when it is hidden: the outer box face at z = 0.08
     Eigen::Vector3f hit;
     QVERIFY(view.intersectWorldRay(Eigen::Vector3f(0.01f, 0.01f, 1.0f), Eigen::Vector3f(0.0f, 0.0f, -1.0f), hit));
-    QVERIFY((hit - Eigen::Vector3f(0.01f, 0.01f, 0.04f)).norm() < 1e-5f);
+    QVERIFY((hit - Eigen::Vector3f(0.01f, 0.01f, 0.08f)).norm() < 1e-5f);
     view.clearBem();
     view.castRay(Point{400, 300});
     QVERIFY(hovered.empty());

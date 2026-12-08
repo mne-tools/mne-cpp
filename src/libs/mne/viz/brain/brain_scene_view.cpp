@@ -589,7 +589,23 @@ void BrainSceneView::insertNode(int id)
             auto surface = std::make_shared<BrainSurface>();
             surface->fromBemSurface(*bem, m_tree->effectiveColor(id));
             surface->setVisible(node.visible);
-            std::string name = text;
+            // A known compartment is keyed by its BEM id, whatever the node is called, so that several surfaces named
+            // alike do not replace each other and setBemVisible() reaches them
+            std::string compartment = text;
+            switch (bem->id) {
+                case FIFFV_BEM_SURF_ID_HEAD:
+                    compartment = "head";
+                    break;
+                case FIFFV_BEM_SURF_ID_SKULL:
+                    compartment = "outer_skull";
+                    break;
+                case FIFFV_BEM_SURF_ID_BRAIN:
+                    compartment = "inner_skull";
+                    break;
+                default:
+                    break;
+            }
+            std::string name = compartment;
             std::ranges::transform(name, name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
             if (name.contains("head") || name.contains("skin") || name.contains("scalp")) {
                 surface->setTissueType(BrainSurface::TissueSkin);
@@ -601,7 +617,7 @@ void BrainSceneView::insertNode(int id)
                 surface->setTissueType(BrainSurface::TissueBrain);
             }
             m_nodeSurfaces[id] = surface;
-            m_surfaces["bem_" + text] = surface;
+            m_surfaces["bem_" + compartment] = surface;
             break;
         }
         case Kind::Sensor: {
