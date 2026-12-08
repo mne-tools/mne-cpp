@@ -99,7 +99,7 @@ Writes the cluster info as text, and the centroid vertex numbers to `centroids_<
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 414"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 341"
 const FreeSurferAnnotationSet aparc((data + "/subjects/sample/label/lh.aparc.annot").toStdU16String(), (data + "/subjects/sample/label/rh.aparc.annot").toStdU16String());
 MatrixXd clusterMean; // 3 x 70 sources -> 3 x nClusters, averaging per orientation
 const Forward clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
@@ -113,49 +113,16 @@ ok &= expect(written && clustered.isClustered() && clusters.numClust() == cluste
              "ForwardClusterInfo: every V1 source in one cluster, clustered gain is the cluster mean");
 ````
 
-### [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx)
+### [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx)
 
-Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
+Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 196"
-    const ForwardClusterInfo& clusters = hemisphere->cluster_info;
-    const auto index = static_cast<std::size_t>(k);
-    const char* hemiName = located.hemi == 0 ? "lh" : "rh";
-    if (std::ssize(clusters.centroidVertno) == hemisphere->vertno.size() && std::ssize(clusters.clusterVertnos) == hemisphere->vertno.size()) {
-        located.vertex = clusters.centroidVertno[index];
-        located.vertices = clusters.clusterVertnos[index];
-        located.name = index < clusters.clusterLabelNames.size() ? std::format("{} {}", hemiName, clusters.clusterLabelNames[index]) : std::format("{} cluster {}", hemiName, k);
-    } else {
-        located.vertex = hemisphere->vertno(k);
-        located.vertices = Eigen::VectorXi::Constant(1, located.vertex);
-        located.name = std::format("{} vertex {}", hemiName, located.vertex);
-    }
-    return located;
-}
+````cpp title="src/examples/ex_read_fwd/main.cpp, line 98"
+const ForwardClusterInfo& info = hemisphere->cluster_info;
+const FreeSurferColorTable colortable = annotations[h].getColortable();
+const VectorXi labelIds = colortable.getLabelIds();
+const MatrixX4i rgba = colortable.getRGBAs();
 ````
-
-### [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx)
-
-Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
-
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 193"
-    const ForwardClusterInfo& clusters = hemisphere->cluster_info;
-    const auto index = static_cast<std::size_t>(k);
-    const char* hemiName = located.hemi == 0 ? "lh" : "rh";
-    if (std::ssize(clusters.centroidVertno) == hemisphere->vertno.size() && std::ssize(clusters.clusterVertnos) == hemisphere->vertno.size()) {
-        located.vertex = clusters.centroidVertno[index];
-        located.vertices = clusters.clusterVertnos[index];
-        located.name = index < clusters.clusterLabelNames.size() ? std::format("{} {}", hemiName, clusters.clusterLabelNames[index]) : std::format("{} cluster {}", hemiName, k);
-    } else {
-        located.vertex = hemisphere->vertno(k);
-        located.vertices = Eigen::VectorXi::Constant(1, located.vertex);
-        located.name = std::format("{} vertex {}", hemiName, located.vertex);
-    }
-    return located;
-}
-````
-
-Also used in [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

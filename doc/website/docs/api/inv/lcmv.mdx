@@ -210,7 +210,7 @@ The resolution matrix describes the point-spread function of the beamformer. Eac
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 351"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 272"
 Covariance dataCov = noiseCov; // noise plus the two sources
 dataCov.data += g1 * g1.transpose() + g2 * g2.transpose();
 const Beamformer lcmv = LCMV::makeLCMV(info, fwd, dataCov, 0.05, noiseCov,

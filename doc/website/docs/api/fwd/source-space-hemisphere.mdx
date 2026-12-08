@@ -145,6 +145,31 @@ is hemisphere clustered?
 
 ---
 
+### sourceVertex(source)
+
+The vertex that stands for a source on the surface of the hemisphere: the centroid of its cluster for a clustered source space, whose vertno holds label ids, else the source's own vertex `vertno(source)`.
+
+**Parameters:**
+
+- **source** : *Eigen::Index*
+  Index of the source in this hemisphere, 0 to vertno.size() - 1.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; int &gt;* — The vertex, a row of rr; `ErrorCode::InvalidArgument` if the source does not exist, the cluster information does not cover the sources or the vertex is not on the surface.
+
+---
+
+### sourceVertices()
+
+The vertices of each source of the hemisphere: those of its cluster for a clustered source space, else the source's own vertex.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::vector&lt; Eigen::VectorXi &gt; &gt;* — One list of vertices (rows of rr) per source, in the order of vertno; `ErrorCode::InvalidArgument` for a cluster without vertices, cluster information that does not cover the sources or a vertex that is not on the surface.
+
+---
+
 ### transform_hemisphere_to(dest, p_Trans)
 
 mne_transform_source_space_to
@@ -217,9 +242,10 @@ Move assignment: takes over the fields the copy assignment copies.
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 263"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 184"
     const SourceSpaceHemisphere* hemisphere = fwd.src.hemisphereAt(h);
-    const FreeSurferSurface surface("sample", h, "inflated", subjectsDir);
+    FreeSurferSurface& surface = surfaces[static_cast<std::size_t>(h)];
+    surface = FreeSurferSurface("sample", h, "inflated", subjectsDir);
     if (!hemisphere || surface.rr().rows() != hemisphere->np) {
         Log::warning("Cannot show the sensitivity: no inflated surface of 'sample' in {}", subjectsDir.string());
         return;
@@ -227,11 +253,10 @@ Compute the MEG/EEG forward solution of the sample subject from its BEM, source 
     auto brain = std::make_shared<viz::BrainSurface>();
     brain->fromSurface(surface);
     brain->setHemi(h);
-    graphs[static_cast<std::size_t>(h)] = graph_of(*brain);
     snapshot.set_surface(h == 0 ? "lh_inflated" : "rh_inflated", brain);
     hemispheres[static_cast<std::size_t>(h)] = std::move(brain);
 }
-const Index lhSources = fwd.src.hemisphereAt(0)->nuse;
+snapshot.view().surfaceType = "inflated";
 ````
 
 ### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
@@ -248,28 +273,28 @@ ok &= expect(src.size() == 2 && lh.np == 155407 && lh.nuse == 4098 && lh.nuse_tr
              "SourceSpaces/SourceSpaceHemisphere: oct-6 source space with patches like mne.read_source_spaces");
 ````
 
-### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
+### [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx)
 
-Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
+Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 89"
-    std::vector<Eigen::VectorXi> vertices;
-    const SourceSpaceHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
-    if (!hemisphere) {
-        return vertices;
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 323"
+// The LCMV power and the dipoles of the RAP-MUSIC family on the cortex around V1, next to the true sources
+const FreeSurferSurface white("sample", 0, "white", (data + "/subjects").toStdU16String());
+const SourceSpaceHemisphere* v1Space = fwd.src.hemisphereAt(0);
+if (viz::FigureWriter::enabled() && v1Space && v1Space->vertno.size() == lcmvPower.size() && white.rr().rows() == v1Space->np) {
+    const VectorXi& vertno = v1Space->vertno;
+    const double high = lcmvPower.maxCoeff();
+    const auto spread = viz::map_source_values(white, fwd.src, lcmvPower, viz::SurfaceSpread::nearest_within(0.005f, 3));
+    if (!spread) {
+        Log::critical("Cannot show the LCMV power: {}", spread.error().what());
+        return 1;
     }
-    if (std::ssize(hemisphere->cluster_info.clusterVertnos) == hemisphere->vertno.size()) {
-        return hemisphere->cluster_info.clusterVertnos;
-    }
-    vertices.reserve(static_cast<std::size_t>(hemisphere->vertno.size()));
-    for (const int vertex : hemisphere->vertno) {
-        vertices.push_back(Eigen::VectorXi::Constant(1, vertex));
-    }
-    return vertices;
-}
+    const std::vector<std::uint32_t> power = hot_colors(*spread, static_cast<float>(0.15 * high), static_cast<float>(high));
+    const viz::Color truth{40, 160, 70};
+    write_v1_figure(white, vertno, {{"LCMV power, left hemisphere", {10, 50}, truth, power, false}, {"around V1", {10, 50}, truth, power, true}}, {{0.15 * high, high}, "power"},
 ````
 
-Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx).
+Also used in [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx).
 
 ## Authors of this file
 

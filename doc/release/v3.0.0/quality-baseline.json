@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 329,
+      "registered": 331,
       "conditional": 9,
       "unregistered": 3,
       "without_labels": 0,
@@ -117,6 +117,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_source_placement",
@@ -152,6 +153,7 @@
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
+          "test_viz_source_surface_mapping",
           "test_viz_workbench"
         ],
         "macos-26-qt-min": [
@@ -235,6 +237,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_source_placement",
@@ -270,6 +273,7 @@
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
+          "test_viz_source_surface_mapping",
           "test_viz_workbench"
         ],
         "ubuntu-24.04": [
@@ -353,6 +357,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_source_placement",
@@ -388,6 +393,7 @@
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
+          "test_viz_source_surface_mapping",
           "test_viz_workbench"
         ],
         "ubuntu-24.04-qt-min": [
@@ -471,6 +477,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_source_placement",
@@ -506,6 +513,7 @@
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
+          "test_viz_source_surface_mapping",
           "test_viz_workbench"
         ],
         "windows-2025-vs2026": [
@@ -589,6 +597,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_source_placement",
@@ -624,6 +633,7 @@
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
+          "test_viz_source_surface_mapping",
           "test_viz_workbench"
         ],
         "windows-2025-vs2026-qt-min": [
@@ -707,6 +717,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_source_placement",
@@ -742,6 +753,7 @@
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
+          "test_viz_source_surface_mapping",
           "test_viz_workbench"
         ]
       },
@@ -766,12 +778,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 744,
+      "public_api_units": 747,
       "exported_not_registered": 5,
-      "example_eligible": 557,
-      "eligible_backed_percent": 99.1,
-      "snippets": 587,
-      "registered_test_percent": 87.55
+      "example_eligible": 560,
+      "eligible_backed_percent": 99.11,
+      "snippets": 590,
+      "registered_test_percent": 87.6
     },
     "G4_screenshots": {
       "referenced_images": 24,
@@ -803,17 +815,17 @@
         "missing": 145,
         "not-applicable": 8
       },
-      "claims": 374,
+      "claims": 375,
       "claims_by_evidence": {
         "cross-validated-static": 189,
         "cross-validated-live": 1,
-        "tested": 182,
+        "tested": 183,
         "unverified": 2
       },
       "claims_by_status": {
         "equivalent": 135,
         "exceeds": 0,
-        "implemented": 144,
+        "implemented": 145,
         "partial": 95
       },
       "equivalence_without_static_evidence": []

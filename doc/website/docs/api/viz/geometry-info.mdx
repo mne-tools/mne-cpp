@@ -116,6 +116,27 @@ projectSensors Calculates the nearest neighbor vertex to each sensor.
 
 ---
 
+### channelPositionsInMri(info, channels, headMri)
+
+The positions of channels in MRI coordinates, where the head and brain surfaces of the subject are: the coil centres of MEG channels (device coordinates) through info.dev_head_t and `headMri`, EEG electrodes (head coordinates) through `headMri`.
+
+**Parameters:**
+
+- **info** : *const [Info](/docs/api/core/info) &*
+  Measurement info of the channels.
+
+- **channels** : *const std::vector&lt; int &gt; &*
+  Indices of the channels in info.chs.
+
+- **headMri** : *const [Transform](/docs/api/core/transform) &*
+  The head to MRI transform (an MRI to head transform is inverted).
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; Eigen::MatrixX3f &gt;* — One row per channel, in m; `ErrorCode::InvalidArgument` for a channel index out of range, a channel that is neither MEG nor EEG, a transform that is not between head and MRI, or MEG channels without a device to head transform.
+
+---
+
 ### filterBadChannels(matDistanceTable, fiffInfo, iSensorType)
 
 filterBadChannels Filters bad channels from distance table.
@@ -145,6 +166,19 @@ filterBadChannels Filters bad channels from distance table.
 
 ## Used in examples
 
+### [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx)
+
+Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights.
+
+````cpp title="src/examples/ex_interpolation/main.cpp, line 215"
+const auto sensorPositions = GeometryInfo::channelPositionsInMri(evoked.info, magnetometers, *transHeadMri);
+if (!sensorPositions) {
+    Log::critical("The sensors cannot be placed on the head surface: {}", sensorPositions.error().what());
+    return 1;
+}
+const MatrixX3f& megSensors = *sensorPositions;
+````
+
 ### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
 
 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
@@ -158,17 +192,6 @@ std::shared_ptr<MatrixXd> distances = GeometryInfo::scdc(vertices, neighbors, pr
 // scipy.sparse.csgraph.dijkstra on the same graph: Manhattan distances to vertices 0 and 15
 ok &= expect(projected == Vector2i(0, 15) && distances->rows() == 16 && (*distances)(5, 0) == 2.0 && (*distances)(5, 1) == 4.0 && (*distances)(3, 0) == 3.0 && (*distances)(3, 1) == 3.0,
              "GeometryInfo projects the sensors onto vertices 0 and 15; geodesic distances match scipy");
-````
-
-### [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx)
-
-Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights.
-
-````cpp title="src/examples/ex_interpolation/main.cpp, line 235"
-//projecting with MEG
-qint64 startTimeProjecting = QDateTime::currentMSecsSinceEpoch();
-VectorXi mappedSubSet = GeometryInfo::projectSensors(t_sensorSurfaceVV[0].rr, megSensors);
-std::cout << "Projecting duration: " << QDateTime::currentMSecsSinceEpoch() - startTimeProjecting << " ms " << std::endl;
 ````
 
 ## Authors of this file

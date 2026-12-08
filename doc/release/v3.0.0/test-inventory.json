@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 332,
+    "directories": 334,
     "registration": {
-      "unconditional": 320,
+      "unconditional": 322,
       "conditional": 9,
       "unregistered": 3
     },
@@ -19,8 +19,8 @@
     "requirements": {
       "freesurfer": 3,
       "python": 14,
-      "sample-data": 24,
-      "test-data": 126
+      "sample-data": 25,
+      "test-data": 128
     },
     "gui": 38,
     "with_qskip": 112,
@@ -112,6 +112,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_source_placement",
@@ -147,6 +148,7 @@
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
+          "test_viz_source_surface_mapping",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -380,6 +382,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_source_placement",
@@ -415,6 +418,7 @@
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
+          "test_viz_source_surface_mapping",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -648,6 +652,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_source_placement",
@@ -683,6 +688,7 @@
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
+          "test_viz_source_surface_mapping",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -916,6 +922,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_source_placement",
@@ -951,6 +958,7 @@
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
+          "test_viz_source_surface_mapping",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -1184,6 +1192,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_source_placement",
@@ -1219,6 +1228,7 @@
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
+          "test_viz_source_surface_mapping",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -1452,6 +1462,7 @@
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
+          "test_inv_noise_whitener",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_inv_source_placement",
@@ -1487,6 +1498,7 @@
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
+          "test_viz_source_surface_mapping",
           "test_viz_workbench"
         ],
         "executed_not_in_inventory": [
@@ -8274,6 +8286,43 @@
       "registry_classes": []
     },
     {
+      "name": "test_inv_noise_whitener",
+      "cmake": "src/tests/test_inv_noise_whitener/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_inv_noise_whitener"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 300,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "NoiseWhitener"
+      ]
+    },
+    {
       "name": "test_inv_raw_data_python",
       "cmake": "src/tests/test_inv_raw_data_python/CMakeLists.txt",
       "registration": {
@@ -13312,6 +13361,45 @@
         "SettingsForm",
         "TimeFrequencyPanel",
         "TriggerDetectionPanel"
+      ]
+    },
+    {
+      "name": "test_viz_source_surface_mapping",
+      "cmake": "src/tests/test_viz_source_surface_mapping/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_viz_source_surface_mapping"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 300,
+      "requirements": [
+        "sample-data",
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "SourceLocation",
+        "SurfaceSpread"
       ]
     },
     {

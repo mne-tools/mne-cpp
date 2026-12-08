@@ -1,0 +1,51 @@
+---
+id: source-location
+title: "mne::SourceLocation"
+sidebar_label: SourceLocation
+sidebar_position: 45
+---
+
+# SourceLocation
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/source_space/source_spaces.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/source_space/source_spaces.h)
+
+`#include <mne/fwd/fwd.h>`
+
+Minimal include: `#include <mne/fwd/source_space/source_spaces.h>`
+
+```cpp
+struct mne::SourceLocation
+```
+
+Where a source of a source space lies on the cortex: its hemisphere, the vertex it stands on, the vertices it covers and its name.
+
+For a clustered source space, whose vertno holds label ids, the vertex is the centroid of the source's cluster and the vertices are those of the cluster.
+
+Location of one source of a [`SourceSpaces`](/docs/api/fwd/source-spaces) on its surface.
+
+```cpp title="src/examples/ex_clustered_inverse_mne/main.cpp"
+// The row of the peak: its hemisphere, its cluster's centroid and vertices, the label of the cluster
+const auto peakLocation = src.locate(peakSource);
+if (!peakLocation) {
+    Log::warning("Cannot locate the peak source: {}", peakLocation.error().what());
+    return false;
+}
+```
+
+---
+
+## Example
+
+- Start here: [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx) — Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
+- Full source: [`src/examples/ex_clustered_inverse_mne/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_clustered_inverse_mne/main.cpp)
+- Build target: `ex_clustered_inverse_mne` (runs under CTest)
+- Data: [MNE sample data](https://mne.tools/stable/documentation/datasets.html#sample)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Christof Pieloth &lt;pieloth@labp.htwk-leipzig.de&gt;

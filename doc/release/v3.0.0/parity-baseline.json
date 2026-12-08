@@ -25,17 +25,17 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 374,
+    "claims": 375,
     "by_evidence": {
       "cross-validated-static": 189,
       "cross-validated-live": 1,
-      "tested": 182,
+      "tested": 183,
       "unverified": 2
     },
     "by_claim": {
       "equivalent": 135,
       "exceeds": 0,
-      "implemented": 144,
+      "implemented": 145,
       "partial": 95
     },
     "equivalence_without_static_evidence": [],
@@ -43,7 +43,7 @@
       "classes": {
         "cross-validated-static": 37,
         "cross-validated-live": 0,
-        "tested": 72,
+        "tested": 73,
         "unverified": 2
       },
       "parity": {
@@ -1144,6 +1144,15 @@
       "claimed": "implemented",
       "equivalence": null,
       "test": "test_channels_ieeg",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "NoiseWhitener",
+      "python": "mne.beamformer.rap_music",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_inv_noise_whitener",
       "evidence": "tested"
     },
     {

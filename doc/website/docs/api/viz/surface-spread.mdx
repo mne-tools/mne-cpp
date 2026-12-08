@@ -1,0 +1,155 @@
+---
+id: surface-spread
+title: "mne::viz::SurfaceSpread"
+sidebar_label: SurfaceSpread
+sidebar_position: 262
+---
+
+# SurfaceSpread
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/source_surface_mapping.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/source_surface_mapping.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/source_surface_mapping.h>`
+
+```cpp
+struct mne::viz::SurfaceSpread
+```
+
+How values of sources spread over a surface; made by `fill_then_smooth()`, `nearest_within()` or `grow()`.
+
+Spreading of source values over a surface.
+
+```cpp title="src/examples/ex_clustered_inverse_mne/main.cpp"
+// The clusters of the hemisphere on their vertices, spread over the cortex as mne_render does
+const auto mapped = map_source_values(surface, src, peakValues, SurfaceSpread::fill_then_smooth(5));
+if (!mapped) {
+    Log::warning("Cannot place the estimate on the {} hemisphere: {}", left ? "left" : "right", mapped.error().what());
+    return false;
+}
+```
+
+---
+
+## Static Methods
+
+### fill_then_smooth(smoothing)
+
+**Parameters:**
+
+- **smoothing** : *int*
+  Rounds of averaging over the neighbours after every connected vertex has a value.
+
+**Returns:**
+
+- *[SurfaceSpread](/docs/api/viz/surface-spread)* — Spreading over the whole connected mesh, as mne_render.
+
+---
+
+### nearest_within(reach, smoothing)
+
+**Parameters:**
+
+- **reach** : *float*
+  Largest distance from a source along the edges of the mesh, in m.
+
+- **smoothing** : *int*
+  Rounds of averaging over the neighbours within reach.
+
+**Returns:**
+
+- *[SurfaceSpread](/docs/api/viz/surface-spread)* — Spreading to the vertices within `reach`, each taking the value of its nearest source.
+
+---
+
+### grow(steps)
+
+**Parameters:**
+
+- **steps** : *int*
+  Number of growing steps, each one ring of neighbours.
+
+**Returns:**
+
+- *[SurfaceSpread](/docs/api/viz/surface-spread)* — Growing of the sources' patches by `steps` rings of neighbours, keeping their values.
+
+---
+
+## Example
+
+- Start here: [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx) — Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
+- Full source: [`src/examples/ex_clustered_inverse_mne/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_clustered_inverse_mne/main.cpp)
+- Build target: `ex_clustered_inverse_mne` (runs under CTest)
+- Data: [MNE sample data](https://mne.tools/stable/documentation/datasets.html#sample)
+
+## Used in examples
+
+### [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx)
+
+Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 149"
+    // The clusters RAP-MUSIC scanned, grown by three rings of neighbours
+    const auto scanned = map_source_values(surface, fwd.src, Eigen::VectorXd::Ones(fwd.nsource), SurfaceSpread::grow(3));
+    if (!scanned) {
+        Log::warning("Cannot show the scanned clusters: {}", scanned.error().what());
+        return false;
+    }
+    for (Eigen::Index v = 0; v < scanned->size(); ++v) {
+        if ((*scanned)(v) > 0.0f) {
+            paint(static_cast<std::size_t>(v), Color{245, 220, 140});
+        }
+    }
+}
+// The cluster of each dipole grown by three rings of neighbours, valued by the number of its dipole
+Eigen::VectorXd dipoleNumbers(std::ssize(seeds[h]));
+````
+
+### [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx)
+
+Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 146"
+    // The clusters RAP-MUSIC scanned, grown by three rings of neighbours
+    const auto scanned = map_source_values(surface, fwd.src, Eigen::VectorXd::Ones(fwd.nsource), SurfaceSpread::grow(3));
+    if (!scanned) {
+        Log::warning("Cannot show the scanned clusters: {}", scanned.error().what());
+        return false;
+    }
+    for (Eigen::Index v = 0; v < scanned->size(); ++v) {
+        if ((*scanned)(v) > 0.0f) {
+            paint(static_cast<std::size_t>(v), Color{245, 220, 140});
+        }
+    }
+}
+// The cluster of each dipole grown by three rings of neighbours, valued by the number of its dipole
+Eigen::VectorXd dipoleNumbers(std::ssize(seeds[h]));
+````
+
+### [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx)
+
+Localize dipole pairs in the sample evoked response with Powell-accelerated RAP-MUSIC on a clustered forward solution.
+
+````cpp title="src/examples/ex_inverse_pwl_rap_music/main.cpp, line 145"
+    // The clusters RAP-MUSIC scanned, grown by three rings of neighbours
+    const auto scanned = map_source_values(surface, fwd.src, Eigen::VectorXd::Ones(fwd.nsource), SurfaceSpread::grow(3));
+    if (!scanned) {
+        Log::warning("Cannot show the scanned clusters: {}", scanned.error().what());
+        return false;
+    }
+    for (Eigen::Index v = 0; v < scanned->size(); ++v) {
+        if ((*scanned)(v) > 0.0f) {
+            paint(static_cast<std::size_t>(v), Color{245, 220, 140});
+        }
+    }
+}
+// The cluster of each dipole grown by three rings of neighbours, valued by the number of its dipole
+Eigen::VectorXd dipoleNumbers(std::ssize(seeds[h]));
+````
+
+Also used in [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

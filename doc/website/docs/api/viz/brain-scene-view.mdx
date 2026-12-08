@@ -873,6 +873,26 @@ Puts the splitters back in the middle.
 
 ---
 
+### loadSourceEstimate(stc, src)
+
+Shows a source estimate on the brain surfaces of the active type.
+
+The rows of each hemisphere stand on their vertices; those of a clustered source space, whose vertno holds label ids, on the centroids of their clusters.
+
+**Parameters:**
+
+- **stc** : *const [SourceEstimate](/docs/api/inv/source-estimate) &*
+  The estimate, one row per source of `src`, the sources of its first source space first.
+
+- **src** : *const [SourceSpaces](/docs/api/fwd/source-spaces) &*
+  The source spaces of the estimate, clustered or not.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing once loading started; `ErrorCode::InvalidArgument` if the rows are not the sources of `src`, a source has no vertex on its surface, a brain surface has another number of vertices than its source space, or `ErrorCode::NotFound` if there is no brain surface to show it on.
+
+---
+
 ### loadSensors(fifPath)
 
 **Parameters:**
@@ -1641,7 +1661,7 @@ int show_brain_scene(const char* backend, mne::viz::BrainSceneView& view, int fr
 
 Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
 
-````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 590"
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 441"
 // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
 BrainSceneTree sceneTree;
 BrainSceneView brainView(queued_dispatcher(&app));
@@ -1654,7 +1674,7 @@ pBrainView->setTree(pModel);
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 856"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 701"
 // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
 BrainSceneTree sceneTree;
 BrainSceneView brainView(queued_dispatcher(&a));

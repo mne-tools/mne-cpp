@@ -129,7 +129,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/fwd/surface-or-volume',
         'api/fwd/morph-map',
         'api/fwd/mesh-triangle',
-        'api/fwd/forward-cluster-info'
+        'api/fwd/forward-cluster-info',
+        'api/fwd/source-location'
       ],
     },
     {
@@ -184,7 +185,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/inv/inverse-operator',
         'api/inv/snr-estimate',
         'api/inv/dipole-fit-filter-settings',
-        'api/inv/sss-info'
+        'api/inv/sss-info',
+        'api/inv/noise-whitener'
       ],
     },
     {
@@ -839,7 +841,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/mri-slice-object',
         'api/viz/chart-figure',
         'api/viz/panel-view',
-        'api/viz/raw-trace-buffer'
+        'api/viz/raw-trace-buffer',
+        'api/viz/surface-spread'
       ],
     },
     {

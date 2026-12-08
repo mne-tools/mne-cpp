@@ -1,0 +1,189 @@
+---
+id: noise-whitener
+title: "mne::NoiseWhitener"
+sidebar_label: NoiseWhitener
+sidebar_position: 77
+---
+
+# NoiseWhitener
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/noise_whitener.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/noise_whitener.h)
+
+:::info[Python equivalent]
+`mne.beamformer.rap_music` in MNE-Python.
+:::
+
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/noise_whitener.h>`
+
+```cpp
+class mne::NoiseWhitener
+```
+
+The whitener of the good channels a forward solution, a measurement and a noise covariance share; it whitens the gain matrix and the data of these channels alike.
+
+Whitens a forward solution and its data with a noise covariance.
+
+```cpp title="src/examples/ex_inverse_rap_music/main.cpp"
+const auto whitener = NoiseWhitener::compute(t_clusteredFwd, noiseCov, evoked.info);
+if (!whitener) {
+    Log::critical("{}", whitener.error().what());
+    return 1;
+}
+Forward whitenedFwd = whitener->apply(t_clusteredFwd).value(); // the good channels, gain matrix whitened
+Evoked pickedEvoked = whitener->apply(evoked).value();         // the same channels, whitened alike
+```
+
+---
+
+## Public Methods
+
+### channels()
+
+**Returns:**
+
+- *const StringList &* — The whitened channels, in the order of the rows of the whitened gain matrix and data.
+
+---
+
+### matrix()
+
+**Returns:**
+
+- *const Eigen::MatrixXd &* — The whitening matrix, `channels()` by `channels()`.
+
+---
+
+### apply(fwd)
+
+**Parameters:**
+
+- **fwd** : *const [Forward](/docs/api/fwd/forward) &*
+  The forward solution the whitener was computed for, or one with the same channels.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [Forward](/docs/api/fwd/forward) &gt;* — `fwd` with the `channels()` only and its gain matrix whitened; `ErrorCode::InvalidArgument` if it lacks one of them.
+
+---
+
+### apply(evoked)
+
+**Parameters:**
+
+- **evoked** : *const [Evoked](/docs/api/core/evoked) &*
+  [`Evoked`](/docs/api/core/evoked) data with the `channels()`.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [Evoked](/docs/api/core/evoked) &gt;* — `evoked` with the `channels()` only, whitened; `ErrorCode::InvalidArgument` if it lacks one of them.
+
+---
+
+### apply(data, rowNames)
+
+**Parameters:**
+
+- **data** : *const Eigen::MatrixXd &*
+  Data, one row per channel of `rowNames`.
+
+- **rowNames** : *const StringList &*
+  The channel of each row of `data`, matched by `channel_index()`.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; Eigen::MatrixXd &gt;* — The rows of the `channels()`, whitened; `ErrorCode::InvalidArgument` if one of them is missing.
+
+---
+
+## Static Methods
+
+### compute(fwd, noiseCov, info)
+
+Computes the whitener (mne.cov.compute_whitener) of the channels of `fwd` that `info` lists and does not mark bad and that `noiseCov` holds and does not mark bad, in the order and with the names of the forward solution, from the noise covariance prepared for these channels (projections and per-type rank as mne.cov.prepare_noise_cov).
+
+Names match as `same_channel()` matches them ("MEG 0113" is "MEG0113").
+
+**Parameters:**
+
+- **fwd** : *const [Forward](/docs/api/fwd/forward) &*
+  The forward solution.
+
+- **noiseCov** : *const [Covariance](/docs/api/core/covariance) &*
+  The noise covariance, regularised as the method needs.
+
+- **info** : *const [Info](/docs/api/core/info) &*
+  The measurement info of the data.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [NoiseWhitener](/docs/api/inv/noise-whitener) &gt;* — The whitener; `ErrorCode::InvalidArgument` if no channel is shared or the whitener has another size.
+
+---
+
+## Example
+
+- Start here: [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx) — Localize dipole pairs in the sample evoked response with RAP-MUSIC on a clustered forward solution.
+- Full source: [`src/examples/ex_inverse_rap_music/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inverse_rap_music/main.cpp)
+- Build target: `ex_inverse_rap_music` (runs under CTest)
+- Data: [MNE sample data](https://mne.tools/stable/documentation/datasets.html#sample)
+
+## Used in examples
+
+### [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx)
+
+Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 547"
+// are whitened with the noise covariance first, as mne.beamformer.rap_music does; unwhitened, the channels with the
+// largest numbers decide and the dipoles land far from the auditory cortex
+const Covariance noiseCov = read_cov(parser.value(covFileOption).toStdString()).value().regularize(evoked.info, 0.1, 0.1, 0.1, true);
+const auto whitener = NoiseWhitener::compute(t_clusteredFwd, noiseCov, evoked.info);
+if (!whitener) {
+    Log::critical("{}", whitener.error().what());
+    return 1;
+}
+Forward whitenedFwd = whitener->apply(t_clusteredFwd).value();
+Evoked pickedEvoked = whitener->apply(evoked).value();
+````
+
+### [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx)
+
+Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 547"
+// are whitened with the noise covariance first, as mne.beamformer.rap_music does; unwhitened, the channels with the
+// largest numbers decide and the dipoles land far from the auditory cortex
+const Covariance noiseCov = read_cov(parser.value(covFileOption).toStdString()).value().regularize(evoked.info, 0.1, 0.1, 0.1, true);
+const auto whitener = NoiseWhitener::compute(t_clusteredFwd, noiseCov, evoked.info);
+if (!whitener) {
+    Log::critical("{}", whitener.error().what());
+    return 1;
+}
+Forward whitenedFwd = whitener->apply(t_clusteredFwd).value();
+Evoked pickedEvoked = whitener->apply(evoked).value();
+````
+
+### [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx)
+
+Localize dipole pairs in the sample evoked response with Powell-accelerated RAP-MUSIC on a clustered forward solution.
+
+````cpp title="src/examples/ex_inverse_pwl_rap_music/main.cpp, line 321"
+// are whitened with the noise covariance first, as mne.beamformer.rap_music does; unwhitened, the channels with the
+// largest numbers decide and the dipoles land far from the auditory cortex
+const Covariance noiseCov = read_cov(parser.value(covFileOption).toStdString()).value().regularize(evoked.info, 0.1, 0.1, 0.1, true);
+const auto whitener = NoiseWhitener::compute(t_clusteredFwd, noiseCov, evoked.info);
+if (!whitener) {
+    Log::critical("{}", whitener.error().what());
+    return 1;
+}
+Forward whitenedFwd = whitener->apply(t_clusteredFwd).value();
+Evoked pickedEvoked = whitener->apply(evoked).value();
+````
+
+Also used in [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

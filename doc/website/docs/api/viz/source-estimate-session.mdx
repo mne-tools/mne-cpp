@@ -76,6 +76,30 @@ Start async STC file loading on a background thread.
 
 ---
 
+### load(lhEstimate, rhEstimate, surfaces, activeSurfaceType)
+
+Start the interpolation of estimates in memory on a background thread.
+
+**Parameters:**
+
+- **lhEstimate** : *const [SourceEstimate](/docs/api/inv/source-estimate) &*
+  Estimate of the left hemisphere, its vertices rows of the left surface; empty for none.
+
+- **rhEstimate** : *const [SourceEstimate](/docs/api/inv/source-estimate) &*
+  Estimate of the right hemisphere, its vertices rows of the right surface; empty for none.
+
+- **surfaces** : *const std::map&lt; std::string, std::shared_ptr&lt; [BrainSurface](/docs/api/viz/brain-surface) &gt; &gt; &*
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) map for finding lh/rh brain surfaces.
+
+- **activeSurfaceType** : *const std::string &*
+  Active surface type name (e.g. "pial").
+
+**Returns:**
+
+- *bool* — true if loading was started, false on error.
+
+---
+
 ### cancelLoading()
 
 Cancel any in-progress STC loading / interpolation and wait for the thread to finish.

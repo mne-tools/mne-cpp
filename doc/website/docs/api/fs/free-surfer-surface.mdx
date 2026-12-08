@@ -411,49 +411,49 @@ MorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
 const auto reread = MorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
 ````
 
-### [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx)
+### [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx)
 
-Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
+Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 246"
- * @param[in] name      File name of the figure.
- * @param[in] caption   Caption of the figure.
- */
-void write_v1_figure(const FreeSurferSurface& white, const VectorXi& vertno, const std::vector<V1Panel>& panels, const std::pair<std::array<double, 2>, std::string>& colorbar,
-                     const std::string& name, const std::string& caption)
-{
-    auto lh = std::make_shared<viz::BrainSurface>();
-    lh->fromSurface(white);
-    lh->setHemi(0);
-    viz::BrainSnapshot snapshot;
-    snapshot.set_surface("lh_white", lh);
-    snapshot.view().surfaceType = "white";
-    snapshot.view().overlayMode = viz::ModeSourceEstimate;
-    snapshot.view().preset = static_cast<int>(viz::ViewPreset::Right);
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 179"
+// Both hemispheres of the inflated surface, the sources at their vertices
+viz::BrainSnapshot snapshot;
+std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
+std::array<FreeSurferSurface, 2> surfaces;
+for (int h = 0; h < 2; ++h) {
+    const SourceSpaceHemisphere* hemisphere = fwd.src.hemisphereAt(h);
+    FreeSurferSurface& surface = surfaces[static_cast<std::size_t>(h)];
+    surface = FreeSurferSurface("sample", h, "inflated", subjectsDir);
+    if (!hemisphere || surface.rr().rows() != hemisphere->np) {
+        Log::warning("Cannot show the sensitivity: no inflated surface of 'sample' in {}", subjectsDir.string());
+        return;
+    }
+    auto brain = std::make_shared<viz::BrainSurface>();
+    brain->fromSurface(surface);
 ````
 
-### [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx)
+### [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx)
 
-Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
+Assemble MEG+EEG, MEG-only and EEG-only inverse operators from a forward solution and a regularized noise covariance, then apply them.
 
-````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 111"
- *
- * @return One value per vertex of the surface.
- */
-Eigen::VectorXf spreadOverSurface(const FreeSurferSurface& surface, const std::vector<Eigen::VectorXi>& vertices, const Eigen::VectorXd& values)
-{
-    const auto count = static_cast<std::size_t>(surface.rr().rows());
-    std::vector<std::vector<int>> neighbours(count);
-    for (Eigen::Index t = 0; t < surface.tris().rows(); ++t) {
-        for (int k = 0; k < 3; ++k) {
-            const int a = surface.tris()(t, k);
-            const int b = surface.tris()(t, (k + 1) % 3);
-            neighbours[static_cast<std::size_t>(a)].push_back(b);
-            neighbours[static_cast<std::size_t>(b)].push_back(a);
-        }
+````cpp title="src/examples/ex_make_inverse_operator/main.cpp, line 167"
+viz::BrainSnapshot snapshot;
+std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
+std::array<FreeSurferSurface, 2> surfaces;
+for (int h = 0; h < 2; ++h) {
+    FreeSurferSurface& surface = surfaces[static_cast<std::size_t>(h)];
+    surface = FreeSurferSurface("sample", h, "inflated", subjectsDir);
+    if (surface.rr().rows() == 0) {
+        Log::warning("Cannot show the estimates: no inflated surface of 'sample' in {}", subjectsDir.string());
+        return;
+    }
+    auto brain = std::make_shared<viz::BrainSurface>();
+    brain->fromSurface(surface);
+    brain->setHemi(h);
+    snapshot.set_surface(h == 0 ? "lh_inflated" : "rh_inflated", brain);
 ````
 
-Also used in [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_fs](../../examples/viz/ex_fs.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
+Also used in [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_fs](../../examples/viz/ex_fs.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx).
 
 ## Authors of this file
 

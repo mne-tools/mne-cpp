@@ -129,7 +129,7 @@ for (Eigen::Index i = 0; i < space.vertno.size(); ++i) {
 
 Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
 
-````cpp title="src/examples/ex_read_fwd/main.cpp, line 177"
+````cpp title="src/examples/ex_read_fwd/main.cpp, line 98"
 const ForwardClusterInfo& info = hemisphere->cluster_info;
 const FreeSurferColorTable colortable = annotations[h].getColortable();
 const VectorXi labelIds = colortable.getLabelIds();

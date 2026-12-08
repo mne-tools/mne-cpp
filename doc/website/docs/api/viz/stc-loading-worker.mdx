@@ -48,6 +48,29 @@ Constructor.
 
 ---
 
+### STCLoadingWorker(lhEstimate, rhEstimate, lhSurface, rhSurface, cancelDist)
+
+Constructor for estimates in memory: `process()` only computes the interpolation matrices.
+
+**Parameters:**
+
+- **lhEstimate** : *[SourceEstimate](/docs/api/inv/source-estimate)*
+  Estimate of the left hemisphere, its vertices rows of the left surface; empty for none.
+
+- **rhEstimate** : *[SourceEstimate](/docs/api/inv/source-estimate)*
+  Estimate of the right hemisphere, its vertices rows of the right surface; empty for none.
+
+- **lhSurface** : *[BrainSurface](/docs/api/viz/brain-surface) **
+  Pointer to left hemisphere surface.
+
+- **rhSurface** : *[BrainSurface](/docs/api/viz/brain-surface) **
+  Pointer to right hemisphere surface.
+
+- **cancelDist** : *double*
+  Cancel distance for interpolation.
+
+---
+
 ### ~STCLoadingWorker()
 
 Destructor.

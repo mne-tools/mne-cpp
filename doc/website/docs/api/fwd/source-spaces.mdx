@@ -319,6 +319,36 @@ Safe downcast to [`SourceSpaceHemisphere`](/docs/api/fwd/source-space-hemisphere
 
 ---
 
+### hemiOf(idx)
+
+The hemisphere of a source space: from its id (FIFFV_MNE_SURF_LEFT_HEMI or FIFFV_MNE_SURF_RIGHT_HEMI), else from its position, the left hemisphere first.
+
+**Parameters:**
+
+- **idx** : *std::int32_t*
+  The source space index.
+
+**Returns:**
+
+- *int* — 0 for the left hemisphere, 1 for the right one, -1 if `idx` is not a surface hemisphere.
+
+---
+
+### locate(source)
+
+Finds a source on the cortex.
+
+**Parameters:**
+
+- **source** : *Eigen::Index*
+  Index of the source, a row of a source estimate on these source spaces: the sources of the first source space first.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [SourceLocation](/docs/api/fwd/source-location) &gt;* — Where the source lies; `ErrorCode::InvalidArgument` if there is no such source, its source space is not a surface hemisphere or its vertex is not on the surface (see `SourceSpaceHemisphere::sourceVertex`).
+
+---
+
 ### at(idx)
 
 Access the underlying shared_ptr at the given index.
@@ -421,45 +451,45 @@ void write_source_space_figure(const BEMSurface& skull, const SourceSpaces& src,
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 84"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 87"
  *
- * @return One list of vertices per source of the hemisphere.
+ * @return Whether the figures were written.
  */
-std::vector<Eigen::VectorXi> sourceVertices(const SourceSpaces& src, int hemi)
+bool writeSourceEstimateFigures(const SourceEstimate& stc, const SourceSpaces& src, FreeSurferSurfaceSet& surfaces, const std::string& method, const std::string& what)
 {
-    std::vector<Eigen::VectorXi> vertices;
-    const SourceSpaceHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
-    if (!hemisphere) {
-        return vertices;
+    if (stc.data.size() == 0 || stc.times.size() != stc.data.cols() || src.size() == 0) {
+        return false;
     }
-    if (std::ssize(hemisphere->cluster_info.clusterVertnos) == hemisphere->vertno.size()) {
-        return hemisphere->cluster_info.clusterVertnos;
+    // The peak: the largest magnitude after the stimulus, or over all times if there is no sample after it
+    Eigen::Index firstSample = 0;
+    while (firstSample < stc.times.size() && stc.times(firstSample) < 0.f) {
+        ++firstSample;
     }
-    vertices.reserve(static_cast<std::size_t>(hemisphere->vertno.size()));
+    if (firstSample == stc.times.size()) {
 ````
 
-### [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx)
+### [ex_inv_api](../../examples/inv/ex_inv_api.mdx)
 
-Average epochs of a raw recording and compute an MNE, dSPM or sLORETA source estimate of the response.
+Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inverse_mne_raw/main.cpp, line 83"
- *
- * @return One list of vertices per source of the hemisphere.
+````cpp title="src/examples/ex_inv_api/main.cpp, line 152"
+ * @param[in] peakMax       Largest |value| of the V1 sources per sample.
+ * @param[in] subjectsDir   FreeSurfer subjects directory of the subject "sample".
  */
-std::vector<Eigen::VectorXi> sourceVertices(const SourceSpaces& src, int hemi)
+void write_dspm_figure(const SourceEstimate& stc, const SourceSpaces& src, const MatrixXd& peakMax, const std::filesystem::path& subjectsDir)
 {
-    std::vector<Eigen::VectorXi> vertices;
-    const SourceSpaceHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
-    if (!hemisphere) {
-        return vertices;
+    const FreeSurferSurface white("sample", 0, "white", subjectsDir);
+    if (white.rr().rows() == 0 || peakMax.cols() != stc.data.cols()) {
+        Log::warning("Cannot show the dSPM estimate: no white surface of 'sample' in {}", subjectsDir.string());
+        return;
     }
-    if (std::ssize(hemisphere->cluster_info.clusterVertnos) == hemisphere->vertno.size()) {
-        return hemisphere->cluster_info.clusterVertnos;
-    }
-    vertices.reserve(static_cast<std::size_t>(hemisphere->vertno.size()));
+    Index peak = 0;
+    double largest = -1.0;
+    for (Index t = 0; t < stc.times.size(); ++t) {
+        if (stc.times(t) > 0.0f && std::abs(peakMax(0, t)) > largest) {
 ````
 
-Also used in [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx).
+Also used in [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx).
 
 ## Authors of this file
 
