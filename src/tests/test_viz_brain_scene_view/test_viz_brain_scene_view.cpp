@@ -150,10 +150,10 @@ mne::MRIVolume volume()
         slice.width = kSize;
         slice.height = kSize;
         slice.pixelFormat = FIFFV_MRI_PIXEL_BYTE;
-        slice.pixels.resize(static_cast<std::size_t>(kSize * kSize));
+        slice.pixels.resize(static_cast<std::size_t>(kSize) * static_cast<std::size_t>(kSize));
         for (int y = 0; y < kSize; ++y) {
             for (int x = 0; x < kSize; ++x) {
-                slice.pixels[static_cast<std::size_t>(y * kSize + x)] = static_cast<unsigned char>(x * 16);
+                slice.pixels[static_cast<std::size_t>(y) * static_cast<std::size_t>(kSize) + static_cast<std::size_t>(x)] = static_cast<unsigned char>(x * 16);
             }
         }
     }

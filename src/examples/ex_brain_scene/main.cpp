@@ -355,7 +355,7 @@ int main(int argc, char* argv[])
         if (arg == "--show" && i + 1 < args.size()) {
             backend = args[++i];
         } else if (arg == "--frames" && i + 1 < args.size()) {
-            frames = std::atoi(args[++i]);
+            frames = mne::to_int(args[++i]).value_or(0);
         } else if (arg == "--png" && i + 1 < args.size()) {
             png = args[++i];
         }
@@ -427,7 +427,7 @@ int main(int argc, char* argv[])
     const Vector3f centre = slice.voxelAt(Vector3f::Zero()); // the voxel a pick at the origin lands on
     //! [slice_object_usage]
     const auto spans = [&quad](int axis) {
-        return std::abs(std::abs(quad[static_cast<std::size_t>(axis)]) - 0.128f) < 1e-5f && std::abs(std::abs(quad[static_cast<std::size_t>(15 + axis)]) - 0.128f) < 1e-5f;
+        return std::abs(std::abs(quad[static_cast<std::size_t>(axis)]) - 0.128f) < 1e-5f && std::abs(std::abs(quad[15 + static_cast<std::size_t>(axis)]) - 0.128f) < 1e-5f;
     };
     ok &= expect(slices.size() == 3 && slice.orientation() == SliceOrientation::Axial && spans(0) && spans(1) && std::abs(quad[2]) < 1e-6f && quad[18] == 1.0f &&
                      centre.isApprox(Vector3f::Constant(64.0f)) && slice.windowWidth() == 0.8f,

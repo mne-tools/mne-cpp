@@ -1055,6 +1055,7 @@ void TestVizBrainSceneIntegration::brainView_headMovementPath()
 
     // A short drift of a few millimetres over several fits; replacing and clearing twice are safe
     std::vector<Eigen::Vector3f> vecPositions;
+    vecPositions.reserve(8);
     for (int i = 0; i < 8; ++i) {
         vecPositions.push_back(Eigen::Vector3f(0.001f * static_cast<float>(i), 0.002f * static_cast<float>(i), 0.05f + 0.001f * static_cast<float>(i)));
     }

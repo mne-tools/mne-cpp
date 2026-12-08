@@ -49,6 +49,9 @@ add_subdirectory(test_engine_scan2x_equivalence)
 # Qt-free CI job runs them on Metal (macOS) and on Direct3D 12 with the WARP adapter (Windows)
 add_subdirectory(test_viz_sdl)
 add_subdirectory(test_viz_backend_conformance)
+# The 3-D brain scene and the scene state of the multimodal applications, which every host shows, also without Qt
+add_subdirectory(test_viz_brain_scene_view)
+add_subdirectory(test_multimodal_scene)
 
 # The tests below are QtTest programs. Without Qt, the Qt-free examples registered as tests in
 # src/examples and test_tool_smoke cover the libraries and the tools.
@@ -87,8 +90,6 @@ add_subdirectory(test_base_command_line)
 add_subdirectory(test_base_raster_image)
 add_subdirectory(test_viz_render)
 add_subdirectory(test_viz_brain_view)
-add_subdirectory(test_viz_brain_scene_view)
-add_subdirectory(test_multimodal_scene)
 add_subdirectory(test_viz_trace_view)
 add_subdirectory(test_viz_trace_browser)
 add_subdirectory(test_viz_trace_buffer)
