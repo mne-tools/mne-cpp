@@ -21,6 +21,12 @@
 #include "../viz_global.h"
 
 //=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/Core>
+
+//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -61,6 +67,15 @@ public:
      * @param[in] values   rows * cols values, row by row.
      */
     void set_data(int rows, int cols, std::vector<double> values);
+
+    /**
+     * Sets the matrix; nothing changes if it is empty.
+     *
+     * @param[in] data   The values, rows from the top.
+     *
+     * @since 3.0.0
+     */
+    void set_data(const Eigen::MatrixXd& data);
 
     /** @return The rows of the matrix. */
     int rows() const
@@ -128,6 +143,23 @@ public:
      * @param[in] top      Y value of the first row.
      */
     void set_extent(double left, double right, double bottom, double top);
+
+    /**
+     * Shows a time-frequency map: row k of @p tf is the FFT bin k over all its columns (bin width
+     * @p sample_rate / columns), each column a time point. The rows from @p lower_hz to @p upper_hz are shown with the
+     * highest frequency at the top, as magnitudes normalised to their maximum (colour range 0 to 1), over the times
+     * from @p tmin; the axes are labelled "Time [s]", "Frequency [Hz]" and "Power (normalized)". An empty map or a
+     * sample rate that is not positive leaves the plot as it is.
+     *
+     * @param[in] tf            Frequency bins x time points, e.g. from Spectrogram::make_spectrogram().
+     * @param[in] sample_rate   Sampling frequency in Hz.
+     * @param[in] lower_hz      Lowest frequency shown.
+     * @param[in] upper_hz      Highest frequency shown.
+     * @param[in] tmin          Time of the first column in seconds.
+     *
+     * @since 3.0.0
+     */
+    void set_time_frequency(const Eigen::MatrixXd& tf, double sample_rate, double lower_hz, double upper_hz, double tmin = 0.0);
 
     /** @return The extent as left, right, bottom and top; all 0 until set_extent(). */
     std::array<double, 4> extent() const

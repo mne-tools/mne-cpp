@@ -26,8 +26,8 @@
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-int show_brain_scene_sdl(mne::viz::BrainSceneView& /*view*/, int /*frames*/)
+int show_surface_sdl(mne::viz::RenderSurfaceClient& /*client*/, const char* /*title*/, int /*frames*/)
 {
-    std::fputs("the brain scene window was built without mne_viz_sdl\n", stderr);
+    std::fputs("the example window was built without mne_viz_sdl\n", stderr);
     return 1;
 }

@@ -15,40 +15,79 @@
 #define EX_BRAIN_SCENE_WINDOW_H
 
 //=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <string>
+#include <utility>
+#include <vector>
+
+//=============================================================================================================
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
 namespace mne::viz
 {
 class BrainSceneView;
+class RenderSurfaceClient;
 } // namespace mne::viz
 
 //=============================================================================================================
 /**
- * Shows the view in a Qt window (a RenderSurfaceView drawing with QRhi), in the running QApplication or one of
- * its own.
+ * Shows a render surface client in a Qt window (a RenderSurfaceView drawing with QRhi), in the running
+ * QApplication or one of its own.
  *
- * @param[in] view     The view.
+ * @param[in] client   The client, e.g. a BrainSceneView, FigureView or PanelView.
+ * @param[in] title    Window title.
  * @param[in] frames   Frames to draw before closing; -1 to run until the window closes.
  *
  * @return The exit code; failure if the example was built without mne_viz_qt.
  */
-int show_brain_scene_qt(mne::viz::BrainSceneView& view, int frames);
+int show_surface_qt(mne::viz::RenderSurfaceClient& client, const char* title, int frames);
 
 //=============================================================================================================
 /**
- * Shows the view in an SDL window (SDL GPU, or the software renderer without a GPU).
+ * Shows a render surface client in an SDL window (SDL GPU, or the software renderer without a GPU).
  *
- * @param[in] view     The view.
+ * @param[in] client   The client.
+ * @param[in] title    Window title.
  * @param[in] frames   Frames to draw before closing; -1 to run until the window closes.
  *
  * @return The exit code; failure if the example was built without mne_viz_sdl.
  */
-int show_brain_scene_sdl(mne::viz::BrainSceneView& view, int frames);
+int show_surface_sdl(mne::viz::RenderSurfaceClient& client, const char* title, int frames);
 
 //=============================================================================================================
 /**
- * Shows the view in the window of a backend.
+ * Shows a render surface client in the window of a backend.
+ *
+ * @param[in] backend  "qt" or "sdl".
+ * @param[in] client   The client.
+ * @param[in] title    Window title.
+ * @param[in] frames   Frames to draw before closing; -1 to run until the window closes.
+ *
+ * @return The exit code; failure for an unknown backend or one that was not built.
+ */
+int show_surface(const char* backend, mne::viz::RenderSurfaceClient& client, const char* title, int frames = -1);
+
+//=============================================================================================================
+/**
+ * Shows several render surface clients side by side, as the tiles of one workbench (viz::TileWorkspace), in the
+ * window of a backend.
+ *
+ * @param[in] backend  "qt" or "sdl".
+ * @param[in] tiles    Title and client of each tile, from left to right.
+ * @param[in] title    Window title.
+ * @param[in] frames   Frames to draw before closing; -1 to run until the window closes.
+ *
+ * @return The exit code; failure for an unknown backend or one that was not built.
+ */
+int show_tiles(const char* backend, const std::vector<std::pair<std::string, mne::viz::RenderSurfaceClient*>>& tiles, const char* title,
+               int frames = -1);
+
+//=============================================================================================================
+/**
+ * Shows a brain scene in the window of a backend.
  *
  * @param[in] backend  "qt" or "sdl".
  * @param[in] view     The view.

@@ -5,23 +5,19 @@
 cmake_minimum_required(VERSION 3.14)
 project(ex_plot_widgets LANGUAGES CXX)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Gui Widgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Widgets)
-
-# qt_add_executable links the Emscripten runtime (embind) that Qt's WebAssembly build needs
-if(QT_VERSION_MAJOR GREATER_EQUAL 6)
-    qt_add_executable(${PROJECT_NAME} main.cpp)
-else()
-    add_executable(${PROJECT_NAME} main.cpp)
-endif()
+# Toolkit-free; --show qt|sdl opens the charts through ex_brain_scene_window in the backends that are built
+add_executable(${PROJECT_NAME} main.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-  Qt${QT_VERSION_MAJOR}::Core
-  Qt${QT_VERSION_MAJOR}::Gui
-  Qt${QT_VERSION_MAJOR}::Widgets
-  mne_viz_qt
+  ex_brain_scene_window
+  mne_viz
   mne_dsp
   Eigen3::Eigen
+)
+
+set_target_properties(${PROJECT_NAME} PROPERTIES
+  WIN32_EXECUTABLE FALSE
+  MACOSX_BUNDLE FALSE
 )
 
 if(NOT BUILD_SHARED_LIBS)
@@ -29,5 +25,9 @@ if(NOT BUILD_SHARED_LIBS)
 endif()
 
 if(BUILD_TESTS)
-    mne_add_test(${PROJECT_NAME} LABELS example unit TIMEOUT 120 ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+    mne_add_test(${PROJECT_NAME} LABELS example unit TIMEOUT 120)
+    mne_add_test(${PROJECT_NAME}_sdl COMMAND $<TARGET_FILE:${PROJECT_NAME}> --show sdl --frames 3 ENVIRONMENT SDL_VIDEODRIVER=dummy
+                 LABELS example unit TIMEOUT 120 REQUIRES_TARGETS mne_viz_sdl)
+    mne_add_test(${PROJECT_NAME}_qt COMMAND $<TARGET_FILE:${PROJECT_NAME}> --show qt --frames 3 ENVIRONMENT QT_QPA_PLATFORM=offscreen
+                 LABELS example unit TIMEOUT 120 REQUIRES_TARGETS mne_viz_qt)
 endif()

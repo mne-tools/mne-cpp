@@ -70,6 +70,20 @@ void ImagePlot::set_colormap(std::string name)
 
 //=============================================================================================================
 
+void ImagePlot::set_data(const Eigen::MatrixXd& data)
+{
+    std::vector<double> values;
+    values.reserve(static_cast<std::size_t>(data.size()));
+    for (Eigen::Index r = 0; r < data.rows(); ++r) {
+        for (Eigen::Index c = 0; c < data.cols(); ++c) {
+            values.push_back(data(r, c));
+        }
+    }
+    set_data(static_cast<int>(data.rows()), static_cast<int>(data.cols()), std::move(values));
+}
+
+//=============================================================================================================
+
 void ImagePlot::set_color_range(double min, double max)
 {
     m_min = min;
@@ -87,6 +101,32 @@ void ImagePlot::set_extent(double left, double right, double bottom, double top)
     m_bottom = bottom;
     m_top = top;
     m_extentSet = true;
+}
+
+//=============================================================================================================
+
+void ImagePlot::set_time_frequency(const Eigen::MatrixXd& tf, double sample_rate, double lower_hz, double upper_hz, double tmin)
+{
+    if (tf.rows() == 0 || tf.cols() == 0 || sample_rate <= 0.0) {
+        return;
+    }
+    // Row k is bin k of an FFT over all columns
+    const double binWidth = sample_rate / static_cast<double>(tf.cols());
+    const Eigen::Index last = tf.rows() - 1;
+    const Eigen::Index first = std::clamp<Eigen::Index>(static_cast<Eigen::Index>(std::ceil(std::min(lower_hz, upper_hz) / binWidth)), 0, last);
+    const Eigen::Index top = std::clamp<Eigen::Index>(static_cast<Eigen::Index>(std::floor(std::max(lower_hz, upper_hz) / binWidth)), first, last);
+    // Highest frequency in the first row, drawn at the top
+    Eigen::MatrixXd power = tf.middleRows(first, top - first + 1).colwise().reverse().cwiseAbs();
+    const double maxPower = power.maxCoeff();
+    if (maxPower > 0.0) {
+        power /= maxPower;
+    }
+    set_data(power);
+    set_color_range(0.0, 1.0);
+    set_extent(tmin, tmin + static_cast<double>(tf.cols() - 1) / sample_rate, static_cast<double>(first) * binWidth, static_cast<double>(top) * binWidth);
+    set_x_label("Time [s]");
+    set_y_label("Frequency [Hz]");
+    set_colorbar_label("Power (normalized)");
 }
 
 //=============================================================================================================
