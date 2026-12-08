@@ -907,12 +907,13 @@ private:
             played[SeqYaw] = telemetry.yaw_deg;
             played[SeqRecomputed] = telemetry.recomputed;
             played[SeqLate] = late ? 1.0 : 0.0;
+            // The status before the samples: a reader that sees this TR's samples also reads its echo time and count
+            m_echoTimeMs.store(telemetry.te_us * 1e-3, std::memory_order_relaxed);
+            m_played.store(m_tr + 1, std::memory_order_relaxed);
             if (!write_sample(*m_tracker, pose.data(), pose.size()) || !write_sample(*m_sequenceStream, played.data(), played.size())) {
                 return;
             }
-            m_echoTimeMs.store(telemetry.te_us * 1e-3, std::memory_order_relaxed);
             ++m_tr;
-            m_played.store(m_tr, std::memory_order_relaxed);
             if (m_tr % matrix == 0) {
                 DeviceControlEvent event;
                 event.kind = DeviceControlEventKind::Status;
