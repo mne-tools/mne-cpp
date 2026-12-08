@@ -34,6 +34,11 @@ if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(ex_brain_scene_window PRIVATE STATICBUILD)
 endif()
 
+# In WebAssembly only the window library is built, for the Qt examples that use it (made with qt_add_executable there)
+if(WASM)
+    return()
+endif()
+
 add_executable(${PROJECT_NAME} main.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
