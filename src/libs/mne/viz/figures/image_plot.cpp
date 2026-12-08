@@ -117,7 +117,11 @@ void ImagePlot::set_time_frequency(const Eigen::MatrixXd& tf, double sample_rate
     const Eigen::Index top = std::clamp<Eigen::Index>(static_cast<Eigen::Index>(std::floor(std::max(lower_hz, upper_hz) / binWidth)), first, last);
     // Highest frequency in the first row, drawn at the top
     Eigen::MatrixXd power = tf.middleRows(first, top - first + 1).colwise().reverse().cwiseAbs();
-    const double maxPower = power.maxCoeff();
+    // A loop instead of maxCoeff(): GCC 14 reports Eigen's redux as maybe uninitialized
+    double maxPower = 0.0;
+    for (Eigen::Index i = 0; i < power.size(); ++i) {
+        maxPower = std::max(maxPower, power.data()[i]);
+    }
     if (maxPower > 0.0) {
         power /= maxPower;
     }
