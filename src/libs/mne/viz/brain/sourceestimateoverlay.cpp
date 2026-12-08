@@ -334,28 +334,9 @@ void SourceEstimateOverlay::computeInterpolationMatrix(BrainSurface* surface, in
         return;
     }
 
-    // 1. Calculate Distance Table (Geodesic distance on surface)
-    // This uses Dijkstra's algorithm via GeometryInfo::scdc
-    // Note: This can be slow for many sources!
-    mne::Log::debug("SourceEstimateOverlay: Computing distance table (SCDC)...");
-    std::shared_ptr<Eigen::MatrixXd> distTable = mne::viz::GeometryInfo::scdc(
-        matVertices,
-        vecNeighbors,
-        vecSourceVertices,
-        cancelDist);
-
-    if (!distTable || distTable->rows() == 0) {
-        mne::Log::warning("SourceEstimateOverlay: Failed to compute distance table");
-        return;
-    }
-
-    // 2. Create Interpolation Matrix
-    mne::Log::debug("SourceEstimateOverlay: Creating interpolation matrix...");
-    *pMatPtr = mne::viz::MeshInterpolation::createInterpolationMat(
-        vecSourceVertices,
-        distTable,
-        mne::viz::MeshInterpolation::cubic, // Use cubic interpolation function
-        cancelDist);
+    // Geodesic distances (SCDC) and the sparse interpolation matrix in one pass: a dense distance table of every
+    // vertex to every source would need gigabytes for a full cortex
+    *pMatPtr = mne::viz::GeometryInfo::scdcInterpolationMat(matVertices, vecNeighbors, vecSourceVertices, mne::viz::MeshInterpolation::cubic, cancelDist);
 
     if (*pMatPtr && (*pMatPtr)->rows() > 0) {
         mne::Log::debug("SourceEstimateOverlay: Interpolation matrix created: {} x {}", (*pMatPtr)->rows(), (*pMatPtr)->cols());

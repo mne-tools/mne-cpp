@@ -123,16 +123,10 @@ std::shared_ptr<SparseMatrix<float>> GeometryInfo::scdcInterpolationMat(
     }
 
     // For each source vertex, run Dijkstra from that source.
-    // Collect distances to all reachable mesh vertices within cancelDist.
-    // Store as: perVertex[meshVertexIdx] -> list of (sourceIdx, geodesicDist)
-    // We process source-by-source since each Dijkstra only touches a small neighborhood.
+    // Collect distances to all reachable mesh vertices within cancelDist, source by source, since each Dijkstra
+    // only touches a small neighbourhood.
 
     // Thread-local storage: each chunk produces triplets
-    struct VertexWeight
-    {
-        std::int32_t sourceIdx;
-        float dist;
-    };
     struct WeightTriple
     {
         std::int32_t vertex;
@@ -249,7 +243,8 @@ std::shared_ptr<SparseMatrix<float>> GeometryInfo::scdcInterpolationMat(
                 }
             }
 
-            // Collect reachable vertices for this source.
+            // Collect reachable vertices for this source, in vertex order so the column can be appended as is
+            std::ranges::sort(touched);
             for (std::int32_t idx : touched) {
                 const float d = vecMinDists[idx];
                 if (d < fCancelDist) {
@@ -276,60 +271,44 @@ std::shared_ptr<SparseMatrix<float>> GeometryInfo::scdcInterpolationMat(
     if (cancelView->load(std::memory_order_relaxed))
         return std::shared_ptr<SparseMatrix<float>>();
 
-    // Merge thread-local triples into the per-vertex list.
-    std::vector<std::vector<VertexWeight>> perVertexWeights(nVerts);
-    {
-        // Pre-size each per-vertex bucket to avoid repeated reallocations.
-        std::vector<size_t> counts(nVerts, 0);
-        for (const auto& chunk : perThreadTriples) {
-            for (const auto& t : chunk)
-                ++counts[t.vertex];
-        }
-        for (std::int32_t v = 0; v < nVerts; ++v) {
-            if (counts[v])
-                perVertexWeights[v].reserve(counts[v]);
-        }
-        for (const auto& chunk : perThreadTriples) {
-            for (const auto& t : chunk) {
-                perVertexWeights[t.vertex].push_back({t.sourceIdx, t.dist});
-            }
-        }
-    }
-
-    // Build the sparse interpolation matrix from the collected distances
-
-    std::vector<Eigen::Triplet<float>> vecTriplets;
-    // Estimate ~10-20 sources per vertex on average
-    vecTriplets.reserve(nVerts * 10);
-
-    for (std::int32_t r = 0; r < nVerts; ++r) {
-        if (const auto source = vertexToSourceIdx.find(r); source != vertexToSourceIdx.end()) {
-            // Source vertex: identity mapping (weight = 1)
-            vecTriplets.push_back(Eigen::Triplet<float>(r, source->second, 1.0f));
-        } else {
-            const auto& weights = perVertexWeights[r];
-            if (weights.empty())
-                continue;
-
-            // Apply interpolation function and normalize weights
-            float dWeightsSum = 0.0f;
-            std::vector<std::pair<std::int32_t, float>> vecBelowThresh;
-            vecBelowThresh.reserve(weights.size());
-
-            for (const auto& w : weights) {
-                const float dValueWeight = std::fabs(1.0f / static_cast<float>(interpolationFunction(w.dist)));
-                dWeightsSum += dValueWeight;
-                vecBelowThresh.emplace_back(w.sourceIdx, dValueWeight);
-            }
-
-            for (const auto& qp : vecBelowThresh) {
-                vecTriplets.push_back(Eigen::Triplet<float>(r, qp.first, qp.second / dWeightsSum));
+    // The weights of a vertex are normalised by their sum; a source vertex keeps its own source with weight 1. The
+    // matrix is filled column by column straight from the triples (sources in order, rows sorted within a source), so
+    // no second copy of the entries (per-vertex lists, triplets) is held: the entries of a full cortex at a cancel
+    // distance of a few centimetres run into the tens of millions
+    const auto isOwnSource = [&vertexToSourceIdx](std::int32_t vertex, std::int32_t source, bool& isSourceVertex) {
+        const auto found = vertexToSourceIdx.find(vertex);
+        isSourceVertex = found != vertexToSourceIdx.end();
+        return isSourceVertex && found->second == source;
+    };
+    std::vector<float> weightSums(static_cast<std::size_t>(nVerts), 0.0f);
+    Eigen::VectorXi columnCounts = Eigen::VectorXi::Zero(nSources);
+    for (const auto& chunk : perThreadTriples) {
+        for (const auto& t : chunk) {
+            bool isSourceVertex = false;
+            if (isOwnSource(t.vertex, t.sourceIdx, isSourceVertex)) {
+                ++columnCounts[t.sourceIdx];
+            } else if (!isSourceVertex) {
+                weightSums[static_cast<std::size_t>(t.vertex)] += std::fabs(1.0f / static_cast<float>(interpolationFunction(t.dist)));
+                ++columnCounts[t.sourceIdx];
             }
         }
     }
 
     auto interpMat = std::make_shared<SparseMatrix<float>>(nVerts, nSources);
-    interpMat->setFromTriplets(vecTriplets.begin(), vecTriplets.end());
+    interpMat->reserve(columnCounts);
+    for (auto& chunk : perThreadTriples) {
+        for (const auto& t : chunk) {
+            bool isSourceVertex = false;
+            if (isOwnSource(t.vertex, t.sourceIdx, isSourceVertex)) {
+                interpMat->insert(t.vertex, t.sourceIdx) = 1.0f;
+            } else if (!isSourceVertex) {
+                const float weight = std::fabs(1.0f / static_cast<float>(interpolationFunction(t.dist)));
+                interpMat->insert(t.vertex, t.sourceIdx) = weight / weightSums[static_cast<std::size_t>(t.vertex)];
+            }
+        }
+        std::vector<WeightTriple>().swap(chunk);
+    }
+    interpMat->makeCompressed();
 
     return interpMat;
 }
