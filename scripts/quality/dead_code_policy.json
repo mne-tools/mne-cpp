@@ -13,14 +13,14 @@
   },
   "ceilings": {
     "src/apps": {
-      "markers": 21,
-      "code_lines": 319,
-      "code_blocks": 172
+      "markers": 10,
+      "code_lines": 141,
+      "code_blocks": 83
     },
     "src/examples": {
       "markers": 7,
-      "code_lines": 327,
-      "code_blocks": 156
+      "code_lines": 308,
+      "code_blocks": 138
     },
     "src/libs/mne/acq": {
       "markers": 0,
@@ -68,9 +68,9 @@
       "code_blocks": 1
     },
     "src/libs/mne/fwd": {
-      "markers": 13,
-      "code_lines": 42,
-      "code_blocks": 18
+      "markers": 12,
+      "code_lines": 41,
+      "code_blocks": 17
     },
     "src/libs/mne/inv": {
       "markers": 15,
@@ -109,13 +109,13 @@
     },
     "src/libs/mne/viz": {
       "markers": 1,
-      "code_lines": 14,
-      "code_blocks": 7
+      "code_lines": 13,
+      "code_blocks": 6
     },
     "src/tests": {
       "markers": 0,
-      "code_lines": 45,
-      "code_blocks": 27
+      "code_lines": 43,
+      "code_blocks": 25
     },
     "src/tools": {
       "markers": 6,

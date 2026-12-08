@@ -6,9 +6,9 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/46365195762 (comm
 
 ## Registration
 
-- Test directories: 342
-- Registered unconditionally: 329
-- Registered behind a CMake condition or early `return()`: 10
+- Test directories: 330
+- Registered unconditionally: 318
+- Registered behind a CMake condition or early `return()`: 9
 - Not registered: 3
 - Registered without `LABELS`: 0
 - Registered without explicit `TIMEOUT`: 0
@@ -31,10 +31,10 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/46365195762 (comm
 |---|---:|
 | freesurfer | 3 |
 | python | 14 |
-| sample-data | 25 |
-| test-data | 132 |
-| GUI (`QTEST_MAIN`) | 43 |
-| Contains `QSKIP` | 119 |
+| sample-data | 23 |
+| test-data | 124 |
+| GUI (`QTEST_MAIN`) | 38 |
+| Contains `QSKIP` | 112 |
 
 ## Conditional and unregistered tests
 
@@ -43,7 +43,6 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/46365195762 (comm
 | `test_doc_shots` | conditional | BUILD_TESTS AND TARGET mne_doc_shots |
 | `test_mna_coverage` | unregistered | Placeholder directory; its CMakeLists.txt names a test_mna_coverage.cpp that was never written. Kept out of the build until the MNA coverage test is authored. |
 | `test_mne_analyze_app` | conditional | BUILD_MNE_ANALYZE |
-| `test_mne_analyze_studio_workbench` | conditional | BUILD_MNE_ANALYZE_STUDIO |
 | `test_mne_anonymize_gui` | conditional | BUILD_MNE_ANONYMIZE_GUI AND NOT WASM |
 | `test_mne_browse_app` | conditional | BUILD_MNE_BROWSE |
 | `test_mne_flash_bem` | conditional | BUILD_MNE_FLASH_BEM |

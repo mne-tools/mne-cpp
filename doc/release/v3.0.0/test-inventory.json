@@ -6,10 +6,10 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 342,
+    "directories": 330,
     "registration": {
-      "unconditional": 329,
-      "conditional": 10,
+      "unconditional": 318,
+      "conditional": 9,
       "unregistered": 3
     },
     "missing_directories": [],
@@ -19,11 +19,11 @@
     "requirements": {
       "freesurfer": 3,
       "python": 14,
-      "sample-data": 25,
-      "test-data": 132
+      "sample-data": 23,
+      "test-data": 124
     },
-    "gui": 43,
-    "with_qskip": 119,
+    "gui": 38,
+    "with_qskip": 112,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -250,6 +250,11 @@
           "test_mna_graph_execution",
           "test_mna_io",
           "test_mna_registry_loader",
+          "test_mna_skill_graph_equivalence",
+          "test_mne_analyze_studio_core_capabilities",
+          "test_mne_analyze_studio_scene_jsonrpc",
+          "test_mne_analyze_studio_workbench",
+          "test_mne_analyze_studio_workflow_integration",
           "test_mne_channel_selection",
           "test_mne_cov_matrix",
           "test_mne_cov_python",
@@ -272,6 +277,13 @@
           "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators",
+          "test_studio_core",
+          "test_studio_dummy3d_view",
+          "test_studio_extension_widgets",
+          "test_studio_mna_skills",
+          "test_studio_neuro_kernel",
+          "test_studio_raw_model",
+          "test_studio_skill_host",
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
@@ -504,6 +516,11 @@
           "test_mna_graph_execution",
           "test_mna_io",
           "test_mna_registry_loader",
+          "test_mna_skill_graph_equivalence",
+          "test_mne_analyze_studio_core_capabilities",
+          "test_mne_analyze_studio_scene_jsonrpc",
+          "test_mne_analyze_studio_workbench",
+          "test_mne_analyze_studio_workflow_integration",
           "test_mne_channel_selection",
           "test_mne_cov_matrix",
           "test_mne_cov_python",
@@ -526,6 +543,13 @@
           "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators",
+          "test_studio_core",
+          "test_studio_dummy3d_view",
+          "test_studio_extension_widgets",
+          "test_studio_mna_skills",
+          "test_studio_neuro_kernel",
+          "test_studio_raw_model",
+          "test_studio_skill_host",
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
@@ -758,6 +782,11 @@
           "test_mna_graph_execution",
           "test_mna_io",
           "test_mna_registry_loader",
+          "test_mna_skill_graph_equivalence",
+          "test_mne_analyze_studio_core_capabilities",
+          "test_mne_analyze_studio_scene_jsonrpc",
+          "test_mne_analyze_studio_workbench",
+          "test_mne_analyze_studio_workflow_integration",
           "test_mne_channel_selection",
           "test_mne_cov_matrix",
           "test_mne_cov_python",
@@ -780,6 +809,13 @@
           "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators",
+          "test_studio_core",
+          "test_studio_dummy3d_view",
+          "test_studio_extension_widgets",
+          "test_studio_mna_skills",
+          "test_studio_neuro_kernel",
+          "test_studio_raw_model",
+          "test_studio_skill_host",
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
@@ -1012,6 +1048,11 @@
           "test_mna_graph_execution",
           "test_mna_io",
           "test_mna_registry_loader",
+          "test_mna_skill_graph_equivalence",
+          "test_mne_analyze_studio_core_capabilities",
+          "test_mne_analyze_studio_scene_jsonrpc",
+          "test_mne_analyze_studio_workbench",
+          "test_mne_analyze_studio_workflow_integration",
           "test_mne_channel_selection",
           "test_mne_cov_matrix",
           "test_mne_cov_python",
@@ -1034,6 +1075,13 @@
           "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators",
+          "test_studio_core",
+          "test_studio_dummy3d_view",
+          "test_studio_extension_widgets",
+          "test_studio_mna_skills",
+          "test_studio_neuro_kernel",
+          "test_studio_raw_model",
+          "test_studio_skill_host",
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
@@ -1266,6 +1314,11 @@
           "test_mna_graph_execution",
           "test_mna_io",
           "test_mna_registry_loader",
+          "test_mna_skill_graph_equivalence",
+          "test_mne_analyze_studio_core_capabilities",
+          "test_mne_analyze_studio_scene_jsonrpc",
+          "test_mne_analyze_studio_workbench",
+          "test_mne_analyze_studio_workflow_integration",
           "test_mne_channel_selection",
           "test_mne_cov_matrix",
           "test_mne_cov_python",
@@ -1288,6 +1341,13 @@
           "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators",
+          "test_studio_core",
+          "test_studio_dummy3d_view",
+          "test_studio_extension_widgets",
+          "test_studio_mna_skills",
+          "test_studio_neuro_kernel",
+          "test_studio_raw_model",
+          "test_studio_skill_host",
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
@@ -1520,6 +1580,11 @@
           "test_mna_graph_execution",
           "test_mna_io",
           "test_mna_registry_loader",
+          "test_mna_skill_graph_equivalence",
+          "test_mne_analyze_studio_core_capabilities",
+          "test_mne_analyze_studio_scene_jsonrpc",
+          "test_mne_analyze_studio_workbench",
+          "test_mne_analyze_studio_workflow_integration",
           "test_mne_channel_selection",
           "test_mne_cov_matrix",
           "test_mne_cov_python",
@@ -1542,6 +1607,13 @@
           "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators",
+          "test_studio_core",
+          "test_studio_dummy3d_view",
+          "test_studio_extension_widgets",
+          "test_studio_mna_skills",
+          "test_studio_neuro_kernel",
+          "test_studio_raw_model",
+          "test_studio_skill_host",
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
@@ -2504,7 +2576,9 @@
         "windows-2025-vs2026": "absent",
         "windows-2025-vs2026-qt-min": "absent"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "AtlasLookup"
+      ]
     },
     {
       "name": "test_base_byte_stream",
@@ -9228,42 +9302,6 @@
       ]
     },
     {
-      "name": "test_mna_skill_graph_equivalence",
-      "cmake": "src/tests/test_mna_skill_graph_equivalence/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mna_skill_graph_equivalence"
-      ],
-      "labels": [
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "sample-data",
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 7,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
       "name": "test_mne_acq_bench",
       "cmake": "src/tests/test_mne_acq_bench/CMakeLists.txt",
       "registration": {
@@ -9454,147 +9492,6 @@
       ],
       "gui": false,
       "qskip_sites": 2,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_mne_analyze_studio_core_capabilities",
-      "cmake": "src/tests/test_mne_analyze_studio_core_capabilities/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_analyze_studio_core_capabilities"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_mne_analyze_studio_scene_jsonrpc",
-      "cmake": "src/tests/test_mne_analyze_studio_scene_jsonrpc/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_analyze_studio_scene_jsonrpc"
-      ],
-      "labels": [
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "sample-data",
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 1,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_mne_analyze_studio_workbench",
-      "cmake": "src/tests/test_mne_analyze_studio_workbench/CMakeLists.txt",
-      "registration": {
-        "state": "conditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [
-          "BUILD_MNE_ANALYZE_STUDIO"
-        ],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_analyze_studio_workbench"
-      ],
-      "labels": [
-        "gui",
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 120,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": true,
-      "qskip_sites": 4,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_mne_analyze_studio_workflow_integration",
-      "cmake": "src/tests/test_mne_analyze_studio_workflow_integration/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_analyze_studio_workflow_integration"
-      ],
-      "labels": [
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 5,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
@@ -10498,7 +10395,9 @@
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "MGHReader"
+      ]
     },
     {
       "name": "test_mri_slicer",
@@ -10532,7 +10431,10 @@
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "MRISliceImage",
+        "MRISlicer"
+      ]
     },
     {
       "name": "test_mri_slices_plugin",
@@ -10596,7 +10498,9 @@
         "windows-2025-vs2026": "absent",
         "windows-2025-vs2026-qt-min": "absent"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "MRIVolume"
+      ]
     },
     {
       "name": "test_multimodal_scene",
@@ -10733,7 +10637,9 @@
         "windows-2025-vs2026": "absent",
         "windows-2025-vs2026-qt-min": "absent"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "NIfTIReader"
+      ]
     },
     {
       "name": "test_picard_ica",
@@ -11677,244 +11583,6 @@
         "FactorAnalysisCovariance",
         "ShrunkCovariance"
       ]
-    },
-    {
-      "name": "test_studio_core",
-      "cmake": "src/tests/test_studio_core/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_studio_core"
-      ],
-      "labels": [
-        "gui",
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": true,
-      "qskip_sites": 1,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_studio_dummy3d_view",
-      "cmake": "src/tests/test_studio_dummy3d_view/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_studio_dummy3d_view"
-      ],
-      "labels": [
-        "gui",
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": true,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_studio_extension_widgets",
-      "cmake": "src/tests/test_studio_extension_widgets/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_studio_extension_widgets"
-      ],
-      "labels": [
-        "gui",
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": true,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_studio_mna_skills",
-      "cmake": "src/tests/test_studio_mna_skills/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_studio_mna_skills"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_studio_neuro_kernel",
-      "cmake": "src/tests/test_studio_neuro_kernel/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_studio_neuro_kernel"
-      ],
-      "labels": [
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 2,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_studio_raw_model",
-      "cmake": "src/tests/test_studio_raw_model/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_studio_raw_model"
-      ],
-      "labels": [
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": true,
-      "qskip_sites": 4,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_studio_skill_host",
-      "cmake": "src/tests/test_studio_skill_host/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_studio_skill_host"
-      ],
-      "labels": [
-        "integration"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
     },
     {
       "name": "test_surface_checks",
@@ -13294,7 +12962,6 @@
         "EvokedSetModel",
         "ItemListView",
         "ItemTreeView",
-        "PreprocessingOperator",
         "QtTextMetrics",
         "SceneViewport",
         "SelectionItem"
@@ -13331,11 +12998,7 @@
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
       },
-      "registry_classes": [
-        "TimeRulerEventMark",
-        "TimeRulerReferenceMark",
-        "TimeRulerWidget"
-      ]
+      "registry_classes": []
     },
     {
       "name": "test_viz_qt_viewstate",

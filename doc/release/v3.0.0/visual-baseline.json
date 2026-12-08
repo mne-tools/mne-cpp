@@ -2,13 +2,12 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_visual_assets.py",
   "summary": {
-    "manifest_shots": 27,
-    "referenced_images": 27,
+    "manifest_shots": 24,
+    "referenced_images": 24,
     "referenced_without_producer": 0,
     "produced_without_consumer": 0,
     "implemented_kinds": [
       "mne_align_app",
-      "mne_analyze_studio_app",
       "mne_inspect_app",
       "mne_scan_window",
       "scene_only",
@@ -23,7 +22,7 @@
         "compares_to_golden": false
       }
     ],
-    "golden_references": 15
+    "golden_references": 12
   },
   "images": [
     {
@@ -180,42 +179,6 @@
       "producer": "implemented",
       "consumers": [
         "doc/website/docs/manual/mne-align.mdx"
-      ]
-    },
-    {
-      "id": "mne-analyze-studio/source-estimation-multimodal-demo",
-      "kind": "mne_analyze_studio_app",
-      "size": [
-        1440,
-        900
-      ],
-      "producer": "implemented",
-      "consumers": [
-        "doc/website/docs/manual/mne-analyze-studio.mdx"
-      ]
-    },
-    {
-      "id": "mne-analyze-studio/temporal-filter-demo",
-      "kind": "mne_analyze_studio_app",
-      "size": [
-        1440,
-        900
-      ],
-      "producer": "implemented",
-      "consumers": [
-        "doc/website/docs/manual/mne-analyze-studio.mdx"
-      ]
-    },
-    {
-      "id": "mne-analyze-studio/workbench-overview",
-      "kind": "mne_analyze_studio_app",
-      "size": [
-        1440,
-        900
-      ],
-      "producer": "implemented",
-      "consumers": [
-        "doc/website/docs/manual/mne-analyze-studio.mdx"
       ]
     },
     {

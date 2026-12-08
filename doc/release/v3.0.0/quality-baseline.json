@@ -14,8 +14,8 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 339,
-      "conditional": 10,
+      "registered": 327,
+      "conditional": 9,
       "unregistered": 3,
       "without_labels": 0,
       "without_timeout": 0,
@@ -754,19 +754,19 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 748,
+      "public_api_units": 744,
       "exported_not_registered": 5,
       "example_eligible": 557,
       "eligible_backed_percent": 99.1,
       "snippets": 587,
-      "registered_test_percent": 86.81
+      "registered_test_percent": 87.55
     },
     "G4_screenshots": {
-      "referenced_images": 27,
+      "referenced_images": 24,
       "referenced_without_producer": 0,
       "doc_shots_run_in_ci": true,
       "placeholder_workflows": 0,
-      "golden_comparisons": 15
+      "golden_comparisons": 12
     },
     "G5_maintainability": {
       "compiler_warnings": 0,
@@ -813,7 +813,7 @@
         "qt_by_design": [
           "viz/backends/qt"
         ],
-        "tokens_by_design": 1485,
+        "tokens_by_design": 1384,
         "with_qt_outside_design": []
       },
       "tools": {
@@ -828,14 +828,13 @@
         "with_qt_outside_window": []
       },
       "applications": {
-        "count": 8,
-        "tokens": 18738,
-        "non_ui_tokens": 2739,
-        "ui_files": 179,
-        "non_ui_files": 96,
+        "count": 7,
+        "tokens": 9348,
+        "non_ui_tokens": 332,
+        "ui_files": 128,
+        "non_ui_files": 36,
         "with_non_ui_qt": [
-          "mne_analyze",
-          "mne_analyze_studio"
+          "mne_analyze"
         ]
       }
     },
