@@ -9,10 +9,11 @@
  * @date     November 2026
  * @brief    Access header of mne_viz_qt, the Qt backend of mne_viz, in a single include.
  *
- * mne_viz_qt shows the toolkit-free figures, views and view models of mne_viz with Qt: QRhi rendering of GPU frames,
- * widgets and hosts (kit), 2-D plots (plots) and viewers (viewers); RenderSurfaceView also hosts the toolkit-free
- * 3-D brain scene (mne::viz::BrainSceneView). It is the only access header that includes Qt; mne/viz/viz.h stays
- * free of it.
+ * mne_viz_qt shows the toolkit-free figures, views, panels and the workbench of mne_viz with Qt: a host
+ * (RenderSurfaceView, WorkbenchWindow, QtWorkbenchHost), a QRhi renderer of GPU frames and host services (theme,
+ * settings, SVG export of QPainter-drawn widgets). The QWidget forms and views in kit/ and viewers/ remain only for
+ * MNE Analyze 2.x and MNE Analyze Studio, which TASK 16 and T15.7 retire. It is the only access header that includes
+ * Qt; mne/viz/viz.h stays free of it.
  */
 
 #ifndef VIZ_QT_VIZ_QT_H
@@ -36,15 +37,6 @@
 #include "kit/sceneviewport.h"
 #include "kit/settingspanel.h"
 
-#include "plots/axes_widget.h"
-#include "plots/filterplot.h"
-#include "plots/heatmap_plot.h"
-#include "plots/lineplot.h"
-#include "plots/plot.h"
-#include "plots/time_frequency_plot.h"
-
-#include "plots/helpers/figureexporter.h"
-
 #include "renderer/rhiframerenderer.h"
 #include "renderer/scenepainter.h"
 
@@ -60,7 +52,6 @@
 
 #include "viewers/helpers/bids_view_model.h"
 #include "viewers/helpers/channel_info_model.h"
-#include "viewers/helpers/channeldatamodel.h"
 #include "viewers/helpers/evoked_set_model.h"
 #include "viewers/helpers/preprocessing_operator.h"
 #include "viewers/helpers/selectionitem.h"

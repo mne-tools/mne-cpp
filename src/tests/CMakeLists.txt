@@ -273,7 +273,6 @@ add_subdirectory(test_network)
 
 # Utils, disp, and mne_viz_qt coverage tests
 add_subdirectory(test_channels_layout_selection)
-add_subdirectory(test_viz_qt_plots)
 add_subdirectory(test_viz_qt_svg_writer)
 add_subdirectory(test_viz_qt_viewstate)
 add_subdirectory(test_viz_qt_brainsurface)

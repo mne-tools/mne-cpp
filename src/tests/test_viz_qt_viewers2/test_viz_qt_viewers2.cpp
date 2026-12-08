@@ -58,7 +58,7 @@
 #include <mne/viz/backends/qt/viewers/helpers/bids_view_model.h>
 #include <mne/viz/backends/qt/viewers/helpers/preprocessing_operator.h>
 #include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
-#include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
+#include <mne/viz/views/raw_trace_buffer.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
@@ -198,10 +198,18 @@ Eigen::MatrixXd createBrowserTestData()
     return data;
 }
 
-/** A TraceBrowserClient on a ChannelDataModel in a RenderSurfaceView, wired as the applications wire them. */
+/** The vertices of a channel and the first sample they start at, as the trace view uploads them. */
+std::vector<float> vertices_of(const TraceBuffer& buffer, int channel, int first, int last, int pixelWidth, int& firstSample)
+{
+    TraceVertices vertices = buffer.vertices(channel, first, last, pixelWidth);
+    firstSample = vertices.first_sample;
+    return std::move(vertices.xy);
+}
+
+/** A TraceBrowserClient on a RawTraceBuffer in a RenderSurfaceView, wired as the applications wire them. */
 struct BrowserHost
 {
-    ChannelDataModel model;
+    RawTraceBuffer model;
     TraceBrowserClient browser;
     RenderSurfaceView view;
     std::vector<std::pair<int, bool>> badToggles;
@@ -210,13 +218,14 @@ struct BrowserHost
 
     BrowserHost()
     {
-        browser.set_source(&model.buffer());
-        QObject::connect(&model, &ChannelDataModel::dataChanged, &view, [this] { browser.data_changed(); });
-        QObject::connect(&model, &ChannelDataModel::metaChanged, &view, [this] { browser.data_changed(); });
+        browser.set_source(&model);
+        model.add_listener([this](TraceBuffer::Change) {
+            browser.data_changed();
+        });
         TraceBrowserClient::Callbacks callbacks;
         callbacks.channel_bad_toggled = [this](int channel, bool bad) {
             badToggles.emplace_back(channel, bad);
-            model.setChannelBad(channel, bad);
+            model.mark_bad(channel, bad);
         };
         callbacks.toggled = [this](TraceBrowserClient::Toggle toggle, bool on) {
             toggles.emplace_back(toggle, on);
@@ -225,9 +234,9 @@ struct BrowserHost
             speeds.push_back(factor);
         };
         callbacks.detrend_cycle_requested = [this] {
-            const DetrendMode mode = model.detrendMode();
-            model.setDetrendMode(mode == DetrendMode::None ? DetrendMode::Mean : mode == DetrendMode::Mean ? DetrendMode::Linear
-                                                                                                           : DetrendMode::None);
+            const Detrend mode = model.detrend();
+            model.set_detrend(mode == Detrend::None ? Detrend::Mean : mode == Detrend::Mean ? Detrend::Linear
+                                                                                            : Detrend::None);
         };
         browser.set_callbacks(std::move(callbacks));
         view.setApi(QRhiWidget::Api::Null);
@@ -245,10 +254,10 @@ struct BrowserHost
     /** Loads the four test channels, samples 100 to 299 at 1 kHz, with @p rows rows on screen. */
     void load(int rows)
     {
-        model.init(createBrowserTestInfo());
+        model.set_info(createBrowserTestInfo());
         browser.set_sfreq(1000.0);
         browser.set_file_bounds(100, 299);
-        model.setData(createBrowserTestData(), 100);
+        model.set_data(createBrowserTestData(), 100);
         browser.view().set_visible_channel_count(rows);
     }
 
@@ -409,7 +418,7 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies a TraceBrowserClient in a RenderSurfaceView on a ChannelDataModel: bad channels hidden and toggled from a
+     * Verifies a TraceBrowserClient in a RenderSurfaceView on a RawTraceBuffer: bad channels hidden and toggled from a
      * label, the channel filter and the sample/x mapping.
      */
     void traceBrowser_hidesFiltersAndMapsChannelData();
@@ -434,7 +443,7 @@ private slots:
      * rubber-band selection.
      */
     void sensorLayoutFigure_zoomPanAndSelect();
-    void channelDataModel_bufferDetrendAndDecimation();
+    void rawTraceBuffer_bufferDetrendAndDecimation();
 
     //=========================================================================================================
     /**
@@ -2071,7 +2080,7 @@ void TestVizQtViewers2::traceBrowser_hidesFiltersAndMapsChannelData()
     QTest::mouseClick(&host.view, Qt::LeftButton, Qt::NoModifier, QPoint(static_cast<int>(labels.x + 60.0), static_cast<int>(labels.y + lane * 0.5)));
     QCOMPARE(host.badToggles.size(), std::size_t{1});
     QVERIFY(host.badToggles.front() == std::make_pair(0, true));
-    QVERIFY(host.model.channelInfo(0).bad);
+    QVERIFY(host.model.channel(0)->bad);
     QCOMPARE(browser.channels().channel_count(), 2);
     browser.set_hide_bad_channels(false);
     QCOMPARE(browser.channels().channel_count(), 4);
@@ -2135,10 +2144,10 @@ void TestVizQtViewers2::traceBrowser_keyboardShortcuts()
     QCOMPARE(host.toggles.size(), reported);
 
     // D cycles the detrending of the model: none, mean, linear, none
-    host.model.setDetrendMode(DetrendMode::None);
-    for (const DetrendMode mode : {DetrendMode::Mean, DetrendMode::Linear, DetrendMode::None}) {
+    host.model.set_detrend(Detrend::None);
+    for (const Detrend mode : {Detrend::Mean, Detrend::Linear, Detrend::None}) {
         QTest::keyClick(&host.view, 'd');
-        QCOMPARE(host.model.detrendMode(), mode);
+        QCOMPARE(host.model.detrend(), mode);
     }
 
     // ] and [ change the scroll speed by a factor of 1.5
@@ -2191,16 +2200,16 @@ void TestVizQtViewers2::traceBrowser_keyboardShortcuts()
 
 void TestVizQtViewers2::traceBrowser_renderToImage()
 {
-    ChannelDataModel model;
+    RawTraceBuffer model;
     TraceBrowserClient browser;
-    browser.set_source(&model.buffer());
+    browser.set_source(&model);
     browser.set_background_color(Color::white());
     const QImage blank = renderBrowserImage(browser, QSize(20, 10));
     QCOMPARE(blank.size(), QSize(20, 10));
     QCOMPARE(blank.pixelColor(10, 5), QColor(Qt::white));
 
-    model.init(createBrowserTestInfo());
-    const float amplitudeMax = model.channelInfo(0).amplitudeMax;
+    model.set_info(createBrowserTestInfo());
+    const float amplitudeMax = model.channel(0)->amplitude_max;
     QVERIFY(amplitudeMax > 0.f);
 
     // Flat traces at known fractions of the row scale; MEG 0112 is bad, STI 014 stays at zero
@@ -2209,7 +2218,7 @@ void TestVizQtViewers2::traceBrowser_renderToImage()
     data.row(1).setConstant(0.5 * amplitudeMax);
     data.row(2).setConstant(-3.0 * amplitudeMax);
     browser.set_file_bounds(100, 299);
-    model.setData(data, 100);
+    model.set_data(data, 100);
     browser.data_changed();
     // The traces as shown on a 400 x 200 surface: 200 samples across, four rows
     browser.view().set_view_size(400, 200);
@@ -2373,7 +2382,7 @@ void TestVizQtViewers2::sensorLayoutFigure_zoomPanAndSelect()
 
 //=============================================================================================================
 
-void TestVizQtViewers2::channelDataModel_bufferDetrendAndDecimation()
+void TestVizQtViewers2::rawTraceBuffer_bufferDetrendAndDecimation()
 {
     std::shared_ptr<Info> info(new Info);
     const QVector<std::pair<int, int>> kinds = {{FIFFV_MEG_CH, FIFF_UNIT_T_M}, {FIFFV_MEG_CH, FIFF_UNIT_T}, {FIFFV_EEG_CH, FIFF_UNIT_V}, {FIFFV_EOG_CH, FIFF_UNIT_V}, {FIFFV_ECG_CH, FIFF_UNIT_V}, {FIFFV_EMG_CH, FIFF_UNIT_V}, {FIFFV_STIM_CH, FIFF_UNIT_NONE}, {FIFFV_MISC_CH, FIFF_UNIT_NONE}};
@@ -2389,62 +2398,65 @@ void TestVizQtViewers2::channelDataModel_bufferDetrendAndDecimation()
     }
     info->bads = {"CH2"};
 
-    ChannelDataModel model;
-    QSignalSpy metaSpy(&model, &ChannelDataModel::metaChanged);
-    model.init(info);
-    QCOMPARE(model.channelCount(), 8);
-    QCOMPARE(model.sfreq(), 500.0f);
+    RawTraceBuffer model;
+    int metaChanges = 0;
+    model.add_listener([&metaChanges](TraceBuffer::Change change) {
+        metaChanges += change == TraceBuffer::Change::Channels ? 1 : 0;
+    });
+    model.set_info(info);
+    QCOMPARE(model.channel_count(), 8);
+    QCOMPARE(model.sample_rate(), 500.0f);
     const QStringList labels = {"MEG grad", "MEG mag", "EEG", "EOG", "ECG", "EMG", "STIM", "MISC"};
     const QVector<float> scales = {400e-13f, 1.2e-12f, 30e-6f, 150e-6f, 1e-3f, 1e-3f, 5.0f, 1.0f};
     for (int i = 0; i < 8; ++i) {
-        QCOMPARE(model.channelInfo(i).typeLabel, labels[i]);
-        QCOMPARE(model.channelInfo(i).name, info->ch_names[i]);
-        QCOMPARE(model.channelInfo(i).bad, i == 2);
-        QVERIFY(model.channelInfo(i).color.isValid());
+        QCOMPARE(QString::fromStdString(model.channel(i)->type_label), labels[i]);
+        QCOMPARE(model.channel(i)->name, info->ch_names[i]);
+        QCOMPARE(model.channel(i)->bad, i == 2);
+        QVERIFY(model.channel(i)->color.a == 255);
     }
     // QCOMPARE takes any two floats below 1e-5 as equal, so tesla scales are compared relatively
     const auto sameScale = [](float a, float b) {
         return std::abs(a - b) <= 1e-6f * std::abs(b);
     };
     for (int i = 0; i < 8; ++i) {
-        QVERIFY2(sameScale(model.channelInfo(i).amplitudeMax, scales[i]), qPrintable(labels[i]));
+        QVERIFY2(sameScale(model.channel(i)->amplitude_max, scales[i]), qPrintable(labels[i]));
     }
-    QCOMPARE(model.channelInfo(99).name, QString());
+    QVERIFY(!model.channel(99).has_value());
 
     // The browser's string-keyed scales map onto grad/mag/EEG/... separately
-    model.setScaleMapFromStrings({{"MEG_grad", 1e-10}, {"MEG_mag", 2e-12}, {"MEG_EEG", 5e-5}, {"MEG_EOG", 2e-4}, {"MEG_EMG", 3e-3}, {"MEG_ECG", 4e-3}, {"MEG_MISC", 2.0}, {"MEG_STIM", 7.0}});
+    model.set_scale_map_by_name({{"MEG_grad", 1e-10}, {"MEG_mag", 2e-12}, {"MEG_EEG", 5e-5}, {"MEG_EOG", 2e-4}, {"MEG_EMG", 3e-3}, {"MEG_ECG", 4e-3}, {"MEG_MISC", 2.0}, {"MEG_STIM", 7.0}});
     const QVector<float> userScales = {1e-10f, 2e-12f, 5e-5f, 2e-4f, 4e-3f, 3e-3f, 7.0f, 2.0f};
     for (int i = 0; i < 8; ++i) {
-        QVERIFY2(sameScale(model.channelInfo(i).amplitudeMax, userScales[i]), qPrintable(labels[i]));
+        QVERIFY2(sameScale(model.channel(i)->amplitude_max, userScales[i]), qPrintable(labels[i]));
     }
 
     // Bad flags round-trip into the Info
-    model.setChannelBad(2, false);
-    model.setChannelBad(5, true);
-    model.setChannelBad(5, true);
+    model.mark_bad(2, false);
+    model.mark_bad(5, true);
+    model.mark_bad(5, true);
     QCOMPARE(info->bads, StringList{"CH5"});
-    QVERIFY(model.channelInfo(5).bad);
+    QVERIFY(model.channel(5)->bad);
 
     // Virtual channels get defaults for every missing field
-    model.setSignalColor(Qt::darkGreen);
-    ChannelDisplayInfo named;
+    model.set_signal_color(Color{0, 128, 0, 255});
+    TraceBuffer::ChannelSpec named;
     named.name = "EOG bipolar";
-    named.typeLabel = "EOG";
-    named.color = Qt::red;
-    named.amplitudeMax = 1e-4f;
-    model.setVirtualChannels({named, ChannelDisplayInfo{}});
-    QCOMPARE(model.channelCount(), 10);
-    QCOMPARE(model.channelInfo(8).name, QStringLiteral("EOG bipolar"));
-    QVERIFY(model.channelInfo(8).isVirtualChannel);
-    QCOMPARE(model.channelInfo(9).name, QStringLiteral("Virtual 2"));
-    QCOMPARE(model.channelInfo(9).typeLabel, QStringLiteral("MISC"));
-    QCOMPARE(model.channelInfo(9).color, QColor(Qt::darkGreen));
-    QCOMPARE(model.channelInfo(9).amplitudeMax, 1.0f);
-    QVERIFY(metaSpy.size() >= 6);
+    named.type_label = "EOG";
+    named.color = Color{255, 0, 0, 255};
+    named.default_scale = 1e-4f;
+    model.set_virtual_channels({named, TraceBuffer::ChannelSpec{}});
+    QCOMPARE(model.channel_count(), 10);
+    QCOMPARE(model.channel(8)->name, std::string("EOG bipolar"));
+    QVERIFY(model.is_virtual(8));
+    QCOMPARE(model.channel(9)->name, std::string("Virtual 2"));
+    QCOMPARE(model.channel(9)->type_label, std::string("MISC"));
+    QVERIFY(model.channel(9)->color == (Color{0, 128, 0, 255}));
+    QCOMPARE(model.channel(9)->amplitude_max, 1.0f);
+    QVERIFY(metaChanges >= 6);
 
     // Ring buffer: 3 channels, keep at most 1200 samples
-    ChannelDataModel ring;
-    ring.setMaxStoredSamples(1200);
+    RawTraceBuffer ring;
+    ring.set_capacity(1200);
     MatrixXd block(3, 500);
     for (int b = 0; b < 3; ++b) {
         for (int s = 0; s < 500; ++s) {
@@ -2453,47 +2465,47 @@ void TestVizQtViewers2::channelDataModel_bufferDetrendAndDecimation()
             block(1, s) = std::sin(0.37 * t) + 0.01 * (t % 11);
             block(2, s) = (t % 2) ? 3.0 : -3.0;
         }
-        ring.appendData(block);
+        ring.append_data(block);
     }
-    ring.appendData(MatrixXd());
-    QCOMPARE(ring.totalSamples(), 1200);
-    QCOMPARE(ring.firstSample(), 300);
-    QCOMPARE(ring.sampleValueAt(0, 300), 152.0f);
-    QCOMPARE(ring.sampleValueAt(0, 299), 0.0f);
-    QCOMPARE(ring.sampleValueAt(7, 400), 0.0f);
+    ring.append_data(MatrixXd());
+    QCOMPARE(ring.sample_count(), 1200);
+    QCOMPARE(ring.first_sample(), 300);
+    QCOMPARE(ring.value_at(0, 300), 152.0f);
+    QCOMPARE(ring.value_at(0, 299), 0.0f);
+    QCOMPARE(ring.value_at(7, 400), 0.0f);
     // RMS uses at most the last 1000 samples of the window
-    QCOMPARE(ring.channelRms(2, 0, 5000), 3.0f);
+    QCOMPARE(ring.rms(2, 0, 5000), 3.0f);
     double sumSq = 0.0;
     for (int t = 500; t < 1500; ++t) {
         sumSq += (2.0 + 0.5 * t) * (2.0 + 0.5 * t);
     }
-    QVERIFY(std::fabs(ring.channelRms(0, 300, 1500) - std::sqrt(sumSq / 1000.0)) < 1e-2f * std::sqrt(sumSq / 1000.0));
-    QCOMPARE(ring.channelRms(0, 900, 900), 0.0f);
-    QCOMPARE(ring.channelRms(-1, 0, 10), 0.0f);
+    QVERIFY(std::fabs(ring.rms(0, 300, 1500) - std::sqrt(sumSq / 1000.0)) < 1e-2f * std::sqrt(sumSq / 1000.0));
+    QCOMPARE(ring.rms(0, 900, 900), 0.0f);
+    QCOMPARE(ring.rms(-1, 0, 10), 0.0f);
 
     // Raw path: one vertex per sample, detrended over the window
     int vboFirst = -1;
-    ring.setDetrendMode(DetrendMode::Linear);
-    std::vector<float> v = ring.decimatedVertices(0, 400, 450, 100, vboFirst);
+    ring.set_detrend(Detrend::Linear);
+    std::vector<float> v = vertices_of(ring, 0, 400, 450, 100, vboFirst);
     QCOMPARE(vboFirst, 400);
     QCOMPARE(v.size(), 100);
     for (int i = 0; i < 50; ++i) {
         QCOMPARE(v[2 * i], static_cast<float>(i));
         QVERIFY(std::fabs(v[2 * i + 1]) < 1e-3f);
     }
-    ring.setRemoveDC(true);
-    v = ring.decimatedVertices(0, 400, 450, 100, vboFirst);
+    ring.set_detrend(Detrend::Mean);
+    v = vertices_of(ring, 0, 400, 450, 100, vboFirst);
     QVERIFY(std::fabs(v[1] - (-0.5f * 24.5f)) < 1e-3f);
     QVERIFY(std::fabs(v[99] - 0.5f * 24.5f) < 1e-3f);
-    ring.setRemoveDC(false);
-    v = ring.decimatedVertices(0, 100, 310, 400, vboFirst);
+    ring.set_detrend(Detrend::None);
+    v = vertices_of(ring, 0, 100, 310, 400, vboFirst);
     QCOMPARE(vboFirst, 300);
     QCOMPARE(v[1], 152.0f);
-    QVERIFY(ring.decimatedVertices(0, 450, 400, 10, vboFirst).empty());
-    QVERIFY(ring.decimatedVertices(9, 400, 450, 10, vboFirst).empty());
+    QVERIFY(vertices_of(ring, 0, 450, 400, 10, vboFirst).empty());
+    QVERIFY(vertices_of(ring, 9, 400, 450, 10, vboFirst).empty());
 
     // Decimation path: max then min of each 10-sample bin
-    v = ring.decimatedVertices(1, 300, 1300, 100, vboFirst);
+    v = vertices_of(ring, 1, 300, 1300, 100, vboFirst);
     QCOMPARE(v.size(), 400);
     for (int px = 0; px < 100; ++px) {
         float mx = -1e9f, mn = 1e9f;
@@ -2507,12 +2519,12 @@ void TestVizQtViewers2::channelDataModel_bufferDetrendAndDecimation()
         QCOMPARE(v[4 * px + 3], mn);
     }
 
-    ring.setData(MatrixXd::Ones(2, 4), 10);
-    QCOMPARE(ring.firstSample(), 10);
-    QCOMPARE(ring.totalSamples(), 4);
-    ring.clearData();
-    QCOMPARE(ring.totalSamples(), 0);
-    QCOMPARE(ring.firstSample(), 0);
+    ring.set_data(MatrixXd::Ones(2, 4), 10);
+    QCOMPARE(ring.first_sample(), 10);
+    QCOMPARE(ring.sample_count(), 4);
+    ring.clear_data();
+    QCOMPARE(ring.sample_count(), 0);
+    QCOMPARE(ring.first_sample(), 0);
 }
 
 //=============================================================================================================

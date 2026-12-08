@@ -4,9 +4,10 @@
 #   Johannes Vorwerk <j.vorw01@gmail.com>
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
-# mne_viz_qt is the Qt backend of mne_viz: QRhi rendering of GPU frames, QWindow hosts, 2-D plots and viewers and
-# Qt item models adapting the view models of mne_viz. The 3-D brain scene is toolkit-free (mne::viz::BrainSceneView);
-# RenderSurfaceView hosts it like any other client.
+# mne_viz_qt is the Qt backend of mne_viz: a host (RenderSurfaceView, WorkbenchWindow, QtWorkbenchHost), the QRhi
+# renderer of GPU frames and host services. Figures, forms, panels, the workbench and the 3-D brain scene are
+# toolkit-free in mne_viz; the host shows them like any other client. The QWidget forms and views and the Qt item
+# models in kit/ and viewers/ remain only for MNE Analyze 2.x and MNE Analyze Studio (TASK 16, T15.7).
 
 cmake_minimum_required(VERSION 3.14)
 project(mne_viz_qt LANGUAGES CXX)
@@ -32,19 +33,10 @@ find_package(Qt6 REQUIRED COMPONENTS GuiPrivate ShaderTools)
 
 set(SOURCES
     services/qtsettingsstore.cpp
-    plots/heatmap_plot.cpp
-    plots/plot.cpp
-    plots/axes_widget.cpp
-    plots/time_frequency_plot.cpp
-    plots/lineplot.cpp
-    plots/filterplot.cpp
-    plots/helpers/figureexporter.cpp
     host/sceneinput.cpp
     renderer/scenepainter.cpp
     renderer/rhiframerenderer.cpp
     detail/map_value.h
-    detail/layout_reset.h
-    detail/scoped_flag.h
     viewers/abstractview.cpp
     viewers/progressview.cpp
     viewers/multiviewwindow.cpp
@@ -59,7 +51,6 @@ set(SOURCES
     host/qt_workbench_host.cpp
     host/render_surface_view.cpp
     host/workbench_window.cpp
-    viewers/helpers/channeldatamodel.cpp
     viewers/helpers/timerulerwidget.cpp
     viewers/helpers/evoked_set_model.cpp
     viewers/helpers/channel_info_model.cpp
@@ -70,13 +61,6 @@ set(SOURCES
 set(HEADERS
     viz_qt.h
     viz_qt_global.h
-    plots/heatmap_plot.h
-    plots/plot.h
-    plots/axes_widget.h
-    plots/time_frequency_plot.h
-    plots/lineplot.h
-    plots/filterplot.h
-    plots/helpers/figureexporter.h
     host/sceneinput.h
     renderer/scenepainter.h
     renderer/rhiframerenderer.h
@@ -93,7 +77,6 @@ set(HEADERS
     host/qt_workbench_host.h
     host/render_surface_view.h
     host/workbench_window.h
-    viewers/helpers/channeldatamodel.h
     viewers/helpers/timerulerwidget.h
     viewers/helpers/evoked_set_model.h
     viewers/helpers/selectionitem.h

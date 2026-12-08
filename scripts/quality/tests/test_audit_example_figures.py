@@ -33,7 +33,7 @@ class AuditExampleFiguresTest(unittest.TestCase):
     def test_ratchet(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            _example(root, "ex_qt", 'FigureExporter::save(widget, "a", "A");\n')
+            _example(root, "ex_qt", 'FigureWriter::save(widget_picture, "a", "A");\n')
             _example(root, "ex_viz", 'mne::viz::FigureWriter::save (image, "b", "B");\n')
             _example(root, "ex_std", 'gallery::PNGFigureWriter::save(canvas, "c", "C");\n')
             _example(root, "ex_none", "// FigureWriter::save(x) in a comment does not count\nint main() {}\n")

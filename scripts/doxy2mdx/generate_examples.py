@@ -22,8 +22,7 @@ that quote it, related examples and the full source.
 The figures and console output are generated on the fly, never committed (G11):
 ``scripts/doxy2mdx/run_examples.py`` writes them to
 ``doc/website/static/img/examples/<name>/`` (git-ignored), ``*.png`` written by
-``mne::viz::FigureWriter``, ``mne::viz::qt::FigureExporter`` or an example's own
-``PNGFigureWriter`` (caption in the
+``mne::viz::FigureWriter`` or an example's own ``PNGFigureWriter`` (caption in the
 PNG's ``Description`` text chunk) and ``output.txt``. The committed pages only
 name the example; ``doc/website/src/data/example-results.json`` (git-ignored,
 written on every run, also with ``--results-only``) lists the figures, captions

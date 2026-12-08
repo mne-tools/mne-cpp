@@ -24,12 +24,15 @@ Every backend consists of the same three parts, one directory each, and nothing 
 |---|---|---|
 | `host/`: the `WorkbenchHost` and `RenderSurface` implementation - windows, input, run loop | `QtWorkbenchHost`, `WorkbenchWindow`, `RenderSurfaceView` (a QRhiWidget; as a QWidget it also offers the file dialogs, clipboard, input method and pointer shapes of the surface), Qt input translation, `QtDispatcher` | `SDLHost` |
 | `renderer/`: the `GPUFrame` renderer | `RhiFrameRenderer` (QRhi), `ScenePainter` (figure textures with QPainter) | `SDLGPURenderer` (SDL3 GPU API), its precompiled shaders, `SDLOffscreenRenderer` |
-| `services/`: dialogs, clipboard, input methods, pointer shapes, theme, settings | `QtTheme`, `QtSettingsStore`, Qt conversions | pointer shapes, clipboard, text input (the native file dialogs run in `SDLHost`'s event loop) |
+| `services/`: dialogs, clipboard, input methods, pointer shapes, theme, settings | `QtTheme`, `QtSettingsStore`, Qt conversions, `SVGWriter` (SVG export of QPainter-drawn native widgets) | pointer shapes, clipboard, text input (the native file dialogs run in `SDLHost`'s event loop) |
 
 plus the build file and the access and export headers at the top. Everything a view computes or draws - figures, the
-trace and brain views, forms, the workbench - is in `mne_viz`; the 3-D brain scene (`viz::BrainSceneView`) replaced
-the Qt-only 3-D stack of `viz_qt` (T18.9). `viz_qt` still holds the QWidget forms and views (`kit/` widgets,
-`viewers/`, `plots/`, `detail/`, retired by T18.10); the policy lists those files and the list may only shrink.
+trace and brain views, forms, panels, charts, the workbench - is in `mne_viz`; the 3-D brain scene
+(`viz::BrainSceneView`) replaced the Qt-only 3-D stack of `viz_qt` (T18.9), and the charts with `viz::ChartFigure` in a
+`viz::FigureView`, panels in a `viz::PanelView` and `viz::RawTraceBuffer` replaced its plot widgets, `PanelWidget`
+outside MNE Analyze and `ChannelDataModel` (T18.10). `viz_qt` still holds the QWidget forms and views and Qt item
+models that only MNE Analyze 2.x and MNE Analyze Studio use (`kit/` widgets, `viewers/`, `detail/map_value.h`); the
+policy lists them for TASK 16 and T15.7, which retire those applications, and the list may only shrink.
 
 ## Shaders
 

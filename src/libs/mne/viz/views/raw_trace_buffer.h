@@ -81,7 +81,8 @@ public:
 
     //=========================================================================================================
     /**
-     * Describes the channels by a measurement info; the stored samples are cleared.
+     * Describes the channels by a measurement info and takes its sampling frequency as the sample rate; the stored
+     * samples are cleared.
      *
      * @param[in] info   The measurement info; its bad channels change with mark_bad().
      *

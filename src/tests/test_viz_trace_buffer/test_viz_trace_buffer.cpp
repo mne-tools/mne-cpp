@@ -295,7 +295,7 @@ void test_raw_trace_buffer()
         channelChanges += change == TraceBuffer::Change::Channels ? 1 : 0;
     });
     buffer.set_info(info);
-    CHECK(buffer.info() == info && buffer.channel_count() == 8);
+    CHECK(buffer.info() == info && buffer.channel_count() == 8 && buffer.sample_rate() == 500.0f);
     const std::vector<std::string> labels = {"MEG grad", "MEG mag", "EEG", "EOG", "ECG", "EMG", "STIM", "MISC"};
     const std::vector<float> scales = {400e-13f, 1.2e-12f, 30e-6f, 150e-6f, 1e-3f, 1e-3f, 5.0f, 1.0f};
     const auto sameScale = [](float a, float b) {

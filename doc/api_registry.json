@@ -3740,23 +3740,6 @@
       "python_url": null
     },
     {
-      "name": "ChannelDataModel",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/viewers/helpers/channeldatamodel.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_viewers2",
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 11,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "ChannelInfoModel",
       "module": "viz_qt",
       "header": "viz/backends/qt/viewers/helpers/channel_info_model.h",
@@ -3791,111 +3774,6 @@
       "python_url": null
     },
     {
-      "name": "FilterPlot",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/plots/filterplot.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_viewers2",
-      "example": "ex_plot_widgets",
-      "example_snippet": [
-        "ex_plot_widgets/main.cpp#filter_plot_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 28,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "AxesWidget",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/plots/axes_widget.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_plots",
-      "example": "ex_plot_widgets",
-      "example_snippet": [
-        "ex_plot_widgets/main.cpp#plot_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 33,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "HeatmapPlot",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/plots/heatmap_plot.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_plots",
-      "example": "ex_plot_widgets",
-      "example_snippet": [
-        "ex_plot_widgets/main.cpp#image_sc_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 35,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "LinePlot",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/plots/lineplot.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_plots",
-      "example": "ex_plot_widgets",
-      "example_snippet": [
-        "ex_plot_widgets/main.cpp#line_plot_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 36,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "FigureExporter",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/plots/helpers/figureexporter.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_plots",
-      "example": "ex_plot_widgets",
-      "example_snippet": [
-        "ex_plot_widgets/main.cpp#figure_export"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 37,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "SVGWriter",
       "module": "viz_qt",
       "header": "viz/backends/qt/services/svg_writer.h",
@@ -3904,17 +3782,15 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_svg_writer",
-      "example": "ex_plot_widgets",
-      "example_snippet": [
-        "ex_plot_widgets/main.cpp#svg_export"
-      ],
-      "example_mode": "run",
       "status": "documented",
       "documented": true,
       "sidebar_position": 38,
       "guide": null,
       "python_equiv": null,
-      "python_url": null
+      "python_url": null,
+      "example": null,
+      "example_exempt": true,
+      "example_exempt_reason": "Host service of the Qt backend: the SVG export of QPainter-drawn native widgets (MNE Browse's butterfly and filter plots, MNE Analyze's raw view); exercised by test_viz_qt_svg_writer. Figures of mne_viz export with write_svg(), shown in ex_plot_widgets."
     },
     {
       "name": "PreprocessingOperator",
@@ -3968,27 +3844,6 @@
       "python_url": null
     },
     {
-      "name": "Plot",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/plots/plot.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_plots",
-      "example": "ex_plot_widgets",
-      "example_snippet": [
-        "ex_plot_widgets/main.cpp#plot_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 45,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "ProgressView",
       "module": "viz_qt",
       "header": "viz/backends/qt/viewers/progressview.h",
@@ -4018,27 +3873,6 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 55,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "TimeFrequencyPlot",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/plots/time_frequency_plot.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_plots",
-      "example": "ex_plot_widgets",
-      "example_snippet": [
-        "ex_plot_widgets/main.cpp#tf_plot_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 60,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -8280,23 +8114,6 @@
       "python_url": null
     },
     {
-      "name": "ChannelDisplayInfo",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/viewers/helpers/channeldatamodel.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_viewers2",
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 77,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "TimeRulerEventMark",
       "module": "viz_qt",
       "header": "viz/backends/qt/viewers/helpers/timerulerwidget.h",
@@ -11719,7 +11536,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_viz_qt_plots",
+      "test": "test_viz_qt_viewers2",
       "status": "documented",
       "documented": true,
       "sidebar_position": 117,
@@ -11727,7 +11544,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Measures text for the plot widgets' QPainter backend inside their paintEvent(); not called by applications."
+      "example_exempt_reason": "Measures text for paint_scene(), the QPainter renderer of the Qt backend (e.g. MNE Browse's image export); not called by applications directly."
     },
     {
       "name": "SceneViewport",
@@ -12222,7 +12039,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Sample store and channel resolution of the raw-data trace view; wrapped by viz::qt::ChannelDataModel and exercised by test_viz_trace_buffer, it has no standalone use without a trace host."
+      "example_exempt_reason": "Sample store and channel resolution of the raw-data trace view; RawTraceBuffer describes its channels by a measurement info and exercised by test_viz_trace_buffer, it has no standalone use without a trace host."
     },
     {
       "name": "SweepBuffer",
@@ -16121,6 +15938,69 @@
       "required_data": [
         "mne-cpp-test-data"
       ]
+    },
+    {
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "name": "ChartFigure",
+      "module": "viz",
+      "header": "viz/figures/chart_figure.h",
+      "test": "test_viz_figure_view",
+      "example": "ex_plot_widgets",
+      "example_mode": "run",
+      "example_snippet": [
+        "ex_plot_widgets/main.cpp#chart_figure_usage"
+      ],
+      "sidebar_position": 259
+    },
+    {
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "name": "PanelView",
+      "module": "viz",
+      "header": "viz/panels/panel_view.h",
+      "test": "test_viz_figure_view",
+      "example": "ex_viz_figures",
+      "example_mode": "run",
+      "example_snippet": [
+        "ex_viz_figures/main.cpp#panel_view_usage"
+      ],
+      "sidebar_position": 260
+    },
+    {
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "name": "RawTraceBuffer",
+      "module": "viz",
+      "header": "viz/views/raw_trace_buffer.h",
+      "test": "test_viz_trace_buffer",
+      "example": "ex_acq_devices",
+      "example_mode": "run",
+      "example_snippet": [
+        "ex_acq_devices/main.cpp#raw_trace_buffer_usage"
+      ],
+      "sidebar_position": 261
     }
   ],
   "parity": {

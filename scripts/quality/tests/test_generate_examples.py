@@ -28,7 +28,7 @@ SPEC.loader.exec_module(gen)
 
 
 def _png(path: Path, caption: str, kind: bytes = b"tEXt") -> None:
-    """Write a 1 x 1 PNG with *caption* as its Description chunk of *kind*, as Qt writes it for FigureExporter."""
+    """Write a 1 x 1 PNG with *caption* as its Description chunk of *kind*, as PNG writers store a caption."""
     text = {b"tEXt": caption.encode("latin-1"), b"zTXt": b"\x00" + zlib.compress(caption.encode("latin-1")),
             b"iTXt": b"\x01\x00\x00\x00" + zlib.compress(caption.encode("utf-8"))}[kind]
     def chunk(kind: bytes, data: bytes) -> bytes:

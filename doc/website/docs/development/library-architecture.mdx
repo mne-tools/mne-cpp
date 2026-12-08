@@ -220,12 +220,20 @@ draws (figures, the trace and brain views, forms, the workbench) is in `viz`.
 |---|---|---|
 | `host/`: `WorkbenchHost` and `RenderSurface` - windows, input, run loop | `QtWorkbenchHost`, `WorkbenchWindow`, `RenderSurfaceView` | `SDLHost` |
 | `renderer/`: the `GPUFrame` renderer | `RhiFrameRenderer` (QRhi: Metal, Vulkan, Direct3D, OpenGL) | `SDLGPURenderer` (SDL3 GPU API: Metal, Direct3D 12, Vulkan), `SDLOffscreenRenderer` |
-| `services/`: dialogs, clipboard, input methods, pointer shapes, theme, settings | `QtTheme`, `QtSettingsStore` (the widget `RenderSurfaceView` offers dialogs, clipboard, input method and pointer shapes itself) | pointer shapes, clipboard, text input |
+| `services/`: dialogs, clipboard, input methods, pointer shapes, theme, settings | `QtTheme`, `QtSettingsStore`, `SVGWriter` (SVG export of QPainter-drawn native widgets) (the widget `RenderSurfaceView` offers dialogs, clipboard, input method and pointer shapes itself) | pointer shapes, clipboard, text input |
 
-`scripts/quality/check_backend_structure.py` (Quality job) fails on any other file. `viz_qt`
-still holds the QWidget forms and views (T18.10); `backend_structure_policy.json` lists those
-files, and the list may only shrink. Its Qt-only 3-D stack is gone (T18.9): the 3-D brain scene
-is `viz::BrainSceneView`, which `RenderSurfaceView` and `SDLHost` host like any other client.
+`scripts/quality/check_backend_structure.py` (Quality job) fails on any other file. Its Qt-only
+3-D stack is gone (T18.9): the 3-D brain scene is `viz::BrainSceneView`, which `RenderSurfaceView`
+and `SDLHost` host like any other client. Its Qt plot widgets are gone too (T18.10): the charts
+of `viz` (`LineChart`, `ImagePlot`, ...) draw into a `Canvas`, `viz::ChartFigure` shows any of
+them in a `viz::FigureView`, `viz::PanelView` shows a panel's form and figure, and
+`viz::RawTraceBuffer` feeds the trace browsers from a measurement info. The QWidget forms and
+views and the Qt item models that only MNE Analyze 2.x and MNE Analyze Studio still use
+(`PanelWidget`, `SettingsPanel`, `ItemListView`, `ItemTreeView`, `SceneViewport`, `MultiView`,
+`MultiViewWindow`, `ProgressView`, `AbstractView`, `ChannelInfoModel`, `BIDSViewModel`,
+`EvokedSetModel`, `SelectionItem`, `PreprocessingOperator`, `TimeRulerWidget`) remain listed in
+`backend_structure_policy.json` until TASK 16 and T15.7 retire those applications; the list may
+only shrink.
 
 The shaders belong to `viz`: GLSL in the Vulkan dialect, one `.vert` and `.frag` per shader
 id of `GPUFrame`, in `viz/gpu/shaders`, with a C++ twin per id in the software renderer.

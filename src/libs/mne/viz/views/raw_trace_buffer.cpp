@@ -112,6 +112,9 @@ RawTraceBuffer::RawTraceBuffer()
 
 void RawTraceBuffer::set_info(std::shared_ptr<Info> info)
 {
+    if (info) {
+        set_sample_rate(static_cast<float>(info->sfreq));
+    }
     {
         const std::scoped_lock lock(m_lock);
         m_info = std::move(info);

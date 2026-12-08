@@ -123,9 +123,8 @@ and sidebar label; the program name appears as a tag) besides its `tasks`,
 `modalities` and `level`.
 
 Figures come from running the examples, on the fly (G11): nothing of a run is
-committed. A program writes a figure with `mne::viz::FigureWriter::save(...)`
-(Qt-free) or `mne::viz::qt::FigureExporter::save(widget, name, caption)`, which
-do nothing unless `MNE_CPP_FIGURE_DIR` is set. To build the gallery locally
+committed. A program writes a figure with `mne::viz::FigureWriter::save(...)`,
+which does nothing unless `MNE_CPP_FIGURE_DIR` is set. To build the gallery locally
 after building the examples (sample data in `resources/data`):
 
 ```bash
