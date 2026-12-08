@@ -464,14 +464,15 @@ void ControlManager::refreshDataTree(int removedNode)
             if (node == removedNode) {
                 continue;
             }
-            auto* item = new QStandardItem(QString::fromStdString(m_pSceneTree->text(node)));
+            const int parent = m_pSceneTree->parent(node);
+            auto* parentRow = parent < 0 ? m_pDataTreeModel->invisibleRootItem() : m_dataTreeRows.at(parent);
+            parentRow->appendRow(new QStandardItem(QString::fromStdString(m_pSceneTree->text(node))));
+            auto* item = parentRow->child(parentRow->rowCount() - 1);
             item->setEditable(false);
             item->setCheckable(true);
             item->setData(node);
             m_dataTreeRows[node] = item;
             checkDataTreeRow(node);
-            const int parent = m_pSceneTree->parent(node);
-            (parent < 0 ? m_pDataTreeModel->invisibleRootItem() : m_dataTreeRows.at(parent))->appendRow(item);
             pending.insert(pending.end(), m_pSceneTree->children(node).begin(), m_pSceneTree->children(node).end());
         }
     }
