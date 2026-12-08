@@ -17,13 +17,16 @@
 #include "figure_writer.h"
 #include "font_library.h"
 #include "raster_renderer.h"
+#include "svg_renderer.h"
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <cstdlib>
 #include <format>
 #include <system_error>
@@ -131,4 +134,25 @@ std::filesystem::path FigureWriter::save(const DisplayList& figure, const std::s
     options.scale = scale;
     options.fonts = fonts.get();
     return save(to_raster(figure, options), name, caption);
+}
+
+//=============================================================================================================
+
+mne::Expected<void> FigureWriter::write(const DisplayList& figure, const std::filesystem::path& path, double scale)
+{
+    std::string extension = path.extension().string();
+    std::ranges::transform(extension, extension.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    if (extension == ".svg") {
+        return write_svg(figure, path);
+    }
+    if (extension == ".png") {
+        const std::shared_ptr<const FontLibrary> fonts = FontLibrary::shared();
+        RasterOptions options;
+        options.scale = scale;
+        options.fonts = fonts.get();
+        return to_raster(figure, options).save_png(path);
+    }
+    return fail(ErrorCode::Unsupported, "cannot write a figure as {}: use .svg or .png", utf8_from_path(path));
 }

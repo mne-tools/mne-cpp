@@ -319,6 +319,8 @@ private slots:
     void plotsMatchGoldenFiles();
     void linePlotPicksUnusedPaletteColors();
     void filterResponseIsRelativeToItsMaximum();
+    void filterResponseDrawsItsPhaseBesideTheMagnitude();
+    void butterflyAxesMapTimeAndValue();
     void rectsContainIntersectAndUnite();
     void sensorLayoutSelectsLikeAGraphicsScene();
     void averageLayoutPlacesTilesOnTheLayout();
@@ -632,6 +634,124 @@ void TestVizRender::filterResponseIsRelativeToItsMaximum()
     plot.set_floor_db(-30.0);
     QCOMPARE(plot.magnitude_db()[2], -30.0);
     QVERIFY(FilterResponsePlot{}.magnitude_db().empty());
+}
+
+//=============================================================================================================
+
+void TestVizRender::filterResponseDrawsItsPhaseBesideTheMagnitude()
+{
+    const ApproximateTextMetrics metrics;
+    const Font font{"", 10.0};
+    const auto textsOf = [](const DisplayList& list) {
+        std::vector<std::string> result;
+        for (const Command& command : list.commands) {
+            if (const auto* text = std::get_if<TextShape>(&command.shape)) {
+                result.push_back(text->text);
+            }
+        }
+        return result;
+    };
+    const auto has = [](const std::vector<std::string>& list, const std::string& text) {
+        return std::ranges::find(list, text) != list.end();
+    };
+    FilterResponsePlot plot;
+    plot.set_title("Low pass 10 Hz");
+    plot.set_response({1.0, 1.0, 0.5, 0.01, 0.001}, 50.0);
+    plot.set_cutoffs({10.0});
+
+    // The magnitude alone fills the plot
+    const DisplayList magnitude = plot.render(600, 300, metrics, font);
+    std::vector<std::string> labels = textsOf(magnitude);
+    QVERIFY(has(labels, "Low pass 10 Hz") && has(labels, "0 dB") && !has(labels, "Phase") && !has(labels, "180°"));
+
+    // With the phase a second panel from -180 to 180 degrees appears on the right, with the same cut-off
+    plot.set_phase({0.0, -45.0, -90.0, -135.0, 170.0});
+    plot.set_phase_color({0, 0, 255});
+    QCOMPARE(plot.phase().size(), std::size_t{5});
+    const DisplayList both = plot.render(600, 300, metrics, font);
+    labels = textsOf(both);
+    QVERIFY(has(labels, "Magnitude") && has(labels, "Phase") && has(labels, "-180°") && has(labels, "90°"));
+    QVERIFY(has(labels, "Low pass 10 Hz") && has(labels, "0 dB"));
+    int phaseLines = 0;
+    int cutoffs = 0;
+    for (const Command& command : both.commands) {
+        if (const auto* path = std::get_if<PathShape>(&command.shape)) {
+            if (path->pen.color == Color{0, 0, 255}) {
+                ++phaseLines;
+                // Drawn in the right half
+                QVERIFY(command.clips.size() == 1 && command.clips[0].rect.x > 300.0);
+            }
+        } else if (const auto* line = std::get_if<LineShape>(&command.shape); line && line->pen.color == Color{220, 0, 0}) {
+            ++cutoffs;
+        }
+    }
+    QCOMPARE(phaseLines, 1);
+    QCOMPARE(cutoffs, 2);
+
+    // No phase again: the magnitude plot as before
+    plot.set_phase({});
+    QCOMPARE(plot.render(600, 300, metrics, font).commands.size(), magnitude.commands.size());
+}
+
+//=============================================================================================================
+
+void TestVizRender::butterflyAxesMapTimeAndValue()
+{
+    ButterflyPlot plot;
+    plot.set_timing(101, 20, 1000.0f);
+    ButterflyPlot::Channel channel;
+    channel.max_value = 2e-12;
+    channel.traces.push_back({std::vector<double>(101, 1e-12), Color{0, 128, 0}});
+    plot.set_channels({channel});
+
+    // Without axes the traces fill the plot, scaled like the first channel
+    QCOMPARE(plot.plot_area(400, 300), (Rect{0, 0, 400, 300}));
+    QVERIFY(std::abs(plot.value_at(150, 400, 300)) < 1e-24);
+    QVERIFY(std::abs(plot.value_at(0, 400, 300) - 2e-12) < 1e-24);
+
+    // With axes they leave room for the labels; time and value map back from the plot
+    ButterflyPlot::Axes axes;
+    axes.title = "aud";
+    axes.unit = "fT";
+    axes.unit_factor = 1e15;
+    axes.max_value = 4e-12;
+    plot.set_axes(axes);
+    const Rect area = plot.plot_area(400, 300);
+    QVERIFY(area.x > 0 && area.y > 0 && area.right() < 400 && area.bottom() < 300);
+    QVERIFY(std::abs(plot.time_at(area.x + 1.0, 400, 300) + 0.020) < 1e-9);
+    QVERIFY(std::abs(plot.time_at(area.right() - 1.0, 400, 300) - 0.080) < 1e-9);
+    const double zeroY = area.y + static_cast<int>(area.height) / 2;
+    QVERIFY(std::abs(plot.value_at(zeroY, 400, 300)) < 1e-24);
+    QVERIFY(std::abs(plot.value_at(zeroY - static_cast<int>(area.height) / 4.0, 400, 300) - 2e-12) < 1e-20);
+
+    const Font font{"", 9.0};
+    DisplayList list = plot.render(400, 300, font);
+    std::vector<std::string> labels;
+    for (const Command& command : list.commands) {
+        if (const auto* text = std::get_if<TextShape>(&command.shape)) {
+            labels.push_back(text->text);
+        }
+    }
+    for (const char* expected : {"aud", "fT", "Time (ms)", "0", "-20", "80", "4000", "-4000"}) {
+        QVERIFY2(std::ranges::find(labels, expected) != labels.end(), expected);
+    }
+
+    // The global field power is a filled band and two outlines in its colour
+    plot.set_gfp({{std::vector<double>(101, 1e-12), Color{108, 92, 231}}});
+    list = plot.render(400, 300, font);
+    int bands = 0;
+    int outlines = 0;
+    for (const Command& command : list.commands) {
+        if (const auto* path = std::get_if<PathShape>(&command.shape)) {
+            if (path->brush.color == Color{108, 92, 231, 35}) {
+                ++bands;
+            } else if (path->pen.color == Color{108, 92, 231, 180}) {
+                ++outlines;
+            }
+        }
+    }
+    QCOMPARE(bands, 1);
+    QCOMPARE(outlines, 2);
 }
 
 //=============================================================================================================

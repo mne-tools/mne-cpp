@@ -220,7 +220,7 @@ draws (figures, the trace and brain views, forms, the workbench) is in `viz`.
 |---|---|---|
 | `host/`: `WorkbenchHost` and `RenderSurface` - windows, input, run loop | `QtWorkbenchHost`, `WorkbenchWindow`, `RenderSurfaceView` | `SDLHost` |
 | `renderer/`: the `GPUFrame` renderer | `RhiFrameRenderer` (QRhi: Metal, Vulkan, Direct3D, OpenGL) | `SDLGPURenderer` (SDL3 GPU API: Metal, Direct3D 12, Vulkan), `SDLOffscreenRenderer` |
-| `services/`: dialogs, clipboard, input methods, pointer shapes, theme, settings | `QtTheme`, `QtSettingsStore`, `SVGWriter` (SVG export of QPainter-drawn native widgets) (the widget `RenderSurfaceView` offers dialogs, clipboard, input method and pointer shapes itself) | pointer shapes, clipboard, text input |
+| `services/`: dialogs, clipboard, input methods, pointer shapes, theme, settings | `QtTheme`, `QtSettingsStore`, `SVGWriter` (SVG export of QPainter-drawn native widgets, left for the raw data view of MNE Analyze 2.x, TASK 16) (the widget `RenderSurfaceView` offers dialogs, clipboard, input method and pointer shapes itself) | pointer shapes, clipboard, text input |
 
 `scripts/quality/check_backend_structure.py` (Quality job) fails on any other file. Its Qt-only
 3-D stack is gone (T18.9): the 3-D brain scene is `viz::BrainSceneView`, which `RenderSurfaceView`

@@ -22,9 +22,11 @@ sidebar_position: 13
 - Data annotation
 - ICA decomposition
 
-The traces, the **Layout** dock (channel selection groups and the 2D sensor layout) and the **2D Layout** tab of the
-average window are drawn by the toolkit-free views of `mne_viz` (the trace browser, `PanelView`, `FigureView`), the same
-in every backend; the remaining docks and dialogs are native Qt widgets.
+The traces, the **Layout** dock (channel selection groups and the 2D sensor layout), the **2D Layout** and **Butterfly**
+tabs of the average window and the filter plot (magnitude and phase) are drawn by the toolkit-free views of `mne_viz`
+(the trace browser, `PanelView`, `FigureView`), the same in every backend; the remaining docks and dialogs are native Qt
+widgets. The butterfly plot has labelled time and amplitude axes, shows the global field power on request and reads
+the time and amplitude under the pointer. Every plot exports as SVG (vector graphics) or PNG with **Export plot**.
 
 ## Current Status
 

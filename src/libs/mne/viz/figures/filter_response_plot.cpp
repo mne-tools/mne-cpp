@@ -44,6 +44,20 @@ void FilterResponsePlot::set_response(std::vector<double> magnitude, double nyqu
 
 //=============================================================================================================
 
+void FilterResponsePlot::set_phase(std::vector<double> degrees)
+{
+    m_phase = std::move(degrees);
+}
+
+//=============================================================================================================
+
+void FilterResponsePlot::set_phase_color(Color color)
+{
+    m_phaseColor = color;
+}
+
+//=============================================================================================================
+
 void FilterResponsePlot::set_cutoffs(std::vector<double> frequencies)
 {
     m_cutoffs = std::move(frequencies);
@@ -95,35 +109,34 @@ void FilterResponsePlot::draw(Canvas& canvas, const TextMetrics& metrics, const 
     const double width = canvas.width();
     const double height = canvas.height();
     const double line = metrics.height(font);
-    const std::vector<double> yTicks = nice_ticks(m_floorDb, 0.0, 6);
+    const std::vector<double> dbTicks = nice_ticks(m_floorDb, 0.0, 6);
+    const std::vector<double> degreeTicks{-180.0, -90.0, 0.0, 90.0, 180.0};
     const double nyquist = m_nyquist > 0.0 ? m_nyquist : 1.0;
     const std::vector<double> xTicks = nice_ticks(0.0, nyquist, 6);
-    const auto dbLabel = [](double v) {
-        return tick_label(v) + " dB";
-    };
-    const auto hzLabel = [](double v) {
-        return tick_label(v) + " Hz";
-    };
+    const bool withPhase = !m_phase.empty();
 
-    double tickWidth = 0.0;
-    for (double v : yTicks) {
-        tickWidth = std::max(tickWidth, metrics.advance(font, dbLabel(v)));
-    }
-    const double lastLabel = xTicks.empty() ? 0.0 : metrics.advance(font, hzLabel(xTicks.back())) / 2.0;
-    const double mLeft = tickWidth + 14;
+    // The margins of a panel: its tick labels on the left, the last frequency label half outside on the right
+    const auto leftMargin = [&](const std::vector<double>& ticks, const std::string& unit) {
+        double tickWidth = 0.0;
+        for (double v : ticks) {
+            tickWidth = std::max(tickWidth, metrics.advance(font, tick_label(v) + unit));
+        }
+        return tickWidth + 14;
+    };
+    const double lastLabel = xTicks.empty() ? 0.0 : metrics.advance(font, tick_label(xTicks.back()) + " Hz") / 2.0;
     const double mRight = std::max(16.0, lastLabel + 4);
-    const double mTop = m_title.empty() ? line : 2 * line + 8;
+    const double mTitle = m_title.empty() ? line : 2 * line + 8;
+    const double mTop = withPhase ? mTitle + line + 6 : mTitle;
     const double mBottom = line + 14;
-    const Rect area{mLeft, mTop, width - mLeft - mRight, height - mTop - mBottom};
-    if (area.empty()) {
+    const double panelWidth = withPhase ? width / 2.0 : width;
+    const auto panelArea = [&](double left, double margin) {
+        return Rect{left + margin, mTop, panelWidth - margin - mRight, height - mTop - mBottom};
+    };
+    const Rect magnitudeArea = panelArea(0.0, leftMargin(dbTicks, " dB"));
+    const Rect phaseArea = panelArea(panelWidth, leftMargin(degreeTicks, "°"));
+    if (magnitudeArea.empty() || (withPhase && phaseArea.empty())) {
         return;
     }
-    const auto toPixelX = [&](double hz) {
-        return area.left() + hz / nyquist * area.width;
-    };
-    const auto toPixelY = [&](double db) {
-        return area.top() + db / m_floorDb * area.height;
-    };
 
     canvas.save();
     canvas.set_antialiasing(true);
@@ -132,8 +145,38 @@ void FilterResponsePlot::draw(Canvas& canvas, const TextMetrics& metrics, const 
         titleFont.bold = true;
         canvas.set_font(titleFont);
         canvas.set_pen(m_foreground);
-        canvas.draw_text(Rect{0, 4, width, mTop - 4}, Align::Center, m_title);
+        canvas.draw_text(Rect{0, 4, width, mTitle - 4}, Align::Center, m_title);
     }
+    if (withPhase) {
+        Font headingFont = font;
+        headingFont.bold = true;
+        canvas.set_font(headingFont);
+        canvas.set_pen(m_foreground);
+        canvas.draw_text(Rect{magnitudeArea.left(), mTitle, magnitudeArea.width, line + 2}, Align::Center, "Magnitude");
+        canvas.draw_text(Rect{phaseArea.left(), mTitle, phaseArea.width, line + 2}, Align::Center, "Phase");
+    }
+    drawPanel(canvas, 0.0, magnitudeArea, magnitude_db(), m_floorDb, 0.0, dbTicks, " dB", m_foreground, metrics, font);
+    if (withPhase) {
+        drawPanel(canvas, panelWidth, phaseArea, m_phase, -180.0, 180.0, degreeTicks, "°", m_phaseColor, metrics, font);
+    }
+    canvas.restore();
+}
+
+//=============================================================================================================
+
+void FilterResponsePlot::drawPanel(Canvas& canvas, double frameLeft, const Rect& area, const std::vector<double>& values,
+                                   double low, double high, const std::vector<double>& yTicks, const std::string& unit, Color line,
+                                   const TextMetrics& metrics, const Font& font) const
+{
+    const double lineHeight = metrics.height(font);
+    const double nyquist = m_nyquist > 0.0 ? m_nyquist : 1.0;
+    const std::vector<double> xTicks = nice_ticks(0.0, nyquist, 6);
+    const auto toPixelX = [&](double hz) {
+        return area.left() + hz / nyquist * area.width;
+    };
+    const auto toPixelY = [&](double v) {
+        return area.top() + (high - v) / (high - low) * area.height;
+    };
 
     Color grid = m_foreground;
     grid.a = 90;
@@ -143,26 +186,27 @@ void FilterResponsePlot::draw(Canvas& canvas, const TextMetrics& metrics, const 
         canvas.set_pen(Pen{grid, 1, LineStyle::Dot, LineCap::Flat});
         canvas.draw_line({area.left(), py}, {area.right(), py});
         canvas.set_pen(m_foreground);
-        canvas.draw_text(Rect{0, py - line, area.left() - 8, 2 * line}, Align::Right | Align::VCenter, dbLabel(v));
+        canvas.draw_text(Rect{frameLeft, py - lineHeight, area.left() - 8 - frameLeft, 2 * lineHeight},
+                         Align::Right | Align::VCenter, tick_label(v) + unit);
     }
     for (double v : xTicks) {
         const double px = toPixelX(v);
         canvas.set_pen(Pen{grid, 1, LineStyle::Dot, LineCap::Flat});
         canvas.draw_line({px, area.top()}, {px, area.bottom()});
         canvas.set_pen(m_foreground);
-        canvas.draw_text(Rect{px - 60, area.bottom() + 6, 120, line}, Align::HCenter | Align::Top, hzLabel(v));
+        canvas.draw_text(Rect{px - 60, area.bottom() + 6, 120, lineHeight}, Align::HCenter | Align::Top,
+                         tick_label(v) + " Hz");
     }
 
     canvas.save();
     canvas.clip_rect(area);
-    const std::vector<double> db = magnitude_db();
-    if (db.size() >= 2) {
-        const double last = static_cast<double>(db.size() - 1);
+    if (values.size() >= 2) {
+        const double last = static_cast<double>(values.size() - 1);
         std::vector<Point> points;
-        if (db.size() <= static_cast<std::size_t>(2 * area.width)) {
-            points.reserve(db.size());
-            for (std::size_t i = 0; i < db.size(); ++i) {
-                points.push_back({toPixelX(static_cast<double>(i) / last * nyquist), toPixelY(db[i])});
+        if (values.size() <= static_cast<std::size_t>(2 * area.width)) {
+            points.reserve(values.size());
+            for (std::size_t i = 0; i < values.size(); ++i) {
+                points.push_back({toPixelX(static_cast<double>(i) / last * nyquist), toPixelY(values[i])});
             }
         } else {
             // One pixel column per step: its lowest and highest value, in the order they occur
@@ -171,15 +215,15 @@ void FilterResponsePlot::draw(Canvas& canvas, const TextMetrics& metrics, const 
             for (int c = 0; c < columns; ++c) {
                 const auto from = static_cast<std::size_t>(static_cast<double>(c) / columns * last);
                 const auto to = std::max(from + 1, static_cast<std::size_t>(static_cast<double>(c + 1) / columns * last));
-                const auto [low, high] = std::minmax_element(db.begin() + static_cast<std::ptrdiff_t>(from),
-                                                             db.begin() + static_cast<std::ptrdiff_t>(std::min(to, db.size())));
+                const auto [lowest, highest] = std::minmax_element(values.begin() + static_cast<std::ptrdiff_t>(from),
+                                                                   values.begin() + static_cast<std::ptrdiff_t>(std::min(to, values.size())));
                 const double px = area.left() + (c + 0.5);
-                const bool lowFirst = low < high;
-                points.push_back({px, toPixelY(lowFirst ? *low : *high)});
-                points.push_back({px, toPixelY(lowFirst ? *high : *low)});
+                const bool lowFirst = lowest < highest;
+                points.push_back({px, toPixelY(lowFirst ? *lowest : *highest)});
+                points.push_back({px, toPixelY(lowFirst ? *highest : *lowest)});
             }
         }
-        canvas.set_pen(Pen{m_foreground, 2, LineStyle::Solid, LineCap::Round, LineJoin::Round});
+        canvas.set_pen(Pen{line, 2, LineStyle::Solid, LineCap::Round, LineJoin::Round});
         canvas.draw_polyline(points);
     }
     canvas.set_pen(Pen{m_cutoff, 2, LineStyle::Solid, LineCap::Flat});
@@ -193,7 +237,6 @@ void FilterResponsePlot::draw(Canvas& canvas, const TextMetrics& metrics, const 
     canvas.set_pen(Pen{m_foreground, 1});
     canvas.set_brush(Brush{});
     canvas.draw_rect(area);
-    canvas.restore();
 }
 
 //=============================================================================================================

@@ -20,12 +20,14 @@
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
 #include <mne/viz/figures/average_layout_figure.h>
+#include <mne/viz/figures/butterfly_figure.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/channel_scale.h>
 #include <mne/viz/figures/chart_figure.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
 #include <mne/viz/figures/sensor_layout_figure.h>
 #include <mne/viz/figures/vector_plot.h>
@@ -710,6 +712,95 @@ void test_butterfly_panel()
 
 //=============================================================================================================
 
+void test_butterfly_axes()
+{
+    // Two gradiometers and an EEG channel, two averages; 51 samples at 500 Hz, 10 before the stimulus
+    Eigen::MatrixXd aud = Eigen::MatrixXd::Zero(3, 51);
+    Eigen::MatrixXd vis = Eigen::MatrixXd::Zero(3, 51);
+    for (int s = 0; s < 51; ++s) {
+        aud(0, s) = 3e-11;
+        aud(1, s) = -4e-11;
+        vis(0, s) = 1e-11;
+        vis(1, s) = 1e-11;
+        aud(2, s) = 5e-6;
+    }
+    const int kinds[] = {FIFFV_MEG_CH, FIFFV_MEG_CH, FIFFV_EEG_CH};
+    const int units[] = {FIFF_UNIT_T_M, FIFF_UNIT_T_M, FIFF_UNIT_V};
+    std::vector<ButterflyFigure::Channel> channels;
+    for (int c = 0; c < 3; ++c) {
+        ButterflyFigure::Channel channel;
+        channel.kind = kinds[c];
+        channel.unit = units[c];
+        channel.averages = {{"aud", aud.data() + c, 51, 3}, {"vis", vis.data() + c, 51, 3}};
+        channels.push_back(std::move(channel));
+    }
+    channels[1].color = Color{0, 150, 0};
+    ButterflyFigure figure;
+    figure.set_channels(std::move(channels));
+    ButterflyFigure::Timing timing;
+    timing.samples = 51;
+    timing.pre_stim_samples = 10;
+    timing.sfreq = 500.0f;
+    timing.time_spacers = false;
+    figure.set_timing(timing);
+    figure.set_selected_channels({0, 1, 2});
+    figure.set_modality_map({{"GRAD", true}});
+    figure.set_average_activation({{"aud", true}, {"vis", true}});
+    figure.set_average_colors({{"aud", Color{200, 0, 0}}});
+    figure.set_scale_map({{FIFF_UNIT_T_M, 1e-10f}});
+
+    // A channel colour wins over the colours of the averages
+    ButterflyPlot plot = figure.plot();
+    CHECK(plot.channels().size() == 2 && !plot.axes() && plot.gfp().empty());
+    CHECK(plot.channels()[0].traces[0].color == (Color{200, 0, 0}) && plot.channels()[0].traces[1].color == Color::black());
+    CHECK(plot.channels()[1].traces[0].color == (Color{0, 150, 0}) && plot.channels()[1].traces[1].color == (Color{0, 150, 0}));
+
+    // The axes take the unit and scale of the first shown channel
+    int changes = 0;
+    figure.add_listener([&changes](SceneFigure::Change) {
+        ++changes;
+    });
+    figure.set_axes(true);
+    figure.set_title("aud, vis");
+    CHECK(figure.axes_shown() && figure.title() == "aud, vis" && changes == 2);
+    plot = figure.plot();
+    CHECK(plot.axes() && plot.axes()->unit == "fT/cm" && plot.axes()->unit_factor == 1e13 && plot.axes()->title == "aud, vis");
+    CHECK(near(plot.axes()->max_value, 1e-10, 1e-18));
+
+    // The global field power of each average over the shown good channels, in its colour or the default
+    figure.set_gfp(true);
+    CHECK(figure.gfp_shown());
+    plot = figure.plot();
+    CHECK(plot.gfp().size() == 2 && plot.gfp()[0].samples.size() == 51);
+    CHECK(near(plot.gfp()[0].samples[7], std::sqrt((9e-22 + 16e-22) / 2.0), 1e-20) && near(plot.gfp()[1].samples[0], 1e-11, 1e-20));
+    CHECK(plot.gfp()[0].color == (Color{200, 0, 0}) && plot.gfp()[1].color == (Color{108, 92, 231}));
+
+    // Under the pointer a crosshair reads the time and value; it is not part of the picture
+    figure.resize(400, 300);
+    const Rect area = plot.plot_area(400, 300);
+    const Point at{area.x + 1.0 + (area.width - 2.0) * 20.0 / 50.0, area.y + static_cast<int>(area.height) / 2};
+    const int before = changes;
+    figure.hover(at);
+    CHECK(figure.cursor() && changes == before + 1);
+    Canvas canvas(400, 300);
+    figure.draw(canvas, ApproximateTextMetrics(), Font{});
+    const std::vector<std::string> drawn = texts(canvas.take());
+    CHECK(contains(drawn, "20.0 ms, 0.0 fT/cm") && contains(drawn, "aud, vis") && contains(drawn, "Time (ms)"));
+    CHECK(!contains(texts(figure.picture(400, 300, Font{})), "20.0 ms, 0.0 fT/cm"));
+    figure.hover(std::nullopt);
+    CHECK(!figure.cursor() && changes == before + 2);
+
+    // EEG reads in microvolts with two decimals
+    figure.set_modality_map({{"EEG", true}});
+    figure.set_scale_map({{FIFFV_EEG_CH, 1e-5f}});
+    figure.hover(Point{at.x, area.y});
+    Canvas eeg(400, 300);
+    figure.draw(eeg, ApproximateTextMetrics(), Font{});
+    CHECK(figure.plot().axes()->unit == "\u00b5V" && contains(texts(eeg.take()), "20.0 ms, 10.00 \u00b5V"));
+}
+
+//=============================================================================================================
+
 void test_golden()
 {
     // A sensor layout with a selection and a rubber band, through the GPU frame of the view
@@ -845,6 +936,23 @@ void test_figure_writer()
     // Transparent pixels of an RGBA image are white
     const mne::Expected<mne::RasterImage> composed = mne::RasterImage::load_png(third);
     CHECK(composed && composed->pixel(0, 0) == (mne::RGB{255, 255, 255}) && composed->pixel(1, 1) == (mne::RGB{0, 0, 255}));
+
+    // An export to a file of the user's choice, whatever MNE_CPP_FIGURE_DIR says, in the format of its extension
+    Canvas exported(60, 40, Color::white());
+    exported.set_brush(Brush::solid({70, 130, 180}));
+    exported.draw_rect({0, 0, 30, 40});
+    const DisplayList picture = exported.take();
+    std::filesystem::create_directories(dir);
+    CHECK(FigureWriter::write(picture, dir / "plot.svg").has_value());
+    std::ifstream svg(dir / "plot.svg");
+    const std::string svgText((std::istreambuf_iterator<char>(svg)), std::istreambuf_iterator<char>());
+    CHECK(svgText.find("<svg") != std::string::npos);
+    CHECK(FigureWriter::write(picture, dir / "plot.PNG", 2.0).has_value());
+    const mne::Expected<mne::RasterImage> png = mne::RasterImage::load_png(dir / "plot.PNG");
+    CHECK(png && png->width() == 120 && png->height() == 80 && png->pixel(10, 10) == (mne::RGB{70, 130, 180}));
+    const mne::Expected<void> unsupported = FigureWriter::write(picture, dir / "plot.pdf");
+    CHECK(!unsupported && unsupported.error().code == mne::ErrorCode::Unsupported && !std::filesystem::exists(dir / "plot.pdf"));
+    CHECK(!FigureWriter::write(picture, dir / "missing" / "plot.svg"));
     std::filesystem::remove_all(dir);
 }
 
@@ -994,6 +1102,7 @@ int main()
     test_average_layout_panel();
     test_spectrum_panel();
     test_butterfly_panel();
+    test_butterfly_axes();
     test_golden();
     test_figure_writer();
     test_chart_figure();

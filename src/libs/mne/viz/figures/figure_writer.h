@@ -19,6 +19,7 @@
 
 #include "display_list.h"
 #include <mne/viz/viz_global.h>
+#include <mne/base/error.h>
 #include <mne/base/raster_image.h>
 
 //=============================================================================================================
@@ -125,6 +126,23 @@ public:
      * @since 3.0.0
      */
     static std::filesystem::path save(const DisplayList& figure, const std::string& name, const std::string& caption, double scale = 2.0);
+
+    //=========================================================================================================
+    /**
+     * Writes a figure to a file chosen by the user, whatever @c MNE_CPP_FIGURE_DIR says, in the format of its
+     * extension: @c .svg as vector graphics with write_svg(), @c .png as an image rendered with to_raster() and the
+     * bundled fonts (FontLibrary::shared()). This is the export of the applications' plots.
+     *
+     * @param[in] figure   The figure, e.g. a picture of a SceneFigure.
+     * @param[in] path     The file; its extension (case-insensitive) picks the format.
+     * @param[in] scale    Image pixels per figure pixel of a PNG.
+     *
+     * @return Nothing, an Unsupported error for another extension, or an Io error if the file cannot be written.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static Expected<void> write(const DisplayList& figure, const std::filesystem::path& path,
+                                              double scale = 1.0);
 };
 
 } // namespace mne::viz

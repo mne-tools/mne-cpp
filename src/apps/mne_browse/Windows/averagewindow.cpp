@@ -29,9 +29,7 @@
 
 //*************************************************************************************************************
 #include <QDate>
-#include <QImage>
 #include <QMenu>
-#include <QPainter>
 #include <QRandomGenerator>
 #include <QStandardPaths>
 #include <QTimer>
@@ -45,9 +43,15 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cmath>
-#include <numbers>
+#include <cstdint>
+#include <map>
 #include <memory>
+#include <numbers>
+#include <numeric>
+#include <string>
+#include <vector>
 
 //*************************************************************************************************************
 //=============================================================================================================
@@ -197,6 +201,16 @@ bool AverageModel::reset(bool loaded)
 namespace
 {
 
+// Colours of the sets when the butterfly plot shows several
+constexpr std::array<mne::viz::Color, 8> kSetColors{{{31, 119, 180},
+                                                     {255, 127, 14},
+                                                     {44, 160, 44},
+                                                     {214, 39, 40},
+                                                     {148, 103, 189},
+                                                     {140, 86, 75},
+                                                     {227, 119, 194},
+                                                     {127, 127, 127}}};
+
 bool matchesButterflySelection(const mne::ChannelInfo& channelInfo,
                                const QString& selectionText)
 {
@@ -333,10 +347,13 @@ AverageWindow::AverageWindow(QWidget* parent, QFile& file)
 : QDockWidget(parent)
 , ui(new Ui::AverageWindow)
 , m_pAverageLayout(std::make_shared<mne::viz::AverageLayoutFigure>())
+, m_pButterfly(std::make_unique<mne::viz::ButterflyFigure>())
 {
     ui->setupUi(this);
     m_pAverageLayoutView = std::make_unique<mne::viz::FigureView>(*m_pAverageLayout);
     ui->m_averageLayout->setClient(m_pAverageLayoutView.get());
+    m_pButterflyView = std::make_unique<mne::viz::FigureView>(*m_pButterfly);
+    ui->m_butterflyPlot->setClient(m_pButterflyView.get());
     initMVC(file);
     init();
 }
@@ -348,10 +365,13 @@ AverageWindow::AverageWindow(QWidget* parent)
 : QDockWidget(parent)
 , ui(new Ui::AverageWindow)
 , m_pAverageLayout(std::make_shared<mne::viz::AverageLayoutFigure>())
+, m_pButterfly(std::make_unique<mne::viz::ButterflyFigure>())
 {
     ui->setupUi(this);
     m_pAverageLayoutView = std::make_unique<mne::viz::FigureView>(*m_pAverageLayout);
     ui->m_averageLayout->setClient(m_pAverageLayoutView.get());
+    m_pButterflyView = std::make_unique<mne::viz::FigureView>(*m_pButterfly);
+    ui->m_butterflyPlot->setClient(m_pButterflyView.get());
     initMVC();
     init();
 }
@@ -370,6 +390,7 @@ AverageWindow::AverageWindow(QWidget* parent)
 AverageWindow::~AverageWindow()
 {
     ui->m_averageLayout->setClient(nullptr);
+    ui->m_butterflyPlot->setClient(nullptr);
 }
 
 
@@ -423,7 +444,7 @@ void AverageWindow::scaleAveragedData(const QMap<QString, double>& scaleMap)
     newScaleMapIdx[FIFFV_MISC_CH] = scaleMap["MEG_MISC"];
 
     m_pAverageLayout->set_scale_map(newScaleMapIdx);
-    m_pButterflyScene->setScaleMap(scaleMap);
+    m_pButterfly->set_scale_map(newScaleMapIdx);
 
     // Sync spinboxes with external scale changes
     if (m_pSpinGrad)
@@ -517,8 +538,7 @@ bool AverageWindow::isButterflyWhiteningEnabled() const
 void AverageWindow::setShowGFP(bool show)
 {
     m_bShowGFP = show;
-    if (m_pButterflyScene)
-        m_pButterflyScene->setShowGFP(show);
+    m_pButterfly->set_gfp(show);
 }
 
 //*************************************************************************************************************
@@ -575,7 +595,6 @@ void AverageWindow::init()
     // Re-fit views when switching tabs
     connect(ui->tabWidget, &QTabWidget::currentChanged, this, [this](int) {
         QTimer::singleShot(0, this, [this]() {
-            updateButterflySize();
             m_pAverageLayoutView->fit_to_contents();
         });
     });
@@ -635,8 +654,8 @@ void AverageWindow::initTableViewWidgets()
                     refreshPlots();
                 } else {
                     ui->m_averageLayout->update();
-                    m_pButterflyScene->clear();
-                    m_pButterflyScene->update();
+                    m_pButterfly->set_channels({});
+                    m_butterflyDisplayEvokeds.clear();
                 }
             });
 
@@ -711,13 +730,7 @@ void AverageWindow::initAverageSceneView()
             scaleMap[FIFF_UNIT_T_M] = static_cast<float>(m_pSpinGrad->value() * 1e-10);
             scaleMap[FIFFV_EEG_CH] = static_cast<float>(m_pSpinEEG->value() * 1e-4);
             m_pAverageLayout->set_scale_map(scaleMap);
-
-            // Also propagate to butterfly scene (uses STRING keys)
-            QMap<QString, double> butterflyScale;
-            butterflyScale["MEG_grad"] = m_pSpinGrad->value() * 1e-10;
-            butterflyScale["MEG_mag"] = m_pSpinMag->value() * 1e-11;
-            butterflyScale["MEG_EEG"] = m_pSpinEEG->value() * 1e-4;
-            m_pButterflyScene->setScaleMap(butterflyScale);
+            m_pButterfly->set_scale_map(scaleMap);
         };
 
         connect(m_pSpinGrad, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
@@ -728,16 +741,15 @@ void AverageWindow::initAverageSceneView()
                 this, updateScales);
     }
 
-    //Create butterfly average scene and set view
-    m_pButterflyScene = new ButterflyScene(ui->m_graphicsView_butterflyPlot, this);
-    ui->m_graphicsView_butterflyPlot->setScene(m_pButterflyScene);
-    ui->m_graphicsView_butterflyPlot->setMouseTracking(true);
-    ui->m_graphicsView_butterflyPlot->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    ui->m_graphicsView_butterflyPlot->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-
-    //Generate random colors for plotting
-    for (int i = 0; i < 500; i++)
-        m_lButterflyColors.append(QColor(QRandomGenerator::global()->generate() % 256, QRandomGenerator::global()->generate() % 256, QRandomGenerator::global()->generate() % 256));
+    // The butterfly plot: axes, a title and a crosshair readout, one random colour per channel
+    m_pButterfly->set_axes(true);
+    m_pButterfly->set_scale_map(defaultScaleMap);
+    m_butterflyColors.reserve(500);
+    for (int i = 0; i < 500; ++i) {
+        m_butterflyColors.push_back({static_cast<std::uint8_t>(QRandomGenerator::global()->bounded(256)),
+                                     static_cast<std::uint8_t>(QRandomGenerator::global()->bounded(256)),
+                                     static_cast<std::uint8_t>(QRandomGenerator::global()->bounded(256))});
+    }
 }
 
 
@@ -900,13 +912,7 @@ void AverageWindow::refreshPlots()
         autoScale[FIFF_UNIT_T] = maxMag > 0 ? static_cast<float>(maxMag * 1.4) : 1e-11f;
         autoScale[FIFFV_EEG_CH] = maxEEG > 0 ? static_cast<float>(maxEEG * 1.4) : 1e-4f;
         m_pAverageLayout->set_scale_map(autoScale);
-
-        // Also update butterfly scene (STRING keys)
-        QMap<QString, double> bfAutoScale;
-        bfAutoScale["MEG_grad"] = autoScale[FIFF_UNIT_T_M];
-        bfAutoScale["MEG_mag"] = autoScale[FIFF_UNIT_T];
-        bfAutoScale["MEG_EEG"] = autoScale[FIFFV_EEG_CH];
-        m_pButterflyScene->setScaleMap(bfAutoScale);
+        m_pButterfly->set_scale_map(autoScale);
 
         // Update spinboxes to reflect auto-scaled values
         if (m_pSpinGrad)
@@ -922,9 +928,15 @@ void AverageWindow::refreshPlots()
     m_pAverageLayout->refresh();
     m_pAverageLayoutView->fit_to_contents();
 
-    //Draw butterfly plot
-    m_pButterflyScene->clear();
+    // The butterfly plot reads the channels of the chosen kind of every selected set from display evokeds it owns
+    const QString channelKind = ui->m_comboBox_channelKind->currentText();
+    const fiff_int_t setKind = channelKind == QLatin1String("EEG") ? FIFFV_EEG_CH : FIFFV_MEG_CH;
+    const fiff_int_t setUnit = channelKind == QLatin1String("MEG_grad") ? FIFF_UNIT_T_M : FIFF_UNIT_T;
 
+    m_butterflyDisplayEvokeds.clear();
+    m_butterflyDisplayEvokeds.reserve(static_cast<std::size_t>(selectedRows.size()));
+    std::vector<std::string> setNames;
+    setNames.reserve(static_cast<std::size_t>(selectedRows.size()));
     double bfMaxGrad = 0, bfMaxMag = 0, bfMaxEEG = 0;
 
     for (int i = 0; i < selectedRows.size(); ++i) {
@@ -936,20 +948,9 @@ void AverageWindow::refreshPlots()
             continue;
         }
 
-        fiff_int_t setUnit, setKind;
-        if (ui->m_comboBox_channelKind->currentText() == "MEG_grad")
-            setUnit = FIFF_UNIT_T_M;
-        else
-            setUnit = FIFF_UNIT_T;
-
-        if (ui->m_comboBox_channelKind->currentText() == "EEG")
-            setKind = FIFFV_EEG_CH;
-        else
-            setKind = FIFFV_MEG_CH;
-
         bool whiteningApplied = false;
         mne::Evoked displayEvoked = buildButterflyEvoked(*sourceEvoked,
-                                                         ui->m_comboBox_channelKind->currentText(),
+                                                         channelKind,
                                                          m_noiseCovariance,
                                                          m_whiteningSettings,
                                                          m_whiteningSettings.enableButterfly,
@@ -981,38 +982,97 @@ void AverageWindow::refreshPlots()
             setName.append(" [whitened]");
         }
 
-        auto butterflySceneItemTemp = std::make_unique<ButterflySceneItem>(setName,
-                                                                           setKind,
-                                                                           setUnit,
-                                                                           m_lButterflyColors);
-
-        butterflySceneItemTemp->setEvokedData(displayEvoked);
-        butterflySceneItemTemp->m_bShowGFP = m_bShowGFP;
-
-        m_pButterflyScene->addItem(butterflySceneItemTemp.release());
+        setNames.push_back(setName.toStdString());
+        m_butterflyDisplayEvokeds.push_back(std::move(displayEvoked));
     }
+
+    // One row per good channel of the chosen kind, with the averages of every set; a single set is coloured per
+    // channel, several sets per set
+    const bool singleSet = m_butterflyDisplayEvokeds.size() == 1;
+    std::vector<mne::viz::ButterflyFigure::Channel> butterflyChannels;
+    std::map<std::string, std::size_t> butterflyRows;
+    for (std::size_t set = 0; set < m_butterflyDisplayEvokeds.size(); ++set) {
+        const mne::Evoked& evoked = m_butterflyDisplayEvokeds[set];
+        const Info& info = evoked.info;
+        for (int ch = 0; ch < std::ssize(info.chs) && ch < evoked.data.rows(); ++ch) {
+            const ChannelInfo& channelInfo = info.chs[static_cast<std::size_t>(ch)];
+            const bool matches = setKind == FIFFV_EEG_CH ? channelInfo.kind == FIFFV_EEG_CH
+                                                         : channelInfo.kind == FIFFV_MEG_CH && channelInfo.unit == setUnit;
+            if (!matches || std::ranges::contains(info.bads, channelInfo.ch_name)) {
+                continue;
+            }
+            const auto [row, added] = butterflyRows.try_emplace(channelInfo.ch_name, butterflyChannels.size());
+            if (added) {
+                mne::viz::ButterflyFigure::Channel channel;
+                channel.kind = channelInfo.kind;
+                channel.unit = channelInfo.unit;
+                if (singleSet) {
+                    channel.color = m_butterflyColors[static_cast<std::size_t>(ch) % m_butterflyColors.size()];
+                }
+                butterflyChannels.push_back(std::move(channel));
+            }
+            butterflyChannels[row->second].averages.push_back({setNames[set], evoked.data.data() + ch,
+                                                               static_cast<int>(evoked.data.cols()),
+                                                               static_cast<int>(evoked.data.rows())});
+        }
+    }
+
+    std::map<std::string, bool> activation;
+    std::map<std::string, mne::viz::Color> setColors;
+    for (std::size_t set = 0; set < setNames.size(); ++set) {
+        activation[setNames[set]] = true;
+        if (!singleSet) {
+            setColors[setNames[set]] = kSetColors[set % kSetColors.size()];
+        }
+    }
+
+    mne::viz::ButterflyFigure::Timing timing;
+    if (!m_butterflyDisplayEvokeds.empty()) {
+        const mne::Evoked& first = m_butterflyDisplayEvokeds.front();
+        timing.samples = static_cast<int>(first.data.cols());
+        timing.pre_stim_samples = std::max(0, -first.first);
+        timing.sfreq = static_cast<float>(first.info.sfreq);
+        if (first.baseline.first < first.baseline.second) {
+            timing.baseline_from = first.baseline.first;
+            timing.baseline_to = first.baseline.second;
+        }
+    }
+    timing.time_spacers = false;
+
+    std::vector<int> rows(butterflyChannels.size());
+    std::iota(rows.begin(), rows.end(), 0);
+    std::string title;
+    for (const std::string& name : setNames) {
+        title += (title.empty() ? "" : ", ") + name;
+    }
+
+    m_pButterfly->set_channels(std::move(butterflyChannels));
+    m_pButterfly->set_selected_channels(std::move(rows));
+    m_pButterfly->set_modality_map({{"GRAD", setKind == FIFFV_MEG_CH && setUnit == FIFF_UNIT_T_M},
+                                    {"MAG", setKind == FIFFV_MEG_CH && setUnit == FIFF_UNIT_T},
+                                    {"EEG", setKind == FIFFV_EEG_CH}});
+    m_pButterfly->set_average_activation(std::move(activation));
+    m_pButterfly->set_average_colors(std::move(setColors));
+    m_pButterfly->set_timing(timing);
+    m_pButterfly->set_title(title);
+    m_pButterfly->set_gfp(m_bShowGFP);
 
     // Apply butterfly-specific auto-scale from the (possibly whitened) display data
     if (!m_bButterflyAutoScaled && (bfMaxGrad > 0 || bfMaxMag > 0 || bfMaxEEG > 0)) {
-        QMap<QString, double> bfAutoScale;
-        bfAutoScale["MEG_grad"] = bfMaxGrad > 0 ? bfMaxGrad * 1.4 : 4e-11;
-        bfAutoScale["MEG_mag"] = bfMaxMag > 0 ? bfMaxMag * 1.4 : 1.2e-12;
-        bfAutoScale["MEG_EEG"] = bfMaxEEG > 0 ? bfMaxEEG * 1.4 : 30e-6;
-        m_pButterflyScene->setScaleMap(bfAutoScale);
+        std::map<int, float> bfAutoScale;
+        bfAutoScale[FIFF_UNIT_T_M] = static_cast<float>(bfMaxGrad > 0 ? bfMaxGrad * 1.4 : 4e-11);
+        bfAutoScale[FIFF_UNIT_T] = static_cast<float>(bfMaxMag > 0 ? bfMaxMag * 1.4 : 1.2e-12);
+        bfAutoScale[FIFFV_EEG_CH] = static_cast<float>(bfMaxEEG > 0 ? bfMaxEEG * 1.4 : 30e-6);
+        m_pButterfly->set_scale_map(std::move(bfAutoScale));
         m_bButterflyAutoScaled = true;
     } else if (m_pSpinGrad && m_pSpinMag && m_pSpinEEG) {
-        // Re-apply current layout scale to newly created butterfly items
-        QMap<QString, double> bfScale;
-        bfScale["MEG_grad"] = m_pSpinGrad->value() * 1e-10;
-        bfScale["MEG_mag"] = m_pSpinMag->value() * 1e-11;
-        bfScale["MEG_EEG"] = m_pSpinEEG->value() * 1e-4;
-        m_pButterflyScene->setScaleMap(bfScale);
+        // Re-apply the current layout scale
+        std::map<int, float> bfScale;
+        bfScale[FIFF_UNIT_T_M] = static_cast<float>(m_pSpinGrad->value() * 1e-10);
+        bfScale[FIFF_UNIT_T] = static_cast<float>(m_pSpinMag->value() * 1e-11);
+        bfScale[FIFFV_EEG_CH] = static_cast<float>(m_pSpinEEG->value() * 1e-4);
+        m_pButterfly->set_scale_map(std::move(bfScale));
     }
-
-    m_pButterflyScene->update();
-
-    //Size butterfly items to fill the view at 1:1 scale
-    updateButterflySize();
 }
 
 
@@ -1195,31 +1255,8 @@ bool AverageWindow::populateLayoutFromEvoked(const QModelIndexList& selectedRows
 
 void AverageWindow::exportAverageLayoutPlot()
 {
-    // Open file dialog
-    QDate date;
-    QString fileName = QFileDialog::getSaveFileName(this,
-                                                    "Save average plot",
-                                                    QString("%1/%2_%3_%4_AveragePlot").arg(QStandardPaths::writableLocation(QStandardPaths::DesktopLocation)).arg(date.currentDate().year()).arg(date.currentDate().month()).arg(date.currentDate().day()),
-                                                    tr("Vector graphic(*.svg);;Images (*.png)"));
-
-    if (!fileName.isEmpty()) {
-        // The tiles at their size on screen, as vector graphics or an image
-        const mne::viz::DisplayList figure = m_pAverageLayoutView->picture(ui->m_averageLayout->width(), ui->m_averageLayout->height());
-        if (fileName.contains(".svg")) {
-            if (const auto written = mne::viz::write_svg(figure, fileName.toStdU16String()); !written) {
-                mne::Log::warning("{}", written.error().what());
-            }
-        }
-
-        if (fileName.contains(".png")) {
-            QImage image(ui->m_averageLayout->size(), QImage::Format_ARGB32);
-            image.fill(Qt::transparent);
-            QPainter painter(&image);
-            paint_scene(painter, figure, ui->m_averageLayout->font());
-            painter.end();
-            image.save(fileName);
-        }
-    }
+    exportFigure(QStringLiteral("Save average plot"), QStringLiteral("AveragePlot"),
+                 m_pAverageLayoutView->picture(ui->m_averageLayout->width(), ui->m_averageLayout->height()));
 }
 
 
@@ -1227,36 +1264,33 @@ void AverageWindow::exportAverageLayoutPlot()
 
 void AverageWindow::exportAverageButterflyPlot()
 {
+    exportFigure(QStringLiteral("Save butterfly plot"), QStringLiteral("ButterflyPlot"),
+                 m_pButterflyView->picture(ui->m_butterflyPlot->width(), ui->m_butterflyPlot->height()));
+}
+
+
+//*************************************************************************************************************
+
+void AverageWindow::exportFigure(const QString& caption, const QString& name, const mne::viz::DisplayList& figure)
+{
     // Open file dialog
     QDate date;
+    QString selectedFilter;
     QString fileName = QFileDialog::getSaveFileName(this,
-                                                    "Save butterfly plot",
-                                                    QString("%1/%2_%3_%4_ButterflyPlot").arg(QStandardPaths::writableLocation(QStandardPaths::DesktopLocation)).arg(date.currentDate().year()).arg(date.currentDate().month()).arg(date.currentDate().day()),
-                                                    tr("Vector graphic(*.svg);;Images (*.png)"));
+                                                    caption,
+                                                    QString("%1/%2_%3_%4_%5").arg(QStandardPaths::writableLocation(QStandardPaths::DesktopLocation)).arg(date.currentDate().year()).arg(date.currentDate().month()).arg(date.currentDate().day()).arg(name),
+                                                    tr("Vector graphic(*.svg);;Images (*.png)"),
+                                                    &selectedFilter);
+    if (fileName.isEmpty()) {
+        return;
+    }
+    if (!fileName.endsWith(QStringLiteral(".svg"), Qt::CaseInsensitive) && !fileName.endsWith(QStringLiteral(".png"), Qt::CaseInsensitive)) {
+        fileName += selectedFilter.contains(QStringLiteral("png")) ? QStringLiteral(".png") : QStringLiteral(".svg");
+    }
 
-    if (!fileName.isEmpty()) {
-        // Generate screenshot
-        if (fileName.contains(".svg")) {
-            mne::viz::qt::SVGWriter svgGen;
-
-            svgGen.setFileName(fileName.toStdString());
-            QRectF rect = m_pButterflyScene->itemsBoundingRect();
-            svgGen.setSize(QSize(rect.width(), rect.height()));
-            //svgGen.setViewBox(QRect(0, 0, rect.width(), rect.height()));
-
-            QPainter painter(&svgGen);
-            m_pButterflyScene->render(&painter);
-        }
-
-        if (fileName.contains(".png")) {
-            m_pButterflyScene->setSceneRect(m_pButterflyScene->itemsBoundingRect());             // Re-shrink the scene to it's bounding contents
-            QImage image(m_pButterflyScene->sceneRect().size().toSize(), QImage::Format_ARGB32); // Create the image with the exact size of the shrunk scene
-            image.fill(Qt::transparent);                                                         // Start all pixels transparent
-
-            QPainter painter(&image);
-            m_pButterflyScene->render(&painter);
-            image.save(fileName);
-        }
+    // The plot at its size on screen, as vector graphics or an image
+    if (const auto written = mne::viz::FigureWriter::write(figure, fileName.toStdU16String()); !written) {
+        mne::Log::warning("{}", written.error().what());
     }
 }
 
@@ -1268,29 +1302,4 @@ void AverageWindow::resizeEvent(QResizeEvent* event)
     Q_UNUSED(event);
 
     m_pAverageLayoutView->fit_to_contents();
-    updateButterflySize();
-}
-
-
-//*************************************************************************************************************
-
-void AverageWindow::updateButterflySize()
-{
-    if (!m_pButterflyScene || m_pButterflyScene->items().isEmpty())
-        return;
-
-    // Calculate plot dimensions to fill the viewport exactly
-    QSize vp = ui->m_graphicsView_butterflyPlot->viewport()->size();
-    int plotW = vp.width() - ButterflySceneItem::kMarginLeft - ButterflySceneItem::kMarginRight;
-    int plotH = vp.height() - ButterflySceneItem::kMarginTop - ButterflySceneItem::kMarginBottom;
-
-    for (auto* gi : m_pButterflyScene->items()) {
-        if (auto* bsi = dynamic_cast<ButterflySceneItem*>(gi))
-            bsi->setPlotSize(plotW, plotH);
-    }
-
-    // Set scene rect to match viewport so items render at 1:1 pixel mapping
-    m_pButterflyScene->setSceneRect(0, 0, vp.width(), vp.height());
-    ui->m_graphicsView_butterflyPlot->resetTransform();
-    m_pButterflyScene->update();
 }

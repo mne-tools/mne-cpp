@@ -15,12 +15,14 @@
 //=============================================================================================================
 
 #include "butterfly_plot.h"
+#include "ticks.h"
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
+#include <cmath>
 #include <format>
 #include <string>
 #include <utility>
@@ -30,6 +32,21 @@
 //=============================================================================================================
 
 using namespace mne::viz;
+
+//=============================================================================================================
+// DEFINE STATIC MEMBERS
+//=============================================================================================================
+
+namespace
+{
+
+// Margins of the axes: tick labels and the unit on the left, the time labels below, the title above
+constexpr double kAxesLeft = 70.0;
+constexpr double kAxesRight = 20.0;
+constexpr double kAxesTop = 30.0;
+constexpr double kAxesBottom = 40.0;
+
+} // namespace
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -87,6 +104,186 @@ void ButterflyPlot::set_channels(std::vector<Channel> channels)
 
 //=============================================================================================================
 
+void ButterflyPlot::set_axes(std::optional<Axes> axes)
+{
+    m_axes = std::move(axes);
+}
+
+//=============================================================================================================
+
+void ButterflyPlot::set_gfp(std::vector<Trace> traces)
+{
+    m_gfp = std::move(traces);
+}
+
+//=============================================================================================================
+
+Rect ButterflyPlot::plot_area(double width, double height) const
+{
+    if (!m_axes) {
+        return {0.0, 0.0, width, height};
+    }
+    return {kAxesLeft, kAxesTop, std::max(0.0, width - kAxesLeft - kAxesRight),
+            std::max(0.0, height - kAxesTop - kAxesBottom)};
+}
+
+//=============================================================================================================
+
+double ButterflyPlot::time_at(double x, double width, double height) const
+{
+    const Rect area = plot_area(width, height);
+    const double w = static_cast<int>(area.width);
+    if (m_samples < 2 || m_sfreq <= 0.0f || w <= 2.0) {
+        return 0.0;
+    }
+    const double sample = (x - area.left() - 1.0) * (m_samples - 1) / (w - 2.0);
+    return (sample - m_preStimSamples) / static_cast<double>(m_sfreq);
+}
+
+//=============================================================================================================
+
+double ButterflyPlot::value_at(double y, double width, double height) const
+{
+    const Rect area = plot_area(width, height);
+    const int h = static_cast<int>(area.height);
+    if (h <= 0) {
+        return 0.0;
+    }
+    const int zeroY = h / 2;
+    return (area.top() + zeroY - y) * 2.0 * amplitudeScale() / h;
+}
+
+//=============================================================================================================
+
+double ButterflyPlot::amplitudeScale() const
+{
+    if (m_axes) {
+        return m_axes->max_value;
+    }
+    return m_channels.empty() ? 1.0 : m_channels.front().max_value;
+}
+
+//=============================================================================================================
+
+void ButterflyPlot::drawGFP(Canvas& canvas, int width, int height) const
+{
+    // Like the traces: scaled to the amplitude axis, cut at the edges, at most one point per pixel
+    const double maxValue = amplitudeScale();
+    if (m_samples < 2 || maxValue <= 0.0) {
+        return;
+    }
+    const double scaleY = height / (2.0 * maxValue);
+    const double edge = (height - 2) / 2.0;
+    const double dx = (width - 2) / (static_cast<double>(m_samples) - 1.0);
+    for (const Trace& trace : m_gfp) {
+        const int cols = std::min(static_cast<int>(trace.samples.size()), m_samples);
+        if (cols < 2) {
+            continue;
+        }
+        const int step = std::max(1, cols / std::max(1, width));
+        std::vector<Point> upper;
+        upper.reserve(static_cast<std::size_t>(cols / step + 1));
+        for (int i = 0; i < cols; i += step) {
+            const double value = std::min(std::abs(trace.samples[static_cast<std::size_t>(i)]) * scaleY, edge);
+            upper.push_back({1.0 + dx * i, -value});
+        }
+        std::vector<Point> lower;
+        lower.reserve(upper.size());
+        for (const Point& point : upper) {
+            lower.push_back({point.x, -point.y});
+        }
+        std::vector<Point> band = upper;
+        band.reserve(2 * upper.size());
+        for (auto it = lower.rbegin(); it != lower.rend(); ++it) {
+            band.push_back(*it);
+        }
+
+        canvas.save();
+        Color fill = trace.color;
+        fill.a = 35;
+        canvas.set_pen(Pen{fill, 0, LineStyle::None});
+        canvas.set_brush(Brush::solid(fill));
+        canvas.draw_polygon(band);
+        Color outline = trace.color;
+        outline.a = 180;
+        canvas.set_brush(Brush{});
+        canvas.set_pen(Pen{outline, 1.5, LineStyle::Solid, LineCap::Round, LineJoin::Round});
+        canvas.draw_polyline(upper);
+        canvas.draw_polyline(lower);
+        canvas.restore();
+    }
+}
+
+//=============================================================================================================
+
+void ButterflyPlot::drawAxes(Canvas& canvas, const Font& font, const Rect& area) const
+{
+    const int w = static_cast<int>(area.width);
+    const int h = static_cast<int>(area.height);
+    Color grid = m_foreground;
+    grid.a = 70;
+    const Pen gridPen{grid, 1, LineStyle::Dot, LineCap::Flat};
+    const Pen axisPen{m_foreground, 1};
+
+    canvas.save();
+    canvas.set_antialiasing(true);
+    canvas.set_font(font);
+
+    // Time axis in ms, at the positions of the samples
+    if (m_samples >= 2 && m_sfreq > 0.0f) {
+        const double dx = (w - 2) / (static_cast<double>(m_samples) - 1.0);
+        const double msPerSample = 1000.0 / static_cast<double>(m_sfreq);
+        const double from = -m_preStimSamples * msPerSample;
+        const double to = (m_samples - 1 - m_preStimSamples) * msPerSample;
+        for (double ms : nice_ticks(from, to, 10)) {
+            const double x = area.left() + 1.0 + dx * (ms / msPerSample + m_preStimSamples);
+            canvas.set_pen(gridPen);
+            canvas.draw_line({x, area.top()}, {x, area.bottom()});
+            canvas.set_pen(axisPen);
+            canvas.draw_line({x, area.bottom()}, {x, area.bottom() + 4});
+            canvas.draw_text(Rect{x - 30, area.bottom() + 5, 60, 15}, Align::HCenter | Align::Top, tick_label(ms));
+        }
+    }
+    canvas.set_pen(axisPen);
+    canvas.draw_text(Rect{area.left(), area.bottom() + 20, area.width, 18}, Align::HCenter | Align::Top, "Time (ms)");
+
+    // Amplitude axis in the unit of the axes; the zero line is drawn with the traces
+    const double maxValue = m_axes->max_value;
+    const double factor = m_axes->unit_factor;
+    if (maxValue > 0.0 && factor > 0.0 && h > 0) {
+        const int zeroRow = h / 2;
+        const double zeroY = area.top() + zeroRow;
+        const double scaleY = h / (2.0 * maxValue);
+        for (double v : nice_ticks(-maxValue * factor, maxValue * factor, 8)) {
+            const double y = zeroY - v / factor * scaleY;
+            if (v != 0.0) {
+                canvas.set_pen(gridPen);
+                canvas.draw_line({area.left(), y}, {area.right(), y});
+            }
+            canvas.set_pen(axisPen);
+            canvas.draw_line({area.left() - 4, y}, {area.left(), y});
+            canvas.draw_text(Rect{0, y - 8, area.left() - 8, 16}, Align::Right | Align::VCenter, tick_label(v));
+        }
+    }
+    if (!m_axes->unit.empty()) {
+        canvas.save();
+        canvas.translate(12, area.top() + area.height / 2.0);
+        canvas.rotate(-90);
+        canvas.draw_text(Rect{-area.height / 2.0, -8, area.height, 16}, Align::Center, m_axes->unit);
+        canvas.restore();
+    }
+
+    if (!m_axes->title.empty()) {
+        Font titleFont = font;
+        titleFont.bold = true;
+        canvas.set_font(titleFont);
+        canvas.draw_text(Rect{area.left(), 2, area.width, kAxesTop - 4}, Align::HCenter | Align::Top, m_axes->title);
+    }
+    canvas.restore();
+}
+
+//=============================================================================================================
+
 DisplayList ButterflyPlot::render(double width, double height, const Font& font) const
 {
     Canvas canvas(width, height);
@@ -98,8 +295,25 @@ DisplayList ButterflyPlot::render(double width, double height, const Font& font)
 
 void ButterflyPlot::draw(Canvas& canvas, const Font& font) const
 {
-    const int w = static_cast<int>(canvas.width());
-    const int h = static_cast<int>(canvas.height());
+    if (!m_axes) {
+        drawArea(canvas, font, static_cast<int>(canvas.width()), static_cast<int>(canvas.height()));
+        return;
+    }
+    const Rect area = plot_area(canvas.width(), canvas.height());
+    if (area.empty()) {
+        return;
+    }
+    canvas.save();
+    canvas.translate(area.left(), area.top());
+    drawArea(canvas, font, static_cast<int>(area.width), static_cast<int>(area.height));
+    canvas.restore();
+    drawAxes(canvas, font, area);
+}
+
+//=============================================================================================================
+
+void ButterflyPlot::drawArea(Canvas& canvas, const Font& font, int w, int h) const
+{
     canvas.save();
     canvas.set_font(font);
 
@@ -181,6 +395,9 @@ void ButterflyPlot::draw(Canvas& canvas, const Font& font) const
         canvas.save();
         drawChannel(canvas, channel, w, h);
         canvas.restore();
+    }
+    if (!m_gfp.empty()) {
+        drawGFP(canvas, w, h);
     }
     canvas.restore();
 }

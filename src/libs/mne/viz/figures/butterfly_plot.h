@@ -24,6 +24,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <optional>
+#include <string>
 #include <vector>
 
 //=============================================================================================================
@@ -39,6 +41,11 @@ namespace mne::viz
  * Each channel's traces are scaled so that its range fills half the height above and below the zero line; bad
  * channels are drawn faint. A dashed red line marks the stimulus, a light red band the baseline interval and
  * dashed grey lines every 50 ms, labelled at the bottom.
+ *
+ * With axes (set_axes()) the traces leave room for a title, a time axis in ms and an amplitude axis in a unit of
+ * choice, with grid lines at their ticks; plot_area(), time_at() and value_at() map between the figure and the
+ * data, e.g. for a cursor readout. The global field power (set_gfp()) is drawn as a filled band mirrored around
+ * the zero line.
  *
  * Geometry follows the single-precision arithmetic of the QPainter code it replaces, so the QPainter backend
  * draws the same pixels as before.
@@ -63,6 +70,15 @@ public:
         std::vector<Trace> traces; /**< Averages, drawn in order. */
         double max_value = 1.0;    /**< Value drawn at the top edge. */
         bool bad = false;          /**< Bad channels are drawn faint. */
+    };
+
+    /** Labelled axes and a title around the traces. */
+    struct Axes
+    {
+        std::string title;        /**< Title above the traces, none if empty. */
+        std::string unit;         /**< Unit of the amplitude labels, e.g. "fT/cm". */
+        double unit_factor = 1.0; /**< Factor from values to @ref unit, e.g. 1e13 from T/m to fT/cm. */
+        double max_value = 1.0;   /**< Value at the top edge of the amplitude axis. */
     };
 
     /**
@@ -124,6 +140,69 @@ public:
     }
 
     /**
+     * Draws labelled axes and a title around the traces, or none.
+     *
+     * @param[in] axes   The axes; std::nullopt to let the traces fill the plot (the default).
+     *
+     * @since 3.0.0
+     */
+    void set_axes(std::optional<Axes> axes);
+
+    /** @return The axes, if they are drawn. */
+    const std::optional<Axes>& axes() const
+    {
+        return m_axes;
+    }
+
+    /**
+     * Sets the global field power of the averages, drawn as filled bands mirrored around the zero line and scaled
+     * like the amplitude axis (the first channel's scale without axes).
+     *
+     * @param[in] traces   One trace per average, non-negative values one per sample; empty for none.
+     *
+     * @since 3.0.0
+     */
+    void set_gfp(std::vector<Trace> traces);
+
+    /** @return The global field power traces. */
+    const std::vector<Trace>& gfp() const
+    {
+        return m_gfp;
+    }
+
+    /**
+     * @param[in] width    Width of the plot in pixels.
+     * @param[in] height   Height of the plot in pixels.
+     *
+     * @return The rectangle the traces are drawn in: the whole plot without axes, inside the axes with them.
+     *
+     * @since 3.0.0
+     */
+    Rect plot_area(double width, double height) const;
+
+    /**
+     * @param[in] x        Horizontal position in the plot.
+     * @param[in] width    Width of the plot in pixels.
+     * @param[in] height   Height of the plot in pixels.
+     *
+     * @return The time at @p x in seconds relative to the stimulus.
+     *
+     * @since 3.0.0
+     */
+    double time_at(double x, double width, double height) const;
+
+    /**
+     * @param[in] y        Vertical position in the plot.
+     * @param[in] width    Width of the plot in pixels.
+     * @param[in] height   Height of the plot in pixels.
+     *
+     * @return The value at @p y on the amplitude axis (the first channel's scale without axes).
+     *
+     * @since 3.0.0
+     */
+    double value_at(double y, double width, double height) const;
+
+    /**
      * Draws the plot into the rectangle (0, 0, width, height) of @p canvas.
      *
      * @param[in] canvas   Canvas.
@@ -141,7 +220,11 @@ public:
     DisplayList render(double width, double height, const Font& font) const;
 
 private:
+    void drawArea(Canvas& canvas, const Font& font, int w, int h) const;
     void drawChannel(Canvas& canvas, const Channel& channel, int width, int height) const;
+    void drawGFP(Canvas& canvas, int width, int height) const;
+    void drawAxes(Canvas& canvas, const Font& font, const Rect& area) const;
+    double amplitudeScale() const;
 
     int m_samples = 0;
     int m_preStimSamples = 0;
@@ -153,6 +236,8 @@ private:
     Color m_background = Color::white();
     Color m_foreground = Color::black();
     std::vector<Channel> m_channels;
+    std::optional<Axes> m_axes;
+    std::vector<Trace> m_gfp;
 };
 
 } // namespace mne::viz

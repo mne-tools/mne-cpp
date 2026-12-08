@@ -383,7 +383,7 @@
         </property>
         <layout class="QHBoxLayout" name="horizontalLayout">
          <item>
-          <widget class="QGraphicsView" name="m_graphicsView_filterPlot">
+          <widget class="mne::viz::qt::RenderSurfaceView" name="m_filterPlot" native="true">
            <property name="sizePolicy">
             <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
              <horstretch>0</horstretch>
@@ -456,9 +456,17 @@
   <tabstop>m_pushButton_undoFiltering</tabstop>
   <tabstop>m_pushButton_exportFilter</tabstop>
   <tabstop>m_pushButton_exportPlot</tabstop>
-  <tabstop>m_graphicsView_filterPlot</tabstop>
+  <tabstop>m_filterPlot</tabstop>
   <tabstop>m_tableView_activeFilters</tabstop>
  </tabstops>
+ <customwidgets>
+  <customwidget>
+   <class>mne::viz::qt::RenderSurfaceView</class>
+   <extends>QWidget</extends>
+   <header>mne/viz/backends/qt/viz_qt.h</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

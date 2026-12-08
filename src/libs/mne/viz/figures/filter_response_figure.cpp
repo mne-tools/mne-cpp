@@ -63,6 +63,14 @@ void FilterResponseFigure::set_filter(const mne::FilterKernel& filter)
 
 //=============================================================================================================
 
+void FilterResponseFigure::set_plot(FilterResponsePlot plot)
+{
+    m_plot = std::move(plot);
+    changed();
+}
+
+//=============================================================================================================
+
 void FilterResponseFigure::set_colors(Color foreground, Color cutoff)
 {
     m_plot.set_colors(foreground, cutoff);

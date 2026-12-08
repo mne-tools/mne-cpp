@@ -56,7 +56,8 @@ class SvgPaintEngine;
  * Paint device that writes an SVG 1.1 document.
  *
  * Paint on it with a single QPainter; render widgets with QWidget::render(QPainter*) so that all children
- * share that painter and end up in one document. Figures of mne_viz export without Qt with write_svg().
+ * share that painter and end up in one document. Figures of mne_viz export without Qt with write_svg() or
+ * FigureWriter::write(); the raw data view of MNE Analyze 2.x is the last user of SVGWriter (TASK 16).
  */
 class VIZQTSHARED_EXPORT SVGWriter : public QPaintDevice
 {

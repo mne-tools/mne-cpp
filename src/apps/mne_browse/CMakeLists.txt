@@ -21,10 +21,6 @@ set(APP_CORE_SOURCES
     Utils/rawsettings.cpp
     Utils/sessionfilter.cpp
     Utils/filteroperator.cpp
-    Utils/filterplotscene.cpp
-    Utils/butterflyscene.cpp
-    Utils/layoutscene.cpp
-    Utils/butterflysceneitem.cpp
     Models/averagesets.cpp
     Models/rawmodel.cpp
     Models/eventmodel.cpp
@@ -61,10 +57,6 @@ set(HEADERS
     Utils/filteroperator.h
     Utils/types.h
     Utils/info.h
-    Utils/filterplotscene.h
-    Utils/butterflyscene.h
-    Utils/layoutscene.h
-    Utils/butterflysceneitem.h
     Models/averagesets.h
     Models/rawmodel.h
     Models/eventmodel.h

@@ -24,7 +24,7 @@ Every backend consists of the same three parts, one directory each, and nothing 
 |---|---|---|
 | `host/`: the `WorkbenchHost` and `RenderSurface` implementation - windows, input, run loop | `QtWorkbenchHost`, `WorkbenchWindow`, `RenderSurfaceView` (a QRhiWidget; as a QWidget it also offers the file dialogs, clipboard, input method and pointer shapes of the surface), Qt input translation, `QtDispatcher` | `SDLHost` |
 | `renderer/`: the `GPUFrame` renderer | `RhiFrameRenderer` (QRhi), `ScenePainter` (figure textures with QPainter) | `SDLGPURenderer` (SDL3 GPU API), its precompiled shaders, `SDLOffscreenRenderer` |
-| `services/`: dialogs, clipboard, input methods, pointer shapes, theme, settings | `QtTheme`, `QtSettingsStore`, Qt conversions, `SVGWriter` (SVG export of QPainter-drawn native widgets) | pointer shapes, clipboard, text input (the native file dialogs run in `SDLHost`'s event loop) |
+| `services/`: dialogs, clipboard, input methods, pointer shapes, theme, settings | `QtTheme`, `QtSettingsStore`, Qt conversions, `SVGWriter` (SVG export of QPainter-drawn native widgets, left for the raw data view of MNE Analyze 2.x, TASK 16) | pointer shapes, clipboard, text input (the native file dialogs run in `SDLHost`'s event loop) |
 
 plus the build file and the access and export headers at the top. Everything a view computes or draws - figures, the
 trace and brain views, forms, panels, charts, the workbench - is in `mne_viz`; the 3-D brain scene

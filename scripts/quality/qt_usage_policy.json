@@ -512,7 +512,7 @@
         }
       },
       "mne_browse": {
-        "tokens": 4499,
+        "tokens": 4180,
         "non_ui_tokens": 0,
         "non_ui_files": 0,
         "modules": [
@@ -520,19 +520,19 @@
           "Widgets"
         ],
         "by_category": {
-          "containers": 210,
-          "files": 201,
-          "global": 630,
-          "gui": 401,
+          "containers": 194,
+          "files": 198,
+          "global": 584,
+          "gui": 326,
           "json": 65,
-          "objects_signals": 367,
-          "other": 1404,
+          "objects_signals": 350,
+          "other": 1265,
           "random": 3,
           "regex": 2,
-          "smart_pointers": 28,
-          "strings": 1170,
+          "smart_pointers": 25,
+          "strings": 1151,
           "threads": 4,
-          "time": 14
+          "time": 13
         }
       },
       "mne_dipole_fit": {

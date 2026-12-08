@@ -21,8 +21,8 @@
 
 #include "ui_filterwindowdock.h"
 #include "mainwindow.h"
-#include "../Utils/filterplotscene.h"
 #include "../Utils/sessionfilter.h"
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -31,7 +31,6 @@
 //*************************************************************************************************************
 #include <QWidget>
 #include <QSettings>
-#include <QGraphicsScene>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -148,12 +147,6 @@ private:
 
     //=========================================================================================================
     /**
-     * resizeEvent reimplemented virtual function to handle resize events of the filter window
-     */
-    void resizeEvent(QResizeEvent* event);
-
-    //=========================================================================================================
-    /**
      * keyPressEvent reimplemented virtual function to handle key events
      */
     virtual void keyPressEvent(QKeyEvent* event);
@@ -166,7 +159,7 @@ private:
 
     //=========================================================================================================
     /**
-     * updates the filter plot scene with the newly generated filter
+     * updates the filter plot with the newly generated filter
      */
     void updateFilterPlot();
 
@@ -184,8 +177,9 @@ private:
 
     QSettings m_qSettings; /**< QSettings variable used to write or read from independent application sessions.*/
 
-    std::unique_ptr<FilterPlotScene> m_pFilterPlotScene; /**< Owns the QGraphicsScene which holds the filter plotting.*/
-    QSharedPointer<SessionFilter> m_pUserDefinedFilter;  /**< Current shared session-filter definition. */
+    std::unique_ptr<mne::viz::FilterResponseFigure> m_pFilterPlot; /**< Magnitude and phase of the user-defined filter. */
+    std::unique_ptr<mne::viz::FigureView> m_pFilterPlotView;       /**< Shows the filter plot, in any backend. */
+    QSharedPointer<SessionFilter> m_pUserDefinedFilter;            /**< Current shared session-filter definition. */
 
 protected slots:
     //=========================================================================================================
@@ -210,7 +204,7 @@ protected slots:
 
     //=========================================================================================================
     /**
-     * Saves an svg graphic of the scene if wanted by the user.
+     * Saves the filter plot as an SVG or PNG file chosen by the user.
      */
     void exportFilterPlot();
 

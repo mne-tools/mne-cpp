@@ -29,6 +29,7 @@
 
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -49,6 +50,11 @@ namespace mne::viz
  * the modality map are hidden. The figure is not zoomable: it lays the ButterflyPlot out to the view size.
  * picture() renders it at any size, e.g. to export it with write_svg() or to_raster().
  *
+ * With axes (set_axes()) the figure has a title, a time axis in ms and an amplitude axis in the unit of the first
+ * shown channel (fT/cm for gradiometers, fT for magnetometers, µV for EEG and EOG) and shows a crosshair with the time
+ * and the value under the pointer; the crosshair is not part of picture(). set_gfp() adds the global field power of
+ * each average over the shown good channels.
+ *
  * @since 3.0.0
  */
 class VIZSHARED_EXPORT ButterflyFigure : public SceneFigure
@@ -64,6 +70,7 @@ public:
         int unit = 0;                  /**< Channel unit, which picks the modality and the scale of MEG channels. */
         bool bad = false;              /**< Bad channels are drawn faint. */
         std::vector<Average> averages; /**< The averages to draw. */
+        std::optional<Color> color;    /**< Colour of all its averages instead of their comments' colours, if set. */
     };
 
     /** The time axis of the averages. */
@@ -212,6 +219,73 @@ public:
 
     //=========================================================================================================
     /**
+     * Draws a title and labelled time and amplitude axes around the averages, and a crosshair under the pointer.
+     *
+     * @param[in] shown   Whether the axes are shown (default false).
+     *
+     * @since 3.0.0
+     */
+    void set_axes(bool shown);
+
+    //=========================================================================================================
+    /**
+     * @return Whether the axes are shown.
+     */
+    bool axes_shown() const
+    {
+        return m_axes;
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] title   Title above the averages, drawn with the axes.
+     *
+     * @since 3.0.0
+     */
+    void set_title(std::string title);
+
+    //=========================================================================================================
+    /**
+     * @return The title.
+     */
+    const std::string& title() const
+    {
+        return m_title;
+    }
+
+    //=========================================================================================================
+    /**
+     * Draws the global field power (the root mean square over the shown good channels) of each active average as a
+     * band around the zero line, in the colour of its comment.
+     *
+     * @param[in] shown   Whether the global field power is shown (default false).
+     *
+     * @since 3.0.0
+     */
+    void set_gfp(bool shown);
+
+    //=========================================================================================================
+    /**
+     * @return Whether the global field power is shown.
+     */
+    bool gfp_shown() const
+    {
+        return m_gfp;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The position of the crosshair in figure coordinates, if the pointer is over the figure.
+     *
+     * @since 3.0.0
+     */
+    std::optional<Point> cursor() const
+    {
+        return m_cursor;
+    }
+
+    //=========================================================================================================
+    /**
      * @param[in] row   Row of a channel.
      *
      * @return Whether the channel is selected and its modality shown.
@@ -241,8 +315,26 @@ public:
     bool zoomable() const override;
     void resize(double width, double height) override;
     bool double_click(Point point) override;
+    void hover(std::optional<Point> point) override;
 
 private:
+    //=========================================================================================================
+    /**
+     * @return The global field power of each active average over the shown good channels.
+     */
+    std::vector<ButterflyPlot::Trace> gfp() const;
+
+    //=========================================================================================================
+    /**
+     * Draws the crosshair and the time and value under it.
+     *
+     * @param[in, out] canvas    Canvas of the figure.
+     * @param[in]      plot      The plot as drawn.
+     * @param[in]      metrics   Text metrics, to size the label.
+     * @param[in]      font      Font of the label.
+     */
+    void drawCursor(Canvas& canvas, const ButterflyPlot& plot, const TextMetrics& metrics, const Font& font) const;
+
     std::vector<Channel> m_channels;          /**< The channels by row. */
     Timing m_timing;                          /**< The time axis. */
     std::map<int, float> m_scales;            /**< Value at the top edge, by kind or unit. */
@@ -256,6 +348,10 @@ private:
     std::function<void()> m_doubleClick;      /**< Called on a double click. */
     double m_width = 400.0;                   /**< Width of the view. */
     double m_height = 250.0;                  /**< Height of the view. */
+    bool m_axes = false;                      /**< Whether the title and the axes are drawn. */
+    std::string m_title;                      /**< Title drawn with the axes. */
+    bool m_gfp = false;                       /**< Whether the global field power is drawn. */
+    std::optional<Point> m_cursor;            /**< Pointer position over the figure. */
 };
 
 } // namespace mne::viz

@@ -43,8 +43,9 @@ namespace mne::viz
  * @brief The magnitude response of a filter kernel in dB from 0 Hz to the Nyquist frequency, with its cut-off
  * frequencies marked, as a SceneFigure.
  *
- * The figure is not zoomable: it lays the FilterResponsePlot out to the view size. picture() renders it at any
- * size, e.g. to export it with write_svg() or to_raster().
+ * set_plot() shows any other response, e.g. of an IIR filter, with its phase. The figure is not zoomable: it lays
+ * the FilterResponsePlot out to the view size. picture() renders it at any size, e.g. to export it with write_svg()
+ * or to_raster().
  *
  * @since 3.0.0
  */
@@ -59,6 +60,16 @@ public:
      * @param[in] filter   The filter kernel.
      */
     void set_filter(const mne::FilterKernel& filter);
+
+    //=========================================================================================================
+    /**
+     * Shows a response prepared by the caller, e.g. the magnitude and phase of an IIR filter.
+     *
+     * @param[in] plot   The plot with its response, cut-offs, title and colours.
+     *
+     * @since 3.0.0
+     */
+    void set_plot(FilterResponsePlot plot);
 
     //=========================================================================================================
     /**

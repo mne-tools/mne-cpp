@@ -20,7 +20,6 @@
 //=============================================================================================================
 
 #include "ui_averagewindow.h"
-#include "../Utils/butterflyscene.h"
 #include "../Utils/types.h"
 #include "../Models/averagesets.h"
 #include "../Delegates/averagedelegate.h"
@@ -355,6 +354,16 @@ private:
 
     //=========================================================================================================
     /**
+     * Asks for an SVG or PNG file and writes a plot to it.
+     *
+     * @param[in] caption   Caption of the file dialog.
+     * @param[in] name      End of the suggested file name.
+     * @param[in] figure    The plot.
+     */
+    void exportFigure(const QString& caption, const QString& name, const mne::viz::DisplayList& figure);
+
+    //=========================================================================================================
+    /**
      * Selects all loaded evoked sets so newly loaded/computed data is shown immediately.
      */
     void selectLoadedSets();
@@ -365,24 +374,21 @@ private:
      */
     void resizeEvent(QResizeEvent* event);
 
-    /**
-     * Resize butterfly scene items to fill the viewport at 1:1 pixel scale.
-     */
-    void updateButterflySize();
-
     std::unique_ptr<Ui::AverageWindow> ui; /**< Pointer to the qt designer generated ui class.*/
 
     std::shared_ptr<mne::viz::AverageLayoutFigure> m_pAverageLayout; /**< The averages at the sensor positions. */
     std::unique_ptr<mne::viz::FigureView> m_pAverageLayoutView;      /**< Shows the averages in the layout tab, in any backend. */
 
-    QList<QColor> m_lButterflyColors; /**< List which holds 500 randomly generated colors.*/
+    std::unique_ptr<mne::viz::ButterflyFigure> m_pButterfly; /**< The averages of the selected sets on top of each other. */
+    std::unique_ptr<mne::viz::FigureView> m_pButterflyView;  /**< Shows the butterfly plot, in any backend. */
+    std::vector<mne::Evoked> m_butterflyDisplayEvokeds;      /**< The data the butterfly plot reads, one per shown set. */
+    std::vector<mne::viz::Color> m_butterflyColors;          /**< 500 random colours, one per channel of a single set. */
 
     std::vector<std::string> m_mappedChannelNames; /**< List which holds the mapped channel names.*/
 
     AverageModel* m_pAverageModel;       /**< The QAbstractTable average model being part of the model/view framework of Qt. */
     AverageDelegate* m_pAverageDelegate; /**< The QItemDelegateaverage delegate being part of the model/view framework of Qt. */
 
-    ButterflyScene* m_pButterflyScene;               /**< The pointer to the butterfly scene. */
     mne::Covariance m_noiseCovariance;               /**< Optional covariance used to whiten butterfly plots. */
     WhiteningSettings m_whiteningSettings;           /**< Whitening controls shared with the covariance manager. */
     std::vector<mne::Evoked> m_layoutDisplayEvokeds; /**< Cached display evokeds so layout plots can reference transformed data. */

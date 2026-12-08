@@ -18,7 +18,9 @@
 
 #include "filterwindow.h"
 
+#include <mne/base/base.h>
 #include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -31,6 +33,7 @@
 //=============================================================================================================
 
 #include <memory>
+#include <vector>
 
 //*************************************************************************************************************
 //=============================================================================================================
@@ -52,7 +55,7 @@ FilterWindow::FilterWindow(MainWindow* mainWindow, QWidget* parent)
 : QDockWidget(parent)
 , ui(new Ui::FilterWindowDockWidget)
 , m_pMainWindow(mainWindow)
-, m_pFilterPlotScene(std::make_unique<FilterPlotScene>())
+, m_pFilterPlot(std::make_unique<FilterResponseFigure>())
 {
     ui->setupUi(this);
 
@@ -68,6 +71,7 @@ FilterWindow::FilterWindow(MainWindow* mainWindow, QWidget* parent)
 
 FilterWindow::~FilterWindow()
 {
+    ui->m_filterPlot->setClient(nullptr);
 }
 
 
@@ -170,7 +174,8 @@ void FilterWindow::initComboBoxes()
 
 void FilterWindow::initFilterPlot()
 {
-    ui->m_graphicsView_filterPlot->setScene(m_pFilterPlotScene.get());
+    m_pFilterPlotView = std::make_unique<FigureView>(*m_pFilterPlot);
+    ui->m_filterPlot->setClient(m_pFilterPlotView.get());
 }
 
 
@@ -231,22 +236,26 @@ void FilterWindow::updateFilterPlot()
         return;
     }
 
-    m_pFilterPlotScene->updateFilter(m_pUserDefinedFilter,
-                                     static_cast<int>(fiffInfo->sfreq));
-
-    const QRectF plotRect = m_pFilterPlotScene->itemsBoundingRect();
-    if (!plotRect.isEmpty()) {
-        ui->m_graphicsView_filterPlot->fitInView(plotRect, Qt::KeepAspectRatio);
+    // Magnitude and phase from 0 Hz to the Nyquist frequency, with the cut-offs of the filter type
+    FilterResponsePlot plot;
+    if (m_pUserDefinedFilter && m_pUserDefinedFilter->isValid()) {
+        const Eigen::VectorXd magnitude = m_pUserDefinedFilter->magnitudeResponse();
+        const Eigen::VectorXd phase = m_pUserDefinedFilter->phaseResponse();
+        plot.set_response(std::vector<double>(magnitude.data(), magnitude.data() + magnitude.size()), fiffInfo->sfreq / 2.0);
+        plot.set_phase(std::vector<double>(phase.data(), phase.data() + phase.size()));
+        switch (m_pUserDefinedFilter->filterType()) {
+            case SessionFilter::FilterType::LowPass:
+            case SessionFilter::FilterType::HighPass:
+                plot.set_cutoffs({m_pUserDefinedFilter->cutoffLowHz()});
+                break;
+            case SessionFilter::FilterType::BandPass:
+            case SessionFilter::FilterType::BandStop:
+                plot.set_cutoffs({m_pUserDefinedFilter->cutoffLowHz(), m_pUserDefinedFilter->cutoffHighHz()});
+                break;
+        }
+        plot.set_title(m_pUserDefinedFilter->displayName());
     }
-}
-
-
-//*************************************************************************************************************
-
-void FilterWindow::resizeEvent(QResizeEvent* event)
-{
-    Q_UNUSED(event);
-    ui->m_graphicsView_filterPlot->fitInView(m_pFilterPlotScene->itemsBoundingRect(), Qt::KeepAspectRatio);
+    m_pFilterPlot->set_plot(std::move(plot));
 }
 
 
@@ -435,33 +444,21 @@ void FilterWindow::exportFilterPlot()
 {
     // Open file dialog
     QDate date;
+    QString selectedFilter;
     QString fileName = QFileDialog::getSaveFileName(this,
                                                     "Save filter plot",
                                                     QString("%1/%2_%3_%4_FilterPlot").arg(QStandardPaths::writableLocation(QStandardPaths::DesktopLocation)).arg(date.currentDate().year()).arg(date.currentDate().month()).arg(date.currentDate().day()),
-                                                    tr("Vector graphic(*.svg);;Images (*.png)"));
+                                                    tr("Vector graphic(*.svg);;Images (*.png)"),
+                                                    &selectedFilter);
 
     if (!fileName.isEmpty()) {
-        // Generate screenshot
-        if (fileName.contains(".svg")) {
-            SVGWriter svgGen;
-
-            svgGen.setFileName(fileName.toStdString());
-            QRectF rect = m_pFilterPlotScene->itemsBoundingRect();
-            svgGen.setSize(QSize(rect.width(), rect.height()));
-            //svgGen.setViewBox(QRect(0, 0, rect.width(), rect.height()));
-
-            QPainter painter(&svgGen);
-            m_pFilterPlotScene->render(&painter);
+        if (!fileName.endsWith(QStringLiteral(".svg"), Qt::CaseInsensitive) && !fileName.endsWith(QStringLiteral(".png"), Qt::CaseInsensitive)) {
+            fileName += selectedFilter.contains(QStringLiteral("png")) ? QStringLiteral(".png") : QStringLiteral(".svg");
         }
-
-        if (fileName.contains(".png")) {
-            m_pFilterPlotScene->setSceneRect(m_pFilterPlotScene->itemsBoundingRect());            // Re-shrink the scene to it's bounding contents
-            QImage image(m_pFilterPlotScene->sceneRect().size().toSize(), QImage::Format_ARGB32); // Create the image with the exact size of the shrunk scene
-            image.fill(Qt::transparent);                                                          // Start all pixels transparent
-
-            QPainter painter(&image);
-            m_pFilterPlotScene->render(&painter);
-            image.save(fileName);
+        // The plot at its size on screen, as vector graphics or an image
+        const DisplayList figure = m_pFilterPlotView->picture(ui->m_filterPlot->width(), ui->m_filterPlot->height());
+        if (const auto written = FigureWriter::write(figure, fileName.toStdU16String()); !written) {
+            Log::warning("{}", written.error().what());
         }
     }
 }
