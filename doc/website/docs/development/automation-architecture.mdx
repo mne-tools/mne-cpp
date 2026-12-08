@@ -6,9 +6,10 @@ sidebar_label: Automation Architecture
 # Automation Architecture (Design)
 
 :::info Status
-Design for MNE-CPP 3.0, not yet implemented. It replaces MNE Analyze Studio as the
-way agents work with MNE-CPP and describes how releases reach users. The libraries
-it builds on are described in [Library Architecture](library-architecture.mdx).
+Design for MNE-CPP 3.0, implemented in parts (the registry, the control channel and the
+[MCP gateway](../manual/tools-mcp.mdx) are in place). It replaces MNE Analyze Studio,
+retired in 3.0, as the way agents work with MNE-CPP and describes how releases reach
+users. The libraries it builds on are described in [Library Architecture](library-architecture.mdx).
 :::
 
 ## Motivation
@@ -22,10 +23,11 @@ devices, more modalities and longer real-time pipelines.
 Agents should be able to use all of it: the analysis tools throughout, the
 applications the way a user does, and acquisition under the operator's control.
 
-MNE Analyze Studio put an agent host (Workbench, Neuro Kernel, Skill Host) inside
-MNE-CPP. Every capability had to be wrapped as a *skill* by hand, the agent's user
-interface was ours to build, and the command-line tools and the real-time
-applications stayed out of reach.
+MNE Analyze Studio (2.x, retired in 3.0) put an agent host (Workbench, Neuro Kernel,
+Skill Host) inside MNE-CPP. Every capability had to be wrapped as a *skill* by hand,
+the agent's user interface was ours to build, and the command-line tools and the
+real-time applications stayed out of reach. What it taught is kept below, in
+[Migration from MNE Analyze Studio](#migration-from-mne-analyze-studio).
 
 This design follows [PhotoCraft](https://github.com/storytold/photocraft) and the
 ArtCraft suite instead: native applications whose every action is a command, so the
@@ -814,15 +816,30 @@ verification report to every release.
 
 ## Migration from MNE Analyze Studio
 
+MNE Analyze Studio was the agent-oriented analysis workbench of MNE-CPP 2.x. A
+**Workbench** window (editor tabs, an agent chat, analysis results and a workflow map)
+talked JSON-RPC over local sockets to two background services: the **Neuro Kernel**,
+which offered the analysis libraries as tools, and the **Skill Host**, which ran
+*skills* (analysis units with a manifest, input and output contracts and a view) and
+the multi-step workflows an LLM planner composed from them. Its workflows were MNA
+projects, run node by node through three project skills (`read_mna`, `write_mna`,
+`run_mna_graph`). It was retired in 3.0 (D24, T15.7); its ideas live on as follows:
+
 | Analyze Studio | Replaced by |
 |---|---|
-| Skill Host and skills (`mne.skills.temporal_filter`, MNA project skills) | Commands in the registry, exposed through `mne mcp` |
+| Skill Host and skills (`mne.skills.temporal_filter`, `mne.skills.source_estimation`) | Commands in the [registry](#the-registry), the same command the standalone tool runs, exposed through [`mne mcp`](../manual/tools-mcp.mdx) |
+| MNA project skills (`read_mna`, `write_mna`, `run_mna_graph`) | MNA documents read and written by `mne_mna` ([MNA Format](../manual/mna-format.mdx)), inspected with [`mne_show_mna`](../manual/tools-show-mna.mdx) and executed by the engine's `GraphExecutor`, offline and in real time (see [Pipelines](#pipelines)) |
 | Neuro Kernel | The engine in each application |
-| Workbench chat and agent loop | The user's MCP client |
-| Workflow files | MNA pipelines and setups |
+| MCP router and JSON-RPC sockets between the Studio processes | The [control channel](#control-channel) (JSON-RPC 2.0 over loopback with a token) and the MCP gateway, which finds every running application |
+| Capability catalog and extension manifests | Command descriptions in the registry: typed parameters and results, effects, examples, generated user interface |
+| Workbench chat, LLM tool planner and agent loop | The user's MCP client (Claude, ChatGPT, Copilot, Cursor, ...), which brings chat, planning, approval and tool search |
+| Workflow files and the workflow map | MNA pipelines and setups; an engine's history exported as an MNA pipeline |
+| Extension views (FIFF browser, PSD, analysis results, 3-D view) | The views of MNE Browse, MNE Inspect and the new MNE Analyze, drawn by `mne_viz` and reachable through the control channel; previews as PNG for agents |
 
-MNE Analyze Studio stays in the tree until the commands it uses are in the registry,
-then it is removed.
+The demo workflows of the Studio (a temporal-filter fan-out, filter then source
+estimation, and the auditory source-estimation pipeline with its MEG/EEG and MRI
+branches) used Studio-only skill ids and were removed with it; the same pipelines are
+built from registry commands as MNA documents.
 
 ## Implementation plan
 
@@ -859,7 +876,8 @@ risk, then acquisition:
 7. **Online installer and update check.** IFW repository on GitHub Pages, device
    drivers as components, signing and notarization, the in-app update check. This
    step does not depend on the others and can start at any time.
-8. **Retire MNE Analyze Studio** and move its documentation to this design.
+8. **Retire MNE Analyze Studio** and move its documentation to this design (done in
+   3.0, T15.7).
 
 ## Further directions
 

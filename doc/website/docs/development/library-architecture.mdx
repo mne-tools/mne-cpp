@@ -228,12 +228,11 @@ and `SDLHost` host like any other client. Its Qt plot widgets are gone too (T18.
 of `viz` (`LineChart`, `ImagePlot`, ...) draw into a `Canvas`, `viz::ChartFigure` shows any of
 them in a `viz::FigureView`, `viz::PanelView` shows a panel's form and figure, and
 `viz::RawTraceBuffer` feeds the trace browsers from a measurement info. The QWidget forms and
-views and the Qt item models that only MNE Analyze 2.x and MNE Analyze Studio still use
-(`PanelWidget`, `SettingsPanel`, `ItemListView`, `ItemTreeView`, `SceneViewport`, `MultiView`,
-`MultiViewWindow`, `ProgressView`, `AbstractView`, `ChannelInfoModel`, `BIDSViewModel`,
-`EvokedSetModel`, `SelectionItem`, `PreprocessingOperator`, `TimeRulerWidget`) remain listed in
-`backend_structure_policy.json` until TASK 16 and T15.7 retire those applications; the list may
-only shrink.
+views and the Qt item models that only MNE Analyze 2.x still uses (`PanelWidget`, `SettingsPanel`,
+`ItemListView`, `ItemTreeView`, `SceneViewport`, `MultiView`, `MultiViewWindow`, `ProgressView`,
+`AbstractView`, `ChannelInfoModel`, `BIDSViewModel`, `EvokedSetModel`, `SelectionItem`) remain listed
+in `backend_structure_policy.json` until TASK 16 retires it; the list may only shrink. The files only
+MNE Analyze Studio used (`TimeRulerWidget`, `PreprocessingOperator`) went with it (T15.7).
 
 The shaders belong to `viz`: GLSL in the Vulkan dialect, one `.vert` and `.frag` per shader
 id of `GPUFrame`, in `viz/gpu/shaders`, with a C++ twin per id in the software renderer.

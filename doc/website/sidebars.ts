@@ -98,7 +98,6 @@ const sidebars: SidebarsConfig = {
                         'manual/browse-raw',
                         'manual/dipole-fit',
                         'manual/analyze-studio',
-                        'manual/mne-analyze-studio',
                         'manual/online',
                     ],
                 },

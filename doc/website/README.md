@@ -106,19 +106,8 @@ entries in `screenshots/manifest.json` are the corresponding real grabs.
 MNE Scan renders its own screenshots through its control channel (`ui.screenshot`, T15.6), not through
 `mne_doc_shots`.
 
-`mne_analyze_studio_app` builds the Analyze Studio workbench in offline mode
-(`MNE_ANALYZE_STUDIO_OFFLINE`: no Neuro Kernel / Skill Host processes, no
-keychain access) and previews a workflow graph without executing it:
-
-| Key           | Type / values                | Effect |
-|---------------|------------------------------|--------|
-| `workflow`    | file name                    | Workflow from `src/apps/mne_analyze_studio/examples/workflows/`. |
-| `open_editor` | bool                         | Also opens the file in an editor tab. |
-| `center`      | `"graph"` \| `"editor"`       | Which center tab is in front (default `graph`). |
-
 Each app exposes its window through a static `*_app_core` library
-(`mne_inspect_app_core`, `mne_align_app_core`,
-`mne_analyze_studio_app_core`).
+(`mne_inspect_app_core`, `mne_align_app_core`).
 
 ## Documentation gate (local and CI)
 

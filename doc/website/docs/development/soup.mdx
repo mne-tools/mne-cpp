@@ -25,7 +25,6 @@ Every third-party component that MNE-CPP builds, ships, loads at run time or is 
 | liblsl | 1.13 or newer, test only | `MIT` | test only: the reference peer that produces LSL outlets in test_acq_lsl; product code uses MNE-CPP's own LSL implementation | no |
 | Amplifier vendor SDKs (eego SDK, TMSi SDK, g.USBamp API, BrainAmp driver) | installed with the amplifier's driver, loaded at run time | `LicenseRef-proprietary` | runtime-loaded, not shipped | yes |
 | Python and MNE-Python | user-installed, separate process | `PSF-2.0 AND BSD-3-Clause` | separate process (pybridge), optional, not shipped | no |
-| curl | the operating system's curl program | `curl` | separate process, not shipped | no |
 | Lato and Roboto fonts | Lato 1.104, Roboto 2.137 | `OFL-1.1 AND Apache-2.0` | resource compiled into the applications | no |
 | Source Sans 3 and Source Code Pro fonts | Source Sans 3 3.052, Source Code Pro 2.042 | `OFL-1.1` | unmodified font files in resources/fonts, compiled into mne_viz as data | no |
 | Operating system, C++ standard library and threads | macOS 26+, Windows 10+, Ubuntu 24.04+; libc++, libstdc++ or the MSVC STL | `LicenseRef-platform` | system | yes |
@@ -110,13 +109,6 @@ Every third-party component that MNE-CPP builds, ships, loads at run time or is 
 - **Purpose:** User Python scripts; reference results for the parity tests.
 - **If it fails:** A failing or wrong result of an optional Python script.
 - **Mitigation:** Process boundary with timeouts and exit-code checks; the acquisition and processing path does not depend on it.
-
-### curl
-
-- **Used by:** MNE Analyze Studio (the language-model assistant's HTTP requests)
-- **Purpose:** Sends the assistant's HTTPS requests to the configured language-model service.
-- **If it fails:** A failed or garbled reply of the assistant; no data acquisition or processing depends on it.
-- **Mitigation:** Process boundary: HTTP and HTTPS only (--proto), ~/.curlrc ignored, request headers in private temporary files, the HTTP status and curl's exit code checked and reported.
 
 ### Lato and Roboto fonts
 

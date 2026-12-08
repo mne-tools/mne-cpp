@@ -8,7 +8,7 @@ sidebar_label: Traceability
 
 # Class-to-test traceability
 
-645 of 743 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
+647 of 739 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
 
 | Library | Safety-relevant | Classes | With a test | Share |
 |---|---|---:|---:|---:|
@@ -25,14 +25,14 @@ sidebar_label: Traceability
 | network | yes | 4 | 4 | 100 % |
 | stats | yes | 8 | 8 | 100 % |
 | connectivity | no | 21 | 11 | 52 % |
-| fs | no | 8 | 4 | 50 % |
+| fs | no | 8 | 5 | 62 % |
 | ml | no | 12 | 12 | 100 % |
 | ml_onnx | no | 1 | 1 | 100 % |
 | mna | no | 20 | 20 | 100 % |
-| mri | no | 9 | 1 | 11 % |
+| mri | no | 9 | 6 | 67 % |
 | pybridge | no | 3 | 3 | 100 % |
 | viz | no | 238 | 237 | 100 % |
-| viz_qt | no | 24 | 23 | 96 % |
+| viz_qt | no | 20 | 19 | 95 % |
 | viz_sdl | no | 2 | 2 | 100 % |
 
 ## Classes without a named test
@@ -44,7 +44,7 @@ sidebar_label: Traceability
 - **inv**: `DipoleFitFilterSettings`, `DipoleFitSettings`, `DipoleForward`, `ECD`, `FocalDipole`, `HPICoilFit`, `HPIDipoleFitter`, `HPISensorSetCreator`, `HPISignalModel`, `MUSICDipole`, `MUSICDipolePair`, `PowellRAPMUSIC`, `SSSInfo`, `SourceConnectivity`, `SourceCoupling`, `SourceTokenizeOptions`
 - **io**: `BIDSChannel`, `BIDSCoordinateSystem`, `BIDSDatasetDescription`, `BIDSElectrode`, `BIDSEvent`, `BIDSTSVFile`, `BrainVisionChannelInfo`, `BrainVisionMarker`, `FIFFDataRef`, `FIFFDirEntry`, `FIFFDirNode`, `FIFFFile`, `FIFFFileSharer`, `FIFFId`, `FIFFRawDir`, `FIFFSparseMatrix`, `FIFFTag`, `FIFFTime`
 - **connectivity**: `Coherency`, `ConnectivityData`, `ConnectivityMetric`, `Correlation`, `CrossCorrelation`, `DebiasedSquaredWeightedPhaseLagIndex`, `ImagCoherence`, `MVARModel`, `UnbiasedSquaredPhaseLagIndex`, `WeightedPhaseLagIndex`
-- **fs**: `AtlasLookup`, `FreeSurferAnnotationSet`, `FreeSurferColorTable`, `FreeSurferSurfaceSet`
-- **mri**: `CORFIFFWriter`, `FreeSurferCORReader`, `MGHReader`, `MRISlice`, `MRISliceImage`, `MRISlicer`, `MRIVolume`, `NIfTIReader`
+- **fs**: `FreeSurferAnnotationSet`, `FreeSurferColorTable`, `FreeSurferSurfaceSet`
+- **mri**: `CORFIFFWriter`, `FreeSurferCORReader`, `MRISlice`
 - **viz**: `VertexData`
 - **viz_qt**: `MultiViewWindow`
