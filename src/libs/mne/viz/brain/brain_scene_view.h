@@ -26,9 +26,11 @@
 #include <mne/viz/host/render_surface.h>
 #include <mne/viz/figures/style.h>
 #include <mne/viz/figures/text_metrics.h>
+#include <mne/viz/figures/theme.h>
 #include <mne/viz/views/brain_view_interaction.h>
 #include <mne/viz/views/brain_view_overlay.h>
 #include <mne/viz/views/camera.h>
+#include <mne/viz/workbench/popup_menu.h>
 #include "brain_scene_tree.h"
 #include "brainframecomposer.h"
 #include "pickresult.h"
@@ -185,7 +187,7 @@ public:
         std::function<void(const Eigen::Vector3f& position)> surface_point_clicked;                                 /**< A surface was clicked. */
         std::function<void(const Eigen::Vector3f& position)> surface_point_double_clicked;                          /**< A surface was double-clicked. */
         std::function<void(const PickResult& pick)> picked;                                                         /**< A click picked something, or nothing. */
-        std::function<void(int viewport, Point position)> preset_menu_requested;                                    /**< The name of a pane was clicked; without a callback the pane cycles to the next preset. */
+        std::function<void(int viewport, Point position)> preset_menu_requested;                                    /**< The name of a pane was clicked; without a callback the view opens its own menu of the presets. */
     };
 
     //=========================================================================================================
@@ -338,7 +340,7 @@ public:
     /** Removes the head movement path. @since 3.0.0 */
     void clearHeadMovementPath();
 
-    /** Writes a snapshot to ./Screenshots/<date>-3DView.png. @return Whether it was written. @since 3.0.0 */
+    /** Writes a snapshot to ./Screenshots/YYYY_MM_DD-hh_mm_ss-3DView.png. @return Whether it was written. @since 3.0.0 */
     bool saveSnapshot();
 
     /** @param[in] fileName PNG file. @return Whether a snapshot of the current size was written. @since 3.0.0 */
@@ -427,6 +429,9 @@ public:
 
     /** @param[in] visible   Whether the FPS and info labels are drawn. @since 3.0.0 */
     void setInfoPanelVisible(bool visible);
+
+    /** @return Whether the menu of camera presets the view draws over a pane is open. @since 3.0.0 */
+    bool isPresetMenuOpen() const;
 
     /** @return Whether the FPS and info labels are drawn. @since 3.0.0 */
     bool isInfoPanelVisible() const
@@ -762,6 +767,7 @@ private:
     void onSensorStreamColorsAvailable(const std::string& surfaceKey, const std::vector<uint32_t>& colors);
     void clicked(Point pos);
     void openPresetMenu(int viewport, Point pos);
+    void choosePreset(const std::string& id);
     const TextMetrics& metrics() const;
 
     Callbacks m_callbacks;               /**< What the view reports. */
@@ -844,11 +850,15 @@ private:
     PickResult m_hoverPick;                                            /**< What the last ray hit. */
     PickResult m_lastPick;                                             /**< What the last click picked. */
 
-    ViewMode m_viewMode = SingleView; /**< One view or panes. */
-    int m_viewCount = 1;              /**< Number of panes. */
-    BrainViewOverlay m_overlay;       /**< Labels and separators, in logical pixels. */
-    bool m_overlayDirty = true;       /**< Lay out and upload the overlay again. */
-    bool m_inFrame = false;           /**< True while a frame is composed. */
+    ViewMode m_viewMode = SingleView;    /**< One view or panes. */
+    int m_viewCount = 1;                 /**< Number of panes. */
+    BrainViewOverlay m_overlay;          /**< Labels and separators, in logical pixels. */
+    PopupMenu m_presetMenu;              /**< Camera presets of a pane, drawn over the scene by the view itself. */
+    int m_presetMenuViewport = -1;       /**< Pane the preset menu belongs to. */
+    bool m_presetMenuHasPointer = false; /**< The menu took a press whose release is still to come. */
+    Theme m_theme = Theme::dark();       /**< Tokens of the preset menu. */
+    bool m_overlayDirty = true;          /**< Lay out and upload the overlay again. */
+    bool m_inFrame = false;              /**< True while a frame is composed. */
 };
 
 } // namespace mne::viz

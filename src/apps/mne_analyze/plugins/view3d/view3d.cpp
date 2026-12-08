@@ -37,6 +37,39 @@ using namespace mne::analyze;
 using namespace mne::viz;
 using namespace mne::viz::qt;
 using namespace mne;
+
+namespace
+{
+
+/** The widget of the 3-D view, which owns the brain scene it shows, so the scene lives as long as the widget. */
+class BrainSurfaceView : public RenderSurfaceView
+{
+public:
+    explicit BrainSurfaceView(BrainSceneTree* tree)
+    : m_scene(queued_dispatcher(this))
+    {
+        m_scene.setTree(tree);
+        setClient(&m_scene);
+    }
+
+    ~BrainSurfaceView() override
+    {
+        setClient(nullptr);
+    }
+
+    BrainSurfaceView(const BrainSurfaceView&) = delete;
+    BrainSurfaceView& operator=(const BrainSurfaceView&) = delete;
+
+    BrainSceneView& scene()
+    {
+        return m_scene;
+    }
+
+private:
+    BrainSceneView m_scene; /**< The scene. */
+};
+
+} // namespace
 //=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
@@ -54,9 +87,16 @@ View3D::View3D()
 View3D::~View3D()
 {
     // The view may outlive the plugin in the main window; it must not keep the plugin's tree
-    if (m_pBrainView) {
-        m_pBrainView->setTree(nullptr);
+    if (BrainSceneView* scene = brainView()) {
+        scene->setTree(nullptr);
     }
+}
+
+//=============================================================================================================
+
+BrainSceneView* View3D::brainView() const
+{
+    return m_pView3D ? &static_cast<BrainSurfaceView*>(m_pView3D.data())->scene() : nullptr;
 }
 
 //=============================================================================================================
@@ -102,27 +142,20 @@ QWidget* View3D::getView()
     // The main window adopts the view
     std::unique_ptr<RenderSurfaceView> view;
     if (!m_pView3D) {
-        // The toolkit-free brain scene in a QRhi surface; the scene lives as long as the widget, whose destructor
-        // still hands it back
-        view = std::make_unique<RenderSurfaceView>();
+        // The toolkit-free brain scene in a QRhi surface
+        view = std::make_unique<BrainSurfaceView>(m_p3DModel.data());
         view->setMinimumSize(800, 600);
-        auto* brainView = new BrainSceneView(queued_dispatcher(view.get()));
-        brainView->setTree(m_p3DModel.data());
-        view->setClient(brainView);
-        connect(view.get(), &QObject::destroyed, [brainView]() { delete brainView; });
-        connect(view.get(), &QObject::destroyed, this, [this]() { m_pBrainView = nullptr; });
-        m_pBrainView = brainView;
         m_pView3D = view.get();
 
         // The view has no scene colour, coordinate axes or light colour; it takes screenshots and turns
         connect(this, &View3D::takeScreenshotChanged, m_pView3D.data(), [this]() {
-            if (m_pBrainView) {
-                m_pBrainView->saveSnapshot();
+            if (BrainSceneView* scene = brainView()) {
+                scene->saveSnapshot();
             }
         });
         connect(this, &View3D::rotationChanged, m_pView3D.data(), [this](bool enabled) {
-            if (m_pBrainView) {
-                m_pBrainView->setAutomatedRotation(enabled);
+            if (BrainSceneView* scene = brainView()) {
+                scene->setAutomatedRotation(enabled);
             }
         });
     }
@@ -228,12 +261,11 @@ void View3D::updateCoregMriFid(const DigPointSet& digSetFid)
 
 //=============================================================================================================
 
-void View3D::updateCoregTrans(const mne::Transform& headMriTrans)
+void View3D::updateCoregTrans([[maybe_unused]] const mne::Transform& headMriTrans)
 {
-    // Note: Per-item transforms for digitizers are not yet supported in mne_viz_qt.
+    // Note: Per-item transforms for digitizers are not yet applied here.
     // The coregistration transform will need to be applied via the scene tree's node transforms
     // or by rebuilding the digitizer data in the transformed space.
-    Q_UNUSED(headMriTrans)
     return;
 }
 
@@ -261,8 +293,7 @@ void View3D::newPickingEvent(const QVector3D& worldIntersection)
 void View3D::onFiducialChanged(const int iFiducial)
 {
     // Note: the 3-D view has no setCameraRotation(int degrees).
-    // Camera rotation for fiducial picking is not yet supported in mne_viz_qt.
-    Q_UNUSED(iFiducial)
+    // Camera rotation for fiducial picking is not yet supported.
     m_iFiducial = iFiducial;
 }
 
@@ -316,7 +347,7 @@ void View3D::newDipoleFit(const mne::Dipole& ecdSet)
 void View3D::onModelChanged(QSharedPointer<mne::analyze::AbstractModel> pNewModel)
 {
     if (pNewModel->getType() == MODEL_TYPE::ANSHAREDLIB_DIPOLEFIT_MODEL && !m_dipoleItems.contains(pNewModel.data())) {
-        m_dipoleItems.insert(pNewModel.data(), m_p3DModel->addDipoles(qSharedPointerCast<DipoleFitModel>(pNewModel)->data(QModelIndex()).value<mne::Dipole>()));
+        m_dipoleItems.insert(pNewModel.data(), m_p3DModel->addDipoles(qSharedPointerCast<DipoleFitModel>(pNewModel)->data({}).value<mne::Dipole>()));
     }
 }
 

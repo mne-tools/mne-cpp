@@ -26,6 +26,7 @@
 #include "networkobject.h"
 #include "polylineobject.h"
 #include "surfacekeys.h"
+#include <mne/viz/figures/canvas.h>
 #include <mne/viz/gpu/software_renderer.h>
 #include <mne/viz/host/settings_store.h>
 #include <mne/viz/views/ray_picking.h>
@@ -49,12 +50,15 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <charconv>
 #include <cmath>
 #include <ctime>
 #include <format>
 #include <limits>
 #include <set>
+#include <string>
 #include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -234,6 +238,24 @@ void BrainSceneView::resize(const RenderSurfaceSize& size)
 
 bool BrainSceneView::handle_pointer(const PointerEvent& event)
 {
+    // The open preset menu takes the pointer; a press outside closes it, and the panes see nothing of that press
+    // until its release
+    if (m_presetMenu.is_open()) {
+        const std::string chosen = m_presetMenu.handle_pointer(event);
+        markOverlayDirty();
+        requestUpdate();
+        m_presetMenuHasPointer = event.type == PointerEvent::Type::Press && event.buttons != MouseButtons::None;
+        if (!chosen.empty()) {
+            choosePreset(chosen);
+            return true;
+        }
+        if (m_presetMenu.is_open() || event.type != PointerEvent::Type::Move) {
+            return true;
+        }
+    } else if (m_presetMenuHasPointer) {
+        m_presetMenuHasPointer = event.type != PointerEvent::Type::Release;
+        return true;
+    }
     syncInteraction();
     return m_interaction.handle_pointer(event);
 }
@@ -251,6 +273,15 @@ bool BrainSceneView::handle_wheel(const WheelEvent& event)
 
 bool BrainSceneView::handle_key(const KeyEvent& event)
 {
+    if (m_presetMenu.is_open()) {
+        const std::string chosen = m_presetMenu.handle_key(event);
+        markOverlayDirty();
+        requestUpdate();
+        if (!chosen.empty()) {
+            choosePreset(chosen);
+        }
+        return true;
+    }
     syncInteraction();
     return m_interaction.handle_key(event);
 }
@@ -402,8 +433,48 @@ void BrainSceneView::openPresetMenu(int viewport, Point pos)
         m_callbacks.preset_menu_requested(viewport, pos);
         return;
     }
-    // Without a host menu the name cycles through the presets
-    setViewportCameraPreset(viewport, (viewportCameraPreset(viewport) + 1) % 7);
+    // The view draws the menu itself, so it looks and works the same in every host: the presets with the pane's
+    // checked, the bottom views after a separator, below the pane's name
+    const int current = viewportCameraPreset(viewport);
+    std::vector<MenuItemDescription> items;
+    for (int preset = 0; preset < view_preset_count; ++preset) {
+        if (preset == 4) {
+            MenuItemDescription separator;
+            separator.separator = true;
+            items.push_back(std::move(separator));
+        }
+        MenuItemDescription item;
+        item.id = std::to_string(preset);
+        item.label = std::string(view_preset_name(preset));
+        item.checkable = true;
+        item.checked = preset == current;
+        items.push_back(std::move(item));
+    }
+    const BrainViewOverlay::Label* name = m_overlay.item(BrainViewOverlay::Item::ViewportNameLabel, viewport);
+    const Rect anchor = name ? name->geometry.to_rect() : Rect{pos.x, pos.y, 1.0, 1.0};
+    const PixelSize size = viewSize();
+    m_presetMenu.open(items, anchor, Rect{0.0, 0.0, static_cast<double>(size.width), static_cast<double>(size.height)}, m_theme, metrics());
+    m_presetMenuViewport = viewport;
+    markOverlayDirty();
+    requestUpdate();
+}
+
+//=============================================================================================================
+
+void BrainSceneView::choosePreset(const std::string& id)
+{
+    int preset = 0;
+    const auto [end, error] = std::from_chars(id.data(), id.data() + id.size(), preset);
+    if (error == std::errc() && end == id.data() + id.size() && m_presetMenuViewport >= 0) {
+        setViewportCameraPreset(m_presetMenuViewport, preset);
+    }
+}
+
+//=============================================================================================================
+
+bool BrainSceneView::isPresetMenuOpen() const
+{
+    return m_presetMenu.is_open();
 }
 
 //=============================================================================================================
@@ -1438,7 +1509,14 @@ GPUFrame BrainSceneView::frame(const GPUFrameTarget& target)
     const PixelSize logical{static_cast<int>(std::ceil(target.pixel_width / ratio)), static_cast<int>(std::ceil(target.pixel_height / ratio))};
     const bool resized = m_overlaySize.width != logical.width || m_overlaySize.height != logical.height || m_overlayRatio != ratio;
     if (m_overlayDirty || resized || !m_composer.redraw_overlay()) {
-        m_composer.draw_overlay(m_overlay.draw(logical.width, logical.height, metrics()), ratio);
+        DisplayList overlay = m_overlay.draw(logical.width, logical.height, metrics());
+        if (m_presetMenu.is_open()) {
+            Canvas menu(logical.width, logical.height);
+            m_presetMenu.paint(menu, m_theme, metrics());
+            const DisplayList drawn = menu.take();
+            overlay.commands.insert(overlay.commands.end(), drawn.commands.begin(), drawn.commands.end());
+        }
+        m_composer.draw_overlay(overlay, ratio);
         m_overlaySize = logical;
         m_overlayRatio = ratio;
         m_overlayDirty = false;

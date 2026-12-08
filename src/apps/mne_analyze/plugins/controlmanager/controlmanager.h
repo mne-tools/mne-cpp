@@ -182,8 +182,18 @@ private:
     //=========================================================================================================
     /**
      * Rebuilds the tree view's items from the scene tree: one checkable row per object.
+     *
+     * @param[in] removedNode   A node being removed, left out with its subtree; -1 for none.
      */
-    void refreshDataTree();
+    void refreshDataTree(int removedNode = -1);
+
+    //=========================================================================================================
+    /**
+     * Sets the check box of a node's row to the node's visibility; the caller sets m_bSyncingDataTree.
+     *
+     * @param[in] node   The node.
+     */
+    void checkDataTreeRow(int node);
 
     //=========================================================================================================
     /**
@@ -254,8 +264,8 @@ private:
     QPointer<QTreeView> m_pDataTreeView;                   /**< Tree of the loaded 3D data in the 3D controls; null until getControl() and after the dock is closed. */
     QSharedPointer<mne::viz::BrainSceneTree> m_pSceneTree; /**< Objects of the 3-D view, shown in m_pDataTreeView. */
     int m_iSceneTreeListener = 0;                          /**< Listener on m_pSceneTree. */
-    QPointer<QStandardItemModel> m_pDataTreeModel;         /**< Rows of m_pSceneTree: text, visibility, node id. */
-    bool m_bDataTreeRefreshPending = false;                /**< A rebuild of m_pDataTreeModel is posted. */
+    QStandardItemModel* m_pDataTreeModel = nullptr;        /**< Rows of m_pSceneTree: text, visibility, node id; a child of this plugin. */
+    std::map<int, QStandardItem*> m_dataTreeRows;          /**< Row of each node of m_pSceneTree. */
     bool m_bSyncingDataTree = false;                       /**< m_pDataTreeModel is being rebuilt. */
 
     QPointer<mne::viz::qt::PanelWidget> m_pApplyToView;  /**< Shows m_pApplyTo; null until getControl() and after the dock is closed. */

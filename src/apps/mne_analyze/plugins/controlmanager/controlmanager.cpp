@@ -33,14 +33,13 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QStandardItemModel>
-#include <QTimer>
 #include <QTreeView>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <functional>
+#include <vector>
 #include <memory>
 
 //=============================================================================================================
@@ -73,7 +72,7 @@ ControlManager::~ControlManager()
 
 QSharedPointer<AbstractPlugin> ControlManager::clone() const
 {
-    QSharedPointer<ControlManager> pControlManagerClone = QSharedPointer<ControlManager>::create();
+    auto pControlManagerClone = QSharedPointer<ControlManager>::create();
     return pControlManagerClone;
 }
 
@@ -383,10 +382,9 @@ QTreeView* ControlManager::createDataTreeView(QWidget* parent)
         const QPersistentModelIndex index = pTreeView->indexAt(pos);
         connect(pMenu->addAction(tr("Remove")), &QAction::triggered, pTreeView, [this, pTreeView, index]() {
             if (index.isValid() && QMessageBox::question(pTreeView, tr("Remove item"), tr("Are you sure you want to delete the item?")) == QMessageBox::Yes && index.isValid()) {
-                // Rows of the 3-D scene go through its tree, which the view follows
-                const QVariant node = index.data(Qt::UserRole + 1);
-                if (node.isValid() && m_pSceneTree) {
-                    m_pSceneTree->remove(node.toInt());
+                // Rows of the 3-D scene go through its tree, which the view follows; each row holds its node id
+                if (m_pSceneTree && pTreeView->model() == m_pDataTreeModel) {
+                    m_pSceneTree->remove(m_pDataTreeModel->itemFromIndex(index)->data().toInt());
                 } else {
                     pTreeView->model()->removeRow(index.row(), index.parent());
                 }
@@ -407,24 +405,27 @@ void ControlManager::init3DGui(QSharedPointer<BrainSceneTree> pModel)
         }
         m_pSceneTree = pModel;
         if (m_pSceneTree) {
-            // Rebuild once per burst of changes, e.g. a group hiding all its sensors
-            m_iSceneTreeListener = m_pSceneTree->addListener([this](const BrainSceneTree::Change&) {
-                if (!m_bDataTreeRefreshPending) {
-                    m_bDataTreeRefreshPending = true;
-                    QTimer::singleShot(0, this, [this]() {
-                        m_bDataTreeRefreshPending = false;
-                        refreshDataTree();
-                    });
+            m_iSceneTreeListener = m_pSceneTree->addListener([this](const BrainSceneTree::Change& change) {
+                using Type = BrainSceneTree::Change::Type;
+                if (change.type != Type::Changed) {
+                    // A removed subtree still exists while it is reported: leave it out
+                    refreshDataTree(change.type == Type::Removed ? change.id : -1);
+                } else if (change.property == BrainSceneTree::Property::Visible) {
+                    // A group passes its visibility on: each node reports its own change
+                    m_bSyncingDataTree = true;
+                    checkDataTreeRow(change.id);
+                    m_bSyncingDataTree = false;
                 }
             });
         }
     }
     if (!m_pDataTreeModel) {
         m_pDataTreeModel = new QStandardItemModel(this);
-        connect(m_pDataTreeModel, &QStandardItemModel::itemChanged, this, [this](QStandardItem* item) {
-            const QVariant node = item->data(Qt::UserRole + 1);
-            if (!m_bSyncingDataTree && m_pSceneTree && node.isValid()) {
-                m_pSceneTree->setVisible(node.toInt(), item->checkState() == Qt::Checked);
+        // The rows are not editable: a change is a click on a check box
+        connect(m_pDataTreeModel, &QStandardItemModel::itemChanged, this, [this](const auto* item) {
+            if (!m_bSyncingDataTree && m_pSceneTree) {
+                const int node = item->data().toInt();
+                m_pSceneTree->setVisible(node, !m_pSceneTree->node(node).visible);
             }
         });
     }
@@ -436,27 +437,43 @@ void ControlManager::init3DGui(QSharedPointer<BrainSceneTree> pModel)
 
 //=============================================================================================================
 
-void ControlManager::refreshDataTree()
+void ControlManager::checkDataTreeRow(int node)
+{
+    const auto row = m_dataTreeRows.find(node);
+    if (row != m_dataTreeRows.end()) {
+        row->second->setCheckState(m_pSceneTree->node(node).visible ? Qt::Checked : Qt::Unchecked);
+    }
+}
+
+//=============================================================================================================
+
+void ControlManager::refreshDataTree(int removedNode)
 {
     if (!m_pDataTreeModel) {
         return;
     }
     m_bSyncingDataTree = true;
+    m_dataTreeRows.clear();
     m_pDataTreeModel->clear();
-    m_pDataTreeModel->setHorizontalHeaderLabels({QStringLiteral("Data")});
+    m_pDataTreeModel->setHorizontalHeaderLabels({tr("Data")});
     if (m_pSceneTree) {
-        const std::function<void(QStandardItem*, int)> addChildren = [this, &addChildren](QStandardItem* parent, int id) {
-            for (const int child : m_pSceneTree->children(id)) {
-                auto* item = new QStandardItem(QString::fromStdString(m_pSceneTree->text(child)));
-                item->setEditable(false);
-                item->setCheckable(true);
-                item->setCheckState(m_pSceneTree->node(child).visible ? Qt::Checked : Qt::Unchecked);
-                item->setData(child, Qt::UserRole + 1);
-                parent->appendRow(item);
-                addChildren(item, child);
+        // Breadth first, so every parent has its row before its children; the removed subtree is never entered
+        std::vector<int> pending(m_pSceneTree->children(-1).begin(), m_pSceneTree->children(-1).end());
+        for (std::size_t i = 0; i < pending.size(); ++i) {
+            const int node = pending[i];
+            if (node == removedNode) {
+                continue;
             }
-        };
-        addChildren(m_pDataTreeModel->invisibleRootItem(), -1);
+            auto* item = new QStandardItem(QString::fromStdString(m_pSceneTree->text(node)));
+            item->setEditable(false);
+            item->setCheckable(true);
+            item->setData(node);
+            m_dataTreeRows[node] = item;
+            checkDataTreeRow(node);
+            const int parent = m_pSceneTree->parent(node);
+            (parent < 0 ? m_pDataTreeModel->invisibleRootItem() : m_dataTreeRows.at(parent))->appendRow(item);
+            pending.insert(pending.end(), m_pSceneTree->children(node).begin(), m_pSceneTree->children(node).end());
+        }
     }
     m_bSyncingDataTree = false;
 }
@@ -534,5 +551,5 @@ void ControlManager::onTakeScreenshotChanged()
 
 QString ControlManager::getBuildInfo()
 {
-    return QString(CONTROLMANAGERPLUGIN::buildDateTime()) + QString(" - ") + QString(CONTROLMANAGERPLUGIN::buildHash());
+    return QString(CONTROLMANAGERPLUGIN::buildDateTime()) + " - " + CONTROLMANAGERPLUGIN::buildHash();
 }

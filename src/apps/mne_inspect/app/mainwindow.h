@@ -59,10 +59,8 @@ class QProgressBar;
 class QToolButton;
 class QTreeWidget;
 class QTreeWidgetItem;
-class QSettings;
 namespace mne::viz::qt
 {
-class QtSettingsStore;
 class RenderSurfaceView;
 } // namespace mne::viz::qt
 class OverlayColorBar;
@@ -284,13 +282,9 @@ private:
     void refreshPickDockLabels();
 
 private:
-    /** Pops up the camera presets of a pane where its name was clicked. */
-    void showViewportPresetMenu(int viewport, mne::viz::Point position);
-
     // Core components: the objects, the persisted pane state, the toolkit-free view and the widget showing it
     mne::viz::BrainSceneTree m_tree;
-    std::unique_ptr<QSettings> m_viewSettings;
-    std::unique_ptr<mne::viz::qt::QtSettingsStore> m_viewSettingsStore;
+    std::unique_ptr<mne::viz::SettingsStore> m_viewSettingsStore;
     std::unique_ptr<mne::viz::BrainSceneView> m_brainView;
     mne::viz::qt::RenderSurfaceView* m_brainSurface = nullptr;
 

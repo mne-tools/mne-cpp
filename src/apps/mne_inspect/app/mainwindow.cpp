@@ -80,7 +80,6 @@
 //=============================================================================================================
 
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -901,16 +900,12 @@ void MainWindow::setupUI()
 
     // ===== Brain View =====
     // The toolkit-free brain scene, shown by a QRhi surface; it keeps its pane layout in the application's settings
-    m_viewSettings = std::make_unique<QSettings>();
-    m_viewSettingsStore = std::make_unique<QtSettingsStore>(*m_viewSettings);
+    m_viewSettingsStore = std::make_unique<QtSettingsStore>();
     m_brainView = std::make_unique<BrainSceneView>(queued_dispatcher(this), m_viewSettingsStore.get());
     m_brainView->setTree(&m_tree);
     m_brainSurface = new RenderSurfaceView(this);
     m_brainSurface->setMinimumSize(320, 240);
     m_brainSurface->setClient(m_brainView.get());
-    m_brainView->callbacks().preset_menu_requested = [this](int viewport, Point position) {
-        showViewportPresetMenu(viewport, position);
-    };
 
     // Wrap the brain view + per-viewport time strips in a vertical layout
     QWidget* viewContainer = new QWidget(this);
@@ -3473,26 +3468,4 @@ void MainWindow::refreshPickDockLabels()
     m_pickWorldLine->setText(m_pickReadout.worldRow());
     m_pickVoxelLine->setText(m_pickReadout.voxelRow());
     m_pickValueLine->setText(m_pickReadout.valueRow());
-}
-//=============================================================================================================
-
-void MainWindow::showViewportPresetMenu(int viewport, mne::viz::Point position)
-{
-    static constexpr std::array<const char*, 7> kPresetNames = {"Top", "Perspective", "Front", "Left", "Bottom", "Back", "Right"};
-    QMenu menu(this);
-    const int current = std::clamp(m_brainView->viewportCameraPreset(viewport), 0, 6);
-    std::array<QAction*, kPresetNames.size()> actions{};
-    for (std::size_t preset = 0; preset < kPresetNames.size(); ++preset) {
-        if (preset == 4) {
-            menu.addSeparator();
-        }
-        actions[preset] = menu.addAction(QString::fromLatin1(kPresetNames[preset]));
-        actions[preset]->setCheckable(true);
-        actions[preset]->setChecked(static_cast<int>(preset) == current);
-    }
-    QAction* selected = menu.exec(m_brainSurface->mapToGlobal(QPoint(static_cast<int>(position.x), static_cast<int>(position.y))));
-    const auto chosen = std::ranges::find(actions, selected);
-    if (selected && chosen != actions.end()) {
-        m_brainView->setViewportCameraPreset(viewport, static_cast<int>(chosen - actions.begin()));
-    }
 }

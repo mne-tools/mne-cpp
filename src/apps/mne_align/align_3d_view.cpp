@@ -21,7 +21,6 @@
 #include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
-#include <QSettings>
 #include <QVBoxLayout>
 
 using namespace mne;
@@ -50,8 +49,7 @@ Align3DView::Align3DView(mne::DigitizedPointSet* acquired, QWidget* parent)
 , m_pPoints(acquired)
 , m_pScene(std::make_unique<SceneState>())
 , m_pBrainModel(std::make_unique<BrainSceneTree>())
-, m_pViewSettings(std::make_unique<QSettings>())
-, m_pViewSettingsStore(std::make_unique<QtSettingsStore>(*m_pViewSettings))
+, m_pViewSettingsStore(std::make_unique<QtSettingsStore>())
 , m_pBrainView(std::make_unique<BrainSceneView>(queued_dispatcher(this), m_pViewSettingsStore.get()))
 {
     auto* lay = new QVBoxLayout(this);
@@ -63,24 +61,9 @@ Align3DView::Align3DView(mne::DigitizedPointSet* acquired, QWidget* parent)
     m_pBrainSurface->setClient(m_pBrainView.get());
     lay->addWidget(m_pBrainSurface);
 
-    BrainSceneView::Callbacks& callbacks = m_pBrainView->callbacks();
-    callbacks.view_count_changed = [this](int count) {
-        emit viewCountChanged(count);
-    };
-    callbacks.shader_mode_changed = [this](const std::string& mode) {
-        emit renderModeChanged(QString::fromStdString(mode));
-    };
-    callbacks.surface_point_clicked = [this](const Eigen::Vector3f& position) {
-        emit surfacePointClicked(to_qvector3d(position));
-    };
-    callbacks.surface_point_double_clicked = [this](const Eigen::Vector3f& position) {
+    m_pBrainView->callbacks().surface_point_double_clicked = [this](const Eigen::Vector3f& position) {
         emit surfacePointDoubleClicked(to_qvector3d(position));
     };
-    // The window's combos follow the restored pane state once they are connected
-    QTimer::singleShot(0, this, [this]() {
-        emit viewCountChanged(m_pBrainView->viewCount());
-        emit renderModeChanged(QString::fromStdString(m_pBrainView->shaderModeForTarget(m_pBrainView->visualizationEditTarget())));
-    });
 
     // Throttle live tracker redraws to ~15 fps so the scene stays stable.
     m_liveUpdateTimer.setInterval(66);
@@ -90,6 +73,17 @@ Align3DView::Align3DView(mne::DigitizedPointSet* acquired, QWidget* parent)
     rebuildBemSurfaces();
     rebuildDigitizerLayer();
 }
+
+void Align3DView::followViewState(std::function<void(int)> viewCountChanged, std::function<void(const std::string&)> renderModeChanged)
+{
+    // The restored pane state first, then every change
+    viewCountChanged(m_pBrainView->viewCount());
+    renderModeChanged(m_pBrainView->shaderModeForTarget(m_pBrainView->visualizationEditTarget()));
+    m_pBrainView->callbacks().view_count_changed = std::move(viewCountChanged);
+    m_pBrainView->callbacks().shader_mode_changed = std::move(renderModeChanged);
+}
+
+//=============================================================================================================
 
 Align3DView::~Align3DView()
 {

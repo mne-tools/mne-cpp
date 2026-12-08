@@ -32,7 +32,6 @@
 
 #include <QMap>
 #include <QMatrix4x4>
-#include <QPointer>
 #include <QQuaternion>
 #include <QTimer>
 #include <QWidget>
@@ -41,23 +40,24 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <functional>
 #include <memory>
+#include <string>
 
 //=============================================================================================================
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-class QSettings;
 namespace mne::viz
 {
 class BrainSceneTree;
 class BrainSceneView;
 class SceneState;
+class SettingsStore;
 } // namespace mne::viz
 
 namespace mne::viz::qt
 {
-class QtSettingsStore;
 class RenderSurfaceView;
 } // namespace mne::viz::qt
 namespace mne
@@ -229,16 +229,16 @@ public:
     /** Recomputes the alignment and redraws the points after a change of the digitised points. */
     void onPointsChanged();
 
+    /**
+     * Reports the pane count and the brain shader of the edited pane now and whenever they change, so the window's
+     * controls follow the pane state the view restored.
+     *
+     * @param[in] viewCountChanged    Receives the number of panes.
+     * @param[in] renderModeChanged   Receives the shader name ("Standard", "Holographic", ...).
+     */
+    void followViewState(std::function<void(int)> viewCountChanged, std::function<void(const std::string&)> renderModeChanged);
+
 signals:
-    /** @brief Emitted when the viewport count changes. */
-    void viewCountChanged(int count);
-
-    /** @brief Emitted when the render shader mode changes. */
-    void renderModeChanged(const QString& modeName);
-
-    /** @brief Emitted on single-click ray-pick against the BEM surface. */
-    void surfacePointClicked(const QVector3D& worldPos);
-
     /** @brief Emitted on double-click ray-pick against the BEM surface. */
     void surfacePointDoubleClicked(const QVector3D& worldPos);
 
@@ -275,11 +275,10 @@ private:
     bool m_haveHeadToMriOverride = false;
     QMatrix4x4 m_headToMriOverride;
 
-    std::unique_ptr<mne::viz::BrainSceneTree> m_pBrainModel; /**< Objects of the scene. */
-    std::unique_ptr<QSettings> m_pViewSettings;              /**< Persisted pane state. */
-    std::unique_ptr<mne::viz::qt::QtSettingsStore> m_pViewSettingsStore;
-    std::unique_ptr<mne::viz::BrainSceneView> m_pBrainView;    /**< The toolkit-free 3-D view. */
-    QPointer<mne::viz::qt::RenderSurfaceView> m_pBrainSurface; /**< The widget drawing it. */
+    std::unique_ptr<mne::viz::BrainSceneTree> m_pBrainModel;       /**< Objects of the scene. */
+    std::unique_ptr<mne::viz::SettingsStore> m_pViewSettingsStore; /**< Persisted pane state. */
+    std::unique_ptr<mne::viz::BrainSceneView> m_pBrainView;        /**< The toolkit-free 3-D view. */
+    mne::viz::qt::RenderSurfaceView* m_pBrainSurface = nullptr;    /**< The widget drawing it, a child of this widget. */
 };
 
 } // namespace MNEALIGN

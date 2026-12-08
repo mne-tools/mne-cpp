@@ -15,7 +15,7 @@
  * renderable, a sort key and a visibility flag; the controller
  * iterates layers in order and issues the corresponding draw calls.
  *
- * It also routes pick events from @ref mne::viz::qt::RayPicker through every
+ * It also routes the picks of mne::viz::BrainSceneView through every
  * layer and returns a uniform @ref mne::viz::PickResult to the host, hiding
  * the per-primitive intersection logic.
  */

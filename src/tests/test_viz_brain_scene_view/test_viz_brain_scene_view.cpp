@@ -20,6 +20,7 @@
 #include <mne/viz/brain/brain_scene_view.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/brain/mri_slice_object.h>
+#include <mne/viz/gpu/software_renderer.h>
 #include <mne/viz/host/settings_store.h>
 #include <mne/connectivity/network/connectivity_network.h>
 #include <mne/core/dig_point.h>
@@ -454,6 +455,58 @@ void test_panes_and_settings()
 
 //=============================================================================================================
 
+void test_preset_menu()
+{
+    // Without a callback a click on a pane's name opens the view's own menu of the camera presets, drawn over the
+    // scene, so it looks and works the same in every host
+    BrainSceneView view;
+    view.resize(size_of(800, 600));
+    view.setViewCount(4);
+    SoftwareRenderer renderer;
+    const GPUFrameTarget target = target_of(800, 600);
+    const Image closed = renderer.render(view.frame(target), view.resources());
+    // The label follows the name of the pane's preset
+    const auto clickName = [&view] {
+        const PixelRect name = view.overlayGeometry(BrainSceneView::ViewportNameLabel, 1);
+        click(view, name.x + name.width / 2.0, name.y + name.height / 2.0);
+    };
+    clickName();
+    CHECK(view.isPresetMenuOpen());
+    const Image open = renderer.render(view.frame(target), view.resources());
+    CHECK(open.rgba != closed.rgba);
+
+    // Escape closes it and keeps the preset; Home and Return choose the first preset, Top
+    const int preset = view.viewportCameraPreset(1);
+    CHECK(preset != 0);
+    KeyEvent key;
+    key.key = Key::Escape;
+    view.handle_key(key);
+    CHECK(!view.isPresetMenuOpen() && view.viewportCameraPreset(1) == preset);
+    clickName();
+    key.key = Key::Home;
+    view.handle_key(key);
+    key.key = Key::Return;
+    view.handle_key(key);
+    CHECK(!view.isPresetMenuOpen() && view.viewportCameraPreset(1) == 0);
+
+    // A press outside the menu closes it without reaching the panes
+    clickName();
+    const int edited = view.visualizationEditTarget();
+    CHECK(view.isPresetMenuOpen());
+    click(view, 700.0, 500.0);
+    CHECK(!view.isPresetMenuOpen() && view.visualizationEditTarget() == edited);
+
+    // An application with its own menu takes the request instead
+    int requested = -1;
+    view.callbacks().preset_menu_requested = [&requested](int viewport, Point) {
+        requested = viewport;
+    };
+    clickName();
+    CHECK(requested == 1 && !view.isPresetMenuOpen());
+}
+
+//=============================================================================================================
+
 void test_frames_picking_and_overlay(const ScratchFolder& folder)
 {
     BrainSceneTree tree;
@@ -584,12 +637,15 @@ void test_overlay_labels()
     const PixelRect name = view.overlayGeometry(BrainSceneView::ViewportNameLabel, 1);
     CHECK(name.width > 0 && name.height > 0);
 
-    // A click on a pane's name without a host menu cycles its preset; with one it asks the host
-    const int preset = view.viewportCameraPreset(1);
+    // A click on a pane's name opens the view's menu of presets; with a callback it asks the application
     const double x = name.x + name.width / 2.0;
     const double y = name.y + name.height / 2.0;
     click(view, x, y);
-    CHECK(view.viewportCameraPreset(1) == (preset + 1) % 7);
+    CHECK(view.isPresetMenuOpen());
+    KeyEvent escape;
+    escape.key = Key::Escape;
+    view.handle_key(escape);
+    CHECK(!view.isPresetMenuOpen());
     int menuPane = -1;
     view.callbacks().preset_menu_requested = [&menuPane](int viewport, Point) {
         menuPane = viewport;
@@ -620,6 +676,7 @@ int main()
     test_scene_tree(folder);
     test_view_follows_tree(folder);
     test_panes_and_settings();
+    test_preset_menu();
     test_frames_picking_and_overlay(folder);
     test_overlay_labels();
     if (g_failures > 0) {

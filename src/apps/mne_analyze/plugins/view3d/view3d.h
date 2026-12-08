@@ -198,6 +198,9 @@ private:
      */
     void onModelRemoved(QSharedPointer<mne::analyze::AbstractModel> pRemovedModel);
 
+    /** @return The brain scene the widget of the 3-D view shows, or nullptr without the widget. */
+    mne::viz::BrainSceneView* brainView() const;
+
     QPointer<mne::analyze::Communicator> m_pCommu; /**< To broadcst signals. */
 
     int m_iFiducial; /**< Currently selected fiducial. */
@@ -206,8 +209,7 @@ private:
     QHash<const mne::analyze::AbstractModel*, int> m_dipoleItems; /**< Scene node of each dipole fit model. */
     int m_bemTreeCoreg = -1;                                      /**< Scene node of the BEM head model of the coregistration plugin. */
 
-    QPointer<mne::viz::qt::RenderSurfaceView> m_pView3D; /**< The widget of the 3-D view; the main window owns it once getView() handed it over. */
-    mne::viz::BrainSceneView* m_pBrainView = nullptr;    /**< The 3-D view it shows; lives as long as the widget. */
+    QPointer<mne::viz::qt::RenderSurfaceView> m_pView3D; /**< The widget of the 3-D view, owning its scene; the main window owns it once getView() handed it over. */
 
     bool m_bPickingActivated; /**< If Picking is activated*/
 

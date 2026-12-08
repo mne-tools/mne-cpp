@@ -236,29 +236,25 @@ void MneAlign::buildMenus()
                     m_pWizard->setPenStation(station);
             });
 
-    // Push-based UI sync: when the brain view changes its persisted state —
-    // either at startup (once restored) or on user action —
-    // it forwards through Align3DView and we update the combos here.
-    // blockSignals prevents the combo's currentIndexChanged from looping
-    // back into setViewCount/setRenderMode.
+    // The combos follow the brain view's pane state: the one it restored, then every change on user action.
+    // The blockers keep currentIndexChanged from looping back into setViewCount/setRenderMode.
     if (m_pView3d) {
-        connect(m_pView3d, &Align3DView::viewCountChanged,
-                this, [this](int count) {
-                    if (!m_pViewCountCombo)
-                        return;
-                    QSignalBlocker block(m_pViewCountCombo);
-                    m_pViewCountCombo->setCurrentIndex(qBound(1, count, 4) - 1);
-                });
-        connect(m_pView3d, &Align3DView::renderModeChanged,
-                this, [this](const QString& mode) {
-                    if (!m_pRenderModeCombo)
-                        return;
-                    const int idx = m_pRenderModeCombo->findText(mode);
-                    if (idx < 0)
-                        return;
-                    QSignalBlocker block(m_pRenderModeCombo);
-                    m_pRenderModeCombo->setCurrentIndex(idx);
-                });
+        m_pView3d->followViewState(
+            [this](int count) {
+                if (!m_pViewCountCombo)
+                    return;
+                QSignalBlocker block(m_pViewCountCombo);
+                m_pViewCountCombo->setCurrentIndex(qBound(1, count, 4) - 1);
+            },
+            [this](const std::string& mode) {
+                if (!m_pRenderModeCombo)
+                    return;
+                const int idx = m_pRenderModeCombo->findText(QString::fromStdString(mode));
+                if (idx < 0)
+                    return;
+                QSignalBlocker block(m_pRenderModeCombo);
+                m_pRenderModeCombo->setCurrentIndex(idx);
+            });
     }
 }
 

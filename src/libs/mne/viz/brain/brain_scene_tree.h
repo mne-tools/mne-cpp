@@ -163,6 +163,7 @@ public:
     /** @brief A change of the tree. */
     struct Change
     {
+        /** @brief What happened to the node. */
         enum class Type
         {
             Inserted, /**< The node and its subtree were added. */
