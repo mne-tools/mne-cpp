@@ -20,19 +20,14 @@
 //=============================================================================================================
 
 #include <mne/connectivity/connectivity.h>
-#include <mne/viz/backends/qt/viz_qt.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <format>
@@ -46,7 +41,6 @@
 
 using namespace mne;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace Eigen;
 
 //=============================================================================================================
@@ -121,9 +115,8 @@ bool expect(bool condition, std::string_view what)
 // MAIN
 //=============================================================================================================
 
-int main(int argc, char* argv[])
+int main()
 {
-    QApplication app(argc, argv);
     std::seed_seq seed{42}; // fixed on purpose: the checks below need reproducible data
     std::mt19937 gen(seed);
     bool ok = true;
@@ -289,18 +282,18 @@ int main(int argc, char* argv[])
     for (int t = 0; t < std::ssize(ms); ++t) {
         ms[t] = 1000.0 * t / kSFreq;
     }
-    LinePlot traces;
-    traces.setTitle("First of 20 trials, channels offset by 4");
-    traces.setXLabel("Time [ms]");
-    traces.setYLabel("Amplitude");
+    LineChart traces;
+    traces.set_title("First of 20 trials, channels offset by 4");
+    traces.set_x_label("Time [ms]");
+    traces.set_y_label("Amplitude");
     for (int ch = 0; ch < 3; ++ch) {
         std::vector<double> values(ms.size());
         for (int t = 0; t < std::ssize(ms); ++t) {
             values[t] = settings.at(0).matData(ch, t) - 4.0 * ch;
         }
-        traces.addSeries(ms, values, QStringList{"0: 10 Hz sine + noise", "1: channel 0, 12 ms later, + noise", "2: noise"}[ch]);
+        traces.add_series(ms, values, std::array<const char*, 3>{"0: 10 Hz sine + noise", "1: channel 0, 12 ms later, + noise", "2: noise"}[static_cast<std::size_t>(ch)]);
     }
-    FigureExporter::save(traces, "trials", "Simulated data: channel 1 repeats channel 0 12 ms later with independent noise; channel 2 is independent noise.");
+    FigureWriter::save(traces.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "trials", "Simulated data: channel 1 repeats channel 0 12 ms later with independent noise; channel 2 is independent noise.");
 
     // Per-bin coherence of the coupled and the uncoupled pair
     const auto spectrum = [](const ConnectivityNetwork& net, int start, int end) {
@@ -322,13 +315,13 @@ int main(int argc, char* argv[])
     const auto mid = [](const std::vector<double>& v, int from, int count) {
         return std::vector<double>(v.begin() + from, v.begin() + from + count);
     };
-    LinePlot coherenceSpectrum;
-    coherenceSpectrum.setTitle("Coherence over 20 trials");
-    coherenceSpectrum.setXLabel("Frequency [Hz]");
-    coherenceSpectrum.setYLabel("Coherence");
-    coherenceSpectrum.addSeries(mid(hz, 0, shown), mid(coherent, 0, shown), "channels 0-1");
-    coherenceSpectrum.addSeries(mid(hz, 0, shown), mid(independent, 0, shown), "channels 0-2");
-    FigureExporter::save(coherenceSpectrum, "coherence", "Coherence::calculate: the coupled pair is coherent at every frequency, since channel 1 also carries the noise of channel 0, and most of all at the 10 Hz sine; the independent pair is not.");
+    LineChart coherenceSpectrum;
+    coherenceSpectrum.set_title("Coherence over 20 trials");
+    coherenceSpectrum.set_x_label("Frequency [Hz]");
+    coherenceSpectrum.set_y_label("Coherence");
+    coherenceSpectrum.add_series(mid(hz, 0, shown), mid(coherent, 0, shown), "channels 0-1");
+    coherenceSpectrum.add_series(mid(hz, 0, shown), mid(independent, 0, shown), "channels 0-2");
+    FigureWriter::save(coherenceSpectrum.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "coherence", "Coherence::calculate: the coupled pair is coherent at every frequency, since channel 1 also carries the noise of channel 0, and most of all at the 10 Hz sine; the independent pair is not.");
 
     // Granger causality as a source x target matrix: only 0 -> 1 stands out
     MatrixXd directed = MatrixXd::Zero(3, 3);
@@ -337,13 +330,14 @@ int main(int argc, char* argv[])
             directed(i, j) = i == j ? 0.0 : std::max(0.0, edgeWeight(granger, i, j));
         }
     }
-    HeatmapPlot grangerImage(directed);
-    grangerImage.setColorMap("Viridis");
-    grangerImage.setTitle("Granger causality, source (row) to target (column)");
-    grangerImage.setXLabel("Target channel");
-    grangerImage.setYLabel("Source channel");
-    grangerImage.setColorbarLabel("Granger causality");
-    FigureExporter::save(grangerImage, "granger", "GrangerCausality::calculate recovers the direction of the coupling: channel 0 drives channel 1.", QSize(560, 450));
+    ImagePlot grangerImage;
+    grangerImage.set_data(directed);
+    grangerImage.set_colormap("Viridis");
+    grangerImage.set_title("Granger causality, source (row) to target (column)");
+    grangerImage.set_x_label("Target channel");
+    grangerImage.set_y_label("Source channel");
+    grangerImage.set_colorbar_label("Granger causality");
+    FigureWriter::save(grangerImage.render(560, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "granger", "GrangerCausality::calculate recovers the direction of the coupling: channel 0 drives channel 1.");
 
     std::println("{}", ok ? "All connectivity checks passed." : "Connectivity checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

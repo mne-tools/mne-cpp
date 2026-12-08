@@ -20,13 +20,13 @@
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QApplication>
+#include <QCoreApplication>
 #include <QCommandLineParser>
 #include <QFile>
 
@@ -43,7 +43,6 @@
 //=============================================================================================================
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 using namespace Eigen;
 
@@ -62,7 +61,7 @@ using namespace Eigen;
  */
 int main(int argc, char* argv[])
 {
-    QApplication a(argc, argv);
+    QCoreApplication a(argc, argv);
 
     // Command Line Parser
     QCommandLineParser parser;
@@ -188,14 +187,15 @@ int main(int argc, char* argv[])
         image.row(e) = row.array() - row.head(baselineEnd).mean();
     }
     const double limit = image.cwiseAbs().maxCoeff() * 0.6;
-    HeatmapPlot epochsImage(image);
-    epochsImage.setColorMap("RedBlue");
-    epochsImage.setColorRange(-limit, limit);
-    epochsImage.setTitle(QString("%1, %2 epochs [fT/cm]").arg(raw.info.ch_names[picks(channel)]).arg(kept.size()));
-    epochsImage.setXLabel("Time [ms]");
-    epochsImage.setYLabel("Epoch");
-    epochsImage.setExtent(1000.0 * fTMin, 1000.0 * fTMax, kept.size(), 1.0);
-    FigureExporter::save(epochsImage, "epochs_image", QString("Every epoch of event %1 in %2, baseline-corrected: the evoked response after the stimulus recurs from trial to trial under the noise.").arg(event).arg(raw.info.ch_names[picks(channel)]).toStdString());
+    ImagePlot epochsImage;
+    epochsImage.set_data(image);
+    epochsImage.set_colormap("RedBlue");
+    epochsImage.set_color_range(-limit, limit);
+    epochsImage.set_title(QString("%1, %2 epochs [fT/cm]").arg(raw.info.ch_names[picks(channel)]).arg(kept.size()).toStdString());
+    epochsImage.set_x_label("Time [ms]");
+    epochsImage.set_y_label("Epoch");
+    epochsImage.set_extent(1000.0 * fTMin, 1000.0 * fTMax, kept.size(), 1.0);
+    FigureWriter::save(epochsImage.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "epochs_image", QString("Every epoch of event %1 in %2, baseline-corrected: the evoked response after the stimulus recurs from trial to trial under the noise.").arg(event).arg(raw.info.ch_names[picks(channel)]).toStdString());
 
     return 0;
 }

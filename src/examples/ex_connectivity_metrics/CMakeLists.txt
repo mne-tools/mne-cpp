@@ -5,7 +5,7 @@
 cmake_minimum_required(VERSION 3.14)
 project(ex_connectivity_metrics LANGUAGES CXX)
 
-set(QT_REQUIRED_COMPONENTS Core Widgets)
+set(QT_REQUIRED_COMPONENTS Core)
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
 
@@ -17,9 +17,8 @@ else()
 endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-  mne_viz_qt
+  mne_viz
   Qt${QT_VERSION_MAJOR}::Core
-  Qt${QT_VERSION_MAJOR}::Widgets
   mne_connectivity
   Eigen3::Eigen
 )

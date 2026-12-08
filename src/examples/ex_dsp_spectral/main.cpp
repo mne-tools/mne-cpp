@@ -20,13 +20,7 @@
 //=============================================================================================================
 
 #include <mne/dsp/dsp.h>
-#include <mne/viz/backends/qt/viz_qt.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -45,7 +39,6 @@
 //=============================================================================================================
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 using namespace Eigen;
 
@@ -107,9 +100,8 @@ double gainAt(const std::vector<IIRBiquad>& sos, double freq)
 // MAIN
 //=============================================================================================================
 
-int main(int argc, char* argv[])
+int main()
 {
-    QApplication app(argc, argv);
     bool ok = true;
 
     const int n = 400;
@@ -226,23 +218,26 @@ int main(int argc, char* argv[])
         return std::vector<double>(v.data(), v.data() + v.size());
     };
 
-    LinePlot psdPlot(toVector(psd.vecFreqs), toVector(RowVectorXd(psd.matPsd.row(0))), "Multitaper PSD of 20 Hz + 0.5 x 55 Hz");
-    psdPlot.setXLabel("Frequency [Hz]");
-    psdPlot.setYLabel("Power spectral density [a.u.\u00b2/Hz]");
-    FigureExporter::save(psdPlot, "multitaper_psd", "Spectrum::multitaper: peaks at 20 and 55 Hz with a quarter of the power at 55 Hz, as the amplitudes 1 and 0.5 predict.");
+    LineChart psdPlot;
+    psdPlot.set_title("Multitaper PSD of 20 Hz + 0.5 x 55 Hz");
+    psdPlot.set_data(toVector(psd.vecFreqs), toVector(RowVectorXd(psd.matPsd.row(0))));
+    psdPlot.set_x_label("Frequency [Hz]");
+    psdPlot.set_y_label("Power spectral density [a.u.\u00b2/Hz]");
+    FigureWriter::save(psdPlot.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "multitaper_psd", "Spectrum::multitaper: peaks at 20 and 55 Hz with a quarter of the power at 55 Hz, as the amplitudes 1 and 0.5 predict.");
 
     // Morlet power over 5-95 Hz: two horizontal bands
     const RowVectorXd scanFreqs = RowVectorXd::LinSpaced(46, 5.0, 95.0);
     const AverageTFR scan = AverageTFR::morlet(signal, kSFreq, scanFreqs, 7.0);
     MatrixXd morletPower = scan.tfrData[0].colwise().reverse(); // highest frequency in the first row, drawn at the top
-    HeatmapPlot tfrImage(morletPower);
-    tfrImage.setColorMap("Viridis");
-    tfrImage.setTitle("Morlet power, 7 cycles");
-    tfrImage.setXLabel("Time [s]");
-    tfrImage.setYLabel("Frequency [Hz]");
-    tfrImage.setColorbarLabel("Power");
-    tfrImage.setExtent(0.0, (n - 1) / kSFreq, scanFreqs(0), scanFreqs(scanFreqs.size() - 1)); // bottom row 5 Hz, top 95 Hz
-    FigureExporter::save(tfrImage, "morlet_tfr", "AverageTFR::morlet from 5 to 95 Hz: constant power in the 20 Hz and 55 Hz bands, blurred at the edges by the wavelet length.");
+    ImagePlot tfrImage;
+    tfrImage.set_data(morletPower);
+    tfrImage.set_colormap("Viridis");
+    tfrImage.set_title("Morlet power, 7 cycles");
+    tfrImage.set_x_label("Time [s]");
+    tfrImage.set_y_label("Frequency [Hz]");
+    tfrImage.set_colorbar_label("Power");
+    tfrImage.set_extent(0.0, (n - 1) / kSFreq, scanFreqs(0), scanFreqs(scanFreqs.size() - 1)); // bottom row 5 Hz, top 95 Hz
+    FigureWriter::save(tfrImage.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "morlet_tfr", "AverageTFR::morlet from 5 to 95 Hz: constant power in the 20 Hz and 55 Hz bands, blurred at the edges by the wavelet length.");
 
     std::vector<double> times(n);
     for (int t = 0; t < n; ++t) {
@@ -251,14 +246,14 @@ int main(int argc, char* argv[])
     const auto mid = [](const std::vector<double>& v, int from, int count) {
         return std::vector<double>(v.begin() + from, v.begin() + from + count);
     };
-    LinePlot butterworth;
-    butterworth.setTitle("Zero-phase 4th-order Butterworth low-pass at 30 Hz");
-    butterworth.setXLabel("Time [s]");
-    butterworth.setYLabel("Amplitude");
-    butterworth.addSeries(mid(times, 100, 100), mid(toVector(signal), 100, 100), "input", QColor(190, 190, 190));
-    butterworth.addSeries(mid(times, 100, 100), mid(toVector(lowPassed), 100, 100), "applyZeroPhase");
-    butterworth.addSeries(mid(times, 100, 100), mid(toVector(only20), 100, 100), "20 Hz component", QColor(), Qt::DashLine);
-    FigureExporter::save(butterworth, "butterworth", "IIRFilter::applyZeroPhase removes the 55 Hz tone and leaves the 20 Hz tone in phase.");
+    LineChart butterworth;
+    butterworth.set_title("Zero-phase 4th-order Butterworth low-pass at 30 Hz");
+    butterworth.set_x_label("Time [s]");
+    butterworth.set_y_label("Amplitude");
+    butterworth.add_series(mid(times, 100, 100), mid(toVector(signal), 100, 100), "input", Color{190, 190, 190});
+    butterworth.add_series(mid(times, 100, 100), mid(toVector(lowPassed), 100, 100), "applyZeroPhase");
+    butterworth.add_series(mid(times, 100, 100), mid(toVector(only20), 100, 100), "20 Hz component", std::nullopt, LineStyle::Dash);
+    FigureWriter::save(butterworth.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "butterworth", "IIRFilter::applyZeroPhase removes the 55 Hz tone and leaves the 20 Hz tone in phase.");
 
     std::println("{}", ok ? "All dsp spectral checks passed." : "dsp spectral checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
