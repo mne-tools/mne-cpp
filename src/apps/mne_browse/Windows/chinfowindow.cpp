@@ -107,10 +107,10 @@ void ChInfoWindow::fillTable()
     m_model.setRowCount(m_table->row_count());
     for (int row = 0; row < m_table->row_count(); ++row) {
         for (int column = 0; column < mne::viz::ChannelTable::column_count; ++column) {
-            auto* item = new QStandardItem(QString::fromStdString(m_table->text(row, static_cast<Column>(column))));
+            m_model.setItem(row, column, new QStandardItem(QString::fromStdString(m_table->text(row, static_cast<Column>(column)))));
+            auto* item = m_model.item(row, column);
             item->setTextAlignment(Qt::AlignCenter);
             item->setEditable(false);
-            m_model.setItem(row, column, item);
         }
     }
     ui->m_tableView_chInfos->resizeColumnsToContents();

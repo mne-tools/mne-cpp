@@ -29,6 +29,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -118,7 +119,8 @@ int main(int argc, char* argv[])
         if (arg == "--show") {
             show = argv[++i];
         } else if (arg == "--frames") {
-            frames = std::atoi(argv[++i]);
+            const std::string_view value = argv[++i];
+            std::from_chars(value.data(), value.data() + value.size(), frames);
         }
     }
     bool ok = true;
