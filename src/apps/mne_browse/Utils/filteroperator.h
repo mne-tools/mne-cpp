@@ -34,10 +34,10 @@
 #include <mne/io/io.h>
 
 //=============================================================================================================
-// QT INCLUDES
+// STL INCLUDES
 //=============================================================================================================
 
-#include <QString>
+#include <string>
 
 //*************************************************************************************************************
 //=============================================================================================================
@@ -102,7 +102,7 @@ public:
      * @param sFreq sampling frequency
      * @param fftlength length of the fft (multiple integer of 2^x)
      */
-    FilterOperator(QString unique_name, FilterType type, int order, double centerfreq, double bandwidth, double parkswidth, double sFreq, qint32 fftlength = 4096, DesignMethod method = Cosine);
+    FilterOperator(const std::string& unique_name, FilterType type, int order, double centerfreq, double bandwidth, double parkswidth, double sFreq, int fftlength = 4096, DesignMethod method = Cosine);
 
     //=========================================================================================================
     /**
@@ -131,7 +131,7 @@ public:
     double m_dCenterFreq; /**< contains center freq of the filter. */
     double m_dBandwidth;  /**< contains bandwidth of the filter. */
 
-    QString m_sName; /**< contains name of the filter. */
+    std::string m_sName; /**< contains name of the filter. */
 
     RowVectorXd m_dCoeffA; /**< contains the forward filter coefficient set. */
     RowVectorXd m_dCoeffB; /**< contains the backward filter coefficient set (empty if FIR filter). */

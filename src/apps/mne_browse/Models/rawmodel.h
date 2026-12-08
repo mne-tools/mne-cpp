@@ -339,13 +339,6 @@ signals:
      */
     void fileLoaded(std::shared_ptr<Info>&);
 
-    //=========================================================================================================
-    /**
-     * Emitted whenever operator assignments change.
-     *
-     * @param[in]  assignedOperators  Current per-channel operator assignments.
-     */
-    void assignedOperatorsChanged(const QMultiMap<int, std::shared_ptr<FilterOperator>>&);
 
     void writeProgressChanged(int);
 

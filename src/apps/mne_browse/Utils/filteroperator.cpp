@@ -51,7 +51,7 @@ FilterOperator::FilterOperator()
 
 //*************************************************************************************************************
 
-FilterOperator::FilterOperator(QString unique_name, FilterType type, int order, double centerfreq, double bandwidth, double parkswidth, double sFreq, qint32 fftlength, DesignMethod designMethod)
+FilterOperator::FilterOperator(const std::string& unique_name, FilterType type, int order, double centerfreq, double bandwidth, double parkswidth, double sFreq, int fftlength, DesignMethod designMethod)
 : m_designMethod(designMethod)
 , m_Type(type)
 , m_sFreq(sFreq)
@@ -62,7 +62,7 @@ FilterOperator::FilterOperator(QString unique_name, FilterType type, int order, 
 , m_sName(unique_name)
 {
     // Frequencies are relative to Nyquist. The kernel is linear phase with a delay of half its length.
-    const mne::FilterKernel kernel(unique_name.toStdString(),
+    const mne::FilterKernel kernel(unique_name,
                                    type,
                                    order,
                                    centerfreq,

@@ -20,9 +20,9 @@
 //=============================================================================================================
 
 #include "ui_chinfowindow.h"
-#include "../Models/channeltablemodel.h"
 
 #include <mne/io/io.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -30,12 +30,16 @@
 
 //*************************************************************************************************************
 #include <QDockWidget>
+#include <QStandardItemModel>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <map>
 #include <memory>
+#include <string>
+#include <vector>
 
 //*************************************************************************************************************
 //=============================================================================================================
@@ -44,7 +48,6 @@
 
 using namespace mne;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 
 
 //*************************************************************************************************************
@@ -89,18 +92,66 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns the channel table of this window
+     * Shows the channels of a measurement info, mapped to the current layout.
+     *
+     * @param[in] info   The measurement info.
      */
-    std::shared_ptr<ChannelTableModel> getDataModel();
+    void setInfo(const std::shared_ptr<mne::Info>& info);
 
-private:
     //=========================================================================================================
     /**
-     * Inits the model view controller pattern of this window.
+     * Maps the channels to a layout.
      *
+     * @param[in] layout   Layout positions by channel name.
      */
-    void initMVC();
+    void setLayout(const std::map<std::string, mne::viz::Point>& layout);
 
+    //=========================================================================================================
+    /**
+     * @return The channel names as mapped to the layout.
+     */
+    const std::vector<std::string>& mappedChannels() const
+    {
+        return m_table->mapped_names();
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The rows, layout mapping and cell texts of the channels (viz::ChannelTable).
+     */
+    const mne::viz::ChannelTable& table() const
+    {
+        return *m_table;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The rows, shared, e.g. for viz::ChannelSelectionPanel::set_channel_table().
+     */
+    std::shared_ptr<const mne::viz::ChannelTable> sharedTable() const
+    {
+        return m_table;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The read-only item model of the channel table, also shown by the filter window.
+     */
+    QStandardItemModel* tableModel()
+    {
+        return &m_model;
+    }
+
+signals:
+    //=========================================================================================================
+    /**
+     * Emitted when the channels were mapped to a layout or a new measurement info.
+     *
+     * @param[in] mappedLayoutChNames   The channel names as mapped to the layout.
+     */
+    void channelsMappedToLayout(const std::vector<std::string>& mappedLayoutChNames);
+
+private:
     //=========================================================================================================
     /**
      * Inits all QTableViews of this window.
@@ -108,9 +159,16 @@ private:
      */
     void initTableViews();
 
+    //=========================================================================================================
+    /**
+     * Fills the item model with the cells of the channel table.
+     */
+    void fillTable();
+
     std::unique_ptr<Ui::ChInfoWindow> ui; /**< Pointer to the qt designer generated ui class.*/
 
-    std::shared_ptr<ChannelTableModel> m_pChannelInfoModel; /**< The channel info model.*/
+    std::shared_ptr<mne::viz::ChannelTable> m_table; /**< Rows, layout mapping and cell texts of the channels. */
+    QStandardItemModel m_model;                      /**< The table as the views show it. */
 };
 
 } // NAMESPACE MNEBROWSE

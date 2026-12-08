@@ -290,15 +290,15 @@ void RawModel::genStdFilterOps()
     //HPF
     double cutoffFreqHz = 50; //in Hz
     QString name = QString("HPF_%1").arg(cutoffFreqHz);
-    m_Operators.insert(name, std::make_shared<FilterOperator>(name, FilterOperator::HPF, m_iFilterTaps, cutoffFreqHz / nyquist_freq, 5 / nyquist_freq, 1 / nyquist_freq, sfreq, fftLength, dMethod));
+    m_Operators.insert(name, std::make_shared<FilterOperator>(name.toStdString(), FilterOperator::HPF, m_iFilterTaps, cutoffFreqHz / nyquist_freq, 5 / nyquist_freq, 1 / nyquist_freq, sfreq, fftLength, dMethod));
 
     //LPF
     cutoffFreqHz = 30; //in Hz
     name = QString("LPF_%1").arg(cutoffFreqHz);
-    m_Operators.insert(name, std::make_shared<FilterOperator>(name, FilterOperator::LPF, m_iFilterTaps, cutoffFreqHz / nyquist_freq, 5 / nyquist_freq, 1 / nyquist_freq, sfreq, fftLength, dMethod));
+    m_Operators.insert(name, std::make_shared<FilterOperator>(name.toStdString(), FilterOperator::LPF, m_iFilterTaps, cutoffFreqHz / nyquist_freq, 5 / nyquist_freq, 1 / nyquist_freq, sfreq, fftLength, dMethod));
     cutoffFreqHz = 10; //in Hz
     name = QString("LPF_%1").arg(cutoffFreqHz);
-    m_Operators.insert(name, std::make_shared<FilterOperator>(name, FilterOperator::LPF, m_iFilterTaps, cutoffFreqHz / nyquist_freq, 5 / nyquist_freq, 1 / nyquist_freq, sfreq, fftLength, dMethod));
+    m_Operators.insert(name, std::make_shared<FilterOperator>(name.toStdString(), FilterOperator::LPF, m_iFilterTaps, cutoffFreqHz / nyquist_freq, 5 / nyquist_freq, 1 / nyquist_freq, sfreq, fftLength, dMethod));
 
     //BPF
     double from_freqHz = 30;
@@ -308,14 +308,14 @@ void RawModel::genStdFilterOps()
     double center = from_freqHz + bw / 2;
 
     name = QString("BPF_%1-%2").arg(from_freqHz).arg(to_freqHz);
-    m_Operators.insert(name, std::make_shared<FilterOperator>(name, FilterOperator::BPF, 80, center / nyquist_freq, bw / nyquist_freq, trans_width / nyquist_freq, sfreq, fftLength, dMethod));
+    m_Operators.insert(name, std::make_shared<FilterOperator>(name.toStdString(), FilterOperator::BPF, 80, center / nyquist_freq, bw / nyquist_freq, trans_width / nyquist_freq, sfreq, fftLength, dMethod));
 
     //Own/manual set filter - only an entry i nthe operator list generated which is called when the filterwindow is used
     cutoffFreqHz = 40;
     //only create if filter does not exist yet
     if (!m_Operators.contains(QString("User defined (See 'Adjust/Filter')"))) {
         name = QString("User defined (See 'Adjust/Filter')");
-        m_Operators.insert(name, std::make_shared<FilterOperator>(name, FilterOperator::LPF, m_iFilterTaps, cutoffFreqHz / nyquist_freq, 5 / nyquist_freq, 1 / nyquist_freq, sfreq, (m_iWindowSize + m_iFilterTaps), dMethod));
+        m_Operators.insert(name, std::make_shared<FilterOperator>(name.toStdString(), FilterOperator::LPF, m_iFilterTaps, cutoffFreqHz / nyquist_freq, 5 / nyquist_freq, 1 / nyquist_freq, sfreq, (m_iWindowSize + m_iFilterTaps), dMethod));
     }
 
     Log::info("RawModel: Standard FilterOperators generated and loaded.");
@@ -385,7 +385,6 @@ bool RawModel::loadFiffData(QIODevice* qFile)
     endResetModel();
 
     emit fileLoaded(m_pInfo);
-    emit assignedOperatorsChanged(m_assignedOperators);
 
     return true;
 }
@@ -695,9 +694,8 @@ void RawModel::applyOperator(QModelIndexList chlist, const std::shared_ptr<Filte
 
     m_bProcessing = false;
 
-    emit assignedOperatorsChanged(m_assignedOperators);
 
-    Log::info("RawModel: using FilterType {}", operatorPtr->m_sName.toStdString());
+    Log::info("RawModel: using FilterType {}", operatorPtr->m_sName);
 }
 
 
@@ -733,9 +731,8 @@ void RawModel::applyOperator(QModelIndexList chlist, const std::shared_ptr<Filte
 
     m_bProcessing = false;
 
-    emit assignedOperatorsChanged(m_assignedOperators);
 
-    Log::info("RawModel: using FilterType {}", operatorPtr->m_sName.toStdString());
+    Log::info("RawModel: using FilterType {}", operatorPtr->m_sName);
 }
 
 
@@ -776,8 +773,6 @@ void RawModel::updateOperators(QModelIndex chan)
     performOverlapAdd();
 
     m_bProcessing = false;
-
-    emit assignedOperatorsChanged(m_assignedOperators);
 }
 
 
@@ -804,8 +799,6 @@ void RawModel::updateOperators(QModelIndexList chlist)
     performOverlapAdd();
 
     m_bProcessing = false;
-
-    emit assignedOperatorsChanged(m_assignedOperators);
 }
 
 
@@ -828,19 +821,17 @@ void RawModel::undoFilter(QModelIndexList chlist, const std::shared_ptr<FilterOp
                 it.next();
                 if (it.key() == chlist[i].row() && it.value() == filterPtr) {
                     it.remove();
-                    Log::info("RawModel: Filter operator removed of type {} for channel {}", filterPtr->m_sName.toStdString(), chlist[i].row());
+                    Log::info("RawModel: Filter operator removed of type {} for channel {}", filterPtr->m_sName, chlist[i].row());
                     updateOperators(chlist[i]);
                     continue;
                 }
             }
 
         } else {
-            Log::info("RawModel: No filter of type {} applied to channel {}", filterPtr->m_sName.toStdString(), chlist[i].row());
+            Log::info("RawModel: No filter of type {} applied to channel {}", filterPtr->m_sName, chlist[i].row());
             continue;
         }
     }
-
-    emit assignedOperatorsChanged(m_assignedOperators);
 }
 
 
@@ -852,8 +843,6 @@ void RawModel::undoFilter(QModelIndexList chlist)
         m_assignedOperators.remove(chlist[i].row());
         Log::info("RawModel: All filter operator removed of type for channel {}", chlist[i].row());
     }
-
-    emit assignedOperatorsChanged(m_assignedOperators);
 }
 
 
@@ -869,8 +858,6 @@ void RawModel::undoFilter(const QString& chType)
             if ((m_chInfolist.at(i).ch_name.find(chType.toStdString()) != std::string::npos))
                 m_assignedOperators.remove(i);
     }
-
-    emit assignedOperatorsChanged(m_assignedOperators);
 }
 
 
@@ -879,8 +866,6 @@ void RawModel::undoFilter(const QString& chType)
 void RawModel::undoFilter()
 {
     m_assignedOperators.clear();
-
-    emit assignedOperatorsChanged(m_assignedOperators);
 }
 
 

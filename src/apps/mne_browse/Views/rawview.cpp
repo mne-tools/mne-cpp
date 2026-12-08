@@ -67,7 +67,7 @@ RawView::RawView(const QString& sSettingsPath, QWidget* parent)
     m_browser->set_source(m_pModel.get());
     // The buffer may change on a loader thread; the browser is told on the GUI thread
     m_pModel->add_listener([this](TraceBuffer::Change) {
-        QMetaObject::invokeMethod(this, [this] { m_browser->data_changed(); }, Qt::AutoConnection);
+        QMetaObject::invokeMethod(this, [this] { m_browser->data_changed(); });
     });
     setupCallbacks();
 

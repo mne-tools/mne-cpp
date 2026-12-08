@@ -1877,7 +1877,7 @@ void DataWindow::highlightChannelsInSelectionManager()
 {
     if (m_pMainWindow->channelSelectionView()->isVisible()) {
         // The layout names of the selected rows' channels
-        const mne::viz::ChannelTable& channels = m_pMainWindow->chInfoWindow()->getDataModel()->table();
+        const mne::viz::ChannelTable& channels = m_pMainWindow->chInfoWindow()->table();
         std::vector<std::string> names;
         for (const QModelIndex& index : ui->m_tableView_rawTableView->selectionModel()->selectedIndexes()) {
             names.push_back(channels.text(index.row(), mne::viz::ChannelTable::Column::MappedLayoutName));

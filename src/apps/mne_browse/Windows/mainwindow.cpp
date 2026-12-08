@@ -1063,14 +1063,13 @@ MainWindow::MainWindow(QWidget* parent)
 
 MainWindow::~MainWindow()
 {
-    // The panel's view goes before the surface showing it; the panel keeps its settings as PanelWidget kept them
+    // The panel's view goes before the surface showing it; the panel keeps its settings in the application's
     if (m_pChannelSelectionView) {
         m_pChannelSelectionView->setClient(nullptr);
     }
     if (m_pChannelSelection) {
-        QSettings settings(QStringLiteral("MNECPP"));
-        mne::viz::qt::QtSettingsStore store(settings);
-        m_pChannelSelection->save(store, "MNEBrowse");
+        mne::viz::qt::QtSettingsStore store;
+        m_pChannelSelection->save(store, "ChannelSelection");
     }
 }
 
@@ -1274,10 +1273,10 @@ void MainWindow::setupWindowWidgets()
     m_pChannelSelectionViewDock = new QDockWidget(tr("Layout"), this);
     addDockWidget(Qt::BottomDockWidgetArea, m_pChannelSelectionViewDock);
     m_pChannelSelection = std::make_shared<mne::viz::ChannelSelectionPanel>();
-    m_pChannelSelection->set_channel_table(m_pChInfoWindow->getDataModel()->sharedTable());
+    m_pChannelSelection->set_channel_table(m_pChInfoWindow->sharedTable());
     mne::viz::ChannelSelectionPanel::Callbacks callbacks;
     callbacks.layout_loaded = [this](const std::map<std::string, mne::viz::Point>& layout) {
-        m_pChInfoWindow->getDataModel()->setLayout(layout);
+        m_pChInfoWindow->setLayout(layout);
     };
     callbacks.channels_shown = [this](const std::vector<std::string>& channels) {
         m_pDataWindow->showSelectedChannelsOnly(channels);
@@ -1289,11 +1288,7 @@ void MainWindow::setupWindowWidgets()
         }
     };
     m_pChannelSelection->set_callbacks(std::move(callbacks));
-    {
-        QSettings settings(QStringLiteral("MNECPP"));
-        const mne::viz::qt::QtSettingsStore store(settings);
-        m_pChannelSelection->load(store, "MNEBrowse");
-    }
+    m_pChannelSelection->load(mne::viz::qt::QtSettingsStore(), "ChannelSelection");
     m_pChannelSelectionPanelView = std::make_unique<mne::viz::PanelView>(m_pChannelSelection);
     m_pChannelSelectionView = new mne::viz::qt::RenderSurfaceView(m_pChannelSelectionViewDock);
     m_pChannelSelectionView->setClient(m_pChannelSelectionPanelView.get());
@@ -1535,12 +1530,12 @@ void MainWindow::setupWindowWidgets()
             });
 
     //Connect channel info window with the layout manager, average manager and the data window
-    connect(m_pChInfoWindow->getDataModel().get(), &ChannelTableModel::channelsMappedToLayout,
+    connect(m_pChInfoWindow, &ChInfoWindow::channelsMappedToLayout,
             this, [this](const std::vector<std::string>& names) {
                 m_pChannelSelection->set_mapped_channels(names);
             });
 
-    connect(m_pChInfoWindow->getDataModel().get(), &ChannelTableModel::channelsMappedToLayout,
+    connect(m_pChInfoWindow, &ChInfoWindow::channelsMappedToLayout,
             m_pAverageWindow, &AverageWindow::setMappedChannelNames);
 
     connect(m_pNoiseReductionWindow, &NoiseReductionWindow::projSelectionChanged,
@@ -1563,9 +1558,9 @@ void MainWindow::setupWindowWidgets()
     if (m_pDataWindow->isFiffFileLoaded()) {
         auto fiffInfo = m_pDataWindow->fiffInfo();
         m_pScaleWindow->hideSpinBoxes(fiffInfo);
-        m_pChInfoWindow->getDataModel()->setInfo(fiffInfo);
-        m_pChInfoWindow->getDataModel()->setLayout(m_pChannelSelection->layout_map());
-        m_pChannelSelection->set_mapped_channels(m_pChInfoWindow->getDataModel()->getMappedChannelsList());
+        m_pChInfoWindow->setInfo(fiffInfo);
+        m_pChInfoWindow->setLayout(m_pChannelSelection->layout_map());
+        m_pChannelSelection->set_mapped_channels(m_pChInfoWindow->mappedChannels());
         m_pChannelSelection->reload_layout();
         m_pFilterWindow->newFileLoaded(fiffInfo);
         m_pNoiseReductionWindow->setInfo(fiffInfo);
@@ -2673,9 +2668,9 @@ void MainWindow::syncAuxWindowsToInfo(std::shared_ptr<Info> fiffInfo,
 
     m_pScaleWindow->hideSpinBoxes(fiffInfo);
 
-    m_pChInfoWindow->getDataModel()->setInfo(fiffInfo);
-    m_pChInfoWindow->getDataModel()->setLayout(m_pChannelSelection->layout_map());
-    m_pChannelSelection->set_mapped_channels(m_pChInfoWindow->getDataModel()->getMappedChannelsList());
+    m_pChInfoWindow->setInfo(fiffInfo);
+    m_pChInfoWindow->setLayout(m_pChannelSelection->layout_map());
+    m_pChannelSelection->set_mapped_channels(m_pChInfoWindow->mappedChannels());
     m_pChannelSelection->reload_layout();
 
     m_pFilterWindow->newFileLoaded(fiffInfo);
