@@ -108,7 +108,10 @@ class Anatomy:
                     for la, lb in pairs:
                         adjacency.setdefault(la, set()).add(lb)
                     self.adjacent[h] = adjacency
-        self.rr = [s["rr"] for s in fwd["src"]]
+        # The source spaces of a forward solution are in head coordinates; the positions are reported in MRI coordinates
+        head_to_mri = mne.transforms.invert_transform(fwd["mri_head_t"])
+        self.rr = [mne.transforms.apply_trans(head_to_mri, s["rr"]) if s["coord_frame"] == mne.io.constants.FIFF.FIFFV_COORD_HEAD else s["rr"]
+                   for s in fwd["src"]]
 
     def label(self, atlas, hemi, vertex):
         return self.labels[(atlas, hemi)][vertex]
