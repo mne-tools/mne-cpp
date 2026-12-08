@@ -404,7 +404,9 @@ int main(int argc, char* argv[])
     Log::debug("Start calculation with: SNR {} ; Lambda {} ; Method {} ; stc: {}", snr, lambda2, method.toStdString(), t_sFileNameStc.toStdString());
 
     // Load data
-    Evoked evoked = read_evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0).value();
+    // The mean before the stimulus is subtracted, as mne.read_evokeds(baseline=(None, 0)): without it the DC offsets of the
+    // average dominate the estimate and put its peak far from the auditory cortex
+    Evoked evoked = read_evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0, {{-0.2f, 0.0f}}).value();
 
     std::cout << "evoked first " << evoked.first << "; last " << evoked.last << std::endl;
 

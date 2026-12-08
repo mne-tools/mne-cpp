@@ -436,6 +436,7 @@ int main(int argc, char* argv[])
 
     QCommandLineOption inputOption("fileIn", "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
     QCommandLineOption fwdOption("fwd", "Path to forwad solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif");
+    QCommandLineOption covFileOption("cov", "Path to the noise covariance <file> that whitens the data.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
     QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "orig");
     QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
     QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
@@ -449,6 +450,7 @@ int main(int argc, char* argv[])
 
     parser.addOption(inputOption);
     parser.addOption(fwdOption);
+    parser.addOption(covFileOption);
     parser.addOption(surfOption);
     parser.addOption(annotOption);
     parser.addOption(subjectOption);
@@ -571,6 +573,27 @@ int main(int argc, char* argv[])
     //
     // Compute inverse solution
     //
+    // RAP-MUSIC compares the signal subspace with lead fields, so magnetometers (T) and gradiometers (T/m) are whitened
+    // with the noise covariance first, as mne.beamformer.rap_music does; bad channels are left out
+    const Covariance noiseCov = read_cov(parser.value(covFileOption).toStdString()).value().regularize(raw.info, 0.1, 0.1, 0.1, true);
+    StringList channels;
+    std::vector<Eigen::Index> rows;
+    for (Eigen::Index k = 0; k < picks.size(); ++k) {
+        const std::string& name = raw.info.ch_names[static_cast<std::size_t>(picks(k))];
+        if (!std::ranges::contains(raw.info.bads, name) && std::ranges::contains(noiseCov.names, name) && !std::ranges::contains(noiseCov.bads, name)) {
+            channels.push_back(name);
+            rows.push_back(k);
+        }
+    }
+    const MatrixXd whitener = compute_whitener(noiseCov.prepare_noise_cov(raw.info, channels)).first;
+    t_clusteredFwd = t_clusteredFwd.pick_channels(channels);
+    if (t_clusteredFwd.sol.row_names != channels || whitener.rows() != std::ssize(channels)) {
+        Log::critical("The forward solution, the raw data and the noise covariance do not share their channels.");
+        return 1;
+    }
+    t_clusteredFwd.sol.data = whitener * t_clusteredFwd.sol.data;
+    data = (whitener * data(rows, Eigen::placeholders::all)).eval();
+
     PowellRAPMUSIC t_pwlRapMusic(t_clusteredFwd, false, numDipolePairs);
 
     SourceEstimate sourceEstimate;

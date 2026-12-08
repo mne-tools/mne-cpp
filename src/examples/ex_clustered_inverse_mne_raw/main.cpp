@@ -43,7 +43,6 @@
 #include <QCommandLineParser>
 #include <QDir>
 #include <QVector3D>
-#include <QRandomGenerator>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -574,7 +573,8 @@ int main(int argc, char* argv[])
         //       Read a data segment
         //
         event_samp = events(selected(p), 0);
-        from = event_samp + tmin * raw.info.sfreq;
+        // The first sample rounded as mne.Epochs rounds it; a truncated product would start one sample early
+        from = event_samp + static_cast<fiff_int_t>(std::lround(tmin * raw.info.sfreq));
         to = event_samp + floor(tmax * raw.info.sfreq + 0.5);
 
         epoch = new EpochData();
@@ -611,30 +611,8 @@ int main(int argc, char* argv[])
         Log::debug("{} x {}", times.rows(), times.cols());
     }
 
-    // Calculate the average
-    // Option 1 - Random selection
-    VectorXi vecSel(50);
-
-    for (qint32 i = 0; i < vecSel.size(); ++i) {
-        qint32 val = QRandomGenerator::global()->bounded(0, count);
-        vecSel(i) = val;
-    }
-
-    //    //Option 3 - Take all epochs
-    //    VectorXi vecSel(data.size());
-
-    //    for(qint32 i = 0; i < vecSel.size(); ++i)
-    //    {
-    //        vecSel(i) = i;
-    //    }
-
-    //    //Option 3 - Manual selection
-    //    VectorXi vecSel(20);
-
-    //    vecSel << 76, 74, 13, 61, 97, 94, 75, 71, 60, 56, 26, 57, 56, 0, 52, 72, 33, 86, 96, 67;
-
-    std::cout << "Select following epochs to average:\n"
-              << vecSel << std::endl;
+    // The average of every epoch of the event, so that the estimate and its figures are the same in every run
+    const VectorXi vecSel = VectorXi::LinSpaced(static_cast<Eigen::Index>(data.size()), 0, static_cast<int>(data.size()) - 1);
 
     Evoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * raw.info.sfreq + 0.5), vecSel);
 

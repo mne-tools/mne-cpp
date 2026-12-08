@@ -357,7 +357,8 @@ int main(int argc, char* argv[])
     QString method(parser.value(methodOption));
 
     // Load data
-    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), 0).value();
+    // Baseline -200 to 0 ms, as mne.read_evokeds(baseline=(None, 0)); without it the DC offsets dominate the estimates
+    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), 0, {{-0.2f, 0.0f}}).value();
 
     Forward t_forwardMeeg(parser.value(fwdMEGOption).toStdU16String(), {.surf_ori = true});
 

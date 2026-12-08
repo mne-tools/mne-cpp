@@ -197,7 +197,8 @@ int main(int argc, char* argv[])
     //acquire sensor positions
 
     // Load data
-    Evoked evoked = read_evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0).value();
+    // Baseline -200 to 0 ms, as mne.read_evokeds(baseline=(None, 0)); without it the DC offsets of the sensors dominate the field
+    Evoked evoked = read_evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0, {{-0.2f, 0.0f}}).value();
 
     // Build sensor position matrices
     int nEeg = 0, nMeg = 0;
@@ -289,9 +290,10 @@ int main(int argc, char* argv[])
         const VectorXf field = MeshInterpolation::interpolateSignal(*interpolationMatrix, measured);
         if (field.size() == t_sensorSurfaceVV[0].rr.rows()) {
             writeFieldFigure(t_sensorSurfaceVV[0], field, mappedSubSet,
-                             std::format("'{}' at {:.0f} ms: the {} magnetometer values interpolated onto the {} vertices of the head surface by inverse "
-                                         "surface-constrained distance, from the left, the right and above; the colour range is the 95th percentile, so the "
-                                         "projected sensors and the extrapolated neck saturate.",
+                             std::format("'{}' at {:.0f} ms, baseline -200 to 0 ms: the {} magnetometer values, moved from device to MRI coordinates, "
+                                         "interpolated onto the {} vertices of the head surface by inverse surface-constrained distance; from the left (anterior "
+                                         "on the left), the right (anterior on the right) and above (anterior down). The colour range is the 95th percentile, "
+                                         "so the values at the projected sensors saturate; the face and the neck, far from every sensor, are extrapolated.",
                                          evoked.comment, 1000.0 * evoked.times(peak), measured.size(), field.size()));
         }
     }

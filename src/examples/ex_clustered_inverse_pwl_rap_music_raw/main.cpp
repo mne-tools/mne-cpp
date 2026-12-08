@@ -41,7 +41,6 @@
 #include <QCommandLineParser>
 #include <QDir>
 #include <QVector3D>
-#include <QRandomGenerator>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -370,6 +369,7 @@ int main(int argc, char* argv[])
     QCommandLineOption inputOption("fileIn", "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
     QCommandLineOption eventsFileOption("eve", "Path to the event <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif");
     QCommandLineOption fwdOption("fwd", "Path to forwad solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif");
+    QCommandLineOption covFileOption("cov", "Path to the noise covariance <file> that whitens the data.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
     QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "orig");
     QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
     QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
@@ -386,6 +386,7 @@ int main(int argc, char* argv[])
     parser.addOption(inputOption);
     parser.addOption(eventsFileOption);
     parser.addOption(fwdOption);
+    parser.addOption(covFileOption);
     parser.addOption(surfOption);
     parser.addOption(annotOption);
     parser.addOption(subjectOption);
@@ -594,7 +595,8 @@ int main(int argc, char* argv[])
         //       Read a data segment
         //
         event_samp = events(selected(p), 0);
-        from = event_samp + tmin * raw.info.sfreq;
+        // The first sample rounded as mne.Epochs rounds it; a truncated product would start one sample early
+        from = event_samp + static_cast<fiff_int_t>(std::lround(tmin * raw.info.sfreq));
         to = event_samp + floor(tmax * raw.info.sfreq + 0.5);
 
         epoch = new EpochData();
@@ -631,35 +633,11 @@ int main(int argc, char* argv[])
         //        qDebug() << times.rows() << " x " << times.cols();
     }
 
-    // Calculate the average
-    // Option 1 - Random selection
-    VectorXi vecSel(2);
-
-    for (qint32 i = 0; i < vecSel.size(); ++i) {
-        qint32 val = QRandomGenerator::global()->bounded(0, count);
-        vecSel(i) = val;
-    }
-
-    //    //Option 3 - Take all epochs
-    //    VectorXi vecSel(data.size());
-
-    //    for(qint32 i = 0; i < vecSel.size(); ++i)
-    //    {
-    //        vecSel(i) = i;
-    //    }
-
-    //    //Option 3 - Manual selection
-    //    VectorXi vecSel(20);
-
-    //    vecSel << 76, 74, 13, 61, 97, 94, 75, 71, 60, 56, 26, 57, 56, 0, 52, 72, 33, 86, 96, 67;
-
-    std::cout << "Select following epochs to average:\n"
-              << vecSel << std::endl;
+    // The average of every epoch of the event, so that the estimate and its figures are the same in every run
+    const VectorXi vecSel = VectorXi::LinSpaced(static_cast<Eigen::Index>(data.size()), 0, static_cast<int>(data.size()) - 1);
 
     Evoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * raw.info.sfreq + 0.5), vecSel);
 
-    StringList ch_sel_names = t_Fwd.info.ch_names;
-    Evoked pickedEvoked = evoked.pick_channels(ch_sel_names);
 
     //########################################################################################
     // RAP MUSIC Source Estimate
@@ -672,7 +650,28 @@ int main(int argc, char* argv[])
     //
     // Compute inverse solution
     //
-    PowellRAPMUSIC t_pwlRapMusic(t_clusteredFwd, false, numDipolePairs);
+    // RAP-MUSIC compares the signal subspace with lead fields, so magnetometers (T), gradiometers (T/m) and EEG (V)
+    // are whitened with the noise covariance first, as mne.beamformer.rap_music does; unwhitened, the channels with the
+    // largest numbers decide and the dipoles land far from the auditory cortex
+    const Covariance noiseCov = read_cov(parser.value(covFileOption).toStdString()).value().regularize(evoked.info, 0.1, 0.1, 0.1, true);
+    StringList channels;
+    for (const std::string& name : t_clusteredFwd.sol.row_names) {
+        if (std::ranges::contains(evoked.info.ch_names, name) && !std::ranges::contains(evoked.info.bads, name) && std::ranges::contains(noiseCov.names, name) &&
+            !std::ranges::contains(noiseCov.bads, name)) {
+            channels.push_back(name);
+        }
+    }
+    const MatrixXd whitener = compute_whitener(noiseCov.prepare_noise_cov(evoked.info, channels)).first;
+    Forward whitenedFwd = t_clusteredFwd.pick_channels(channels);
+    Evoked pickedEvoked = evoked.pick_channels(channels);
+    if (whitenedFwd.sol.row_names != channels || pickedEvoked.info.ch_names != channels || whitener.rows() != std::ssize(channels)) {
+        Log::critical("The forward solution, the evoked data and the noise covariance do not share their channels.");
+        return 1;
+    }
+    whitenedFwd.sol.data = whitener * whitenedFwd.sol.data;
+    pickedEvoked.data = whitener * pickedEvoked.data;
+
+    PowellRAPMUSIC t_pwlRapMusic(whitenedFwd, false, numDipolePairs);
 
 #ifdef BENCHMARK
     SourceEstimate sourceEstimate;

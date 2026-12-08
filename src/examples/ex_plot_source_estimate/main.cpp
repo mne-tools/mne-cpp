@@ -365,7 +365,7 @@ int main(int argc, char* argv[])
     parser.setApplicationDescription("3D Brain View Example");
     parser.addHelpOption();
 
-    QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "pial");
+    QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "inflated"); // the auditory cortex lies in the Sylvian fissure, hidden on the pial surface
     QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
     QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
     QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
@@ -431,7 +431,8 @@ int main(int argc, char* argv[])
 
     // Load data
     SourceEstimate sourceEstimate;
-    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIndexOption).toInt()).value();
+    // Baseline -200 to 0 ms, as mne.read_evokeds(baseline=(None, 0)); without it the DC offsets dominate the estimate
+    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIndexOption).toInt(), {{-0.2f, 0.0f}}).value();
 
     if (bAddRtSourceLoc) {
         double snr = parser.value(snrOption).toDouble();

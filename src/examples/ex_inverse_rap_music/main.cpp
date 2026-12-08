@@ -363,6 +363,7 @@ int main(int argc, char* argv[])
     parser.addHelpOption();
     QCommandLineOption fwdFileOption("fwd", "Path to the forward solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif");
     QCommandLineOption evokedFileOption("ave", "Path to the evoked/average <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif");
+    QCommandLineOption covFileOption("cov", "Path to the noise covariance <file> that whitens the data.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
     QCommandLineOption subjectDirectoryOption("subjDir", "Path to subject <directory>.", "directory", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
     QCommandLineOption subjectOption("subj", "Selected <subject>.", "subject", "sample");
     QCommandLineOption stcFileOption("stcOut", "Path to stc <file>, which is to be written.", "file", ""); //"RAPMUSIC.stc");
@@ -373,6 +374,7 @@ int main(int argc, char* argv[])
 
     parser.addOption(fwdFileOption);
     parser.addOption(evokedFileOption);
+    parser.addOption(covFileOption);
     parser.addOption(subjectDirectoryOption);
     parser.addOption(subjectOption);
     parser.addOption(stcFileOption);
@@ -404,7 +406,8 @@ int main(int argc, char* argv[])
     Log::debug("Start calculation with stc: {}", t_sFileNameStc.toStdString());
 
     // Load data
-    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), 1).value();
+    // Baseline -200 to 0 ms, as mne.read_evokeds(baseline=(None, 0)), so the DC offsets do not enter the signal subspace
+    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), 1, {{-0.2f, 0.0f}}).value();
 
     std::cout << "evoked first " << evoked.first << "; last " << evoked.last << std::endl;
 
@@ -412,8 +415,6 @@ int main(int argc, char* argv[])
     if (t_Fwd.empty())
         return 1;
 
-    StringList ch_sel_names = t_Fwd.info.ch_names;
-    Evoked pickedEvoked = evoked.pick_channels(ch_sel_names);
 
     //
     // Cluster forward solution;
@@ -423,7 +424,28 @@ int main(int argc, char* argv[])
     //    std::cout << "Size " << t_clusteredFwd.sol->data.rows() << " x " << t_clusteredFwd.sol->data.cols() << std::endl;
     //    std::cout << "Clustered Fwd:\n" << t_clusteredFwd.sol->data.row(0) << std::endl;
 
-    RAPMUSIC t_rapMusic(t_clusteredFwd, false, numDipolePairs);
+    // RAP-MUSIC compares the signal subspace with lead fields, so magnetometers (T), gradiometers (T/m) and EEG (V)
+    // are whitened with the noise covariance first, as mne.beamformer.rap_music does; unwhitened, the channels with the
+    // largest numbers decide and the dipoles land far from the auditory cortex
+    const Covariance noiseCov = read_cov(parser.value(covFileOption).toStdString()).value().regularize(evoked.info, 0.1, 0.1, 0.1, true);
+    StringList channels;
+    for (const std::string& name : t_clusteredFwd.sol.row_names) {
+        if (std::ranges::contains(evoked.info.ch_names, name) && !std::ranges::contains(evoked.info.bads, name) && std::ranges::contains(noiseCov.names, name) &&
+            !std::ranges::contains(noiseCov.bads, name)) {
+            channels.push_back(name);
+        }
+    }
+    const MatrixXd whitener = compute_whitener(noiseCov.prepare_noise_cov(evoked.info, channels)).first;
+    Forward whitenedFwd = t_clusteredFwd.pick_channels(channels);
+    Evoked pickedEvoked = evoked.pick_channels(channels);
+    if (whitenedFwd.sol.row_names != channels || pickedEvoked.info.ch_names != channels || whitener.rows() != std::ssize(channels)) {
+        Log::critical("The forward solution, the evoked data and the noise covariance do not share their channels.");
+        return 1;
+    }
+    whitenedFwd.sol.data = whitener * whitenedFwd.sol.data;
+    pickedEvoked.data = whitener * pickedEvoked.data;
+
+    RAPMUSIC t_rapMusic(whitenedFwd, false, numDipolePairs);
 
     int iWinSize = 200;
     if (doMovie) {
