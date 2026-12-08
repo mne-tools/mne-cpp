@@ -20,7 +20,7 @@
 
 #include <mne/base/base.h>
 #include <mne/dsp/dsp.h>
-#include <mne/viz/backends/qt/plots/helpers/svg_writer.h>
+#include <mne/viz/backends/qt/services/svg_writer.h>
 #include <math.h>
 #include "fiffrawview.h"
 #include "fiffrawviewdelegate.h"

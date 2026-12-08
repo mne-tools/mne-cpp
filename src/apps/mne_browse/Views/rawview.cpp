@@ -43,8 +43,6 @@
 
 using namespace MNEBROWSE;
 using namespace mne::viz;
-using mne::viz::qt::ChannelDataModel;
-using mne::viz::qt::DetrendMode;
 using mne::viz::qt::RenderSurfaceView;
 using mne::viz::qt::to_scene_color;
 
@@ -55,7 +53,7 @@ using mne::viz::qt::to_scene_color;
 RawView::RawView(const QString& sSettingsPath, QWidget* parent)
 : QWidget(parent)
 , m_sSettingsPath(sSettingsPath)
-, m_pModel(std::make_unique<ChannelDataModel>())
+, m_pModel(std::make_unique<RawTraceBuffer>())
 , m_browser(std::make_unique<TraceBrowserClient>())
 {
     auto* layout = new QVBoxLayout(this);
@@ -66,10 +64,11 @@ RawView::RawView(const QString& sSettingsPath, QWidget* parent)
     setFocusProxy(m_pSurfaceView);
     setFocusPolicy(Qt::StrongFocus);
 
-    m_browser->set_source(&m_pModel->buffer());
+    m_browser->set_source(m_pModel.get());
     // The buffer may change on a loader thread; the browser is told on the GUI thread
-    connect(m_pModel.get(), &ChannelDataModel::dataChanged, this, [this] { m_browser->data_changed(); });
-    connect(m_pModel.get(), &ChannelDataModel::metaChanged, this, [this] { m_browser->data_changed(); });
+    m_pModel->add_listener([this](TraceBuffer::Change) {
+        QMetaObject::invokeMethod(this, [this] { m_browser->data_changed(); }, Qt::AutoConnection);
+    });
     setupCallbacks();
 
     loadSettings();
@@ -103,7 +102,7 @@ void RawView::setupCallbacks()
                                QString::fromStdString(cursor.unit_label));
     };
     callbacks.channel_bad_toggled = [this](int channel, bool bad) {
-        m_pModel->setChannelBad(channel, bad);
+        m_pModel->mark_bad(channel, bad);
     };
     callbacks.ruler_menu_requested = [this](const TraceBrowserClient::RulerMenu& request) {
         showRulerMenu(request);
@@ -149,7 +148,7 @@ void RawView::showRulerMenu(const TraceBrowserClient::RulerMenu& request)
 
 void RawView::init(const std::shared_ptr<mne::Info>& pInfo)
 {
-    m_pModel->init(pInfo);
+    m_pModel->set_info(pInfo);
     if (pInfo) {
         m_browser->set_sfreq(pInfo->sfreq);
     }
@@ -160,21 +159,21 @@ void RawView::init(const std::shared_ptr<mne::Info>& pInfo)
 
 void RawView::setData(const Eigen::MatrixXd& matData, int firstSample)
 {
-    m_pModel->setData(matData, firstSample);
+    m_pModel->set_data(matData, firstSample);
 }
 
 //=============================================================================================================
 
 void RawView::addData(const Eigen::MatrixXd& matData)
 {
-    m_pModel->appendData(matData);
+    m_pModel->append_data(matData);
 }
 
 //=============================================================================================================
 
 void RawView::clearView()
 {
-    m_pModel->clearData();
+    m_pModel->clear_data();
     m_browser->data_changed();
     m_browser->view().set_scroll_sample(0.0);
     m_browser->set_reference_markers({});
@@ -184,7 +183,7 @@ void RawView::clearView()
 
 void RawView::setScalingMap(const std::map<int, float>& scaleMap)
 {
-    m_pModel->setScaleMap(scaleMap);
+    m_pModel->set_scale_map(scaleMap);
 }
 
 //=============================================================================================================
@@ -263,7 +262,7 @@ void RawView::setBackgroundColor(const QColor& color)
 void RawView::setSignalColor(const QColor& color)
 {
     m_signalColor = color;
-    m_pModel->setSignalColor(color);
+    m_pModel->set_signal_color(to_scene_color(color));
     saveSettings();
 }
 
@@ -271,15 +270,15 @@ void RawView::setSignalColor(const QColor& color)
 
 void RawView::cycleDetrendMode()
 {
-    switch (m_pModel->detrendMode()) {
-        case DetrendMode::None:
-            m_pModel->setDetrendMode(DetrendMode::Mean);
+    switch (m_pModel->detrend()) {
+        case Detrend::None:
+            m_pModel->set_detrend(Detrend::Mean);
             break;
-        case DetrendMode::Mean:
-            m_pModel->setDetrendMode(DetrendMode::Linear);
+        case Detrend::Mean:
+            m_pModel->set_detrend(Detrend::Linear);
             break;
-        case DetrendMode::Linear:
-            m_pModel->setDetrendMode(DetrendMode::None);
+        case Detrend::Linear:
+            m_pModel->set_detrend(Detrend::None);
             break;
     }
 }
@@ -383,5 +382,5 @@ void RawView::loadSettings()
     }
     applyWindow();
     m_browser->set_background_color(to_scene_color(m_bgColor));
-    m_pModel->setSignalColor(m_signalColor);
+    m_pModel->set_signal_color(to_scene_color(m_signalColor));
 }

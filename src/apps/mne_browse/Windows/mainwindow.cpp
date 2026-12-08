@@ -1063,6 +1063,15 @@ MainWindow::MainWindow(QWidget* parent)
 
 MainWindow::~MainWindow()
 {
+    // The panel's view goes before the surface showing it; the panel keeps its settings as PanelWidget kept them
+    if (m_pChannelSelectionView) {
+        m_pChannelSelectionView->setClient(nullptr);
+    }
+    if (m_pChannelSelection) {
+        QSettings settings(QStringLiteral("MNECPP"));
+        mne::viz::qt::QtSettingsStore store(settings);
+        m_pChannelSelection->save(store, "MNEBrowse");
+    }
 }
 
 
@@ -1265,7 +1274,7 @@ void MainWindow::setupWindowWidgets()
     m_pChannelSelectionViewDock = new QDockWidget(tr("Layout"), this);
     addDockWidget(Qt::BottomDockWidgetArea, m_pChannelSelectionViewDock);
     m_pChannelSelection = std::make_shared<mne::viz::ChannelSelectionPanel>();
-    m_pChannelSelection->set_channel_table(ChannelInfoModel::sharedTable(m_pChInfoWindow->getDataModel()));
+    m_pChannelSelection->set_channel_table(m_pChInfoWindow->getDataModel()->sharedTable());
     mne::viz::ChannelSelectionPanel::Callbacks callbacks;
     callbacks.layout_loaded = [this](const std::map<std::string, mne::viz::Point>& layout) {
         m_pChInfoWindow->getDataModel()->setLayout(layout);
@@ -1276,11 +1285,18 @@ void MainWindow::setupWindowWidgets()
     callbacks.selection_changed = [this](const std::vector<mne::viz::SensorLayout::Sensor>& sensors) {
         // The average window is created after the panel, which may report while it restores its files
         if (m_pAverageWindow) {
-            m_pAverageWindow->channelSelectionManagerChanged(mne::viz::qt::SelectionItem::fromSensors(sensors));
+            m_pAverageWindow->channelSelectionManagerChanged(sensors);
         }
     };
     m_pChannelSelection->set_callbacks(std::move(callbacks));
-    m_pChannelSelectionView = new mne::viz::qt::PanelWidget(m_pChannelSelection, QString("MNEBrowse"), m_pChannelSelectionViewDock);
+    {
+        QSettings settings(QStringLiteral("MNECPP"));
+        const mne::viz::qt::QtSettingsStore store(settings);
+        m_pChannelSelection->load(store, "MNEBrowse");
+    }
+    m_pChannelSelectionPanelView = std::make_unique<mne::viz::PanelView>(m_pChannelSelection);
+    m_pChannelSelectionView = new mne::viz::qt::RenderSurfaceView(m_pChannelSelectionViewDock);
+    m_pChannelSelectionView->setClient(m_pChannelSelectionPanelView.get());
     m_pChannelSelectionViewDock->setWidget(m_pChannelSelectionView);
     m_pChannelSelectionViewDock->hide();
 
@@ -1518,16 +1534,13 @@ void MainWindow::setupWindowWidgets()
                 setWindowStatus();
             });
 
-    //Connect channel info window with legacy processing updates, layout manager, average manager and the data window
-    connect(rawModel(), &RawModel::assignedOperatorsChanged,
-            m_pChInfoWindow->getDataModel().get(), &ChannelInfoModel::assignedOperatorsChanged);
-
-    connect(m_pChInfoWindow->getDataModel().get(), &ChannelInfoModel::channelsMappedToLayout,
+    //Connect channel info window with the layout manager, average manager and the data window
+    connect(m_pChInfoWindow->getDataModel().get(), &ChannelTableModel::channelsMappedToLayout,
             this, [this](const std::vector<std::string>& names) {
                 m_pChannelSelection->set_mapped_channels(names);
             });
 
-    connect(m_pChInfoWindow->getDataModel().get(), &ChannelInfoModel::channelsMappedToLayout,
+    connect(m_pChInfoWindow->getDataModel().get(), &ChannelTableModel::channelsMappedToLayout,
             m_pAverageWindow, &AverageWindow::setMappedChannelNames);
 
     connect(m_pNoiseReductionWindow, &NoiseReductionWindow::projSelectionChanged,
@@ -1585,14 +1598,14 @@ void MainWindow::createToolBar()
             m_pDataWindow->setStatusTip(tr("Remove the DC component by subtracting the channel mean"));
             m_pDataWindow->getDataDelegate()->setRemoveDC(false);
             if (m_pDataWindow->getRawView())
-                m_pDataWindow->getRawView()->model()->setRemoveDC(false);
+                m_pDataWindow->getRawView()->model()->set_detrend(mne::viz::Detrend::None);
         } else {
             m_pRemoveDCAction->setIcon(QIcon(":/Resources/Images/addDC.png"));
             m_pRemoveDCAction->setToolTip("Add DC component");
             m_pRemoveDCAction->setStatusTip(tr("Add the DC component"));
             m_pDataWindow->getDataDelegate()->setRemoveDC(true);
             if (m_pDataWindow->getRawView())
-                m_pDataWindow->getRawView()->model()->setRemoveDC(true);
+                m_pDataWindow->getRawView()->model()->set_detrend(mne::viz::Detrend::Mean);
         }
 
         m_pDataWindow->updateDataTableViews();
@@ -2270,7 +2283,7 @@ void MainWindow::applyViewSettingsToDataView()
     if (m_pZScoreAction)
         view->browser().set_z_score_mode(m_pZScoreAction->isChecked());
     if (m_pRemoveDCAction && m_pRemoveDCAction->toolTip().contains("Add"))
-        view->model()->setRemoveDC(true);
+        view->model()->set_detrend(mne::viz::Detrend::Mean);
 }
 
 

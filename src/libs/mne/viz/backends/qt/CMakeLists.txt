@@ -39,7 +39,6 @@ set(SOURCES
     plots/lineplot.cpp
     plots/filterplot.cpp
     plots/helpers/figureexporter.cpp
-    plots/helpers/svg_writer.cpp
     host/sceneinput.cpp
     renderer/scenepainter.cpp
     renderer/rhiframerenderer.cpp
@@ -54,6 +53,7 @@ set(SOURCES
     kit/itemtreeview.cpp
     kit/panelwidget.cpp
     services/qttheme.cpp
+    services/svg_writer.cpp
     kit/sceneviewport.cpp
     kit/settingspanel.cpp
     host/qt_workbench_host.cpp
@@ -77,7 +77,6 @@ set(HEADERS
     plots/lineplot.h
     plots/filterplot.h
     plots/helpers/figureexporter.h
-    plots/helpers/svg_writer.h
     host/sceneinput.h
     renderer/scenepainter.h
     renderer/rhiframerenderer.h
@@ -104,6 +103,7 @@ set(HEADERS
     services/qtconversions.h
     host/qtdispatcher.h
     services/qtsettingsstore.h
+    services/svg_writer.h
 )
 
 set(UI

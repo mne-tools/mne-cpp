@@ -26,6 +26,7 @@ set(APP_CORE_SOURCES
     Utils/layoutscene.cpp
     Utils/butterflysceneitem.cpp
     Models/averagesets.cpp
+    Models/channeltablemodel.cpp
     Models/rawmodel.cpp
     Models/eventmodel.cpp
     Models/annotationmodel.cpp
@@ -66,6 +67,7 @@ set(HEADERS
     Utils/layoutscene.h
     Utils/butterflysceneitem.h
     Models/averagesets.h
+    Models/channeltablemodel.h
     Models/rawmodel.h
     Models/eventmodel.h
     Models/annotationmodel.h

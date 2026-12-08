@@ -44,7 +44,6 @@
 #include "plots/time_frequency_plot.h"
 
 #include "plots/helpers/figureexporter.h"
-#include "plots/helpers/svg_writer.h"
 
 #include "renderer/rhiframerenderer.h"
 #include "renderer/scenepainter.h"
@@ -52,6 +51,7 @@
 #include "services/qtconversions.h"
 #include "services/qtsettingsstore.h"
 #include "services/qttheme.h"
+#include "services/svg_writer.h"
 
 #include "viewers/abstractview.h"
 #include "viewers/multiview.h"

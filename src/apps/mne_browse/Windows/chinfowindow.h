@@ -20,8 +20,9 @@
 //=============================================================================================================
 
 #include "ui_chinfowindow.h"
+#include "../Models/channeltablemodel.h"
+
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -88,9 +89,9 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns the ChannelInfoModel of this window
+     * Returns the channel table of this window
      */
-    std::shared_ptr<ChannelInfoModel> getDataModel();
+    std::shared_ptr<ChannelTableModel> getDataModel();
 
 private:
     //=========================================================================================================
@@ -109,7 +110,7 @@ private:
 
     std::unique_ptr<Ui::ChInfoWindow> ui; /**< Pointer to the qt designer generated ui class.*/
 
-    std::shared_ptr<ChannelInfoModel> m_pChannelInfoModel; /**< The channel info model.*/
+    std::shared_ptr<ChannelTableModel> m_pChannelInfoModel; /**< The channel info model.*/
 };
 
 } // NAMESPACE MNEBROWSE

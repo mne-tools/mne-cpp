@@ -3898,7 +3898,7 @@
     {
       "name": "SVGWriter",
       "module": "viz_qt",
-      "header": "viz/backends/qt/plots/helpers/svg_writer.h",
+      "header": "viz/backends/qt/services/svg_writer.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,

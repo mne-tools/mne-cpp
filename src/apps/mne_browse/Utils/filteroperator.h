@@ -8,7 +8,7 @@
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @date     February, 2014
  * @version  2.1.0
- * @brief    The FilterOperator class represents a derived class from an arbitrary PreprocessingOperator class object.
+ * @brief    The FilterOperator class: a filter MNE Browse applies to the channels of its raw model.
  *           Thus, it is a filter object that generates the FIR filter coefficients using Park's McClellan's
  *           filter design algorithm [1] and offers a overlap-add method [2] for frequency filtering of an input
  *           sequence. In this regard, the filter coefficients of a certain filter order are zero-padded to fill
@@ -32,7 +32,12 @@
 
 #include <mne/dsp/dsp.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+
+//=============================================================================================================
+// QT INCLUDES
+//=============================================================================================================
+
+#include <QString>
 
 //*************************************************************************************************************
 //=============================================================================================================
@@ -52,9 +57,6 @@
 using namespace mne;
 using namespace Eigen;
 
-using namespace mne::viz;
-using namespace mne::viz::qt;
-
 
 //*************************************************************************************************************
 //=============================================================================================================
@@ -68,7 +70,7 @@ namespace MNEBROWSE
 /**
  * DECLARE CLASS FilterOperator
  */
-class FilterOperator : public PreprocessingOperator
+class FilterOperator
 {
 public:
     enum DesignMethod

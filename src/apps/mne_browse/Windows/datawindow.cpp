@@ -93,25 +93,6 @@ QColor markerColorForIndex(int index)
     return kMarkerColors.at(index % kMarkerColors.size());
 }
 
-QMultiMap<int, std::shared_ptr<PreprocessingOperator>> browserAssignedOperators(const std::shared_ptr<mne::Info>& info,
-                                                                                const QSharedPointer<SessionFilter>& filterDefinition)
-{
-    QMultiMap<int, std::shared_ptr<PreprocessingOperator>> assignedOperators;
-    if (!info || filterDefinition.isNull()) {
-        return assignedOperators;
-    }
-
-    const std::shared_ptr<PreprocessingOperator> operatorBase = std::make_shared<PreprocessingOperator>(PreprocessingOperator::FILTER);
-    operatorBase->m_sName = QString::fromStdString(filterDefinition->displayName());
-    for (int channelIndex = 0; channelIndex < info->nchan; ++channelIndex) {
-        if (filterDefinition->appliesToChannel(*info, channelIndex)) {
-            assignedOperators.insert(channelIndex, operatorBase);
-        }
-    }
-
-    return assignedOperators;
-}
-
 } // namespace
 
 
@@ -186,7 +167,7 @@ void DataWindow::scaleData(const QMap<QString, double>& scaleMap)
         std::map<std::string, double> scales;
         for (auto it = scaleMap.cbegin(); it != scaleMap.cend(); ++it)
             scales[it.key().toStdString()] = it.value();
-        m_pRawView->model()->setScaleMapFromStrings(scales);
+        m_pRawView->model()->set_scale_map_by_name(scales);
     }
 }
 
@@ -674,7 +655,7 @@ void DataWindow::setVirtualChannels(const QVector<VirtualChannelDefinition>& vir
     }
 
     if (!reloadIfOpen) {
-        m_pRawView->model()->setVirtualChannels({});
+        m_pRawView->model()->set_virtual_channels({});
         return;
     }
 
@@ -696,11 +677,6 @@ void DataWindow::setUserDefinedFilter(const QSharedPointer<SessionFilter>& filte
 {
     m_pUserDefinedFilter = filterDefinition;
 
-    if (m_pMainWindow && m_pMainWindow->chInfoWindow() && m_pMainWindow->chInfoWindow()->getDataModel()) {
-        m_pMainWindow->chInfoWindow()->getDataModel()->assignedOperatorsChanged(
-            browserAssignedOperators(fiffInfo(), m_pUserDefinedFilter));
-    }
-
     if (m_pFiffReader && m_pFiffReader->isOpen()) {
         restartChannelView(m_iCurrentScrollSample, false);
     }
@@ -711,10 +687,6 @@ void DataWindow::setUserDefinedFilter(const QSharedPointer<SessionFilter>& filte
 void DataWindow::clearUserDefinedFilter()
 {
     m_pUserDefinedFilter.clear();
-
-    if (m_pMainWindow && m_pMainWindow->chInfoWindow() && m_pMainWindow->chInfoWindow()->getDataModel()) {
-        m_pMainWindow->chInfoWindow()->getDataModel()->assignedOperatorsChanged({});
-    }
 
     if (m_pFiffReader && m_pFiffReader->isOpen()) {
         restartChannelView(m_iCurrentScrollSample, false);
@@ -1012,11 +984,11 @@ void DataWindow::onBlockLoaded(const Eigen::MatrixXd& matData, int firstSample)
     // Determine whether this block is contiguous with existing model matData.
     // If not (e.g. jump happened while the block was in-flight), start fresh
     // at this position so the ring buffer stays coherent.
-    bool useSetData = (model->totalSamples() == 0);
+    bool useSetData = (model->sample_count() == 0);
     if (!useSetData) {
-        int modelEnd = model->firstSample() + model->totalSamples();
+        int modelEnd = model->first_sample() + model->sample_count();
         // Allow a 1-sample gap for rounding
-        useSetData = (firstSample < model->firstSample() - 1 ||
+        useSetData = (firstSample < model->first_sample() - 1 ||
                       firstSample > modelEnd + 1);
     }
 
@@ -1114,7 +1086,7 @@ void DataWindow::rebuildVirtualChannels()
         channelIndexByName.insert(QString::fromStdString(fiffInfo->ch_names.at(channelIndex)).trimmed(), channelIndex);
     }
 
-    std::vector<mne::viz::qt::ChannelDisplayInfo> virtualDisplayInfo;
+    std::vector<mne::viz::TraceBuffer::ChannelSpec> virtualDisplayInfo;
     virtualDisplayInfo.reserve(m_virtualChannelDefinitions.size());
 
     for (const VirtualChannelDefinition& definition : std::as_const(m_virtualChannelDefinitions)) {
@@ -1214,22 +1186,19 @@ void DataWindow::rebuildVirtualChannels()
             sameKind = sameKind && (referenceChannelInfo.kind == primaryChannelInfo.kind);
             amplitudeMax = qMax(amplitudeMax, amplitudeForChannel(referenceChannelInfo));
         }
-        resolvedChannel.displayInfo.typeLabel = sameKind
+        resolvedChannel.displayInfo.type_label = sameKind
             ? typeLabelForKind(primaryChannelInfo.kind).toStdString()
             : std::string("MISC");
-        resolvedChannel.displayInfo.color = colorForKind(primaryChannelInfo.kind).darker(115);
-        resolvedChannel.displayInfo.amplitudeMax = amplitudeMax;
-        if (resolvedChannel.displayInfo.amplitudeMax <= 0.f) {
-            resolvedChannel.displayInfo.amplitudeMax = 1.f;
-        }
+        resolvedChannel.displayInfo.color = mne::viz::qt::to_scene_color(colorForKind(primaryChannelInfo.kind).darker(115));
+        resolvedChannel.displayInfo.default_scale = amplitudeMax > 0.f ? amplitudeMax : 1.f;
         resolvedChannel.displayInfo.bad = false;
-        resolvedChannel.displayInfo.isVirtualChannel = true;
+        resolvedChannel.displayInfo.is_virtual = true;
 
         m_resolvedVirtualChannels.append(resolvedChannel);
         virtualDisplayInfo.push_back(resolvedChannel.displayInfo);
     }
 
-    m_pRawView->model()->setVirtualChannels(virtualDisplayInfo);
+    m_pRawView->model()->set_virtual_channels(virtualDisplayInfo);
 }
 
 //=============================================================================================================
@@ -1327,7 +1296,7 @@ void DataWindow::restartChannelView(int initialSample, bool clearAnnotations)
     m_pRawView->browser().set_channel_filter(m_slSelectedChannels);
 
     const int blockSamples = static_cast<int>(kBlockSeconds * fiffInfo->sfreq);
-    m_pRawView->model()->setMaxStoredSamples(kMaxBlocks * blockSamples);
+    m_pRawView->model()->set_capacity(kMaxBlocks * blockSamples);
 
     m_iCurrentScrollSample = qBound(m_pFiffReader->firstSample(),
                                     initialSample,
@@ -1363,9 +1332,9 @@ void DataWindow::onChannelViewScrollChanged(int sample)
     // setData, and scheduleNextLoad will then load from the redirected position.
     if (m_pFiffReader && m_pFiffReader->isOpen()) {
         auto* model = m_pRawView->model();
-        if (model && model->totalSamples() > 0) {
-            int modelFirst = model->firstSample();
-            int modelEnd = modelFirst + model->totalSamples();
+        if (model && model->sample_count() > 0) {
+            int modelFirst = model->first_sample();
+            int modelEnd = modelFirst + model->sample_count();
             // Jump detected when scroll is outside the loaded range
             if (sample < modelFirst || sample >= modelEnd) {
                 m_iNextLoadSample = qBound(m_pFiffReader->firstSample(),
@@ -1708,7 +1677,7 @@ void DataWindow::customContextMenuRequested(QPoint pos)
     //**************** FilterOperators ****************
     //selected channels
     QMenu* filtOpSubMenu = new QMenu("Apply FilterOperator to selected channel", menu);
-    QMutableMapIterator<QString, std::shared_ptr<PreprocessingOperator>> it(m_pRawModel->operators());
+    QMutableMapIterator<QString, std::shared_ptr<FilterOperator>> it(m_pRawModel->operators());
     while (it.hasNext()) {
         it.next();
         QAction* doApplyFilter = filtOpSubMenu->addAction(tr("%1").arg(it.key()));

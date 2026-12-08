@@ -335,7 +335,8 @@ AverageWindow::AverageWindow(QWidget* parent, QFile& file)
 , m_pAverageLayout(std::make_shared<mne::viz::AverageLayoutFigure>())
 {
     ui->setupUi(this);
-    ui->m_averageLayout->setFigure(m_pAverageLayout);
+    m_pAverageLayoutView = std::make_unique<mne::viz::FigureView>(*m_pAverageLayout);
+    ui->m_averageLayout->setClient(m_pAverageLayoutView.get());
     initMVC(file);
     init();
 }
@@ -349,7 +350,8 @@ AverageWindow::AverageWindow(QWidget* parent)
 , m_pAverageLayout(std::make_shared<mne::viz::AverageLayoutFigure>())
 {
     ui->setupUi(this);
-    ui->m_averageLayout->setFigure(m_pAverageLayout);
+    m_pAverageLayoutView = std::make_unique<mne::viz::FigureView>(*m_pAverageLayout);
+    ui->m_averageLayout->setClient(m_pAverageLayoutView.get());
     initMVC();
     init();
 }
@@ -367,6 +369,7 @@ AverageWindow::AverageWindow(QWidget* parent)
 
 AverageWindow::~AverageWindow()
 {
+    ui->m_averageLayout->setClient(nullptr);
 }
 
 
@@ -380,15 +383,26 @@ AverageModel* AverageWindow::getAverageModel()
 
 //*************************************************************************************************************
 
-void AverageWindow::channelSelectionManagerChanged(const mne::viz::qt::SelectionItem& selection)
+void AverageWindow::channelSelectionManagerChanged(const std::vector<mne::viz::SensorLayout::Sensor>& sensors)
 {
-    // One tile per selected channel
-    m_pAverageLayout->set_channels(selection.averageChannels());
+    // One tile per selected channel, at its layout position
+    std::vector<mne::viz::AverageLayoutFigure::Channel> channels;
+    channels.reserve(sensors.size());
+    for (const mne::viz::SensorLayout::Sensor& sensor : sensors) {
+        mne::viz::AverageLayoutFigure::Channel channel;
+        channel.name = sensor.name;
+        channel.number = 0;
+        channel.position = sensor.position;
+        channel.kind = sensor.kind;
+        channel.unit = sensor.unit;
+        channels.push_back(std::move(channel));
+    }
+    m_pAverageLayout->set_channels(std::move(channels));
 
     //call the onSelection function manually to replot the data for the givven average items
     onSelectionChanged(ui->m_tableView_loadedSets->selectionModel()->selection(), QItemSelection());
 
-    ui->m_averageLayout->fitToContents();
+    m_pAverageLayoutView->fit_to_contents();
 }
 
 
@@ -562,7 +576,7 @@ void AverageWindow::init()
     connect(ui->tabWidget, &QTabWidget::currentChanged, this, [this](int) {
         QTimer::singleShot(0, this, [this]() {
             updateButterflySize();
-            ui->m_averageLayout->fitToContents();
+            m_pAverageLayoutView->fit_to_contents();
         });
     });
 }
@@ -906,7 +920,7 @@ void AverageWindow::refreshPlots()
     }
 
     m_pAverageLayout->refresh();
-    ui->m_averageLayout->fitToContents();
+    m_pAverageLayoutView->fit_to_contents();
 
     //Draw butterfly plot
     m_pButterflyScene->clear();
@@ -1049,7 +1063,7 @@ bool AverageWindow::populateLayoutFromEvoked(const QModelIndexList& selectedRows
         filterUnit = 0; // not used for EEG
     }
 
-    SelectionItem selItem;
+    std::vector<mne::viz::AverageLayoutFigure::Channel> channels;
     const mne::Info& info = firstEvoked->info;
     for (int ch = 0; ch < std::ssize(info.chs); ++ch) {
         const mne::ChannelInfo& chInfo = info.chs[ch];
@@ -1066,15 +1080,17 @@ bool AverageWindow::populateLayoutFromEvoked(const QModelIndexList& selectedRows
                 continue;
         }
 
-        selItem.m_sChannelName.push_back(chInfo.ch_name);
-        selItem.m_iChannelNumber.push_back(ch);
-        selItem.m_iChannelKind.push_back(chInfo.kind);
-        selItem.m_iChannelUnit.push_back(chInfo.unit);
+        mne::viz::AverageLayoutFigure::Channel channel;
+        channel.name = chInfo.ch_name;
+        channel.number = ch;
+        channel.kind = chInfo.kind;
+        channel.unit = chInfo.unit;
         // Project 3D coil/electrode position to 2D
-        selItem.m_qpChannelPosition.push_back(QPointF(chInfo.chpos.r0(0), chInfo.chpos.r0(1)));
+        channel.position = {chInfo.chpos.r0(0), chInfo.chpos.r0(1)};
+        channels.push_back(std::move(channel));
     }
 
-    if (selItem.m_qpChannelPosition.empty())
+    if (channels.empty())
         return false;
 
     // ── Separate co-located channels (e.g. planar grad pairs, or
@@ -1087,18 +1103,18 @@ bool AverageWindow::populateLayoutFromEvoked(const QModelIndexList& selectedRows
         QVector<int> indices;
     };
     QVector<ColocGroup> colocGroups;
-    QVector<bool> handled(selItem.m_qpChannelPosition.size(), false);
-    for (int i = 0; i < std::ssize(selItem.m_qpChannelPosition); ++i) {
+    QVector<bool> handled(static_cast<qsizetype>(channels.size()), false);
+    for (int i = 0; i < std::ssize(channels); ++i) {
         if (handled[i])
             continue;
 
         ColocGroup group;
         group.indices.append(i);
-        for (int j = i + 1; j < std::ssize(selItem.m_qpChannelPosition); ++j) {
+        for (int j = i + 1; j < std::ssize(channels); ++j) {
             if (handled[j])
                 continue;
-            double dx = selItem.m_qpChannelPosition[j].x() - selItem.m_qpChannelPosition[i].x();
-            double dy = selItem.m_qpChannelPosition[j].y() - selItem.m_qpChannelPosition[i].y();
+            double dx = channels[j].position.x - channels[i].position.x;
+            double dy = channels[j].position.y - channels[i].position.y;
             if (std::sqrt(dx * dx + dy * dy) < posTol) {
                 group.indices.append(j);
                 handled[j] = true;
@@ -1109,11 +1125,11 @@ bool AverageWindow::populateLayoutFromEvoked(const QModelIndexList& selectedRows
         if (group.indices.size() > 1) {
             // Sort within group: magnetometer first, then grads by name
             std::sort(group.indices.begin(), group.indices.end(), [&](int a, int b) {
-                int unitA = selItem.m_iChannelUnit[a];
-                int unitB = selItem.m_iChannelUnit[b];
+                int unitA = channels[a].unit;
+                int unitB = channels[b].unit;
                 if (unitA != unitB)
                     return unitA < unitB;
-                return selItem.m_sChannelName[a] < selItem.m_sChannelName[b];
+                return channels[a].name < channels[b].name;
             });
             colocGroups.append(group);
         }
@@ -1124,30 +1140,30 @@ bool AverageWindow::populateLayoutFromEvoked(const QModelIndexList& selectedRows
     // metres (range ~±0.12 for MEG), giving scene coords far smaller
     // than the 120-pixel item width.
     double xMin = 1e10, xMax = -1e10, yMin = 1e10, yMax = -1e10;
-    for (const auto& p : selItem.m_qpChannelPosition) {
-        if (p.x() < xMin)
-            xMin = p.x();
-        if (p.x() > xMax)
-            xMax = p.x();
-        if (p.y() < yMin)
-            yMin = p.y();
-        if (p.y() > yMax)
-            yMax = p.y();
+    for (const auto& channel : channels) {
+        const mne::viz::Point& p = channel.position;
+        if (p.x < xMin)
+            xMin = p.x;
+        if (p.x > xMax)
+            xMax = p.x;
+        if (p.y < yMin)
+            yMin = p.y;
+        if (p.y > yMax)
+            yMax = p.y;
     }
     double xRange = xMax - xMin;
     double yRange = yMax - yMin;
     double maxRange = qMax(xRange, yRange);
     if (maxRange > 1e-10) {
         double nSide = std::ceil(std::sqrt(
-            static_cast<double>(selItem.m_qpChannelPosition.size())));
+            static_cast<double>(channels.size())));
         double targetRange = nSide * 1.5;
         double scale = targetRange / maxRange;
         double xCenter = (xMin + xMax) / 2.0;
         double yCenter = (yMin + yMax) / 2.0;
-        for (int p = 0; p < std::ssize(selItem.m_qpChannelPosition); ++p) {
-            QPointF& pt = selItem.m_qpChannelPosition[p];
-            pt = QPointF((pt.x() - xCenter) * scale,
-                         (pt.y() - yCenter) * scale);
+        for (int p = 0; p < std::ssize(channels); ++p) {
+            mne::viz::Point& pt = channels[p].position;
+            pt = {(pt.x - xCenter) * scale, (pt.y - yCenter) * scale};
         }
     }
 
@@ -1159,21 +1175,18 @@ bool AverageWindow::populateLayoutFromEvoked(const QModelIndexList& selectedRows
         // Compute group center
         double cx = 0, cy = 0;
         for (int k = 0; k < n; ++k) {
-            cx += selItem.m_qpChannelPosition[group.indices[k]].x();
-            cy += selItem.m_qpChannelPosition[group.indices[k]].y();
+            cx += channels[group.indices[k]].position.x;
+            cy += channels[group.indices[k]].position.y;
         }
         cx /= n;
         cy /= n;
         for (int k = 0; k < n; ++k) {
             double angle = 2.0 * std::numbers::pi * k / n - std::numbers::pi / 2.0; // Start from top
-            selItem.m_qpChannelPosition[group.indices[k]] =
-                QPointF(cx + radius * std::cos(angle),
-                        cy + radius * std::sin(angle));
+            channels[group.indices[k]].position = {cx + radius * std::cos(angle), cy + radius * std::sin(angle)};
         }
     }
 
-    selItem.m_bShowAll = true;
-    m_pAverageLayout->set_channels(selItem.averageChannels());
+    m_pAverageLayout->set_channels(std::move(channels));
     return true;
 }
 
@@ -1191,7 +1204,7 @@ void AverageWindow::exportAverageLayoutPlot()
 
     if (!fileName.isEmpty()) {
         // The tiles at their size on screen, as vector graphics or an image
-        const mne::viz::DisplayList figure = ui->m_averageLayout->picture(ui->m_averageLayout->size());
+        const mne::viz::DisplayList figure = m_pAverageLayoutView->picture(ui->m_averageLayout->width(), ui->m_averageLayout->height());
         if (fileName.contains(".svg")) {
             if (const auto written = mne::viz::write_svg(figure, fileName.toStdU16String()); !written) {
                 mne::Log::warning("{}", written.error().what());
@@ -1254,7 +1267,7 @@ void AverageWindow::resizeEvent(QResizeEvent* event)
 {
     Q_UNUSED(event);
 
-    ui->m_averageLayout->fitToContents();
+    m_pAverageLayoutView->fit_to_contents();
     updateButterflySize();
 }
 

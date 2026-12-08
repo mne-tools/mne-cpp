@@ -535,7 +535,7 @@ private:
         int primaryChannel = -1;
         QVector<int> referenceChannels;
         QVector<double> referenceWeights;
-        mne::viz::qt::ChannelDisplayInfo displayInfo;
+        mne::viz::TraceBuffer::ChannelSpec displayInfo;
     };
 
     QVector<VirtualChannelDefinition> m_virtualChannelDefinitions; /**< Requested virtual-channel definitions. */

@@ -57,7 +57,7 @@ ChInfoWindow::~ChInfoWindow()
 
 //*************************************************************************************************************
 
-std::shared_ptr<ChannelInfoModel> ChInfoWindow::getDataModel()
+std::shared_ptr<ChannelTableModel> ChInfoWindow::getDataModel()
 {
     return m_pChannelInfoModel;
 }
@@ -67,7 +67,7 @@ std::shared_ptr<ChannelInfoModel> ChInfoWindow::getDataModel()
 
 void ChInfoWindow::initMVC()
 {
-    m_pChannelInfoModel = std::make_shared<ChannelInfoModel>(this);
+    m_pChannelInfoModel = std::make_shared<ChannelTableModel>();
 }
 
 
@@ -78,6 +78,6 @@ void ChInfoWindow::initTableViews()
     ui->m_tableView_chInfos->setModel(m_pChannelInfoModel.get());
     ui->m_tableView_chInfos->verticalHeader()->setVisible(false);
 
-    connect(m_pChannelInfoModel.get(), &ChannelInfoModel::dataChanged,
+    connect(m_pChannelInfoModel.get(), &ChannelTableModel::modelReset,
             ui->m_tableView_chInfos, &QTableView::resizeColumnsToContents);
 }

@@ -179,9 +179,9 @@ public:
     /**
      * Shows the channels picked in the channel selection view, one tile each.
      *
-     * @param [in] selection   The picked channels with their layout positions.
+     * @param [in] sensors   The picked sensors with their layout positions.
      */
-    void channelSelectionManagerChanged(const mne::viz::qt::SelectionItem& selection);
+    void channelSelectionManagerChanged(const std::vector<mne::viz::SensorLayout::Sensor>& sensors);
 
     //=========================================================================================================
     /**
@@ -373,6 +373,7 @@ private:
     std::unique_ptr<Ui::AverageWindow> ui; /**< Pointer to the qt designer generated ui class.*/
 
     std::shared_ptr<mne::viz::AverageLayoutFigure> m_pAverageLayout; /**< The averages at the sensor positions. */
+    std::unique_ptr<mne::viz::FigureView> m_pAverageLayoutView;      /**< Shows the averages in the layout tab, in any backend. */
 
     QList<QColor> m_lButterflyColors; /**< List which holds 500 randomly generated colors.*/
 

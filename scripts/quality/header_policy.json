@@ -83,7 +83,7 @@
       "src/apps/mne_analyze/plugins/dipolefit/dipolefit.cpp": "keeps <mne/viz/backends/qt/kit/panelwidget.h> and <mne/viz/panels/dipole_fit_panel.h> instead of the viz access header",
       "src/apps/mne_analyze/plugins/events/eventview.cpp": "keeps <mne/viz/backends/qt/kit/panelwidget.h> and <mne/viz/panels/trigger_detection_panel.h> instead of the viz access header",
       "src/apps/mne_analyze/plugins/filtering/filtering.cpp": "keeps <mne/viz/backends/qt/kit/panelwidget.h> and <mne/viz/panels/filter_settings_panel.h> instead of the viz access header",
-      "src/apps/mne_analyze/plugins/rawdataviewer/fiffrawview.cpp": "keeps <mne/viz/backends/qt/plots/helpers/svg_writer.h> instead of the viz access header",
+      "src/apps/mne_analyze/plugins/rawdataviewer/fiffrawview.cpp": "keeps <mne/viz/backends/qt/services/svg_writer.h> instead of the viz access header",
       "src/apps/mne_analyze/plugins/rawdataviewer/fiffrawview.h": "keeps <mne/viz/backends/qt/viewers/abstractview.h> instead of the viz access header",
       "src/apps/mne_analyze/plugins/rawdataviewer/fiffrawviewdelegate.cpp": "keeps <mne/viz/figures/channel_scale.h> instead of the viz access header",
       "src/apps/mne_analyze/plugins/rawdataviewer/rawdataviewer.cpp": "keeps <mne/viz/backends/qt/viewers/helpers/selectionitem.h> instead of the viz access header",

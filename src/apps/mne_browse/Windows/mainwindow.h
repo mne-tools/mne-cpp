@@ -244,7 +244,7 @@ public:
     {
         return m_pEventWindow;
     }
-    mne::viz::qt::PanelWidget* channelSelectionView() const
+    mne::viz::qt::RenderSurfaceView* channelSelectionView() const
     {
         return m_pChannelSelectionView;
     }
@@ -539,7 +539,8 @@ protected:
     AboutWindow* m_pAboutWindow;                                          /**< About widget which displays information about this application.*/
     InformationWindow* m_pInformationWindow;                              /**< Information widget which displays information about this application (log, etc.).*/
     std::shared_ptr<mne::viz::ChannelSelectionPanel> m_pChannelSelection; /**< Picks the channels to show. */
-    mne::viz::qt::PanelWidget* m_pChannelSelectionView;                   /**< Selection manager window which can be used to select channels.*/
+    mne::viz::qt::RenderSurfaceView* m_pChannelSelectionView = nullptr;   /**< Shows the channel selection panel in its dock. */
+    std::unique_ptr<mne::viz::PanelView> m_pChannelSelectionPanelView;    /**< The channel selection panel as drawn by mne_viz. */
     AverageWindow* m_pAverageWindow = nullptr;                            /**< Average window can be used to plot calculated averages in a 2D layout scene.*/
     ScaleWindow* m_pScaleWindow;                                          /**< Scale widget can be used to set the scaling of the different channels types. */
     ChInfoWindow* m_pChInfoWindow;                                        /**< Dock window which shows the information about the curretly loaded data channels. */

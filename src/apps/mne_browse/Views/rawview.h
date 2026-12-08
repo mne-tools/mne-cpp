@@ -55,7 +55,6 @@ class Info;
 
 namespace mne::viz::qt
 {
-class ChannelDataModel;
 class RenderSurfaceView;
 } // namespace mne::viz::qt
 
@@ -70,7 +69,7 @@ namespace MNEBROWSE
 /**
  * @brief The raw-data browser of mne_browse: a qt::RenderSurfaceView showing a toolkit-free viz::TraceBrowserClient.
  *
- * The view owns the ChannelDataModel whose TraceBuffer the browser draws, keeps the window size, zoom and colours
+ * The view owns the RawTraceBuffer the browser draws, keeps the window size, zoom and colours
  * under "<settings path>/..." and turns the browser's callbacks into Qt signals; the right-click menu of the time
  * ruler is a QMenu here. Display settings are made on browser() directly.
  */
@@ -140,9 +139,9 @@ public:
 
     //=========================================================================================================
     /**
-     * @return The model holding the samples, scales and bad flags of the channels.
+     * @return The buffer holding the samples, scales and bad flags of the channels.
      */
-    mne::viz::qt::ChannelDataModel* model() const
+    mne::viz::RawTraceBuffer* model() const
     {
         return m_pModel.get();
     }
@@ -446,7 +445,7 @@ private:
     void applyWindow();
 
     QString m_sSettingsPath;
-    std::unique_ptr<mne::viz::qt::ChannelDataModel> m_pModel;
+    std::unique_ptr<mne::viz::RawTraceBuffer> m_pModel;
     std::unique_ptr<mne::viz::TraceBrowserClient> m_browser;
     mne::viz::qt::RenderSurfaceView* m_pSurfaceView = nullptr;
 
