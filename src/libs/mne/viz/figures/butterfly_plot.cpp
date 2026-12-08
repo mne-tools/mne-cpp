@@ -182,7 +182,7 @@ void ButterflyPlot::drawGFP(Canvas& canvas, int width, int height) const
         }
         const int step = std::max(1, cols / std::max(1, width));
         std::vector<Point> upper;
-        upper.reserve(static_cast<std::size_t>(cols / step + 1));
+        upper.reserve(static_cast<std::size_t>(cols / step) + 1);
         for (int i = 0; i < cols; i += step) {
             const double value = std::min(std::abs(trace.samples[static_cast<std::size_t>(i)]) * scaleY, edge);
             upper.push_back({1.0 + dx * i, -value});

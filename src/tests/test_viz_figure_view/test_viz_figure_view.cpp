@@ -778,7 +778,8 @@ void test_butterfly_axes()
     // Under the pointer a crosshair reads the time and value; it is not part of the picture
     figure.resize(400, 300);
     const Rect area = plot.plot_area(400, 300);
-    const Point at{area.x + 1.0 + (area.width - 2.0) * 20.0 / 50.0, area.y + static_cast<int>(area.height) / 2};
+    const int zeroRow = static_cast<int>(area.height) / 2;
+    const Point at{area.x + 1.0 + (area.width - 2.0) * 20.0 / 50.0, area.y + zeroRow};
     const int before = changes;
     figure.hover(at);
     CHECK(figure.cursor() && changes == before + 1);

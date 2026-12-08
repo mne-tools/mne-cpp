@@ -720,7 +720,8 @@ void TestVizRender::butterflyAxesMapTimeAndValue()
     QVERIFY(area.x > 0 && area.y > 0 && area.right() < 400 && area.bottom() < 300);
     QVERIFY(std::abs(plot.time_at(area.x + 1.0, 400, 300) + 0.020) < 1e-9);
     QVERIFY(std::abs(plot.time_at(area.right() - 1.0, 400, 300) - 0.080) < 1e-9);
-    const double zeroY = area.y + static_cast<int>(area.height) / 2;
+    const int zeroRow = static_cast<int>(area.height) / 2;
+    const double zeroY = area.y + zeroRow;
     QVERIFY(std::abs(plot.value_at(zeroY, 400, 300)) < 1e-24);
     QVERIFY(std::abs(plot.value_at(zeroY - static_cast<int>(area.height) / 4.0, 400, 300) - 2e-12) < 1e-20);
 
