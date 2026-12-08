@@ -1,5 +1,5 @@
 {
-  "$comment": "Ceilings for scripts/quality/measure_access_headers.py (T11.3): per library, the MNE-CPP headers (mne_headers) and the non-blank preprocessed lines from them (mne_lines) that #include <mne/<lib>/<lib>.h> pulls in. Both are deterministic and nearly independent of the platform; measured on 3 Dec 2026 with 10 % headroom, rounded up (mne_acq again after lsl and acq_lsl joined it as acq/lsl, and mne_headers of mne_io after bids joined it as io/bids, D35; mne_engine again on 4 Dec 2026 after it gained its core API: Engine, Node, CompiledGraph, BlockExecutor, NodeRegistry and three nodes, T14.4a; on 5 Dec 2026 the mne_headers of mne_base for CycleClock, DurationHistogram, realtime.h and denormal_flush.h, mne_engine for the timing, trigger and output nodes, and mne_ml and mne_ml_onnx for BoundInference and stateful ONNX inference, T14.1, T14.2 and T14.5; on 6 Dec 2026 mne_base for the control channel and shared memory, mne_engine for live node parameters, the command registry and the Scan nodes, mne_mri for MRI reconstruction and mne_viz_sdl for the host services, D37-D40 and N9; on 7 Dec 2026 mne_viz_sdl again for viz::WorkbenchHost, which SDLHost implements, D43). They may only fall: lower them with --print-ceilings after an access header got lighter. Seconds and all preprocessed lines (standard library, Eigen, Qt) are in the report (doc/release/v<version>/access-header-cost.md), not ratcheted.",
+  "$comment": "Ceilings for scripts/quality/measure_access_headers.py (T11.3): per library, the MNE-CPP headers (mne_headers) and the non-blank preprocessed lines from them (mne_lines) that #include <mne/<lib>/<lib>.h> pulls in. Both are deterministic and nearly independent of the platform; measured on 3 Dec 2026 with 10 % headroom, rounded up (mne_acq again after lsl and acq_lsl joined it as acq/lsl, and mne_headers of mne_io after bids joined it as io/bids, D35; mne_engine again on 4 Dec 2026 after it gained its core API: Engine, Node, CompiledGraph, BlockExecutor, NodeRegistry and three nodes, T14.4a; on 5 Dec 2026 the mne_headers of mne_base for CycleClock, DurationHistogram, realtime.h and denormal_flush.h, mne_engine for the timing, trigger and output nodes, and mne_ml and mne_ml_onnx for BoundInference and stateful ONNX inference, T14.1, T14.2 and T14.5; on 6 Dec 2026 mne_base for the control channel and shared memory, mne_engine for live node parameters, the command registry and the Scan nodes, mne_mri for MRI reconstruction and mne_viz_sdl for the host services, D37-D40 and N9; on 7 Dec 2026 mne_viz_sdl again for viz::WorkbenchHost, which SDLHost implements, D43; mne_viz_qt lowered on 8 Dec 2026 when TimeRulerWidget and PreprocessingOperator left with MNE Analyze Studio, T15.7). They may only fall: lower them with --print-ceilings after an access header got lighter. Seconds and all preprocessed lines (standard library, Eigen, Qt) are in the report (doc/release/v<version>/access-header-cost.md), not ratcheted.",
   "ceilings": {
     "mne_acq": {
       "mne_headers": 27,
@@ -86,8 +86,8 @@
       "mne_lines": 15000
     },
     "mne_viz_qt": {
-      "mne_headers": 74,
-      "mne_lines": 4400
+      "mne_headers": 72,
+      "mne_lines": 4300
     },
     "mne_viz_sdl": {
       "mne_headers": 23,
