@@ -57,6 +57,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <system_error>
 #include <iterator>
 #include <limits>
 #include <memory>
@@ -945,16 +946,21 @@ void test_figure_writer()
     const DisplayList picture = exported.take();
     std::filesystem::create_directories(dir);
     CHECK(FigureWriter::write(picture, dir / "plot.svg").has_value());
-    std::ifstream svg(dir / "plot.svg");
-    const std::string svgText((std::istreambuf_iterator<char>(svg)), std::istreambuf_iterator<char>());
-    CHECK(svgText.find("<svg") != std::string::npos);
+    {
+        // Closed before the directory is removed: Windows does not delete open files
+        std::ifstream svg(dir / "plot.svg");
+        const std::string svgText((std::istreambuf_iterator<char>(svg)), std::istreambuf_iterator<char>());
+        CHECK(svgText.find("<svg") != std::string::npos);
+    }
     CHECK(FigureWriter::write(picture, dir / "plot.PNG", 2.0).has_value());
     const mne::Expected<mne::RasterImage> png = mne::RasterImage::load_png(dir / "plot.PNG");
     CHECK(png && png->width() == 120 && png->height() == 80 && png->pixel(10, 10) == (mne::RGB{70, 130, 180}));
     const mne::Expected<void> unsupported = FigureWriter::write(picture, dir / "plot.pdf");
     CHECK(!unsupported && unsupported.error().code == mne::ErrorCode::Unsupported && !std::filesystem::exists(dir / "plot.pdf"));
     CHECK(!FigureWriter::write(picture, dir / "missing" / "plot.svg"));
-    std::filesystem::remove_all(dir);
+    std::error_code removed;
+    std::filesystem::remove_all(dir, removed);
+    CHECK(!removed);
 }
 
 //=============================================================================================================
