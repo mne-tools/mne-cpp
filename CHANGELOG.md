@@ -2804,6 +2804,45 @@ menu entries and formats are unchanged; a file name without extension gets the o
   surfaces, expected anatomy per gallery figure, failing example runs on placement warnings, rendering oracles and a
   figure review gate. T10.11 plans Qt-free examples.
 
+
+### One library placement of source and sensor values on surfaces (T19.3, D45)
+
+- **`map_source_values()` / `spread_over_surface()`** (mne_viz, `viz/brain/source_surface_mapping.h`, new): the values
+  of the sources of a `SourceSpaces`, clustered or not, on a FreeSurfer surface of the same subject (white, pial,
+  inflated share their vertices), spread as `SurfaceSpread` chooses (`fill_then_smooth` as mne_render,
+  `nearest_within(reach, smoothing)`, `grow(steps)`). A clustered source space's vertno holds label ids; its values
+  land on the vertices of each cluster. Wrong input is an `ErrorCode::InvalidArgument` instead of a silently empty
+  patch: a vertex off the mesh, a cluster without vertices, a surface of another size or hemisphere, a missing
+  hemisphere, values of another length.
+- **`SourceSpaces::locate()` / `SourceLocation`, `SourceSpaces::hemiOf()`, `SourceSpaceHemisphere::sourceVertex()` /
+  `sourceVertices()`** (mne_fwd): the hemisphere, vertex (cluster centroid), vertices, position and name of a source
+  row; `ConnectivityData::setNodePositions(Forward, ...)` uses them.
+- **`BrainSceneView::loadSourceEstimate(const SourceEstimate&, const SourceSpaces&)`**: shows an estimate in memory with
+  its source spaces, placing the rows of a clustered estimate on their centroids itself; no more temporary .stc
+  files with centroids written into the vertices by the examples. `SourceEstimateSession::load()` and
+  `STCLoadingWorker` take estimates in memory.
+- **`NoiseWhitener`** (mne_inv, new): the whitener of the good channels a forward solution, measurement and noise
+  covariance share (names matched by `same_channel()`), applied alike to the gain matrix, evoked data or a data
+  matrix with named rows, as `mne.beamformer.rap_music` whitens before its scan; replaces the whitening blocks of
+  the RAP-MUSIC examples.
+- **`GeometryInfo::channelPositionsInMri()`** (MEG through dev_head_t and head->MRI, EEG through head->MRI) and
+  **`topomap_position()`** (the azimuthal projection of `mne.viz.plot_topomap`) replace the transformations and
+  `project_sensor` of ex_interpolation, ex_fwd_api and ex_compute_forward; ex_interpolation now stops with an error
+  instead of leaving the sensors in device coordinates when the transform cannot be read.
+- **`ErrorCode::InvalidArgument`** added to `mne::ErrorCode`.
+- **Examples**: the 4 MNE, 6 RAP-MUSIC, 5 forward/inverse and 2 connectivity examples drop their own
+  sourceVertices/sourceVerticesOf/spreadOverSurface/spread_over_surface/growRegions/locateSource/centroid code;
+  every gallery figure is unchanged pixel for pixel (the RAP-MUSIC dipole arrows keep their random colours).
+- **New tests**: `test_viz_source_surface_mapping` (locate, placement on vertices and clusters, both hemispheres,
+  bit-identical to the former example helpers, errors, inflated = white, BrainSceneView with clustered source spaces,
+  sensors in MRI coordinates, topomap projection), `test_inv_noise_whitener`.
+
+### Source interpolation without dense tables (8 Dec 2026)
+
+- `SourceEstimateOverlay` uses the fused sparse SCDC, and `GeometryInfo::scdcInterpolationMat` fills its matrix column
+  by column without second copies of its entries; the peak memory of `test_viz_brain_placement` falls from 4.3 GB to
+  2.8 GB (it was stopped by CI's 6 GB guard), and the interactive brain view needs less for a full cortex.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
