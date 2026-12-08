@@ -2530,6 +2530,74 @@ modalities page explains how the task blocks of fNIRS and fUS reach the event st
 - MNE Scan keeps the operator's theme when a saved workspace arrives later, and `ui.screenshot` waits up to two minutes
   for a whole window drawn in software.
 
+
+### One 3-D path: the toolkit-free brain scene replaces the Qt-only 3-D stack (TASK 14, N10/P14; D44, T18.9)
+
+**New in `mne_viz` (`src/libs/mne/viz/brain`, no Qt, `@since 3.0.0`).**
+
+- **`BrainSceneView`**, the interactive 3-D brain scene of MNE Inspect, MNE Align, MNE Analyze, MNE Analyze Studio,
+  `mne_dipole_fit` and the examples, as a `RenderSurfaceClient`: `qt::RenderSurfaceView` draws it with QRhi,
+  `sdl::SDLHost` with SDL GPU, `snapshot()`/`savePng()` with the software renderer (headless, no GPU). It shows the
+  objects of a `BrainSceneTree` (cortical surfaces and annotations, BEM, MEG/EEG sensors and the helmet, digitizer
+  points, dipoles, source spaces, networks) plus intracranial electrodes, up to three MRI slices, a video billboard or
+  decal with a depth frame, live/static markers, a live ray, a probe and the head movement path; one view or two to
+  four panes with their own camera preset and render state, persisted through a `SettingsStore`; orbit, pan, zoom,
+  splitter drags, auto-rotation (`tick()`); hover labels and picks (`PickResult`: cortical vertex, electrode contact,
+  MRI voxel with voxel/orientation/intensity, sensor, BEM, dipole); source estimates and sensor fields from files or
+  real-time streams, delivered through the constructor's `Dispatcher`. Everything it reports is a callback in
+  `callbacks()` instead of a Qt signal. A click on a pane's name opens a **menu of camera presets drawn by the view
+  itself** (`PopupMenu`), the same in Qt and SDL; an application can take the request with `preset_menu_requested`.
+- **`BrainSceneTree`**: the scene's objects as an `ItemTree` with visibility (passed on to children), colour, opacity
+  and a transform per node, listeners for inserted/changed/removed nodes; `addSurface`, `addAnnotation`,
+  `addBemSurface`, `addSensors`, `addDipoles`, `addDigitizerData`, `addSourceSpace`, `addNetwork`, `find`, `remove`.
+- **`MRISliceObject`**: an MRI slice as a textured quad; `orthogonal(volume, point)` cuts the three slices MNE Inspect
+  shows, with `intersect()`, `voxelAt()`, `intensityAt()` and window/level.
+- **`BrainMarker`** (a transient sphere) and **`SceneState` listeners** (`addListener`/`removeListener`), which the
+  MNE Inspect plugins follow instead of the Qt signals of `MultimodalScene`.
+- `qt::QtSettingsStore()` stores in the application's own `QSettings`.
+
+**Removed from `mne_viz_qt`** (`src/libs/mne/viz/backends/qt/3d`, about 10,500 lines, the `MNE_VIZ_QT_3D` define and
+21 API classes). Old -> new:
+
+| Removed (`mne::viz::qt`) | Use instead (`mne::viz`) |
+|---|---|
+| `BrainView`, `BrainViewCore`, `BrainViewHost` | `BrainSceneView` in `qt::RenderSurfaceView` or `sdl::SDLHost` |
+| `BrainWindow` (QWindow host) | `qt::RenderSurfaceView` / `sdl::SDLHost`, which host every `RenderSurfaceClient` |
+| `BrainTreeModel`, `AbstractTreeItem`, `SurfaceTreeItem`, `BEMTreeItem`, `SensorTreeItem`, `DipoleTreeItem`, `SourceSpaceTreeItem`, `NetworkTreeItem`, `DigitizerTreeItem`, `DigitizerSetTreeItem` | `BrainSceneTree` |
+| `MultimodalScene` | `SceneState` with listeners |
+| `SliceObject` | `MRISliceObject` |
+| `VideoOverlay` | `BrainSceneView::pushVideoOverlayFrame()`, `pushVideoDepthFrame()`, `setVideoOverlay...()` |
+| `RayPicker`, `RayHit` | `BrainSceneView::castRay()`, `PickResult`, `intersectWorldRay()` |
+| `MultiViewLayout` | `PaneLayout` |
+| `LiveMarker` | `BrainMarker` |
+| `SourceEstimateManager`, `SensorStreamManager` | `SourceEstimateSession`, `SensorStreamSession` (owned by `BrainSceneView`) |
+| Qt signals of `BrainView` (`timePointChanged`, `hoveredRegionChanged`, `surfacePointClicked`, ...) | `BrainSceneView::callbacks()` (`time_point_changed`, `hovered_region_changed`, `surface_point_clicked`, ...) |
+
+**Applications.** MNE Inspect (main window, pick read-out, electrodes and MRI slices plugins), MNE Align (3-D view;
+`Align3DView::followViewState()` keeps the pane and shader combos in step), MNE Analyze (3-D view plugin; the control
+manager's data tree mirrors the `BrainSceneTree` with check boxes for visibility and Remove), MNE Analyze Studio
+(3-D extension) and `mne_dipole_fit` show `BrainSceneView`. Voxel picks in MNE Inspect's 3-D view now move the MRI
+crosshair. MNE Inspect, Align and Analyze use less Qt than before (ceilings lowered: Align 626 -> 603 tokens,
+Analyze 3215 -> 3214, Inspect 1173 -> 1159; `mne_viz_qt` 2434 -> 1658, public Qt header includes 77 -> 42).
+
+**Examples and tools.** `ex_brain_scene` is Qt-free and opens MNE Inspect's multimodal scene (MRI slices of a
+phantom volume, two depth leads and a grid, a video overlay) with `--show qt|sdl` (`--frames N`, `--png file`); the
+Qt examples with a 3-D view (`ex_fs_surface`, `ex_plot_source_estimate`, `ex_plot_forward`, `ex_coreg`,
+`ex_connectivity`, `ex_connectivity_comparison`, the inverse and clustered-inverse examples) take
+`--backend qt|sdl`. `mne_screenshot_regression` renders the brain view with `BrainSceneView` and needs no Qt
+(`--renderer view|software`; `qt` is accepted as an alias of `view`).
+
+**Tests.** New `test_viz_brain_scene_view` (Qt-free; also in the Qt-free build, like the ported
+`test_multimodal_scene`): tree, slices, panes and settings, frames, picking, overlay labels, the drawn preset menu.
+`test_viz_qt_brainview` became `test_viz_brain_scene_integration` (sample data; the view, tree, sessions, workers and
+renderables, no `mne_viz_qt`); `test_viz_qt_brain_window` was removed, its shader check and a `BrainSceneView` hosted
+in `RenderSurfaceView` moved to `test_viz_qt_render_surface_view`. `test_mne_inspect_multimodal` checks that a voxel
+pick moves the crosshair.
+
+**Documentation.** The 3-D brain scene is documented with `mne_viz` (old -> new table on the Visualization page); the
+`scene_only` screenshot kind renders MNE Inspect's multimodal scene with the software renderer instead of a
+placeholder (new shot `inspect-multimodal/scene` on the multimodal manual page).
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
