@@ -51,12 +51,12 @@ The documented classes this example uses most:
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
-| [`MeshInterpolation`](../../api/viz/mesh-interpolation.mdx) | Visualization |
 | [`GeometryInfo`](../../api/viz/geometry-info.mdx) | Visualization |
+| [`MeshInterpolation`](../../api/viz/mesh-interpolation.mdx) | Visualization |
 | [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
+| [`Log`](../../api/base/log.mdx) | Base |
 | [`BEMSurface`](../../api/fwd/bem-surface.mdx) | Forward |
-| [`BEMSurfaceSet`](../../api/fwd/bem-surface-set.mdx) | Forward |
 
 ## Used in the API reference
 
@@ -271,34 +271,24 @@ int main(int argc, char* argv[])
     // Baseline -200 to 0 ms, as mne.read_evokeds(baseline=(None, 0)); without it the DC offsets of the sensors dominate the field
     Evoked evoked = read_evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0, {{-0.2f, 0.0f}}).value();
 
-    // Build sensor position matrices
-    int nEeg = 0, nMeg = 0;
-    for (const ChannelInfo& info : evoked.info.chs) {
-        if (info.kind == FIFFV_EEG_CH && info.unit == FIFF_UNIT_V)
-            ++nEeg;
-        if (info.kind == FIFFV_MEG_CH && info.unit == FIFF_UNIT_T)
-            ++nMeg;
-    }
-    MatrixX3f eegSensors(nEeg, 3);
-    MatrixX3f megSensors(nMeg, 3);
-    int iEeg = 0, iMeg = 0;
-    for (const ChannelInfo& info : evoked.info.chs) {
-        if (info.kind == FIFFV_EEG_CH && info.unit == FIFF_UNIT_V) {
-            eegSensors.row(iEeg++) = info.chpos.r0.transpose();
-        }
-        if (info.kind == FIFFV_MEG_CH && info.unit == FIFF_UNIT_T) {
-            megSensors.row(iMeg++) = info.chpos.r0.transpose();
+    // The magnetometers, moved from device to MRI coordinates, where the head surface is
+    std::vector<int> magnetometers;
+    for (int ch = 0; ch < std::ssize(evoked.info.chs); ++ch) {
+        if (evoked.info.chs[static_cast<std::size_t>(ch)].kind == FIFFV_MEG_CH && evoked.info.chs[static_cast<std::size_t>(ch)].unit == FIFF_UNIT_T) {
+            magnetometers.push_back(ch);
         }
     }
-
-    // The sensors are in device coordinates, the surface in MRI coordinates
     const auto transHeadMri = mne::read_trans(parser.value(transFileOption).toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
-    if (transHeadMri) {
-        const Matrix4f devMri = transHeadMri->trans * evoked.info.dev_head_t.trans;
-        megSensors = ((megSensors.rowwise().homogeneous() * devMri.transpose()).leftCols<3>()).eval();
-    } else {
-        Log::warning("Sensors stay in device coordinates: {}", transHeadMri.error().what());
+    if (!transHeadMri) {
+        Log::critical("The sensors cannot be placed on the head surface: {}", transHeadMri.error().what());
+        return 1;
     }
+    const auto sensorPositions = GeometryInfo::channelPositionsInMri(evoked.info, magnetometers, *transHeadMri);
+    if (!sensorPositions) {
+        Log::critical("The sensors cannot be placed on the head surface: {}", sensorPositions.error().what());
+        return 1;
+    }
+    const MatrixX3f& megSensors = *sensorPositions;
 
     //acquire surface data
     BEMSurfaceSet t_sensorSurfaceVV((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif").toStdU16String());
@@ -332,13 +322,6 @@ int main(int argc, char* argv[])
 
     // The magnetometer values at the peak of their RMS between 50 and 200 ms, interpolated onto the head surface
     if (FigureWriter::enabled()) {
-        std::vector<int> magnetometers;
-        magnetometers.reserve(static_cast<std::size_t>(nMeg));
-        for (int ch = 0; ch < std::ssize(evoked.info.chs); ++ch) {
-            if (evoked.info.chs[ch].kind == FIFFV_MEG_CH && evoked.info.chs[ch].unit == FIFF_UNIT_T) {
-                magnetometers.push_back(ch);
-            }
-        }
         Index peak = 0;
         double peakRms = -1.0;
         for (Index t = 0; t < evoked.times.size(); ++t) {

@@ -172,85 +172,6 @@ bool near(double value, double expected, double relTol)
     return std::fabs(value - expected) <= relTol * std::fabs(expected);
 }
 
-/** The vertices of a surface and their neighbours along the edges of the mesh. */
-struct SurfaceGraph
-{
-    MatrixX3f rr;                    /**< Vertex positions. */
-    std::vector<VectorXi> neighbors; /**< Neighbours of each vertex. */
-};
-
-//=============================================================================================================
-/**
- * @param[in] surface   A surface.
- *
- * @return The vertices of @p surface and their neighbours.
- */
-SurfaceGraph graph_of(const viz::BrainSurface& surface)
-{
-    return {surface.vertexPositions(), surface.computeNeighbors()};
-}
-
-//=============================================================================================================
-/**
- * Spreads values given at some vertices over the surface: every vertex within @p reach of a source, measured along
- * the edges of the mesh, takes the value of the nearest source; @p smoothing rounds of averaging over the
- * neighbours then soften the borders between sources.
- *
- * @param[in] graph       The surface.
- * @param[in] vertices    Vertex numbers of the sources.
- * @param[in] values      One value per source.
- * @param[in] reach       Largest distance from a source in metres.
- * @param[in] smoothing   Rounds of neighbour averaging.
- *
- * @return One value per vertex of the surface, 0 out of reach.
- */
-VectorXf spread_over_surface(const SurfaceGraph& graph, const VectorXi& vertices, const VectorXd& values, float reach, int smoothing)
-{
-    const MatrixX3f& rr = graph.rr;
-    VectorXf distance = VectorXf::Constant(rr.rows(), std::numeric_limits<float>::max());
-    VectorXf spread = VectorXf::Zero(rr.rows());
-    using Item = std::pair<float, Index>;
-    std::priority_queue<Item, std::vector<Item>, std::greater<>> queue;
-    for (Index s = 0; s < std::min(vertices.size(), values.size()); ++s) {
-        const Index v = vertices(s);
-        if (v >= 0 && v < rr.rows()) {
-            distance(v) = 0.0f;
-            spread(v) = static_cast<float>(values(s));
-            queue.emplace(0.0f, v);
-        }
-    }
-    while (!queue.empty()) {
-        const auto [d, v] = queue.top();
-        queue.pop();
-        if (d > distance(v)) {
-            continue;
-        }
-        for (const int n : graph.neighbors[static_cast<std::size_t>(v)]) {
-            const float next = d + (rr.row(v) - rr.row(n)).norm();
-            if (next < distance(n) && next <= reach) {
-                distance(n) = next;
-                spread(n) = spread(v);
-                queue.emplace(next, n);
-            }
-        }
-    }
-    for (int step = 0; step < smoothing; ++step) {
-        VectorXf smoothed = spread;
-        for (Index v = 0; v < rr.rows(); ++v) {
-            if (distance(v) <= reach) {
-                const VectorXi& around = graph.neighbors[static_cast<std::size_t>(v)];
-                float sum = spread(v);
-                for (const int n : around) {
-                    sum += spread(n);
-                }
-                smoothed(v) = sum / static_cast<float>(around.size() + 1);
-            }
-        }
-        spread = smoothed;
-    }
-    return spread;
-}
-
 //=============================================================================================================
 /**
  * @param[in] t   Position on the colour scale, 0 to 1.
@@ -316,13 +237,14 @@ void draw_colorbar(viz::Canvas& canvas, const viz::Rect& bar, double low, double
  * matter surface of the left hemisphere, seen from the medial side, whole and enlarged around the sources.
  *
  * @param[in] stc           The dSPM estimate of the V1 sources.
+ * @param[in] src           The source spaces of the estimate.
  * @param[in] peakMax       Largest |value| of the V1 sources per sample.
  * @param[in] subjectsDir   FreeSurfer subjects directory of the subject "sample".
  */
-void write_dspm_figure(const SourceEstimate& stc, const MatrixXd& peakMax, const std::filesystem::path& subjectsDir)
+void write_dspm_figure(const SourceEstimate& stc, const SourceSpaces& src, const MatrixXd& peakMax, const std::filesystem::path& subjectsDir)
 {
     const FreeSurferSurface white("sample", 0, "white", subjectsDir);
-    if (white.rr().rows() == 0 || stc.vertices.size() == 0 || stc.vertices.maxCoeff() >= white.rr().rows() || peakMax.cols() != stc.data.cols()) {
+    if (white.rr().rows() == 0 || peakMax.cols() != stc.data.cols()) {
         Log::warning("Cannot show the dSPM estimate: no white surface of 'sample' in {}", subjectsDir.string());
         return;
     }
@@ -340,7 +262,12 @@ void write_dspm_figure(const SourceEstimate& stc, const MatrixXd& peakMax, const
     auto lh = std::make_shared<viz::BrainSurface>();
     lh->fromSurface(white);
     lh->setHemi(0);
-    lh->applySourceEstimateColors(hot_colors(spread_over_surface(graph_of(*lh), stc.vertices, values, 0.005f, 3), static_cast<float>(0.2 * high), static_cast<float>(high)));
+    const auto spread = viz::map_source_values(white, src, values, viz::SurfaceSpread::nearest_within(0.005f, 3));
+    if (!spread) {
+        Log::warning("Cannot show the dSPM estimate: {}", spread.error().what());
+        return;
+    }
+    lh->applySourceEstimateColors(hot_colors(*spread, static_cast<float>(0.2 * high), static_cast<float>(high)));
     viz::BrainSnapshot snapshot;
     snapshot.set_surface("lh_white", lh);
     snapshot.view().surfaceType = "white";
@@ -639,7 +566,7 @@ int main(int argc, char* argv[])
                  "SourceEstimate: CSV and .stc round trips");
 
     if (viz::FigureWriter::enabled()) {
-        write_dspm_figure(stc, labelMax, (data + "/subjects").toStdU16String());
+        write_dspm_figure(stc, fwd.src, labelMax, (data + "/subjects").toStdU16String());
         write_label_figure(stc, {{&labelMean, "mean"}, {&labelMax, "max"}, {&labelFlip, "mean_flip"}});
     }
 

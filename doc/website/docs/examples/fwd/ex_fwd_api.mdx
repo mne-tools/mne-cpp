@@ -243,22 +243,6 @@ void write_model_figure(const std::filesystem::path& bemPath, const mne::Transfo
 
 //=============================================================================================================
 /**
- * @param[in] r        A sensor position, relative to the centre of the head.
- * @param[in] center   The centre of the head in the plane of the map.
- *
- * @return The position of the sensor on a topographic map: projected azimuthally around the centre, as
- *         mne.viz.plot_topomap does.
- */
-viz::Point project_sensor(const Vector3d& r, const Vector2d& center)
-{
-    const double polar = std::acos(std::clamp(r.z() / r.norm(), -1.0, 1.0));
-    const double azimuth = std::atan2(r.y(), r.x());
-    const double distance = polar * r.norm() / (std::numbers::pi / 2.0);
-    return {center.x() + distance * std::cos(azimuth), center.y() + distance * std::sin(azimuth)};
-}
-
-//=============================================================================================================
-/**
  * Writes the magnetometer field of a 10 nAm dipole in the sphere model and in the BEM, on one colour scale, and
  * their difference as topographic maps.
  *
@@ -285,7 +269,7 @@ void write_field_figure(const Info& info, const std::vector<ChannelInfo>& meg, c
         if (meg[c].unit != FIFF_UNIT_T) {
             continue;
         }
-        sensors.push_back({meg[c].ch_name, project_sensor(meg[c].chpos.r0.cast<double>() - center, center.head<2>())});
+        sensors.push_back({meg[c].ch_name, viz::topomap_position(meg[c].chpos.r0.cast<double>() - center, {center.x(), center.y()})});
         const double s = 1e7 * sphere(static_cast<Index>(c)); // T per A m -> fT for 10 nAm
         const double b = 1e7 * bem(static_cast<Index>(c));
         values[0].push_back(s);
