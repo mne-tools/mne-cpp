@@ -42,6 +42,7 @@ cmake --build build/developer-dynamic --target ex_clustered_inverse_rap_music_ra
 | `--fileIn` | The input file &lt;in&gt;. |
 | `--eve` | Path to the event &lt;file&gt;. |
 | `--fwd` | Path to forwad solution &lt;file&gt;. |
+| `--cov` | Path to the noise covariance &lt;file&gt; that whitens the data. |
 | `--subject` | Selected subject &lt;subject&gt;. |
 | `--subjectPath` | Selected subject path &lt;subjectPath&gt;. |
 | `--surfType` | Surface type &lt;type&gt;. |
@@ -64,9 +65,9 @@ The documented classes this example uses most:
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`Log`](../../api/base/log.mdx) | Base |
+| [`Forward`](../../api/fwd/forward.mdx) | Forward |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`EpochData`](../../api/core/epoch-data.mdx) | Data Model |
-| [`Forward`](../../api/fwd/forward.mdx) | Forward |
 | [`MUSICDipolePair`](../../api/inv/music-dipole-pair.mdx) | Inverse |
 | [`Raw`](../../api/core/raw.mdx) | Data Model |
 | [`BrainSceneTree`](../../api/viz/brain-scene-tree.mdx) | Visualization |
@@ -125,7 +126,6 @@ The documented classes this example uses most:
 #include <QCommandLineParser>
 #include <QDir>
 #include <QVector3D>
-#include <QRandomGenerator>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -452,6 +452,7 @@ int main(int argc, char* argv[])
     QCommandLineOption inputOption("fileIn", "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
     QCommandLineOption eventsFileOption("eve", "Path to the event <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif");
     QCommandLineOption fwdOption("fwd", "Path to forwad solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif");
+    QCommandLineOption covFileOption("cov", "Path to the noise covariance <file> that whitens the data.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
     QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
     QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
     QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "orig");
@@ -468,6 +469,7 @@ int main(int argc, char* argv[])
     parser.addOption(inputOption);
     parser.addOption(eventsFileOption);
     parser.addOption(fwdOption);
+    parser.addOption(covFileOption);
     parser.addOption(surfOption);
     parser.addOption(annotOption);
     parser.addOption(subjectOption);
@@ -676,7 +678,8 @@ int main(int argc, char* argv[])
         //       Read a data segment
         //
         event_samp = events(selected(p), 0);
-        from = event_samp + tmin * raw.info.sfreq;
+        // The first sample rounded as mne.Epochs rounds it; a truncated product would start one sample early
+        from = event_samp + static_cast<fiff_int_t>(std::lround(tmin * raw.info.sfreq));
         to = event_samp + floor(tmax * raw.info.sfreq + 0.5);
 
         epoch = new EpochData();
@@ -713,33 +716,14 @@ int main(int argc, char* argv[])
         Log::debug("{} x {}", times.rows(), times.cols());
     }
 
-    // Calculate the average
-    // Option 1 - Random selection
-    VectorXi vecSel(2);
-
-    for (qint32 i = 0; i < vecSel.size(); ++i) {
-        qint32 val = QRandomGenerator::global()->bounded(0, count);
-        vecSel(i) = val;
-    }
-
-    //    //Option 2 - Take all epochs
-    //    VectorXi vecSel(data.size());
-
-    //    for(qint32 i = 0; i < vecSel.size(); ++i)
-    //    {
-    //        vecSel(i) = i;
-    //    }
-
-    //    //Option 3 - Manual selection
-    //    VectorXi vecSel(15);
-    //    vecSel << 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15;
-    std::cout << "Select following epochs to average:\n"
-              << vecSel << std::endl;
+    // The average of every epoch of the event, so that the estimate and its figures are the same in every run
+    const VectorXi vecSel = VectorXi::LinSpaced(static_cast<Eigen::Index>(data.size()), 0, static_cast<int>(data.size()) - 1);
 
     Evoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * raw.info.sfreq + 0.5), vecSel);
+    // Baseline: the mean before the stimulus, so the DC offsets do not enter the signal subspace
+    std::pair<float, float> baseline(tmin, 0.0f);
+    evoked.applyBaselineCorrection(baseline);
 
-    StringList ch_sel_names = t_Fwd.info.ch_names;
-    Evoked pickedEvoked = evoked.pick_channels(ch_sel_names);
 
     //########################################################################################
     // RAP MUSIC Source Estimate
@@ -752,7 +736,28 @@ int main(int argc, char* argv[])
     //
     // Compute inverse solution
     //
-    RAPMUSIC t_rapMusic(t_clusteredFwd, false, numDipolePairs);
+    // RAP-MUSIC compares the signal subspace with lead fields, so magnetometers (T), gradiometers (T/m) and EEG (V)
+    // are whitened with the noise covariance first, as mne.beamformer.rap_music does; unwhitened, the channels with the
+    // largest numbers decide and the dipoles land far from the auditory cortex
+    const Covariance noiseCov = read_cov(parser.value(covFileOption).toStdString()).value().regularize(evoked.info, 0.1, 0.1, 0.1, true);
+    StringList channels;
+    for (const std::string& name : t_clusteredFwd.sol.row_names) {
+        if (std::ranges::contains(evoked.info.ch_names, name) && !std::ranges::contains(evoked.info.bads, name) && std::ranges::contains(noiseCov.names, name) &&
+            !std::ranges::contains(noiseCov.bads, name)) {
+            channels.push_back(name);
+        }
+    }
+    const MatrixXd whitener = compute_whitener(noiseCov.prepare_noise_cov(evoked.info, channels)).first;
+    Forward whitenedFwd = t_clusteredFwd.pick_channels(channels);
+    Evoked pickedEvoked = evoked.pick_channels(channels);
+    if (whitenedFwd.sol.row_names != channels || pickedEvoked.info.ch_names != channels || whitener.rows() != std::ssize(channels)) {
+        Log::critical("The forward solution, the evoked data and the noise covariance do not share their channels.");
+        return 1;
+    }
+    whitenedFwd.sol.data = whitener * whitenedFwd.sol.data;
+    pickedEvoked.data = whitener * pickedEvoked.data;
+
+    RAPMUSIC t_rapMusic(whitenedFwd, false, numDipolePairs);
 
     int iWinSize = 200;
     if (doMovie) {
@@ -805,12 +810,21 @@ int main(int argc, char* argv[])
         }
     }
 
-    // Figures for the documentation: the dipole pairs of the average, rendered without a window, then the example ends
+    // Figures for the documentation: the dipole pairs of the auditory response 50 to 150 ms after the stimulus, rendered
+    // without a window, then the example ends; the whole epoch also holds later and slower components
     if (FigureWriter::enabled()) {
+        Index first = 0;
+        while (first < evoked.times.size() && evoked.times(first) < 0.05f) {
+            ++first;
+        }
+        Index last = first;
+        while (last < evoked.times.size() && evoked.times(last) <= 0.15f) {
+            ++last;
+        }
         std::vector<MUSICDipolePair<double>> pairs;
-        t_rapMusic.calculateInverse(pickedEvoked.data, pairs);
+        t_rapMusic.calculateInverse(pickedEvoked.data.middleCols(first, last - first), pairs);
         const bool written = writeDipolePairFigure(pairs, t_clusteredFwd, t_surfSet,
-                                                   std::format("the average of {} epochs of event {}, {:.0f} to {:.0f} ms", vecSel.size(), event, 1000.0 * tmin, 1000.0 * tmax));
+                                                   std::format("the average of {} epochs of event {}, 50 to 150 ms", vecSel.size(), event));
         return written ? 0 : 1;
     }
 
