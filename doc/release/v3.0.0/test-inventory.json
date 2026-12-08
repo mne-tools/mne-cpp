@@ -9603,7 +9603,7 @@
         "test-data"
       ],
       "gui": true,
-      "qskip_sites": 9,
+      "qskip_sites": 10,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
