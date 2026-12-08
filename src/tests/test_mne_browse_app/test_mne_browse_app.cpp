@@ -93,6 +93,7 @@ private slots:
     void initTestCase();
     void constructsAndRendersMainWindow();
     void recomputesEvokedLikePython();
+    void exportsTheButterflyAndFilterPlots();
     void computesAndSavesCovarianceLikePython();
     void eventMarkersUseEventTypeColors();
     void rawViewRulerMenuShortcutsAndSettings();
@@ -279,6 +280,63 @@ void TestMneBrowseApp::recomputesEvokedLikePython()
     for (int x = 50; x < histogram.width() - 20; ++x)
         fullBin = fullBin || QColor(histogram.pixel(x, 21)) == QColor(70, 130, 180);
     QVERIFY(fullBin);
+    window->hide();
+    QCoreApplication::processEvents();
+}
+
+//=============================================================================================================
+
+void TestMneBrowseApp::exportsTheButterflyAndFilterPlots()
+{
+    const QString rawPath = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
+    if (!QFile::exists(rawPath))
+        QSKIP("Sample test data not found");
+
+    QSettings settings;
+    settings.setValue("MainWindow/Averaging/eventCodes", QStringList{"1"});
+    settings.setValue("MainWindow/Averaging/preStimMs", 100);
+    settings.setValue("MainWindow/Averaging/postStimMs", 300);
+    settings.setValue("MainWindow/Averaging/applyBaseline", true);
+    settings.setValue("MainWindow/Averaging/baselineFromMs", -100);
+    settings.setValue("MainWindow/Averaging/baselineToMs", 0);
+    settings.setValue("MainWindow/Averaging/dropRejected", false);
+    settings.sync();
+
+    auto* window = makeWindow();
+    window->resize(1200, 800);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    window->applyCommandLineOptions(rawPath, QString(), 1.0, 40.0);
+    findAction(window, QStringLiteral("Recompute Last Evoked"))->trigger();
+    QCoreApplication::processEvents();
+    QVERIFY(window->findChild<AverageWindow*>()->getAverageModel()->isFileLoaded());
+
+    // Both plots are mne_viz figures in a RenderSurfaceView; the export picks the format by the chosen file
+    for (const char* name : {"m_butterflyPlot", "m_filterPlot"}) {
+        auto* view = window->findChild<mne::viz::qt::RenderSurfaceView*>(QString::fromLatin1(name));
+        QVERIFY2(view && view->client(), name);
+    }
+    QTemporaryDir dir;
+    const auto exportTo = [&window](const QString& button, const QString& path) {
+        answerNextModal([path](QWidget* pModal) {
+            auto* dialog = qobject_cast<QFileDialog*>(pModal);
+            dialog->setDirectory(QFileInfo(path).absolutePath());
+            dialog->findChild<QLineEdit*>(QStringLiteral("fileNameEdit"))->setText(QFileInfo(path).fileName());
+            static_cast<QDialog*>(dialog)->accept();
+        });
+        window->findChild<QPushButton*>(button)->click();
+        QCoreApplication::processEvents();
+    };
+    exportTo(QStringLiteral("m_pushButton_exportButterflyPlot"), dir.filePath("butterfly.svg"));
+    QFile svg(dir.filePath("butterfly.svg"));
+    QVERIFY(svg.open(QIODevice::ReadOnly));
+    const QByteArray document = svg.readAll();
+    QVERIFY(document.contains("<svg") && document.contains("Time (ms)") && document.contains("fT/cm"));
+
+    exportTo(QStringLiteral("m_pushButton_exportPlot"), dir.filePath("filter.png"));
+    const QImage filter(dir.filePath("filter.png"));
+    QVERIFY(!filter.isNull() && filter.width() > 100);
+
     window->hide();
     QCoreApplication::processEvents();
 }

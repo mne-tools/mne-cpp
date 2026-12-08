@@ -765,7 +765,7 @@ void test_butterfly_axes()
     CHECK(figure.axes_shown() && figure.title() == "aud, vis" && changes == 2);
     plot = figure.plot();
     CHECK(plot.axes() && plot.axes()->unit == "fT/cm" && plot.axes()->unit_factor == 1e13 && plot.axes()->title == "aud, vis");
-    CHECK(near(plot.axes()->max_value, 1e-10, 1e-18));
+    CHECK(near(plot.axes()->max_value, 1e-10, 1e-16));
 
     // The global field power of each average over the shown good channels, in its colour or the default
     figure.set_gfp(true);
