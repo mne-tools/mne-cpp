@@ -19,8 +19,8 @@
  *    so that the gallery figures stay the same;
  *  - input that does not fit together is an error: a vertex off the mesh, a cluster without vertices, a missing or
  *    swapped hemisphere, values of another length;
- *  - BrainSceneView::loadSourceEstimate() with the clustered source spaces colours the cortex as the examples did by
- *    writing the centroids into the estimate;
+ *  - source_value_matrix() is map_source_values() as a matrix, and BrainSceneView::loadSourceEstimate() colours the
+ *    cortex with it as map_source_values() places the values: a cluster's value on all vertices of the cluster;
  *  - GeometryInfo::channelPositionsInMri() and topomap_position() place sensors as a direct transformation and the
  *    closed form do.
  * The inflated surfaces of the MNE sample data set, when installed, must give the same topological spreading as the
@@ -542,76 +542,161 @@ void test_shared_vertices(const Forward& clustered, const std::array<FreeSurferS
 
 //=============================================================================================================
 
-void test_scene_view(const Forward& clustered, const std::array<FreeSurferSurface, 2>& white, const std::filesystem::path& scratch)
+void test_value_matrix(const Forward& fwd, const Forward& clustered, const std::array<FreeSurferSurface, 2>& white)
 {
-    // An estimate of the clustered sources: one sample of random magnitudes
-    SourceEstimate stc;
-    stc.data = source_values(clustered.nsource, 5);
-    stc.vertices = Eigen::VectorXi(clustered.nsource);
-    stc.vertices << clustered.src[0].vertno, clustered.src[1].vertno;
-    stc.tmin = 0.0f;
-    stc.tstep = 0.001f;
-    stc.times = Eigen::RowVectorXf::Zero(1);
-
-    // The colours of the cortex: from the estimate with its source spaces, and as the examples did, from files with
-    // the centroids written into the vertices
-    std::array<std::array<std::vector<std::uint32_t>, 2>, 2> drawn;
-    for (std::size_t route = 0; route < drawn.size(); ++route) {
-        TaskQueue queue;
-        BrainSceneTree tree;
-        BrainSceneView view(queue.dispatcher());
-        view.setTree(&tree);
+    // The matrix of each spreading times the values of a hemisphere is map_source_values(), up to float rounding
+    double largest = 0.0;
+    for (const Forward* forward : {&fwd, &clustered}) {
+        const Eigen::VectorXd values = source_values(forward->nsource, 13);
         for (int hemi = 0; hemi < 2; ++hemi) {
-            tree.addSurface("sample", hemi == 0 ? "lh" : "rh", "white", white[static_cast<std::size_t>(hemi)]);
-        }
-        view.setActiveSurface("white");
-        int loaded = -1;
-        view.callbacks().source_estimate_loaded = [&loaded](int numTimePoints) {
-            loaded = numTimePoints;
-        };
-        if (route == 0) {
-            CHECK(view.loadSourceEstimate(stc, clustered.src).has_value());
-        } else {
-            const Eigen::Index nLh = clustered.src[0].vertno.size();
-            for (int hemi = 0; hemi < 2; ++hemi) {
-                const std::vector<std::int32_t>& centroids = clustered.src.hemisphereAt(hemi)->cluster_info.centroidVertno;
-                SourceEstimate part;
-                part.data = hemi == 0 ? Eigen::MatrixXd(stc.data.topRows(nLh)) : Eigen::MatrixXd(stc.data.bottomRows(stc.data.rows() - nLh));
-                part.vertices = Eigen::Map<const Eigen::VectorXi>(centroids.data(), std::ssize(centroids));
-                part.tmin = stc.tmin;
-                part.tstep = stc.tstep;
-                part.times = stc.times;
-                CHECK(part.write(scratch / (hemi == 0 ? "centroids-lh.stc" : "centroids-rh.stc")).has_value());
-            }
-            CHECK(view.loadSourceEstimate(scratch / "centroids-lh.stc", scratch / "centroids-rh.stc"));
-        }
-        for (int wait = 0; wait < 6000 && loaded < 0; ++wait) {
-            if (!queue.pump()) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            const FreeSurferSurface& surface = white[static_cast<std::size_t>(hemi)];
+            const Eigen::Index first = hemi == 0 ? 0 : forward->src[0].vertno.size();
+            const Eigen::Index count = forward->src[hemi].vertno.size();
+            for (const SurfaceSpread spread : {SurfaceSpread::fill_then_smooth(5), SurfaceSpread::nearest_within(0.012f, 4), SurfaceSpread::grow(3)}) {
+                const auto matrix = source_value_matrix(surface, forward->src, spread);
+                const auto mapped = map_source_values(surface, forward->src, values, spread);
+                CHECK(matrix.has_value() && mapped.has_value());
+                if (!matrix || !mapped) {
+                    continue;
+                }
+                CHECK(matrix->rows() == surface.rr().rows() && matrix->cols() == count);
+                const Eigen::VectorXf product = *matrix * values.segment(first, count).cast<float>();
+                const double error = (product - *mapped).cwiseAbs().maxCoeff() / mapped->cwiseAbs().maxCoeff();
+                largest = std::max(largest, error);
+                CHECK(error < 1e-5);
+                if (spread.method != SurfaceSpreadMethod::FillThenSmooth) {
+                    // Without averaging the values are copied: exact
+                    CHECK(spread.steps == 4 || product == *mapped);
+                }
             }
         }
-        CHECK(loaded == 1);
-        view.setSourceThresholds(1.0f, 5.0f, 10.0f);
-        view.setTimePoint(0);
-        for (int hemi = 0; hemi < 2; ++hemi) {
-            const auto surface = view.surfaces().find(std::string(hemi == 0 ? "lh" : "rh") + "_white");
-            CHECK(surface != view.surfaces().end());
-            if (surface == view.surfaces().end()) {
-                continue;
-            }
-            const GPUStream stream = surface->second->colorStream();
-            const auto* colors = static_cast<const std::uint32_t*>(stream.data);
-            drawn[route][static_cast<std::size_t>(hemi)].assign(colors, colors + surface->second->vertexCount());
-        }
-
-        // Wrong input is an error, not an empty cortex
-        SourceEstimate fewer = stc;
-        fewer.data = stc.data.topRows(stc.data.rows() - 1);
-        const auto rejected = view.loadSourceEstimate(fewer, clustered.src);
-        CHECK(!rejected && rejected.error().code == ErrorCode::InvalidArgument);
     }
-    CHECK(!drawn[0][0].empty() && drawn[0] == drawn[1]);
-    std::printf("  the clustered estimate coloured as from the files with the centroids\n");
+    // The mesh form checks the triangles
+    const Eigen::MatrixX3i badTriangles = Eigen::MatrixX3i::Constant(1, 3, static_cast<int>(white[0].rr().rows()));
+    CHECK(!source_value_matrix(white[0].rr(), badTriangles, 0, fwd.src).has_value());
+    CHECK(!source_value_matrix(white[0].rr(), white[0].tris(), 1, fwd.src).has_value());
+    std::printf("  matrices: largest relative difference to map_source_values %.2g\n", largest);
+}
+
+//=============================================================================================================
+
+/** The source spaces of every vertex of each hemisphere of @p src, without clusters. */
+SourceSpaces every_vertex(const SourceSpaces& src)
+{
+    SourceSpaces vertices = src;
+    for (int hemi = 0; hemi < vertices.size(); ++hemi) {
+        SourceSpaceHemisphere* hemisphere = vertices.hemisphereAt(hemi);
+        hemisphere->cluster_info.clear();
+        hemisphere->vertno = Eigen::VectorXi::LinSpaced(hemisphere->np, 0, hemisphere->np - 1);
+        hemisphere->inuse = Eigen::VectorXi::Ones(hemisphere->np);
+        hemisphere->nuse = hemisphere->np;
+    }
+    return vertices;
+}
+
+//=============================================================================================================
+
+/** The source colours a BrainSceneView draws on the white surfaces for an estimate of one sample. */
+std::array<std::vector<std::uint32_t>, 2> view_colors(const SourceEstimate& stc, const SourceSpaces& src, const SurfaceSpread& spread, const std::array<FreeSurferSurface, 2>& white)
+{
+    std::array<std::vector<std::uint32_t>, 2> drawn;
+    TaskQueue queue;
+    BrainSceneTree tree;
+    BrainSceneView view(queue.dispatcher());
+    view.setTree(&tree);
+    for (int hemi = 0; hemi < 2; ++hemi) {
+        tree.addSurface("sample", hemi == 0 ? "lh" : "rh", "white", white[static_cast<std::size_t>(hemi)]);
+    }
+    view.setActiveSurface("white");
+    int loaded = -1;
+    view.callbacks().source_estimate_loaded = [&loaded](int numTimePoints) {
+        loaded = numTimePoints;
+    };
+    CHECK(view.loadSourceEstimate(stc, src, spread).has_value());
+    for (int wait = 0; wait < 6000 && loaded < 0; ++wait) {
+        if (!queue.pump()) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+    }
+    CHECK(loaded == 1);
+    view.setSourceColormap("Hot");
+    view.setSourceThresholds(1.0f, 5.0f, 10.0f);
+    view.setTimePoint(0);
+    for (int hemi = 0; hemi < 2; ++hemi) {
+        const auto surface = view.surfaces().find(std::string(hemi == 0 ? "lh" : "rh") + "_white");
+        CHECK(surface != view.surfaces().end());
+        if (surface == view.surfaces().end()) {
+            continue;
+        }
+        const GPUStream stream = surface->second->colorStream();
+        const auto* colors = static_cast<const std::uint32_t*>(stream.data);
+        drawn[static_cast<std::size_t>(hemi)].assign(colors, colors + surface->second->vertexCount());
+    }
+
+    // Wrong input is an error, not an empty cortex
+    SourceEstimate fewer = stc;
+    fewer.data = stc.data.topRows(stc.data.rows() - 1);
+    const auto rejected = view.loadSourceEstimate(fewer, src);
+    CHECK(!rejected && rejected.error().code == ErrorCode::InvalidArgument);
+    return drawn;
+}
+
+//=============================================================================================================
+
+void test_scene_view(const Forward& fwd, const Forward& clustered, const std::array<FreeSurferSurface, 2>& white)
+{
+    const SourceSpaces vertices = every_vertex(fwd.src);
+    for (const Forward* forward : {&clustered, &fwd}) {
+        // An estimate of one sample of random magnitudes
+        SourceEstimate stc;
+        stc.data = source_values(forward->nsource, 5);
+        stc.vertices = Eigen::VectorXi(forward->nsource);
+        stc.vertices << forward->src[0].vertno, forward->src[1].vertno;
+        stc.tmin = 0.0f;
+        stc.tstep = 0.001f;
+        stc.times = Eigen::RowVectorXf::Zero(1);
+
+        // The same values placed by map_source_values(), shown vertex by vertex without spreading
+        SourceEstimate placed;
+        placed.data = Eigen::MatrixXd(white[0].rr().rows() + white[1].rr().rows(), 1);
+        for (int hemi = 0; hemi < 2; ++hemi) {
+            const auto mapped = map_source_values(white[static_cast<std::size_t>(hemi)], forward->src, stc.data.col(0));
+            CHECK(mapped.has_value());
+            if (mapped) {
+                placed.data.col(0).segment(hemi == 0 ? 0 : white[0].rr().rows(), mapped->size()) = mapped->cast<double>();
+            }
+        }
+        placed.vertices = Eigen::VectorXi(placed.data.rows());
+        placed.vertices << vertices[0].vertno, vertices[1].vertno;
+        placed.tmin = stc.tmin;
+        placed.tstep = stc.tstep;
+        placed.times = stc.times;
+
+        const auto drawn = view_colors(stc, forward->src, SurfaceSpread::fill_then_smooth(5), white);
+        const auto expected = view_colors(placed, vertices, SurfaceSpread::grow(0), white);
+        int different = 0;
+        int largest = 0;
+        std::size_t coloured = 0;
+        for (std::size_t hemi = 0; hemi < 2; ++hemi) {
+            CHECK(!drawn[hemi].empty() && drawn[hemi].size() == expected[hemi].size());
+            for (std::size_t v = 0; v < std::min(drawn[hemi].size(), expected[hemi].size()); ++v) {
+                const std::uint32_t a = drawn[hemi][v];
+                const std::uint32_t b = expected[hemi][v];
+                int channel = 0;
+                for (int shift = 0; shift < 32; shift += 8) {
+                    channel = std::max(channel, std::abs(static_cast<int>((a >> shift) & 0xFFu) - static_cast<int>((b >> shift) & 0xFFu)));
+                }
+                different += channel > 0 ? 1 : 0;
+                largest = std::max(largest, channel);
+                coloured += (a & 0xFFu) != ((a >> 16) & 0xFFu) ? 1 : 0;
+            }
+        }
+        const std::size_t total = drawn[0].size() + drawn[1].size();
+        std::printf("  %s: %zu of %zu vertices coloured; the view differs from map_source_values on %d vertices by at most %d of 255\n",
+                    forward == &fwd ? "unclustered" : "clustered", coloured, total, different, largest);
+        CHECK(coloured > total / 10);
+        CHECK(largest <= 1 && different * 1000 < static_cast<int>(total));
+    }
 }
 
 //=============================================================================================================
@@ -698,12 +783,10 @@ int main()
     } else {
         std::printf("SKIP inflated surfaces: the MNE sample data set is not installed\n");
     }
+    std::printf("source_value_matrix:\n");
+    test_value_matrix(fwd, clustered, white);
     std::printf("BrainSceneView::loadSourceEstimate:\n");
-    const std::filesystem::path scratch = std::filesystem::temp_directory_path() / ("test_viz_source_surface_mapping_" + std::to_string(std::random_device{}()));
-    std::filesystem::create_directories(scratch);
-    test_scene_view(clustered, white, scratch);
-    std::error_code removed;
-    std::filesystem::remove_all(scratch, removed);
+    test_scene_view(fwd, clustered, white);
 
     std::printf("Sensors:\n");
     const Evoked evoked = read_evoked(data / "MEG/sample/sample_audvis-ave.fif", 0).value();

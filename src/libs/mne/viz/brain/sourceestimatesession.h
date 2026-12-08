@@ -25,6 +25,7 @@
 //=============================================================================================================
 
 #include "../viz_global.h"
+#include <mne/base/error.h>
 #include "../host/dispatcher.h"
 
 //=============================================================================================================
@@ -32,6 +33,7 @@
 //=============================================================================================================
 
 #include <Eigen/Core>
+#include <Eigen/SparseCore>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -131,13 +133,16 @@ public:
      * @param[in] rhEstimate         Estimate of the right hemisphere, its vertices rows of the right surface; empty for none.
      * @param[in] surfaces           FreeSurferSurface map for finding lh/rh brain surfaces.
      * @param[in] activeSurfaceType  Active surface type name (e.g. "pial").
+     * @param[in] builder            Builds the interpolation matrix of each hemisphere; empty for the geodesic
+     *                               interpolation from the vertices of the estimates.
      * @return true if loading was started, false on error.
      *
      * @since 3.0.0
      */
     bool load(const mne::SourceEstimate& lhEstimate, const mne::SourceEstimate& rhEstimate,
               const std::map<std::string, std::shared_ptr<BrainSurface>>& surfaces,
-              const std::string& activeSurfaceType);
+              const std::string& activeSurfaceType,
+              const std::function<mne::Expected<Eigen::SparseMatrix<float>>(const BrainSurface&, int)>& builder = {});
 
     /**
      * Cancel any in-progress STC loading / interpolation and wait for the thread to finish.

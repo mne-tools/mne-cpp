@@ -1699,7 +1699,7 @@ bool BrainSceneView::loadSourceEstimate(const std::filesystem::path& lhPath, con
 
 //=============================================================================================================
 
-mne::Expected<void> BrainSceneView::loadSourceEstimate(const mne::SourceEstimate& stc, const mne::SourceSpaces& src)
+mne::Expected<void> BrainSceneView::loadSourceEstimate(const mne::SourceEstimate& stc, const mne::SourceSpaces& src, const SurfaceSpread& spread)
 {
     std::array<mne::SourceEstimate, 2> hemispheres;
     Eigen::Index first = 0;
@@ -1739,7 +1739,19 @@ mne::Expected<void> BrainSceneView::loadSourceEstimate(const mne::SourceEstimate
     if (first != stc.data.rows()) {
         return mne::fail(mne::ErrorCode::InvalidArgument, "an estimate of {} sources on source spaces with {}", stc.data.rows(), first);
     }
-    if (!m_sourceSession.load(hemispheres[0], hemispheres[1], m_surfaces, m_activeSurfaceType)) {
+    // Each hemisphere's matrix of map_source_values() on its surface, built on the loading thread
+    const auto sources = std::make_shared<const mne::SourceSpaces>(src);
+    const auto builder = [sources, spread](const BrainSurface& surface, int hemi) {
+        const std::vector<std::uint32_t> indices = surface.triangleIndices();
+        Eigen::MatrixX3i tris(std::ssize(indices) / 3, 3);
+        for (Eigen::Index t = 0; t < tris.rows(); ++t) {
+            for (Eigen::Index k = 0; k < 3; ++k) {
+                tris(t, k) = static_cast<int>(indices[static_cast<std::size_t>(3 * t + k)]);
+            }
+        }
+        return source_value_matrix(surface.vertexPositions(), tris, hemi, *sources, spread);
+    };
+    if (!m_sourceSession.load(hemispheres[0], hemispheres[1], m_surfaces, m_activeSurfaceType, builder)) {
         return mne::fail(mne::ErrorCode::NotFound, "no brain surface to show the source estimate on");
     }
     return {};

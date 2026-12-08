@@ -36,6 +36,7 @@
 #include "pickresult.h"
 #include "rendertypes.h"
 #include "sensorfieldmapper.h"
+#include "source_surface_mapping.h"
 #include "sourceestimatesession.h"
 #include "streams/sensorstreamsession.h"
 #include "viewstate.h"
@@ -452,11 +453,13 @@ public:
     bool loadSourceEstimate(const std::filesystem::path& lhPath, const std::filesystem::path& rhPath);
 
     /**
-     * Shows a source estimate on the brain surfaces of the active type. The rows of each hemisphere stand on their
-     * vertices; those of a clustered source space, whose vertno holds label ids, on the centroids of their clusters.
+     * Shows a source estimate on the brain surfaces of the active type as map_source_values() places it and the
+     * figures show it: the value of each source on its vertex, that of a cluster of a clustered source space (whose
+     * vertno holds label ids) on all vertices of the cluster, spread over the mesh as @p spread chooses.
      *
-     * @param[in] stc   The estimate, one row per source of @p src, the sources of its first source space first.
-     * @param[in] src   The source spaces of the estimate, clustered or not.
+     * @param[in] stc      The estimate, one row per source of @p src, the sources of its first source space first.
+     * @param[in] src      The source spaces of the estimate, clustered or not.
+     * @param[in] spread   How the values spread over the mesh, as in the figures by default.
      *
      * @return Nothing once loading started; ErrorCode::InvalidArgument if the rows are not the sources of @p src, a
      *         source has no vertex on its surface, a brain surface has another number of vertices than its source
@@ -464,7 +467,8 @@ public:
      *
      * @since 3.0.0
      */
-    [[nodiscard]] mne::Expected<void> loadSourceEstimate(const mne::SourceEstimate& stc, const mne::SourceSpaces& src);
+    [[nodiscard]] mne::Expected<void> loadSourceEstimate(const mne::SourceEstimate& stc, const mne::SourceSpaces& src,
+                                                         const SurfaceSpread& spread = SurfaceSpread::fill_then_smooth(5));
 
     /** @param[in] fifPath Measurement file. @return Whether sensors or digitizers were added to the tree. @since 3.0.0 */
     bool loadSensors(const std::filesystem::path& fifPath);

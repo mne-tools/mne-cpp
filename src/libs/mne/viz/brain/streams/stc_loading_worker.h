@@ -29,6 +29,7 @@
 //=============================================================================================================
 
 #include <mne/viz/viz_global.h>
+#include <mne/base/error.h>
 #include <mne/inv/source_estimate.h>
 
 //=============================================================================================================
@@ -68,6 +69,14 @@ namespace mne::viz
 class VIZSHARED_EXPORT STCLoadingWorker
 {
 public:
+    /**
+     * Builds the interpolation matrix of a hemisphere on its surface: one row per vertex, one column per row of
+     * the hemisphere's estimate.
+     *
+     * @since 3.0.0
+     */
+    using InterpolationBuilder = std::function<mne::Expected<Eigen::SparseMatrix<float>>(const BrainSurface& surface, int hemi)>;
+
     //=========================================================================================================
     /**
      * Constructor
@@ -93,6 +102,8 @@ public:
      * @param[in] lhSurface      Pointer to left hemisphere surface.
      * @param[in] rhSurface      Pointer to right hemisphere surface.
      * @param[in] cancelDist     Cancel distance for interpolation.
+     * @param[in] builder        Builds the interpolation matrices; empty for the geodesic interpolation from the
+     *                           vertices of the estimates.
      *
      * @since 3.0.0
      */
@@ -100,7 +111,8 @@ public:
                      mne::SourceEstimate rhEstimate,
                      BrainSurface* lhSurface,
                      BrainSurface* rhSurface,
-                     double cancelDist = 0.05);
+                     double cancelDist = 0.05,
+                     InterpolationBuilder builder = {});
 
     //=========================================================================================================
     /**
@@ -237,6 +249,7 @@ private:
     BrainSurface* m_lhSurface;      /**< Pointer to LH surface. */
     BrainSurface* m_rhSurface;      /**< Pointer to RH surface. */
     double m_cancelDist;            /**< Cancel distance for interpolation. */
+    InterpolationBuilder m_builder; /**< Builds the interpolation matrices, if set. */
 
     mne::SourceEstimate m_stcLh; /**< Loaded LH source estimate. */
     mne::SourceEstimate m_stcRh; /**< Loaded RH source estimate. */

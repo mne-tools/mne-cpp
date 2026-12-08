@@ -54,10 +54,12 @@ STCLoadingWorker::STCLoadingWorker(mne::SourceEstimate lhEstimate,
                                    mne::SourceEstimate rhEstimate,
                                    BrainSurface* lhSurface,
                                    BrainSurface* rhSurface,
-                                   double cancelDist)
+                                   double cancelDist,
+                                   InterpolationBuilder builder)
 : m_lhSurface(lhSurface)
 , m_rhSurface(rhSurface)
 , m_cancelDist(cancelDist)
+, m_builder(std::move(builder))
 , m_stcLh(std::move(lhEstimate))
 , m_stcRh(std::move(rhEstimate))
 , m_hasLh(!m_stcLh.empty())
@@ -174,6 +176,41 @@ void STCLoadingWorker::process()
     if (m_cancelled.load(std::memory_order_relaxed)) {
         if (m_finishedCallback) {
             m_finishedCallback(false);
+        }
+        return;
+    }
+
+    // The interpolation matrices from the builder, as the library places the values of the sources
+    if (m_builder) {
+        for (const int hemi : {0, 1}) {
+            BrainSurface* surface = hemi == 0 ? m_lhSurface : m_rhSurface;
+            const mne::SourceEstimate& stc = hemi == 0 ? m_stcLh : m_stcRh;
+            if (!(hemi == 0 ? m_hasLh : m_hasRh) || !surface) {
+                continue;
+            }
+            if (m_progressCallback) {
+                m_progressCallback(hemi == 0 ? 10 : 50, std::format("Placing the {} sources on the surface...", hemi == 0 ? "LH" : "RH"));
+            }
+            auto matrix = m_builder(*surface, hemi);
+            if (matrix && matrix->cols() != stc.data.rows()) {
+                matrix = mne::fail(mne::ErrorCode::InvalidArgument, "an interpolation matrix of {} columns for {} sources", matrix->cols(), stc.data.rows());
+            }
+            if (!matrix || m_cancelled.load(std::memory_order_relaxed)) {
+                if (!matrix && m_errorCallback) {
+                    m_errorCallback(matrix.error().what());
+                }
+                if (m_finishedCallback) {
+                    m_finishedCallback(false);
+                }
+                return;
+            }
+            (hemi == 0 ? m_interpMatLh : m_interpMatRh) = std::make_shared<Eigen::SparseMatrix<float>>(std::move(*matrix));
+        }
+        if (m_progressCallback) {
+            m_progressCallback(100, std::string("Complete"));
+        }
+        if (m_finishedCallback) {
+            m_finishedCallback(true);
         }
         return;
     }

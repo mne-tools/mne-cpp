@@ -85,10 +85,11 @@ bool SourceEstimateSession::load(const std::filesystem::path& lhPath, const std:
 
 bool SourceEstimateSession::load(const mne::SourceEstimate& lhEstimate, const mne::SourceEstimate& rhEstimate,
                                  const std::map<std::string, std::shared_ptr<BrainSurface>>& surfaces,
-                                 const std::string& activeSurfaceType)
+                                 const std::string& activeSurfaceType,
+                                 const std::function<mne::Expected<Eigen::SparseMatrix<float>>(const BrainSurface&, int)>& builder)
 {
-    return startLoading(surfaces, activeSurfaceType, [&lhEstimate, &rhEstimate](BrainSurface* lhSurface, BrainSurface* rhSurface) {
-        return std::make_unique<STCLoadingWorker>(lhEstimate, rhEstimate, lhSurface, rhSurface);
+    return startLoading(surfaces, activeSurfaceType, [&lhEstimate, &rhEstimate, &builder](BrainSurface* lhSurface, BrainSurface* rhSurface) {
+        return std::make_unique<STCLoadingWorker>(lhEstimate, rhEstimate, lhSurface, rhSurface, 0.05, builder);
     });
 }
 
