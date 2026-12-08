@@ -80,6 +80,7 @@ public:
             if constexpr (requires { chart.draw(canvas, metrics, font); }) {
                 chart.draw(canvas, metrics, font);
             } else {
+                static_cast<void>(font);
                 chart.draw(canvas, metrics);
             }
         };
