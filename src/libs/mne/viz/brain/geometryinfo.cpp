@@ -99,13 +99,27 @@ std::shared_ptr<SparseMatrix<float>> GeometryInfo::scdcInterpolationMat(
 {
     const std::int32_t nVerts = static_cast<std::int32_t>(matVertices.rows());
     const std::int32_t nSources = static_cast<std::int32_t>(vecVertSubset.size());
-    const std::int32_t nAdj = static_cast<std::int32_t>(vecNeighborVertices.size());
+    // Only vertices with both a position and a neighbour list take part; source vertices outside the mesh (e.g. the
+    // label ids a clustered source space stores as its vertno) get an empty column instead of indexing out of bounds
+    const std::int32_t nMeshVerts = std::min(nVerts, static_cast<std::int32_t>(vecNeighborVertices.size()));
+    const auto isMeshVertex = [nMeshVerts](std::int32_t v) {
+        return v >= 0 && v < nMeshVerts;
+    };
 
     // Build a set of source vertex indices for O(1) lookup
     // (vertices that ARE source vertices get weight=1 on themselves)
     std::unordered_map<std::int32_t, std::int32_t> vertexToSourceIdx;
+    std::int32_t nOutside = 0;
     for (std::int32_t s = 0; s < nSources; ++s) {
-        vertexToSourceIdx.insert_or_assign(vecVertSubset[s], s);
+        if (isMeshVertex(vecVertSubset[s])) {
+            vertexToSourceIdx.insert_or_assign(vecVertSubset[s], s);
+        } else {
+            ++nOutside;
+        }
+    }
+    if (nOutside > 0) {
+        mne::Log::warning("GeometryInfo::scdcInterpolationMat - {} of {} source vertices are not on the mesh of {} vertices and stay empty.",
+                          nOutside, nSources, nMeshVerts);
     }
 
     // For each source vertex, run Dijkstra from that source.
@@ -147,13 +161,22 @@ std::shared_ptr<SparseMatrix<float>> GeometryInfo::scdcInterpolationMat(
 
     std::vector<std::vector<WeightTriple>> perThreadTriples(iCores);
 
+    const auto reportProgress = [&progressCallback, &progressCounter, nSources]() {
+        if (progressCallback) {
+            const std::int32_t done = progressCounter.fetch_add(1, std::memory_order_relaxed) + 1;
+            if ((done % 100) == 0) {
+                progressCallback(done, nSources);
+            }
+        }
+    };
+
     auto worker = [&](int threadIdx, std::int32_t sBegin, std::int32_t sEnd) {
         std::vector<WeightTriple>& out = perThreadTriples[threadIdx];
         // Heuristic reserve: average ~32 reachable vertices per source.
         out.reserve(static_cast<size_t>(sEnd - sBegin) * 32);
 
         // Thread-local Dijkstra scratch.
-        std::vector<float> vecMinDists(nAdj, FLOAT_INFINITY);
+        std::vector<float> vecMinDists(static_cast<std::size_t>(nMeshVerts), FLOAT_INFINITY);
         // Track which entries we touched so we only have to reset those
         // between sources (avoids O(nVerts) fill() per source).
         std::vector<std::int32_t> touched;
@@ -182,6 +205,11 @@ std::shared_ptr<SparseMatrix<float>> GeometryInfo::scdcInterpolationMat(
             while (!vertexQ.empty())
                 vertexQ.pop();
 
+            if (!isMeshVertex(iRoot)) {
+                reportProgress();
+                continue;
+            }
+
             vecMinDists[iRoot] = 0.0f;
             touched.push_back(iRoot);
             vertexQ.emplace(0.0f, iRoot);
@@ -204,6 +232,8 @@ std::shared_ptr<SparseMatrix<float>> GeometryInfo::scdcInterpolationMat(
 
                 for (Eigen::Index ne = 0; ne < vecNeighbours.size(); ++ne) {
                     const std::int32_t v = vecNeighbours[ne];
+                    if (!isMeshVertex(v))
+                        continue;
                     const float dx = ux - matVertices(v, 0);
                     const float dy = uy - matVertices(v, 1);
                     const float dz = uz - matVertices(v, 2);
@@ -227,12 +257,7 @@ std::shared_ptr<SparseMatrix<float>> GeometryInfo::scdcInterpolationMat(
                 }
             }
 
-            if (progressCallback) {
-                const std::int32_t done = progressCounter.fetch_add(1, std::memory_order_relaxed) + 1;
-                if ((done % 100) == 0) {
-                    progressCallback(done, nSources);
-                }
-            }
+            reportProgress();
         }
     };
 
@@ -385,6 +410,7 @@ void GeometryInfo::iterativeDijkstra(const std::shared_ptr<MatrixXd>& matOutputD
 {
     const std::vector<VectorXi>& vecAdjacency = vecNeighborVertices;
     std::int32_t n = static_cast<std::int32_t>(vecAdjacency.size());
+    const std::int32_t nMesh = std::min(n, static_cast<std::int32_t>(matVertices.rows()));
     std::vector<double> vecMinDists(n);
     std::set<std::pair<double, std::int32_t>> vertexQ;
     const double INF = FLOAT_INFINITY;
@@ -397,6 +423,11 @@ void GeometryInfo::iterativeDijkstra(const std::shared_ptr<MatrixXd>& matOutputD
         std::int32_t iRoot = vecVertSubset[i];
         vertexQ.clear();
         std::ranges::fill(vecMinDists, INF);
+        // A source vertex outside the mesh keeps an infinite distance column
+        if (iRoot < 0 || iRoot >= nMesh) {
+            matOutputDistMatrix->col(i).setConstant(INF);
+            continue;
+        }
         vecMinDists[iRoot] = 0.0;
         vertexQ.insert(std::make_pair(vecMinDists[iRoot], iRoot));
 
@@ -410,6 +441,8 @@ void GeometryInfo::iterativeDijkstra(const std::shared_ptr<MatrixXd>& matOutputD
 
                 for (Eigen::Index ne = 0; ne < vecNeighbours.size(); ++ne) {
                     std::int32_t v = vecNeighbours[ne];
+                    if (v < 0 || v >= nMesh)
+                        continue;
 
                     const double dDistX = matVertices(u, 0) - matVertices(v, 0);
                     const double dDistY = matVertices(u, 1) - matVertices(v, 1);
@@ -425,8 +458,8 @@ void GeometryInfo::iterativeDijkstra(const std::shared_ptr<MatrixXd>& matOutputD
             }
         }
 
-        for (std::int32_t m = 0; m < static_cast<std::int32_t>(vecMinDists.size()); ++m) {
-            matOutputDistMatrix->coeffRef(m, i) = vecMinDists[m];
+        for (std::int32_t m = 0; m < static_cast<std::int32_t>(matOutputDistMatrix->rows()); ++m) {
+            matOutputDistMatrix->coeffRef(m, i) = m < nMesh ? vecMinDists[m] : INF;
         }
     }
 }

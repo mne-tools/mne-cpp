@@ -558,6 +558,13 @@ int main(int argc, char* argv[])
         stcRh.tmin = sourceEstimateEvoked.tmin;
         stcRh.tstep = sourceEstimateEvoked.tstep;
         stcRh.times = sourceEstimateEvoked.times;
+        // The vertno of a clustered source space holds label ids; the brain scene needs the centroid vertices
+        if (t_clusteredFwd.isClustered()) {
+            const std::vector<std::int32_t>& centroidsLh = t_clusteredFwd.src.hemisphereAt(0)->cluster_info.centroidVertno;
+            const std::vector<std::int32_t>& centroidsRh = t_clusteredFwd.src.hemisphereAt(1)->cluster_info.centroidVertno;
+            stcLh.vertices = Map<const VectorXi>(centroidsLh.data(), std::ssize(centroidsLh));
+            stcRh.vertices = Map<const VectorXi>(centroidsRh.data(), std::ssize(centroidsRh));
+        }
 
         QString tmpDir = QDir::tempPath();
         QString lhStcPath = tmpDir + "/mnecpp_connectivity-lh.stc";

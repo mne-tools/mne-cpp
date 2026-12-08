@@ -66,6 +66,7 @@ private slots:
     void testEmptyInputsForProjecting();
     void testEmptyInputsForSCDC();
     void testDimensionsForSCDC();
+    void testSourcesOutsideMesh();
     void cleanupTestCase();
 
 private:
@@ -190,6 +191,46 @@ void TestGeometryInfo::testDimensionsForSCDC()
     std::shared_ptr<MatrixXd> pDistTable = GeometryInfo::scdc(smallSurface.rr, smallSurface.neighbor_vert, vSmallSubset);
     QVERIFY(pDistTable->rows() == smallSurface.rr.rows());
     QVERIFY(pDistTable->cols() == vSmallSubset.size());
+}
+
+//=============================================================================================================
+
+void TestGeometryInfo::testSourcesOutsideMesh()
+{
+    // A path of four vertices; vertex 1 also lists a neighbour that does not exist
+    MatrixX3f matVertices(4, 3);
+    matVertices << 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 2.0f, 0.0f, 0.0f, 3.0f, 0.0f, 0.0f;
+    std::vector<VectorXi> vecNeighbors(4);
+    vecNeighbors[0] = (VectorXi(1) << 1).finished();
+    vecNeighbors[1] = (VectorXi(3) << 0, 2, 99).finished();
+    vecNeighbors[2] = (VectorXi(2) << 1, 3).finished();
+    vecNeighbors[3] = (VectorXi(1) << 2).finished();
+
+    // A clustered source space stores label ids, not vertex indices, as its vertno
+    VectorXi vecSources(4);
+    vecSources << 0, 3, 16399385, -1;
+
+    const auto linear = +[](double dDist) {
+        return dDist;
+    };
+    std::shared_ptr<SparseMatrix<float>> pInterp = GeometryInfo::scdcInterpolationMat(matVertices, vecNeighbors, vecSources, linear, 10.0);
+    QVERIFY(pInterp);
+    QCOMPARE(pInterp->rows(), 4);
+    QCOMPARE(pInterp->cols(), 4);
+    QCOMPARE(pInterp->coeff(0, 0), 1.0f);
+    QCOMPARE(pInterp->coeff(3, 1), 1.0f);
+    const MatrixXf matDense = MatrixXf(*pInterp);
+    QCOMPARE(matDense.col(2).cwiseAbs().sum(), 0.0f);
+    QCOMPARE(matDense.col(3).cwiseAbs().sum(), 0.0f);
+    QVERIFY(std::abs(matDense.row(1).sum() - 1.0f) < 1e-6f);
+    QVERIFY(std::abs(matDense.row(2).sum() - 1.0f) < 1e-6f);
+
+    std::shared_ptr<MatrixXd> pDistTable = GeometryInfo::scdc(matVertices, vecNeighbors, vecSources, 10.0);
+    QCOMPARE(pDistTable->rows(), 4);
+    QCOMPARE(pDistTable->cols(), 4);
+    QCOMPARE(pDistTable->coeff(3, 0), 3.0);
+    QVERIFY((pDistTable->col(2).array() == FLOAT_INFINITY).all());
+    QVERIFY((pDistTable->col(3).array() == FLOAT_INFINITY).all());
 }
 
 //=============================================================================================================
