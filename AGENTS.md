@@ -75,6 +75,19 @@ Classes `MyClass`, member functions `myFunction`, free functions `my_function` (
 `check_free_functions.py`), member variables `m_typeMeaningfulName`. Document new APIs with Doxygen comments
 including `@since`.
 
+## Scientific correctness
+
+Passing builds and tests are not enough (decision D45 in [v3.0.0-requirements.md](doc/dev-notes/v3.0.0-requirements.md)):
+
+- Compare results with MNE-Python where it has a counterpart, including where they land (peak vertex, label, MRI
+  position), not only matrices; elsewhere use a closed form.
+- Look at every figure you produce and check it against the expected anatomy (auditory responses on the superior
+  temporal gyrus, visual responses on the calcarine cortex, sensors over the helmet region of the scalp).
+- Treat warnings about placement as errors: sources off the mesh, empty clusters, missing or mismatched coordinate
+  transforms.
+- Keep vertex indices, source indices and cluster or label ids apart, and know the coordinate frame (device, head,
+  MRI) of every position you combine.
+
 ## Commits
 
 Prefix commit messages and PR titles with `FIX:`, `ENH:`, `MAINT:`, `DOC:`, `TEST:` or `CI:`.
