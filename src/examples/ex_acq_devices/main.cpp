@@ -246,7 +246,7 @@ public:
         m_browser.set_callbacks(std::move(callbacks));
         m_view = new RenderSurfaceView;
         m_view->setClient(&m_browser);
-        m_buffer.add_listener([this](TraceBuffer::Change) {
+        m_buffer.add_listener([this](TraceBuffer::Change /*change*/) {
             m_browser.data_changed();
         });
         //! [raw_trace_buffer_usage]

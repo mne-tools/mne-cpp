@@ -168,7 +168,7 @@ ok &= expect(welch.vecFreqs.size() == 126 && std::fabs(welch.matPsd(0, 10) - 0.3
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 131"
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 123"
 const Spectrum psd = Spectrum::multitaper(signal, kSFreq, 2.0); // NW = 2, i.e. +-1 Hz resolution
 const double binWidth = psd.vecFreqs(1) - psd.vecFreqs(0);
 const double power = psd.matPsd.row(0).sum() * binWidth; // one-sided PSD integrates to the variance
@@ -177,17 +177,6 @@ const double psd20 = psd.matPsd(0, 40);
 const double psd55 = psd.matPsd(0, 110);
 ok &= expect(frequencyOfMax(psd.matPsd.row(0), psd.vecFreqs) == 20.0 && std::fabs(psd20 - 0.316593412495819) < 1e-3 && std::fabs(psd55 - 0.07913494397010905) < 1e-3 && std::fabs(power - 0.625) < 0.01,
              std::format("multitaper PSD at 20/55 Hz {:g}/{:g} = mne, integral {:g}", psd20, psd55, power));
-````
-
-### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
-
-Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
-
-````cpp title="src/examples/ex_connectivity/connectivitysettingsmanager.h, line 253"
-        m_pSpectrumPlot->setTitle(QString("Spectrum of conn used signal for trial %1 and row %2").arg(QString::number(iTrialNumber)).arg(QString::number(iRowNumber)));
-        m_pSpectrumPlot->show();
-    }
-}
 ````
 
 ## Authors of this file

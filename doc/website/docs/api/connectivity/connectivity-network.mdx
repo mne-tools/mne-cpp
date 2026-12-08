@@ -398,7 +398,7 @@ Divides every edge weight and the threshold by the largest magnitude, so that we
 
 Connectivity metrics on synthetic data with a known coupling.
 
-````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 97"
+````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 91"
 /**
  * Band-averaged weight of the edge start -> end, or -1 if the network has no such edge.
  */
@@ -417,7 +417,7 @@ double edgeWeight(const ConnectivityNetwork& network, int start, int end)
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/connectivitysettingsmanager.h, line 91"
+````cpp title="src/examples/ex_connectivity/connectivitysettingsmanager.h, line 90"
 ConnectivityData m_settings;
 std::vector<ConnectivityNetwork> m_rawNetworkData; /**< Results as computed. */
 std::vector<ConnectivityNetwork> m_networkData;    /**< Results averaged over the selected band and normalized. */

@@ -20,21 +20,17 @@ class mne::viz::TimeFrequencyPanel
 Tool panel of a time-frequency plot: the trial and the row (channel) it shows.
 
 ```cpp title="src/examples/ex_tf_plot/main.cpp"
-// The tool panel chooses the trial and the channel; the plot follows
+// The tool panel chooses the trial and the channel; the plot follows. Both draw in any backend.
 auto panel = std::make_shared<TimeFrequencyPanel>();
 panel->set_counts(static_cast<int>(trials.size()), static_cast<int>(picks.size()));
 panel->select(0, firstRow);
-
-QWidget window;
-auto* layout = new QHBoxLayout(&window);
-layout->addWidget(new PanelWidget(panel, QString(), &window));
-QWidget* plot = spectrogram(panel->trial(), panel->row()).release();
-layout->addWidget(plot, 1);
+PanelView panelView(panel);
+ImagePlot shown = spectrogram(panel->trial(), panel->row());
+ChartFigure figure(ChartFigure::painter_of(shown));
+FigureView figureView(figure);
 panel->set_callback([&](int trial, int row) {
-    QWidget* next = spectrogram(trial, row).release();
-    delete layout->replaceWidget(plot, next);
-    delete plot;
-    plot = next;
+    shown = spectrogram(trial, row);
+    figure.refresh();
 });
 ```
 
@@ -115,21 +111,30 @@ Shows `trial` and `row`, clamped to the counts; the callback reports a change on
 
 ## Example
 
-- Start here: [ex_tf_plot](../../examples/viz_qt/ex_tf_plot.mdx) — Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
+- Start here: [ex_tf_plot](../../examples/viz/ex_tf_plot.mdx) — Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
 - Full source: [`src/examples/ex_tf_plot/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_tf_plot/main.cpp)
 - Build target: `ex_tf_plot` (runs under CTest)
 
 ## Used in examples
 
-### [ex_tf_plot](../../examples/viz_qt/ex_tf_plot.mdx)
+### [ex_tf_plot](../../examples/viz/ex_tf_plot.mdx)
 
 Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
 
-````cpp title="src/examples/ex_tf_plot/main.cpp, line 151"
-// The tool panel chooses the trial and the channel; the plot follows
+````cpp title="src/examples/ex_tf_plot/main.cpp, line 154"
+// The tool panel chooses the trial and the channel; the plot follows. Both draw in any backend.
 auto panel = std::make_shared<TimeFrequencyPanel>();
 panel->set_counts(static_cast<int>(trials.size()), static_cast<int>(picks.size()));
 panel->select(0, firstRow);
+PanelView panelView(panel);
+ImagePlot shown = spectrogram(panel->trial(), panel->row());
+ChartFigure figure(ChartFigure::painter_of(shown));
+FigureView figureView(figure);
+panel->set_callback([&](int trial, int row) {
+    shown = spectrogram(trial, row);
+    figure.refresh();
+});
+return show_tiles(parser.value(backendOption).toStdString().c_str(), {{"Trial and channel", &panelView}, {"Spectrogram", &figureView}}, "MNE-CPP time-frequency plot");
 ````
 
 ## Authors of this file

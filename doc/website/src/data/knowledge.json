@@ -110,7 +110,7 @@
       "library": "acq",
       "libraries": [
         "acq",
-        "viz_qt",
+        "viz",
         "dsp"
       ],
       "tasks": [
@@ -170,7 +170,7 @@
       "library": "acq",
       "libraries": [
         "acq",
-        "viz_qt",
+        "viz",
         "io",
         "core",
         "base"
@@ -193,7 +193,7 @@
       "library": "acq",
       "libraries": [
         "acq",
-        "viz_qt"
+        "viz"
       ],
       "tasks": [
         "real-time"
@@ -211,7 +211,7 @@
       "url": "/docs/examples/core/ex_averaging/",
       "library": "core",
       "libraries": [
-        "viz_qt",
+        "viz",
         "io",
         "core",
         "base"
@@ -570,7 +570,7 @@
       "library": "connectivity",
       "libraries": [
         "connectivity",
-        "viz_qt"
+        "viz"
       ],
       "tasks": [
         "connectivity"
@@ -731,7 +731,7 @@
       "url": "/docs/examples/dsp/ex_dsp_filter/",
       "library": "dsp",
       "libraries": [
-        "viz_qt",
+        "viz",
         "dsp"
       ],
       "tasks": [
@@ -796,7 +796,7 @@
       "url": "/docs/examples/dsp/ex_dsp_spectral/",
       "library": "dsp",
       "libraries": [
-        "viz_qt",
+        "viz",
         "dsp"
       ],
       "tasks": [
@@ -1225,7 +1225,6 @@
       "libraries": [
         "inv",
         "fwd",
-        "viz_qt",
         "viz",
         "fs",
         "io",
@@ -1426,7 +1425,7 @@
       "libraries": [
         "inv",
         "fwd",
-        "viz_qt",
+        "viz",
         "fs",
         "io",
         "core",
@@ -1452,7 +1451,7 @@
       "library": "inv",
       "libraries": [
         "inv",
-        "viz_qt",
+        "viz",
         "io",
         "core",
         "base"
@@ -1768,10 +1767,10 @@
       "name": "ex_plot_raw",
       "title": "Plot raw data as image, line and time-frequency maps",
       "brief": "Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data",
-      "url": "/docs/examples/viz_qt/ex_plot_raw/",
-      "library": "viz_qt",
+      "url": "/docs/examples/viz/ex_plot_raw/",
+      "library": "viz",
       "libraries": [
-        "viz_qt",
+        "viz",
         "dsp",
         "io",
         "base"
@@ -1815,11 +1814,10 @@
     {
       "name": "ex_plot_widgets",
       "title": "Plot types and colour maps",
-      "brief": "Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps",
-      "url": "/docs/examples/viz_qt/ex_plot_widgets/",
-      "library": "viz_qt",
+      "brief": "Plot types of mne_viz: colour maps, bar and spline histograms, line plots, image and time-frequency maps, filter responses, shown in any backend",
+      "url": "/docs/examples/viz/ex_plot_widgets/",
+      "library": "viz",
       "libraries": [
-        "viz_qt",
         "viz",
         "dsp"
       ],
@@ -1882,7 +1880,7 @@
       "url": "/docs/examples/core/ex_read_epochs/",
       "library": "core",
       "libraries": [
-        "viz_qt",
+        "viz",
         "io",
         "core",
         "base"
@@ -1907,7 +1905,7 @@
       "url": "/docs/examples/io/ex_read_evoked/",
       "library": "io",
       "libraries": [
-        "viz_qt",
+        "viz",
         "io",
         "base"
       ],
@@ -1956,7 +1954,7 @@
       "url": "/docs/examples/io/ex_read_raw/",
       "library": "io",
       "libraries": [
-        "viz_qt",
+        "viz",
         "io",
         "base"
       ],
@@ -2044,10 +2042,10 @@
       "name": "ex_spectral",
       "title": "Multitaper spectra and cross-spectral density",
       "brief": "Multitaper spectra, power spectral density and cross-spectral density of random test signals",
-      "url": "/docs/examples/viz_qt/ex_spectral/",
-      "library": "viz_qt",
+      "url": "/docs/examples/viz/ex_spectral/",
+      "library": "viz",
       "libraries": [
-        "viz_qt",
+        "viz",
         "math",
         "base"
       ],
@@ -2108,10 +2106,9 @@
       "name": "ex_tf_plot",
       "title": "Time-frequency plot of single trials",
       "brief": "Spectrogram of one trial of one channel, chosen in a time-frequency tool panel",
-      "url": "/docs/examples/viz_qt/ex_tf_plot/",
-      "library": "viz_qt",
+      "url": "/docs/examples/viz/ex_tf_plot/",
+      "library": "viz",
       "libraries": [
-        "viz_qt",
         "viz",
         "dsp",
         "io",
@@ -2584,7 +2581,7 @@
           "start": false,
           "title": "Time-frequency plot of single trials",
           "brief": "Spectrogram of one trial of one channel, chosen in a time-frequency tool panel",
-          "url": "/docs/examples/viz_qt/ex_tf_plot/"
+          "url": "/docs/examples/viz/ex_tf_plot/"
         }
       ]
     },

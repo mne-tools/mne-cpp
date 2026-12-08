@@ -7,11 +7,11 @@ sidebar_position: 38
 
 # SVGWriter
 
-**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/plots/helpers/svg_writer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/plots/helpers/svg_writer.h)
+**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/services/svg_writer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/services/svg_writer.h)
 
 `#include <mne/viz/backends/qt/viz_qt.h>`
 
-Minimal include: `#include <mne/viz/backends/qt/plots/helpers/svg_writer.h>`
+Minimal include: `#include <mne/viz/backends/qt/services/svg_writer.h>`
 
 ```cpp
 class mne::viz::qt::SVGWriter
@@ -19,18 +19,7 @@ class mne::viz::qt::SVGWriter
 
 Paint device that writes an SVG 1.1 document.
 
-Paint on it with a single QPainter; render widgets with QWidget::render(QPainter*) so that all children share that painter and end up in one document.
-
-```cpp title="src/examples/ex_plot_widgets/main.cpp"
-QBuffer svgBuffer; // or svg.setFileName("line_plot.svg")
-SVGWriter svg;
-svg.setOutputDevice(&svgBuffer);
-svg.setSize(line.size());
-svg.setTitle("LinePlot");
-QPainter svgPainter(&svg);
-line.render(&svgPainter); // render(QPainter*) keeps child widgets in the same document
-svgPainter.end();
-```
+Paint on it with a single QPainter; render widgets with QWidget::render(QPainter*) so that all children share that painter and end up in one document. Figures of mne_viz export without Qt with `write_svg()`.
 
 ### Inheritance
 
@@ -235,9 +224,7 @@ Returns the paint engine that writes the SVG elements.
 
 ## Example
 
-- Start here: [ex_plot_widgets](../../examples/viz_qt/ex_plot_widgets.mdx) — Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps.
-- Full source: [`src/examples/ex_plot_widgets/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_plot_widgets/main.cpp)
-- Build target: `ex_plot_widgets` (runs under CTest)
+No example of its own: Host service of the Qt backend: the SVG export of QPainter-drawn native widgets (MNE Browse's butterfly and filter plots, MNE Analyze's raw view); exercised by test_viz_qt_svg_writer. Figures of mne_viz export with write_svg(), shown in ex_plot_widgets.
 
 ## Authors of this file
 

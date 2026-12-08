@@ -58,11 +58,22 @@ const Expected<void> png = to_raster(chart).save_png(dir / "plot.png");
 
 ## Used in examples
 
+### [ex_plot_widgets](../../examples/viz/ex_plot_widgets.mdx)
+
+Plot types of mne_viz: colour maps, bar and spline histograms, line plots, image and time-frequency maps, filter responses, shown in any backend.
+
+````cpp title="src/examples/ex_plot_widgets/main.cpp, line 101"
+    RasterOptions options;
+    options.fonts = FontLibrary::shared().get();
+    return to_raster(list, options);
+}
+````
+
 ### [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx)
 
 Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_viz_figures/main.cpp, line 212"
+````cpp title="src/examples/ex_viz_figures/main.cpp, line 221"
 const std::shared_ptr<const FontLibrary> fonts = FontLibrary::shared();
 const FontTextMetrics fontMetrics(fonts);
 const DisplayList typeset = plot.render(480, 320, fontMetrics, Font{"", 0.0, 13.0});

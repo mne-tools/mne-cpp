@@ -180,7 +180,11 @@ Compare connectivity metrics side by side on the same averaged sensor- or source
 ````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 531"
 // Create ConnectivitySettingsView as standalone widget
 auto pConnPanel = std::make_shared<ConnectivityPanel>();
-auto pConnSettingsView = std::make_unique<PanelWidget>(pConnPanel, QStringLiteral("EX_CONNECTIVITY_COMP"));
+// The panel draws in the same window as the brain scene and keeps its settings between runs
+QSettings settings(QStringLiteral("MNECPP"));
+QtSettingsStore store(settings);
+pConnPanel->load(store, "EX_CONNECTIVITY_COMP");
+PanelView connSettingsView(pConnPanel);
 pConnPanel->set_number_trials(iNumTrials);
 pConnPanel->set_frequency_band(dFreqMin, dFreqMax);
 ````

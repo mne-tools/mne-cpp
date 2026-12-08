@@ -12,7 +12,7 @@ Contextual minimum-norm estimate (CMNE) of the auditory evoked response in both 
 
 <ExampleFacts name="ex_inverse_cmne" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Machine Learning (ONNX)](../../api/ml-onnx/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Machine Learning (ONNX)](../../api/ml-onnx/index.mdx)
 
 ## What it demonstrates
 
@@ -53,11 +53,11 @@ The documented classes this example uses most:
 | [`CMNE`](../../api/inv/cmne.mdx) | Inverse |
 | [`SourceEstimate`](../../api/inv/source-estimate.mdx) | Inverse |
 | [`CMNESettings`](../../api/inv/cmne-settings.mdx) | Inverse |
+| [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`Covariance`](../../api/core/covariance.mdx) | Data Model |
 | [`Evoked`](../../api/core/evoked.mdx) | Data Model |
-| [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
-| [`Forward`](../../api/fwd/forward.mdx) | Forward |
-| [`FreeSurferAnnotationSet`](../../api/fs/free-surfer-annotation-set.mdx) | FreeSurfer |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
+| [`Font`](../../api/viz/font.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -96,7 +96,7 @@ The documented classes this example uses most:
 #include <mne/fwd/fwd.h>
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 #ifdef MNE_USE_ONNXRUNTIME
 #include <mne/ml/backends/onnx/ml_onnx.h>
 #endif
@@ -105,7 +105,7 @@ The documented classes this example uses most:
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QApplication>
+#include <QCoreApplication>
 #include <QCommandLineParser>
 #include <QFile>
 
@@ -125,7 +125,6 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 using namespace Eigen;
 
@@ -159,7 +158,7 @@ std::string describePeak(const SourceEstimate& stc, int from, int to)
 
 int main(int argc, char* argv[])
 {
-    QApplication app(argc, argv);
+    QCoreApplication app(argc, argv);
 #ifdef MNE_USE_ONNXRUNTIME
     mne::register_onnx_backend(); // CMNE runs an --onnx model through InferenceModel; the program registers the backend
 #endif
@@ -248,13 +247,13 @@ int main(int argc, char* argv[])
     };
     const QList<std::tuple<QString, int, int>> hemispheres = {{"left", 0, nLh}, {"right", nLh, fwd.nsource - nLh}};
     for (const auto& [hemi, first, count] : hemispheres) {
-        LinePlot courses;
-        courses.setTitle(QString("Auditory cortex, %1 hemisphere: mean of %2 sources").arg(hemi).arg(count));
-        courses.setXLabel("Time [ms]");
-        courses.setYLabel("z-score");
-        courses.addSeries(ms, meanOver(cmne.stcSensing.data, first, count), "dSPM, rectified and z-scored", QColor(150, 150, 150));
-        courses.addSeries(ms, meanOver(cmne.stcCmne.data, first, count), settings.onnxModelPath.empty() ? "CMNE, control estimate" : "CMNE, LSTM context");
-        FigureExporter::save(courses, "cmne_" + hemi.toStdString(), QString("'Left Auditory' response in the %1 superior and transverse temporal sources: CMNE weights each sample by its %2-sample context.").arg(hemi).arg(k).toStdString());
+        LineChart courses;
+        courses.set_title(QString("Auditory cortex, %1 hemisphere: mean of %2 sources").arg(hemi).arg(count).toStdString());
+        courses.set_x_label("Time [ms]");
+        courses.set_y_label("z-score");
+        courses.add_series(ms, meanOver(cmne.stcSensing.data, first, count), "dSPM, rectified and z-scored", Color{150, 150, 150});
+        courses.add_series(ms, meanOver(cmne.stcCmne.data, first, count), settings.onnxModelPath.empty() ? "CMNE, control estimate" : "CMNE, LSTM context");
+        FigureWriter::save(courses.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "cmne_" + hemi.toStdString(), QString("'Left Auditory' response in the %1 superior and transverse temporal sources: CMNE weights each sample by its %2-sample context.").arg(hemi).arg(k).toStdString());
     }
 
     if (parser.isSet(stcOption)) {

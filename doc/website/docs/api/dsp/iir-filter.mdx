@@ -157,7 +157,7 @@ The kernel of `applySos()` and [`IIRStreamFilter`](/docs/api/dsp/iir-stream-filt
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 189"
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 181"
 const std::vector<IIRBiquad> sos = IIRFilter::designButterworth(4, IIRFilter::LowPass, 30.0, 0.0, kSFreq);
 const RowVectorXd lowPassed = IIRFilter::applyZeroPhase(signal, sos); // forward-backward, no phase shift
 // scipy.signal.butter(4, 30, 'low', fs=200, output='sos') and sosfreqz: |H| = 0.99996, 0.70711, 0.01878

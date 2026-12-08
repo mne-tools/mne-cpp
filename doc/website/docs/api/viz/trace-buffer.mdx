@@ -29,6 +29,8 @@ All accessors are thread-safe; writers notify the listeners after releasing the 
 classDiagram
     TraceSource <|-- TraceBuffer
     click TraceSource href "../../viz/trace-source/"
+    TraceBuffer <|-- RawTraceBuffer
+    click RawTraceBuffer href "../../viz/raw-trace-buffer/"
 ```
 
 ---
@@ -335,7 +337,7 @@ Returns the trace of a channel over a sample window, decimated to min/max pairs 
 
 ## Example
 
-No example of its own: Sample store and channel resolution of the raw-data trace view; wrapped by viz::qt::ChannelDataModel and exercised by test_viz_trace_buffer, it has no standalone use without a trace host.
+No example of its own: Sample store and channel resolution of the raw-data trace view; RawTraceBuffer describes its channels by a measurement info and exercised by test_viz_trace_buffer, it has no standalone use without a trace host.
 
 ## Used in examples
 
@@ -402,7 +404,7 @@ viz::TraceBuffer::ChannelSpec trace_channel(const ChannelInfo& ch, bool bad)
             spec.color = viz::Color{40, 40, 40};
 ````
 
-Also used in [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx).
+Also used in [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx).
 
 ## Authors of this file
 

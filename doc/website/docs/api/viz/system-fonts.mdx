@@ -144,7 +144,7 @@ classDiagram
 
 Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_viz_figures/main.cpp, line 226"
+````cpp title="src/examples/ex_viz_figures/main.cpp, line 235"
 // Installed fonts, found without a font service; FontLibrary falls back to them
 const std::shared_ptr<const FontFace> installed = SystemFonts::shared()->face(Font{});
 ok &= expect(typesetPng && face->family() == "Source Sans 3" && kerning < 0.0, "text is typeset in the bundled font, kerned");

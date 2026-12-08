@@ -12,7 +12,7 @@ Read a segment of a raw FIFF recording with channel picking, SSP projectors and 
 
 <ExampleFacts name="ex_read_raw" />
 
-**Libraries:** [Visualization (Qt)](../../api/viz-qt/index.mdx), [File I/O](../../api/io/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [File I/O](../../api/io/index.mdx), [Base](../../api/base/index.mdx)
 
 ## Results
 
@@ -48,8 +48,11 @@ The documented classes this example uses most:
 | Class | Library |
 |---|---|
 | [`Log`](../../api/base/log.mdx) | Base |
-| [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
-| [`LinePlot`](../../api/viz-qt/line-plot.mdx) | Visualization (Qt) |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
+| [`Font`](../../api/viz/font.mdx) | Visualization |
+| [`FontLibrary`](../../api/viz/font-library.mdx) | Visualization |
+| [`FontTextMetrics`](../../api/viz/font-text-metrics.mdx) | Visualization |
+| [`LineChart`](../../api/viz/line-chart.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -82,13 +85,13 @@ The documented classes this example uses most:
 
 #include <mne/base/base.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QApplication>
+#include <QCoreApplication>
 #include <QCommandLineParser>
 #include <QFile>
 
@@ -106,7 +109,6 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 using namespace Eigen;
 
@@ -126,7 +128,7 @@ using namespace Eigen;
  */
 int main(int argc, char* argv[])
 {
-    QApplication app(argc, argv);
+    QCoreApplication app(argc, argv);
 
     // Command Line Parser
     QCommandLineParser parser;
@@ -225,10 +227,10 @@ int main(int argc, char* argv[])
         const RowVectorXd row = 1e13 * data.row(c);
         spread = std::max(spread, std::sqrt((row.array() - row.mean()).square().mean()));
     }
-    LinePlot traces;
-    traces.setTitle(QString("Raw MEG from %1 s to %2 s").arg(from).arg(to));
-    traces.setXLabel("Time [s]");
-    traces.setYLabel("Gradiometers [fT/cm], offset");
+    LineChart traces;
+    traces.set_title(QString("Raw MEG from %1 s to %2 s").arg(from).arg(to).toStdString());
+    traces.set_x_label("Time [s]");
+    traces.set_y_label("Gradiometers [fT/cm], offset");
     const std::vector<double> seconds(times.data(), times.data() + times.size());
     for (int i = 0; i < grads.size(); ++i) {
         const int c = grads[i];
@@ -237,9 +239,9 @@ int main(int argc, char* argv[])
         for (int s = 0; s < data.cols(); ++s) {
             values[s] = 1e13 * data(c, s) - mean - 6.0 * spread * i;
         }
-        traces.addSeries(seconds, values, QString::fromStdString(raw.info.ch_names[picks(c)]));
+        traces.add_series(seconds, values, raw.info.ch_names[picks(c)]);
     }
-    FigureExporter::save(traces, "raw", "The first six gradiometers of the segment with the SSP projectors applied.", QSize(800, 520));
+    FigureWriter::save(traces.render(800, 520, FontTextMetrics(FontLibrary::shared()), Font{}), "raw", "The first six gradiometers of the segment with the SSP projectors applied.");
 
     return 0;
 }

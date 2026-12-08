@@ -19,7 +19,7 @@ class mne::viz::ItemList
 
 Toolkit-free model of a list view: its items, which of them are selected, and whether the user may remove them.
 
-Panels hold item lists and hosts show them, e.g. [`ItemListView`](/docs/api/viz-qt/item-list-view) in Qt and [`FormView`](/docs/api/viz/form-view) without a toolkit. The selection follows the clicks of a list view: in Single mode a click selects one item; in Multi mode a click selects one item and a click with `extend` (Ctrl held) toggles it. Removable lists drop their selected items, except the protected ones, when the user presses Delete.
+Panels hold item lists and [`FormView`](/docs/api/viz/form-view) shows them in every backend. The selection follows the clicks of a list view: in Single mode a click selects one item; in Multi mode a click selects one item and a click with `extend` (Ctrl held) toggles it. Removable lists drop their selected items, except the protected ones, when the user presses Delete.
 
 ```cpp title="src/examples/ex_viz_sdl/main.cpp"
 // The Vectorview layout and the mne_browse_raw groups of the installed resources

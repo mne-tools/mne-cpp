@@ -241,6 +241,26 @@ viz::FigureWriter::save(icaFigure, "ica_sources",
                                     worstRecovery(ica.matSources, sources), worstRecovery(picard.matSources, sources),
 ````
 
+### [ex_plot_widgets](../../examples/viz/ex_plot_widgets.mdx)
+
+Plot types of mne_viz: colour maps, bar and spline histograms, line plots, image and time-frequency maps, filter responses, shown in any backend.
+
+````cpp title="src/examples/ex_plot_widgets/main.cpp, line 177"
+LineChart line;
+line.set_title("sin(2 pi t)");
+line.set_data(x, y);
+line.set_x_label("t [s]");
+line.set_y_label("amplitude");
+const RasterImage lineImage = render(picture(line));
+int top = lineImage.height();
+int bottom = 0;
+for (int py = 0; py < lineImage.height(); ++py) {
+    for (int px = 0; px < lineImage.width(); ++px) {
+        if (close(lineImage.pixel(px, py), steelBlue, 40)) {
+            top = std::min(top, py);
+            bottom = std::max(bottom, py);
+````
+
 ### [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx)
 
 The processing of MNE Scan as engine nodes: noise reduction, averaging, covariance, a dSPM operator that follows them, head position, a forward solution that follows the head and connectivity.
@@ -258,25 +278,7 @@ The processing of MNE Scan as engine nodes: noise reduction, averaging, covarian
 }
 ````
 
-### [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx)
-
-Inverse library: equivalent current dipole fitting in a sphere model.
-
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 171"
-viz::DisplayList figure{kWidth, 3.0 * kHeight, viz::Color::white(), {}};
-const std::array<viz::Color, 3> colors{viz::Color{200, 60, 40}, viz::Color{40, 150, 70}, viz::Color{30, 100, 200}};
-const std::array<const char*, 3> names{"x", "y", "z"};
-viz::LineChart positionChart;
-for (std::size_t k = 0; k < position.size(); ++k) {
-    positionChart.add_series(times, position[k], std::format("fitted {}", names[k]), colors[k]);
-    positionChart.add_series({times.front(), times.back()}, std::vector<double>(2, 1000.0 * truePos(static_cast<Index>(k))), std::format("true {}", names[k]), colors[k], viz::LineStyle::Dash);
-}
-positionChart.set_title("dipole position");
-positionChart.set_y_label("mm");
-place(figure, positionChart.render(kWidth, kHeight, metrics, font), 0.0, 0.0);
-````
-
-Also used in [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_network](../../examples/network/ex_network.mdx), [ex_report](../../examples/viz/ex_report.mdx), [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx), [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_decoding](../../examples/ml/ex_decoding.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_dsp_streaming](../../examples/dsp/ex_dsp_streaming.mdx), [ex_engine](../../examples/engine/ex_engine.mdx), [ex_engine_audio_output](../../examples/engine/ex_engine_audio_output.mdx), [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx), [ex_engine_live](../../examples/engine/ex_engine_live.mdx), [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_ieeg](../../examples/viz/ex_ieeg.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_lsl](../../examples/acq/ex_lsl.mdx), [ex_math](../../examples/viz/ex_math.mdx), [ex_ml](../../examples/ml/ex_ml.mdx), [ex_mna](../../examples/viz/ex_mna.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_pybridge](../../examples/pybridge/ex_pybridge.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
+Also used in [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_spectral](../../examples/viz/ex_spectral.mdx), [ex_connectivity_metrics](../../examples/connectivity/ex_connectivity_metrics.mdx), [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx), [ex_dsp_spectral](../../examples/dsp/ex_dsp_spectral.mdx), [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_network](../../examples/network/ex_network.mdx), [ex_report](../../examples/viz/ex_report.mdx), [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx), [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx), [ex_acq_record](../../examples/acq/ex_acq_record.mdx), [ex_averaging](../../examples/core/ex_averaging.mdx), [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_decoding](../../examples/ml/ex_decoding.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_dsp_streaming](../../examples/dsp/ex_dsp_streaming.mdx), [ex_engine](../../examples/engine/ex_engine.mdx), [ex_engine_audio_output](../../examples/engine/ex_engine_audio_output.mdx), [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx), [ex_engine_live](../../examples/engine/ex_engine_live.mdx), [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_ieeg](../../examples/viz/ex_ieeg.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_lsl](../../examples/acq/ex_lsl.mdx), [ex_math](../../examples/viz/ex_math.mdx), [ex_ml](../../examples/ml/ex_ml.mdx), [ex_mna](../../examples/viz/ex_mna.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_pybridge](../../examples/pybridge/ex_pybridge.mdx), [ex_read_evoked](../../examples/io/ex_read_evoked.mdx), [ex_read_raw](../../examples/io/ex_read_raw.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

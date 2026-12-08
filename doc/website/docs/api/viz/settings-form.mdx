@@ -22,7 +22,7 @@ A settings panel: its fields in order and their values.
 Numbers are clamped to their range and choices must be one of the field's, so the values are always valid. Listeners hear about every value that changes and every triggered action; structure listeners hear when fields change their range, choices, label or presence.
 
 ```cpp title="src/examples/ex_viz_figures/main.cpp"
-// A settings panel described once; any toolkit builds its widgets from it (viz::qt::SettingsPanel for Qt)
+// A settings panel described once; FormView draws and edits it in every backend
 SettingsForm form("Averaging");
 form.add_int("trials", "Number of trials", 10, 1, 1000, 1, {}, "General");
 form.add_bool("baseline", "Baseline correction", false, "Baseline");
@@ -694,7 +694,7 @@ FormView& form_view(SettingsForm& form, bool inInspector)
 Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
 ````cpp title="src/examples/ex_viz_figures/main.cpp, line 168"
-// A settings panel described once; any toolkit builds its widgets from it (viz::qt::SettingsPanel for Qt)
+// A settings panel described once; FormView draws and edits it in every backend
 SettingsForm form("Averaging");
 form.add_int("trials", "Number of trials", 10, 1, 1000, 1, {}, "General");
 form.add_bool("baseline", "Baseline correction", false, "Baseline");

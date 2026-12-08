@@ -75,6 +75,17 @@ Sets the matrix; nothing changes if it is empty.
 
 ---
 
+### set_data(data)
+
+Sets the matrix; nothing changes if it is empty.
+
+**Parameters:**
+
+- **data** : *const Eigen::MatrixXd &*
+  The values, rows from the top.
+
+---
+
 ### rows()
 
 **Returns:**
@@ -173,6 +184,31 @@ Places the first and last column centres at `left` and `right`, the last and fir
 
 - **top** : *double*
   Y value of the first row.
+
+---
+
+### set_time_frequency(tf, sample_rate, lower_hz, upper_hz, tmin)
+
+Shows a time-frequency map: row k of `tf` is the FFT bin k over all its columns (bin width `sample_rate` / columns), each column a time point.
+
+The rows from `lower_hz` to `upper_hz` are shown with the highest frequency at the top, as magnitudes normalised to their maximum (colour range 0 to 1), over the times from `tmin`; the axes are labelled "Time [s]", "Frequency [Hz]" and "Power (normalized)". An empty map or a sample rate that is not positive leaves the plot as it is.
+
+**Parameters:**
+
+- **tf** : *const Eigen::MatrixXd &*
+  Frequency bins x time points, e.g. from `Spectrogram::make_spectrogram()`.
+
+- **sample_rate** : *double*
+  Sampling frequency in Hz.
+
+- **lower_hz** : *double*
+  Lowest frequency shown.
+
+- **upper_hz** : *double*
+  Highest frequency shown.
+
+- **tmin** : *double*
+  Time of the first column in seconds.
 
 ---
 
@@ -299,6 +335,43 @@ Draws the plot into the rectangle (0, 0, width, height) of `canvas`; nothing wit
 
 ## Used in examples
 
+### [ex_plot_widgets](../../examples/viz/ex_plot_widgets.mdx)
+
+Plot types of mne_viz: colour maps, bar and spline histograms, line plots, image and time-frequency maps, filter responses, shown in any backend.
+
+````cpp title="src/examples/ex_plot_widgets/main.cpp, line 203"
+ImagePlot image; // min..max mapped to 0..1, "Hot" by default
+image.set_data(ramp);
+image.set_colormap("Viridis");
+image.set_title("ramp");
+image.set_extent(0.0, 0.7, 4.0, 1.0); // columns at 0 .. 0.7 s, rows 1 .. 4 from the top
+image.set_x_label("Time [s]");
+image.set_y_label("Trial");
+image.set_colorbar_label("Value");
+const RasterImage scImage = render(picture(image));
+// Along the middle row the first viridis-dark pixel sits left of the first viridis-yellow pixel
+int darkX = -1;
+int brightX = -1;
+for (int px = 0; px < scImage.width(); ++px) {
+````
+
+### [ex_plot_raw](../../examples/viz/ex_plot_raw.mdx)
+
+Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data.
+
+````cpp title="src/examples/ex_plot_raw/main.cpp, line 161"
+const double limit = gradData.cwiseAbs().maxCoeff();
+ImagePlot imagesc;
+imagesc.set_data(gradData);
+imagesc.set_title(QString("%1 gradiometers").arg(grads.size()).toStdString());
+imagesc.set_x_label("Time [s]");
+imagesc.set_y_label("Gradiometer");
+imagesc.set_colorbar_label("fT/cm");
+imagesc.set_colormap("RedBlue"); // also "Jet", "Hot", "Bone", "Viridis"
+imagesc.set_color_range(-limit, limit);
+imagesc.set_extent(times(0, 0), times(0, times.cols() - 1), grads.size(), 1);
+````
+
 ### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
@@ -320,48 +393,7 @@ ImagePlot matrixPlot(const ConnectivityNetwork& network, const std::string& titl
     plot.set_y_label("node");
 ````
 
-### [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx)
-
-Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
-
-````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 148"
- *
- * @return The weight of every pair of nodes as an image plot.
- */
-ImagePlot matrixPlot(const ConnectivityNetwork& network, const std::string& title)
-{
-    const Eigen::MatrixXd weights = network.connectivity_matrix();
-    const Eigen::MatrixXd rowMajor = weights.transpose(); // Eigen stores columns; ImagePlot reads rows
-    ImagePlot plot;
-    plot.set_data(static_cast<int>(weights.rows()), static_cast<int>(weights.cols()), std::vector<double>(rowMajor.data(), rowMajor.data() + rowMajor.size()));
-    plot.set_colormap("Viridis");
-    plot.set_color_range(0.0, 1.0);
-    plot.set_title(title);
-    plot.set_x_label("node");
-    plot.set_y_label("node");
-````
-
-### [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx)
-
-Closed-loop MRI on the libraries: blochsim:// -&gt; MRIReconstructionStream, tracker and EEG trigger -&gt; sequence feedback.
-
-````cpp title="src/examples/ex_acq_mri/main.cpp, line 376"
-    viz::ImagePlot plot;
-    plot.set_data(kFmriY, kFmriX, std::move(slice));
-    plot.set_colormap("Hot");
-    plot.set_color_range(0.0, 45.0);
-    plot.set_title("task - rest, slice 4 of the real-time fMRI run");
-    plot.set_colorbar_label("BOLD difference");
-    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
-    viz::FigureWriter::save(plot.render(520, 460, metrics, viz::Font{"", 0.0, 13.0}), "rt_fmri_activation",
-                            std::format("Real-time fMRI by folder watch: {} Siemens mosaics exported by a simulated scanner into a folder, streamed by "
-                                        "VolumeFolderSource while they were written; the block-design contrast in the middle slice.",
-                                        delivered));
-    return ok;
-}
-````
-
-Also used in [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_stats](../../examples/stats/ex_stats.mdx).
+Also used in [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_tf_plot](../../examples/viz/ex_tf_plot.mdx), [ex_acq_mri](../../examples/acq/ex_acq_mri.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_connectivity_metrics](../../examples/connectivity/ex_connectivity_metrics.mdx), [ex_dsp_spectral](../../examples/dsp/ex_dsp_spectral.mdx), [ex_read_epochs](../../examples/core/ex_read_epochs.mdx), [ex_stats](../../examples/stats/ex_stats.mdx).
 
 ## Authors of this file
 

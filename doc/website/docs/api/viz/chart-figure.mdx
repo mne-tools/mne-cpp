@@ -1,0 +1,222 @@
+---
+id: chart-figure
+title: "mne::viz::ChartFigure"
+sidebar_label: ChartFigure
+sidebar_position: 259
+---
+
+# ChartFigure
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/chart_figure.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/chart_figure.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/chart_figure.h>`
+
+```cpp
+class mne::viz::ChartFigure
+```
+
+A chart that draws itself into a [`Canvas`](/docs/api/viz/canvas) of the view size - a [`LineChart`](/docs/api/viz/line-chart), [`ImagePlot`](/docs/api/viz/image-plot), [`BarChart`](/docs/api/viz/bar-chart), [`VectorPlot`](/docs/api/viz/vector-plot), [`SplinePlot`](/docs/api/viz/spline-plot) or any other painter - as a [`SceneFigure`](/docs/api/viz/scene-figure), so [`FigureView`](/docs/api/viz/figure-view) shows it in every backend.
+
+The figure fills the view and is not zoomable, as the chart lays itself out to the canvas size. The chart is drawn by a painter function, e.g. `painter_of()` of a chart, which captures it by reference; call `refresh()` after changing the chart. `picture()` renders it at any size, e.g. to save it with [`FigureWriter`](/docs/api/viz/figure-writer) or `write_svg()`.
+
+```cpp title="src/examples/ex_plot_widgets/main.cpp"
+// A chart drawn to the view size as a SceneFigure, shown by a FigureView in any backend
+ChartFigure lineFigure(ChartFigure::painter_of(line));
+FigureView lineView(lineFigure);
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    SceneFigure <|-- ChartFigure
+    click SceneFigure href "../../viz/scene-figure/"
+```
+
+---
+
+## Public Methods
+
+### ChartFigure(painter)
+
+Constructs the figure of a chart.
+
+**Parameters:**
+
+- **painter** : *Painter*
+  Draws the chart; without one the figure is empty.
+
+---
+
+### set_painter(painter)
+
+Replaces the painter and repaints.
+
+**Parameters:**
+
+- **painter** : *Painter*
+  Draws the chart; without one the figure is empty.
+
+---
+
+### refresh()
+
+Repaints the figure after its chart changed.
+
+---
+
+### picture(width, height, metrics, font)
+
+Renders the chart at a size of its own, independent of the view.
+
+**Parameters:**
+
+- **width** : *double*
+  Width of the picture in logical units.
+
+- **height** : *double*
+  Height of the picture in logical units.
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) &*
+  Text metrics of the font.
+
+- **font** : *const [Font](/docs/api/viz/font) &*
+  [`Font`](/docs/api/viz/font) of the texts.
+
+**Returns:**
+
+- *[DisplayList](/docs/api/viz/display-list)* — The chart as a display list.
+
+---
+
+### bounds()
+
+**Returns:**
+
+- *[Rect](/docs/api/viz/rect)* — The area of the contents in scene coordinates; empty without contents.
+
+---
+
+### draw(canvas, metrics, font)
+
+Draws the contents in scene coordinates; the host has already mapped them to its window.
+
+**Parameters:**
+
+- **canvas** : *[Canvas](/docs/api/viz/canvas) &*
+  [`Canvas`](/docs/api/viz/canvas) to draw on.
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) &*
+  Metrics of the host's fonts, to lay out text.
+
+- **font** : *const [Font](/docs/api/viz/font) &*
+  The host's base font.
+
+---
+
+### zoomable()
+
+**Returns:**
+
+- *bool* — Whether the host fits, zooms and pans the figure; otherwise it lays itself out to the view size.
+
+---
+
+### resize(width, height)
+
+The view size changed; figures that are not zoomable lay themselves out to it.
+
+**Parameters:**
+
+- **width** : *double*
+  Width of the view in pixels.
+
+- **height** : *double*
+  Height of the view in pixels.
+
+---
+
+## Static Methods
+
+### painter_of(chart)
+
+Makes the painter of a chart that draws itself with draw(canvas, metrics, font) or draw(canvas, metrics).
+
+**Parameters:**
+
+- **chart** : *const Chart &*
+  The chart; it must outlive the painter.
+
+**Returns:**
+
+- *Painter* — A painter that draws the chart.
+
+---
+
+## Example
+
+- Start here: [ex_plot_widgets](../../examples/viz/ex_plot_widgets.mdx) — Plot types of mne_viz: colour maps, bar and spline histograms, line plots, image and time-frequency maps, filter responses, shown in any backend.
+- Full source: [`src/examples/ex_plot_widgets/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_plot_widgets/main.cpp)
+- Build target: `ex_plot_widgets` (runs under CTest)
+
+## Used in examples
+
+### [ex_plot_raw](../../examples/viz/ex_plot_raw.mdx)
+
+Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data.
+
+````cpp title="src/examples/ex_plot_raw/main.cpp, line 194"
+    // The three plots as the tiles of one window; --backend qt (default) or sdl
+    ChartFigure imageFigure(ChartFigure::painter_of(imagesc));
+    ChartFigure plotFigure(ChartFigure::painter_of(plot));
+    ChartFigure tfFigure(ChartFigure::painter_of(tfplot));
+    FigureView imageView(imageFigure);
+    FigureView plotView(plotFigure);
+    FigureView tfView(tfFigure);
+    return show_tiles(parser.value(backendOption).toStdString().c_str(), {{"Gradiometers", &imageView}, {"Channel", &plotView}, {"Spectrogram", &tfView}},
+                      "MNE-CPP raw data plots");
+}
+````
+
+### [ex_plot_widgets](../../examples/viz/ex_plot_widgets.mdx)
+
+Plot types of mne_viz: colour maps, bar and spline histograms, line plots, image and time-frequency maps, filter responses, shown in any backend.
+
+````cpp title="src/examples/ex_plot_widgets/main.cpp, line 281"
+    // A chart drawn to the view size as a SceneFigure, shown by a FigureView in any backend
+    ChartFigure lineFigure(ChartFigure::painter_of(line));
+    FigureView lineView(lineFigure);
+    ChartFigure imageFigure(ChartFigure::painter_of(image));
+    FigureView imageView(imageFigure);
+    ChartFigure tfFigure(ChartFigure::painter_of(tfPlot));
+    FigureView tfView(tfFigure);
+    FigureView filterView(filterFigure);
+    const int shown = show_tiles(show.c_str(), {{"Line chart", &lineView}, {"Image", &imageView}, {"Time-frequency", &tfView}, {"Filter response", &filterView}},
+                                 "MNE-CPP plot types", frames);
+    ok &= expect(shown == 0, std::format("the charts are shown in a {} window", show));
+}
+````
+
+### [ex_spectral](../../examples/viz/ex_spectral.mdx)
+
+Multitaper spectra, power spectral density and cross-spectral density of random test signals.
+
+````cpp title="src/examples/ex_spectral/main.cpp, line 159"
+    // The three plots as the tiles of one window; --backend qt (default) or sdl
+    ChartFigure windowFigure(ChartFigure::painter_of(plotWindow));
+    ChartFigure psdFigure(ChartFigure::painter_of(plotPsd));
+    ChartFigure csdFigure(ChartFigure::painter_of(plotCsd));
+    FigureView windowView(windowFigure);
+    FigureView psdView(psdFigure);
+    FigureView csdView(csdFigure);
+    return show_tiles(backend_option(argc, argv), {{"Hanning window", &windowView}, {"PSD", &psdView}, {"CSD", &csdView}}, "MNE-CPP spectral example");
+}
+````
+
+Also used in [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_tf_plot](../../examples/viz/ex_tf_plot.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

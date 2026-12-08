@@ -206,8 +206,8 @@ This is a convenience wrapper that calls `scripts/ml/training/train_cmne_lstm.py
 
 Contextual minimum-norm estimate (CMNE) of the auditory evoked response in both auditory cortices.
 
-````cpp title="src/examples/ex_inverse_cmne/main.cpp, line 91"
-    QApplication app(argc, argv);
+````cpp title="src/examples/ex_inverse_cmne/main.cpp, line 90"
+    QCoreApplication app(argc, argv);
 #ifdef MNE_USE_ONNXRUNTIME
     mne::register_onnx_backend(); // CMNE runs an --onnx model through InferenceModel; the program registers the backend
 #endif

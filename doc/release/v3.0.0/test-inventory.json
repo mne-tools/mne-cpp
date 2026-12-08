@@ -22,7 +22,7 @@
       "sample-data": 25,
       "test-data": 132
     },
-    "gui": 44,
+    "gui": 43,
     "with_qskip": 119,
     "ci_excluded": {},
     "retry_paths": [],
@@ -141,6 +141,7 @@
           "test_viz_backend_conformance",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
+          "test_viz_charts",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -274,6 +275,7 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
+          "test_viz_qt_plots",
           "test_viz_qt_surface_view",
           "test_viz_rt_sweep",
           "test_writetofile_status"
@@ -393,6 +395,7 @@
           "test_viz_backend_conformance",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
+          "test_viz_charts",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -526,6 +529,7 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
+          "test_viz_qt_plots",
           "test_viz_qt_surface_view",
           "test_viz_rt_sweep",
           "test_writetofile_status"
@@ -645,6 +649,7 @@
           "test_viz_backend_conformance",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
+          "test_viz_charts",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -778,6 +783,7 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
+          "test_viz_qt_plots",
           "test_viz_qt_surface_view",
           "test_viz_rt_sweep",
           "test_writetofile_status"
@@ -897,6 +903,7 @@
           "test_viz_backend_conformance",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
+          "test_viz_charts",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -1030,6 +1037,7 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
+          "test_viz_qt_plots",
           "test_viz_qt_surface_view",
           "test_viz_rt_sweep",
           "test_writetofile_status"
@@ -1149,6 +1157,7 @@
           "test_viz_backend_conformance",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
+          "test_viz_charts",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -1282,6 +1291,7 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
+          "test_viz_qt_plots",
           "test_viz_qt_surface_view",
           "test_viz_rt_sweep",
           "test_writetofile_status"
@@ -1401,6 +1411,7 @@
           "test_viz_backend_conformance",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
+          "test_viz_charts",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -1534,6 +1545,7 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainview",
           "test_viz_qt_colormap",
+          "test_viz_qt_plots",
           "test_viz_qt_surface_view",
           "test_viz_rt_sweep",
           "test_writetofile_status"
@@ -5457,7 +5469,9 @@
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "ElectrodeObject"
+      ]
     },
     {
       "name": "test_electrodes_plugin",
@@ -7704,7 +7718,9 @@
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "GeometryInfo"
+      ]
     },
     {
       "name": "test_hpi_data_updater",
@@ -8849,7 +8865,9 @@
         "windows-2025-vs2026": "absent",
         "windows-2025-vs2026-qt-min": "absent"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "MeshInterpolation"
+      ]
     },
     {
       "name": "test_ml_csp",
@@ -10611,6 +10629,7 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
+        "SceneLayer",
         "SceneState"
       ]
     },
@@ -11506,6 +11525,7 @@
         "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
+        "SourceDataWorker",
         "SourceStream"
       ]
     },
@@ -12739,9 +12759,11 @@
         "PolylineObject",
         "RenderKey",
         "STCLoadingWorker",
+        "SensorInterpolationMatrixWorker",
         "SensorStreamSession",
         "SourceEstimateOverlay",
-        "SourceEstimateSession"
+        "SourceEstimateSession",
+        "SourceInterpolationMatrixWorker"
       ]
     },
     {
@@ -12777,7 +12799,8 @@
       "registry_classes": [
         "BrainSceneTree",
         "BrainSceneView",
-        "MRISliceObject"
+        "MRISliceObject",
+        "PickResult"
       ]
     },
     {
@@ -12841,6 +12864,38 @@
       ]
     },
     {
+      "name": "test_viz_charts",
+      "cmake": "src/tests/test_viz_charts/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_viz_charts"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_viz_figure_view",
       "cmake": "src/tests/test_viz_figure_view/CMakeLists.txt",
       "registration": {
@@ -12875,9 +12930,11 @@
         "AverageLayoutPanel",
         "ButterflyFigure",
         "ButterflyPanel",
+        "ChartFigure",
         "EvokedAverages",
         "FigureView",
         "FigureWriter",
+        "PanelView",
         "SceneFigure",
         "SensorLayoutFigure",
         "SpectrumFigure",
@@ -13089,47 +13146,6 @@
       ]
     },
     {
-      "name": "test_viz_qt_plots",
-      "cmake": "src/tests/test_viz_qt_plots/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_viz_qt_plots"
-      ],
-      "labels": [
-        "gui",
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": true,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "AxesWidget",
-        "FigureExporter",
-        "HeatmapPlot",
-        "LinePlot",
-        "Plot",
-        "QtTextMetrics",
-        "TimeFrequencyPlot"
-      ]
-    },
-    {
       "name": "test_viz_qt_render_surface_view",
       "cmake": "src/tests/test_viz_qt_render_surface_view/CMakeLists.txt",
       "registration": {
@@ -13274,14 +13290,12 @@
       },
       "registry_classes": [
         "BIDSViewModel",
-        "ChannelDataModel",
-        "ChannelDisplayInfo",
         "ChannelInfoModel",
         "EvokedSetModel",
-        "FilterPlot",
         "ItemListView",
         "ItemTreeView",
         "PreprocessingOperator",
+        "QtTextMetrics",
         "SceneViewport",
         "SelectionItem"
       ]
@@ -13659,6 +13673,7 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
+        "RawTraceBuffer",
         "SweepBuffer",
         "TraceBuffer"
       ]

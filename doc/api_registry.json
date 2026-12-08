@@ -3902,7 +3902,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_electrode_object",
       "example": "ex_brain_scene",
       "example_snippet": [
         "ex_brain_scene/main.cpp#electrode_object_usage"
@@ -4009,7 +4009,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_geometryinfo",
       "example": "ex_brain_scene",
       "example_snippet": [
         "ex_brain_scene/main.cpp#geometry_info_usage"
@@ -4030,7 +4030,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mesh_interpolation",
       "example": "ex_brain_scene",
       "example_snippet": [
         "ex_brain_scene/main.cpp#interpolation_usage"
@@ -4085,7 +4085,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_viz_brain_scene_integration",
       "example": null,
       "status": "documented",
       "documented": true,
@@ -4102,7 +4102,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_source_streaming",
       "example": null,
       "status": "documented",
       "documented": true,
@@ -4119,7 +4119,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_viz_brain_scene_integration",
       "example": null,
       "status": "documented",
       "documented": true,
@@ -8079,7 +8079,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_viz_brain_scene_view",
       "example": "ex_brain_scene",
       "example_snippet": [
         "ex_brain_scene/main.cpp#pick_result_usage"
@@ -8100,7 +8100,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_multimodal_scene",
       "example": "ex_brain_scene",
       "example_snippet": [
         "ex_brain_scene/main.cpp#multimodal_scene_usage"

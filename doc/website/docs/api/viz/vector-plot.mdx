@@ -172,6 +172,38 @@ Draws the plot into the rectangle (0, 0, width, height) of `canvas`; nothing wit
 - Full source: [`src/examples/ex_viz_figures/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_figures/main.cpp)
 - Build target: `ex_viz_figures` (runs under CTest)
 
+## Used in examples
+
+### [ex_plot_widgets](../../examples/viz/ex_plot_widgets.mdx)
+
+Plot types of mne_viz: colour maps, bar and spline histograms, line plots, image and time-frequency maps, filter responses, shown in any backend.
+
+````cpp title="src/examples/ex_plot_widgets/main.cpp, line 227"
+const VectorXd samples = VectorXd::LinSpaced(50, -1.0, 1.0);
+VectorPlot plot; // a vector over its index, as MATLAB's plot(v)
+plot.set_data(std::vector<double>(samples.data(), samples.data() + samples.size()));
+plot.set_title("ramp");
+plot.set_x_label("sample");
+plot.set_y_label("value");
+const FontTextMetrics metrics(FontLibrary::shared());
+ok &= expect(count_color(render(plot.render(400, 300, metrics)), RGB{255, 255, 255}, 0) < 400 * 300, "VectorPlot renders axes and data");
+````
+
+### [ex_plot_raw](../../examples/viz/ex_plot_raw.mdx)
+
+Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data.
+
+````cpp title="src/examples/ex_plot_raw/main.cpp, line 172"
+//VectorPlot example: the first channel over time
+VectorXd dataCol = data.row(0).transpose();
+VectorXd dataColFtCm = 1e13 * dataCol;
+VectorPlot plot; // the counterpart of MATLAB's plot(v)
+plot.set_data(std::vector<double>(dataColFtCm.data(), dataColFtCm.data() + dataColFtCm.size()));
+plot.set_title(raw.info.ch_names[picks(0)]);
+plot.set_x_label("Sample");
+plot.set_y_label("Amplitude [fT/cm]");
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

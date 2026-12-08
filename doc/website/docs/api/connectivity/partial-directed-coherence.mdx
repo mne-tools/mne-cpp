@@ -77,7 +77,7 @@ Calculates Partial Directed [`Coherence`](/docs/api/connectivity/coherence) betw
 
 Connectivity metrics on synthetic data with a known coupling.
 
-````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 251"
+````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 244"
 ConnectivityNetwork dtf = DirectedTransferFunction::calculate(settings);
 ConnectivityNetwork pdc = PartialDirectedCoherence::calculate(settings);
 for (const ConnectivityNetwork* network : {&granger, &dtf, &pdc}) {

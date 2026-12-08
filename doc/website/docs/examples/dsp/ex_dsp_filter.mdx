@@ -12,7 +12,7 @@ FIR filter design, application and storage with the dsp library.
 
 <ExampleFacts name="ex_dsp_filter" />
 
-**Libraries:** [Visualization (Qt)](../../api/viz-qt/index.mdx), [Signal Processing](../../api/dsp/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx)
 
 ## What it demonstrates
 
@@ -45,8 +45,8 @@ The documented classes this example uses most:
 | [`ParksMcClellan`](../../api/dsp/parks-mc-clellan.mdx) | Signal Processing |
 | [`TriggerEdge`](../../api/dsp/trigger-edge.mdx) | Signal Processing |
 | [`CosineFilter`](../../api/dsp/cosine-filter.mdx) | Signal Processing |
-| [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
-| [`LinePlot`](../../api/viz-qt/line-plot.mdx) | Visualization (Qt) |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
+| [`Font`](../../api/viz/font.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -86,13 +86,12 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <mne/dsp/dsp.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QApplication>
 #include <QTemporaryDir>
 
 //=============================================================================================================
@@ -111,7 +110,6 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 using namespace Eigen;
 
@@ -161,9 +159,8 @@ RowVectorXd tone(double freq, int n)
 // MAIN
 //=============================================================================================================
 
-int main(int argc, char* argv[])
+int main()
 {
-    QApplication app(argc, argv);
     bool ok = true;
 
     //! [filter_kernel_design]
@@ -263,14 +260,14 @@ int main(int argc, char* argv[])
         gainTscheb.push_back(gain(lowPassPm.coefficients(), f, kSFreq));
         gainPm.push_back(gain(parksMcClellan.coefficients, f, kSFreq));
     }
-    LinePlot designs;
-    designs.setTitle("40 Hz low-pass designs");
-    designs.setXLabel("Frequency [Hz]");
-    designs.setYLabel("|H(f)|");
-    designs.addSeries(freqs, gainCosine, "FilterKernel, cosine, 256 taps");
-    designs.addSeries(freqs, gainTscheb, "FilterKernel, Tschebyscheff, 256 taps");
-    designs.addSeries(freqs, gainPm, "ParksMcClellan, 65 taps");
-    FigureExporter::save(designs, "frequency_response", "Magnitude response of the three 40 Hz low-pass designs: 10 Hz passes, 100 Hz is stopped.");
+    LineChart designs;
+    designs.set_title("40 Hz low-pass designs");
+    designs.set_x_label("Frequency [Hz]");
+    designs.set_y_label("|H(f)|");
+    designs.add_series(freqs, gainCosine, "FilterKernel, cosine, 256 taps");
+    designs.add_series(freqs, gainTscheb, "FilterKernel, Tschebyscheff, 256 taps");
+    designs.add_series(freqs, gainPm, "ParksMcClellan, 65 taps");
+    FigureWriter::save(designs.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "frequency_response", "Magnitude response of the three 40 Hz low-pass designs: 10 Hz passes, 100 Hz is stopped.");
 
     // The first 200 ms of the 10 + 100 Hz input, filtered at once and streamed block by block
     std::vector<double> ms;
@@ -283,14 +280,14 @@ int main(int argc, char* argv[])
         once.push_back(filtered(0, t + 1000));
         stream.push_back(streamed(0, t + 1000 + delay));
     }
-    LinePlot traces;
-    traces.setTitle("10 Hz + 100 Hz through the 40 Hz low-pass");
-    traces.setXLabel("Time [ms]");
-    traces.setYLabel("Amplitude");
-    traces.addSeries(ms, input, "input", QColor(190, 190, 190));
-    traces.addSeries(ms, once, "filter_data (zero phase)");
-    traces.addSeries(ms, stream, "OverlapAddFilter, delay removed", QColor(), Qt::DashLine);
-    FigureExporter::save(traces, "filtered_signal", "filter_data and the block-wise OverlapAddFilter both keep the 10 Hz tone and remove the 100 Hz tone.");
+    LineChart traces;
+    traces.set_title("10 Hz + 100 Hz through the 40 Hz low-pass");
+    traces.set_x_label("Time [ms]");
+    traces.set_y_label("Amplitude");
+    traces.add_series(ms, input, "input", Color{190, 190, 190});
+    traces.add_series(ms, once, "filter_data (zero phase)");
+    traces.add_series(ms, stream, "OverlapAddFilter, delay removed", std::nullopt, LineStyle::Dash);
+    FigureWriter::save(traces.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "filtered_signal", "filter_data and the block-wise OverlapAddFilter both keep the 10 Hz tone and remove the 100 Hz tone.");
 
     std::println("{}", ok ? "All dsp filter checks passed." : "dsp filter checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

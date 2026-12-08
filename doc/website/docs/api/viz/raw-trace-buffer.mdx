@@ -1,0 +1,170 @@
+---
+id: raw-trace-buffer
+title: "mne::viz::RawTraceBuffer"
+sidebar_label: RawTraceBuffer
+sidebar_position: 261
+---
+
+# RawTraceBuffer
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/views/raw_trace_buffer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/views/raw_trace_buffer.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/views/raw_trace_buffer.h>`
+
+```cpp
+class mne::viz::RawTraceBuffer
+```
+
+A [`TraceBuffer`](/docs/api/viz/trace-buffer) whose channels are described by the measurement info of a recording: names, type labels ("MEG grad", "MEG mag", "EEG", "EOG", "ECG", "EMG", "STIM", "MISC"), a dark colour per channel kind readable on a light background, the bad channels, and the amplitude scales of MNE Browse and MNE Scan per kind, with separate scales for gradiometers and magnetometers (`meg_grad_scale_key`, `meg_mag_scale_key`).
+
+Virtual channels of the host (derived traces without a recorded row) follow the recorded ones. `mark_bad()` also updates the bad channels of the info. Hand the buffer to a [`TraceBrowserClient`](/docs/api/viz/trace-browser-client) with set_source() and call its data_changed() from a listener (`add_listener()`).
+
+```cpp title="src/examples/ex_acq_devices/main.cpp"
+// The channels of the measurement info, as the trace browser shows them; it redraws on every change
+m_browser.set_source(&m_buffer);
+m_browser.set_overview_visible(false);
+TraceBrowserClient::Callbacks callbacks;
+callbacks.channel_bad_toggled = [this](int channel, bool bad) {
+    m_buffer.mark_bad(channel, bad);
+};
+m_browser.set_callbacks(std::move(callbacks));
+m_view = new RenderSurfaceView;
+m_view->setClient(&m_browser);
+m_buffer.add_listener([this](TraceBuffer::Change /*change*/) {
+    m_browser.data_changed();
+});
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    TraceBuffer <|-- RawTraceBuffer
+    click TraceBuffer href "../../viz/trace-buffer/"
+```
+
+---
+
+## Public Methods
+
+### RawTraceBuffer()
+
+Constructs an empty buffer with the default scales and a dark green signal colour.
+
+---
+
+### set_info(info)
+
+Describes the channels by a measurement info and takes its sampling frequency as the sample rate; the stored samples are cleared.
+
+**Parameters:**
+
+- **info** : *std::shared_ptr&lt; [Info](/docs/api/core/info) &gt;*
+  The measurement info; its bad channels change with `mark_bad()`.
+
+---
+
+### info()
+
+**Returns:**
+
+- *std::shared_ptr&lt; [Info](/docs/api/core/info) &gt;* — The measurement info, or nullptr before `set_info()`.
+
+---
+
+### set_virtual_channels(channels)
+
+Sets the virtual channels that follow the recorded ones; the stored samples stay.
+
+**Parameters:**
+
+- **channels** : *std::vector&lt; ChannelSpec &gt;*
+  Their descriptions; default_scale is the amplitude of a full row, and they are marked virtual.
+
+---
+
+### set_scale_map_by_name(scales)
+
+Sets the scales by the names MNE Browse stores them under: "MEG_grad", "MEG_mag", "MEG_EEG", "MEG_EOG", "MEG_EMG", "MEG_ECG", "MEG_MISC" and "MEG_STIM"; other names are ignored.
+
+**Parameters:**
+
+- **scales** : *const std::map&lt; std::string, double &gt; &*
+  Amplitude of a full row by name.
+
+---
+
+### mark_bad(channel, bad)
+
+Marks a channel bad or good, in the view and in the bad channels of the info.
+
+**Parameters:**
+
+- **channel** : *int*
+  Index of the channel.
+
+- **bad** : *bool*
+  Whether it is bad.
+
+---
+
+## Static Methods
+
+### default_scale_map()
+
+**Returns:**
+
+- *std::map&lt; int, float &gt;* — The default amplitude scales by channel kind, and for MEG by `meg_grad_scale_key` and `meg_mag_scale_key`.
+
+---
+
+### channel_specs(info)
+
+Describes the channels of a measurement info as the buffer shows them.
+
+**Parameters:**
+
+- **info** : *const [Info](/docs/api/core/info) &*
+  The measurement info.
+
+**Returns:**
+
+- *std::vector&lt; ChannelSpec &gt;* — One description per channel of the info.
+
+---
+
+## Example
+
+- Start here: [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx) — Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+- Full source: [`src/examples/ex_acq_devices/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_devices/main.cpp)
+- Build target: `ex_acq_devices` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 644"
+QPushButton* m_play = nullptr;
+QLabel* m_badge = nullptr;
+QLabel* m_info = nullptr;
+RawTraceBuffer m_buffer;
+TraceBrowserClient m_browser;
+RenderSurfaceView* m_view = nullptr;
+QTimer m_timer;
+Mode m_mode = Mode::Idle;
+std::optional<AcquisitionDevice> m_device;
+std::optional<StreamReader> m_reader;
+std::optional<FIFFRecorder> m_recorder;
+std::string m_label;
+Eigen::Index m_channels = 0;
+Eigen::Index m_width = 0;
+````
+
+## Authors of this file
+
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

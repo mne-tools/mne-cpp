@@ -153,7 +153,7 @@ Invalid windows (last before first, or indices below -1) are stored but leave th
 
 Connectivity metrics on synthetic data with a known coupling.
 
-````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 102"
+````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 96"
     for (const NetworkEdge& edge : network.edges()) {
         if (edge.source() == start && edge.target() == end) {
             return edge.weight();

@@ -184,7 +184,7 @@ Takes the writer of an output stream (control path).
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 247"
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 240"
 const SampleStream stream = device->stream();
 const auto info = stream.info();
 // Electrode check before recording; amplifiers without an impedance mode return NotSupported.
@@ -205,7 +205,7 @@ auto reader = stream.reader(StreamReader::ReadMode::Lossless);
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 840"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 844"
 std::printf("%s\n", device->description().device.c_str());
 for (const SampleStream& stream : device->streams()) {
     const StreamInfo& info = *stream.info();
@@ -226,7 +226,7 @@ device->close();
 
 Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
 
-````cpp title="src/examples/ex_acq_scope/main.cpp, line 836"
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 851"
     const SampleStream stream = device->stream(i);
     const auto streamInfo = stream.info();
     if (streamInfo->direction != StreamDirection::Input || is_complex(streamInfo->format) || streamInfo->sfreq <= 0.0) {

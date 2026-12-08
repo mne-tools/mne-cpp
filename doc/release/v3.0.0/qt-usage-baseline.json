@@ -54,7 +54,7 @@
       "viz",
       "viz/backends/sdl"
     ],
-    "tokens": 1658,
+    "tokens": 1485,
     "gui_outside_design": []
   },
   "libraries": {
@@ -223,24 +223,24 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 267,
+      "files": 273,
       "modules": []
     },
     "viz/backends/qt": {
-      "tokens": 1658,
+      "tokens": 1485,
       "by_category": {
         "containers": 3,
         "files": 40,
-        "global": 313,
-        "gui": 463,
-        "objects_signals": 174,
-        "other": 473,
-        "strings": 190,
+        "global": 285,
+        "gui": 395,
+        "objects_signals": 160,
+        "other": 450,
+        "strings": 150,
         "time": 2
       },
-      "public_header_includes": 42,
-      "q_object": 21,
-      "files": 70,
+      "public_header_includes": 34,
+      "q_object": 14,
+      "files": 52,
       "modules": [
         "Core",
         "Gui",
@@ -1161,10 +1161,10 @@
         "mne_inspect",
         "mne_scan"
       ],
-      "tokens": 18751,
+      "tokens": 18738,
       "non_ui_tokens": 2739,
-      "ui_replaceable_tokens": 2789,
-      "ui_files": 181,
+      "ui_replaceable_tokens": 2785,
+      "ui_files": 179,
       "non_ui_files": 96,
       "files": 365
     },
@@ -1263,26 +1263,26 @@
         ]
       },
       "mne_browse": {
-        "tokens": 4512,
+        "tokens": 4499,
         "by_category": {
-          "containers": 213,
+          "containers": 210,
           "files": 201,
           "global": 630,
           "gui": 401,
           "json": 65,
-          "objects_signals": 372,
-          "other": 1406,
+          "objects_signals": 367,
+          "other": 1404,
           "random": 3,
           "regex": 2,
-          "smart_pointers": 29,
-          "strings": 1172,
+          "smart_pointers": 28,
+          "strings": 1170,
           "threads": 4,
           "time": 14
         },
         "non_ui_tokens": 0,
-        "ui_replaceable_tokens": 517,
+        "ui_replaceable_tokens": 513,
         "files": 73,
-        "ui_files": 61,
+        "ui_files": 59,
         "non_ui_files": 0,
         "modules": [
           "Core",

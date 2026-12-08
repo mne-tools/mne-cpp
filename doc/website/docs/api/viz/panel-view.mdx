@@ -1,0 +1,327 @@
+---
+id: panel-view
+title: "mne::viz::PanelView"
+sidebar_label: PanelView
+sidebar_position: 260
+---
+
+# PanelView
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/panels/panel_view.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/panels/panel_view.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/panels/panel_view.h>`
+
+```cpp
+class mne::viz::PanelView
+```
+
+Shows a [`Panel`](/docs/api/viz/panel) - its form with its item lists and trees, and its figure - in one render surface, the same in every backend ([`RenderSurfaceView`](/docs/api/viz-qt/render-surface-view), the SDL host, a workbench tile).
+
+The form is a [`FormView`](/docs/api/viz/form-view) and the figure a [`FigureView`](/docs/api/viz/figure-view), composed into one frame. Without a figure the form fills the view. With one, the form keeps the height of its rows (at most `max_form_share` of the view, scrolling beyond) and the figure takes the rest; a form without fields leaves the whole view to the figure. Pointer presses go to the part under the pointer and stay with it until the last button is released; keys and text go to the form. The view keeps the panel alive; load and save its settings with `Panel::load()` and `Panel::save()`.
+
+```cpp title="src/examples/ex_viz_figures/main.cpp"
+// One view shows any panel - its form, item lists and figure - in a qt::RenderSurfaceView, an SDL window or a tile
+auto shownPanel = std::make_shared<CompensatorPanel>();
+shownPanel->set_compensators(comps);
+PanelView panelView(shownPanel);
+panelView.resize(RenderSurfaceSize{320, 200, 320, 200, 1.0});
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    RenderSurfaceClient <|-- PanelView
+    click RenderSurfaceClient href "../../viz/render-surface-client/"
+```
+
+---
+
+## Public Methods
+
+### PanelView(panel, theme)
+
+Constructs the view of a panel.
+
+**Parameters:**
+
+- **panel** : *std::shared_ptr&lt; [Panel](/docs/api/viz/panel) &gt;*
+  The panel; must not be null.
+
+- **theme** : *[Theme](/docs/api/viz/theme)*
+  Colours and fonts of the form and the figure.
+
+---
+
+### ~PanelView()
+
+---
+
+### PanelView()
+
+---
+
+### operator=()
+
+---
+
+### panel()
+
+**Returns:**
+
+- *[Panel](/docs/api/viz/panel) &* — The panel shown.
+
+---
+
+### form_view()
+
+**Returns:**
+
+- *[FormView](/docs/api/viz/form-view) &* — The view of the panel's form.
+
+---
+
+### figure_view()
+
+**Returns:**
+
+- *[FigureView](/docs/api/viz/figure-view) ** — The view of the panel's figure, or nullptr if the panel has none.
+
+---
+
+### set_theme(theme)
+
+Changes the colours and fonts of the form and the figure.
+
+**Parameters:**
+
+- **theme** : *const [Theme](/docs/api/viz/theme) &*
+  The theme.
+
+---
+
+### theme()
+
+**Returns:**
+
+- *const [Theme](/docs/api/viz/theme) &* — The theme.
+
+---
+
+### form_rect()
+
+**Returns:**
+
+- *[Rect](/docs/api/viz/rect)* — Where the form is drawn, in view coordinates; empty if it is hidden.
+
+---
+
+### figure_rect()
+
+**Returns:**
+
+- *[Rect](/docs/api/viz/rect)* — Where the figure is drawn, in view coordinates; empty without a figure.
+
+---
+
+### attach(surface)
+
+Connects the client to the surface that shows it, or disconnects it with nullptr.
+
+**Parameters:**
+
+- **surface** : *[RenderSurface](/docs/api/viz/render-surface) **
+  The host's surface; it outlives the connection.
+
+---
+
+### resize(size)
+
+The surface changed its size.
+
+**Parameters:**
+
+- **size** : *const [RenderSurfaceSize](/docs/api/viz/render-surface-size) &*
+  The new size.
+
+---
+
+### handle_pointer(event)
+
+A pointer pressed, moved, released or double-clicked over the surface.
+
+**Parameters:**
+
+- **event** : *const [PointerEvent](/docs/api/viz/pointer-event) &*
+  The pointer event.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
+### handle_wheel(event)
+
+The wheel turned or the touchpad scrolled over the surface.
+
+**Parameters:**
+
+- **event** : *const [WheelEvent](/docs/api/viz/wheel-event) &*
+  The wheel event.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
+### handle_key(event)
+
+A key was pressed while the surface had the focus.
+
+**Parameters:**
+
+- **event** : *const [KeyEvent](/docs/api/viz/key-event) &*
+  The key event.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
+### handle_text_editing(event)
+
+Text is being composed with an input method; the default ignores it.
+
+**Parameters:**
+
+- **event** : *const [TextEditingEvent](/docs/api/viz/text-editing-event) &*
+  The composition.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
+### tick(now_ms)
+
+Advances animations before a frame.
+
+**Parameters:**
+
+- **now_ms** : *std::int64_t*
+  The surface's clock.
+
+**Returns:**
+
+- *bool* — Whether an animation still runs, so the host should draw another frame.
+
+---
+
+### set_text_metrics(metrics)
+
+Sets the metrics of the font the host draws text with, so the client lays out text as it is drawn.
+
+**Parameters:**
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) **
+  Metrics that outlive the client or are replaced first; nullptr restores the client's own metrics. The default ignores them.
+
+---
+
+### tooltip(x, y)
+
+Describes what lies under the pointer, for a host that shows tooltips.
+
+**Parameters:**
+
+- **x** : *double*
+  Horizontal position in logical units.
+
+- **y** : *double*
+  Vertical position in logical units.
+
+**Returns:**
+
+- *std::string* — Plain text with line breaks, empty for no tooltip (the default).
+
+---
+
+### frame(target)
+
+Describes the next frame.
+
+**Parameters:**
+
+- **target** : *const [GPUFrameTarget](/docs/api/viz/gpu-frame-target) &*
+  Pixel size and clip-space correction of the host's render target.
+
+**Returns:**
+
+- *[GPUFrame](/docs/api/viz/gpu-frame)* — The frame, referring to `resources()`.
+
+---
+
+### resources()
+
+**Returns:**
+
+- *const [GPUResources](/docs/api/viz/gpu-resources) &* — Buffers, textures and pipelines the frames refer to.
+
+---
+
+## Example
+
+- Start here: [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+- Full source: [`src/examples/ex_viz_figures/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_figures/main.cpp)
+- Build target: `ex_viz_figures` (runs under CTest)
+
+## Used in examples
+
+### [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx)
+
+Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+
+````cpp title="src/examples/ex_viz_figures/main.cpp, line 210"
+// One view shows any panel - its form, item lists and figure - in a qt::RenderSurfaceView, an SDL window or a tile
+auto shownPanel = std::make_shared<CompensatorPanel>();
+shownPanel->set_compensators(comps);
+PanelView panelView(shownPanel);
+panelView.resize(RenderSurfaceSize{320, 200, 320, 200, 1.0});
+ok &= expect(panelView.figure_view() == nullptr && panelView.form_rect().height == 200.0, "PanelView gives a panel without a figure the whole view");
+````
+
+### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
+
+Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
+
+````cpp title="src/examples/ex_connectivity/main.cpp, line 532"
+QSettings settings(QStringLiteral("MNECPP"));
+QtSettingsStore store(settings);
+pConnPanel->load(store, "EX_CONNECTIVITY");
+PanelView connSettingsView(pConnPanel);
+````
+
+### [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx)
+
+Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
+
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 534"
+QSettings settings(QStringLiteral("MNECPP"));
+QtSettingsStore store(settings);
+pConnPanel->load(store, "EX_CONNECTIVITY_COMP");
+PanelView connSettingsView(pConnPanel);
+pConnPanel->set_number_trials(iNumTrials);
+pConnPanel->set_frequency_band(dFreqMin, dFreqMax);
+````
+
+Also used in [ex_tf_plot](../../examples/viz/ex_tf_plot.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

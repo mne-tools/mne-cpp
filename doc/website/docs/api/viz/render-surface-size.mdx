@@ -48,6 +48,18 @@ target.device_pixel_ratio = ratio;
 // Only the damage of the frame is drawn again into the image of the last one
 ````
 
+### [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx)
+
+Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+
+````cpp title="src/examples/ex_viz_figures/main.cpp, line 211"
+auto shownPanel = std::make_shared<CompensatorPanel>();
+shownPanel->set_compensators(comps);
+PanelView panelView(shownPanel);
+panelView.resize(RenderSurfaceSize{320, 200, 320, 200, 1.0});
+ok &= expect(panelView.figure_view() == nullptr && panelView.form_rect().height == 200.0, "PanelView gives a panel without a figure the whole view");
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

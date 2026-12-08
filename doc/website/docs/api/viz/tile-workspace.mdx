@@ -565,6 +565,26 @@ const FontTextMetrics metrics(FontLibrary::shared());
 shell.set_text_metrics(&metrics);
 ````
 
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
+
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+
+````cpp title="src/examples/ex_brain_scene/brain_scene_window.cpp, line 52"
+    mne::viz::TileWorkspace workspace; // one workbench: the tiles side by side, split, tabbed or maximised
+    std::string previous;
+    for (std::size_t i = 0; i < tiles.size(); ++i) {
+        mne::viz::WorkbenchTile tile;
+        tile.id = "tile" + std::to_string(i);
+        tile.title = tiles[i].first;
+        tile.client = tiles[i].second;
+        tile.closable = false;
+        workspace.add_tile(tile, previous, previous.empty() ? mne::viz::DockSide::Center : mne::viz::DockSide::Right);
+        previous = tile.id;
+    }
+    return show_surface(backend, workspace, title, frames);
+}
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

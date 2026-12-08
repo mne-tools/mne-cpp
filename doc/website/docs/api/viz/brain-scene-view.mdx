@@ -1630,18 +1630,10 @@ Intersects a world ray with the BEM head (even when hidden), else with the visib
 
 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 
-````cpp title="src/examples/ex_brain_scene/brain_scene_window.cpp, line 30"
+````cpp title="src/examples/ex_brain_scene/brain_scene_window.cpp, line 81"
 int show_brain_scene(const char* backend, mne::viz::BrainSceneView& view, int frames)
 {
-    const std::string_view name = backend ? backend : "";
-    if (name == "qt") {
-        return show_brain_scene_qt(view, frames);
-    }
-    if (name == "sdl") {
-        return show_brain_scene_sdl(view, frames);
-    }
-    std::fprintf(stderr, "Unknown backend '%s'; use qt or sdl\n", backend ? backend : "");
-    return 1;
+    return show_surface(backend, view, "MNE-CPP brain scene", frames);
 }
 ````
 

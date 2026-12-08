@@ -12,7 +12,7 @@ Read stimulus-locked epochs from a raw FIFF recording with event selection and a
 
 <ExampleFacts name="ex_read_epochs" />
 
-**Libraries:** [Visualization (Qt)](../../api/viz-qt/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## Results
 
@@ -50,10 +50,12 @@ The documented classes this example uses most:
 |---|---|
 | [`EpochData`](../../api/core/epoch-data.mdx) | Data Model |
 | [`Epochs`](../../api/core/epochs.mdx) | Data Model |
-| [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
-| [`HeatmapPlot`](../../api/viz-qt/heatmap-plot.mdx) | Visualization (Qt) |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
+| [`Font`](../../api/viz/font.mdx) | Visualization |
+| [`FontLibrary`](../../api/viz/font-library.mdx) | Visualization |
+| [`FontTextMetrics`](../../api/viz/font-text-metrics.mdx) | Visualization |
+| [`ImagePlot`](../../api/viz/image-plot.mdx) | Visualization |
 | [`Log`](../../api/base/log.mdx) | Base |
-| [`Raw`](../../api/core/raw.mdx) | Data Model |
 
 ## Source
 
@@ -82,13 +84,13 @@ The documented classes this example uses most:
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QApplication>
+#include <QCoreApplication>
 #include <QCommandLineParser>
 #include <QFile>
 
@@ -105,7 +107,6 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 using namespace Eigen;
 
@@ -124,7 +125,7 @@ using namespace Eigen;
  */
 int main(int argc, char* argv[])
 {
-    QApplication a(argc, argv);
+    QCoreApplication a(argc, argv);
 
     // Command Line Parser
     QCommandLineParser parser;
@@ -250,14 +251,15 @@ int main(int argc, char* argv[])
         image.row(e) = row.array() - row.head(baselineEnd).mean();
     }
     const double limit = image.cwiseAbs().maxCoeff() * 0.6;
-    HeatmapPlot epochsImage(image);
-    epochsImage.setColorMap("RedBlue");
-    epochsImage.setColorRange(-limit, limit);
-    epochsImage.setTitle(QString("%1, %2 epochs [fT/cm]").arg(raw.info.ch_names[picks(channel)]).arg(kept.size()));
-    epochsImage.setXLabel("Time [ms]");
-    epochsImage.setYLabel("Epoch");
-    epochsImage.setExtent(1000.0 * fTMin, 1000.0 * fTMax, kept.size(), 1.0);
-    FigureExporter::save(epochsImage, "epochs_image", QString("Every epoch of event %1 in %2, baseline-corrected: the evoked response after the stimulus recurs from trial to trial under the noise.").arg(event).arg(raw.info.ch_names[picks(channel)]).toStdString());
+    ImagePlot epochsImage;
+    epochsImage.set_data(image);
+    epochsImage.set_colormap("RedBlue");
+    epochsImage.set_color_range(-limit, limit);
+    epochsImage.set_title(QString("%1, %2 epochs [fT/cm]").arg(raw.info.ch_names[picks(channel)]).arg(kept.size()).toStdString());
+    epochsImage.set_x_label("Time [ms]");
+    epochsImage.set_y_label("Epoch");
+    epochsImage.set_extent(1000.0 * fTMin, 1000.0 * fTMax, kept.size(), 1.0);
+    FigureWriter::save(epochsImage.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "epochs_image", QString("Every epoch of event %1 in %2, baseline-corrected: the evoked response after the stimulus recurs from trial to trial under the noise.").arg(event).arg(raw.info.ch_names[picks(channel)]).toStdString());
 
     return 0;
 }

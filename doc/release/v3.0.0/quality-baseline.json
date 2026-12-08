@@ -146,6 +146,7 @@
           "test_viz_backend_conformance",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
+          "test_viz_charts",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -261,6 +262,7 @@
           "test_viz_backend_conformance",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
+          "test_viz_charts",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -376,6 +378,7 @@
           "test_viz_backend_conformance",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
+          "test_viz_charts",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -491,6 +494,7 @@
           "test_viz_backend_conformance",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
+          "test_viz_charts",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -606,6 +610,7 @@
           "test_viz_backend_conformance",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
+          "test_viz_charts",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -721,6 +726,7 @@
           "test_viz_backend_conformance",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
+          "test_viz_charts",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -748,12 +754,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 754,
+      "public_api_units": 748,
       "exported_not_registered": 5,
-      "example_eligible": 562,
-      "eligible_backed_percent": 99.11,
-      "snippets": 592,
-      "registered_test_percent": 85.85
+      "example_eligible": 557,
+      "eligible_backed_percent": 99.1,
+      "snippets": 587,
+      "registered_test_percent": 86.81
     },
     "G4_screenshots": {
       "referenced_images": 27,
@@ -807,7 +813,7 @@
         "qt_by_design": [
           "viz/backends/qt"
         ],
-        "tokens_by_design": 1658,
+        "tokens_by_design": 1485,
         "with_qt_outside_design": []
       },
       "tools": {
@@ -823,9 +829,9 @@
       },
       "applications": {
         "count": 8,
-        "tokens": 18751,
+        "tokens": 18738,
         "non_ui_tokens": 2739,
-        "ui_files": 181,
+        "ui_files": 179,
         "non_ui_files": 96,
         "with_non_ui_qt": [
           "mne_analyze",

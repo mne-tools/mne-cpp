@@ -20,8 +20,8 @@ class mne::viz::Panel
 Base of the toolkit-free tool panels: a title, a settings form with item lists and trees, an optional figure, modes and persistence.
 
 ```cpp title="src/examples/ex_viz_figures/main.cpp"
-// A tool panel holds its state and rules once; every backend shows it with one generic host
-// (viz::qt::PanelWidget for Qt) and stores it through a SettingsStore
+// A tool panel holds its state and rules once; PanelView shows it in every backend and it is stored through a
+// SettingsStore
 std::vector<mne::Compensation> comps(2);
 comps[0].kind = 1;
 comps[1].kind = 3;

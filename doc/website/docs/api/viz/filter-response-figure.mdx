@@ -139,6 +139,23 @@ The view size changed; figures that are not zoomable lay themselves out to it.
 
 No example of its own: Figure of FilterDesignPanel, shown by the panel hosts; it draws FilterResponsePlot, whose example shows the plot.
 
+## Used in examples
+
+### [ex_plot_widgets](../../examples/viz/ex_plot_widgets.mdx)
+
+Plot types of mne_viz: colour maps, bar and spline histograms, line plots, image and time-frequency maps, filter responses, shown in any backend.
+
+````cpp title="src/examples/ex_plot_widgets/main.cpp, line 251"
+// Band pass 1-40 Hz at 250 Hz, 256 taps; frequencies are normed to the Nyquist frequency of 125 Hz
+const FilterKernel bandPass("BPF_1_40", FilterKernel::filter_type_index("BPF"), 256, 20.5 / 125.0, 39.0 / 125.0,
+                            5.0 / 125.0, 250.0, FilterKernel::design_method_index("Cosine"));
+FilterResponseFigure filterFigure;
+filterFigure.set_filter(bandPass);
+filterFigure.resize(400, 300);
+ok &= expect(filterFigure.plot().cutoffs().size() == 2 && filterFigure.plot().nyquist() == 125.0 && count_color(render(picture(filterFigure)), RGB{220, 0, 0}, 30) > 100,
+             "FilterResponseFigure marks the two edges of the band pass in red");
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

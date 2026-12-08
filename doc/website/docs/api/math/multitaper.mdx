@@ -193,11 +193,11 @@ Calculates a hanning window of given length.
 
 ## Used in examples
 
-### [ex_spectral](../../examples/viz_qt/ex_spectral.mdx)
+### [ex_spectral](../../examples/viz/ex_spectral.mdx)
 
 Multitaper spectra, power spectral density and cross-spectral density of random test signals.
 
-````cpp title="src/examples/ex_spectral/main.cpp, line 79"
+````cpp title="src/examples/ex_spectral/main.cpp, line 77"
 //Generate hanning window
 QPair<MatrixXd, VectorXd> tapers = Multitaper::generateTapers(iNSamples, "hanning");
 MatrixXd matTaps = tapers.first;

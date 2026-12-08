@@ -322,11 +322,11 @@ Draws the plot into the rectangle (0, 0, width, height) of `canvas`.
 
 ## Used in examples
 
-### [ex_plot_widgets](../../examples/viz_qt/ex_plot_widgets.mdx)
+### [ex_plot_widgets](../../examples/viz/ex_plot_widgets.mdx)
 
-Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps.
+Plot types of mne_viz: colour maps, bar and spline histograms, line plots, image and time-frequency maps, filter responses, shown in any backend.
 
-````cpp title="src/examples/ex_plot_widgets/main.cpp, line 154"
+````cpp title="src/examples/ex_plot_widgets/main.cpp, line 160"
 // The same histogram through its class marks (centre, count), three vertical marker lines
 SplinePlot spline;
 spline.set_title("Amplitude spline");
@@ -334,15 +334,14 @@ spline.set_classes({{0.5, 5}, {1.5, 20}, {2.5, 10}, {3.5, 15}}, 0.0, 4.0);
 spline.place_thresholds(1.0, 2.0, 3.0);
 spline.set_x_label("Amplitude");
 spline.set_y_label("Count");
-const QImage splineImage = renderFigure(spline);
-ok &= expect(countColor(splineImage, steelBlue, 30) > 50, "SplinePlot draws its curve");
+ok &= expect(count_color(render(picture(spline)), steelBlue, 30) > 50, "SplinePlot draws its curve");
 ````
 
 ### [ex_histogram](../../examples/inv/ex_histogram.mdx)
 
 Histogram of the source amplitudes of a clustered MNE, dSPM or sLORETA estimate of the sample evoked response.
 
-````cpp title="src/examples/ex_histogram/main.cpp, line 210"
+````cpp title="src/examples/ex_histogram/main.cpp, line 205"
 // The histogram as a curve through its class marks (centre, count)
 QElapsedTimer myTimerHistogram;
 myTimerHistogram.start();

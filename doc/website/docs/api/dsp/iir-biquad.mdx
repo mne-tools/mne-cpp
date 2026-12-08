@@ -45,7 +45,7 @@ const RowVectorXd lowPassed = IIRFilter::applyZeroPhase(signal, sos); // forward
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 94"
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 87"
 double gainAt(const std::vector<IIRBiquad>& sos, double freq)
 {
     const std::complex<double> z = std::polar(1.0, -2.0 * kPi * freq / kSFreq); // z^-1

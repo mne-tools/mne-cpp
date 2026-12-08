@@ -53,37 +53,41 @@ Calculates the spectrogram (tf-representation) of a given signal.
 
 ## Used in examples
 
+### [ex_plot_raw](../../examples/viz/ex_plot_raw.mdx)
+
+Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data.
+
+````cpp title="src/examples/ex_plot_raw/main.cpp, line 181"
+//tf plot example: spectrogram of the same channel
+MatrixXd dataSpectrum = Spectrogram::make_spectrogram(dataCol, raw.info.sfreq * 0.2);
+ImagePlot tfplot;
+tfplot.set_colormap("Jet");
+tfplot.set_time_frequency(dataSpectrum, raw.info.sfreq, 0.0, 100.0, times(0, 0));
+````
+
+### [ex_tf_plot](../../examples/viz/ex_tf_plot.mdx)
+
+Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
+
+````cpp title="src/examples/ex_tf_plot/main.cpp, line 133"
+    const VectorXd signal = trials[static_cast<std::size_t>(trial)]->data.row(row).transpose();
+    const MatrixXd power = Spectrogram::make_spectrogram(signal, windowSize);
+    ImagePlot plot;
+    plot.set_colormap("Jet");
+    plot.set_time_frequency(power, sfreq, 1.0, 50.0, kTmin);
+    plot.set_title(std::format("{}, trial {} of {}", raw->info.ch_names[picks(row)], trial + 1, trials.size()));
+    return plot;
+};
+````
+
 ### [ex_dsp_spectral](../../examples/dsp/ex_dsp_spectral.mdx)
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 159"
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 151"
 const MatrixXd spectrogram = Spectrogram::make_spectrogram(signal.transpose(), 64); // frequency bins x samples
 ok &= expect(spectrogram.cols() == n && spectrogram.rows() > 0 && spectrogram.allFinite(),
              std::format("spectrogram is {} x {} and finite", spectrogram.rows(), spectrogram.cols()));
-````
-
-### [ex_plot_raw](../../examples/viz_qt/ex_plot_raw.mdx)
-
-Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data.
-
-````cpp title="src/examples/ex_plot_raw/main.cpp, line 179"
-//tf plot example: spectrogram of the same channel
-MatrixXd dataSpectrum = Spectrogram::make_spectrogram(dataCol, raw.info.sfreq * 0.2);
-TimeFrequencyPlot tfplot(dataSpectrum, raw.info.sfreq, 0, 100, ColorMaps::Jet, times(0, 0));
-````
-
-### [ex_tf_plot](../../examples/viz_qt/ex_tf_plot.mdx)
-
-Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
-
-````cpp title="src/examples/ex_tf_plot/main.cpp, line 132"
-    const VectorXd signal = trials[static_cast<std::size_t>(trial)]->data.row(row).transpose();
-    const MatrixXd power = Spectrogram::make_spectrogram(signal, windowSize);
-    auto plot = std::make_unique<TimeFrequencyPlot>(power, sfreq, 1, 50, ColorMaps::Jet, kTmin);
-    plot->setTitle(QString("%1, trial %2 of %3").arg(QString::fromStdString(raw->info.ch_names[picks(row)])).arg(trial + 1).arg(static_cast<int>(trials.size())));
-    return plot;
-};
 ````
 
 ## Authors of this file

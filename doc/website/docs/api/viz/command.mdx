@@ -50,7 +50,7 @@ if (!detach.empty() && (!workspace.detach(detach) || host.detached_tile_window(d
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 672"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 676"
     const Affine2D shift = Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (Command command : panel.commands) {
@@ -63,25 +63,27 @@ Pick an acquisition device or its simulator, watch it, record it to FIFF and pla
 }
 ````
 
-### [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx)
+### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)
 
-Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 874"
-    figure.background = figure.background ? figure.background : panel.background;
-    const viz::Affine2D shift = viz::Affine2D::translation(x, y);
-    figure.commands.reserve(figure.commands.size() + panel.commands.size());
-    for (viz::Command command : panel.commands) {
-        command.transform = command.transform * shift;
-        for (viz::Clip& clip : command.clips) {
-            clip.transform = clip.transform * shift;
-        }
-        figure.commands.push_back(std::move(command));
-    }
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 276"
+    const char* kind = control.kind == DeviceControlKind::Command ? "command" : (control.kind == DeviceControlKind::Status ? "status" : "setting");
+    std::printf("  %-7s %-13s %s\n", kind, control.id.c_str(), control.description.c_str());
 }
+std::array<DeviceControlEvent, 32> controlEvents;
+const auto reportAlerts = [&] {
+    for (std::size_t i = 0, n = device->pollControlEvents(controlEvents); i < n; ++i) {
+        if (controlEvents[i].kind == DeviceControlEventKind::Alert) {
+            const std::string_view text = controlEvents[i].message();
+            std::printf("  device: %.*s\n", static_cast<int>(text.size()), text.data());
+        }
+    }
+};
+std::printf("\n");
 ````
 
-Also used in [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx), [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_channels](../../examples/channels/ex_channels.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_decoding](../../examples/ml/ex_decoding.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_ieeg](../../examples/viz/ex_ieeg.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_math](../../examples/viz/ex_math.mdx), [ex_network](../../examples/network/ex_network.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_stats](../../examples/stats/ex_stats.mdx).
+Also used in [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx), [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_channels](../../examples/channels/ex_channels.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_decoding](../../examples/ml/ex_decoding.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_ieeg](../../examples/viz/ex_ieeg.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_math](../../examples/viz/ex_math.mdx), [ex_network](../../examples/network/ex_network.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_stats](../../examples/stats/ex_stats.mdx).
 
 ## Authors of this file
 

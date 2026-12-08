@@ -222,24 +222,16 @@
       "missing_tests": []
     },
     "viz": {
-      "classes": 235,
-      "tested": 226,
+      "classes": 238,
+      "tested": 237,
       "untested": [
-        "ElectrodeObject",
-        "GeometryInfo",
-        "MeshInterpolation",
-        "PickResult",
-        "SceneLayer",
-        "SensorInterpolationMatrixWorker",
-        "SourceDataWorker",
-        "SourceInterpolationMatrixWorker",
         "VertexData"
       ],
       "missing_tests": []
     },
     "viz_qt": {
-      "classes": 33,
-      "tested": 32,
+      "classes": 24,
+      "tested": 23,
       "untested": [
         "MultiViewWindow"
       ],

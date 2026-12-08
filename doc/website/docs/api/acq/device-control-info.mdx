@@ -50,7 +50,7 @@ const auto reportAlerts = [&] {
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 281"
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 274"
 // What the device lets a program set, run and watch while it is open, and what it reports
 for (const DeviceControlInfo& control : device->controls()) {
     const char* kind = control.kind == DeviceControlKind::Command ? "command" : (control.kind == DeviceControlKind::Status ? "status" : "setting");

@@ -12,7 +12,7 @@ Histogram of the source amplitudes of a clustered MNE, dSPM or sLORETA estimate 
 
 <ExampleFacts name="ex_histogram" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Math](../../api/math/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Math](../../api/math/index.mdx), [Base](../../api/base/index.mdx)
 
 ## Results
 
@@ -38,6 +38,7 @@ cmake --build build/developer-dynamic --target ex_histogram
 | `--snr` | The SNR value used for computation &lt;snr&gt;. |
 | `--stcOut` | Path to stc &lt;file&gt;, which is to be written. |
 | `--invOut` | Path to inverse &lt;file&gt;, which is to be written. |
+| `--backend` | Window of the histogram: qt or sdl. |
 
 ## Key API
 
@@ -46,13 +47,13 @@ The documented classes this example uses most:
 | Class | Library |
 |---|---|
 | [`Log`](../../api/base/log.mdx) | Base |
-| [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`Forward`](../../api/fwd/forward.mdx) | Forward |
-| [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
+| [`ChartFigure`](../../api/viz/chart-figure.mdx) | Visualization |
 | [`Covariance`](../../api/core/covariance.mdx) | Data Model |
+| [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`Evoked`](../../api/core/evoked.mdx) | Data Model |
-| [`FreeSurferAnnotationSet`](../../api/fs/free-surfer-annotation-set.mdx) | FreeSurfer |
-| [`Info`](../../api/core/info.mdx) | Data Model |
+| [`FigureView`](../../api/viz/figure-view.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -83,6 +84,8 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
+#include "brain_scene_window.h"
+
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/fs/fs.h>
@@ -90,7 +93,6 @@ The documented classes this example uses most:
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
 #include <mne/math/math.h>
-#include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 //includes for source localization data
 
@@ -101,17 +103,10 @@ The documented classes this example uses most:
 #include <QVector>
 #include <QTime>
 #include <QElapsedTimer>
-#include <QtWidgets/QApplication>
-#include <QtWidgets/QMainWindow>
 //includes for source localization data
-#include <QApplication>
+#include <QCoreApplication>
 #include <QCommandLineParser>
 #include <QFile>
-#include <QFont>
-#include <QImage>
-#include <QLabel>
-#include <QPainter>
-#include <QPixmap>
 #include <QSet>
 
 //=============================================================================================================
@@ -140,7 +135,6 @@ The documented classes this example uses most:
 using namespace mne;
 using namespace std;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace Eigen;
 
 //=============================================================================================================
@@ -168,7 +162,7 @@ Eigen::VectorXd sineWaveGenerator(double amplitude, double xStep, int xNow, int 
 int main(int argc, char* argv[])
 {
     //code to generate source localization data
-    QApplication a(argc, argv);
+    QCoreApplication a(argc, argv);
 
     // Command Line Parser
     QCommandLineParser parser;
@@ -189,6 +183,8 @@ int main(int argc, char* argv[])
     parser.addOption(snrOption);
     parser.addOption(stcFileOption);
     parser.addOption(invFileOption);
+    QCommandLineOption backendOption("backend", "Window of the histogram: qt or sdl.", "name", "qt");
+    parser.addOption(backendOption);
 
     parser.process(a);
 
@@ -295,29 +291,18 @@ int main(int argc, char* argv[])
     };
     histogram.place_thresholds(percentile(0.5), percentile(0.9), percentile(0.99));
 
-    // Painted at 800 x 600 with Qt's text
-    QImage image(800, 600, QImage::Format_RGB32);
-    image.fill(Qt::white);
-    {
-        QPainter painter(&image);
-        const QFont font;
-        const QtTextMetrics metrics(font);
-        viz::Canvas canvas(image.width(), image.height());
-        histogram.draw(canvas, metrics, to_scene_font(font));
-        paint_scene(painter, canvas.display_list(), font);
-    }
+    // Drawn at 800 x 600 with the bundled fonts
+    const viz::DisplayList figure = histogram.render(800, 600, viz::FontTextMetrics(viz::FontLibrary::shared()), viz::Font{});
     Log::debug("Histogram timer: {}", myTimerHistogram.elapsed());
 
-    FigureExporter::save(image, "histogram", QString("Distribution of the %1 values of the %2 clustered sources at 100 ms in %3 classes, with markers at the 50th, 90th and 99th percentile.").arg(method).arg(sourceEstimateData.size()).arg(classAmount).toStdString());
-    if (!FigureExporter::directory().empty()) {
+    viz::FigureWriter::save(figure, "histogram", QString("Distribution of the %1 values of the %2 clustered sources at 100 ms in %3 classes, with markers at the 50th, 90th and 99th percentile.").arg(method).arg(sourceEstimateData.size()).arg(classAmount).toStdString());
+    if (!viz::FigureWriter::directory().empty()) {
         return 0;
     }
-    QLabel view;
-    view.setPixmap(QPixmap::fromImage(image));
-    view.show();
-
-    //std::cout << data.block(0,0,10,10);
-    return a.exec();
+    // The histogram in a window; --backend qt (default) or sdl
+    viz::ChartFigure chart(viz::ChartFigure::painter_of(histogram));
+    viz::FigureView view(chart);
+    return show_surface(parser.value(backendOption).toStdString().c_str(), view, "MNE-CPP histogram");
 }
 
 //=============================================================================================================

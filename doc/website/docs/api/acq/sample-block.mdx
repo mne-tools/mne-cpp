@@ -114,7 +114,7 @@ classDiagram
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 388"
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 381"
 const SampleBlock& samples = **view;
 const std::size_t n = samples.sampleCount();
 if (n == 0 || !decode(samples, StridedMatrixRef<float>::columnMajor(ecog.block.data(), ecog.frame, n)).ok()) {

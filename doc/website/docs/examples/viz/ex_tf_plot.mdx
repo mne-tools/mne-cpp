@@ -12,7 +12,7 @@ Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
 
 <ExampleFacts name="ex_tf_plot" />
 
-**Libraries:** [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -45,6 +45,7 @@ cmake --build build/developer-dynamic --target ex_tf_plot
 | `--eve` | Path to the event &lt;file&gt;. |
 | `--event` | The &lt;event&gt; code the trials are cut around. |
 | `--channel` | The &lt;channel&gt; shown first. |
+| `--backend` | Window of the panel and the plot: qt or sdl. |
 
 ## Key API
 
@@ -52,14 +53,14 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
+| [`ImagePlot`](../../api/viz/image-plot.mdx) | Visualization |
 | [`EpochData`](../../api/core/epoch-data.mdx) | Data Model |
-| [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`Log`](../../api/base/log.mdx) | Base |
-| [`Epochs`](../../api/core/epochs.mdx) | Data Model |
-| [`PanelWidget`](../../api/viz-qt/panel-widget.mdx) | Visualization (Qt) |
-| [`Plot`](../../api/viz-qt/plot.mdx) | Visualization (Qt) |
 | [`Spectrogram`](../../api/dsp/spectrogram.mdx) | Signal Processing |
-| [`TimeFrequencyPanel`](../../api/viz/time-frequency-panel.mdx) | Visualization |
+| [`ChartFigure`](../../api/viz/chart-figure.mdx) | Visualization |
+| [`Epochs`](../../api/core/epochs.mdx) | Data Model |
+| [`FigureView`](../../api/viz/figure-view.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -96,27 +97,27 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
+#include "brain_scene_window.h"
+
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/dsp/dsp.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QApplication>
 #include <QCommandLineParser>
-#include <QHBoxLayout>
-#include <QWidget>
+#include <QCoreApplication>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <cmath>
+#include <format>
 #include <map>
 #include <memory>
 #include <string>
@@ -128,7 +129,6 @@ The documented classes this example uses most:
 
 using namespace mne;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace Eigen;
 
 namespace
@@ -154,7 +154,7 @@ constexpr float kTmax = 0.8f;  // trial end in s
  */
 int main(int argc, char* argv[])
 {
-    QApplication a(argc, argv);
+    QCoreApplication a(argc, argv);
 
     // Command Line Parser
     QCommandLineParser parser;
@@ -170,6 +170,8 @@ int main(int argc, char* argv[])
     parser.addOption(eventsFileOption);
     parser.addOption(eventOption);
     parser.addOption(channelOption);
+    QCommandLineOption backendOption("backend", "Window of the panel and the plot: qt or sdl.", "name", "qt");
+    parser.addOption(backendOption);
 
     parser.process(a);
 
@@ -204,44 +206,39 @@ int main(int argc, char* argv[])
     const auto spectrogram = [&](int trial, int row) {
         const VectorXd signal = trials[static_cast<std::size_t>(trial)]->data.row(row).transpose();
         const MatrixXd power = Spectrogram::make_spectrogram(signal, windowSize);
-        auto plot = std::make_unique<TimeFrequencyPlot>(power, sfreq, 1, 50, ColorMaps::Jet, kTmin);
-        plot->setTitle(QString("%1, trial %2 of %3").arg(QString::fromStdString(raw->info.ch_names[picks(row)])).arg(trial + 1).arg(static_cast<int>(trials.size())));
+        ImagePlot plot;
+        plot.set_colormap("Jet");
+        plot.set_time_frequency(power, sfreq, 1.0, 50.0, kTmin);
+        plot.set_title(std::format("{}, trial {} of {}", raw->info.ch_names[picks(row)], trial + 1, trials.size()));
         return plot;
     };
 
-    if (!FigureExporter::directory().empty()) {
-        const auto plot = spectrogram(0, firstRow);
-        FigureExporter::save(*plot, "spectrogram",
-                             QString("Gaussian-window spectrogram (1-50 Hz) of %1 in the first of %2 trials of event %3; time 0 is the stimulus.")
-                                 .arg(QString::fromStdString(raw->info.ch_names[picks(firstRow)]))
-                                 .arg(static_cast<int>(trials.size()))
-                                 .arg(parser.value(eventOption))
-                                 .toStdString());
+    if (!FigureWriter::directory().empty()) {
+        const ImagePlot plot = spectrogram(0, firstRow);
+        FigureWriter::save(plot.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "spectrogram",
+                           QString("Gaussian-window spectrogram (1-50 Hz) of %1 in the first of %2 trials of event %3; time 0 is the stimulus.")
+                               .arg(QString::fromStdString(raw->info.ch_names[picks(firstRow)]))
+                               .arg(static_cast<int>(trials.size()))
+                               .arg(parser.value(eventOption))
+                               .toStdString());
         return 0;
     }
 
     //! [time_frequency_panel_usage]
-    // The tool panel chooses the trial and the channel; the plot follows
+    // The tool panel chooses the trial and the channel; the plot follows. Both draw in any backend.
     auto panel = std::make_shared<TimeFrequencyPanel>();
     panel->set_counts(static_cast<int>(trials.size()), static_cast<int>(picks.size()));
     panel->select(0, firstRow);
-
-    QWidget window;
-    auto* layout = new QHBoxLayout(&window);
-    layout->addWidget(new PanelWidget(panel, QString(), &window));
-    QWidget* plot = spectrogram(panel->trial(), panel->row()).release();
-    layout->addWidget(plot, 1);
+    PanelView panelView(panel);
+    ImagePlot shown = spectrogram(panel->trial(), panel->row());
+    ChartFigure figure(ChartFigure::painter_of(shown));
+    FigureView figureView(figure);
     panel->set_callback([&](int trial, int row) {
-        QWidget* next = spectrogram(trial, row).release();
-        delete layout->replaceWidget(plot, next);
-        delete plot;
-        plot = next;
+        shown = spectrogram(trial, row);
+        figure.refresh();
     });
     //! [time_frequency_panel_usage]
-    window.resize(1000, 600);
-    window.show();
-
-    return a.exec();
+    return show_tiles(parser.value(backendOption).toStdString().c_str(), {{"Trial and channel", &panelView}, {"Spectrogram", &figureView}}, "MNE-CPP time-frequency plot");
 }
 ````
 
@@ -249,7 +246,7 @@ int main(int argc, char* argv[])
 
 - [Spectra, filters, peaks and envelopes](../dsp/ex_dsp_analysis.mdx) — DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
 - [Spectral analysis and filtering of known signals](../dsp/ex_dsp_spectral.mdx) — Spectral and filtering tools of the dsp library on signals with known content.
-- [Interpolate sensor values onto a surface](../viz_qt/ex_interpolation.mdx) — Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights.
-- [Plot raw data as image, line and time-frequency maps](../viz_qt/ex_plot_raw.mdx) — Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data.
-- [Show a source estimate on the cortex in 3D](../viz_qt/ex_plot_source_estimate.mdx) — Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex in the 3D brain view of viz_qt.
+- [Build a 3D scene of sensors, electrodes and MRI slices](../viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+- [Tangential amplitude of planar gradiometers](../viz/ex_evoked_grad_amp.mdx) — Compute tangential gradient amplitudes from planar gradiometer data.
+- [Band-pass filter a raw recording](../viz/ex_filtering.mdx) — Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result.
 

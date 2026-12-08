@@ -85,7 +85,7 @@ outInfo.name = "stim";
 
 Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
 
-````cpp title="src/examples/ex_acq_scope/main.cpp, line 186"
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 185"
 Trace(const StreamInfo& info, std::size_t extraRows)
 : title(QString("%1  %2 Hz").arg(QString::fromStdString(info.name)).arg(info.sfreq).toStdString())
 , sfreq(info.sfreq)
@@ -105,7 +105,7 @@ Trace(const StreamInfo& info, std::size_t extraRows)
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 842"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 846"
         const StreamInfo& info = *stream.info();
         std::printf("  %-12s %8.2f Hz %5zu channels, geometry %u x %u x %u\n", info.name.c_str(), info.sfreq, info.channels.size(),
                     info.geometry.shape[0], info.geometry.shape[1], info.geometry.shape[2]);

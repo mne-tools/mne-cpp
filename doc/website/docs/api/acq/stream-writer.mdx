@@ -365,7 +365,7 @@ void runCard(StreamWriter& input, StreamReader& dac, const SignalGenerator& gen,
 
 Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
 
-````cpp title="src/examples/ex_acq_scope/main.cpp, line 271"
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 270"
 /** Acquisition thread: reads the source, schedules pulses, plays the output ring, fills the histories. */
 void acquire(StreamReader& input, std::vector<StreamReader>& others, StreamWriter& stimulator, StreamReader& dac, Shared& shared)
 {

@@ -12,7 +12,7 @@ Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data.
 
 <ExampleFacts name="ex_plot_raw" />
 
-**Libraries:** [Visualization (Qt)](../../api/viz-qt/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [File I/O](../../api/io/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [File I/O](../../api/io/index.mdx), [Base](../../api/base/index.mdx)
 
 ## Results
 
@@ -36,6 +36,7 @@ cmake --build build/developer-dynamic --target ex_plot_raw
 | `--to` | Read data from &lt;to&gt; (in seconds). |
 | `--inSamples` | Timing is set in samples. |
 | `--keepComp` | Keep compensators. |
+| `--backend` | Window of the plots: qt or sdl. |
 
 ## Key API
 
@@ -43,15 +44,23 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
-| [`Plot`](../../api/viz-qt/plot.mdx) | Visualization (Qt) |
-| [`HeatmapPlot`](../../api/viz-qt/heatmap-plot.mdx) | Visualization (Qt) |
-| [`TimeFrequencyPlot`](../../api/viz-qt/time-frequency-plot.mdx) | Visualization (Qt) |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
+| [`ImagePlot`](../../api/viz/image-plot.mdx) | Visualization |
+| [`ChartFigure`](../../api/viz/chart-figure.mdx) | Visualization |
+| [`FigureView`](../../api/viz/figure-view.mdx) | Visualization |
+| [`FontLibrary`](../../api/viz/font-library.mdx) | Visualization |
+| [`FontTextMetrics`](../../api/viz/font-text-metrics.mdx) | Visualization |
+| [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`Spectrogram`](../../api/dsp/spectrogram.mdx) | Signal Processing |
 
 ## Used in the API reference
 
 - [Spectrogram](../../api/dsp/spectrogram.mdx)
+- [ChartFigure](../../api/viz/chart-figure.mdx)
+- [FigureView](../../api/viz/figure-view.mdx)
+- [FigureWriter](../../api/viz/figure-writer.mdx)
+- [ImagePlot](../../api/viz/image-plot.mdx)
+- [VectorPlot](../../api/viz/vector-plot.mdx)
 
 ## Source
 
@@ -76,10 +85,12 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
+#include "brain_scene_window.h"
+
 #include <mne/base/base.h>
 #include <mne/dsp/dsp.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 #include <math.h>
 
@@ -93,9 +104,7 @@ The documented classes this example uses most:
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QApplication>
-#include <QImage>
-#include <QGraphicsView>
+#include <QCoreApplication>
 #include <QCommandLineParser>
 #include <QFile>
 
@@ -105,7 +114,6 @@ The documented classes this example uses most:
 
 using namespace Eigen;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 
 //=============================================================================================================
@@ -123,7 +131,7 @@ using namespace mne;
  */
 int main(int argc, char* argv[])
 {
-    QApplication a(argc, argv);
+    QCoreApplication a(argc, argv);
 
     // Command Line Parser
     QCommandLineParser parser;
@@ -141,6 +149,8 @@ int main(int argc, char* argv[])
     parser.addOption(toOption);
     parser.addOption(inSamplesOption);
     parser.addOption(keepCompOption);
+    QCommandLineOption backendOption("backend", "Window of the plots: qt or sdl.", "name", "qt");
+    parser.addOption(backendOption);
 
     parser.process(a);
 
@@ -206,7 +216,7 @@ int main(int argc, char* argv[])
 
     printf("Read %d samples.\n", (qint32)data.cols());
 
-    //HeatmapPlot example: one row per gradiometer, one column per sample, in fT/cm
+    //ImagePlot example: one row per gradiometer, one column per sample, in fT/cm
     QVector<int> grads;
     for (int c = 0; c < data.rows(); ++c) {
         if (raw.info.chs[picks(c)].unit == FIFF_UNIT_T_M) {
@@ -218,46 +228,55 @@ int main(int argc, char* argv[])
         gradData.row(i) = 1e13 * data.row(grads[i]);
     }
     const double limit = gradData.cwiseAbs().maxCoeff();
-    HeatmapPlot imagesc(gradData);
-    imagesc.setTitle(QString("%1 gradiometers").arg(grads.size()));
-    imagesc.setXLabel("Time [s]");
-    imagesc.setYLabel("Gradiometer");
-    imagesc.setColorbarLabel("fT/cm");
-    imagesc.setColorMap("RedBlue"); // also "Jet", "Hot", "Bone", "Viridis"
-    imagesc.setColorRange(-limit, limit);
-    imagesc.setExtent(times(0, 0), times(0, times.cols() - 1), grads.size(), 1);
+    ImagePlot imagesc;
+    imagesc.set_data(gradData);
+    imagesc.set_title(QString("%1 gradiometers").arg(grads.size()).toStdString());
+    imagesc.set_x_label("Time [s]");
+    imagesc.set_y_label("Gradiometer");
+    imagesc.set_colorbar_label("fT/cm");
+    imagesc.set_colormap("RedBlue"); // also "Jet", "Hot", "Bone", "Viridis"
+    imagesc.set_color_range(-limit, limit);
+    imagesc.set_extent(times(0, 0), times(0, times.cols() - 1), grads.size(), 1);
 
-    //Plot example: the first channel over time
+    //VectorPlot example: the first channel over time
     VectorXd dataCol = data.row(0).transpose();
     VectorXd dataColFtCm = 1e13 * dataCol;
-    Plot plot(dataColFtCm);
-    plot.setTitle(QString::fromStdString(raw.info.ch_names[picks(0)]));
-    plot.setXLabel("Sample");
-    plot.setYLabel("Amplitude [fT/cm]");
-    plot.setWindowTitle("Corresponding function to MATLABs plot");
+    VectorPlot plot; // the counterpart of MATLAB's plot(v)
+    plot.set_data(std::vector<double>(dataColFtCm.data(), dataColFtCm.data() + dataColFtCm.size()));
+    plot.set_title(raw.info.ch_names[picks(0)]);
+    plot.set_x_label("Sample");
+    plot.set_y_label("Amplitude [fT/cm]");
 
     //tf plot example: spectrogram of the same channel
     MatrixXd dataSpectrum = Spectrogram::make_spectrogram(dataCol, raw.info.sfreq * 0.2);
-    TimeFrequencyPlot tfplot(dataSpectrum, raw.info.sfreq, 0, 100, ColorMaps::Jet, times(0, 0));
+    ImagePlot tfplot;
+    tfplot.set_colormap("Jet");
+    tfplot.set_time_frequency(dataSpectrum, raw.info.sfreq, 0.0, 100.0, times(0, 0));
 
-    FigureExporter::save(imagesc, "image_sc", QString("HeatmapPlot of %1 MEG channels from %2 s to %3 s.").arg(data.rows()).arg(from).arg(to).toStdString());
-    FigureExporter::save(plot, "plot", QString("Plot of %1 over the same segment.").arg(raw.info.ch_names[picks(0)]).toStdString());
-    FigureExporter::save(tfplot, "tf_plot", QString("TimeFrequencyPlot: spectrogram (0-100 Hz) of %1.").arg(raw.info.ch_names[picks(0)]).toStdString());
-    if (!FigureExporter::directory().empty()) {
+    FigureWriter::save(imagesc.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "image_sc", QString("ImagePlot of %1 MEG channels from %2 s to %3 s.").arg(data.rows()).arg(from).arg(to).toStdString());
+    FigureWriter::save(plot.render(800, 450, FontTextMetrics(FontLibrary::shared())), "plot", QString("Plot of %1 over the same segment.").arg(raw.info.ch_names[picks(0)]).toStdString());
+    FigureWriter::save(tfplot.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "tf_plot", QString("ImagePlot::set_time_frequency: spectrogram (0-100 Hz) of %1.").arg(raw.info.ch_names[picks(0)]).toStdString());
+    if (!FigureWriter::directory().empty()) {
         return 0;
     }
-    imagesc.show();
-    plot.show();
-    tfplot.show();
 
-    return a.exec();
+    // The three plots as the tiles of one window; --backend qt (default) or sdl
+    ChartFigure imageFigure(ChartFigure::painter_of(imagesc));
+    ChartFigure plotFigure(ChartFigure::painter_of(plot));
+    ChartFigure tfFigure(ChartFigure::painter_of(tfplot));
+    FigureView imageView(imageFigure);
+    FigureView plotView(plotFigure);
+    FigureView tfView(tfFigure);
+    return show_tiles(parser.value(backendOption).toStdString().c_str(), {{"Gradiometers", &imageView}, {"Channel", &plotView}, {"Spectrogram", &tfView}},
+                      "MNE-CPP raw data plots");
 }
 ````
 
 ## Related examples
 
-- [Interpolate sensor values onto a surface](../viz_qt/ex_interpolation.mdx) — Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights.
-- [Show a source estimate on the cortex in 3D](../viz_qt/ex_plot_source_estimate.mdx) — Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex in the 3D brain view of viz_qt.
-- [Plot types and colour maps](../viz_qt/ex_plot_widgets.mdx) — Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps.
-- [Time-frequency plot of single trials](../viz_qt/ex_tf_plot.mdx) — Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
+- [Build a 3D scene of sensors, electrodes and MRI slices](../viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+- [sEEG leads, bipolar montages and surface painting](../viz/ex_ieeg.mdx) — iEEG in channels (channels/ieeg): group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
+- [Make a 2D channel layout from sensor positions](../viz/ex_make_layout.mdx) — Project the 3D sensor positions of a FIFF file onto a 2D channel layout.
+- [Plot types and colour maps](../viz/ex_plot_widgets.mdx) — Plot types of mne_viz: colour maps, bar and spline histograms, line plots, image and time-frequency maps, filter responses, shown in any backend.
+- [Time-frequency plot of single trials](../viz/ex_tf_plot.mdx) — Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
 

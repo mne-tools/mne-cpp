@@ -31,6 +31,8 @@ classDiagram
     click FigureView href "../../viz/figure-view/"
     RenderSurfaceClient <|-- FormView
     click FormView href "../../viz/form-view/"
+    RenderSurfaceClient <|-- PanelView
+    click PanelView href "../../viz/panel-view/"
     RenderSurfaceClient <|-- TileWorkspace
     click TileWorkspace href "../../viz/tile-workspace/"
     RenderSurfaceClient <|-- TraceBrowserClient
@@ -213,6 +215,25 @@ Describes the next frame.
 No example of its own: Interface of a hosted view; TraceViewClient implements it and ex_viz_sdl shows one in SDL.
 
 ## Used in examples
+
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
+
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+
+````cpp title="src/examples/ex_brain_scene/brain_scene_window.cpp, line 33"
+int show_surface(const char* backend, mne::viz::RenderSurfaceClient& client, const char* title, int frames)
+{
+    const std::string_view name = backend ? backend : "";
+    if (name == "qt") {
+        return show_surface_qt(client, title, frames);
+    }
+    if (name == "sdl") {
+        return show_surface_sdl(client, title, frames);
+    }
+    std::fprintf(stderr, "Unknown backend '%s'; use qt or sdl\n", backend ? backend : "");
+    return 1;
+}
+````
 
 ### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
 

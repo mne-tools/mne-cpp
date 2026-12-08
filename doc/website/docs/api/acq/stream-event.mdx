@@ -54,7 +54,7 @@ for (std::size_t e = 0; e < view->events().size(); ++e) {
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 605"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 609"
     const auto width = static_cast<std::uint64_t>(m_width);
     std::erase_if(m_events, [&](const StreamEvent& e) { return e.sample + width < m_next; }); // overwritten
     std::vector<TraceMarkers::Event> markers;
@@ -64,7 +64,7 @@ Pick an acquisition device or its simulator, watch it, record it to FIFF and pla
     }
     markers.push_back({static_cast<int>(m_next % width), 0, Color{0, 110, 230}, "now"});
     std::sort(markers.begin(), markers.end(), [](const auto& a, const auto& b) { return a.sample < b.sample; });
-    m_model.setData(m_sweep, 0);
+    m_buffer.set_data(m_sweep, 0);
     m_browser.set_events(std::move(markers));
     updateHeader();
 }
@@ -75,7 +75,7 @@ if (ended) {
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 309"
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 302"
 const std::size_t maxView = capacity - length;
 std::vector<float> history(capacity * frame);
 std::vector<float> block(maxView * frame);

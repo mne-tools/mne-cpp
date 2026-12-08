@@ -22,8 +22,8 @@ One check box per compensation grade of the data; at most one is on.
 The state of each grade is remembered across sessions under "&lt;path&gt;/CompensatorView/active".
 
 ```cpp title="src/examples/ex_viz_figures/main.cpp"
-// A tool panel holds its state and rules once; every backend shows it with one generic host
-// (viz::qt::PanelWidget for Qt) and stores it through a SettingsStore
+// A tool panel holds its state and rules once; PanelView shows it in every backend and it is stored through a
+// SettingsStore
 std::vector<mne::Compensation> comps(2);
 comps[0].kind = 1;
 comps[1].kind = 3;

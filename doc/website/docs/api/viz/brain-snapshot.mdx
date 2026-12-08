@@ -226,7 +226,7 @@ const auto drawPane = [&](BrainSnapshot& snapshot, int pane, const std::string& 
 
 Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_viz_figures/main.cpp, line 241"
+````cpp title="src/examples/ex_viz_figures/main.cpp, line 250"
 // A 3-D brain scene rendered on the CPU, without a window system or GPU: two hemispheres in a translucent head
 BrainSnapshot brain;
 brain.set_surface("lh_pial", MeshFactory::createSphere(Eigen::Vector3f(-0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));

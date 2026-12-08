@@ -56,6 +56,20 @@ const Expected<void> png = to_raster(chart).save_png(dir / "plot.png");
 - Full source: [`src/examples/ex_viz_figures/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_figures/main.cpp)
 - Build target: `ex_viz_figures` (runs under CTest)
 
+## Used in examples
+
+### [ex_plot_widgets](../../examples/viz/ex_plot_widgets.mdx)
+
+Plot types of mne_viz: colour maps, bar and spline histograms, line plots, image and time-frequency maps, filter responses, shown in any backend.
+
+````cpp title="src/examples/ex_plot_widgets/main.cpp, line 272"
+SVGOptions svgOptions;
+svgOptions.title = "LineChart";
+svgOptions.metrics = &metrics;
+const std::string svg = to_svg(picture(line), svgOptions); // or write_svg(list, "line_plot.svg", options)
+ok &= expect(svg.starts_with("<svg") && svg.contains("<polyline") && svg.contains("</svg>"), "to_svg writes the line chart as an SVG document with polylines");
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
