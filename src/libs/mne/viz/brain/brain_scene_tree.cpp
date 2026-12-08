@@ -318,14 +318,7 @@ void BrainSceneTree::remove(int id)
         return;
     }
     notify({Change::Type::Removed, id, Property::Visible});
-    std::vector<int> subtree{id};
-    for (std::size_t i = 0; i < subtree.size(); ++i) {
-        const std::vector<int>& kids = m_items.children(subtree[i]);
-        subtree.insert(subtree.end(), kids.begin(), kids.end());
-    }
-    for (const int node : subtree) {
-        m_nodes.erase(node);
-    }
+    forgetSubtree(id);
     m_items.remove(id);
 }
 
@@ -362,17 +355,33 @@ int BrainSceneTree::find(std::span<const std::string> path) const
 
 //=============================================================================================================
 
+void BrainSceneTree::forgetSubtree(int id)
+{
+    // Recursively, without a growing work list: GCC 14 reports a false -Wstringop-overflow for one
+    for (const int kid : m_items.children(id)) {
+        forgetSubtree(kid);
+    }
+    m_nodes.erase(id);
+}
+
+//=============================================================================================================
+
+void BrainSceneTree::appendPreorder(int id, std::vector<int>& result) const
+{
+    result.push_back(id);
+    for (const int kid : m_items.children(id)) {
+        appendPreorder(kid, result);
+    }
+}
+
+//=============================================================================================================
+
 std::vector<int> BrainSceneTree::nodes() const
 {
     std::vector<int> result;
     result.reserve(m_nodes.size());
-    std::vector<int> stack(m_items.roots().rbegin(), m_items.roots().rend());
-    while (!stack.empty()) {
-        const int id = stack.back();
-        stack.pop_back();
-        result.push_back(id);
-        const std::vector<int>& kids = m_items.children(id);
-        stack.insert(stack.end(), kids.rbegin(), kids.rend());
+    for (const int root : m_items.roots()) {
+        appendPreorder(root, result);
     }
     return result;
 }

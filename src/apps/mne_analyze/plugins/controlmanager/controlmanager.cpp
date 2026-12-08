@@ -473,7 +473,9 @@ void ControlManager::refreshDataTree(int removedNode)
             item->setData(node);
             m_dataTreeRows[node] = item;
             checkDataTreeRow(node);
-            pending.insert(pending.end(), m_pSceneTree->children(node).begin(), m_pSceneTree->children(node).end());
+            for (const int child : m_pSceneTree->children(node)) {
+                pending.push_back(child);
+            }
         }
     }
     m_bSyncingDataTree = false;

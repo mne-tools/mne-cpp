@@ -472,6 +472,8 @@ private:
     int childNamed(int parent, const std::string& text) const;
     int subjectNode(const std::string& subject);
     void notify(const Change& change) const;
+    void forgetSubtree(int id);
+    void appendPreorder(int id, std::vector<int>& result) const;
 
     ItemTree m_items;                                              /**< Structure and texts. */
     std::map<int, Node> m_nodes;                                   /**< Properties and data by node id. */
