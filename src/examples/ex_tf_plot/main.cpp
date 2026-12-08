@@ -23,27 +23,27 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "brain_scene_window.h"
+
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/dsp/dsp.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QApplication>
 #include <QCommandLineParser>
-#include <QHBoxLayout>
-#include <QWidget>
+#include <QCoreApplication>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <cmath>
+#include <format>
 #include <map>
 #include <memory>
 #include <string>
@@ -55,7 +55,6 @@
 
 using namespace mne;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace Eigen;
 
 namespace
@@ -81,7 +80,7 @@ constexpr float kTmax = 0.8f;  // trial end in s
  */
 int main(int argc, char* argv[])
 {
-    QApplication a(argc, argv);
+    QCoreApplication a(argc, argv);
 
     // Command Line Parser
     QCommandLineParser parser;
@@ -97,6 +96,8 @@ int main(int argc, char* argv[])
     parser.addOption(eventsFileOption);
     parser.addOption(eventOption);
     parser.addOption(channelOption);
+    QCommandLineOption backendOption("backend", "Window of the panel and the plot: qt or sdl.", "name", "qt");
+    parser.addOption(backendOption);
 
     parser.process(a);
 
@@ -131,42 +132,37 @@ int main(int argc, char* argv[])
     const auto spectrogram = [&](int trial, int row) {
         const VectorXd signal = trials[static_cast<std::size_t>(trial)]->data.row(row).transpose();
         const MatrixXd power = Spectrogram::make_spectrogram(signal, windowSize);
-        auto plot = std::make_unique<TimeFrequencyPlot>(power, sfreq, 1, 50, ColorMaps::Jet, kTmin);
-        plot->setTitle(QString("%1, trial %2 of %3").arg(QString::fromStdString(raw->info.ch_names[picks(row)])).arg(trial + 1).arg(static_cast<int>(trials.size())));
+        ImagePlot plot;
+        plot.set_colormap("Jet");
+        plot.set_time_frequency(power, sfreq, 1.0, 50.0, kTmin);
+        plot.set_title(std::format("{}, trial {} of {}", raw->info.ch_names[picks(row)], trial + 1, trials.size()));
         return plot;
     };
 
-    if (!FigureExporter::directory().empty()) {
-        const auto plot = spectrogram(0, firstRow);
-        FigureExporter::save(*plot, "spectrogram",
-                             QString("Gaussian-window spectrogram (1-50 Hz) of %1 in the first of %2 trials of event %3; time 0 is the stimulus.")
-                                 .arg(QString::fromStdString(raw->info.ch_names[picks(firstRow)]))
-                                 .arg(static_cast<int>(trials.size()))
-                                 .arg(parser.value(eventOption))
-                                 .toStdString());
+    if (!FigureWriter::directory().empty()) {
+        const ImagePlot plot = spectrogram(0, firstRow);
+        FigureWriter::save(plot.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "spectrogram",
+                           QString("Gaussian-window spectrogram (1-50 Hz) of %1 in the first of %2 trials of event %3; time 0 is the stimulus.")
+                               .arg(QString::fromStdString(raw->info.ch_names[picks(firstRow)]))
+                               .arg(static_cast<int>(trials.size()))
+                               .arg(parser.value(eventOption))
+                               .toStdString());
         return 0;
     }
 
     //! [time_frequency_panel_usage]
-    // The tool panel chooses the trial and the channel; the plot follows
+    // The tool panel chooses the trial and the channel; the plot follows. Both draw in any backend.
     auto panel = std::make_shared<TimeFrequencyPanel>();
     panel->set_counts(static_cast<int>(trials.size()), static_cast<int>(picks.size()));
     panel->select(0, firstRow);
-
-    QWidget window;
-    auto* layout = new QHBoxLayout(&window);
-    layout->addWidget(new PanelWidget(panel, QString(), &window));
-    QWidget* plot = spectrogram(panel->trial(), panel->row()).release();
-    layout->addWidget(plot, 1);
+    PanelView panelView(panel);
+    ImagePlot shown = spectrogram(panel->trial(), panel->row());
+    ChartFigure figure(ChartFigure::painter_of(shown));
+    FigureView figureView(figure);
     panel->set_callback([&](int trial, int row) {
-        QWidget* next = spectrogram(trial, row).release();
-        delete layout->replaceWidget(plot, next);
-        delete plot;
-        plot = next;
+        shown = spectrogram(trial, row);
+        figure.refresh();
     });
     //! [time_frequency_panel_usage]
-    window.resize(1000, 600);
-    window.show();
-
-    return a.exec();
+    return show_tiles(parser.value(backendOption).toStdString().c_str(), {{"Trial and channel", &panelView}, {"Spectrogram", &figureView}}, "MNE-CPP time-frequency plot");
 }
