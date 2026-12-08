@@ -827,6 +827,15 @@ int main(int argc, char* argv[])
     stcRh.tmin = sourceEstimate.tmin;
     stcRh.tstep = sourceEstimate.tstep;
     stcRh.times = sourceEstimate.times;
+    // The vertno of a clustered source space holds label ids; the brain scene needs the centroid vertices
+    if (t_clusteredFwd.isClustered()) {
+        const std::vector<std::int32_t>& centroidsLh = t_clusteredFwd.src.hemisphereAt(0)->cluster_info.centroidVertno;
+        const std::vector<std::int32_t>& centroidsRh = t_clusteredFwd.src.hemisphereAt(1)->cluster_info.centroidVertno;
+        if (std::ssize(centroidsLh) == stcLh.data.rows() && std::ssize(centroidsRh) == stcRh.data.rows()) {
+            stcLh.vertices = Map<const VectorXi>(centroidsLh.data(), std::ssize(centroidsLh));
+            stcRh.vertices = Map<const VectorXi>(centroidsRh.data(), std::ssize(centroidsRh));
+        }
+    }
 
     QString tmpDir = QDir::tempPath();
     QString lhStcPath = tmpDir + "/mnecpp_ex_clustered_inverse_rap_music_raw-lh.stc";

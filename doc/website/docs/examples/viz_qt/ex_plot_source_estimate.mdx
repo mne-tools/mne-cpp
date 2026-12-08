@@ -609,6 +609,8 @@ int main(int argc, char* argv[])
     for (std::size_t i = 0; i < t_Bem.size(); ++i) {
         pModel->addBemSurface(parser.value(subjectOption).toStdString(), "BEM", t_Bem[i]);
     }
+    // Head and skull as translucent shells, so that the estimate on the cortex stays visible
+    pBrainView->setBemShaderMode("Holographic");
 
     //Read and show sensor helmets
     pBrainView->loadSensors((QCoreApplication::applicationDirPath() + "/../resources/general/sensorSurfaces/306m_rt.fif").toStdU16String());
@@ -635,6 +637,15 @@ int main(int argc, char* argv[])
         stcRh.tmin = sourceEstimate.tmin;
         stcRh.tstep = sourceEstimate.tstep;
         stcRh.times = sourceEstimate.times;
+        // The vertno of a clustered source space holds label ids; the brain scene needs the centroid vertices
+        if (t_clusteredFwd.isClustered()) {
+            const std::vector<std::int32_t>& centroidsLh = t_clusteredFwd.src.hemisphereAt(0)->cluster_info.centroidVertno;
+            const std::vector<std::int32_t>& centroidsRh = t_clusteredFwd.src.hemisphereAt(1)->cluster_info.centroidVertno;
+            if (std::ssize(centroidsLh) == stcLh.data.rows() && std::ssize(centroidsRh) == stcRh.data.rows()) {
+                stcLh.vertices = Map<const VectorXi>(centroidsLh.data(), std::ssize(centroidsLh));
+                stcRh.vertices = Map<const VectorXi>(centroidsRh.data(), std::ssize(centroidsRh));
+            }
+        }
 
         QString tmpDir = QDir::tempPath();
         QString lhStcPath = tmpDir + "/mnecpp_brain_view-lh.stc";
