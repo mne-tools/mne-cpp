@@ -53,7 +53,6 @@
     "$comment": "Per-unit line coverage floors, ratchets that may only rise. Seeded with check_coverage_gate.py --print-floors from the coverage artifact of mne-tools/mne-cpp run 46199253067 (commit 6689d68617, same src/ as the v3.0.0 baseline of 8 Nov 2026): each value is the measured line coverage rounded down to a whole percent, so run-to-run variation of CI coverage does not flap the gate. Raise them with check_coverage_gate.py coverage_filtered.info --update-floors after each re-pin; a renamed unit moves its entry.",
     "src/apps/mne_align/": 48.0,
     "src/apps/mne_analyze/": 65.0,
-    "src/apps/mne_analyze_studio/": 58.0,
     "src/apps/mne_anonymize_gui/": 98.0,
     "src/apps/mne_browse/": 64.0,
     "src/apps/mne_dipole_fit/": 60.0,

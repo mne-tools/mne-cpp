@@ -3793,23 +3793,6 @@
       "example_exempt_reason": "Host service of the Qt backend: the SVG export of QPainter-drawn native widgets (MNE Browse's butterfly and filter plots, MNE Analyze's raw view); exercised by test_viz_qt_svg_writer. Figures of mne_viz export with write_svg(), shown in ex_plot_widgets."
     },
     {
-      "name": "PreprocessingOperator",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/viewers/helpers/preprocessing_operator.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_viewers2",
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 39,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "MultiView",
       "module": "viz_qt",
       "header": "viz/backends/qt/viewers/multiview.h",
@@ -3873,23 +3856,6 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 55,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "TimeRulerWidget",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/viewers/helpers/timerulerwidget.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_viewers3",
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 62,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -4992,7 +4958,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_atlas_lookup",
       "example": "ex_fs",
       "example_snippet": [
         "ex_fs/main.cpp#fs_atlas_lookup_usage"
@@ -5840,7 +5806,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mri_io",
       "example": "ex_mri",
       "example_snippet": [
         "ex_mri/main.cpp#mgh_reader_read"
@@ -5861,7 +5827,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_nifti_reader",
       "example": "ex_mri",
       "example_snippet": [
         "ex_mri/main.cpp#nifti_reader_read"
@@ -5882,7 +5848,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mri_slicer",
       "example": "ex_mri",
       "example_snippet": [
         "ex_mri/main.cpp#mri_slicer_usage"
@@ -5903,7 +5869,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mri_volume",
       "example": "ex_mri",
       "example_snippet": [
         "ex_mri/main.cpp#mri_volume_read"
@@ -8114,40 +8080,6 @@
       "python_url": null
     },
     {
-      "name": "TimeRulerEventMark",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/viewers/helpers/timerulerwidget.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_viewers3",
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 78,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "TimeRulerReferenceMark",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/viewers/helpers/timerulerwidget.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_viewers3",
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 79,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "AverageCategory",
       "module": "core",
       "header": "core/average_description.h",
@@ -8951,7 +8883,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mri_slicer",
       "example": "ex_mri",
       "example_snippet": [
         "ex_mri/main.cpp#mri_slicer_usage"

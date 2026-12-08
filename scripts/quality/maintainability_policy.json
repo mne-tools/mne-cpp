@@ -21,9 +21,7 @@
     "console_io": {
       "src/libs/mne/base/log.cpp": "The default sink of mne::Log: the one place that writes log records to stdout and stderr."
     },
-    "qt_new_unparented": {
-      "src/apps/mne_analyze_studio/core/backendchannel.cpp": "The accept thread creates each connection, which cannot get a parent living in another thread; the queued call on the server's thread parents it (or deletes it if the server is gone)."
-    }
+    "qt_new_unparented": {}
   },
   "ceilings": {
     "$comment": "Per-metric upper bound enforced in CI (audit_maintainability.py --ceilings). Lower a ceiling in the same commit that retires debt; it may never rise. 0 means the construct is gone for good.",

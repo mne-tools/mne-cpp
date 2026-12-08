@@ -27,7 +27,7 @@ stage = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(stage)
 TEMPLATE = REPO_ROOT / "scripts/packaging/installer"
 
-MACOS = ["bin/mne_scan.app/Contents/MacOS/mne_scan", "bin/mne_analyze_studio_workbench", "bin/mne_show_fiff",
+MACOS = ["bin/mne_scan.app/Contents/MacOS/mne_scan", "bin/mne_browse", "bin/mne_show_fiff",
          "bin/mne_screenshot_regression", "bin/resources/a.txt", "lib/libmne_fiff.dylib",
          "lib/QtCore.framework/QtCore", "lib/cmake/MNE-CPP/MNECPPConfig.cmake", "include/fiff/fiff.h",
          "resources/mne_scan/x.json"]
@@ -43,7 +43,7 @@ def _components(packages: Path) -> dict[str, set[str]]:
 class StageInstallerTest(unittest.TestCase):
     def test_component_for_splits_by_path(self) -> None:
         cases = {
-            "bin/mne_inspect.app": "apps", "bin/mne_analyze_plugins": "apps", "bin/mne_analyze_studio_workbench": "apps",
+            "bin/mne_inspect.app": "apps", "bin/mne_analyze_plugins": "apps", "bin/mne_browse": "apps",
             "bin/mne_show_fiff": "tools", "bin/mne_show_fiff.exe": "tools", "bin/mne_rt_server_plugins": "tools",
             "bin/mne_fiff.dll": "runtime", "bin/platforms": "runtime", "bin/qt.conf": "runtime",
             "lib/libmne_fiff.so": "runtime", "lib/cmake": "sdk", "include": "sdk", "share": "sdk",
@@ -66,7 +66,7 @@ class StageInstallerTest(unittest.TestCase):
             got = _components(tmp / "out" / "packages")
             xml = ET.parse(tmp / "out" / "packages" / "org.mnecpp.apps" / "meta" / "package.xml").getroot()
             config = (tmp / "out" / "config" / "controller.qs").read_text()
-        self.assertEqual(got["apps"], {"bin/mne_scan.app/Contents/MacOS/mne_scan", "bin/mne_analyze_studio_workbench"})
+        self.assertEqual(got["apps"], {"bin/mne_scan.app/Contents/MacOS/mne_scan", "bin/mne_browse"})
         self.assertEqual(got["tools"], {"bin/mne_show_fiff"})
         self.assertEqual(got["sdk"], {"lib/cmake/MNE-CPP/MNECPPConfig.cmake", "include/fiff/fiff.h"})
         self.assertEqual(got["runtime"], {"bin/resources/a.txt", "lib/libmne_fiff.dylib", "lib/QtCore.framework/QtCore",

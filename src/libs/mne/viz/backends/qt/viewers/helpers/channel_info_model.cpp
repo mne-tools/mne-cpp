@@ -23,7 +23,6 @@
 #include "channel_info_model.h"
 #include <mne/base/log.h>
 
-#include "preprocessing_operator.h"
 #include <mne/base/string_utils.h>
 #include <mne/core/info.h>
 
@@ -218,19 +217,6 @@ void ChannelInfoModel::setInfo(std::shared_ptr<Info>& pInfo)
     endResetModel();
 
     emit channelsMappedToLayout(m_table.mapped_names());
-    emit dataChanged(createIndex(0, 0), createIndex(rowCount(), columnCount()));
-}
-
-//=============================================================================================================
-
-void ChannelInfoModel::assignedOperatorsChanged(const QMultiMap<int, std::shared_ptr<PreprocessingOperator>>& assignedOperators)
-{
-    beginResetModel();
-
-    m_assignedOperators = assignedOperators;
-
-    endResetModel();
-
     emit dataChanged(createIndex(0, 0), createIndex(rowCount(), columnCount()));
 }
 

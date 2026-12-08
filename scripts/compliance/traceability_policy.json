@@ -1,5 +1,5 @@
 {
-  "$comment": "Floors for scripts/compliance/traceability.py: per library, the number of public classes in doc/api_registry.json that name their test may only rise. Raise a floor in the commit that adds the tests (traceability.py --print-floors). A floor falls only with the classes it counted: viz_qt 53 -> 32 on 8 Dec 2026, when its Qt-only 3-D stack (21 tested classes) was removed (T18.9); their toolkit-free counterparts count under viz (187 -> 226). viz_qt 32 -> 23 on 8 Dec 2026, when its QWidget plots and ChannelDataModel (9 tested classes) were removed (T18.10, D44); their counterparts and eight viz classes whose tests already existed count under viz (226 -> 237), so the total rises (643 -> 645). safety_relevant lists the libraries on the acquisition, processing and file path, which must reach full traceability before a release that claims IEC 62304 class B.",
+  "$comment": "Floors for scripts/compliance/traceability.py: per library, the number of public classes in doc/api_registry.json that name their test may only rise. Raise a floor in the commit that adds the tests (traceability.py --print-floors). A floor falls only with the classes it counted: viz_qt 53 -> 32 on 8 Dec 2026, when its Qt-only 3-D stack (21 tested classes) was removed (T18.9); their toolkit-free counterparts count under viz (187 -> 226). viz_qt 32 -> 23 on 8 Dec 2026, when its QWidget plots and ChannelDataModel (9 tested classes) were removed (T18.10, D44); their counterparts and eight viz classes whose tests already existed count under viz (226 -> 237), so the total rises (643 -> 645). viz_qt 23 -> 19 on 8 Dec 2026, when TimeRulerWidget, its TimeRulerEventMark and TimeRulerReferenceMark and PreprocessingOperator (4 tested classes used only by the retired MNE Analyze Studio) were removed (T15.7); the existing tests of MRISlicer, MRISliceImage, MRIVolume, NIfTIReader, MGHReader (mri 1 -> 6) and AtlasLookup (fs 4 -> 5) are named in the registry, so the total rises (591 -> 594). safety_relevant lists the libraries on the acquisition, processing and file path, which must reach full traceability before a release that claims IEC 62304 class B.",
   "safety_relevant": [
     "acq",
     "base",
@@ -22,7 +22,7 @@
     "core": 12,
     "dsp": 52,
     "engine": 46,
-    "fs": 4,
+    "fs": 5,
     "fwd": 7,
     "inv": 30,
     "io": 10,
@@ -31,11 +31,11 @@
     "ml_onnx": 1,
     "mna": 20,
     "network": 4,
-    "mri": 0,
+    "mri": 6,
     "pybridge": 3,
     "stats": 8,
     "viz": 237,
-    "viz_qt": 23,
+    "viz_qt": 19,
     "viz_sdl": 2
   }
 }

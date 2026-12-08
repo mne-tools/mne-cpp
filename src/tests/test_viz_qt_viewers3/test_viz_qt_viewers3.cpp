@@ -36,7 +36,6 @@
 #include <mne/viz/panels/bids_panel.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/control_3d_panel.h>
-#include <mne/viz/backends/qt/viewers/helpers/timerulerwidget.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/info.h>
 
@@ -87,8 +86,6 @@ private slots:
     void construct_dipoleFitPanel();
     void construct_bidsPanel();
     void construct_control3DPanel();
-    void construct_timeRulerWidget();
-    void timeRuler_mapSamplesAndPaint();
     void cleanupTestCase();
 };
 
@@ -152,56 +149,6 @@ void TestVizQtViewers3::construct_control3DPanel()
     pView->saveSettings();
 
     delete pView;
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers3::construct_timeRulerWidget()
-{
-    TimeRulerWidget* pWidget = new TimeRulerWidget(m_pHolder.data());
-    QVERIFY(pWidget != nullptr);
-
-    pWidget->resize(400, 40);
-    pWidget->show();
-    QVERIFY2(pWidget->size().isValid() && !pWidget->size().isEmpty(),
-             "widget laid out to an empty geometry");
-
-    delete pWidget;
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers3::timeRuler_mapSamplesAndPaint()
-{
-    TimeRulerWidget ruler(m_pHolder.data());
-    ruler.resize(800, TimeRulerWidget::kTotalH);
-    ruler.setSfreq(1000.0);
-    ruler.setFirstFileSample(100);
-    ruler.setEvents({TimeRulerEventMark{300, Qt::red, "1"},
-                     TimeRulerEventMark{302, Qt::blue, ""},
-                     TimeRulerEventMark{900, Qt::green, "2"}});
-    ruler.setReferenceMarkers({TimeRulerReferenceMark{400, Qt::magenta, "M1"}});
-    ruler.show();
-    // Every zoom level from 50 ms to minutes per tick, with seconds and with clock labels
-    for (const float spp : {0.05f, 0.5f, 5.0f, 50.0f, 500.0f}) {
-        ruler.setSamplesPerPixel(spp);
-        ruler.setScrollSample(100.0f + 200.0f * spp);
-        for (const bool clock : {false, true}) {
-            ruler.setClockTimeFormat(clock);
-            QCOMPARE(ruler.clockTimeFormat(), clock);
-            QVERIFY(!ruler.grab().isNull());
-        }
-    }
-    ruler.toggleTimeFormat();
-    QVERIFY(!ruler.clockTimeFormat());
-
-    // An hour into the recording a 5-sample scroll still moves the event mark 10 px
-    ruler.setSamplesPerPixel(0.5f);
-    ruler.setEvents({TimeRulerEventMark{3600200, Qt::red, "1"}});
-    ruler.setScrollSample(3600000.0f);
-    const QImage before = ruler.grab().toImage();
-    ruler.setScrollSample(3600005.0f);
-    QVERIFY(ruler.grab().toImage() != before);
 }
 
 //=============================================================================================================

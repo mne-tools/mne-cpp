@@ -77,7 +77,7 @@ def component_for(rel: PurePosixPath) -> str | None:
     stem = name.stem if name.suffix else name.name
     if stem in EXCLUDED:
         return None
-    if stem in GUI_APPS or stem in APP_PLUGINS or stem.startswith("mne_analyze_studio"):
+    if stem in GUI_APPS or stem in APP_PLUGINS:
         return "apps"
     return "tools" if stem.startswith("mne_") else "runtime"
 

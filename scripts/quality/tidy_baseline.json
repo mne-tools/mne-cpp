@@ -194,107 +194,6 @@
     "src/apps/mne_analyze/plugins/view3d/view3d.h": {
       "modernize-use-override": 10
     },
-    "src/apps/mne_analyze_studio/core/capabilitycatalog.cpp": {
-      "performance-implicit-conversion-in-loop": 5
-    },
-    "src/apps/mne_analyze_studio/core/capabilityutils.cpp": {
-      "performance-implicit-conversion-in-loop": 2
-    },
-    "src/apps/mne_analyze_studio/core/llmtoolplanner.cpp": {
-      "performance-implicit-conversion-in-loop": 12,
-      "performance-no-automatic-move": 5
-    },
-    "src/apps/mne_analyze_studio/core/manifestparser.cpp": {
-      "performance-implicit-conversion-in-loop": 9
-    },
-    "src/apps/mne_analyze_studio/core/scenecontextregistry.cpp": {
-      "performance-implicit-conversion-in-loop": 2,
-      "performance-no-automatic-move": 2
-    },
-    "src/apps/mne_analyze_studio/core/viewmanager.cpp": {
-      "bugprone-throwing-static-initialization": 2,
-      "performance-no-automatic-move": 1
-    },
-    "src/apps/mne_analyze_studio/core/viewproviderregistry.cpp": {
-      "performance-implicit-conversion-in-loop": 1
-    },
-    "src/apps/mne_analyze_studio/core/workflowmanager.cpp": {
-      "performance-implicit-conversion-in-loop": 1
-    },
-    "src/apps/mne_analyze_studio/extensions/analysis_results_extension/analysisresultswidget.cpp": {
-      "bugprone-throwing-static-initialization": 1
-    },
-    "src/apps/mne_analyze_studio/extensions/dummy_3d_extension/dummy3dhostedviewwidget.cpp": {
-      "bugprone-throwing-static-initialization": 1,
-      "performance-implicit-conversion-in-loop": 1,
-      "performance-no-automatic-move": 4
-    },
-    "src/apps/mne_analyze_studio/extensions/fiff_browser_extension/browsercore/Models/eventmodel.cpp": {
-      "bugprone-switch-missing-default-case": 5,
-      "performance-unnecessary-value-param": 1
-    },
-    "src/apps/mne_analyze_studio/extensions/fiff_browser_extension/browsercore/Models/eventmodel.h": {
-      "modernize-use-override": 9
-    },
-    "src/apps/mne_analyze_studio/extensions/fiff_browser_extension/browsercore/Models/rawmodel.cpp": {
-      "bugprone-switch-missing-default-case": 5,
-      "clang-analyzer-deadcode.DeadStores": 2,
-      "performance-unnecessary-value-param": 2
-    },
-    "src/apps/mne_analyze_studio/extensions/fiff_browser_extension/browsercore/Models/rawmodel.h": {
-      "modernize-use-override": 4
-    },
-    "src/apps/mne_analyze_studio/extensions/fiff_browser_extension/browsercore/Utils/filteroperator.cpp": {
-      "performance-unnecessary-value-param": 1
-    },
-    "src/apps/mne_analyze_studio/extensions/fiff_browser_extension/browsercore/Utils/filteroperator.h": {
-      "modernize-use-override": 1
-    },
-    "src/apps/mne_analyze_studio/extensions/fiff_browser_extension/browsercore/Utils/info.h": {
-      "bugprone-reserved-identifier": 6
-    },
-    "src/apps/mne_analyze_studio/extensions/fiff_browser_extension/browsercore/Utils/rawsettings.h": {
-      "modernize-use-nullptr": 1,
-      "modernize-use-override": 1
-    },
-    "src/apps/mne_analyze_studio/extensions/fiff_browser_extension/rawdatabrowserwidget.cpp": {
-      "bugprone-float-loop-counter": 1,
-      "bugprone-throwing-static-initialization": 1
-    },
-    "src/apps/mne_analyze_studio/extensions/psd_analysis_extension/psdresultwidget.cpp": {
-      "bugprone-throwing-static-initialization": 1
-    },
-    "src/apps/mne_analyze_studio/neuro_kernel/neurokernelservice.cpp": {
-      "performance-implicit-conversion-in-loop": 2
-    },
-    "src/apps/mne_analyze_studio/skill_host/skillhostservice.cpp": {
-      "performance-implicit-conversion-in-loop": 7,
-      "performance-unnecessary-copy-initialization": 3
-    },
-    "src/apps/mne_analyze_studio/workbench/agentchatdockwidget.cpp": {
-      "performance-implicit-conversion-in-loop": 4
-    },
-    "src/apps/mne_analyze_studio/workbench/extensionhostedviewwidget.cpp": {
-      "performance-implicit-conversion-in-loop": 1
-    },
-    "src/apps/mne_analyze_studio/workbench/extensionsettingswidget.cpp": {
-      "performance-implicit-conversion-in-loop": 5
-    },
-    "src/apps/mne_analyze_studio/workbench/llmsettingsdialog.cpp": {
-      "performance-implicit-conversion-in-loop": 2,
-      "performance-no-automatic-move": 1
-    },
-    "src/apps/mne_analyze_studio/workbench/mainwindow.cpp": {
-      "clang-analyzer-cplusplus.NewDeleteLeaks": 1,
-      "clang-analyzer-deadcode.DeadStores": 1,
-      "performance-implicit-conversion-in-loop": 54,
-      "performance-no-automatic-move": 1,
-      "performance-unnecessary-copy-initialization": 1
-    },
-    "src/apps/mne_analyze_studio/workbench/workflowminimapwidget.cpp": {
-      "performance-implicit-conversion-in-loop": 3,
-      "performance-unnecessary-copy-initialization": 2
-    },
     "src/apps/mne_browse/Delegates/averagedelegate.h": {
       "modernize-use-nullptr": 1,
       "modernize-use-override": 1
@@ -802,9 +701,6 @@
       "modernize-use-nullptr": 1,
       "modernize-use-override": 5
     },
-    "src/libs/mne/viz/backends/qt/viewers/helpers/timerulerwidget.cpp": {
-      "bugprone-incorrect-roundings": 1
-    },
     "src/libs/mne/viz/backends/qt/viewers/multiview.h": {
       "modernize-use-override": 1
     },
@@ -927,12 +823,6 @@
     "src/tests/test_math_sphere/test_math_sphere.cpp": {
       "bugprone-random-generator-seed": 1
     },
-    "src/tests/test_mne_analyze_studio_core_capabilities/test_mne_analyze_studio_core_capabilities.cpp": {
-      "performance-implicit-conversion-in-loop": 1
-    },
-    "src/tests/test_mne_analyze_studio_workflow_integration/test_mne_analyze_studio_workflow_integration.cpp": {
-      "performance-implicit-conversion-in-loop": 1
-    },
     "src/tests/test_mne_anonymize/test_mne_anonymize.cpp": {
       "performance-no-automatic-move": 1,
       "performance-unnecessary-value-param": 1
@@ -974,9 +864,6 @@
     },
     "src/tests/test_stats_covariance_estimator/test_stats_covariance_estimator.cpp": {
       "bugprone-random-generator-seed": 1
-    },
-    "src/tests/test_studio_core/test_studio_core.cpp": {
-      "clang-analyzer-core.CallAndMessage": 1
     },
     "src/tests/test_tool_conversion_extended/test_tool_conversion_extended.cpp": {
       "bugprone-suspicious-include": 8

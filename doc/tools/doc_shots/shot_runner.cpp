@@ -36,9 +36,6 @@
 #include "shot_kinds.h"
 #include "shot_mne_align_app.h"
 #include "shot_mne_inspect_app.h"
-#ifdef MNE_DOC_SHOTS_HAVE_STUDIO
-#include "shot_mne_analyze_studio_app.h"
-#endif
 #ifdef MNE_DOC_SHOTS_HAVE_SCAN
 #include "shot_mne_scan_window.h"
 #endif
@@ -141,11 +138,6 @@ bool ShotRunner::renderShot(const ShotSpec& spec, const QString& outPath,
     if (spec.kind == QLatin1String("mne_align_app")) {
         return DOCSHOTS::renderMneAlignApp(spec, outPath, skipped, err);
     }
-#ifdef MNE_DOC_SHOTS_HAVE_STUDIO
-    if (spec.kind == QLatin1String("mne_analyze_studio_app")) {
-        return DOCSHOTS::renderMneAnalyzeStudioApp(spec, outPath, skipped, err);
-    }
-#endif
 #ifdef MNE_DOC_SHOTS_HAVE_SCAN
     if (spec.kind == QLatin1String("mne_scan_window")) {
         return DOCSHOTS::renderMneScanWindow(spec, outPath, skipped, err);

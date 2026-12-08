@@ -246,25 +246,6 @@
       "safety_relevant": false
     },
     {
-      "id": "curl",
-      "name": "curl",
-      "supplier": "curl project (Daniel Stenberg)",
-      "license": "curl",
-      "url": "https://curl.se",
-      "purl": "",
-      "version": {
-        "literal": "the operating system's curl program"
-      },
-      "linkage": "separate process, not shipped",
-      "shipped": false,
-      "cmake_targets": [],
-      "used_by": "MNE Analyze Studio (the language-model assistant's HTTP requests)",
-      "purpose": "Sends the assistant's HTTPS requests to the configured language-model service.",
-      "risk": "A failed or garbled reply of the assistant; no data acquisition or processing depends on it.",
-      "mitigation": "Process boundary: HTTP and HTTPS only (--proto), ~/.curlrc ignored, request headers in private temporary files, the HTTP status and curl's exit code checked and reported.",
-      "safety_relevant": false
-    },
-    {
       "id": "fonts",
       "name": "Lato and Roboto fonts",
       "supplier": "Łukasz Dziedzic; Google",

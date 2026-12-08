@@ -56,7 +56,6 @@
 #include <mne/viz/panels/apply_to_panel.h>
 #include <mne/viz/panels/control_3d_panel.h>
 #include <mne/viz/backends/qt/viewers/helpers/bids_view_model.h>
-#include <mne/viz/backends/qt/viewers/helpers/preprocessing_operator.h>
 #include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
 #include <mne/viz/views/raw_trace_buffer.h>
 #include <mne/core/info.h>
@@ -500,12 +499,6 @@ private slots:
      * Verifies BIDSPanel over a BIDSViewModel: tree building, moves through the form, selection and removal.
      */
     void bidsPanel_treeMovesAndSelection();
-
-    //=========================================================================================================
-    /**
-     * Verifies that PreprocessingOperator constructs via default, copy, and type constructors.
-     */
-    void mneOperator_basics();
 };
 
 //=============================================================================================================
@@ -1995,7 +1988,6 @@ void TestVizQtViewers2::channelInfoModel_columnsRolesAndLayoutMapping()
     QVERIFY(model.insertRows(0, 1));
     QVERIFY(model.removeRows(0, 1));
 
-    model.assignedOperatorsChanged({});
     model.clearModel();
     QCOMPARE(model.rowCount(), 0);
     QVERIFY(model.getMappedChannelsList().empty());
@@ -2036,10 +2028,6 @@ void TestVizQtViewers2::channelInfoModel_basics()
 
     // layoutChanged with empty map
     model.layoutChanged(std::map<std::string, QPointF>());
-
-    // assignedOperatorsChanged with empty map
-    QMultiMap<int, std::shared_ptr<PreprocessingOperator>> emptyOps;
-    model.assignedOperatorsChanged(emptyOps);
 
     // clearModel — resets to empty Info state
     model.clearModel();
@@ -3179,25 +3167,6 @@ void TestVizQtViewers2::bidsPanel_treeMovesAndSelection()
     QVERIFY(model.removeItem(model.item(0)->index()));
     QCOMPARE(model.rowCount(), 1);
     QCOMPARE(tree->model()->rowCount(), 1);
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers2::mneOperator_basics()
-{
-    // Default constructor
-    PreprocessingOperator op1;
-    QCOMPARE(op1.m_OperatorType, PreprocessingOperator::UNKNOWN);
-
-    // Type constructor
-    PreprocessingOperator op2(PreprocessingOperator::FILTER);
-    QCOMPARE(op2.m_OperatorType, PreprocessingOperator::FILTER);
-
-    // Copy constructor
-    PreprocessingOperator op3(op2);
-    QCOMPARE(op3.m_OperatorType, PreprocessingOperator::FILTER);
-
-    QApplication::processEvents();
 }
 
 //=============================================================================================================

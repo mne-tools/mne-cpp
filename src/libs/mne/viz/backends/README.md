@@ -31,8 +31,9 @@ trace and brain views, forms, panels, charts, the workbench - is in `mne_viz`; t
 (`viz::BrainSceneView`) replaced the Qt-only 3-D stack of `viz_qt` (T18.9), and the charts with `viz::ChartFigure` in a
 `viz::FigureView`, panels in a `viz::PanelView` and `viz::RawTraceBuffer` replaced its plot widgets, `PanelWidget`
 outside MNE Analyze and `ChannelDataModel` (T18.10). `viz_qt` still holds the QWidget forms and views and Qt item
-models that only MNE Analyze 2.x and MNE Analyze Studio use (`kit/` widgets, `viewers/`, `detail/map_value.h`); the
-policy lists them for TASK 16 and T15.7, which retire those applications, and the list may only shrink.
+models that only MNE Analyze 2.x uses (`kit/` widgets, `viewers/`, `detail/map_value.h`); the policy lists them for
+TASK 16, which retires that application, and the list may only shrink (the files only MNE Analyze Studio used went
+with it, T15.7).
 
 ## Shaders
 

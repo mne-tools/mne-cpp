@@ -90,14 +90,6 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src/apps)
 
 # Optional kinds: each app can be switched off, and the manifest then fails with "Unknown shot kind".
-if(TARGET mne_analyze_studio_app_core)
-    target_sources(${PROJECT_NAME} PRIVATE shot_mne_analyze_studio_app.cpp shot_mne_analyze_studio_app.h)
-    target_link_libraries(${PROJECT_NAME} PRIVATE mne_analyze_studio_app_core)
-    target_compile_definitions(${PROJECT_NAME} PRIVATE
-        MNE_DOC_SHOTS_HAVE_STUDIO
-        MNE_DOC_SHOTS_REPO_ROOT="${CMAKE_SOURCE_DIR}"
-        MNE_ANALYZE_STUDIO_WORKFLOWS_DIR="${CMAKE_SOURCE_DIR}/src/apps/mne_analyze_studio/examples/workflows")
-endif()
 
 # The MNE Scan window on its acquisition service, started from the mne_scan built here
 if(TARGET mne_scan_ui AND TARGET mne_scan)
@@ -106,10 +98,8 @@ if(TARGET mne_scan_ui AND TARGET mne_scan)
     add_dependencies(${PROJECT_NAME} mne_scan)
     target_compile_definitions(${PROJECT_NAME} PRIVATE
         MNE_DOC_SHOTS_HAVE_SCAN
-        MNE_DOC_SHOTS_SCAN_SERVICE="$<TARGET_FILE:mne_scan>")
-    if(NOT TARGET mne_analyze_studio_app_core)
-        target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_DOC_SHOTS_REPO_ROOT="${CMAKE_SOURCE_DIR}")
-    endif()
+        MNE_DOC_SHOTS_SCAN_SERVICE="$<TARGET_FILE:mne_scan>"
+        MNE_DOC_SHOTS_REPO_ROOT="${CMAKE_SOURCE_DIR}")
 endif()
 
 # Match the runtime library used by src/ libraries (dynamic CRT on MSVC)

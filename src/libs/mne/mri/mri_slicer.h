@@ -11,9 +11,8 @@
  *
  * The slicer is the bridge between the format-specific MRI
  * readers (@ref mne::MGHReader, @ref mne::NIfTIReader, @ref mne::FreeSurferCORReader) and
- * the @c MriSlicesPlugin / @c MriSlicesView widgets that
- * render axial / coronal / sagittal cross-sections in
- * @c mne_analyze_studio. Two cooperating types live here:
+ * the views that render axial / coronal / sagittal cross-sections, such as the MRI slices
+ * of the brain scene in MNE Inspect. Two cooperating types live here:
  *
  * - @ref mne::SliceOrientation "SliceOrientation" --- a strong enum picking the slicing
  * axis (Axial / Coronal / Sagittal); used both as the user-

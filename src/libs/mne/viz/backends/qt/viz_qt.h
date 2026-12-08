@@ -12,8 +12,8 @@
  * mne_viz_qt shows the toolkit-free figures, views, panels and the workbench of mne_viz with Qt: a host
  * (RenderSurfaceView, WorkbenchWindow, QtWorkbenchHost), a QRhi renderer of GPU frames and host services (theme,
  * settings, SVG export of QPainter-drawn widgets). The QWidget forms and views in kit/ and viewers/ remain only for
- * MNE Analyze 2.x and MNE Analyze Studio, which TASK 16 and T15.7 retire. It is the only access header that includes
- * Qt; mne/viz/viz.h stays free of it.
+ * MNE Analyze 2.x, which TASK 16 retires. It is the only access header that includes Qt; mne/viz/viz.h stays free of
+ * it.
  */
 
 #ifndef VIZ_QT_VIZ_QT_H
@@ -53,8 +53,6 @@
 #include "viewers/helpers/bids_view_model.h"
 #include "viewers/helpers/channel_info_model.h"
 #include "viewers/helpers/evoked_set_model.h"
-#include "viewers/helpers/preprocessing_operator.h"
 #include "viewers/helpers/selectionitem.h"
-#include "viewers/helpers/timerulerwidget.h"
 
 #endif // VIZ_QT_VIZ_QT_H

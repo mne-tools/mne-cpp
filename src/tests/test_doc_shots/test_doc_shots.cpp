@@ -224,14 +224,11 @@ void TestDocShots::producesDeclaredSizeDeterministically()
          "setup": {"wizard_step": 1, "simulate_capture": {"kind": "fiducial", "count": 2}}},
         {"id": "inspect/pick", "kind": "mne_inspect_app", "size": [1440, 900],
          "setup": {"load_demo_electrodes": true, "focus_dock": "pick",
-                   "simulate_pick": {"kind": "contact", "target": ["LA", "LA2"]}}},
-        {"id": "studio/graph", "kind": "mne_analyze_studio_app", "size": [1440, 900],
-         "setup": {"workflow": "temporal_filter_demo.mna", "open_editor": true}}
+                   "simulate_pick": {"kind": "contact", "target": ["LA", "LA2"]}}}
     ])"));
     const QList<QPair<QString, QSize>> shots{{QStringLiteral("mockup"), QSize(800, 600)},
                                              {QStringLiteral("align/fiducials"), QSize(1100, 700)},
-                                             {QStringLiteral("inspect/pick"), QSize(1440, 900)},
-                                             {QStringLiteral("studio/graph"), QSize(1440, 900)}};
+                                             {QStringLiteral("inspect/pick"), QSize(1440, 900)}};
 
     // Concurrent runs must not read each other's saved pipelines, so nothing may persist.
     QStandardPaths::setTestModeEnabled(true);

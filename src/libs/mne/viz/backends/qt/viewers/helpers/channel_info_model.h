@@ -39,7 +39,6 @@
 
 #include <QAbstractTableModel>
 #include <QPointF>
-#include <QMultiMap>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -68,12 +67,6 @@ class Info;
 
 namespace mne::viz::qt
 {
-
-//=============================================================================================================
-// mne::viz::qt FORWARD DECLARATIONS
-//=============================================================================================================
-
-class PreprocessingOperator;
 
 namespace ChannelInfoModelRoles
 {
@@ -134,14 +127,6 @@ public:
      * @param[in] pInfo fiff info variabel.
      */
     void setInfo(std::shared_ptr<mne::Info>& pInfo);
-
-    //=========================================================================================================
-    /**
-     * Updates the fiff info
-     *
-     * @param[in] assignedOperators the filter operators which are currently active.
-     */
-    void assignedOperatorsChanged(const QMultiMap<int, std::shared_ptr<PreprocessingOperator>>& assignedOperators);
 
     //=========================================================================================================
     /**
@@ -227,8 +212,6 @@ public:
 
 protected:
     std::shared_ptr<mne::Info> m_pInfo; /**< The fiff info of the currently loaded fiff file. */
-
-    QMultiMap<int, std::shared_ptr<PreprocessingOperator>> m_assignedOperators; /**< Map of PreprocessingOperator types to channels.*/
 
     mne::viz::ChannelTable m_table; /**< Channel rows, layout mapping and cell contents. */
 

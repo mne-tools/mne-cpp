@@ -7,7 +7,7 @@
 # mne_viz_qt is the Qt backend of mne_viz: a host (RenderSurfaceView, WorkbenchWindow, QtWorkbenchHost), the QRhi
 # renderer of GPU frames and host services. Figures, forms, panels, the workbench and the 3-D brain scene are
 # toolkit-free in mne_viz; the host shows them like any other client. The QWidget forms and views and the Qt item
-# models in kit/ and viewers/ remain only for MNE Analyze 2.x and MNE Analyze Studio (TASK 16, T15.7).
+# models in kit/ and viewers/ remain only for MNE Analyze 2.x (TASK 16).
 
 cmake_minimum_required(VERSION 3.14)
 project(mne_viz_qt LANGUAGES CXX)
@@ -51,10 +51,8 @@ set(SOURCES
     host/qt_workbench_host.cpp
     host/render_surface_view.cpp
     host/workbench_window.cpp
-    viewers/helpers/timerulerwidget.cpp
     viewers/helpers/evoked_set_model.cpp
     viewers/helpers/channel_info_model.cpp
-    viewers/helpers/preprocessing_operator.cpp
     viewers/helpers/bids_view_model.cpp
 )
 
@@ -77,11 +75,9 @@ set(HEADERS
     host/qt_workbench_host.h
     host/render_surface_view.h
     host/workbench_window.h
-    viewers/helpers/timerulerwidget.h
     viewers/helpers/evoked_set_model.h
     viewers/helpers/selectionitem.h
     viewers/helpers/channel_info_model.h
-    viewers/helpers/preprocessing_operator.h
     viewers/helpers/bids_view_model.h
     services/qtconversions.h
     host/qtdispatcher.h

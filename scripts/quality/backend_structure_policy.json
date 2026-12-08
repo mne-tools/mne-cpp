@@ -14,7 +14,7 @@
         "viz_qt_global.h"
       ],
       "legacy": {
-        "TASK 16 (MNE Analyze 2.x) / T15.7 (MNE Analyze Studio): the QWidget forms and views and Qt item models that only MNE Analyze 2.x and the fiff browser extension of MNE Analyze Studio still use; everything else moved to FormView, PanelView, the item lists and trees, the figures and the workbench of mne_viz (T18.10)": [
+        "TASK 16 (MNE Analyze 2.x): the QWidget forms and views and Qt item models that only MNE Analyze 2.x still uses (MNE Analyze Studio and its legacy files are gone with T15.7); everything else moved to FormView, PanelView, the item lists and trees, the figures and the workbench of mne_viz (T18.10)": [
           "detail/map_value.h",
           "kit/itemlistview.cpp",
           "kit/itemlistview.h",
@@ -35,11 +35,7 @@
           "viewers/helpers/channel_info_model.h",
           "viewers/helpers/evoked_set_model.cpp",
           "viewers/helpers/evoked_set_model.h",
-          "viewers/helpers/preprocessing_operator.cpp",
-          "viewers/helpers/preprocessing_operator.h",
           "viewers/helpers/selectionitem.h",
-          "viewers/helpers/timerulerwidget.cpp",
-          "viewers/helpers/timerulerwidget.h",
           "viewers/multiview.cpp",
           "viewers/multiview.h",
           "viewers/multiviewwindow.cpp",

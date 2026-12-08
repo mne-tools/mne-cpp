@@ -81,9 +81,8 @@
     },
     "fs": {
       "classes": 8,
-      "tested": 4,
+      "tested": 5,
       "untested": [
-        "AtlasLookup",
         "FreeSurferAnnotationSet",
         "FreeSurferColorTable",
         "FreeSurferSurfaceSet"
@@ -190,16 +189,11 @@
     },
     "mri": {
       "classes": 9,
-      "tested": 1,
+      "tested": 6,
       "untested": [
         "CORFIFFWriter",
         "FreeSurferCORReader",
-        "MGHReader",
-        "MRISlice",
-        "MRISliceImage",
-        "MRISlicer",
-        "MRIVolume",
-        "NIfTIReader"
+        "MRISlice"
       ],
       "missing_tests": []
     },
@@ -230,8 +224,8 @@
       "missing_tests": []
     },
     "viz_qt": {
-      "classes": 24,
-      "tested": 23,
+      "classes": 20,
+      "tested": 19,
       "untested": [
         "MultiViewWindow"
       ],
