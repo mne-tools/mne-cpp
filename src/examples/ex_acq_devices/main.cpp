@@ -235,17 +235,21 @@ public:
         m_badge->setObjectName("badge");
         m_info = new QLabel;
         m_info->setObjectName("info");
-        m_browser.set_source(&m_model.buffer());
+        //! [raw_trace_buffer_usage]
+        // The channels of the measurement info, as the trace browser shows them; it redraws on every change
+        m_browser.set_source(&m_buffer);
         m_browser.set_overview_visible(false);
         TraceBrowserClient::Callbacks callbacks;
         callbacks.channel_bad_toggled = [this](int channel, bool bad) {
-            m_model.setChannelBad(channel, bad);
+            m_buffer.mark_bad(channel, bad);
         };
         m_browser.set_callbacks(std::move(callbacks));
         m_view = new RenderSurfaceView;
         m_view->setClient(&m_browser);
-        connect(&m_model, &ChannelDataModel::dataChanged, this, [this] { m_browser.data_changed(); });
-        connect(&m_model, &ChannelDataModel::metaChanged, this, [this] { m_browser.data_changed(); });
+        m_buffer.add_listener([this](TraceBuffer::Change) {
+            m_browser.data_changed();
+        });
+        //! [raw_trace_buffer_usage]
         auto* display = new QWidget;
         auto* displayLayout = new QVBoxLayout(display);
         auto* header = new QHBoxLayout;
@@ -515,10 +519,10 @@ private:
         m_width = std::max<Eigen::Index>(2, static_cast<Eigen::Index>(kWindowSeconds * m_sfreq));
         m_sweep = Eigen::MatrixXd::Zero(m_channels, m_width);
         m_browser.set_sfreq(fiffInfo->sfreq);
-        m_model.init(std::make_shared<mne::Info>(std::move(*fiffInfo)));
+        m_buffer.set_info(std::make_shared<mne::Info>(std::move(*fiffInfo)));
         m_browser.set_window_seconds(kWindowSeconds);
         m_browser.set_file_bounds(0, static_cast<int>(m_width) - 1);
-        m_model.setData(m_sweep, 0);
+        m_buffer.set_data(m_sweep, 0);
         m_browser.scroll_to_sample(0, false);
         if (const StreamError e = device->start(); !e.ok()) {
             m_recorder.reset();
@@ -611,7 +615,7 @@ private:
             }
             markers.push_back({static_cast<int>(m_next % width), 0, Color{0, 110, 230}, "now"});
             std::sort(markers.begin(), markers.end(), [](const auto& a, const auto& b) { return a.sample < b.sample; });
-            m_model.setData(m_sweep, 0);
+            m_buffer.set_data(m_sweep, 0);
             m_browser.set_events(std::move(markers));
             updateHeader();
         }
@@ -640,7 +644,7 @@ private:
     QPushButton* m_play = nullptr;
     QLabel* m_badge = nullptr;
     QLabel* m_info = nullptr;
-    ChannelDataModel m_model;
+    RawTraceBuffer m_buffer;
     TraceBrowserClient m_browser;
     RenderSurfaceView* m_view = nullptr;
     QTimer m_timer;

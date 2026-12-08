@@ -165,7 +165,7 @@ int main()
     ok &= expect(topo.tile_at(topo.tiles()[0].box.center()) == 0, "the tile is found at its centre");
 
     //! [settings_form_usage]
-    // A settings panel described once; any toolkit builds its widgets from it (viz::qt::SettingsPanel for Qt)
+    // A settings panel described once; FormView draws and edits it in every backend
     SettingsForm form("Averaging");
     form.add_int("trials", "Number of trials", 10, 1, 1000, 1, {}, "General");
     form.add_bool("baseline", "Baseline correction", false, "Baseline");
@@ -189,8 +189,8 @@ int main()
     ok &= expect(!form.is_enabled("baseline_from"), "the baseline range waits for the baseline switch");
 
     //! [panel_usage]
-    // A tool panel holds its state and rules once; every backend shows it with one generic host
-    // (viz::qt::PanelWidget for Qt) and stores it through a SettingsStore
+    // A tool panel holds its state and rules once; PanelView shows it in every backend and it is stored through a
+    // SettingsStore
     std::vector<mne::Compensation> comps(2);
     comps[0].kind = 1;
     comps[1].kind = 3;
@@ -205,6 +205,15 @@ int main()
     compensators.save(settings, "ex_viz_figures");
     //! [panel_usage]
     ok &= expect(grade == 3 && compensators.selected() == 3, "a click on a compensator's check box chooses its grade");
+
+    //! [panel_view_usage]
+    // One view shows any panel - its form, item lists and figure - in a qt::RenderSurfaceView, an SDL window or a tile
+    auto shownPanel = std::make_shared<CompensatorPanel>();
+    shownPanel->set_compensators(comps);
+    PanelView panelView(shownPanel);
+    panelView.resize(RenderSurfaceSize{320, 200, 320, 200, 1.0});
+    //! [panel_view_usage]
+    ok &= expect(panelView.figure_view() == nullptr && panelView.form_rect().height == 200.0, "PanelView gives a panel without a figure the whole view");
 
     //! [font_library_usage]
     // Text in the bundled Source Sans 3, laid out with the metrics of what is drawn; without RasterOptions::fonts
