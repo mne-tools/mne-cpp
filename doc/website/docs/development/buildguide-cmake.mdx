@@ -228,10 +228,9 @@ src/libs/mne/viz/                 mne_viz       what the viewers show and how th
 fonts, transforms and clips, recorded through `mne::viz::Canvas`, whose calls follow `QPainter`. It renders
 display lists to SVG (`to_svg`, `write_svg`) and, through `mne::RasterImage`, to PNG (`to_raster`), and it holds
 the plot models: `LineChart`, `BarChart`, `SplinePlot`, `ImagePlot`, `VectorPlot`, `ButterflyPlot` and
-`AverageTile` (`figures/`). The widgets of `mne_viz_qt` (`LinePlot`, `HeatmapPlot`, `TimeFrequencyPlot`,
-`Plot`, `ButterflyView` and the channel tiles of `AverageLayoutView`) keep such a model and paint it through the
-QPainter backend in `viz/backends/qt/renderer/scenepainter.h`, so a figure looks the same on screen, in an
-SVG file and in a PNG written by a tool without Qt. `test_viz_render` compares each plot's SVG and PNG output
+`AverageTile` (`figures/`). On screen, `ChartFigure` and `FigureView` show such a model on a render surface,
+which the QPainter backend in `viz/backends/qt/renderer/scenepainter.h` or the SDL renderer paints, so a figure
+looks the same on screen, in an SVG file and in a PNG written by a tool without Qt. `test_viz_render` compares each plot's SVG and PNG output
 with golden files in `src/tests/test_viz_render/data`; run it with `MNE_UPDATE_GOLDEN=1` to rewrite them after
 an intended change.
 

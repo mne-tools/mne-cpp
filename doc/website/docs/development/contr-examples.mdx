@@ -150,7 +150,7 @@ python3 scripts/doxy2mdx/generate_examples.py
 ## The figure ratchet
 
 [`audit_example_figures.py`](https://github.com/mne-tools/mne-cpp/blob/staging/scripts/quality/audit_example_figures.py)
-scans the sources of every example for a call of `FigureWriter::save` or `FigureExporter::save`.
+scans the sources of every example for a call of `FigureWriter::save`.
 Examples without such a call are listed in `scripts/quality/example_figures_policy.json`. This list may only shrink:
 
 - `--check` fails on an example without a figure call that is not listed.

@@ -12,7 +12,7 @@ import CodeBlock from '@theme/CodeBlock';
 import { exampleResults } from '@site/src/components/knowledge';
 import styles from './styles.module.css';
 
-/** Figures an example wrote with mne::viz::FigureWriter or mne::viz::qt::FigureExporter; one per row on narrow screens, two otherwise. */
+/** Figures an example wrote with mne::viz::FigureWriter; one per row on narrow screens, two otherwise. */
 export function ExampleFigures({ children }: { children: React.ReactNode }): React.JSX.Element {
     const single = React.Children.count(children) === 1;
     return <div className={clsx(styles.figures, single && styles.single)}>{children}</div>;
