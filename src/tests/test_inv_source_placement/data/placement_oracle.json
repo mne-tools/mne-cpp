@@ -1,0 +1,1625 @@
+{
+ "nsource": 7928,
+ "lambda2": 1.0,
+ "peak_time": 0.101562567,
+ "peak_sample": 181,
+ "peak": {
+  "hemi": 0,
+  "vertex": 68308,
+  "label": "bankssts",
+  "position_mm": [
+   -54.0016603,
+   -0.159564917,
+   58.3127184
+  ],
+  "value": 33.3717424
+ },
+ "hemisphere_peaks": [
+  {
+   "hemi": 0,
+   "vertex": 68308,
+   "label": "bankssts",
+   "position_mm": [
+    -54.0016603,
+    -0.159564917,
+    58.3127184
+   ],
+   "value": 33.3717424
+  },
+  {
+   "hemi": 1,
+   "vertex": 77669,
+   "label": "transversetemporal",
+   "position_mm": [
+    35.7046154,
+    10.9105456,
+    68.871431
+   ],
+   "value": 18.7930309
+  }
+ ],
+ "sources": [
+  {
+   "hemi": 0,
+   "vertex": 54,
+   "value": 0.502059754
+  },
+  {
+   "hemi": 0,
+   "vertex": 3488,
+   "value": 0.60944583
+  },
+  {
+   "hemi": 0,
+   "vertex": 6118,
+   "value": 0.903655642
+  },
+  {
+   "hemi": 0,
+   "vertex": 8620,
+   "value": 0.663356939
+  },
+  {
+   "hemi": 0,
+   "vertex": 10633,
+   "value": 1.52402282
+  },
+  {
+   "hemi": 0,
+   "vertex": 12865,
+   "value": 1.05535474
+  },
+  {
+   "hemi": 0,
+   "vertex": 15173,
+   "value": 1.69559822
+  },
+  {
+   "hemi": 0,
+   "vertex": 17338,
+   "value": 0.565142744
+  },
+  {
+   "hemi": 0,
+   "vertex": 19269,
+   "value": 1.87843321
+  },
+  {
+   "hemi": 0,
+   "vertex": 21740,
+   "value": 1.64948091
+  },
+  {
+   "hemi": 0,
+   "vertex": 23835,
+   "value": 2.18916269
+  },
+  {
+   "hemi": 0,
+   "vertex": 25988,
+   "value": 3.17577111
+  },
+  {
+   "hemi": 0,
+   "vertex": 28566,
+   "value": 0.63560741
+  },
+  {
+   "hemi": 0,
+   "vertex": 30579,
+   "value": 0.578413654
+  },
+  {
+   "hemi": 0,
+   "vertex": 32748,
+   "value": 4.87114842
+  },
+  {
+   "hemi": 0,
+   "vertex": 34760,
+   "value": 1.31796932
+  },
+  {
+   "hemi": 0,
+   "vertex": 36887,
+   "value": 2.54808633
+  },
+  {
+   "hemi": 0,
+   "vertex": 39057,
+   "value": 6.62980151
+  },
+  {
+   "hemi": 0,
+   "vertex": 41273,
+   "value": 1.26269883
+  },
+  {
+   "hemi": 0,
+   "vertex": 42959,
+   "value": 4.97969413
+  },
+  {
+   "hemi": 0,
+   "vertex": 44886,
+   "value": 1.13945025
+  },
+  {
+   "hemi": 0,
+   "vertex": 46880,
+   "value": 7.62820517
+  },
+  {
+   "hemi": 0,
+   "vertex": 48554,
+   "value": 0.495142586
+  },
+  {
+   "hemi": 0,
+   "vertex": 50524,
+   "value": 4.06540395
+  },
+  {
+   "hemi": 0,
+   "vertex": 52682,
+   "value": 3.52777748
+  },
+  {
+   "hemi": 0,
+   "vertex": 53321,
+   "value": 24.0007109
+  },
+  {
+   "hemi": 0,
+   "vertex": 54185,
+   "value": 2.6228556
+  },
+  {
+   "hemi": 0,
+   "vertex": 54719,
+   "value": 23.2862774
+  },
+  {
+   "hemi": 0,
+   "vertex": 56197,
+   "value": 0.779732608
+  },
+  {
+   "hemi": 0,
+   "vertex": 58015,
+   "value": 14.1047193
+  },
+  {
+   "hemi": 0,
+   "vertex": 59613,
+   "value": 2.76582033
+  },
+  {
+   "hemi": 0,
+   "vertex": 60696,
+   "value": 26.3991934
+  },
+  {
+   "hemi": 0,
+   "vertex": 61292,
+   "value": 2.43162208
+  },
+  {
+   "hemi": 0,
+   "vertex": 61690,
+   "value": 23.3436426
+  },
+  {
+   "hemi": 0,
+   "vertex": 61728,
+   "value": 24.8898198
+  },
+  {
+   "hemi": 0,
+   "vertex": 61817,
+   "value": 30.5850088
+  },
+  {
+   "hemi": 0,
+   "vertex": 61876,
+   "value": 27.3099781
+  },
+  {
+   "hemi": 0,
+   "vertex": 62934,
+   "value": 22.9369161
+  },
+  {
+   "hemi": 0,
+   "vertex": 63152,
+   "value": 27.5816835
+  },
+  {
+   "hemi": 0,
+   "vertex": 63199,
+   "value": 29.1923444
+  },
+  {
+   "hemi": 0,
+   "vertex": 64203,
+   "value": 26.2985798
+  },
+  {
+   "hemi": 0,
+   "vertex": 64220,
+   "value": 28.8454372
+  },
+  {
+   "hemi": 0,
+   "vertex": 64412,
+   "value": 9.25399782
+  },
+  {
+   "hemi": 0,
+   "vertex": 65663,
+   "value": 28.0028466
+  },
+  {
+   "hemi": 0,
+   "vertex": 65802,
+   "value": 31.394698
+  },
+  {
+   "hemi": 0,
+   "vertex": 65847,
+   "value": 22.9831522
+  },
+  {
+   "hemi": 0,
+   "vertex": 66037,
+   "value": 5.42636454
+  },
+  {
+   "hemi": 0,
+   "vertex": 66840,
+   "value": 23.7384293
+  },
+  {
+   "hemi": 0,
+   "vertex": 66880,
+   "value": 30.1770452
+  },
+  {
+   "hemi": 0,
+   "vertex": 66907,
+   "value": 31.1942807
+  },
+  {
+   "hemi": 0,
+   "vertex": 67151,
+   "value": 25.3873768
+  },
+  {
+   "hemi": 0,
+   "vertex": 67416,
+   "value": 1.12846447
+  },
+  {
+   "hemi": 0,
+   "vertex": 68162,
+   "value": 23.0659005
+  },
+  {
+   "hemi": 0,
+   "vertex": 68202,
+   "value": 24.6650824
+  },
+  {
+   "hemi": 0,
+   "vertex": 68308,
+   "value": 33.3717424
+  },
+  {
+   "hemi": 0,
+   "vertex": 69058,
+   "value": 1.56576569
+  },
+  {
+   "hemi": 0,
+   "vertex": 69489,
+   "value": 28.9590411
+  },
+  {
+   "hemi": 0,
+   "vertex": 69640,
+   "value": 29.1598213
+  },
+  {
+   "hemi": 0,
+   "vertex": 70598,
+   "value": 10.6205347
+  },
+  {
+   "hemi": 0,
+   "vertex": 70782,
+   "value": 31.3540289
+  },
+  {
+   "hemi": 0,
+   "vertex": 70819,
+   "value": 33.2228398
+  },
+  {
+   "hemi": 0,
+   "vertex": 70909,
+   "value": 26.4373233
+  },
+  {
+   "hemi": 0,
+   "vertex": 70942,
+   "value": 23.5923437
+  },
+  {
+   "hemi": 0,
+   "vertex": 72032,
+   "value": 25.273994
+  },
+  {
+   "hemi": 0,
+   "vertex": 72151,
+   "value": 12.9135202
+  },
+  {
+   "hemi": 0,
+   "vertex": 72272,
+   "value": 24.9993087
+  },
+  {
+   "hemi": 0,
+   "vertex": 73106,
+   "value": 26.4218916
+  },
+  {
+   "hemi": 0,
+   "vertex": 73155,
+   "value": 28.2372408
+  },
+  {
+   "hemi": 0,
+   "vertex": 73172,
+   "value": 29.2380621
+  },
+  {
+   "hemi": 0,
+   "vertex": 73359,
+   "value": 25.0440872
+  },
+  {
+   "hemi": 0,
+   "vertex": 73793,
+   "value": 0.576491549
+  },
+  {
+   "hemi": 0,
+   "vertex": 74328,
+   "value": 30.2426764
+  },
+  {
+   "hemi": 0,
+   "vertex": 74333,
+   "value": 27.1699676
+  },
+  {
+   "hemi": 0,
+   "vertex": 75267,
+   "value": 7.26121963
+  },
+  {
+   "hemi": 0,
+   "vertex": 75398,
+   "value": 27.1327466
+  },
+  {
+   "hemi": 0,
+   "vertex": 75450,
+   "value": 26.3783158
+  },
+  {
+   "hemi": 0,
+   "vertex": 75509,
+   "value": 28.3922599
+  },
+  {
+   "hemi": 0,
+   "vertex": 76503,
+   "value": 9.68068948
+  },
+  {
+   "hemi": 0,
+   "vertex": 76683,
+   "value": 26.9967215
+  },
+  {
+   "hemi": 0,
+   "vertex": 76737,
+   "value": 30.1095191
+  },
+  {
+   "hemi": 0,
+   "vertex": 77891,
+   "value": 11.2306163
+  },
+  {
+   "hemi": 0,
+   "vertex": 77931,
+   "value": 27.5302368
+  },
+  {
+   "hemi": 0,
+   "vertex": 77992,
+   "value": 24.6112988
+  },
+  {
+   "hemi": 0,
+   "vertex": 79205,
+   "value": 25.2304243
+  },
+  {
+   "hemi": 0,
+   "vertex": 79500,
+   "value": 1.84425763
+  },
+  {
+   "hemi": 0,
+   "vertex": 80422,
+   "value": 24.5164594
+  },
+  {
+   "hemi": 0,
+   "vertex": 80451,
+   "value": 25.9024347
+  },
+  {
+   "hemi": 0,
+   "vertex": 80471,
+   "value": 23.0618943
+  },
+  {
+   "hemi": 0,
+   "vertex": 80518,
+   "value": 25.7633681
+  },
+  {
+   "hemi": 0,
+   "vertex": 80551,
+   "value": 24.3559432
+  },
+  {
+   "hemi": 0,
+   "vertex": 80964,
+   "value": 0.688466952
+  },
+  {
+   "hemi": 0,
+   "vertex": 82477,
+   "value": 0.657488359
+  },
+  {
+   "hemi": 0,
+   "vertex": 82992,
+   "value": 23.5859437
+  },
+  {
+   "hemi": 0,
+   "vertex": 84050,
+   "value": 4.65510498
+  },
+  {
+   "hemi": 0,
+   "vertex": 85791,
+   "value": 4.81825129
+  },
+  {
+   "hemi": 0,
+   "vertex": 87730,
+   "value": 1.14312427
+  },
+  {
+   "hemi": 0,
+   "vertex": 89172,
+   "value": 8.16641823
+  },
+  {
+   "hemi": 0,
+   "vertex": 90770,
+   "value": 1.69798125
+  },
+  {
+   "hemi": 0,
+   "vertex": 92405,
+   "value": 0.610241314
+  },
+  {
+   "hemi": 0,
+   "vertex": 94042,
+   "value": 6.18314708
+  },
+  {
+   "hemi": 0,
+   "vertex": 95917,
+   "value": 3.46147183
+  },
+  {
+   "hemi": 0,
+   "vertex": 97688,
+   "value": 3.45582959
+  },
+  {
+   "hemi": 0,
+   "vertex": 99282,
+   "value": 1.37821227
+  },
+  {
+   "hemi": 0,
+   "vertex": 101317,
+   "value": 4.67803964
+  },
+  {
+   "hemi": 0,
+   "vertex": 103426,
+   "value": 2.66995336
+  },
+  {
+   "hemi": 0,
+   "vertex": 105200,
+   "value": 2.28043604
+  },
+  {
+   "hemi": 0,
+   "vertex": 107405,
+   "value": 0.237174275
+  },
+  {
+   "hemi": 0,
+   "vertex": 109538,
+   "value": 2.02992084
+  },
+  {
+   "hemi": 0,
+   "vertex": 111558,
+   "value": 1.87746153
+  },
+  {
+   "hemi": 0,
+   "vertex": 113429,
+   "value": 0.487972962
+  },
+  {
+   "hemi": 0,
+   "vertex": 115396,
+   "value": 2.47175418
+  },
+  {
+   "hemi": 0,
+   "vertex": 117423,
+   "value": 8.08356093
+  },
+  {
+   "hemi": 0,
+   "vertex": 119422,
+   "value": 1.62309565
+  },
+  {
+   "hemi": 0,
+   "vertex": 121801,
+   "value": 1.00723196
+  },
+  {
+   "hemi": 0,
+   "vertex": 124092,
+   "value": 1.78134726
+  },
+  {
+   "hemi": 0,
+   "vertex": 126506,
+   "value": 0.537778539
+  },
+  {
+   "hemi": 0,
+   "vertex": 128376,
+   "value": 0.617220971
+  },
+  {
+   "hemi": 0,
+   "vertex": 130442,
+   "value": 1.32296811
+  },
+  {
+   "hemi": 0,
+   "vertex": 132415,
+   "value": 1.03098227
+  },
+  {
+   "hemi": 0,
+   "vertex": 134628,
+   "value": 1.33040478
+  },
+  {
+   "hemi": 0,
+   "vertex": 136740,
+   "value": 0.20099289
+  },
+  {
+   "hemi": 0,
+   "vertex": 138851,
+   "value": 0.641455262
+  },
+  {
+   "hemi": 0,
+   "vertex": 141280,
+   "value": 1.1952484
+  },
+  {
+   "hemi": 0,
+   "vertex": 143590,
+   "value": 1.02913644
+  },
+  {
+   "hemi": 0,
+   "vertex": 145932,
+   "value": 0.204402086
+  },
+  {
+   "hemi": 0,
+   "vertex": 148183,
+   "value": 0.187747407
+  },
+  {
+   "hemi": 0,
+   "vertex": 150550,
+   "value": 2.21008394
+  },
+  {
+   "hemi": 0,
+   "vertex": 152677,
+   "value": 3.2507463
+  },
+  {
+   "hemi": 0,
+   "vertex": 155146,
+   "value": 6.89031871
+  },
+  {
+   "hemi": 1,
+   "vertex": 3262,
+   "value": 2.28390738
+  },
+  {
+   "hemi": 1,
+   "vertex": 5824,
+   "value": 1.33572501
+  },
+  {
+   "hemi": 1,
+   "vertex": 8169,
+   "value": 1.63535917
+  },
+  {
+   "hemi": 1,
+   "vertex": 10542,
+   "value": 1.14532968
+  },
+  {
+   "hemi": 1,
+   "vertex": 12651,
+   "value": 1.33231149
+  },
+  {
+   "hemi": 1,
+   "vertex": 15072,
+   "value": 0.418017817
+  },
+  {
+   "hemi": 1,
+   "vertex": 17137,
+   "value": 0.578512986
+  },
+  {
+   "hemi": 1,
+   "vertex": 19355,
+   "value": 1.4818437
+  },
+  {
+   "hemi": 1,
+   "vertex": 21840,
+   "value": 0.24599119
+  },
+  {
+   "hemi": 1,
+   "vertex": 23848,
+   "value": 0.175611772
+  },
+  {
+   "hemi": 1,
+   "vertex": 26006,
+   "value": 1.17802537
+  },
+  {
+   "hemi": 1,
+   "vertex": 28331,
+   "value": 1.24413107
+  },
+  {
+   "hemi": 1,
+   "vertex": 30733,
+   "value": 1.11386873
+  },
+  {
+   "hemi": 1,
+   "vertex": 33030,
+   "value": 4.9680651
+  },
+  {
+   "hemi": 1,
+   "vertex": 35005,
+   "value": 1.8770112
+  },
+  {
+   "hemi": 1,
+   "vertex": 37401,
+   "value": 3.38069143
+  },
+  {
+   "hemi": 1,
+   "vertex": 39469,
+   "value": 1.27772022
+  },
+  {
+   "hemi": 1,
+   "vertex": 41908,
+   "value": 0.341965309
+  },
+  {
+   "hemi": 1,
+   "vertex": 43636,
+   "value": 0.573894997
+  },
+  {
+   "hemi": 1,
+   "vertex": 45714,
+   "value": 1.62211597
+  },
+  {
+   "hemi": 1,
+   "vertex": 47997,
+   "value": 2.07363658
+  },
+  {
+   "hemi": 1,
+   "vertex": 49657,
+   "value": 1.39230501
+  },
+  {
+   "hemi": 1,
+   "vertex": 51694,
+   "value": 2.34469943
+  },
+  {
+   "hemi": 1,
+   "vertex": 53400,
+   "value": 2.41352024
+  },
+  {
+   "hemi": 1,
+   "vertex": 55605,
+   "value": 3.06153529
+  },
+  {
+   "hemi": 1,
+   "vertex": 57036,
+   "value": 2.32200498
+  },
+  {
+   "hemi": 1,
+   "vertex": 58639,
+   "value": 1.63658591
+  },
+  {
+   "hemi": 1,
+   "vertex": 60232,
+   "value": 1.62773394
+  },
+  {
+   "hemi": 1,
+   "vertex": 62022,
+   "value": 1.31725071
+  },
+  {
+   "hemi": 1,
+   "vertex": 63460,
+   "value": 8.99375577
+  },
+  {
+   "hemi": 1,
+   "vertex": 64987,
+   "value": 8.59512686
+  },
+  {
+   "hemi": 1,
+   "vertex": 66402,
+   "value": 11.4304221
+  },
+  {
+   "hemi": 1,
+   "vertex": 67968,
+   "value": 2.49498567
+  },
+  {
+   "hemi": 1,
+   "vertex": 69324,
+   "value": 3.09859396
+  },
+  {
+   "hemi": 1,
+   "vertex": 70723,
+   "value": 0.849348463
+  },
+  {
+   "hemi": 1,
+   "vertex": 72549,
+   "value": 6.05847056
+  },
+  {
+   "hemi": 1,
+   "vertex": 73994,
+   "value": 5.6022164
+  },
+  {
+   "hemi": 1,
+   "vertex": 75399,
+   "value": 10.0091363
+  },
+  {
+   "hemi": 1,
+   "vertex": 77303,
+   "value": 1.69401336
+  },
+  {
+   "hemi": 1,
+   "vertex": 78806,
+   "value": 2.85113596
+  },
+  {
+   "hemi": 1,
+   "vertex": 80299,
+   "value": 3.66762489
+  },
+  {
+   "hemi": 1,
+   "vertex": 81783,
+   "value": 10.535266
+  },
+  {
+   "hemi": 1,
+   "vertex": 83438,
+   "value": 0.446847069
+  },
+  {
+   "hemi": 1,
+   "vertex": 84805,
+   "value": 0.744775942
+  },
+  {
+   "hemi": 1,
+   "vertex": 86396,
+   "value": 3.91625629
+  },
+  {
+   "hemi": 1,
+   "vertex": 88106,
+   "value": 11.3528606
+  },
+  {
+   "hemi": 1,
+   "vertex": 89866,
+   "value": 1.27706421
+  },
+  {
+   "hemi": 1,
+   "vertex": 91397,
+   "value": 3.93281079
+  },
+  {
+   "hemi": 1,
+   "vertex": 93075,
+   "value": 8.10076732
+  },
+  {
+   "hemi": 1,
+   "vertex": 94771,
+   "value": 5.84851525
+  },
+  {
+   "hemi": 1,
+   "vertex": 96397,
+   "value": 8.37516799
+  },
+  {
+   "hemi": 1,
+   "vertex": 97986,
+   "value": 2.88239112
+  },
+  {
+   "hemi": 1,
+   "vertex": 99785,
+   "value": 1.19526726
+  },
+  {
+   "hemi": 1,
+   "vertex": 101797,
+   "value": 1.63603728
+  },
+  {
+   "hemi": 1,
+   "vertex": 103533,
+   "value": 2.55083204
+  },
+  {
+   "hemi": 1,
+   "vertex": 105532,
+   "value": 0.640893624
+  },
+  {
+   "hemi": 1,
+   "vertex": 107532,
+   "value": 0.620818353
+  },
+  {
+   "hemi": 1,
+   "vertex": 109295,
+   "value": 0.955268814
+  },
+  {
+   "hemi": 1,
+   "vertex": 111435,
+   "value": 6.78867611
+  },
+  {
+   "hemi": 1,
+   "vertex": 113361,
+   "value": 4.83725837
+  },
+  {
+   "hemi": 1,
+   "vertex": 115552,
+   "value": 2.22573597
+  },
+  {
+   "hemi": 1,
+   "vertex": 117655,
+   "value": 1.59515652
+  },
+  {
+   "hemi": 1,
+   "vertex": 119794,
+   "value": 5.79631802
+  },
+  {
+   "hemi": 1,
+   "vertex": 121614,
+   "value": 3.09616574
+  },
+  {
+   "hemi": 1,
+   "vertex": 123809,
+   "value": 0.986177957
+  },
+  {
+   "hemi": 1,
+   "vertex": 125794,
+   "value": 2.13615908
+  },
+  {
+   "hemi": 1,
+   "vertex": 127846,
+   "value": 3.48672633
+  },
+  {
+   "hemi": 1,
+   "vertex": 130076,
+   "value": 1.45521036
+  },
+  {
+   "hemi": 1,
+   "vertex": 132442,
+   "value": 0.816379796
+  },
+  {
+   "hemi": 1,
+   "vertex": 134509,
+   "value": 1.54903813
+  },
+  {
+   "hemi": 1,
+   "vertex": 136622,
+   "value": 2.58561277
+  },
+  {
+   "hemi": 1,
+   "vertex": 138881,
+   "value": 0.222361944
+  },
+  {
+   "hemi": 1,
+   "vertex": 141136,
+   "value": 2.0865094
+  },
+  {
+   "hemi": 1,
+   "vertex": 143476,
+   "value": 1.08310134
+  },
+  {
+   "hemi": 1,
+   "vertex": 145921,
+   "value": 2.82922578
+  },
+  {
+   "hemi": 1,
+   "vertex": 148387,
+   "value": 0.581767838
+  },
+  {
+   "hemi": 1,
+   "vertex": 150706,
+   "value": 1.37636956
+  },
+  {
+   "hemi": 1,
+   "vertex": 153010,
+   "value": 1.37848523
+  },
+  {
+   "hemi": 1,
+   "vertex": 155506,
+   "value": 1.39588853
+  }
+ ],
+ "adjacent_labels": {
+  "lh.bankssts": [
+   "inferiorparietal",
+   "middletemporal",
+   "superiortemporal",
+   "supramarginal"
+  ],
+  "lh.caudalanteriorcingulate": [
+   "posteriorcingulate",
+   "rostralanteriorcingulate",
+   "superiorfrontal",
+   "unknown"
+  ],
+  "lh.caudalmiddlefrontal": [
+   "parsopercularis",
+   "precentral",
+   "rostralmiddlefrontal",
+   "superiorfrontal"
+  ],
+  "lh.cuneus": [
+   "lateraloccipital",
+   "pericalcarine",
+   "precuneus",
+   "superiorparietal"
+  ],
+  "lh.entorhinal": [
+   "fusiform",
+   "medialorbitofrontal",
+   "parahippocampal",
+   "temporalpole",
+   "unknown"
+  ],
+  "lh.frontalpole": [
+   "lateralorbitofrontal",
+   "medialorbitofrontal",
+   "rostralmiddlefrontal",
+   "superiorfrontal"
+  ],
+  "lh.fusiform": [
+   "entorhinal",
+   "inferiortemporal",
+   "lateraloccipital",
+   "lingual",
+   "parahippocampal",
+   "temporalpole"
+  ],
+  "lh.inferiorparietal": [
+   "bankssts",
+   "lateraloccipital",
+   "middletemporal",
+   "superiorparietal",
+   "supramarginal"
+  ],
+  "lh.inferiortemporal": [
+   "fusiform",
+   "lateraloccipital",
+   "middletemporal",
+   "temporalpole"
+  ],
+  "lh.insula": [
+   "lateralorbitofrontal",
+   "medialorbitofrontal",
+   "parsopercularis",
+   "parstriangularis",
+   "postcentral",
+   "precentral",
+   "superiortemporal",
+   "supramarginal",
+   "transversetemporal"
+  ],
+  "lh.isthmuscingulate": [
+   "lingual",
+   "parahippocampal",
+   "posteriorcingulate",
+   "precuneus",
+   "unknown"
+  ],
+  "lh.lateraloccipital": [
+   "cuneus",
+   "fusiform",
+   "inferiorparietal",
+   "inferiortemporal",
+   "lingual",
+   "middletemporal",
+   "pericalcarine",
+   "superiorparietal"
+  ],
+  "lh.lateralorbitofrontal": [
+   "frontalpole",
+   "insula",
+   "medialorbitofrontal",
+   "parsorbitalis",
+   "parstriangularis",
+   "rostralmiddlefrontal"
+  ],
+  "lh.lingual": [
+   "fusiform",
+   "isthmuscingulate",
+   "lateraloccipital",
+   "parahippocampal",
+   "pericalcarine",
+   "precuneus",
+   "unknown"
+  ],
+  "lh.medialorbitofrontal": [
+   "entorhinal",
+   "frontalpole",
+   "insula",
+   "lateralorbitofrontal",
+   "rostralanteriorcingulate",
+   "superiorfrontal",
+   "superiortemporal",
+   "temporalpole",
+   "unknown"
+  ],
+  "lh.middletemporal": [
+   "bankssts",
+   "inferiorparietal",
+   "inferiortemporal",
+   "lateraloccipital",
+   "superiortemporal",
+   "temporalpole"
+  ],
+  "lh.paracentral": [
+   "postcentral",
+   "posteriorcingulate",
+   "precentral",
+   "precuneus",
+   "superiorfrontal"
+  ],
+  "lh.parahippocampal": [
+   "entorhinal",
+   "fusiform",
+   "isthmuscingulate",
+   "lingual",
+   "unknown"
+  ],
+  "lh.parsopercularis": [
+   "caudalmiddlefrontal",
+   "insula",
+   "parstriangularis",
+   "precentral",
+   "rostralmiddlefrontal"
+  ],
+  "lh.parsorbitalis": [
+   "lateralorbitofrontal",
+   "parstriangularis",
+   "rostralmiddlefrontal"
+  ],
+  "lh.parstriangularis": [
+   "insula",
+   "lateralorbitofrontal",
+   "parsopercularis",
+   "parsorbitalis",
+   "rostralmiddlefrontal"
+  ],
+  "lh.pericalcarine": [
+   "cuneus",
+   "lateraloccipital",
+   "lingual",
+   "precuneus"
+  ],
+  "lh.postcentral": [
+   "insula",
+   "paracentral",
+   "precentral",
+   "precuneus",
+   "superiorparietal",
+   "supramarginal"
+  ],
+  "lh.posteriorcingulate": [
+   "caudalanteriorcingulate",
+   "isthmuscingulate",
+   "paracentral",
+   "precuneus",
+   "superiorfrontal",
+   "unknown"
+  ],
+  "lh.precentral": [
+   "caudalmiddlefrontal",
+   "insula",
+   "paracentral",
+   "parsopercularis",
+   "postcentral",
+   "superiorfrontal"
+  ],
+  "lh.precuneus": [
+   "cuneus",
+   "isthmuscingulate",
+   "lingual",
+   "paracentral",
+   "pericalcarine",
+   "postcentral",
+   "posteriorcingulate",
+   "superiorparietal"
+  ],
+  "lh.rostralanteriorcingulate": [
+   "caudalanteriorcingulate",
+   "medialorbitofrontal",
+   "superiorfrontal",
+   "unknown"
+  ],
+  "lh.rostralmiddlefrontal": [
+   "caudalmiddlefrontal",
+   "frontalpole",
+   "lateralorbitofrontal",
+   "parsopercularis",
+   "parsorbitalis",
+   "parstriangularis",
+   "superiorfrontal"
+  ],
+  "lh.superiorfrontal": [
+   "caudalanteriorcingulate",
+   "caudalmiddlefrontal",
+   "frontalpole",
+   "medialorbitofrontal",
+   "paracentral",
+   "posteriorcingulate",
+   "precentral",
+   "rostralanteriorcingulate",
+   "rostralmiddlefrontal"
+  ],
+  "lh.superiorparietal": [
+   "cuneus",
+   "inferiorparietal",
+   "lateraloccipital",
+   "postcentral",
+   "precuneus",
+   "supramarginal"
+  ],
+  "lh.superiortemporal": [
+   "bankssts",
+   "insula",
+   "medialorbitofrontal",
+   "middletemporal",
+   "supramarginal",
+   "temporalpole",
+   "transversetemporal"
+  ],
+  "lh.supramarginal": [
+   "bankssts",
+   "inferiorparietal",
+   "insula",
+   "postcentral",
+   "superiorparietal",
+   "superiortemporal"
+  ],
+  "lh.temporalpole": [
+   "entorhinal",
+   "fusiform",
+   "inferiortemporal",
+   "medialorbitofrontal",
+   "middletemporal",
+   "superiortemporal"
+  ],
+  "lh.transversetemporal": [
+   "insula",
+   "superiortemporal"
+  ],
+  "lh.unknown": [
+   "caudalanteriorcingulate",
+   "entorhinal",
+   "isthmuscingulate",
+   "lingual",
+   "medialorbitofrontal",
+   "parahippocampal",
+   "posteriorcingulate",
+   "rostralanteriorcingulate"
+  ],
+  "rh.bankssts": [
+   "inferiorparietal",
+   "middletemporal",
+   "superiortemporal",
+   "supramarginal"
+  ],
+  "rh.caudalanteriorcingulate": [
+   "posteriorcingulate",
+   "rostralanteriorcingulate",
+   "superiorfrontal",
+   "unknown"
+  ],
+  "rh.caudalmiddlefrontal": [
+   "parsopercularis",
+   "precentral",
+   "rostralmiddlefrontal",
+   "superiorfrontal"
+  ],
+  "rh.cuneus": [
+   "lateraloccipital",
+   "pericalcarine",
+   "precuneus",
+   "superiorparietal"
+  ],
+  "rh.entorhinal": [
+   "fusiform",
+   "insula",
+   "parahippocampal",
+   "temporalpole",
+   "unknown"
+  ],
+  "rh.frontalpole": [
+   "lateralorbitofrontal",
+   "medialorbitofrontal",
+   "rostralmiddlefrontal",
+   "superiorfrontal"
+  ],
+  "rh.fusiform": [
+   "entorhinal",
+   "inferiortemporal",
+   "lateraloccipital",
+   "lingual",
+   "parahippocampal",
+   "temporalpole"
+  ],
+  "rh.inferiorparietal": [
+   "bankssts",
+   "lateraloccipital",
+   "middletemporal",
+   "superiorparietal",
+   "supramarginal"
+  ],
+  "rh.inferiortemporal": [
+   "fusiform",
+   "lateraloccipital",
+   "middletemporal",
+   "temporalpole"
+  ],
+  "rh.insula": [
+   "entorhinal",
+   "lateralorbitofrontal",
+   "medialorbitofrontal",
+   "parsopercularis",
+   "parstriangularis",
+   "postcentral",
+   "precentral",
+   "superiortemporal",
+   "supramarginal",
+   "temporalpole",
+   "transversetemporal",
+   "unknown"
+  ],
+  "rh.isthmuscingulate": [
+   "lingual",
+   "parahippocampal",
+   "posteriorcingulate",
+   "precuneus",
+   "unknown"
+  ],
+  "rh.lateraloccipital": [
+   "cuneus",
+   "fusiform",
+   "inferiorparietal",
+   "inferiortemporal",
+   "lingual",
+   "middletemporal",
+   "pericalcarine",
+   "superiorparietal"
+  ],
+  "rh.lateralorbitofrontal": [
+   "frontalpole",
+   "insula",
+   "medialorbitofrontal",
+   "parsorbitalis",
+   "parstriangularis",
+   "rostralmiddlefrontal"
+  ],
+  "rh.lingual": [
+   "fusiform",
+   "isthmuscingulate",
+   "lateraloccipital",
+   "parahippocampal",
+   "pericalcarine",
+   "precuneus",
+   "unknown"
+  ],
+  "rh.medialorbitofrontal": [
+   "frontalpole",
+   "insula",
+   "lateralorbitofrontal",
+   "rostralanteriorcingulate",
+   "superiorfrontal",
+   "unknown"
+  ],
+  "rh.middletemporal": [
+   "bankssts",
+   "inferiorparietal",
+   "inferiortemporal",
+   "lateraloccipital",
+   "superiortemporal",
+   "temporalpole"
+  ],
+  "rh.paracentral": [
+   "postcentral",
+   "posteriorcingulate",
+   "precentral",
+   "precuneus",
+   "superiorfrontal"
+  ],
+  "rh.parahippocampal": [
+   "entorhinal",
+   "fusiform",
+   "isthmuscingulate",
+   "lingual",
+   "unknown"
+  ],
+  "rh.parsopercularis": [
+   "caudalmiddlefrontal",
+   "insula",
+   "parstriangularis",
+   "precentral",
+   "rostralmiddlefrontal"
+  ],
+  "rh.parsorbitalis": [
+   "lateralorbitofrontal",
+   "parstriangularis",
+   "rostralmiddlefrontal"
+  ],
+  "rh.parstriangularis": [
+   "insula",
+   "lateralorbitofrontal",
+   "parsopercularis",
+   "parsorbitalis",
+   "rostralmiddlefrontal"
+  ],
+  "rh.pericalcarine": [
+   "cuneus",
+   "lateraloccipital",
+   "lingual",
+   "precuneus"
+  ],
+  "rh.postcentral": [
+   "insula",
+   "paracentral",
+   "precentral",
+   "precuneus",
+   "superiorparietal",
+   "supramarginal"
+  ],
+  "rh.posteriorcingulate": [
+   "caudalanteriorcingulate",
+   "isthmuscingulate",
+   "paracentral",
+   "precuneus",
+   "superiorfrontal",
+   "unknown"
+  ],
+  "rh.precentral": [
+   "caudalmiddlefrontal",
+   "insula",
+   "paracentral",
+   "parsopercularis",
+   "postcentral",
+   "superiorfrontal"
+  ],
+  "rh.precuneus": [
+   "cuneus",
+   "isthmuscingulate",
+   "lingual",
+   "paracentral",
+   "pericalcarine",
+   "postcentral",
+   "posteriorcingulate",
+   "superiorparietal"
+  ],
+  "rh.rostralanteriorcingulate": [
+   "caudalanteriorcingulate",
+   "medialorbitofrontal",
+   "superiorfrontal",
+   "unknown"
+  ],
+  "rh.rostralmiddlefrontal": [
+   "caudalmiddlefrontal",
+   "frontalpole",
+   "lateralorbitofrontal",
+   "parsopercularis",
+   "parsorbitalis",
+   "parstriangularis",
+   "superiorfrontal"
+  ],
+  "rh.superiorfrontal": [
+   "caudalanteriorcingulate",
+   "caudalmiddlefrontal",
+   "frontalpole",
+   "medialorbitofrontal",
+   "paracentral",
+   "posteriorcingulate",
+   "precentral",
+   "rostralanteriorcingulate",
+   "rostralmiddlefrontal"
+  ],
+  "rh.superiorparietal": [
+   "cuneus",
+   "inferiorparietal",
+   "lateraloccipital",
+   "postcentral",
+   "precuneus",
+   "supramarginal"
+  ],
+  "rh.superiortemporal": [
+   "bankssts",
+   "insula",
+   "middletemporal",
+   "supramarginal",
+   "temporalpole",
+   "transversetemporal"
+  ],
+  "rh.supramarginal": [
+   "bankssts",
+   "inferiorparietal",
+   "insula",
+   "postcentral",
+   "superiorparietal",
+   "superiortemporal",
+   "transversetemporal"
+  ],
+  "rh.temporalpole": [
+   "entorhinal",
+   "fusiform",
+   "inferiortemporal",
+   "insula",
+   "middletemporal",
+   "superiortemporal",
+   "unknown"
+  ],
+  "rh.transversetemporal": [
+   "insula",
+   "superiortemporal",
+   "supramarginal"
+  ],
+  "rh.unknown": [
+   "caudalanteriorcingulate",
+   "entorhinal",
+   "insula",
+   "isthmuscingulate",
+   "lingual",
+   "medialorbitofrontal",
+   "parahippocampal",
+   "posteriorcingulate",
+   "rostralanteriorcingulate",
+   "temporalpole"
+  ]
+ }
+}

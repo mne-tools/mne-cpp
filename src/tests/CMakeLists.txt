@@ -280,6 +280,8 @@ add_subdirectory(test_tool_show_fiff)
 add_subdirectory(test_tool_list_source_space)
 add_subdirectory(test_tool_inverse_operator)
 add_subdirectory(test_tool_inverse_estimates)
+# Where the dSPM estimate of the auditory response peaks, unclustered and clustered, against MNE-Python
+add_subdirectory(test_inv_source_placement)
 add_subdirectory(test_tool_preprocessing)
 add_subdirectory(test_tool_compute_pipeline)
 add_subdirectory(test_mne_source_analysis)

@@ -53,6 +53,7 @@
 //=============================================================================================================
 
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <vector>
 #include <algorithm>
@@ -617,19 +618,23 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
                 t_G_new.conservativeResize(t_G_partial.rows(), t_G_new.cols() + t_G_partial.cols());
                 t_G_new.block(0, t_G_new.cols() - t_G_partial.cols(), t_G_new.rows(), t_G_partial.cols()) = t_G_partial;
 
-                // Map the centroids to the closest rr
+                // The centroid of a cluster is its source whose gain is closest to the cluster's: one of its own
+                // sources, not one of another cluster of the same region
                 for (std::int32_t k = 0; k < nClusters; ++k) {
-                    double sqec = sqrt((itIn->matRoiGOrig.block(0, 0, itIn->matRoiGOrig.rows(), 3) - t_G_partial.block(0, k * 3, t_G_partial.rows(), 3)).array().pow(2).sum());
-                    double sqec_min = sqec;
-                    std::int32_t j_min = 0;
-                    for (std::int32_t j = 1; j < itIn->idcs.rows(); ++j) {
-                        sqec = sqrt((itIn->matRoiGOrig.block(0, j * 3, itIn->matRoiGOrig.rows(), 3) - t_G_partial.block(0, k * 3, t_G_partial.rows(), 3)).array().pow(2).sum());
-
+                    double sqec_min = std::numeric_limits<double>::max();
+                    std::int32_t j_min = -1;
+                    for (std::int32_t j = 0; j < itIn->idcs.rows(); ++j) {
+                        if (itOut->roiIdx[j] != k) {
+                            continue;
+                        }
+                        const double sqec = (itIn->matRoiGOrig.block(0, j * 3, itIn->matRoiGOrig.rows(), 3) - t_G_partial.block(0, k * 3, t_G_partial.rows(), 3)).squaredNorm();
                         if (sqec < sqec_min) {
                             sqec_min = sqec;
                             j_min = j;
                         }
                     }
+                    // k-means leaves no cluster empty; were one empty, its first source of the region stands in
+                    j_min = std::max(j_min, 0);
 
                     // Take the closest coordinates
                     std::int32_t sel_idx = itIn->idcs[j_min];
