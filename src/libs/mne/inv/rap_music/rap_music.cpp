@@ -37,6 +37,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <vector>
 #include <stdexcept>
 
@@ -572,7 +573,11 @@ int RAPMUSIC::calcPhi_s(const MatrixXT& p_matMeasurement, MatrixXT& p_matPhi_s) 
 
     int t_r = getRank(t_svdF.singularValues().asDiagonal());
 
-    int t_iCols = t_r; //t_r < m_iN ? m_iN : t_r;
+    // The signal subspace spans at most as many components as sources are sought, the largest ones, as
+    // mne.beamformer.rap_music takes the n_dipoles largest: the rank above an absolute threshold depends on the units
+    // of the data, and of whitened data, whose noise has unit variance, it is the whole channel space, in which every
+    // lead field has a subspace correlation of 1
+    int t_iCols = std::min(t_r, m_iN);
 
     //m_iNumChannels has to be equal to t_svdF.matrixU().rows()
     p_matPhi_s = t_svdF.matrixU().topLeftCorner(m_iNumChannels, t_iCols);

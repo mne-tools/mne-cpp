@@ -114,6 +114,8 @@ private slots:
     void recoversPairs_data();
     void recoversPairs();
     void stopsAtThreshold();
+    void recoversPairsInWhitenedNoise_data();
+    void recoversPairsInWhitenedNoise();
     void rejectsInvalidInput();
     void evokedEstimate();
     void singleSourceSpace();
@@ -206,6 +208,56 @@ void TestRAPMUSICTruth::stopsAtThreshold()
     if (found.size() == 2) {
         QVERIFY(found.back().m_vCorrelation < 0.99);
     }
+}
+
+//=============================================================================================================
+
+void TestRAPMUSICTruth::recoversPairsInWhitenedNoise_data()
+{
+    recoversPairs_data();
+}
+
+//=============================================================================================================
+
+void TestRAPMUSICTruth::recoversPairsInWhitenedNoise()
+{
+    // Whitened data: the noise has unit variance on every channel, so every singular value of the data is far above
+    // an absolute rank threshold. The signal subspace must still be the two largest components only; the whole
+    // channel space would give every pair a subspace correlation of 1.
+    QFETCH(bool, powell);
+
+    const MatrixXd G = makeLeadField();
+    Forward fwd = makeForward(G);
+    Matrix<double, 6, 1> o1, o2;
+    o1 << 1.0, 0.2, -0.3, 0.0, 0.8, 0.5;
+    o2 << -0.4, 0.9, 0.1, 0.6, 0.0, -0.7;
+    const QList<QPair<int, int>> truth{{2, 9}, {4, 7}};
+    MatrixXd data = 3.0 * makeData(G, truth, {o1, o2});
+    for (int t = 0; t < kSamples; ++t) {
+        for (int i = 0; i < kChannels; ++i) {
+            // Deterministic pseudo-random noise of unit variance
+            const double u = std::sin(12.9898 * (i + 1) + 78.233 * (t + 1)) * 43758.5453;
+            data(i, t) += std::sqrt(3.0) * (2.0 * (u - std::floor(u)) - 1.0);
+        }
+    }
+
+    std::vector<MUSICDipolePair<double>> found;
+    if (powell) {
+        PowellRAPMUSIC rap(fwd, false, 2, 0.5);
+        rap.calculateInverse(data, found);
+    } else {
+        RAPMUSIC rap(fwd, false, 2, 0.5);
+        rap.calculateInverse(data, found);
+    }
+
+    QCOMPARE(found.size(), 2);
+    QList<QPair<int, int>> got;
+    for (const MUSICDipolePair<double>& d : found) {
+        got.append(qMakePair(std::min(d.m_iIdx1, d.m_iIdx2), std::max(d.m_iIdx1, d.m_iIdx2)));
+        QVERIFY2(truth.contains(got.back()), qPrintable(QString("pair (%1, %2) found").arg(got.back().first).arg(got.back().second)));
+        QVERIFY2(d.m_vCorrelation > 0.9 && d.m_vCorrelation < 1.0 - 1e-6, qPrintable(QString("correlation %1").arg(d.m_vCorrelation, 0, 'g', 17)));
+    }
+    QVERIFY(got[0] != got[1]);
 }
 
 //=============================================================================================================
