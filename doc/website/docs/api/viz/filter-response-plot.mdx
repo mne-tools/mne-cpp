@@ -23,7 +23,7 @@ class mne::viz::FilterResponsePlot
 
 Magnitude response of a filter from 0 Hz to the Nyquist frequency, in dB relative to its maximum.
 
-The response is normalised to its largest value, so the pass band sits at 0 dB, and cut at the floor (-100 dB by default). Cut-off frequencies are vertical marker lines. When the response has more points than the plot has pixels, each pixel column draws the lowest and highest value it covers, so narrow notches stay visible.
+The response is normalised to its largest value, so the pass band sits at 0 dB, and cut at the floor (-100 dB by default). Cut-off frequencies are vertical marker lines. When the response has more points than the plot has pixels, each pixel column draws the lowest and highest value it covers, so narrow notches stay visible. With a phase response (`set_phase()`) the plot has two panels side by side, "Magnitude" and "Phase" from -180 to 180 degrees, both with the cut-off markers.
 
 ```cpp title="src/examples/ex_viz_figures/main.cpp"
 // Magnitude of a 5-pole Butterworth low pass at 30 Hz, sampled at 250 Hz
@@ -53,6 +53,36 @@ Sets the response.
 
 - **nyquist** : *double*
   Nyquist frequency in Hz, half the sampling frequency.
+
+---
+
+### set_phase(degrees)
+
+Sets the phase response, drawn in a second panel to the right of the magnitude.
+
+**Parameters:**
+
+- **degrees** : *std::vector&lt; double &gt;*
+  Phase in degrees at the frequencies of the magnitude response, wrapped to -180 to 180; empty to draw the magnitude alone.
+
+---
+
+### phase()
+
+**Returns:**
+
+- *const std::vector&lt; double &gt; &* — The phase response in degrees; empty if only the magnitude is drawn.
+
+---
+
+### set_phase_color(color)
+
+Sets the colour of the phase response.
+
+**Parameters:**
+
+- **color** : *[Color](/docs/api/viz/color)*
+  Line colour (default dark blue).
 
 ---
 

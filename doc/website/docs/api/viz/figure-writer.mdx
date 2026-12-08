@@ -134,6 +134,29 @@ A figure without background is drawn on white.
 
 ---
 
+### write(figure, path, scale)
+
+Writes a figure to a file chosen by the user, whatever `MNE_CPP_FIGURE_DIR` says, in the format of its extension: .svg as vector graphics with `write_svg()`, .png as an image rendered with `to_raster()` and the bundled fonts (`FontLibrary::shared()`).
+
+This is the export of the applications' plots.
+
+**Parameters:**
+
+- **figure** : *const [DisplayList](/docs/api/viz/display-list) &*
+  The figure, e.g. a picture of a [`SceneFigure`](/docs/api/viz/scene-figure).
+
+- **path** : *const std::filesystem::path &*
+  The file; its extension (case-insensitive) picks the format.
+
+- **scale** : *double*
+  [`Image`](/docs/api/viz/image) pixels per figure pixel of a PNG.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, an Unsupported error for another extension, or an Io error if the file cannot be written.
+
+---
+
 ## Example
 
 - Start here: [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.

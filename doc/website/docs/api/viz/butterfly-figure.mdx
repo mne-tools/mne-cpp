@@ -21,6 +21,8 @@ The averages of the selected channels of the shown modalities drawn on top of ea
 
 Each channel is scaled by its entry in the scale map; each average is coloured by its comment and drawn only if its comment is active. Modalities are "MAG", "GRAD", "EEG", "EOG" and "MISC"; channels of modalities missing from the modality map are hidden. The figure is not zoomable: it lays the [`ButterflyPlot`](/docs/api/viz/butterfly-plot) out to the view size. `picture()` renders it at any size, e.g. to export it with `write_svg()` or `to_raster()`.
 
+With axes (`set_axes()`) the figure has a title, a time axis in ms and an amplitude axis in the unit of the first shown channel (fT/cm for gradiometers, fT for magnetometers, µV for EEG and EOG) and shows a crosshair with the time and the value under the pointer; the crosshair is not part of `picture()`. `set_gfp()` adds the global field power of each average over the shown good channels.
+
 ### Inheritance
 
 ```mermaid
@@ -190,6 +192,69 @@ Sets the channels, the rows of the evoked data.
 
 ---
 
+### set_axes(shown)
+
+Draws a title and labelled time and amplitude axes around the averages, and a crosshair under the pointer.
+
+**Parameters:**
+
+- **shown** : *bool*
+  Whether the axes are shown (default false).
+
+---
+
+### axes_shown()
+
+**Returns:**
+
+- *bool* — Whether the axes are shown.
+
+---
+
+### set_title(title)
+
+**Parameters:**
+
+- **title** : *std::string*
+  Title above the averages, drawn with the axes.
+
+---
+
+### title()
+
+**Returns:**
+
+- *const std::string &* — The title.
+
+---
+
+### set_gfp(shown)
+
+Draws the global field power (the root mean square over the shown good channels) of each active average as a band around the zero line, in the colour of its comment.
+
+**Parameters:**
+
+- **shown** : *bool*
+  Whether the global field power is shown (default false).
+
+---
+
+### gfp_shown()
+
+**Returns:**
+
+- *bool* — Whether the global field power is shown.
+
+---
+
+### cursor()
+
+**Returns:**
+
+- *std::optional&lt; [Point](/docs/api/viz/point) &gt;* — The position of the crosshair in figure coordinates, if the pointer is over the figure.
+
+---
+
 ### shown(row)
 
 **Parameters:**
@@ -291,6 +356,17 @@ The left button was clicked twice.
 **Returns:**
 
 - *bool* — Whether the figure used the click; otherwise the host fits a zoomable figure.
+
+---
+
+### hover(point)
+
+The pointer moved over the figure without a button, or left it.
+
+**Parameters:**
+
+- **point** : *std::optional&lt; [Point](/docs/api/viz/point) &gt;*
+  Scene coordinates of the pointer, or no value when it left.
 
 ---
 

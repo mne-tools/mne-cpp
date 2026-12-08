@@ -21,6 +21,8 @@ class mne::viz::ButterflyPlot
 
 Each channel's traces are scaled so that its range fills half the height above and below the zero line; bad channels are drawn faint. A dashed red line marks the stimulus, a light red band the baseline interval and dashed grey lines every 50 ms, labelled at the bottom.
 
+With axes (`set_axes()`) the traces leave room for a title, a time axis in ms and an amplitude axis in a unit of choice, with grid lines at their ticks; `plot_area()`, `time_at()` and `value_at()` map between the figure and the data, e.g. for a cursor readout. The global field power (`set_gfp()`) is drawn as a filled band mirrored around the zero line.
+
 Geometry follows the single-precision arithmetic of the QPainter code it replaces, so the QPainter backend draws the same pixels as before.
 
 ```cpp title="src/examples/ex_viz_figures/main.cpp"
@@ -147,6 +149,98 @@ Sets the channels, drawn in order.
 **Returns:**
 
 - *const std::vector&lt; Channel &gt; &* — The channels.
+
+---
+
+### set_axes(axes)
+
+Draws labelled axes and a title around the traces, or none.
+
+**Parameters:**
+
+- **axes** : *std::optional&lt; Axes &gt;*
+  The axes; std::nullopt to let the traces fill the plot (the default).
+
+---
+
+### axes()
+
+**Returns:**
+
+- *const std::optional&lt; Axes &gt; &* — The axes, if they are drawn.
+
+---
+
+### set_gfp(traces)
+
+Sets the global field power of the averages, drawn as filled bands mirrored around the zero line and scaled like the amplitude axis (the first channel's scale without axes).
+
+**Parameters:**
+
+- **traces** : *std::vector&lt; Trace &gt;*
+  One trace per average, non-negative values one per sample; empty for none.
+
+---
+
+### gfp()
+
+**Returns:**
+
+- *const std::vector&lt; Trace &gt; &* — The global field power traces.
+
+---
+
+### plot_area(width, height)
+
+**Parameters:**
+
+- **width** : *double*
+  Width of the plot in pixels.
+
+- **height** : *double*
+  Height of the plot in pixels.
+
+**Returns:**
+
+- *[Rect](/docs/api/viz/rect)* — The rectangle the traces are drawn in: the whole plot without axes, inside the axes with them.
+
+---
+
+### time_at(x, width, height)
+
+**Parameters:**
+
+- **x** : *double*
+  Horizontal position in the plot.
+
+- **width** : *double*
+  Width of the plot in pixels.
+
+- **height** : *double*
+  Height of the plot in pixels.
+
+**Returns:**
+
+- *double* — The time at `x` in seconds relative to the stimulus.
+
+---
+
+### value_at(y, width, height)
+
+**Parameters:**
+
+- **y** : *double*
+  Vertical position in the plot.
+
+- **width** : *double*
+  Width of the plot in pixels.
+
+- **height** : *double*
+  Height of the plot in pixels.
+
+**Returns:**
+
+- *double* — The value at `y` on the amplitude axis (the first channel's scale without axes).
 
 ---
 
