@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 330,
+    "directories": 332,
     "registration": {
-      "unconditional": 318,
+      "unconditional": 320,
       "conditional": 9,
       "unregistered": 3
     },
@@ -19,8 +19,8 @@
     "requirements": {
       "freesurfer": 3,
       "python": 14,
-      "sample-data": 23,
-      "test-data": 124
+      "sample-data": 24,
+      "test-data": 126
     },
     "gui": 38,
     "with_qskip": 112,
@@ -114,6 +114,7 @@
           "test_inv_cov_python",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
+          "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
           "test_lcmv_python",
@@ -139,6 +140,7 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_backend_conformance",
+          "test_viz_brain_placement",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
           "test_viz_charts",
@@ -380,6 +382,7 @@
           "test_inv_cov_python",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
+          "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
           "test_lcmv_python",
@@ -405,6 +408,7 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_backend_conformance",
+          "test_viz_brain_placement",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
           "test_viz_charts",
@@ -646,6 +650,7 @@
           "test_inv_cov_python",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
+          "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
           "test_lcmv_python",
@@ -671,6 +676,7 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_backend_conformance",
+          "test_viz_brain_placement",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
           "test_viz_charts",
@@ -912,6 +918,7 @@
           "test_inv_cov_python",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
+          "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
           "test_lcmv_python",
@@ -937,6 +944,7 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_backend_conformance",
+          "test_viz_brain_placement",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
           "test_viz_charts",
@@ -1178,6 +1186,7 @@
           "test_inv_cov_python",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
+          "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
           "test_lcmv_python",
@@ -1203,6 +1212,7 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_backend_conformance",
+          "test_viz_brain_placement",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
           "test_viz_charts",
@@ -1444,6 +1454,7 @@
           "test_inv_cov_python",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
+          "test_inv_source_placement",
           "test_io_dicom",
           "test_io_read_raw",
           "test_lcmv_python",
@@ -1469,6 +1480,7 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_backend_conformance",
+          "test_viz_brain_placement",
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
           "test_viz_charts",
@@ -8373,6 +8385,42 @@
       ]
     },
     {
+      "name": "test_inv_source_placement",
+      "cmake": "src/tests/test_inv_source_placement/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_inv_source_placement"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 300,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_inv_sparse",
       "cmake": "src/tests/test_inv_sparse/CMakeLists.txt",
       "registration": {
@@ -12373,6 +12421,42 @@
       ],
       "timeout": 300,
       "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_viz_brain_placement",
+      "cmake": "src/tests/test_viz_brain_placement/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_viz_brain_placement"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 300,
+      "requirements": [
+        "sample-data",
+        "test-data"
+      ],
       "gui": false,
       "qskip_sites": 0,
       "spawns_processes": false,

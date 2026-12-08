@@ -444,41 +444,49 @@ bool writeDipolePairFigure(const std::vector<MUSICDipolePair<double>>& pairs, co
     std::array<std::vector<std::pair<int, Eigen::Vector3f>>, 2> moments;
 ````
 
-### [ex_inv_api](../../examples/inv/ex_inv_api.mdx)
+### [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx)
 
-Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
+Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 345"
-Label v1;
-Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
-const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
-const Forward fwd = Forward(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
-const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
-const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
-````
-
-### [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx)
-
-Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
-
-````cpp title="src/examples/ex_read_fwd/main.cpp, line 161"
- * @param[in] subject       Subject name.
- * @param[in] subjectsDir   FreeSurfer subjects directory.
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 222"
+ *
+ * @return Whether the figure was written.
  */
-void write_cluster_figure(const Forward& clustered, int total, FreeSurferAnnotationSet& annotations, const std::string& subject, const std::filesystem::path& subjectsDir)
+bool writeDipolePairFigure(const std::vector<MUSICDipolePair<double>>& pairs, const Forward& fwd, FreeSurferSurfaceSet& surfaces, const std::string& what,
+                           bool markScanned = false)
 {
-    viz::BrainSnapshot snapshot;
-    std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
-    int clusters = 0;
-    int sources = 0;
-    for (int h = 0; h < 2; ++h) {
-        const SourceSpaceHemisphere* hemisphere = clustered.src.hemisphereAt(h);
-        const FreeSurferSurface white(subject, h, "white", subjectsDir);
-        if (!hemisphere || white.rr().rows() == 0 || annotations.size() <= h) {
-            Log::warning("Cannot show the clusters: no white surface of '{}' in {}", subject, subjectsDir.string());
+    // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
+    Eigen::Matrix3f toMri = Eigen::Matrix3f::Identity();
+    if (fwd.coord_frame == FIFFV_COORD_HEAD) {
+        toMri = fwd.mri_head_t.from == FIFFV_COORD_MRI ? Eigen::Matrix3f(fwd.mri_head_t.invrot()) : Eigen::Matrix3f(fwd.mri_head_t.rot());
+    }
+    std::array<std::vector<Eigen::VectorXi>, 2> seeds;
+    std::array<std::vector<std::size_t>, 2> seedPair;
+    std::array<std::vector<std::pair<int, Eigen::Vector3f>>, 2> moments;
 ````
 
-Also used in [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).
+### [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx)
+
+Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 219"
+ *
+ * @return Whether the figure was written.
+ */
+bool writeDipolePairFigure(const std::vector<MUSICDipolePair<double>>& pairs, const Forward& fwd, FreeSurferSurfaceSet& surfaces, const std::string& what,
+                           bool markScanned = false)
+{
+    // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
+    Eigen::Matrix3f toMri = Eigen::Matrix3f::Identity();
+    if (fwd.coord_frame == FIFFV_COORD_HEAD) {
+        toMri = fwd.mri_head_t.from == FIFFV_COORD_MRI ? Eigen::Matrix3f(fwd.mri_head_t.invrot()) : Eigen::Matrix3f(fwd.mri_head_t.rot());
+    }
+    std::array<std::vector<Eigen::VectorXi>, 2> seeds;
+    std::array<std::vector<std::size_t>, 2> seedPair;
+    std::array<std::vector<std::pair<int, Eigen::Vector3f>>, 2> moments;
+````
+
+Also used in [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).
 
 ## Authors of this file
 

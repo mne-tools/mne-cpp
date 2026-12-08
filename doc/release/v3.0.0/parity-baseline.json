@@ -100,6 +100,7 @@
         "test_inv_cov_python",
         "test_inv_eloreta_python",
         "test_inv_raw_data_python",
+        "test_inv_source_placement",
         "test_inv_sparse",
         "test_io_read_raw",
         "test_lcmv_python",
@@ -155,19 +156,19 @@
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 290,
+      "line": 299,
       "text": "100% line in the local coverage build, oracle values from MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 291,
+      "line": 300,
       "text": "100% line in the local coverage build, oracle values from MNE-Python",
       "status": "unsupported"
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 292,
+      "line": 301,
       "text": "98.4% in the local coverage build; oracle values from MNE-Python",
       "status": "unsupported"
     }
