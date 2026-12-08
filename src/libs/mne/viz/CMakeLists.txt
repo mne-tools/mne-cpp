@@ -46,6 +46,7 @@ set(SOURCES
   figures/channel_scale.cpp
   figures/colormap.cpp
   figures/figure_writer.cpp
+  figures/chart_figure.cpp
   figures/filter_response_figure.cpp
   figures/filter_response_plot.cpp
   figures/font_face.cpp
@@ -91,6 +92,7 @@ set(SOURCES
   panels/apply_to_panel.cpp
   panels/raw_view_panel.cpp
   panels/panel.cpp
+  panels/panel_view.cpp
   panels/projectors_panel.cpp
   panels/spectrum_panel.cpp
   panels/bids_panel.cpp
@@ -119,6 +121,7 @@ set(SOURCES
   views/ray_picking.cpp
   views/sweep_buffer.cpp
   views/trace_browser.cpp
+  views/raw_trace_buffer.cpp
   views/trace_buffer.cpp
   views/trace_geometry.cpp
   views/trace_markers.cpp
@@ -180,6 +183,7 @@ set(HEADERS
   figures/colormap.h
   figures/display_list.h
   figures/figure_writer.h
+  figures/chart_figure.h
   figures/filter_response_figure.h
   figures/filter_response_plot.h
   figures/font_face.h
@@ -227,6 +231,7 @@ set(HEADERS
   panels/apply_to_panel.h
   panels/raw_view_panel.h
   panels/panel.h
+  panels/panel_view.h
   panels/projectors_panel.h
   panels/spectrum_panel.h
   panels/bids_panel.h
@@ -256,6 +261,7 @@ set(HEADERS
   views/ray_picking.h
   views/sweep_buffer.h
   views/trace_browser.h
+  views/raw_trace_buffer.h
   views/trace_buffer.h
   views/trace_geometry.h
   views/trace_markers.h

@@ -22,15 +22,19 @@
 #include <mne/viz/figures/average_layout_figure.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/channel_scale.h>
+#include <mne/viz/figures/chart_figure.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/line_chart.h>
 #include <mne/viz/figures/sensor_layout_figure.h>
 #include <mne/viz/gpu/software_renderer.h>
 #include <mne/viz/host/render_surface.h>
 #include <mne/viz/panels/average_layout_panel.h>
 #include <mne/viz/panels/butterfly_panel.h>
 #include <mne/viz/panels/figure_view.h>
+#include <mne/viz/panels/panel.h>
+#include <mne/viz/panels/panel_view.h>
 #include <mne/viz/panels/spectrum_panel.h>
 
 //=============================================================================================================
@@ -843,6 +847,134 @@ void test_figure_writer()
     std::filesystem::remove_all(dir);
 }
 
+//=============================================================================================================
+
+void test_chart_figure()
+{
+    // A line chart fills the view and is redrawn on refresh()
+    LineChart chart;
+    chart.set_title("Sine");
+    chart.add_series({0.0, 1.0, 2.0, 3.0}, {0.0, 1.0, 0.0, -1.0}, "sine");
+    ChartFigure figure([&chart](Canvas& canvas, const TextMetrics& metrics, const Font& font) {
+        chart.draw(canvas, metrics, font);
+    });
+    CHECK(!figure.zoomable());
+    FigureView view(figure);
+    CountingSurface surface;
+    view.attach(&surface);
+    view.set_view_size(400, 300);
+    CHECK(figure.bounds() == (Rect{0, 0, 400, 300}));
+    const ApproximateTextMetrics metrics;
+    const DisplayList picture = figure.picture(200, 100, metrics, Font{});
+    CHECK(!picture.commands.empty());
+    const int updates = surface.updates;
+    chart.set_title("Cosine");
+    figure.refresh();
+    CHECK(surface.updates > updates);
+
+    // Without a painter the figure draws nothing
+    figure.set_painter({});
+    CHECK(figure.picture(200, 100, metrics, Font{}).commands.empty());
+    view.attach(nullptr);
+}
+
+//=============================================================================================================
+
+/** A panel with a figure and, optionally, a form with one field. */
+class FigurePanel : public Panel
+{
+public:
+    explicit FigurePanel(bool fields, bool withFigure = true)
+    : Panel("FigurePanel", "Figure panel")
+    {
+        if (fields) {
+            form().add_double("gain", "Gain", 1.0, 0.0, 10.0, 0.5, 1);
+        }
+        if (withFigure) {
+            auto recording = std::make_shared<RecordingFigure>();
+            recording->zoom = false;
+            recording->takes_press = true;
+            figure_ptr = recording.get();
+            set_figure(std::move(recording));
+        }
+    }
+
+    RecordingFigure* figure_ptr = nullptr;
+};
+
+RenderSurfaceSize surface_size(int width, int height)
+{
+    RenderSurfaceSize size;
+    size.width = width;
+    size.height = height;
+    size.pixel_width = width;
+    size.pixel_height = height;
+    return size;
+}
+
+void test_panel_view()
+{
+    CountingSurface surface;
+
+    // Without a figure the form fills the view
+    auto formOnly = std::make_shared<FigurePanel>(true, false);
+    PanelView plain(formOnly);
+    plain.attach(&surface);
+    plain.resize(surface_size(300, 200));
+    CHECK(plain.figure_view() == nullptr && &plain.panel() == formOnly.get());
+    CHECK(plain.form_rect() == (Rect{0, 0, 300, 200}) && plain.figure_rect().empty());
+    plain.attach(nullptr);
+
+    // With one, the form keeps its rows (at most its share) above the figure
+    auto panel = std::make_shared<FigurePanel>(true);
+    PanelView view(panel);
+    view.attach(&surface);
+    view.resize(surface_size(400, 300));
+    const Rect form = view.form_rect();
+    const Rect figure = view.figure_rect();
+    CHECK(view.figure_view() != nullptr);
+    CHECK(form.height > 0.0 && form.height <= 300 * PanelView::max_form_share);
+    CHECK(near(figure.y, form.height) && near(figure.height, 300 - form.height) && near(figure.width, 400));
+    CHECK(near(panel->figure_ptr->size.x, 400) && near(panel->figure_ptr->size.y, figure.height));
+
+    // A press in the figure reaches it in its own coordinates and keeps the pointer until the release
+    view.handle_pointer(pointer(PointerEvent::Type::Press, 50, figure.y + 20, MouseButton::Left));
+    CHECK(!panel->figure_ptr->presses.empty() && near(panel->figure_ptr->presses.back().x, 50) && near(panel->figure_ptr->presses.back().y, 20));
+    view.handle_pointer(pointer(PointerEvent::Type::Release, 60, 5, MouseButton::Left));
+    CHECK(!panel->figure_ptr->releases.empty() && near(panel->figure_ptr->releases.back().y, 5 - figure.y));
+
+    // A press in the form does not reach the figure
+    const std::size_t presses = panel->figure_ptr->presses.size();
+    view.handle_pointer(pointer(PointerEvent::Type::Press, 50, form.height / 2, MouseButton::Left));
+    view.handle_pointer(pointer(PointerEvent::Type::Release, 50, form.height / 2, MouseButton::Left));
+    CHECK(panel->figure_ptr->presses.size() == presses);
+
+    // A form without fields leaves the view to the figure
+    auto figureOnly = std::make_shared<FigurePanel>(false);
+    PanelView bare(figureOnly);
+    bare.attach(&surface);
+    bare.resize(surface_size(400, 300));
+    CHECK(bare.form_rect().empty() && bare.figure_rect() == (Rect{0, 0, 400, 300}));
+
+    // Both parts are composed into one frame
+    const auto fonts = std::make_shared<FontLibrary>();
+    const FontTextMetrics metrics(fonts);
+    view.set_text_metrics(&metrics);
+    GPUFrameTarget target;
+    target.pixel_width = 400;
+    target.pixel_height = 300;
+    SoftwareRenderer renderer;
+    renderer.set_fonts(fonts);
+    const Image image = renderer.render(view.frame(target), view.resources());
+    CHECK(image.width == 400 && image.height == 300);
+    // The recording figure fills its area red
+    CHECK(image.pixel(200, static_cast<int>(figure.y + figure.height / 2)) == (Color{200, 0, 0}));
+    view.set_theme(Theme::dark());
+    CHECK(view.theme().surface == Theme::dark().surface);
+    bare.attach(nullptr);
+    view.attach(nullptr);
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -861,6 +993,8 @@ int main()
     test_butterfly_panel();
     test_golden();
     test_figure_writer();
+    test_chart_figure();
+    test_panel_view();
     if (g_failures != 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);
         return 1;

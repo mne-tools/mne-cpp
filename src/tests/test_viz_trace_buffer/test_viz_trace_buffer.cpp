@@ -14,7 +14,10 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/core/info.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/viz/models/evoked_conditions.h>
+#include <mne/viz/views/raw_trace_buffer.h>
 #include <mne/viz/views/trace_buffer.h>
 #include <mne/viz/views/trace_geometry.h>
 
@@ -32,6 +35,7 @@
 #include <cstdio>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -266,6 +270,77 @@ void test_evoked_conditions()
     CHECK(pre_stimulus_samples({}) == 0);
 }
 
+//=============================================================================================================
+
+void test_raw_trace_buffer()
+{
+    // One channel of each kind; the third is bad
+    auto info = std::make_shared<mne::Info>();
+    const std::vector<std::pair<int, int>> kinds = {{FIFFV_MEG_CH, FIFF_UNIT_T_M}, {FIFFV_MEG_CH, FIFF_UNIT_T}, {FIFFV_EEG_CH, FIFF_UNIT_V}, {FIFFV_EOG_CH, FIFF_UNIT_V}, {FIFFV_ECG_CH, FIFF_UNIT_V}, {FIFFV_EMG_CH, FIFF_UNIT_V}, {FIFFV_STIM_CH, FIFF_UNIT_NONE}, {FIFFV_MISC_CH, FIFF_UNIT_NONE}};
+    info->sfreq = 500.0;
+    info->nchan = static_cast<int>(kinds.size());
+    for (std::size_t i = 0; i < kinds.size(); ++i) {
+        mne::ChannelInfo ch;
+        ch.ch_name = "CH" + std::to_string(i);
+        ch.kind = kinds[i].first;
+        ch.unit = kinds[i].second;
+        info->chs.push_back(ch);
+        info->ch_names.push_back(ch.ch_name);
+    }
+    info->bads = {"CH2"};
+
+    RawTraceBuffer buffer;
+    int channelChanges = 0;
+    buffer.add_listener([&](TraceBuffer::Change change) {
+        channelChanges += change == TraceBuffer::Change::Channels ? 1 : 0;
+    });
+    buffer.set_info(info);
+    CHECK(buffer.info() == info && buffer.channel_count() == 8);
+    const std::vector<std::string> labels = {"MEG grad", "MEG mag", "EEG", "EOG", "ECG", "EMG", "STIM", "MISC"};
+    const std::vector<float> scales = {400e-13f, 1.2e-12f, 30e-6f, 150e-6f, 1e-3f, 1e-3f, 5.0f, 1.0f};
+    const auto sameScale = [](float a, float b) {
+        return std::abs(a - b) <= 1e-6f * std::abs(b);
+    };
+    for (int i = 0; i < 8; ++i) {
+        const auto channel = buffer.channel(i);
+        CHECK(channel && channel->type_label == labels[static_cast<std::size_t>(i)] && channel->name == info->ch_names[static_cast<std::size_t>(i)]);
+        CHECK(channel && channel->bad == (i == 2) && sameScale(channel->amplitude_max, scales[static_cast<std::size_t>(i)]));
+    }
+    // Recorded kinds get a colour of their own, MISC the signal colour
+    CHECK(buffer.channel(0)->color == (Color{20, 90, 180, 255}) && buffer.channel(7)->color == (Color{0, 128, 0, 255}));
+    CHECK(RawTraceBuffer::channel_specs(*info).size() == 8 && RawTraceBuffer::default_scale_map().size() == 8);
+
+    // MNE Browse's named scales map onto grad, mag, EEG, ... separately
+    buffer.set_scale_map_by_name({{"MEG_grad", 1e-10}, {"MEG_mag", 2e-12}, {"MEG_EEG", 5e-5}, {"MEG_EOG", 2e-4}, {"MEG_EMG", 3e-3}, {"MEG_ECG", 4e-3}, {"MEG_MISC", 2.0}, {"MEG_STIM", 7.0}, {"other", 9.0}});
+    const std::vector<float> userScales = {1e-10f, 2e-12f, 5e-5f, 2e-4f, 4e-3f, 3e-3f, 7.0f, 2.0f};
+    for (int i = 0; i < 8; ++i) {
+        CHECK(sameScale(buffer.channel(i)->amplitude_max, userScales[static_cast<std::size_t>(i)]));
+    }
+
+    // Bad flags round-trip into the info
+    buffer.mark_bad(2, false);
+    buffer.mark_bad(5, true);
+    buffer.mark_bad(5, true);
+    CHECK(info->bads == (std::vector<std::string>{"CH5"}) && buffer.channel(5)->bad && !buffer.channel(2)->bad);
+
+    // Virtual channels follow the recorded ones with defaults for what they leave out; the samples stay
+    buffer.set_data(ramp(8, 10), 0);
+    TraceBuffer::ChannelSpec bipolar;
+    bipolar.name = "EOG bipolar";
+    bipolar.type_label = "EOG";
+    bipolar.color = Color{255, 0, 0, 255};
+    bipolar.default_scale = 1e-4f;
+    buffer.set_virtual_channels({bipolar, TraceBuffer::ChannelSpec{}});
+    CHECK(buffer.channel_count() == 10 && buffer.sample_count() == 10);
+    CHECK(buffer.channel(8)->name == "EOG bipolar" && buffer.is_virtual(8) && sameScale(buffer.channel(8)->amplitude_max, 1e-4f));
+    CHECK(buffer.channel(9)->name == "Virtual 2" && buffer.channel(9)->type_label == "MISC" && near(buffer.channel(9)->amplitude_max, 1.0));
+    CHECK(channelChanges >= 5);
+
+    // A new info clears the samples
+    buffer.set_info(std::make_shared<mne::Info>());
+    CHECK(buffer.sample_count() == 0 && buffer.channel_count() == 2);
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -281,6 +356,7 @@ int main()
         {"samples", test_samples},
         {"vertices_and_rms", test_vertices_and_rms},
         {"evoked_conditions", test_evoked_conditions},
+        {"raw_trace_buffer", test_raw_trace_buffer},
     };
     for (const auto& [name, test] : tests) {
         const int before = g_failures;
