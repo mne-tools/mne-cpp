@@ -40,7 +40,7 @@ namespace mne::viz
  * @brief Toolkit-free model of a list view: its items, which of them are selected, and whether the user may
  * remove them.
  *
- * Panels hold item lists and hosts show them, e.g. viz::qt::ItemListView in Qt and FormView without a toolkit.
+ * Panels hold item lists and FormView shows them in every backend.
  * The selection follows the clicks of a list view: in Single mode a click selects one item; in Multi mode a click
  * selects one item and a click with @c extend (Ctrl held) toggles it. Removable lists drop their selected items,
  * except the protected ones, when the user presses Delete.

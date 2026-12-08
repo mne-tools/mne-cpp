@@ -40,7 +40,7 @@
   },
   "$generated_author_comment": "@author of an access header that --fix creates from scratch; an existing header keeps its own block.",
   "generated_author": "Christoph Dinh <christoph.dinh@mne-cpp.org>",
-  "$ceilings_comment": "Rule -> library -> findings allowed (measured 29 Nov 2026; relative lowered for mne_viz and mne_viz_qt on 3 Dec 2026, for mne_viz_qt from 64 to 16 on 8 Dec 2026 when its 3-D brain view (3d/) was replaced by the toolkit-free BrainSceneView (D44); relative of mne_acq raised from 130 to 145 on 3 Dec 2026, when lsl and acq_lsl joined it as acq/lsl (D35): the 7 of acq_lsl and 8 includes of acq_global.h, stream_error.h and lsl_stream_info.h from acq/lsl and acq/lsl/detail). access: another library's access header included; style: <mne/...> across libraries, \"file.h\" within one; relative: an include path with '..'. A library without an entry has ceiling 0.",
+  "$ceilings_comment": "Rule -> library -> findings allowed (measured 29 Nov 2026; relative lowered for mne_viz and mne_viz_qt on 3 Dec 2026, for mne_viz_qt from 64 to 16 on 8 Dec 2026 when its 3-D brain view (3d/) was replaced by the toolkit-free BrainSceneView (D44) and from 16 to 11 when its plot widgets were retired (T18.10); relative of mne_acq raised from 130 to 145 on 3 Dec 2026, when lsl and acq_lsl joined it as acq/lsl (D35): the 7 of acq_lsl and 8 includes of acq_global.h, stream_error.h and lsl_stream_info.h from acq/lsl and acq/lsl/detail). access: another library's access header included; style: <mne/...> across libraries, \"file.h\" within one; relative: an include path with '..'. A library without an entry has ceiling 0.",
   "ceilings": {
     "access": {},
     "style": {
@@ -53,7 +53,7 @@
       "mne_connectivity": 72,
       "mne_inv": 34,
       "mne_viz": 207,
-      "mne_viz_qt": 16
+      "mne_viz_qt": 11
     }
   },
   "$consumers_comment": "Rule consumer (T11.4, decided 3 Dec 2026): examples, tools and applications include one access header per library they use (<mne/core/core.h>, not <mne/core/raw.h>), like import mne; tests keep specific includes and are not checked. ceilings: findings allowed per area. single_class_exceptions: file -> reason, for an application file that needs a single class of mne_viz and/or a single class of mne_viz_qt and keeps that class's header, because <mne/viz/viz.h> and <mne/viz/backends/qt/viz_qt.h> are the most expensive access headers; an exception that no longer applies fails. Listed on 3 Dec 2026 for MNE Analyze, MNE Inspect and MNE Scan, whose targets compiled in 144 s (Analyze and Inspect) and 236 s (Scan) before T11.4, in 197 s and 276 s with the viz access headers, and in 182 s and 249 s with these exceptions (sequential compile on an idle machine, precompiled headers on).",

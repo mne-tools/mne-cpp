@@ -139,8 +139,8 @@
       "modules": []
     },
     "viz/backends/qt": {
-      "tokens": 1658,
-      "public_header_includes": 42,
+      "tokens": 1485,
+      "public_header_includes": 34,
       "modules": [
         "Core",
         "Gui",
@@ -150,11 +150,11 @@
       "by_category": {
         "containers": 3,
         "files": 40,
-        "global": 313,
-        "gui": 463,
-        "objects_signals": 174,
-        "other": 473,
-        "strings": 190,
+        "global": 285,
+        "gui": 395,
+        "objects_signals": 160,
+        "other": 450,
+        "strings": 150,
         "time": 2
       }
     },
@@ -536,7 +536,7 @@
         }
       },
       "mne_browse": {
-        "tokens": 4512,
+        "tokens": 4499,
         "non_ui_tokens": 0,
         "non_ui_files": 0,
         "modules": [
@@ -544,17 +544,17 @@
           "Widgets"
         ],
         "by_category": {
-          "containers": 213,
+          "containers": 210,
           "files": 201,
           "global": 630,
           "gui": 401,
           "json": 65,
-          "objects_signals": 372,
-          "other": 1406,
+          "objects_signals": 367,
+          "other": 1404,
           "random": 3,
           "regex": 2,
-          "smart_pointers": 29,
-          "strings": 1172,
+          "smart_pointers": 28,
+          "strings": 1170,
           "threads": 4,
           "time": 14
         }

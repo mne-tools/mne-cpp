@@ -86,8 +86,8 @@
       "mne_lines": 15000
     },
     "mne_viz_qt": {
-      "mne_headers": 180,
-      "mne_lines": 9800
+      "mne_headers": 74,
+      "mne_lines": 4400
     },
     "mne_viz_sdl": {
       "mne_headers": 23,

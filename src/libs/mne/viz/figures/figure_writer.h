@@ -42,8 +42,7 @@ namespace mne::viz
  * Without the environment variable nothing is written, so a program saves its figures unconditionally and stays
  * quiet in normal runs. Files are named @c NN_<name>.png with one counter per process (01, 02, ...), so the
  * figures keep the order in which they were saved; the caption is stored in the PNG @c Description text chunk,
- * where the example gallery reads it. viz::qt::FigureExporter writes through this class, so programs that save
- * Qt widgets and Qt-free figures keep one numbering.
+ * where the example gallery reads it.
  *
  * @snippet ex_viz_figures/main.cpp figure_writer_usage
  *

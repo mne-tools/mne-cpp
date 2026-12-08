@@ -443,7 +443,7 @@ private slots:
             FilterOperator::Tschebyscheff};
 
         for (FilterOperator::DesignMethod method : methods) {
-            FilterOperator filter(QStringLiteral("browser_filter"),
+            FilterOperator filter("browser_filter",
                                   FilterOperator::BPF,
                                   128,
                                   20.0 / nyquist,

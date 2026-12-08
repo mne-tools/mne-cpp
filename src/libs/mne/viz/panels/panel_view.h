@@ -17,11 +17,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../viz_global.h"
-#include "../figures/geometry.h"
-#include "../figures/theme.h"
-#include "../host/render_surface.h"
-#include "../workbench/surface_compositor.h"
+#include <mne/viz/viz_global.h>
+#include <mne/viz/figures/geometry.h>
+#include <mne/viz/figures/theme.h>
+#include <mne/viz/host/render_surface.h>
+#include <mne/viz/workbench/surface_compositor.h>
 #include "figure_view.h"
 #include "form_view.h"
 

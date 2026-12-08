@@ -17,7 +17,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../viz_global.h"
+#include <mne/viz/viz_global.h>
 #include "display_list.h"
 #include "scene_figure.h"
 
