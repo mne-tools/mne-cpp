@@ -23,13 +23,13 @@
 #include <mne/connectivity/connectivity.h>
 #include <mne/core/core.h>
 #include <mne/dsp/dsp.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QWidget>
+#include <QObject>
 #include <QDebug>
 #include <QElapsedTimer>
 
@@ -48,7 +48,6 @@
 using namespace mne;
 using namespace Eigen;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 
 //=============================================================================================================
 // FORWARD DECLARATIONS
@@ -100,14 +99,6 @@ public:
 
     QList<ConnectivityData::IntermediateTrialData> m_dataListOriginal;
 
-    mne::viz::qt::Plot* m_pSignalCoursePlot = nullptr;
-    mne::viz::qt::Plot* m_pSpectrumPlot = nullptr;
-    mne::viz::qt::Plot* m_pEvokedSignalCoursePlot = nullptr;
-    mne::viz::qt::Plot* m_pEpochSignalCoursePlot = nullptr;
-    mne::viz::qt::Plot* m_pEvokedSourceSignalCoursePlot = nullptr;
-    mne::viz::qt::HeatmapPlot* m_pImageConnWeights = nullptr;
-
-    std::shared_ptr<TimeFrequencyPlot> m_pTfPlot;
     Eigen::MatrixXd m_matEvoked;
     Eigen::MatrixXd m_matEvokedSource;
     mne::Epochs epochs;
@@ -201,86 +192,6 @@ public:
 
         for (const ConnectivityNetwork& network : m_networkData) {
             emit newConnectivityResultAvailable("sample", "1", network);
-        }
-    }
-
-    void plotTimeCourses(int iTrialNumber, int iRowNumber)
-    {
-        if (iTrialNumber < m_settings.size()) {
-            if (iRowNumber < m_settings.at(iTrialNumber).matData.rows()) {
-                Eigen::RowVectorXd plotVeca = m_settings.at(iTrialNumber).matData.row(iRowNumber).array() - m_settings.at(iTrialNumber).matData.row(iRowNumber).mean();
-                Eigen::Map<Eigen::VectorXd> v1a(plotVeca.data(), plotVeca.size());
-                Eigen::VectorXd tempa = v1a.array() - v1a.mean();
-                if (!m_pSignalCoursePlot) {
-                    m_pSignalCoursePlot = new mne::viz::qt::Plot(tempa);
-                } else {
-                    m_pSignalCoursePlot->updateData(tempa);
-                }
-
-                m_pSignalCoursePlot->setTitle(QString("Conn used signal for trial %1 and source %2").arg(QString::number(iTrialNumber)).arg(QString::number(iRowNumber)));
-                m_pSignalCoursePlot->show();
-
-                //            Eigen::MatrixXd dataSpectrum = Spectrogram::makeSpectrogram(plotVeca, m_settings.getSamplingFrequency()*0.05);
-
-                //            m_pTfPlot = std::make_shared<TimeFrequencyPlot>(dataSpectrum, m_settings.getSamplingFrequency(), 2,50, ColorMaps::Jet);
-                //            m_pTfPlot->show();
-            }
-
-            if (iRowNumber < epochs.at(iTrialNumber)->data.rows()) {
-                Eigen::RowVectorXd plotVecc = epochs.at(iTrialNumber)->data.row(iRowNumber);
-                Eigen::Map<Eigen::VectorXd> v1c(plotVecc.data(), plotVecc.size());
-                Eigen::VectorXd tempc = v1c;
-                if (!m_pEpochSignalCoursePlot) {
-                    m_pEpochSignalCoursePlot = new mne::viz::qt::Plot(tempc);
-                } else {
-                    m_pEpochSignalCoursePlot->updateData(tempc);
-                }
-
-                m_pEpochSignalCoursePlot->setTitle(QString("Sensor signal for trial %1 and row %2").arg(QString::number(iTrialNumber)).arg(QString::number(iRowNumber)));
-                m_pEpochSignalCoursePlot->show();
-            }
-
-            if (iRowNumber < std::ssize(m_settings.at(iTrialNumber).vecTapSpectra)) {
-                Eigen::RowVectorXd plotVec = m_settings.at(iTrialNumber).vecTapSpectra.at(iRowNumber).cwiseAbs().row(0);
-                Eigen::Map<Eigen::VectorXd> v1(plotVec.data(), plotVec.size());
-                Eigen::VectorXd temp = v1;
-                if (!m_pSpectrumPlot) {
-                    m_pSpectrumPlot = new mne::viz::qt::Plot(temp);
-                } else {
-                    m_pSpectrumPlot->updateData(temp);
-                }
-
-                m_pSpectrumPlot->setTitle(QString("Spectrum of conn used signal for trial %1 and row %2").arg(QString::number(iTrialNumber)).arg(QString::number(iRowNumber)));
-                m_pSpectrumPlot->show();
-            }
-        }
-
-        if (iRowNumber < m_matEvoked.rows()) {
-            Eigen::RowVectorXd plotVeca = m_matEvoked.row(iRowNumber);
-            Eigen::Map<Eigen::VectorXd> v1a(plotVeca.data(), plotVeca.size());
-            Eigen::VectorXd tempa = v1a;
-            if (!m_pEvokedSignalCoursePlot) {
-                m_pEvokedSignalCoursePlot = new mne::viz::qt::Plot(tempa);
-            } else {
-                m_pEvokedSignalCoursePlot->updateData(tempa);
-            }
-
-            m_pEvokedSignalCoursePlot->setTitle(QString("Evoked signal for row %1").arg(QString::number(iRowNumber)));
-            m_pEvokedSignalCoursePlot->show();
-        }
-
-        if (iRowNumber < m_matEvokedSource.rows()) {
-            Eigen::RowVectorXd plotVeca = m_matEvokedSource.row(iRowNumber);
-            Eigen::Map<Eigen::VectorXd> v1a(plotVeca.data(), plotVeca.size());
-            Eigen::VectorXd tempa = v1a;
-            if (!m_pEvokedSourceSignalCoursePlot) {
-                m_pEvokedSourceSignalCoursePlot = new mne::viz::qt::Plot(tempa);
-            } else {
-                m_pEvokedSourceSignalCoursePlot->updateData(tempa);
-            }
-
-            m_pEvokedSourceSignalCoursePlot->setTitle(QString("Evoked source signal for row %1").arg(QString::number(iRowNumber)));
-            m_pEvokedSourceSignalCoursePlot->show();
         }
     }
 

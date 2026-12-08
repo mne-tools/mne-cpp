@@ -40,8 +40,8 @@
 //=============================================================================================================
 
 #include <QApplication>
-#include <QMainWindow>
 #include <QCommandLineParser>
+#include <QSettings>
 #include <QFile>
 #include <QObject>
 #include <QVariant>
@@ -528,7 +528,11 @@ int main(int argc, char* argv[])
         pConnectivitySettingsManager->onFreqBandChanged(low, high);
     };
     pConnPanel->set_callbacks(std::move(connCallbacks));
-    auto pConnSettingsView = std::make_unique<PanelWidget>(pConnPanel, QStringLiteral("EX_CONNECTIVITY"));
+    // The panel draws in the same window as the brain scene and keeps its settings between runs
+    QSettings settings(QStringLiteral("MNECPP"));
+    QtSettingsStore store(settings);
+    pConnPanel->load(store, "EX_CONNECTIVITY");
+    PanelView connSettingsView(pConnPanel);
 
     QObject::connect(pConnectivitySettingsManager.data(), &ConnectivitySettingsManager::newConnectivityResultAvailable,
                      [&]([[maybe_unused]] const QString& a, const QString& b, const ConnectivityNetwork& c) {
@@ -587,6 +591,7 @@ int main(int argc, char* argv[])
     pConnectivitySettingsManager->onNumberTrialsChanged(iNumTrials);
     pConnectivitySettingsManager->onFreqBandChanged(static_cast<float>(pConnPanel->lower_frequency()), static_cast<float>(pConnPanel->upper_frequency()));
 
-    pConnSettingsView->show();
-    return show_brain_scene(parser.value(backendOption).toStdString().c_str(), *pBrainView);
+    const int result = show_tiles(parser.value(backendOption).toStdString().c_str(), {{"Brain", pBrainView}, {"Connectivity", &connSettingsView}}, "MNE-CPP connectivity");
+    pConnPanel->save(store, "EX_CONNECTIVITY");
+    return result;
 }
