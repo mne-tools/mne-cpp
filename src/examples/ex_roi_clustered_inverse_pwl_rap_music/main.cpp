@@ -12,6 +12,9 @@
  * @date     March, 2014
  * @brief    Restrict the forward solution to selected parcellation labels and localize dipole pairs with Powell RAP-MUSIC.
  *
+ * The raw EEG is referenced to the average and whitened with the noise covariance (NoiseWhitener), as
+ * mne.beamformer.rap_music prepares its data, before the scan of each window.
+ *
  * With MNE_CPP_FIGURE_DIR set, the dipole pairs of the best-correlated window are rendered on the cortex on the CPU
  * (BrainSnapshot) and written as figures with the correlation of the pairs over the windows, and the example exits
  * instead of opening the interactive view.
@@ -23,6 +26,7 @@
 
 #include <mne/base/base.h>
 #include <mne/core/core.h>
+#include <mne/dsp/dsp.h>
 #include <mne/fs/fs.h>
 #include <mne/fwd/fwd.h>
 #include <mne/inv/inv.h>
@@ -177,20 +181,24 @@ bool writeDipolePairFigure(const std::vector<MUSICDipolePair<double>>& pairs, co
         brainSurface->applySourceEstimateColors(colors);
         surfaceType = surface.surf().empty() ? "inflated" : surface.surf();
 
+        // Each arrow in a darker shade of the colour of its pair, so that it stands out on the cluster
         Dipole ecds;
-        for (const auto& [vertex, moment] : moments[h]) {
-            if (vertex < surface.rr().rows()) {
-                ECD ecd;
-                ecd.valid = true;
-                // Just above the cortex, so that the arrow shows on the opaque surface
-                ecd.rd = surface.rr().row(vertex).transpose() + 0.004f * surface.nn().row(vertex).transpose();
-                ecd.Q = moment;
-                ecd.good = moment.norm();
-                ecds.push_back(ecd);
-            }
+        std::vector<Color> arrowColors;
+        arrowColors.reserve(moments[h].size());
+        for (std::size_t k = 0; k < moments[h].size(); ++k) {
+            const auto& [vertex, moment] = moments[h][k];
+            ECD ecd;
+            ecd.valid = true;
+            // Just above the cortex, so that the arrow shows on the opaque surface
+            ecd.rd = surface.rr().row(vertex).transpose() + 0.004f * surface.nn().row(vertex).transpose();
+            ecd.Q = moment;
+            ecd.good = moment.norm();
+            ecds.push_back(ecd);
+            const Color color = pairColor(seedPair[h][k]);
+            arrowColors.push_back(Color{static_cast<std::uint8_t>(color.r / 2), static_cast<std::uint8_t>(color.g / 2), static_cast<std::uint8_t>(color.b / 2), 255});
         }
         DipoleObject arrows;
-        arrows.load(ecds);
+        arrows.load(ecds, arrowColors);
 
         BrainSnapshot snapshot;
         snapshot.set_surface(std::format("{}_{}", h == 0 ? "lh" : "rh", surfaceType), brainSurface);
@@ -218,16 +226,23 @@ bool writeDipolePairFigure(const std::vector<MUSICDipolePair<double>>& pairs, co
         canvas.set_brush(Brush::solid(color));
         canvas.draw_ellipse({40.0, y + kRow / 2.0}, 6.0, 6.0);
         canvas.set_pen(Color::black());
+        const SourceLocation first = fwd.src.locate(pairs[p].m_iIdx1).value();
+        const SourceLocation second = fwd.src.locate(pairs[p].m_iIdx2).value();
         canvas.draw_text(Rect{54.0, y, 2 * kWidth - 60.0, kRow}, Align::Left | Align::VCenter,
-                         std::format("pair {}: {} and {}, subspace correlation {:.3f}", p + 1, fwd.src.locate(pairs[p].m_iIdx1).value().name,
-                                     fwd.src.locate(pairs[p].m_iIdx2).value().name, pairs[p].m_vCorrelation));
+                         std::format("pair {}: {} and {}, subspace correlation {:.3f}", p + 1, first.name, second.name, pairs[p].m_vCorrelation));
+        // Where the pair lies: the centroids of its clusters, in the coordinate frame of the source space
+        const char* frame = fwd.src[0].coord_frame == FIFFV_COORD_HEAD ? "head" : fwd.src[0].coord_frame == FIFFV_COORD_MRI ? "MRI"
+                                                                                                                            : "source space";
+        std::cout << std::format("pair {}: {} at ({:.1f}, {:.1f}, {:.1f}) mm and {} at ({:.1f}, {:.1f}, {:.1f}) mm, {} coordinates; subspace correlation {:.3f}\n", p + 1,
+                                 first.name, 1000.0f * first.position.x(), 1000.0f * first.position.y(), 1000.0f * first.position.z(), second.name,
+                                 1000.0f * second.position.x(), 1000.0f * second.position.y(), 1000.0f * second.position.z(), frame, pairs[p].m_vCorrelation);
     }
     if (pairs.empty()) {
         canvas.draw_text(Rect{0.0, legendTop, 2 * kWidth, kRow}, Align::HCenter | Align::VCenter, "no dipole pair found");
     }
     return !FigureWriter::save(canvas.take(), "dipole_pairs",
                                std::format("RAP-MUSIC localized {} dipole pair{} in {}; on the {} surfaces{}, the cluster of each dipole is coloured by "
-                                           "pair and an arrow points along each dipole moment, sized by the subspace correlation of its pair.",
+                                           "pair and an arrow in a darker shade of that colour points along each dipole moment, sized by the subspace correlation of its pair.",
                                            pairs.size(), pairs.size() == 1 ? "" : "s", what, surfaceType, markScanned ? ", with the scanned regions in light yellow" : ""))
                 .empty();
 }
@@ -329,6 +344,7 @@ int main(int argc, char* argv[])
 
     QCommandLineOption inputOption("fileIn", "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
     QCommandLineOption fwdOption("fwd", "Path to forwad solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif");
+    QCommandLineOption covFileOption("cov", "Path to the noise covariance <file> that whitens the data.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
     QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "orig");
     QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
     QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
@@ -341,6 +357,7 @@ int main(int argc, char* argv[])
 
     parser.addOption(inputOption);
     parser.addOption(fwdOption);
+    parser.addOption(covFileOption);
     parser.addOption(surfOption);
     parser.addOption(annotOption);
     parser.addOption(subjectOption);
@@ -487,6 +504,32 @@ int main(int argc, char* argv[])
     //
     // Compute inverse solution
     //
+    // The EEG is referenced to the average, as the forward solution of potentials needs and mne.beamformer.rap_music
+    // requires (mne.set_eeg_reference(projection=True)); the projector enters the whitener, which removes the common
+    // mode from the data and the lead fields alike
+    MatrixXd unchanged;
+    set_eeg_reference(unchanged, raw.info, {}, true);
+    for (Projection& projection : raw.info.projs) {
+        if (projection.kind == FIFFV_PROJ_ITEM_EEG_AVREF) {
+            projection.active = true;
+        }
+    }
+    // RAP-MUSIC compares the signal subspace with lead fields: the EEG is whitened with the noise covariance first, as
+    // mne.beamformer.rap_music does, which decorrelates the sensor noise; bad channels are left out
+    const Covariance noiseCov = read_cov(parser.value(covFileOption).toStdString()).value().regularize(raw.info, 0.1, 0.1, 0.1, true);
+    const auto whitener = NoiseWhitener::compute(t_clusteredFwd, noiseCov, raw.info);
+    if (!whitener) {
+        Log::critical("{}", whitener.error().what());
+        return 1;
+    }
+    StringList dataChannels;
+    dataChannels.reserve(static_cast<std::size_t>(picks.size()));
+    for (Eigen::Index k = 0; k < picks.size(); ++k) {
+        dataChannels.push_back(raw.info.ch_names[static_cast<std::size_t>(picks(k))]);
+    }
+    t_clusteredFwd = whitener->apply(t_clusteredFwd).value();
+    data = whitener->apply(data, dataChannels).value();
+
     PowellRAPMUSIC t_pwlRapMusic(t_clusteredFwd, false, numDipolePairs);
 
     SourceEstimate sourceEstimate;
@@ -574,7 +617,7 @@ int main(int argc, char* argv[])
 
     // Figures for the documentation: the dipole pairs per window, rendered without a window, then the example ends
     if (FigureWriter::enabled()) {
-        const bool written = writeWindowFigures(t_pwlRapMusic, data, samplesStcWindow, tmin, tstep, t_clusteredFwd, t_surfSet, std::format("raw EEG data from {:.1f} to {:.1f} s", tmin, tmin + static_cast<float>(data.cols()) * tstep), true);
+        const bool written = writeWindowFigures(t_pwlRapMusic, data, samplesStcWindow, tmin, tstep, t_clusteredFwd, t_surfSet, std::format("raw EEG data from {:.1f} to {:.1f} s, average referenced and whitened with the noise covariance", tmin, tmin + static_cast<float>(data.cols()) * tstep), true);
         return written ? 0 : 1;
     }
 
