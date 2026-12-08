@@ -147,7 +147,7 @@ int main(int argc, char* argv[])
 
     printf("Read %d samples.\n", (qint32)data.cols());
 
-    //HeatmapPlot example: one row per gradiometer, one column per sample, in fT/cm
+    //ImagePlot example: one row per gradiometer, one column per sample, in fT/cm
     QVector<int> grads;
     for (int c = 0; c < data.rows(); ++c) {
         if (raw.info.chs[picks(c)].unit == FIFF_UNIT_T_M) {
@@ -169,7 +169,7 @@ int main(int argc, char* argv[])
     imagesc.set_color_range(-limit, limit);
     imagesc.set_extent(times(0, 0), times(0, times.cols() - 1), grads.size(), 1);
 
-    //Plot example: the first channel over time
+    //VectorPlot example: the first channel over time
     VectorXd dataCol = data.row(0).transpose();
     VectorXd dataColFtCm = 1e13 * dataCol;
     VectorPlot plot; // the counterpart of MATLAB's plot(v)
@@ -184,9 +184,9 @@ int main(int argc, char* argv[])
     tfplot.set_colormap("Jet");
     tfplot.set_time_frequency(dataSpectrum, raw.info.sfreq, 0.0, 100.0, times(0, 0));
 
-    FigureWriter::save(imagesc.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "image_sc", QString("HeatmapPlot of %1 MEG channels from %2 s to %3 s.").arg(data.rows()).arg(from).arg(to).toStdString());
+    FigureWriter::save(imagesc.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "image_sc", QString("ImagePlot of %1 MEG channels from %2 s to %3 s.").arg(data.rows()).arg(from).arg(to).toStdString());
     FigureWriter::save(plot.render(800, 450, FontTextMetrics(FontLibrary::shared())), "plot", QString("Plot of %1 over the same segment.").arg(raw.info.ch_names[picks(0)]).toStdString());
-    FigureWriter::save(tfplot.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "tf_plot", QString("TimeFrequencyPlot: spectrogram (0-100 Hz) of %1.").arg(raw.info.ch_names[picks(0)]).toStdString());
+    FigureWriter::save(tfplot.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "tf_plot", QString("ImagePlot::set_time_frequency: spectrogram (0-100 Hz) of %1.").arg(raw.info.ch_names[picks(0)]).toStdString());
     if (!FigureWriter::directory().empty()) {
         return 0;
     }
