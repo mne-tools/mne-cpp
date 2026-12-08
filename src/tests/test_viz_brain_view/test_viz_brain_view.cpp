@@ -154,7 +154,7 @@ void test_presets()
     // Reference values of QQuaternion::fromEulerAngles(-45, -40, -130) and the axis-angle products
     CHECK(near_quat(perspective_preset_rotation(), 0.2482789, 0.1344045, -0.4594539, -0.8421373));
     CHECK(near_quat(view_preset_rotation(1), 0.2482789, 0.1344045, -0.4594539, -0.8421373));
-    CHECK(near_quat(view_preset_rotation(0), 0.0, 0.0, 0.0, 1.0));
+    CHECK(near_quat(view_preset_rotation(0), 1.0, 0.0, 0.0, 0.0));
     CHECK(near_quat(view_preset_rotation(3), 0.5, 0.5, -0.5, -0.5));
     CHECK(near_quat(view_preset_rotation(5), std::sqrt(0.5), std::sqrt(0.5), 0.0, 0.0));
     CHECK(near_quat(view_preset_rotation(6), 0.5, 0.5, 0.5, 0.5));
@@ -228,7 +228,7 @@ void test_pane_view()
     top.pan = {0.02f, -0.01f};
     top.rotation = rotation_about_axis({1, 0, 0}, 45.0f);
     const CameraMatrices planar = camera.pane_view(top, 1.0f);
-    CHECK(near(planar.look_at.x(), -0.02) && near(planar.look_at.y(), 0.01) && near(planar.look_at.z(), 0.0));
+    CHECK(near(planar.look_at.x(), 0.02) && near(planar.look_at.y(), -0.01) && near(planar.look_at.z(), 0.0));
     CHECK(near(planar.distance, 0.465));
 
     // The perspective preset orbits by the pane rotation and ignores the pan

@@ -376,8 +376,9 @@ Eigen::Vector2f label_pixel(const Hemisphere& hemisphere, const std::string& nam
 
 /**
  * From the left the left hemisphere shows its lateral side with anterior on the left of the image, from the right
- * the right hemisphere shows its lateral side with anterior on the right; superior is up. From above anterior is up,
- * and the left hemisphere is on the left of the image from above and from behind, on the right from the front.
+ * the right hemisphere shows its lateral side with anterior on the right; superior is up. From above and from below
+ * anterior is up, as in MNE-Python's dorsal and ventral views; the left hemisphere is on the left of the image from above
+ * and from behind, on the right from below and from the front.
  */
 void test_view_conventions(const std::array<std::optional<Hemisphere>, 2>& hemispheres)
 {
@@ -410,19 +411,36 @@ void test_view_conventions(const std::array<std::optional<Hemisphere>, 2>& hemis
         CHECK(lateralFromSide > 1000 && lateralFromOther < 50);
         CHECK(medialFromOther > 1000 && medialFromSide < 50);
 
-        // From above anterior is down (the brain view's convention, MNE-Python's dorsal view turns it by 180 degrees);
-        // from the front superior is up
+        // From above and from below anterior is up (MNE-Python's dorsal and ventral views); from the front superior is up
         const Eigen::Matrix4f top = render_label(hemisphere, hemi, "white", none, ViewPreset::Top).second;
-        CHECK(label_pixel(hemisphere, "rostralmiddlefrontal", top).y() > label_pixel(hemisphere, "lateraloccipital", top).y() + 100.f);
+        std::printf("  %s from above: rostral middle frontal at y %.0f, lateral occipital at y %.0f\n", hemi == 0 ? "lh" : "rh",
+                    label_pixel(hemisphere, "rostralmiddlefrontal", top).y(), label_pixel(hemisphere, "lateraloccipital", top).y());
+        CHECK(label_pixel(hemisphere, "rostralmiddlefrontal", top).y() < label_pixel(hemisphere, "lateraloccipital", top).y() - 100.f);
+        const Eigen::Matrix4f bottom = render_label(hemisphere, hemi, "white", none, ViewPreset::Bottom).second;
+        CHECK(label_pixel(hemisphere, "rostralmiddlefrontal", bottom).y() < label_pixel(hemisphere, "lateraloccipital", bottom).y() - 100.f);
         const Eigen::Matrix4f front = render_label(hemisphere, hemi, "white", none, ViewPreset::Front).second;
         CHECK(label_pixel(hemisphere, "superiorfrontal", front).y() < label_pixel(hemisphere, "inferiortemporal", front).y() - 50.f);
     }
 
-    // Both hemispheres in one camera: no view is mirrored, so with anterior down from above the left hemisphere is on
-    // the right, from the front (facing the subject) on the right, from behind on the left
+    // The cameras of MNE-Python's dorsal and ventral views (mne.viz.Brain.show_view, _set_3d_view): azimuth 180, elevation
+    // 0 or 180 put the camera on +z or -z, and with an elevation within 5 degrees of the poles the view up is +y
+    OrbitCamera reference;
+    reference.set_scene_size(0.2f);
+    for (const auto& [preset, eye] : {std::pair{ViewPreset::Top, Eigen::Vector3f(0.f, 0.f, 1.f)}, std::pair{ViewPreset::Bottom, Eigen::Vector3f(0.f, 0.f, -1.f)}}) {
+        PaneCamera pane;
+        pane.preset = static_cast<int>(preset);
+        const CameraMatrices matrices = reference.pane_view(pane, 1.f);
+        std::printf("  preset %d: eye direction (%.3f, %.3f, %.3f), up (%.3f, %.3f, %.3f)\n", static_cast<int>(preset), matrices.eye.normalized().x(),
+                    matrices.eye.normalized().y(), matrices.eye.normalized().z(), matrices.up.x(), matrices.up.y(), matrices.up.z());
+        CHECK(matrices.eye.normalized().isApprox(eye, 1e-5f));
+        CHECK(matrices.up.isApprox(Eigen::Vector3f::UnitY(), 1e-5f));
+    }
+
+    // Both hemispheres in one camera: no view is mirrored, so with anterior up the left hemisphere is on the left from
+    // above and on the right from below; facing the subject (front) it is on the right, from behind on the left
     const auto lhCenter = Eigen::Vector3f(hemispheres[0]->surface.rr().colwise().mean().transpose());
     const auto rhCenter = Eigen::Vector3f(hemispheres[1]->surface.rr().colwise().mean().transpose());
-    for (const auto& [preset, lhOnLeft] : {std::pair{ViewPreset::Front, false}, std::pair{ViewPreset::Top, false}, std::pair{ViewPreset::Back, true}}) {
+    for (const auto& [preset, lhOnLeft] : {std::pair{ViewPreset::Front, false}, std::pair{ViewPreset::Top, true}, std::pair{ViewPreset::Bottom, false}, std::pair{ViewPreset::Back, true}}) {
         OrbitCamera camera;
         camera.set_scene_center(0.5f * (lhCenter + rhCenter));
         camera.set_scene_size(0.2f);

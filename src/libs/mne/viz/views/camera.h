@@ -46,11 +46,11 @@ namespace mne::viz
  */
 enum class ViewPreset : int
 {
-    Top = 0,         /**< From above. */
+    Top = 0,         /**< From above, anterior up, the left hemisphere on the left (MNE-Python's dorsal view). */
     Perspective = 1, /**< Oblique view that the user may orbit. */
     Front = 2,       /**< From the front. */
     Left = 3,        /**< From the left. */
-    Bottom = 4,      /**< From below. */
+    Bottom = 4,      /**< From below, anterior up, the left hemisphere on the right (MNE-Python's ventral view). */
     Back = 5,        /**< From behind. */
     Right = 6        /**< From the right. */
 };

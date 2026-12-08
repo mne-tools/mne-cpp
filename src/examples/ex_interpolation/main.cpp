@@ -292,7 +292,7 @@ int main(int argc, char* argv[])
             writeFieldFigure(t_sensorSurfaceVV[0], field, mappedSubSet,
                              std::format("'{}' at {:.0f} ms, baseline -200 to 0 ms: the {} magnetometer values, moved from device to MRI coordinates, "
                                          "interpolated onto the {} vertices of the head surface by inverse surface-constrained distance; from the left (anterior "
-                                         "on the left), the right (anterior on the right) and above (anterior down). The colour range is the 95th percentile, "
+                                         "on the left), the right (anterior on the right) and above (anterior up, the left hemisphere on the left). The colour range is the 95th percentile, "
                                          "so the values at the projected sensors saturate; the face and the neck, far from every sensor, are extrapolated.",
                                          evoked.comment, 1000.0 * evoked.times(peak), measured.size(), field.size()));
         }

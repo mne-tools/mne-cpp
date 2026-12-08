@@ -133,7 +133,9 @@ Eigen::Quaternionf view_preset_rotation(int preset)
         case 6:
             return rotation_about_axis(x, 90.0f) * rotation_about_axis(y, 90.0f);
         default:
-            return rotation_about_axis(z, 180.0f);
+            // From above with anterior up and the left hemisphere on the left: MNE-Python's dorsal view (azimuth 180,
+            // elevation 0, view up +y), the camera on +z
+            return Eigen::Quaternionf::Identity();
     }
 }
 
