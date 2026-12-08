@@ -584,3 +584,13 @@ void TopoMapFigure::paint(Canvas& canvas, double width, double height, const Tex
     }
     canvas.restore();
 }
+
+//=============================================================================================================
+
+Point mne::viz::topomap_position(const Eigen::Vector3d& position, Point center)
+{
+    const double polar = std::acos(std::clamp(position.z() / position.norm(), -1.0, 1.0));
+    const double azimuth = std::atan2(position.y(), position.x());
+    const double distance = polar * position.norm() / (std::numbers::pi / 2.0);
+    return {center.x + distance * std::cos(azimuth), center.y + distance * std::sin(azimuth)};
+}

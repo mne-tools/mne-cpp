@@ -48,6 +48,7 @@
 //=============================================================================================================
 
 #include <cstdint>
+#include <string>
 #include <string_view>
 #include <filesystem>
 #include <memory>
@@ -72,6 +73,29 @@ namespace mne
 //=============================================================================================================
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
+
+//=============================================================================================================
+/**
+ * Where a source of a source space lies on the cortex: its hemisphere, the vertex it stands on, the vertices it
+ * covers and its name. For a clustered source space, whose vertno holds label ids, the vertex is the centroid of
+ * the source's cluster and the vertices are those of the cluster.
+ *
+ * @brief Location of one source of a SourceSpaces on its surface.
+ *
+ * @snippet ex_clustered_inverse_mne/main.cpp source_location_usage
+ *
+ * @since 3.0.0
+ */
+struct SourceLocation
+{
+    int hemi = -1;                                      /**< Hemisphere, 0 for left, 1 for right. */
+    std::int32_t space = -1;                            /**< Index of its source space in the SourceSpaces. */
+    Eigen::Index index = -1;                            /**< Index of the source within its source space. */
+    int vertex = -1;                                    /**< Vertex it stands on: the centroid of its cluster, or its own vertex. */
+    Eigen::VectorXi vertices;                           /**< Vertices of its cluster, or its vertex. */
+    Eigen::Vector3f position = Eigen::Vector3f::Zero(); /**< Position of the vertex in the coordinate frame of the source space, in m. */
+    std::string name;                                   /**< "lh G_temp_sup-Lateral" for a cluster in a label, "lh cluster 3" without labels, else "rh vertex 1234". */
+};
 
 //=============================================================================================================
 /**
@@ -322,6 +346,33 @@ public:
      * @return Const pointer to SourceSpaceHemisphere, or nullptr if the element is not a hemisphere.
      */
     const SourceSpaceHemisphere* hemisphereAt(std::int32_t idx) const;
+
+    //=========================================================================================================
+    /**
+     * The hemisphere of a source space: from its id (FIFFV_MNE_SURF_LEFT_HEMI or FIFFV_MNE_SURF_RIGHT_HEMI), else
+     * from its position, the left hemisphere first.
+     *
+     * @param[in] idx    The source space index.
+     *
+     * @return 0 for the left hemisphere, 1 for the right one, -1 if @p idx is not a surface hemisphere.
+     *
+     * @since 3.0.0
+     */
+    int hemiOf(std::int32_t idx) const;
+
+    //=========================================================================================================
+    /**
+     * Finds a source on the cortex.
+     *
+     * @param[in] source   Index of the source, a row of a source estimate on these source spaces: the sources of
+     *                     the first source space first.
+     *
+     * @return Where the source lies; ErrorCode::InvalidArgument if there is no such source, its source space is
+     *         not a surface hemisphere or its vertex is not on the surface (see SourceSpaceHemisphere::sourceVertex).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] mne::Expected<SourceLocation> locate(Eigen::Index source) const;
 
     //=========================================================================================================
     /**

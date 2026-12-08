@@ -50,6 +50,23 @@ STCLoadingWorker::STCLoadingWorker(const std::filesystem::path& lhPath,
 
 //=============================================================================================================
 
+STCLoadingWorker::STCLoadingWorker(mne::SourceEstimate lhEstimate,
+                                   mne::SourceEstimate rhEstimate,
+                                   BrainSurface* lhSurface,
+                                   BrainSurface* rhSurface,
+                                   double cancelDist)
+: m_lhSurface(lhSurface)
+, m_rhSurface(rhSurface)
+, m_cancelDist(cancelDist)
+, m_stcLh(std::move(lhEstimate))
+, m_stcRh(std::move(rhEstimate))
+, m_hasLh(!m_stcLh.empty())
+, m_hasRh(!m_stcRh.empty())
+{
+}
+
+//=============================================================================================================
+
 STCLoadingWorker::~STCLoadingWorker()
 {
 }

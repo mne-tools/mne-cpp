@@ -71,85 +71,6 @@ using namespace Eigen;
 namespace
 {
 
-/** The vertices of a surface and their neighbours along the edges of the mesh. */
-struct SurfaceGraph
-{
-    MatrixX3f rr;                    /**< Vertex positions. */
-    std::vector<VectorXi> neighbors; /**< Neighbours of each vertex. */
-};
-
-//=============================================================================================================
-/**
- * @param[in] surface   A surface.
- *
- * @return The vertices of @p surface and their neighbours.
- */
-SurfaceGraph graph_of(const viz::BrainSurface& surface)
-{
-    return {surface.vertexPositions(), surface.computeNeighbors()};
-}
-
-//=============================================================================================================
-/**
- * Spreads values given at some vertices over the surface: every vertex within @p reach of a source, measured along
- * the edges of the mesh, takes the value of the nearest source; @p smoothing rounds of averaging over the
- * neighbours then soften the borders between sources.
- *
- * @param[in] graph       The surface.
- * @param[in] vertices    Vertex numbers of the sources.
- * @param[in] values      One value per source.
- * @param[in] reach       Largest distance from a source in metres.
- * @param[in] smoothing   Rounds of neighbour averaging.
- *
- * @return One value per vertex of the surface, 0 out of reach.
- */
-VectorXf spread_over_surface(const SurfaceGraph& graph, const VectorXi& vertices, const VectorXd& values, float reach, int smoothing)
-{
-    const MatrixX3f& rr = graph.rr;
-    VectorXf distance = VectorXf::Constant(rr.rows(), std::numeric_limits<float>::max());
-    VectorXf spread = VectorXf::Zero(rr.rows());
-    using Item = std::pair<float, Index>;
-    std::priority_queue<Item, std::vector<Item>, std::greater<>> queue;
-    for (Index s = 0; s < std::min(vertices.size(), values.size()); ++s) {
-        const Index v = vertices(s);
-        if (v >= 0 && v < rr.rows()) {
-            distance(v) = 0.0f;
-            spread(v) = static_cast<float>(values(s));
-            queue.emplace(0.0f, v);
-        }
-    }
-    while (!queue.empty()) {
-        const auto [d, v] = queue.top();
-        queue.pop();
-        if (d > distance(v)) {
-            continue;
-        }
-        for (const int n : graph.neighbors[static_cast<std::size_t>(v)]) {
-            const float next = d + (rr.row(v) - rr.row(n)).norm();
-            if (next < distance(n) && next <= reach) {
-                distance(n) = next;
-                spread(n) = spread(v);
-                queue.emplace(next, n);
-            }
-        }
-    }
-    for (int step = 0; step < smoothing; ++step) {
-        VectorXf smoothed = spread;
-        for (Index v = 0; v < rr.rows(); ++v) {
-            if (distance(v) <= reach) {
-                const VectorXi& around = graph.neighbors[static_cast<std::size_t>(v)];
-                float sum = spread(v);
-                for (const int n : around) {
-                    sum += spread(n);
-                }
-                smoothed(v) = sum / static_cast<float>(around.size() + 1);
-            }
-        }
-        spread = smoothed;
-    }
-    return spread;
-}
-
 //=============================================================================================================
 /**
  * @param[in] t   Position on the colour scale, 0 to 1.
@@ -258,10 +179,11 @@ void write_sensitivity_figure(const Forward& fwd, const std::filesystem::path& s
     // Both hemispheres of the inflated surface, the sources at their vertices
     viz::BrainSnapshot snapshot;
     std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
-    std::array<SurfaceGraph, 2> graphs;
+    std::array<FreeSurferSurface, 2> surfaces;
     for (int h = 0; h < 2; ++h) {
         const SourceSpaceHemisphere* hemisphere = fwd.src.hemisphereAt(h);
-        const FreeSurferSurface surface("sample", h, "inflated", subjectsDir);
+        FreeSurferSurface& surface = surfaces[static_cast<std::size_t>(h)];
+        surface = FreeSurferSurface("sample", h, "inflated", subjectsDir);
         if (!hemisphere || surface.rr().rows() != hemisphere->np) {
             Log::warning("Cannot show the sensitivity: no inflated surface of 'sample' in {}", subjectsDir.string());
             return;
@@ -269,11 +191,9 @@ void write_sensitivity_figure(const Forward& fwd, const std::filesystem::path& s
         auto brain = std::make_shared<viz::BrainSurface>();
         brain->fromSurface(surface);
         brain->setHemi(h);
-        graphs[static_cast<std::size_t>(h)] = graph_of(*brain);
         snapshot.set_surface(h == 0 ? "lh_inflated" : "rh_inflated", brain);
         hemispheres[static_cast<std::size_t>(h)] = std::move(brain);
     }
-    const Index lhSources = fwd.src.hemisphereAt(0)->nuse;
     snapshot.view().surfaceType = "inflated";
     snapshot.view().overlayMode = viz::ModeSourceEstimate;
     snapshot.view().zoom = 3.0f;
@@ -293,10 +213,12 @@ void write_sensitivity_figure(const Forward& fwd, const std::filesystem::path& s
         const double low = std::floor(10.0 * sensitivity[t].minCoeff()) / 10.0;
         for (int h = 0; h < 2; ++h) {
             const auto hemi = static_cast<std::size_t>(h);
-            const SourceSpaceHemisphere* hemisphere = fwd.src.hemisphereAt(h);
-            const VectorXd values = sensitivity[t].segment(h == 0 ? 0 : lhSources, hemisphere->nuse);
-            const VectorXf spread = spread_over_surface(graphs[hemi], hemisphere->vertno, values, 0.012f, 4);
-            hemispheres[hemi]->applySourceEstimateColors(hot_colors(spread, static_cast<float>(low), 1.0f));
+            const auto spread = viz::map_source_values(surfaces[hemi], fwd.src, sensitivity[t], viz::SurfaceSpread::nearest_within(0.012f, 4));
+            if (!spread) {
+                Log::warning("Cannot show the sensitivity: {}", spread.error().what());
+                return;
+            }
+            hemispheres[hemi]->applySourceEstimateColors(hot_colors(*spread, static_cast<float>(low), 1.0f));
         }
         const double top = static_cast<double>(t) * (kRowTitle + kViewHeight);
         canvas.set_font(bold);
@@ -316,22 +238,6 @@ void write_sensitivity_figure(const Forward& fwd, const std::filesystem::path& s
                                         "gain-matrix columns relative to the largest, on the inflated hemispheres seen from the side: the "
                                         "gradiometers see little of the deep and radial sources at the bottom of sulci, the EEG sensitivity varies less.",
                                         fwd.nsource));
-}
-
-//=============================================================================================================
-/**
- * @param[in] r        A sensor position, relative to the centre of the head.
- * @param[in] center   The centre of the head in the plane of the map.
- *
- * @return The position of the sensor on a topographic map: projected azimuthally around the centre, as
- *         mne.viz.plot_topomap does.
- */
-viz::Point project_sensor(const Vector3d& r, const Vector2d& center)
-{
-    const double polar = std::acos(std::clamp(r.z() / r.norm(), -1.0, 1.0));
-    const double azimuth = std::atan2(r.y(), r.x());
-    const double distance = polar * r.norm() / (std::numbers::pi / 2.0);
-    return {center.x() + distance * std::cos(azimuth), center.y() + distance * std::sin(azimuth)};
 }
 
 //=============================================================================================================
@@ -412,7 +318,7 @@ void write_dipole_field_figure(const Forward& fwd, const Info& info)
         values.reserve(panels[p].first->size());
         for (const Index row : *panels[p].first) {
             const ChannelInfo& ch = fwd.info.chs[static_cast<std::size_t>(row)];
-            sensors.push_back({ch.ch_name, project_sensor(ch.chpos.r0.cast<double>() - center, center.head<2>())});
+            sensors.push_back({ch.ch_name, viz::topomap_position(ch.chpos.r0.cast<double>() - center, {center.x(), center.y()})});
             values.push_back(field(row) * (meg ? 1e15 : 1e6)); // T -> fT, V -> uV
         }
         viz::TopoMapFigure map;

@@ -90,8 +90,8 @@
       "missing_tests": []
     },
     "fwd": {
-      "classes": 26,
-      "tested": 7,
+      "classes": 27,
+      "tested": 8,
       "untested": [
         "BEMCoilSolution",
         "BEMSurface",
@@ -116,8 +116,8 @@
       "missing_tests": []
     },
     "inv": {
-      "classes": 46,
-      "tested": 30,
+      "classes": 47,
+      "tested": 31,
       "untested": [
         "DipoleFitFilterSettings",
         "DipoleFitSettings",
@@ -216,8 +216,8 @@
       "missing_tests": []
     },
     "viz": {
-      "classes": 238,
-      "tested": 237,
+      "classes": 239,
+      "tested": 238,
       "untested": [
         "VertexData"
       ],

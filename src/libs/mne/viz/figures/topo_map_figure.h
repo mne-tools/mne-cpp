@@ -25,6 +25,12 @@
 #include "topo_interpolator.h"
 
 //=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/Core>
+
+//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -314,6 +320,22 @@ private:
     double m_width = 400.0;                              /**< View width. */
     double m_height = 320.0;                             /**< View height. */
 };
+
+//=============================================================================================================
+/**
+ * The position of a sensor on a topographic map, as mne.viz.plot_topomap places it (_auto_topomap_coords with
+ * to_sphere): projected azimuthally around the centre of the head, at its polar angle from the vertical scaled by
+ * its distance from the centre over pi / 2, so that a sensor on the horizontal plane through the centre lies at its
+ * distance from it.
+ *
+ * @param[in] position   The sensor position relative to the centre of the head, in m, z up.
+ * @param[in] center     The centre of the head in the plane of the map.
+ *
+ * @return The position of the sensor on the map.
+ *
+ * @since 3.0.0
+ */
+VIZSHARED_EXPORT Point topomap_position(const Eigen::Vector3d& position, Point center);
 
 } // namespace mne::viz
 

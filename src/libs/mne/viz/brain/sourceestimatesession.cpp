@@ -76,6 +76,27 @@ bool SourceEstimateSession::load(const std::filesystem::path& lhPath, const std:
                                  const std::map<std::string, std::shared_ptr<BrainSurface>>& surfaces,
                                  const std::string& activeSurfaceType)
 {
+    return startLoading(surfaces, activeSurfaceType, [&lhPath, &rhPath](BrainSurface* lhSurface, BrainSurface* rhSurface) {
+        return std::make_unique<STCLoadingWorker>(lhPath, rhPath, lhSurface, rhSurface);
+    });
+}
+
+//=============================================================================================================
+
+bool SourceEstimateSession::load(const mne::SourceEstimate& lhEstimate, const mne::SourceEstimate& rhEstimate,
+                                 const std::map<std::string, std::shared_ptr<BrainSurface>>& surfaces,
+                                 const std::string& activeSurfaceType)
+{
+    return startLoading(surfaces, activeSurfaceType, [&lhEstimate, &rhEstimate](BrainSurface* lhSurface, BrainSurface* rhSurface) {
+        return std::make_unique<STCLoadingWorker>(lhEstimate, rhEstimate, lhSurface, rhSurface);
+    });
+}
+
+//=============================================================================================================
+
+bool SourceEstimateSession::startLoading(const std::map<std::string, std::shared_ptr<BrainSurface>>& surfaces, const std::string& activeSurfaceType,
+                                         const std::function<std::unique_ptr<STCLoadingWorker>(BrainSurface*, BrainSurface*)>& makeWorker)
+{
     if (m_isLoading) {
         mne::Log::warning("SourceEstimateSession: STC loading already in progress");
         return false;
@@ -123,7 +144,7 @@ bool SourceEstimateSession::load(const std::filesystem::path& lhPath, const std:
     m_overlay = std::make_unique<SourceEstimateOverlay>();
 
     // process() runs on the loading thread; its progress and result are handled on the owner's thread
-    m_stcWorker = std::make_unique<STCLoadingWorker>(lhPath, rhPath, lhSurface, rhSurface);
+    m_stcWorker = makeWorker(lhSurface, rhSurface);
 
     const std::uint64_t generation = m_loadGeneration;
     m_stcWorker->setProgressCallback([this](int percent, const std::string& message) {

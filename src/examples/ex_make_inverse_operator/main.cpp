@@ -70,85 +70,6 @@ using namespace Eigen;
 namespace
 {
 
-/** The vertices of a surface and their neighbours along the edges of the mesh. */
-struct SurfaceGraph
-{
-    MatrixX3f rr;                    /**< Vertex positions. */
-    std::vector<VectorXi> neighbors; /**< Neighbours of each vertex. */
-};
-
-//=============================================================================================================
-/**
- * @param[in] surface   A surface.
- *
- * @return The vertices of @p surface and their neighbours.
- */
-SurfaceGraph graph_of(const viz::BrainSurface& surface)
-{
-    return {surface.vertexPositions(), surface.computeNeighbors()};
-}
-
-//=============================================================================================================
-/**
- * Spreads values given at some vertices over the surface: every vertex within @p reach of a source, measured along
- * the edges of the mesh, takes the value of the nearest source; @p smoothing rounds of averaging over the
- * neighbours then soften the borders between sources.
- *
- * @param[in] graph       The surface.
- * @param[in] vertices    Vertex numbers of the sources.
- * @param[in] values      One value per source.
- * @param[in] reach       Largest distance from a source in metres.
- * @param[in] smoothing   Rounds of neighbour averaging.
- *
- * @return One value per vertex of the surface, 0 out of reach.
- */
-VectorXf spread_over_surface(const SurfaceGraph& graph, const VectorXi& vertices, const VectorXd& values, float reach, int smoothing)
-{
-    const MatrixX3f& rr = graph.rr;
-    VectorXf distance = VectorXf::Constant(rr.rows(), std::numeric_limits<float>::max());
-    VectorXf spread = VectorXf::Zero(rr.rows());
-    using Item = std::pair<float, Index>;
-    std::priority_queue<Item, std::vector<Item>, std::greater<>> queue;
-    for (Index s = 0; s < std::min(vertices.size(), values.size()); ++s) {
-        const Index v = vertices(s);
-        if (v >= 0 && v < rr.rows()) {
-            distance(v) = 0.0f;
-            spread(v) = static_cast<float>(values(s));
-            queue.emplace(0.0f, v);
-        }
-    }
-    while (!queue.empty()) {
-        const auto [d, v] = queue.top();
-        queue.pop();
-        if (d > distance(v)) {
-            continue;
-        }
-        for (const int n : graph.neighbors[static_cast<std::size_t>(v)]) {
-            const float next = d + (rr.row(v) - rr.row(n)).norm();
-            if (next < distance(n) && next <= reach) {
-                distance(n) = next;
-                spread(n) = spread(v);
-                queue.emplace(next, n);
-            }
-        }
-    }
-    for (int step = 0; step < smoothing; ++step) {
-        VectorXf smoothed = spread;
-        for (Index v = 0; v < rr.rows(); ++v) {
-            if (distance(v) <= reach) {
-                const VectorXi& around = graph.neighbors[static_cast<std::size_t>(v)];
-                float sum = spread(v);
-                for (const int n : around) {
-                    sum += spread(n);
-                }
-                smoothed(v) = sum / static_cast<float>(around.size() + 1);
-            }
-        }
-        spread = smoothed;
-    }
-    return spread;
-}
-
 //=============================================================================================================
 /**
  * @param[in] t   Position on the colour scale, 0 to 1.
@@ -245,9 +166,10 @@ void write_operator_figure(const std::vector<OperatorEstimate>& estimates, const
 
     viz::BrainSnapshot snapshot;
     std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
-    std::array<SurfaceGraph, 2> graphs;
+    std::array<FreeSurferSurface, 2> surfaces;
     for (int h = 0; h < 2; ++h) {
-        const FreeSurferSurface surface("sample", h, "inflated", subjectsDir);
+        FreeSurferSurface& surface = surfaces[static_cast<std::size_t>(h)];
+        surface = FreeSurferSurface("sample", h, "inflated", subjectsDir);
         if (surface.rr().rows() == 0) {
             Log::warning("Cannot show the estimates: no inflated surface of 'sample' in {}", subjectsDir.string());
             return;
@@ -255,7 +177,6 @@ void write_operator_figure(const std::vector<OperatorEstimate>& estimates, const
         auto brain = std::make_shared<viz::BrainSurface>();
         brain->fromSurface(surface);
         brain->setHemi(h);
-        graphs[static_cast<std::size_t>(h)] = graph_of(*brain);
         snapshot.set_surface(h == 0 ? "lh_inflated" : "rh_inflated", brain);
         hemispheres[static_cast<std::size_t>(h)] = std::move(brain);
     }
@@ -278,17 +199,14 @@ void write_operator_figure(const std::vector<OperatorEstimate>& estimates, const
         const VectorXd values = stc.data.col(std::min<Index>(peak, stc.data.cols() - 1)).cwiseAbs();
         const double high = values.maxCoeff();
         const double low = 0.4 * high;
-        Index offset = 0;
         for (int h = 0; h < 2; ++h) {
             const auto hemi = static_cast<std::size_t>(h);
-            const SourceSpaceHemisphere* space = estimates[e].inverse->src.hemisphereAt(h);
-            if (!space || offset + space->nuse > values.size() || space->vertno.size() != space->nuse) {
-                hemispheres[hemi]->clearSourceEstimateColors();
-                continue;
+            const auto spread = viz::map_source_values(surfaces[hemi], estimates[e].inverse->src, values, viz::SurfaceSpread::nearest_within(0.012f, 4));
+            if (!spread) {
+                Log::warning("Cannot show the estimates: {}", spread.error().what());
+                return;
             }
-            const VectorXf spread = spread_over_surface(graphs[hemi], space->vertno, values.segment(offset, space->nuse), 0.012f, 4);
-            hemispheres[hemi]->applySourceEstimateColors(hot_colors(spread, static_cast<float>(low), static_cast<float>(high)));
-            offset += space->nuse;
+            hemispheres[hemi]->applySourceEstimateColors(hot_colors(*spread, static_cast<float>(low), static_cast<float>(high)));
         }
         const double top = static_cast<double>(e) * (kRowTitle + kViewHeight);
         canvas.set_font(bold);

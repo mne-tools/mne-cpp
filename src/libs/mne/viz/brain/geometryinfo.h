@@ -37,7 +37,9 @@
 //=============================================================================================================
 
 #include "../viz_global.h"
+#include <mne/base/error.h>
 #include <mne/core/evoked.h>
+#include <mne/core/transform.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -130,6 +132,24 @@ public:
      */
     static Eigen::VectorXi projectSensors(const Eigen::MatrixX3f& matVertices,
                                           const Eigen::MatrixX3f& matSensorPositions);
+
+    //=========================================================================================================
+    /**
+     * The positions of channels in MRI coordinates, where the head and brain surfaces of the subject are: the
+     * coil centres of MEG channels (device coordinates) through info.dev_head_t and @p headMri, EEG electrodes
+     * (head coordinates) through @p headMri.
+     *
+     * @param[in] info       Measurement info of the channels.
+     * @param[in] channels   Indices of the channels in info.chs.
+     * @param[in] headMri    The head to MRI transform (an MRI to head transform is inverted).
+     *
+     * @return One row per channel, in m; ErrorCode::InvalidArgument for a channel index out of range, a channel that
+     *         is neither MEG nor EEG, a transform that is not between head and MRI, or MEG channels without a device
+     *         to head transform.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static mne::Expected<Eigen::MatrixX3f> channelPositionsInMri(const mne::Info& info, const std::vector<int>& channels, const mne::Transform& headMri);
 
     //=========================================================================================================
     /**

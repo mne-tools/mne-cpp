@@ -42,6 +42,7 @@
 #include "brain/rendertypes.h"
 #include "brain/scenestate.h"
 #include "brain/sensorfieldmapper.h"
+#include "brain/source_surface_mapping.h"
 #include "brain/sourceestimateoverlay.h"
 #include "brain/sourceestimatesession.h"
 #include "brain/surfacekeys.h"

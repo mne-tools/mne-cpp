@@ -86,6 +86,24 @@ public:
 
     //=========================================================================================================
     /**
+     * Constructor for estimates in memory: process() only computes the interpolation matrices.
+     *
+     * @param[in] lhEstimate     Estimate of the left hemisphere, its vertices rows of the left surface; empty for none.
+     * @param[in] rhEstimate     Estimate of the right hemisphere, its vertices rows of the right surface; empty for none.
+     * @param[in] lhSurface      Pointer to left hemisphere surface.
+     * @param[in] rhSurface      Pointer to right hemisphere surface.
+     * @param[in] cancelDist     Cancel distance for interpolation.
+     *
+     * @since 3.0.0
+     */
+    STCLoadingWorker(mne::SourceEstimate lhEstimate,
+                     mne::SourceEstimate rhEstimate,
+                     BrainSurface* lhSurface,
+                     BrainSurface* rhSurface,
+                     double cancelDist = 0.05);
+
+    //=========================================================================================================
+    /**
      * Destructor
      */
     ~STCLoadingWorker();

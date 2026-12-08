@@ -23,8 +23,8 @@
     "dsp": 52,
     "engine": 46,
     "fs": 5,
-    "fwd": 7,
-    "inv": 30,
+    "fwd": 8,
+    "inv": 31,
     "io": 10,
     "math": 10,
     "ml": 8,
@@ -34,7 +34,7 @@
     "mri": 6,
     "pybridge": 3,
     "stats": 8,
-    "viz": 237,
+    "viz": 238,
     "viz_qt": 19,
     "viz_sdl": 2
   }

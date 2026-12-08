@@ -41,6 +41,7 @@
 #include <mne/fwd/bem/bem_surface.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/inv/dipole_fit/dipole.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/io/fiff/fiff_constants.h>
 
 //=============================================================================================================
@@ -1694,6 +1695,54 @@ void BrainSceneView::composeScene(int pixelWidth, int pixelHeight)
 bool BrainSceneView::loadSourceEstimate(const std::filesystem::path& lhPath, const std::filesystem::path& rhPath)
 {
     return m_sourceSession.load(lhPath, rhPath, m_surfaces, m_activeSurfaceType);
+}
+
+//=============================================================================================================
+
+mne::Expected<void> BrainSceneView::loadSourceEstimate(const mne::SourceEstimate& stc, const mne::SourceSpaces& src)
+{
+    std::array<mne::SourceEstimate, 2> hemispheres;
+    Eigen::Index first = 0;
+    for (std::int32_t space = 0; space < src.size(); ++space) {
+        const int hemi = src.hemiOf(space);
+        const mne::SourceSpaceHemisphere* hemisphere = src.hemisphereAt(space);
+        if (hemi < 0 || !hemisphere) {
+            return mne::fail(mne::ErrorCode::InvalidArgument, "source space {} is not a surface hemisphere", space);
+        }
+        const Eigen::Index count = hemisphere->vertno.size();
+        if (first + count > stc.data.rows()) {
+            return mne::fail(mne::ErrorCode::InvalidArgument, "an estimate of {} sources on source spaces with more", stc.data.rows());
+        }
+        mne::SourceEstimate& part = hemispheres[static_cast<std::size_t>(hemi)];
+        if (!part.empty()) {
+            return mne::fail(mne::ErrorCode::InvalidArgument, "two source spaces of the {} hemisphere", hemi == 0 ? "left" : "right");
+        }
+        Eigen::VectorXi vertices(count);
+        for (Eigen::Index k = 0; k < count; ++k) {
+            const auto vertex = hemisphere->sourceVertex(k);
+            if (!vertex) {
+                return std::unexpected(vertex.error());
+            }
+            vertices(k) = *vertex;
+        }
+        const auto surface = m_surfaces.find(std::string(hemi == 0 ? "lh_" : "rh_") + m_activeSurfaceType);
+        if (surface != m_surfaces.end() && surface->second && std::cmp_not_equal(surface->second->vertexCount(), hemisphere->np)) {
+            return mne::fail(mne::ErrorCode::InvalidArgument, "the {} surface has {} vertices, its source space {}", surface->first, surface->second->vertexCount(), hemisphere->np);
+        }
+        part.data = stc.data.middleRows(first, count);
+        part.vertices = std::move(vertices);
+        part.tmin = stc.tmin;
+        part.tstep = stc.tstep;
+        part.times = stc.times;
+        first += count;
+    }
+    if (first != stc.data.rows()) {
+        return mne::fail(mne::ErrorCode::InvalidArgument, "an estimate of {} sources on source spaces with {}", stc.data.rows(), first);
+    }
+    if (!m_sourceSession.load(hemispheres[0], hemispheres[1], m_surfaces, m_activeSurfaceType)) {
+        return mne::fail(mne::ErrorCode::NotFound, "no brain surface to show the source estimate on");
+    }
+    return {};
 }
 
 //=============================================================================================================

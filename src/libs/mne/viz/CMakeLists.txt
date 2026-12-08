@@ -32,6 +32,7 @@ set(SOURCES
   brain/streams/source_interpolation_matrix_worker.cpp
   brain/streams/stc_loading_worker.cpp
   brain/sensorfieldmapper.cpp
+  brain/source_surface_mapping.cpp
   brain/scenestate.cpp
   brain/sourceestimatesession.cpp
   brain/sourceestimateoverlay.cpp
@@ -168,6 +169,7 @@ set(HEADERS
   brain/rendertypes.h
   brain/sensorfieldmapper.h
   brain/scenestate.h
+  brain/source_surface_mapping.h
   brain/sourceestimateoverlay.h
   brain/sourceestimatesession.h
   brain/surfacekeys.h

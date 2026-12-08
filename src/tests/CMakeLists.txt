@@ -54,6 +54,8 @@ add_subdirectory(test_viz_brain_scene_view)
 add_subdirectory(test_multimodal_scene)
 # Values on cortical vertices drawn where the vertices project, and the anatomical directions of the view presets
 add_subdirectory(test_viz_brain_placement)
+# Values of sources, clustered or not, and sensor positions placed on the surfaces of the subject
+add_subdirectory(test_viz_source_surface_mapping)
 
 # The tests below are QtTest programs. Without Qt, the Qt-free examples registered as tests in
 # src/examples and test_tool_smoke cover the libraries and the tools.
@@ -284,6 +286,8 @@ add_subdirectory(test_tool_inverse_operator)
 add_subdirectory(test_tool_inverse_estimates)
 # Where the dSPM estimate of the auditory response peaks, unclustered and clustered, against MNE-Python
 add_subdirectory(test_inv_source_placement)
+# The whitening of the forward solution and the data before RAP-MUSIC
+add_subdirectory(test_inv_noise_whitener)
 add_subdirectory(test_tool_preprocessing)
 add_subdirectory(test_tool_compute_pipeline)
 add_subdirectory(test_mne_source_analysis)

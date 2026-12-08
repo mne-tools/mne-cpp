@@ -35,6 +35,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <format>
 #include <memory>
 
 //=============================================================================================================
@@ -420,6 +421,55 @@ bool SourceSpaceHemisphere::add_geometry_info()
     });
 
     return true;
+}
+
+//=============================================================================================================
+
+Expected<int> SourceSpaceHemisphere::sourceVertex(Eigen::Index source) const
+{
+    if (source < 0 || source >= vertno.size()) {
+        return fail(ErrorCode::InvalidArgument, "source {} of a hemisphere with {} sources", source, vertno.size());
+    }
+    int vertex = vertno(source);
+    if (isClustered()) {
+        if (std::ssize(cluster_info.centroidVertno) != vertno.size()) {
+            return fail(ErrorCode::InvalidArgument, "{} cluster centroids for {} sources", cluster_info.centroidVertno.size(), vertno.size());
+        }
+        vertex = cluster_info.centroidVertno[static_cast<std::size_t>(source)];
+    }
+    if (vertex < 0 || vertex >= np) {
+        return fail(ErrorCode::InvalidArgument, "vertex {} of source {} is not on the surface of {} vertices", vertex, source, np);
+    }
+    return vertex;
+}
+
+//=============================================================================================================
+
+Expected<std::vector<Eigen::VectorXi>> SourceSpaceHemisphere::sourceVertices() const
+{
+    std::vector<Eigen::VectorXi> vertices;
+    if (isClustered()) {
+        if (std::ssize(cluster_info.clusterVertnos) != vertno.size()) {
+            return fail(ErrorCode::InvalidArgument, "{} clusters for {} sources", cluster_info.clusterVertnos.size(), vertno.size());
+        }
+        vertices = cluster_info.clusterVertnos;
+    } else {
+        vertices.reserve(static_cast<std::size_t>(vertno.size()));
+        for (const int vertex : vertno) {
+            vertices.push_back(Eigen::VectorXi::Constant(1, vertex));
+        }
+    }
+    for (std::size_t source = 0; source < vertices.size(); ++source) {
+        if (vertices[source].size() == 0) {
+            return fail(ErrorCode::InvalidArgument, "cluster {} has no vertices", source);
+        }
+        for (const int vertex : vertices[source]) {
+            if (vertex < 0 || vertex >= np) {
+                return fail(ErrorCode::InvalidArgument, "vertex {} of source {} is not on the surface of {} vertices", vertex, source, np);
+            }
+        }
+    }
+    return vertices;
 }
 
 //=============================================================================================================

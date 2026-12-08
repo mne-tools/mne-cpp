@@ -39,6 +39,7 @@
 #include "sourceestimatesession.h"
 #include "streams/sensorstreamsession.h"
 #include "viewstate.h"
+#include <mne/base/error.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/core/transform.h>
 
@@ -73,6 +74,8 @@
 namespace mne
 {
 class ConnectivityNetwork;
+class SourceEstimate;
+class SourceSpaces;
 } // namespace mne
 
 namespace mne::viz
@@ -447,6 +450,21 @@ public:
 
     /** @param[in] lhPath Left estimate. @param[in] rhPath Right estimate. @return Whether loading started. @since 3.0.0 */
     bool loadSourceEstimate(const std::filesystem::path& lhPath, const std::filesystem::path& rhPath);
+
+    /**
+     * Shows a source estimate on the brain surfaces of the active type. The rows of each hemisphere stand on their
+     * vertices; those of a clustered source space, whose vertno holds label ids, on the centroids of their clusters.
+     *
+     * @param[in] stc   The estimate, one row per source of @p src, the sources of its first source space first.
+     * @param[in] src   The source spaces of the estimate, clustered or not.
+     *
+     * @return Nothing once loading started; ErrorCode::InvalidArgument if the rows are not the sources of @p src, a
+     *         source has no vertex on its surface, a brain surface has another number of vertices than its source
+     *         space, or ErrorCode::NotFound if there is no brain surface to show it on.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] mne::Expected<void> loadSourceEstimate(const mne::SourceEstimate& stc, const mne::SourceSpaces& src);
 
     /** @param[in] fifPath Measurement file. @return Whether sensors or digitizers were added to the tree. @since 3.0.0 */
     bool loadSensors(const std::filesystem::path& fifPath);

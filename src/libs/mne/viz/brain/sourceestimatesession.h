@@ -51,6 +51,11 @@
 //=============================================================================================================
 
 
+namespace mne
+{
+class SourceEstimate;
+} // namespace mne
+
 namespace mne::viz
 {
 class BrainSurface;
@@ -116,6 +121,21 @@ public:
      * @return true if loading was started, false on error.
      */
     bool load(const std::filesystem::path& lhPath, const std::filesystem::path& rhPath,
+              const std::map<std::string, std::shared_ptr<BrainSurface>>& surfaces,
+              const std::string& activeSurfaceType);
+
+    /**
+     * Start the interpolation of estimates in memory on a background thread.
+     *
+     * @param[in] lhEstimate         Estimate of the left hemisphere, its vertices rows of the left surface; empty for none.
+     * @param[in] rhEstimate         Estimate of the right hemisphere, its vertices rows of the right surface; empty for none.
+     * @param[in] surfaces           FreeSurferSurface map for finding lh/rh brain surfaces.
+     * @param[in] activeSurfaceType  Active surface type name (e.g. "pial").
+     * @return true if loading was started, false on error.
+     *
+     * @since 3.0.0
+     */
+    bool load(const mne::SourceEstimate& lhEstimate, const mne::SourceEstimate& rhEstimate,
               const std::map<std::string, std::shared_ptr<BrainSurface>>& surfaces,
               const std::string& activeSurfaceType);
 
@@ -282,6 +302,17 @@ public:
     void setRealtimeColorsAvailableCallback(std::function<void(const std::vector<uint32_t>&, const std::vector<uint32_t>&)> callback);
 
 private:
+    /**
+     * Finds the brain surfaces and starts the worker @p makeWorker makes for them on the loading thread.
+     *
+     * @param[in] surfaces            FreeSurferSurface map for finding lh/rh brain surfaces.
+     * @param[in] activeSurfaceType   Active surface type name (e.g. "pial").
+     * @param[in] makeWorker          Makes the worker for the left and right surface (either may be null).
+     * @return true if loading was started, false on error.
+     */
+    bool startLoading(const std::map<std::string, std::shared_ptr<BrainSurface>>& surfaces, const std::string& activeSurfaceType,
+                      const std::function<std::unique_ptr<STCLoadingWorker>(BrainSurface*, BrainSurface*)>& makeWorker);
+
     /** Handle background-thread STC loading completion. */
     void onStcLoadingFinished(bool success);
 

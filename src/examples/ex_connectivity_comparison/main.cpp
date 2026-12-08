@@ -543,36 +543,6 @@ int main(int argc, char* argv[])
         pBrainView->loadSensors((QCoreApplication::applicationDirPath() + "/../resources/general/sensorSurfaces/306m_rt.fif").toStdU16String());
     } else {
         // Add source estimate for source-level visualization
-        int nVertLh = t_clusteredFwd.src[0].nuse;
-        SourceEstimate stcLh, stcRh;
-        stcLh.data = sourceEstimateEvoked.data.topRows(nVertLh);
-        stcLh.vertices = sourceEstimateEvoked.vertices.head(nVertLh);
-        stcLh.tmin = sourceEstimateEvoked.tmin;
-        stcLh.tstep = sourceEstimateEvoked.tstep;
-        stcLh.times = sourceEstimateEvoked.times;
-        stcRh.data = sourceEstimateEvoked.data.bottomRows(sourceEstimateEvoked.data.rows() - nVertLh);
-        stcRh.vertices = sourceEstimateEvoked.vertices.tail(sourceEstimateEvoked.vertices.size() - nVertLh);
-        stcRh.tmin = sourceEstimateEvoked.tmin;
-        stcRh.tstep = sourceEstimateEvoked.tstep;
-        stcRh.times = sourceEstimateEvoked.times;
-        // The vertno of a clustered source space holds label ids; the brain scene needs the centroid vertices
-        if (t_clusteredFwd.isClustered()) {
-            const std::vector<std::int32_t>& centroidsLh = t_clusteredFwd.src.hemisphereAt(0)->cluster_info.centroidVertno;
-            const std::vector<std::int32_t>& centroidsRh = t_clusteredFwd.src.hemisphereAt(1)->cluster_info.centroidVertno;
-            stcLh.vertices = Map<const VectorXi>(centroidsLh.data(), std::ssize(centroidsLh));
-            stcRh.vertices = Map<const VectorXi>(centroidsRh.data(), std::ssize(centroidsRh));
-        }
-
-        QString tmpDir = QDir::tempPath();
-        QString lhStcPath = tmpDir + "/mnecpp_connectivity_comparison-lh.stc";
-        QString rhStcPath = tmpDir + "/mnecpp_connectivity_comparison-rh.stc";
-        if (auto written = stcLh.write(lhStcPath.toStdU16String()); !written) {
-            Log::warning("{}", written.error().what());
-        }
-        if (auto written = stcRh.write(rhStcPath.toStdU16String()); !written) {
-            Log::warning("{}", written.error().what());
-        }
-
         // Add hemisphere surfaces
         for (auto it = tSurfSetInflated.data().cbegin(); it != tSurfSetInflated.data().cend(); ++it) {
             int hIdx = it->first;
@@ -588,7 +558,11 @@ int main(int argc, char* argv[])
             pBrainView->setSourceColormap("Jet");
             pBrainView->setSourceThresholds(0.0f, 0.5f, 10.0f);
         };
-        pBrainView->loadSourceEstimate(lhStcPath.toStdU16String(), rhStcPath.toStdU16String());
+        // The view places each row on its vertex, those of a clustered estimate on the centroids of their clusters
+        if (auto loaded = pBrainView->loadSourceEstimate(sourceEstimateEvoked, t_clusteredFwd.src); !loaded) {
+            Log::critical("{}", loaded.error().what());
+            return 1;
+        }
     }
 
     // The comparison uses fixed trials and band, so changes are reverted

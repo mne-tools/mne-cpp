@@ -5757,6 +5757,30 @@
       ]
     },
     {
+      "name": "SourceLocation",
+      "module": "fwd",
+      "header": "fwd/source_space/source_spaces.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_source_surface_mapping",
+      "example": "ex_clustered_inverse_mne",
+      "example_snippet": [
+        "ex_clustered_inverse_mne/main.cpp#source_location_usage"
+      ],
+      "example_mode": "run",
+      "required_data": [
+        "MNE-sample-data"
+      ],
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 45,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
       "name": "CORFIFFWriter",
       "module": "mri",
       "header": "mri/cor_fiff_writer.h",
@@ -8420,6 +8444,30 @@
       "sidebar_position": 52,
       "guide": null,
       "python_equiv": null,
+      "python_url": null
+    },
+    {
+      "name": "NoiseWhitener",
+      "module": "inv",
+      "header": "inv/noise_whitener.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.beamformer.rap_music",
+      "sklearn": null,
+      "test": "test_inv_noise_whitener",
+      "example": "ex_inverse_rap_music",
+      "example_snippet": [
+        "ex_inverse_rap_music/main.cpp#noise_whitener_usage"
+      ],
+      "example_mode": "run",
+      "required_data": [
+        "MNE-sample-data"
+      ],
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 77,
+      "guide": null,
+      "python_equiv": "mne.beamformer.rap_music",
       "python_url": null
     },
     {
@@ -15933,6 +15981,30 @@
         "ex_acq_devices/main.cpp#raw_trace_buffer_usage"
       ],
       "sidebar_position": 261
+    },
+    {
+      "name": "SurfaceSpread",
+      "module": "viz",
+      "header": "viz/brain/source_surface_mapping.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_source_surface_mapping",
+      "example": "ex_clustered_inverse_mne",
+      "example_snippet": [
+        "ex_clustered_inverse_mne/main.cpp#map_source_values_usage"
+      ],
+      "example_mode": "run",
+      "required_data": [
+        "MNE-sample-data"
+      ],
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 262,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
     }
   ],
   "parity": {

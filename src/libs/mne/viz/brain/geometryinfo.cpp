@@ -21,12 +21,20 @@
 #include <mne/base/log.h>
 #include <mne/base/thread_pool.h>
 #include <mne/core/info.h>
+#include <mne/io/fiff/fiff_constants.h>
+
+//=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/Geometry>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -441,6 +449,48 @@ void GeometryInfo::iterativeDijkstra(const std::shared_ptr<MatrixXd>& matOutputD
             matOutputDistMatrix->coeffRef(m, i) = m < nMesh ? vecMinDists[m] : INF;
         }
     }
+}
+
+//=============================================================================================================
+
+mne::Expected<Eigen::MatrixX3f> GeometryInfo::channelPositionsInMri(const mne::Info& info, const std::vector<int>& channels, const mne::Transform& headMri)
+{
+    mne::Transform toMri = headMri;
+    if (headMri.from == FIFFV_COORD_MRI && headMri.to == FIFFV_COORD_HEAD) {
+        toMri = headMri.inverted();
+    } else if (headMri.from != FIFFV_COORD_HEAD || headMri.to != FIFFV_COORD_MRI) {
+        return mne::fail(mne::ErrorCode::InvalidArgument, "a transform from frame {} to {} instead of from head to MRI coordinates", headMri.from, headMri.to);
+    }
+    const bool deviceToHead = info.dev_head_t.from == FIFFV_COORD_DEVICE && info.dev_head_t.to == FIFFV_COORD_HEAD;
+    // The MEG and the EEG channels each in one product, as their positions are moved as a matrix elsewhere
+    std::array<std::vector<Eigen::Index>, 2> rows;
+    for (std::size_t i = 0; i < channels.size(); ++i) {
+        const int channel = channels[i];
+        if (channel < 0 || channel >= std::ssize(info.chs)) {
+            return mne::fail(mne::ErrorCode::InvalidArgument, "channel {} of a measurement with {} channels", channel, info.chs.size());
+        }
+        const mne::ChannelInfo& ch = info.chs[static_cast<std::size_t>(channel)];
+        if (ch.kind == FIFFV_MEG_CH && !deviceToHead) {
+            return mne::fail(mne::ErrorCode::InvalidArgument, "the MEG channel {} has no device to head transform", ch.ch_name);
+        }
+        if (ch.kind != FIFFV_MEG_CH && ch.kind != FIFFV_EEG_CH) {
+            return mne::fail(mne::ErrorCode::InvalidArgument, "the channel {} is neither MEG nor EEG", ch.ch_name);
+        }
+        rows[ch.kind == FIFFV_MEG_CH ? 0U : 1U].push_back(static_cast<Eigen::Index>(i));
+    }
+    const std::array<Eigen::Matrix4f, 2> transforms{Eigen::Matrix4f(toMri.trans * info.dev_head_t.trans), toMri.trans};
+    Eigen::MatrixX3f positions(std::ssize(channels), 3);
+    for (std::size_t kind = 0; kind < rows.size(); ++kind) {
+        Eigen::MatrixX3f group(std::ssize(rows[kind]), 3);
+        for (Eigen::Index k = 0; k < group.rows(); ++k) {
+            group.row(k) = info.chs[static_cast<std::size_t>(channels[static_cast<std::size_t>(rows[kind][static_cast<std::size_t>(k)])])].chpos.r0.transpose();
+        }
+        group = ((group.rowwise().homogeneous() * transforms[kind].transpose()).leftCols<3>()).eval();
+        for (Eigen::Index k = 0; k < group.rows(); ++k) {
+            positions.row(rows[kind][static_cast<std::size_t>(k)]) = group.row(k);
+        }
+    }
+    return positions;
 }
 
 //=============================================================================================================

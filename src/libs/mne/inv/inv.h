@@ -28,6 +28,7 @@
 #include "inv_types.h"
 #include "inverse_operator.h"
 #include "label_time_course.h"
+#include "noise_whitener.h"
 #include "resolution_matrix.h"
 #include "source_connectivity.h"
 #include "source_coupling.h"

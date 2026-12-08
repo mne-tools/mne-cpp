@@ -338,35 +338,38 @@ void ConnectivityData::setNodePositions(const Info& fiffInfo,
 
 void ConnectivityData::setNodePositions(const Forward& forwardSolution, const FreeSurferSurfaceSet& surfSet)
 {
-    //Generate node vertices
-    MatrixX3f matNodeVertLeft, matNodeVertRight;
-
-    if (forwardSolution.isClustered()) {
-        auto* lhHemi = forwardSolution.src.hemisphereAt(0);
-        auto* rhHemi = forwardSolution.src.hemisphereAt(1);
-        matNodeVertLeft.resize(lhHemi->cluster_info.centroidVertno.size(), 3);
-        for (int j = 0; j < matNodeVertLeft.rows(); ++j) {
-            matNodeVertLeft.row(j) = surfSet[0].rr().row(lhHemi->cluster_info.centroidVertno.at(j)) - surfSet[0].offset().transpose();
+    // Each node on the vertex of its source: the centroid of its cluster for a clustered forward solution, whose
+    // vertno holds label ids
+    Eigen::Index nodes = 0;
+    for (int h = 0; h < forwardSolution.src.size(); ++h) {
+        nodes += forwardSolution.src[h].vertno.size();
+    }
+    MatrixX3f positions(nodes, 3);
+    Eigen::Index row = 0;
+    for (int h = 0; h < forwardSolution.src.size(); ++h) {
+        const SourceSpaceHemisphere* hemisphere = forwardSolution.src.hemisphereAt(h);
+        if (!hemisphere || h >= surfSet.size()) {
+            Log::warning("ConnectivityData: no surface for source space {}; the nodes have no positions", h);
+            m_matNodePositions.resize(0, 3);
+            return;
         }
-
-        matNodeVertRight.resize(rhHemi->cluster_info.centroidVertno.size(), 3);
-        for (int j = 0; j < matNodeVertRight.rows(); ++j) {
-            matNodeVertRight.row(j) = surfSet[1].rr().row(rhHemi->cluster_info.centroidVertno.at(j)) - surfSet[1].offset().transpose();
-        }
-    } else {
-        matNodeVertLeft.resize(forwardSolution.src[0].vertno.rows(), 3);
-        for (int j = 0; j < matNodeVertLeft.rows(); ++j) {
-            matNodeVertLeft.row(j) = surfSet[0].rr().row(forwardSolution.src[0].vertno(j)) - surfSet[0].offset().transpose();
-        }
-
-        matNodeVertRight.resize(forwardSolution.src[1].vertno.rows(), 3);
-        for (int j = 0; j < matNodeVertRight.rows(); ++j) {
-            matNodeVertRight.row(j) = surfSet[1].rr().row(forwardSolution.src[1].vertno(j)) - surfSet[1].offset().transpose();
+        const FreeSurferSurface& surface = surfSet[h];
+        for (Eigen::Index k = 0; k < hemisphere->vertno.size(); ++k, ++row) {
+            const auto vertex = hemisphere->sourceVertex(k);
+            if (!vertex) {
+                Log::warning("ConnectivityData: the nodes have no positions: {}", vertex.error().what());
+                m_matNodePositions.resize(0, 3);
+                return;
+            }
+            if (*vertex >= surface.rr().rows()) {
+                Log::warning("ConnectivityData: the nodes have no positions: vertex {} of source {} is not on the surface of {} vertices", *vertex, k, surface.rr().rows());
+                m_matNodePositions.resize(0, 3);
+                return;
+            }
+            positions.row(row) = surface.rr().row(*vertex) - surface.offset().transpose();
         }
     }
-
-    m_matNodePositions.resize(matNodeVertLeft.rows() + matNodeVertRight.rows(), 3);
-    m_matNodePositions << matNodeVertLeft, matNodeVertRight;
+    m_matNodePositions = std::move(positions);
 }
 
 //*******************************************************************************************************

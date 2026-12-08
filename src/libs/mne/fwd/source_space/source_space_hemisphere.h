@@ -32,6 +32,7 @@
 #include <mne/fwd/fwd_global.h>
 #include "source_space.h"
 #include <mne/fwd/forward_cluster_info.h>
+#include <mne/base/error.h>
 #include <mne/io/fiff/fiff_types.h>
 
 //=============================================================================================================
@@ -159,6 +160,33 @@ public:
      * @return true if hemisphere is clustered, false otherwise.
      */
     inline bool isClustered() const;
+
+    //=========================================================================================================
+    /**
+     * The vertex that stands for a source on the surface of the hemisphere: the centroid of its cluster for a
+     * clustered source space, whose vertno holds label ids, else the source's own vertex vertno(source).
+     *
+     * @param[in] source   Index of the source in this hemisphere, 0 to vertno.size() - 1.
+     *
+     * @return The vertex, a row of rr; ErrorCode::InvalidArgument if the source does not exist, the cluster
+     *         information does not cover the sources or the vertex is not on the surface.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] mne::Expected<int> sourceVertex(Eigen::Index source) const;
+
+    //=========================================================================================================
+    /**
+     * The vertices of each source of the hemisphere: those of its cluster for a clustered source space, else the
+     * source's own vertex.
+     *
+     * @return One list of vertices (rows of rr) per source, in the order of vertno; ErrorCode::InvalidArgument for
+     *         a cluster without vertices, cluster information that does not cover the sources or a vertex that is
+     *         not on the surface.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] mne::Expected<std::vector<Eigen::VectorXi>> sourceVertices() const;
 
     //=========================================================================================================
     /**

@@ -48,10 +48,11 @@ namespace mne
  */
 enum class ErrorCode
 {
-    Io,         /**< The file cannot be opened, read or written. */
-    Format,     /**< The file is not of the expected kind or is damaged. */
-    NotFound,   /**< The file is valid but does not hold what was asked for. */
-    Unsupported /**< No reader or registered backend handles this kind of file. */
+    Io,             /**< The file cannot be opened, read or written. */
+    Format,         /**< The file is not of the expected kind or is damaged. */
+    NotFound,       /**< The file is valid but does not hold what was asked for. */
+    Unsupported,    /**< No reader or registered backend handles this kind of file. */
+    InvalidArgument /**< The arguments do not fit together, e.g. a source vertex that is not on the surface (since 3.0.0). */
 };
 
 //=============================================================================================================

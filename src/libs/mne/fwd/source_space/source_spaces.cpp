@@ -36,6 +36,7 @@
 //=============================================================================================================
 
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <vector>
 
@@ -605,6 +606,66 @@ const SourceSpaceHemisphere* SourceSpaces::hemisphereAt(std::int32_t idx) const
     if (idx >= 0 && idx < static_cast<std::int32_t>(m_sourceSpaces.size()))
         return dynamic_cast<const SourceSpaceHemisphere*>(m_sourceSpaces[idx].get());
     return nullptr;
+}
+
+//=============================================================================================================
+
+int SourceSpaces::hemiOf(std::int32_t idx) const
+{
+    const SourceSpaceHemisphere* hemisphere = hemisphereAt(idx);
+    if (!hemisphere) {
+        return -1;
+    }
+    if (hemisphere->id == FIFFV_MNE_SURF_LEFT_HEMI) {
+        return 0;
+    }
+    if (hemisphere->id == FIFFV_MNE_SURF_RIGHT_HEMI) {
+        return 1;
+    }
+    return idx == 0 ? 0 : 1;
+}
+
+//=============================================================================================================
+
+Expected<SourceLocation> SourceSpaces::locate(Eigen::Index source) const
+{
+    Eigen::Index first = 0;
+    for (std::int32_t space = 0; space < size(); ++space) {
+        const Eigen::Index count = m_sourceSpaces[static_cast<std::size_t>(space)]->vertno.size();
+        if (source < first || source >= first + count) {
+            first += count;
+            continue;
+        }
+        const SourceSpaceHemisphere* hemisphere = hemisphereAt(space);
+        if (!hemisphere || hemiOf(space) < 0) {
+            return fail(ErrorCode::InvalidArgument, "source {} lies in source space {}, which is not a surface hemisphere", source, space);
+        }
+        SourceLocation location;
+        location.hemi = hemiOf(space);
+        location.space = space;
+        location.index = source - first;
+        const auto vertex = hemisphere->sourceVertex(location.index);
+        if (!vertex) {
+            return std::unexpected(vertex.error());
+        }
+        location.vertex = *vertex;
+        location.position = hemisphere->rr.row(location.vertex).transpose();
+        const char* hemiName = location.hemi == 0 ? "lh" : "rh";
+        if (hemisphere->isClustered()) {
+            const ForwardClusterInfo& clusters = hemisphere->cluster_info;
+            const auto k = static_cast<std::size_t>(location.index);
+            if (k >= clusters.clusterVertnos.size() || clusters.clusterVertnos[k].size() == 0) {
+                return fail(ErrorCode::InvalidArgument, "cluster {} of the {} hemisphere has no vertices", k, hemiName);
+            }
+            location.vertices = clusters.clusterVertnos[k];
+            location.name = k < clusters.clusterLabelNames.size() ? std::format("{} {}", hemiName, clusters.clusterLabelNames[k]) : std::format("{} cluster {}", hemiName, k);
+        } else {
+            location.vertices = Eigen::VectorXi::Constant(1, location.vertex);
+            location.name = std::format("{} vertex {}", hemiName, location.vertex);
+        }
+        return location;
+    }
+    return fail(ErrorCode::InvalidArgument, "source {} of source spaces with {} sources", source, first);
 }
 
 //=============================================================================================================

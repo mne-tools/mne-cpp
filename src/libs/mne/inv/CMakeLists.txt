@@ -42,6 +42,7 @@ set(SOURCES
     morph/source_morph.cpp
     resolution_matrix.cpp
     label_time_course.cpp
+    noise_whitener.cpp
     vector_source_estimate.cpp
     vol_source_estimate.cpp
     inverse_operator.cpp
@@ -91,6 +92,7 @@ set(HEADERS
     morph/source_morph.h
     resolution_matrix.h
     label_time_course.h
+    noise_whitener.h
     vector_source_estimate.h
     vol_source_estimate.h
     inverse_operator.h
