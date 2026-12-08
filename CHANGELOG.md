@@ -2706,6 +2706,58 @@ Qt item models that MNE Analyze 2.x and MNE Analyze Studio still use: `kit/` (`P
 - **examples**: `ex_connectivity` and `ex_connectivity_comparison` place the sources of a clustered inverse at their
   cluster centroids (`cluster_info.centroidVertno`) in the brain scene instead of using the label ids as vertices.
 
+
+### MNE Analyze Studio retired; MNE Browse plots and exports through mne_viz (T15.7, T18.10; D24, D44)
+
+**MNE Analyze Studio is removed** (D24). Its agent host is replaced by the command registry and the MCP gateway
+`mne_mcp`, its workflows by MNA pipelines and setups. The application (`src/apps/mne_analyze_studio`: Workbench,
+Neuro Kernel, Skill Host, the SDK, the extensions and skills, the demo workflows and `run.sh`) and its tests are gone;
+there is no `mne_analyze_studio*` target and no `BUILD_MNE_ANALYZE_STUDIO` option any more.
+
+| Analyze Studio | Now |
+|---|---|
+| Skill Host and skills (`mne.skills.temporal_filter`, `mne.skills.source_estimation`) | commands in the registry, exposed to agents by `mne_mcp` |
+| MNA project skills `read_mna`, `write_mna`, `run_mna_graph` | `mne_show_mna`, `MnaFile::read()`/`MnaFile::write()` (`mne_mna`), MNA graph execution in `mne_engine` |
+| Neuro Kernel; MCP router and JSON-RPC sockets | the engine in each application; the control channel and `mne_mcp` |
+| Workbench chat and LLM tool planner | the user's MCP client |
+| `doc/website/docs/manual/analyze-studio.mdx`, `mne-analyze-studio.mdx` | short "retired" pages pointing to the [Automation Architecture](https://mne-cpp.github.io/docs/development/automation-architecture) (new section "Migration from MNE Analyze Studio") and `mne_mcp` |
+
+- **Removed tests:** `test_studio_core`, `test_studio_raw_model`, `test_studio_neuro_kernel`, `test_studio_skill_host`,
+  `test_studio_mna_skills`, `test_studio_extension_widgets`, `test_studio_dummy3d_view`,
+  `test_mne_analyze_studio_core_capabilities`, `test_mne_analyze_studio_workflow_integration`,
+  `test_mne_analyze_studio_workbench`, `test_mne_analyze_studio_scene_jsonrpc`, `test_mna_skill_graph_equivalence`;
+  the `mne_analyze_studio_app` kind of `mne_doc_shots` with its three screenshots and goldens.
+- **Removed from `mne_viz_qt`** (used only by the Studio): `TimeRulerWidget`, `TimeRulerEventMark`,
+  `TimeRulerReferenceMark` (`viewers/helpers/timerulerwidget.h`), `PreprocessingOperator`
+  (`viewers/helpers/preprocessing_operator.h`) and `ChannelInfoModel::assignedOperatorsChanged()`. What remains of
+  the QWidget forms and views in `mne_viz_qt` is listed for MNE Analyze 2.x (TASK 16) only.
+- **SOUP:** `curl`, which only the Studio's assistant called, leaves the SOUP list and the privacy notes.
+
+**MNE Browse draws its filter and butterfly plots with `mne_viz`** (T18.10, D44). Both were `QGraphicsScene`s
+exported by painting on `SVGWriter`; they are now `mne_viz` figures in a `FigureView` hosted by `RenderSurfaceView`,
+the same in every backend, and **Export plot** writes SVG or PNG with the toolkit-free `FigureWriter::write()` (the
+menu entries and formats are unchanged; a file name without extension gets the one of the chosen filter).
+
+| Before | Now |
+|---|---|
+| `FilterPlotScene` (MNE Browse) | `viz::FilterResponseFigure::set_plot()` with a `FilterResponsePlot` that draws the phase beside the magnitude (`set_phase()`, `set_phase_color()`) |
+| `ButterflyScene`, `ButterflySceneItem`, `LayoutScene` (MNE Browse) | `viz::ButterflyFigure` with `set_axes()` (title, time axis in ms, amplitude axis in fT/cm, fT or µV, crosshair readout under the pointer), `set_gfp()` (global field power per average) and `Channel::color`; `ButterflyPlot::Axes`, `set_gfp()`, `plot_area()`, `time_at()`, `value_at()` |
+| `qt::SVGWriter` + `QPainter`, `QImage::save()` for plot exports | `viz::FigureWriter::write(figure, path, scale)`: `.svg` with `write_svg()`, `.png` with `to_raster()` and the bundled fonts |
+
+- With several evoked sets selected the butterfly plot now shows all of them, one colour per set (before, the
+  topmost set covered the others); a single set keeps one colour per channel.
+- `SVGWriter` stays in `mne_viz_qt` for the raw data view of MNE Analyze 2.x (TASK 16).
+- Qt usage ceilings: `viz_qt` 1,485 -> 1,384 tokens, `mne_browse` 4,499 -> 4,180 tokens; traceability floor of
+  `viz_qt` 23 -> 19 with its deleted classes, `mri` 1 -> 6 and `fs` 4 -> 5 by naming their existing tests.
+
+### Fixes for staging CI (8 Dec 2026, second round)
+
+- MNE Browse's butterfly scene no longer names the `mne::viz` namespaces that none of its headers declare (MSVC and
+  GCC builds of its moc sources); `ImagePlot::set_time_frequency` finds the largest power in a loop (GCC 14 false
+  `-Wmaybe-uninitialized` in Eigen's `maxCoeff`); `ex_engine` bounds the median closed-loop latency instead of the
+  minimum, because a pulse delayed past the next trigger on a loaded runner is measured from that trigger.
+- The `mne-cpp-test-data` submodule is restored after a commit had replaced it by a local link.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
