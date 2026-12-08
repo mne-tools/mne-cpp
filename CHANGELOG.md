@@ -2598,6 +2598,103 @@ pick moves the crosshair.
 `scene_only` screenshot kind renders MNE Inspect's multimodal scene with the software renderer instead of a
 placeholder (new shot `inspect-multimodal/scene` on the multimodal manual page).
 
+
+### One form and view path: MNE Browse, the tools and the examples leave the QWidget plots and views of `mne_viz_qt` (TASK 15, N10/P15; D44, T18.10)
+
+**New in `mne_viz` (no Qt, `@since 3.0.0`).**
+
+- **`ChartFigure`** (`figures/chart_figure.h`), a `SceneFigure` that draws any chart through a painter function.
+  `ChartFigure::painter_of(chart)` makes that function for `LineChart`, `ImagePlot`, `BarChart`, `SplinePlot`,
+  `VectorPlot` and the other charts that draw into a `Canvas`. A `FigureView` shows the figure on screen, in
+  `qt::RenderSurfaceView` or `sdl::SDLHost`, and `picture()` renders it at any size for `FigureWriter`.
+- **`PanelView`** (`panels/panel_view.h`), a `RenderSurfaceClient` that shows a `Panel` in one surface: its form in a
+  `FormView` at the top (at most 60 % of the height) and its figure, if it has one, in a `FigureView` below. It is
+  the toolkit-free counterpart of `qt::PanelWidget`.
+- **`RawTraceBuffer`** (`views/raw_trace_buffer.h`), a `TraceBuffer` that describes its channels with a measurement
+  info: FIFF kinds, units, scales and bad channels, plus virtual channels. `set_info()` also takes over the sampling
+  rate, and `mark_bad()` updates the info. It is ported from `qt::ChannelDataModel`.
+- `ImagePlot::set_data(const Eigen::MatrixXd&)` and
+  `ImagePlot::set_time_frequency(tf, sample_rate, lower_hz, upper_hz, tmin)`, which draws a time-frequency map with
+  axes in seconds and Hz.
+
+**Removed from `mne_viz_qt`.** About 2,700 lines and 9 API classes were removed. Old -> new:
+
+| Removed (`mne::viz::qt`) | Use instead (`mne::viz`) |
+|---|---|
+| `LinePlot` | `LineChart`, on screen as `ChartFigure` in a `FigureView` |
+| `HeatmapPlot` | `ImagePlot` (`set_data(matrix)`) |
+| `TimeFrequencyPlot` | `ImagePlot::set_time_frequency()` |
+| `Plot`, `AxesWidget` | `VectorPlot` / `LineChart` |
+| `FilterPlot` | `FilterResponsePlot`, on screen as `FilterResponseFigure` |
+| `FigureExporter` | `FigureWriter` (`FigureWriter::save(chart.render(...))`) |
+| `ChannelDataModel`, `ChannelDisplayInfo`, `DetrendMode` | `RawTraceBuffer`, `TraceBuffer::ChannelSpec`, `viz::Detrend` |
+| `PanelWidget` (outside MNE Analyze) | `PanelView` in `qt::RenderSurfaceView` or `sdl::SDLHost` |
+| `SceneViewport` (MNE Browse) | `FigureView` in `qt::RenderSurfaceView` |
+| `detail/layout_reset.h`, `detail/scoped_flag.h` | not needed |
+| `plots/helpers/svg_writer.h` | `services/svg_writer.h` (same class `qt::SVGWriter`, now a Qt host service for the vector export of QPainter-drawn widgets) |
+
+`viz_qt` now holds its host, its renderer and its services. The only other files left are the QWidget forms, views and
+Qt item models that MNE Analyze 2.x and MNE Analyze Studio still use: `kit/` (`PanelWidget`, `SettingsPanel`,
+`ItemListView`, `ItemTreeView`, `SceneViewport`), `viewers/` (`AbstractView`, `MultiView`, `MultiViewWindow`,
+`ProgressView`, `BidsViewModel`, `ChannelInfoModel`, `EvokedSetModel`, `PreprocessingOperator`, `SelectionItem`,
+`TimeRulerWidget`) and `detail/map_value.h`. `backend_structure_policy.json` lists these 31 files under
+"TASK 16 (MNE Analyze 2.x) / T15.7 (MNE Analyze Studio)", and the list may only shrink.
+
+**MNE Browse.**
+- The raw view draws a `RawTraceBuffer`.
+- The channel selection dock is a `PanelView` and the average window's layout is a `FigureView`, each in a
+  `qt::RenderSurfaceView`.
+- The channel tables show a `viz::ChannelTable`. The channel info window keeps the table and shows it in a
+  `QStandardItemModel`, with cells centred and no row header.
+- Selections are `SensorLayout::Sensor` and `AverageLayoutFigure::Channel` instead of `SelectionItem`.
+- `FilterOperator` stands alone and needs no Qt (`std::string` name, `int` FFT length).
+- The `assignedOperatorsChanged` signal of `RawModel` was never connected and is gone.
+- The channel selection panel now stores its settings in the application's own settings under `ChannelSelection`,
+  instead of `QSettings("MNECPP")/MNEBrowse`.
+- Qt use went down from 4,512 to 4,499 tokens.
+
+**Examples.**
+- The example window library (`ex_brain_scene_window`) shows any render surface client (`show_surface`), or several
+  as workbench tiles (`show_tiles`), in Qt or SDL; `--backend qt|sdl` picks the backend.
+- `ex_plot_widgets` needs no Qt. It shows the chart types of `mne_viz` as `ChartFigure` tiles (`--show qt|sdl`,
+  `--frames N`) and was moved to the Qt-free examples. `ex_acq_oddball` needs no Qt either.
+- The examples that saved `LinePlot` or `HeatmapPlot` figures now draw `LineChart` or `ImagePlot` and save with
+  `FigureWriter`: `ex_dsp_filter`, `ex_read_evoked`, `ex_read_raw`, `ex_averaging`, `ex_inverse_mne`,
+  `ex_inverse_cmne`, `ex_acq_record`, `ex_read_epochs`, `ex_connectivity_metrics` and `ex_dsp_spectral`.
+- The following examples show their plots and panels as tiles of one workbench in Qt or SDL: `ex_plot_raw`,
+  `ex_spectral`, `ex_tf_plot` (a `TimeFrequencyPanel` in a `PanelView`), `ex_histogram`, `ex_connectivity` and
+  `ex_connectivity_comparison` (a `ConnectivityPanel` next to the brain scene). The connectivity examples no longer
+  open their unused Qt plot windows.
+- `ex_acq_devices` feeds its trace browser from a `RawTraceBuffer`. `ex_viz_figures` shows a panel through a
+  `PanelView`. `ex_acq_scope` saves its scope widget through `FigureWriter`, at a device pixel ratio of 1.
+- The gallery moved `ex_plot_raw`, `ex_plot_widgets`, `ex_spectral` and `ex_tf_plot` from the `viz_qt` category to
+  `viz`.
+
+**Tests.**
+- `test_viz_qt_plots` became `test_viz_charts`, which tests the charts without Qt.
+- `test_viz_figure_view` tests `ChartFigure` and `PanelView`, and `test_viz_trace_buffer` tests `RawTraceBuffer`.
+- `test_viz_qt_viewers2` runs the trace browser on `RawTraceBuffer`.
+- `test_engine_evoked_stream` uses the Qt-free `FilterOperator`.
+- `audit_example_figures.py` looks for `FigureWriter::save` only.
+
+**Ceilings (only down).**
+- Qt usage: `mne_viz_qt` went from 1,658 to 1,485 tokens, and its public Qt header includes from 42 to 34. MNE Browse
+  went from 4,512 to 4,499.
+- Access headers of `mne_viz_qt`: 180 includes / 9,800 lines down to 74 / 4,400.
+- Relative includes of `mne_viz_qt`: 16 down to 11.
+- Traceability: the floor of `viz_qt` falls with its 9 removed tested classes, from 32 to 23. The floor of `viz`
+  rises from 226 to 237: `ChartFigure`, `PanelView` and `RawTraceBuffer`, plus eight classes whose tests already
+  existed and are now named in the registry (`ElectrodeObject`, `GeometryInfo`, `MeshInterpolation`,
+  `SourceDataWorker`, `SensorInterpolationMatrixWorker`, `SourceInterpolationMatrixWorker`, `PickResult`,
+  `SceneLayer`). In total, 645 classes name their test instead of 643.
+
+### Fixes for staging CI (8 Dec 2026)
+
+- The brain scene tree walks its subtrees recursively and MNE Analyze's data tree appends child ids one by one (GCC 14
+  false `-Wstringop-overflow`); `ex_brain_scene`'s window library is built in WebAssembly too, its plain executable not.
+- `blochsim://` publishes a TR's echo time and count before its samples, so a reader that sees the samples reads the
+  matching status (a race in `test_acq_blochsim` under RealtimeSanitizer).
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
