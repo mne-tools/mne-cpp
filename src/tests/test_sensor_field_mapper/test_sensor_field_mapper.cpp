@@ -21,6 +21,7 @@
 #include <mne/viz/backends/qt/services/qtconversions.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
 
 #include <Eigen/Core>
 
@@ -60,6 +61,7 @@ private slots:
     void contourStep();
     void sphereFit();
     void fieldMapsMatchPython();
+    void fieldMapsInMriFrame();
 };
 
 void TestSensorFieldMapper::defaultsAndBaseline()
@@ -263,6 +265,65 @@ void TestSensorFieldMapper::fieldMapsMatchPython()
         2.0390137358e-13f;
     QVERIFY2((megMapped - megExpected).cwiseAbs().maxCoeff() < 1e-3f * megExpected.cwiseAbs().maxCoeff(),
              qPrintable(QStringLiteral("max diff %1").arg((megMapped - megExpected).cwiseAbs().maxCoeff())));
+}
+
+void TestSensorFieldMapper::fieldMapsInMriFrame()
+{
+    // The brain view shows the head, the helmet and the sensors in MRI coordinates: mapped there with the head to MRI
+    // transform, a field is the same as mapped in head coordinates, on the helmet and on the head, MEG and EEG
+    const QString data = QCoreApplication::applicationDirPath() + QStringLiteral("/../resources/data/mne-cpp-test-data/MEG/sample/");
+    const Evoked evoked = read_evoked((data + QStringLiteral("sample_audvis-ave.fif")).toStdU16String(), 0).value();
+    const auto headMri = read_trans((data + QStringLiteral("all-trans.fif")).toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    QVERIFY(headMri.has_value());
+    QVERIFY(headMri->trans.col(3).head<3>().norm() > 0.01f);
+
+    MatrixX3f headRr(6, 3);
+    headRr << 0.09f, 0.0f, 0.04f, -0.09f, 0.0f, 0.04f, 0.0f, 0.09f, 0.04f, 0.0f, -0.09f, 0.04f, 0.0f, 0.0f, 0.13f, 0.05f, 0.05f, 0.1f;
+    MatrixX3f helmetRr(6, 3);
+    helmetRr << 0.10f, 0.0f, 0.06f, -0.10f, 0.0f, 0.06f, 0.0f, 0.11f, 0.05f, 0.0f, -0.10f, 0.06f, 0.0f, 0.0f, 0.14f, 0.06f, 0.06f, 0.11f;
+    MatrixX3i tris(4, 3);
+    tris << 0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4;
+    const auto toMri = [&headMri](const MatrixX3f& rr) {
+        return MatrixX3f((rr.rowwise().homogeneous() * headMri->trans.transpose()).leftCols<3>());
+    };
+    const Matrix3f rotation = headMri->trans.topLeftCorner<3, 3>();
+    const auto surfacesIn = [&](bool mri) {
+        auto head = std::make_shared<BrainSurface>();
+        head->createFromData(mri ? toMri(headRr) : headRr, tris, to_color(QColor(Qt::gray)));
+        auto helmet = std::make_shared<BrainSurface>();
+        const MatrixX3f helmetNn = helmetRr.rowwise().normalized();
+        helmet->createFromData(mri ? toMri(helmetRr) : helmetRr, mri ? MatrixX3f(helmetNn * rotation.transpose()) : helmetNn, tris, to_color(QColor(Qt::gray)));
+        return std::map<std::string, std::shared_ptr<BrainSurface>>{{"bem_head", head}, {"sens_surface_meg", helmet}};
+    };
+
+    const int t = 180;
+    const auto mapped = [&](const std::shared_ptr<Eigen::MatrixXf>& mapping, const VectorXi& pick) {
+        VectorXf meas(pick.size());
+        for (int i = 0; i < meas.size(); ++i) {
+            meas(i) = static_cast<float>(evoked.data(pick(i), t));
+        }
+        return VectorXf(*mapping * meas);
+    };
+    for (const bool onHead : {false, true}) {
+        SensorFieldMapper inHead;
+        inHead.setEvoked(evoked);
+        inHead.setMegFieldMapOnHead(onHead);
+        QVERIFY(inHead.buildMapping(surfacesIn(false), mne::Transform(), false));
+        SensorFieldMapper inMri;
+        inMri.setEvoked(evoked);
+        inMri.setMegFieldMapOnHead(onHead);
+        QVERIFY(inMri.buildMapping(surfacesIn(true), *headMri, true));
+        QCOMPARE(inMri.megSurfaceKey(), std::string(onHead ? "bem_head" : "sens_surface_meg"));
+
+        const VectorXf megHead = mapped(inHead.megMapping(), inHead.megPick());
+        const VectorXf megMri = mapped(inMri.megMapping(), inMri.megPick());
+        QVERIFY2((megMri - megHead).cwiseAbs().maxCoeff() < 1e-3f * megHead.cwiseAbs().maxCoeff(),
+                 qPrintable(QStringLiteral("MEG on the %1: max diff %2 of %3").arg(onHead ? "head" : "helmet").arg((megMri - megHead).cwiseAbs().maxCoeff()).arg(megHead.cwiseAbs().maxCoeff())));
+        const VectorXf eegHead = mapped(inHead.eegMapping(), inHead.eegPick());
+        const VectorXf eegMri = mapped(inMri.eegMapping(), inMri.eegPick());
+        QVERIFY2((eegMri - eegHead).cwiseAbs().maxCoeff() < 1e-3f * eegHead.cwiseAbs().maxCoeff(),
+                 qPrintable(QStringLiteral("EEG: max diff %1").arg((eegMri - eegHead).cwiseAbs().maxCoeff())));
+    }
 }
 
 QTEST_GUILESS_MAIN(TestSensorFieldMapper)

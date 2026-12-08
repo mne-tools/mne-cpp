@@ -328,19 +328,15 @@ bool SensorFieldMapper::buildMapping(
             auto templates = mne::SensorCoilSet::read_coil_defs(mne::resource_path("general/coilDefinitions/coil_def.dat"));
 
             if (templates) {
+                // The coils and the origin go to the frame of the surface: MRI when the head to MRI transform
+                // applies, which moves the helmet there as well as the sensors, else head
                 mne::Transform devToTarget;
-                if (m_megOnHead && !headMri.empty()) {
-                    if (!devHead.empty()) {
-                        devToTarget = mne::Transform::combine(
-                            FIFFV_COORD_DEVICE, FIFFV_COORD_MRI,
-                            devHead, headMri);
-                    }
-                } else if (!devHead.empty()) {
-                    devToTarget = devHead;
+                if (!devHead.empty()) {
+                    devToTarget = headMri.empty() ? devHead : mne::Transform::combine(FIFFV_COORD_DEVICE, FIFFV_COORD_MRI, devHead, headMri);
                 }
 
                 Eigen::Vector3f origin = fittedOrigin;
-                if (m_megOnHead && !headMri.empty())
+                if (!headMri.empty())
                     origin = applyTransform(origin, headMri);
 
                 auto coils = templates->create_meg_coils(

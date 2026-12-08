@@ -372,6 +372,20 @@ void TestVizBrainSceneIntegration::brainView_constructAndSetters()
     QVERIFY(std::fabs(fiducials[FIFFV_POINT_LPA].x() + 0.07137661f) < 1e-6f);
     QVERIFY(!modelView.loadTransformation(std::filesystem::path(dir.filePath(QStringLiteral("missing-trans.fif")).toStdU16String())));
     QVERIFY(modelView.loadTransformation(transPath));
+    // The helmet follows the transform in either order of loading, into MRI coordinates
+    {
+        BrainSceneTree laterTree;
+        BrainSceneView later;
+        later.setTree(&laterTree);
+        QVERIFY(later.loadTransformation(transPath));
+        QVERIFY(later.loadSensors(avePath));
+        const Eigen::MatrixX3f before = modelView.surfaces().at("sens_surface_meg")->vertexPositions();
+        const Eigen::MatrixX3f after = later.surfaces().at("sens_surface_meg")->vertexPositions();
+        QCOMPARE(after.rows(), before.rows());
+        QVERIFY((after - before).cwiseAbs().maxCoeff() < 1e-6f);
+        later.clearTransformation();
+        QVERIFY((later.surfaces().at("sens_surface_meg")->vertexPositions() - before).rowwise().norm().mean() > 0.01f);
+    }
     // The dipole (head coordinates) follows the transform like the sensors: a ray through the view centre
     // picks it only where MNE-Python's apply_trans puts head (0, 0, 50) mm, 41 mm from the untransformed spot
     modelView.showSingleView();

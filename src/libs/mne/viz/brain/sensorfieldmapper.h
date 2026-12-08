@@ -212,7 +212,9 @@ public:
      *
      * Needs the caller's surface map to locate the helmet and/or head
      * surface.  Also needs the head-to-MRI transformation and whether
-     * sensor transforms should be applied.
+     * sensor transforms should be applied.  When they apply, the helmet and
+     * the head surface must be in MRI coordinates, as the brain view shows
+     * them; else both are in head coordinates.
      *
      * @param[in] surfaces          All surfaces keyed by name.
      * @param[in] headToMriTrans    Head → MRI coordinate transform.

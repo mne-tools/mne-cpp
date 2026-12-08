@@ -2094,6 +2094,8 @@ bool BrainSceneView::loadSensors(const std::filesystem::path& fifPath)
         m_tree->addDigitizerData(result.digitizerPoints.points());
     }
     m_cardinalDigPoints = result.digitizerPoints.pick_types({FIFFV_POINT_CARDINAL});
+    // The helmet is in head coordinates; a head to MRI transform loaded before moves it to MRI as the sensors
+    refreshSensorTransforms();
     updateSceneBounds();
     requestUpdate();
     return true;
