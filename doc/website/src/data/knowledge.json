@@ -2023,6 +2023,7 @@
         "fwd",
         "viz_qt",
         "viz",
+        "dsp",
         "fs",
         "io",
         "core",
