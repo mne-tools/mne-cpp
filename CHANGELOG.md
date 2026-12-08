@@ -2695,6 +2695,17 @@ Qt item models that MNE Analyze 2.x and MNE Analyze Studio still use: `kit/` (`P
 - `blochsim://` publishes a TR's echo time and count before its samples, so a reader that sees the samples reads the
   matching status (a race in `test_acq_blochsim` under RealtimeSanitizer).
 
+
+### Fixes for the connectivity examples (8 Dec 2026)
+
+- **viz (brain)**: `GeometryInfo::scdcInterpolationMat` and `GeometryInfo::scdc` no longer index out of bounds when a
+  source vertex or a neighbour index is not on the mesh (for example the label ids that a clustered source space keeps
+  as its `vertno`). Such sources keep an empty interpolation column (an infinite distance column in `scdc`) and are
+  reported with one warning. Previously the brain scene crashed with `EXC_BAD_ACCESS` while loading the source
+  estimate of `ex_connectivity` and `ex_connectivity_comparison` (Qt and SDL windows).
+- **examples**: `ex_connectivity` and `ex_connectivity_comparison` place the sources of a clustered inverse at their
+  cluster centroids (`cluster_info.centroidVertno`) in the brain scene instead of using the label ids as vertices.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
