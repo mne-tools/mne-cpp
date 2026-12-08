@@ -19,17 +19,9 @@ class mne::viz::SourceEstimateSession
 
 Manages source estimate data: async loading, time-point navigation, colormap/threshold control, and real-time streaming via [`SourceStream`](/docs/api/viz/source-stream).
 
-[BrainView](/docs/api/viz-qt/brain-view) delegates all source-estimate operations to this component, keeping its own code free of STC lifecycle details.
+BrainView delegates all source-estimate operations to this component, keeping its own code free of STC lifecycle details.
 
 Source estimate lifecycle manager.
-
-### Inheritance
-
-```mermaid
-classDiagram
-    SourceEstimateSession <|-- SourceEstimateManager
-    click SourceEstimateManager href "../../viz-qt/source-estimate-manager/"
-```
 
 ---
 

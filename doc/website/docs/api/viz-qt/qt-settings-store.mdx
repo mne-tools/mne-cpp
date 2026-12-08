@@ -17,7 +17,7 @@ Minimal include: `#include <mne/viz/backends/qt/services/qtsettingsstore.h>`
 class mne::viz::qt::QtSettingsStore
 ```
 
-[`SettingsStore`](/docs/api/viz/settings-store) on a QSettings, which it does not own.
+[`SettingsStore`](/docs/api/viz/settings-store) on a QSettings: the application's own, or one it is given and does not own.
 
 Booleans, integers and numbers are written as such, so settings written before keep their types.
 
@@ -33,12 +33,30 @@ classDiagram
 
 ## Public Methods
 
+### QtSettingsStore()
+
+Stores in the application's settings (a default-constructed QSettings: organisation and application name).
+
+---
+
 ### QtSettingsStore(settings)
 
 **Parameters:**
 
 - **settings** : *QSettings &*
   Settings to read and write; must outlive the store.
+
+---
+
+### ~QtSettingsStore()
+
+---
+
+### QtSettingsStore()
+
+---
+
+### operator=()
 
 ---
 

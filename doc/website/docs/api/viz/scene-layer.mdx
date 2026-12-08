@@ -21,10 +21,10 @@ Opaque, type-erased handle to a layer payload.
 
 The payload is owned by the caller (e.g. the plugin that loaded the data) and supplied as a `std::shared_ptr<void>` so the scene neither owns nor inspects it. The scene only needs the `mne::viz::SceneLayer::kind` "kind", the `id`, and the generic visibility / opacity flags to drive draw order; the renderer downcasts the payload by `mne::viz::SceneLayer::kind` "kind".
 
-This indirection keeps `3d/scene/` free of QRhi includes and means new renderables (sEEG, ECoG, future fNIRS optodes, …) plug in without touching this header.
+This indirection keeps the scene free of renderer types and means new renderables (sEEG, ECoG, future fNIRS optodes, …) plug in without touching this header.
 
 ```cpp title="src/examples/ex_brain_scene/main.cpp"
-MultimodalScene scene;
+SceneState scene; // the layers, time cursor and picks MNE Inspect's docks share
 scene.registerBoundsFn(SceneLayerKind::Electrode, [](const SceneLayer& layer, Vector3f& bbMin, Vector3f& bbMax) {
     const auto* object = static_cast<const ElectrodeObject*>(layer.payload.get());
     const Eigen::MatrixX3f positions = object->implantation().positions();
@@ -49,18 +49,18 @@ scene.worldBounds(bbMin, bbMax); // union over visible layers with a bounds func
 
 ## Example
 
-- Start here: [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Start here: [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 - Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
 - Build target: `ex_brain_scene` (runs under CTest)
 
 ## Used in examples
 
-### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
 
-3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 
-````cpp title="src/examples/ex_brain_scene/main.cpp, line 294"
-MultimodalScene scene;
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 453"
+SceneState scene; // the layers, time cursor and picks MNE Inspect's docks share
 scene.registerBoundsFn(SceneLayerKind::Electrode, [](const SceneLayer& layer, Vector3f& bbMin, Vector3f& bbMax) {
     const auto* object = static_cast<const ElectrodeObject*>(layer.payload.get());
     const Eigen::MatrixX3f positions = object->implantation().positions();

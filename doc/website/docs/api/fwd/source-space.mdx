@@ -359,7 +359,7 @@ void write_source_space_figure(const BEMSurface& skull, const SourceSpaces& src,
 
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 
-````cpp title="src/examples/ex_plot_forward/main.cpp, line 107"
+````cpp title="src/examples/ex_plot_forward/main.cpp, line 109"
 const Eigen::VectorXi& labelIds = annotation->second.getLabelIds();
 const SourceSpace& space = sourceSpace[hemi];
 std::map<int, std::vector<Eigen::Vector3f>> byParcel;

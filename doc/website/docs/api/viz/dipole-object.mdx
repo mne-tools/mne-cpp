@@ -134,17 +134,17 @@ Test ray intersection with dipoles.
 
 ## Example
 
-- Start here: [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Start here: [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 - Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
 - Build target: `ex_brain_scene` (runs under CTest)
 
 ## Used in examples
 
-### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
 
-3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 
-````cpp title="src/examples/ex_brain_scene/main.cpp, line 388"
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 547"
 weak.Q = Vector3f(10e-9f, 0.0f, 0.0f);
 dipoles.push_back(strong);
 dipoles.push_back(weak);
@@ -160,7 +160,7 @@ ok &= expect(dipoleGlyphs.instanceCount() == 2 && pickedDipole == 1 && dipoleDis
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 301"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 303"
 DipoleObject arrows;
 arrows.load(ecds);
 ````
@@ -169,7 +169,7 @@ arrows.load(ecds);
 
 Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 298"
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 300"
 DipoleObject arrows;
 arrows.load(ecds);
 ````

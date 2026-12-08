@@ -21,6 +21,15 @@ Splits a view into 1 to 4 panes with draggable splitters.
 
 Two panes sit side by side, three panes are one full-width pane above two, four panes form a 2 x 2 grid. The splitters sit at fractions of the width and height, clamped to 0.15 .. 0.85, and no pane gets narrower than the minimum pane size.
 
+```cpp title="src/examples/ex_brain_scene/main.cpp"
+PaneLayout layout; // the panes of a multi-pane brain view
+layout.set_split_x(0.25f);
+const PixelSize canvas{800, 600};
+const PixelRect left = layout.slot_rect(0, 2, canvas);
+const PixelRect bottomRight = layout.slot_rect(2, 3, canvas);
+const SplitterHit onBar = layout.hit_test_splitter(Point{200.0, 300.0}, 2, canvas);
+```
+
 ---
 
 ## Public Methods
@@ -215,7 +224,26 @@ Moves the dragged splitter (or both) to the pointer.
 
 ## Example
 
-No example of its own: Pane geometry and splitters of the multi-view 3-D brain view; driven by BrainViewInteraction and wrapped by viz::qt::MultiViewLayout.
+- Start here: [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+- Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
+- Build target: `ex_brain_scene` (runs under CTest)
+
+## Used in examples
+
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
+
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 620"
+PaneLayout layout; // the panes of a multi-pane brain view
+layout.set_split_x(0.25f);
+const PixelSize canvas{800, 600};
+const PixelRect left = layout.slot_rect(0, 2, canvas);
+const PixelRect bottomRight = layout.slot_rect(2, 3, canvas);
+const SplitterHit onBar = layout.hit_test_splitter(Point{200.0, 300.0}, 2, canvas);
+ok &= expect(left == PixelRect{0, 0, 200, 600} && bottomRight == PixelRect{200, 300, 600, 300} && onBar == SplitterHit::Vertical,
+             "PaneLayout: a 25 % split puts the bar at x = 200");
+````
 
 ## Authors of this file
 

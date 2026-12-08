@@ -139,17 +139,17 @@ filterBadChannels Filters bad channels from distance table.
 
 ## Example
 
-- Start here: [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Start here: [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 - Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
 - Build target: `ex_brain_scene` (runs under CTest)
 
 ## Used in examples
 
-### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
 
-3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 
-````cpp title="src/examples/ex_brain_scene/main.cpp, line 226"
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 388"
 MatrixX3f sensors(2, 3);
 sensors << -0.2f, 0.1f, 0.5f,                                                             // above vertex 0
     3.1f, 2.9f, 0.4f;                                                                     // above vertex 15

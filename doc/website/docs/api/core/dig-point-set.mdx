@@ -225,7 +225,7 @@ Moves every point that shares the frame of the LPA, nasion and RPA points into t
 
 Coregistration workflow: fit digitizer points to the head surface with ICP.
 
-````cpp title="src/examples/ex_coreg/main.cpp, line 263"
+````cpp title="src/examples/ex_coreg/main.cpp, line 268"
 // read digitizer data
 const DigPointSet dig = read_dig_fif(parser.value(digOption).toStdString()).value();
 DigPointSet digSetSrc = dig.pick_types({FIFFV_POINT_CARDINAL}); // Fiducials Head-Space

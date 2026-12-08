@@ -98,24 +98,28 @@ mne::RasterImage to_rgb(const Image& image)
 }
 ````
 
-### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
 
-3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 
-````cpp title="src/examples/ex_brain_scene/main.cpp, line 133"
-    const auto image = std::make_shared<const Image>(snapshot.render(static_cast<int>(kSize), static_cast<int>(kSize), 2.0));
-    const double left = pane * kSize;
-    canvas.draw_image(Rect{left, kTitle, kSize, kSize}, image, true);
-    canvas.set_pen(text);
-    canvas.draw_text(Rect{left, 0.0, kSize, kTitle}, Align::HCenter | Align::VCenter, title);
-};
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 78"
+/** @return Whether a picture shows more than its black background. */
+bool any_of_rgb(const Image& image)
+{
+    for (std::size_t i = 0; i + 3 < image.rgba.size(); i += 4) {
+        if (image.rgba[i] > 16 || image.rgba[i + 1] > 16 || image.rgba[i + 2] > 16) {
+            return true;
+        }
+    }
+    return false;
+}
 ````
 
 ### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 107"
+````cpp title="src/examples/ex_connectivity/main.cpp, line 109"
  *
  * @return The image, at twice the size.
  */

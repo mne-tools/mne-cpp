@@ -19,17 +19,9 @@ class mne::viz::SensorStreamSession
 
 Manages real-time sensor data streaming via [`SensorStream`](/docs/api/viz/sensor-stream).
 
-[BrainView](/docs/api/viz-qt/brain-view) delegates all sensor streaming operations to this component, keeping its own code free of the [`SensorStream`](/docs/api/viz/sensor-stream) lifecycle. The colours reach the owner through its dispatcher, on the owner's thread.
+BrainView delegates all sensor streaming operations to this component, keeping its own code free of the [`SensorStream`](/docs/api/viz/sensor-stream) lifecycle. The colours reach the owner through its dispatcher, on the owner's thread.
 
 Real-time sensor streaming lifecycle manager.
-
-### Inheritance
-
-```mermaid
-classDiagram
-    SensorStreamSession <|-- SensorStreamManager
-    click SensorStreamManager href "../../viz-qt/sensor-stream-manager/"
-```
 
 ---
 

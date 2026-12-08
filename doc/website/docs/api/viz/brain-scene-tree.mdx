@@ -1,0 +1,495 @@
+---
+id: brain-scene-tree
+title: "mne::viz::BrainSceneTree"
+sidebar_label: BrainSceneTree
+sidebar_position: 257
+---
+
+# BrainSceneTree
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/brain_scene_tree.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/brain_scene_tree.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/brain_scene_tree.h>`
+
+```cpp
+class mne::viz::BrainSceneTree
+```
+
+The objects of a brain scene as a tree, which a [`BrainSceneView`](/docs/api/viz/brain-scene-view) shows and a form or panel lists.
+
+Subjects hold hemispheres ("lh", "rh") with their cortical surfaces and the BEM surfaces; sensors are grouped by type ("MEG/Grad", "MEG/Mag", "EEG"), digitizer points by kind (cardinal, HPI, EEG, extra). Every object has a visibility, a colour, an opacity and a transform (applied after the head-to-MRI transform for objects in head coordinates). The structure and texts are an [`ItemTree`](/docs/api/viz/item-tree) (`items()`), so any view of item trees shows it; the actions `setVisible()`, `setColor()`, `setAlpha()` and `setTransform()` act on one node, a group passes visibility on to its children. Listeners hear about inserted, changed and removed nodes.
+
+```cpp
+BrainSceneTree tree;
+view.setTree(&tree); // a BrainSceneView
+tree.addSurface("sample", "lh", "pial", lhPial);
+tree.addAnnotation("sample", "lh", lhAparc);
+tree.setVisible(tree.find({"sample", "lh", "pial"}), false);
+```
+
+```cpp title="src/examples/ex_fs_surface/main.cpp"
+// The surfaces as objects of a scene tree, shown by the toolkit-free brain scene view in a window of either
+// backend: --backend qt (default) or sdl
+BrainSceneTree model;
+BrainSceneView view(queued_dispatcher(&a));
+view.setTree(&model);
+view.setActiveSurface("pial");
+```
+
+---
+
+## Public Methods
+
+### BrainSceneTree()
+
+An empty tree.
+
+---
+
+### ~BrainSceneTree()
+
+---
+
+### BrainSceneTree()
+
+---
+
+### operator=()
+
+---
+
+### addSurface(subject, hemi, surfType, surface)
+
+Adds a cortical surface under subject and hemisphere, which are created when missing.
+
+**Parameters:**
+
+- **subject** : *const std::string &*
+  [`Subject`](/docs/api/mna/subject) name.
+
+- **hemi** : *const std::string &*
+  Hemisphere, "lh" or "rh".
+
+- **surfType** : *const std::string &*
+  Surface type, e.g. "pial"; the node's text.
+
+- **surface** : *const [FreeSurferSurface](/docs/api/fs/free-surfer-surface) &*
+  Geometry.
+
+**Returns:**
+
+- *int* — The id of the new node.
+
+---
+
+### addAnnotation(subject, hemi, annotation)
+
+Gives every surface of a hemisphere an annotation.
+
+**Parameters:**
+
+- **subject** : *const std::string &*
+  [`Subject`](/docs/api/mna/subject) name.
+
+- **hemi** : *const std::string &*
+  Hemisphere.
+
+- **annotation** : *const [FreeSurferAnnotation](/docs/api/fs/free-surfer-annotation) &*
+  Atlas.
+
+**Returns:**
+
+- *bool* — Whether the hemisphere had a surface.
+
+---
+
+### addBemSurface(subject, bemName, bemSurf)
+
+Adds a BEM surface under a subject, coloured by its id: head reddish, outer skull greenish, inner skull bluish.
+
+**Parameters:**
+
+- **subject** : *const std::string &*
+  [`Subject`](/docs/api/mna/subject) name.
+
+- **bemName** : *const std::string &*
+  Name, e.g. "head"; the node's text.
+
+- **bemSurf** : *const [BEMSurface](/docs/api/fwd/bem-surface) &*
+  Surface.
+
+**Returns:**
+
+- *int* — The id of the new node.
+
+---
+
+### addSensors(type, sensors)
+
+Adds a group of sensors at the top level.
+
+**Parameters:**
+
+- **type** : *const std::string &*
+  Group text, e.g. "MEG/Grad", "MEG/Mag" or "EEG".
+
+- **sensors** : *std::span&lt; const Sensor &gt;*
+  The sensors.
+
+**Returns:**
+
+- *int* — The id of the group.
+
+---
+
+### addDipoles(set)
+
+Adds a set of dipoles at the top level, named "Dipoles".
+
+**Parameters:**
+
+- **set** : *const [Dipole](/docs/api/inv/dipole) &*
+  The dipoles.
+
+**Returns:**
+
+- *int* — The id of the new node.
+
+---
+
+### addDigitizerData(digitizerPoints)
+
+Adds the digitizer points, one node per kind under a "Digitizer" group, coloured and sized by kind.
+
+**Parameters:**
+
+- **digitizerPoints** : *std::span&lt; const [DigPoint](/docs/api/core/dig-point) &gt;*
+  The points, in head coordinates.
+
+**Returns:**
+
+- *int* — The id of the group, or -1 for no points.
+
+---
+
+### addSourceSpace(srcSpace)
+
+Adds the used source points of each hemisphere ("LH", "RH") under a "Source Space" group.
+
+**Parameters:**
+
+- **srcSpace** : *const [SourceSpaces](/docs/api/fwd/source-spaces) &*
+  The source space.
+
+**Returns:**
+
+- *int* — The id of the group.
+
+---
+
+### addNetwork(network, name)
+
+Adds a connectivity network at the top level.
+
+**Parameters:**
+
+- **network** : *const [ConnectivityNetwork](/docs/api/connectivity/connectivity-network) &*
+  The network; only its name and method are used.
+
+- **name** : *const std::string &*
+  Text of the node; empty for the network's method or "Network".
+
+**Returns:**
+
+- *int* — The id of the new node; its payload is the object key "net_&lt;name&gt;".
+
+---
+
+### remove(id)
+
+Removes a node with its subtree.
+
+**Parameters:**
+
+- **id** : *int*
+  The node; unknown ids are ignored.
+
+---
+
+### clear()
+
+Removes every node.
+
+---
+
+### contains(id)
+
+**Parameters:**
+
+- **id** : *int*
+  A node.
+
+**Returns:**
+
+- *bool* — Whether it exists.
+
+---
+
+### node(id)
+
+**Parameters:**
+
+- **id** : *int*
+  An existing node.
+
+**Returns:**
+
+- *const [Node](/docs/api/engine/node) &* — Its properties and data.
+
+---
+
+### text(id)
+
+**Parameters:**
+
+- **id** : *int*
+  An existing node.
+
+**Returns:**
+
+- *const std::string &* — Its text.
+
+---
+
+### parent(id)
+
+**Parameters:**
+
+- **id** : *int*
+  An existing node.
+
+**Returns:**
+
+- *int* — Its parent, -1 for a top-level node.
+
+---
+
+### children(id)
+
+**Parameters:**
+
+- **id** : *int*
+  A node, -1 for the top level.
+
+**Returns:**
+
+- *const std::vector&lt; int &gt; &* — Its children in order.
+
+---
+
+### find(path)
+
+**Parameters:**
+
+- **path** : *std::span&lt; const std::string &gt;*
+  Texts from a top-level node down, e.g. \{"sample", "lh", "pial"\}.
+
+**Returns:**
+
+- *int* — The id of the node, or -1.
+
+---
+
+### find(path)
+
+**Parameters:**
+
+- **path** : *std::initializer_list&lt; std::string &gt;*
+  Texts from a top-level node down.
+
+**Returns:**
+
+- *int* — The id of the node, or -1.
+
+---
+
+### nodes()
+
+**Returns:**
+
+- *std::vector&lt; int &gt;* — Every node in depth-first order.
+
+---
+
+### count()
+
+**Returns:**
+
+- *int* — Number of nodes.
+
+---
+
+### setVisible(id, visible)
+
+Shows or hides a node; a group passes it on to its children.
+
+**Parameters:**
+
+- **id** : *int*
+  The node.
+
+- **visible** : *bool*
+  Whether it is drawn.
+
+---
+
+### setColor(id, color)
+
+**Parameters:**
+
+- **id** : *int*
+  The node.
+
+- **color** : *[Color](/docs/api/viz/color)*
+  Colour; its alpha multiplies with the node's opacity.
+
+---
+
+### setAlpha(id, alpha)
+
+**Parameters:**
+
+- **id** : *int*
+  The node.
+
+- **alpha** : *float*
+  Opacity, clamped to 0 to 1.
+
+---
+
+### setTransform(id, transform)
+
+**Parameters:**
+
+- **id** : *int*
+  The node.
+
+- **transform** : *const Eigen::Matrix4f &*
+  [`Transform`](/docs/api/core/transform) of the object.
+
+---
+
+### effectiveColor(id)
+
+**Parameters:**
+
+- **id** : *int*
+  An existing node.
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — Its colour with the alpha multiplied by the node's opacity.
+
+---
+
+### items()
+
+**Returns:**
+
+- *[ItemTree](/docs/api/viz/item-tree) &* — The structure and texts, for views of item trees.
+
+---
+
+### items()
+
+**Returns:**
+
+- *const [ItemTree](/docs/api/viz/item-tree) &* — The structure and texts.
+
+---
+
+### addListener(listener)
+
+Adds a listener for changes.
+
+**Parameters:**
+
+- **listener** : *std::function&lt; void(const Change &)&gt;*
+  Called after insertions and property changes, and before removals.
+
+**Returns:**
+
+- *int* — An id for `removeListener()`.
+
+---
+
+### removeListener(id)
+
+**Parameters:**
+
+- **id** : *int*
+  A listener id of `addListener()`.
+
+---
+
+## Example
+
+- Start here: [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx) — Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.
+- Full source: [`src/examples/ex_fs_surface/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fs_surface/main.cpp)
+- Build target: `ex_fs_surface` (runs under CTest)
+
+## Used in examples
+
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
+
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 641"
+BrainSceneTree tree; // the objects of the scene, listed by any item tree view
+BrainSceneView view; // draws in any host: qt::RenderSurfaceView, sdl::SDLHost, or snapshot() in software
+view.setTree(&tree);
+tree.addSensors("EEG", std::vector<BrainSceneTree::Sensor>{{"EEG 001", {Vector3f(0.0f, 0.0f, 0.09f), 0.004f, std::nullopt}, Color{0, 200, 220}}});
+view.setViewCount(2); // two panes, each with its own camera and render state
+const bool twoPanes = view.viewCount() == 2 && view.viewMode() == BrainSceneView::MultiView;
+view.setVisualizationEditTarget(1);
+view.setShaderMode("Holographic");                                                                   // only the second pane
+view.setLiveMarkers({BrainMarker{Vector3f(0.0f, 0.08f, 0.04f), Color{255, 255, 0}, 0.003f, false}}); // transient, does not move the camera
+const Image picture = view.snapshot(320, 200);
+view.clearLiveMarkers();
+view.setViewCount(1);
+ok &= expect(twoPanes && view.viewCount() == 1 && view.shaderModeForTarget(1) == "Holographic" && any_of_rgb(picture),
+````
+
+### [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx)
+
+Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
+
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 579"
+// The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
+BrainSceneTree sceneTree;
+BrainSceneView brainView(queued_dispatcher(&app));
+BrainSceneTree* pModel = &sceneTree;
+BrainSceneView* pBrainView = &brainView;
+pBrainView->setTree(pModel);
+````
+
+### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
+
+Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 869"
+// The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
+BrainSceneTree sceneTree;
+BrainSceneView brainView(queued_dispatcher(&a));
+BrainSceneTree* pModel = &sceneTree;
+BrainSceneView* pBrainView = &brainView;
+pBrainView->setTree(pModel);
+````
+
+Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -1,0 +1,318 @@
+---
+id: mri-slice-object
+title: "mne::viz::MRISliceObject"
+sidebar_label: MRISliceObject
+sidebar_position: 258
+---
+
+# MRISliceObject
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/mri_slice_object.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/mri_slice_object.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/mri_slice_object.h>`
+
+```cpp
+class mne::viz::MRISliceObject
+```
+
+One slice of an MRI volume in the brain scene: its grey values as an image, the four world corners of the quad it is drawn on, its intensity window and opacity, and where a world point lies in the volume's voxels.
+
+A view draws it with the slice shader ([`BrainSliceLayer`](/docs/api/viz/brain-slice-layer) of [`BrainFrameComposer`](/docs/api/viz/brain-frame-composer)); `orthogonal()` cuts the three slices through a point of a volume, as MNE Inspect shows them.
+
+```cpp
+mne::MRIVolume volume;
+volume.read("T1.mgz");
+std::vector<MRISliceObject> slices = MRISliceObject::orthogonal(volume, Eigen::Vector3f::Zero());
+view.setSlice(0, &slices[0]); // a BrainSceneView
+```
+
+```cpp title="src/examples/ex_brain_scene/main.cpp"
+const std::unique_ptr<MRIVolume> volume = phantomVolume();                                  // head, brain and two ventricles in 2 mm voxels
+std::vector<MRISliceObject> slices = MRISliceObject::orthogonal(*volume, Vector3f::Zero()); // axial, coronal, sagittal
+MRISliceObject& slice = slices.front();
+slice.setWindowLevel(0.4f, 0.8f);                        // intensity window, 0 to 1
+const std::array<float, 20> quad = slice.quad();         // 4 corners x (x, y, z, u, v), metres
+const Vector3f centre = slice.voxelAt(Vector3f::Zero()); // the voxel a pick at the origin lands on
+```
+
+---
+
+## Public Methods
+
+### MRISliceObject()
+
+An empty slice: a unit quad in the x-y plane without an image.
+
+---
+
+### setSliceImage(slice)
+
+Takes a slice cut by [`MRISlicer`](/docs/api/mri/mri-slicer): its normalised grey values become the image, its slice-to-RAS transform places the quad.
+
+**Parameters:**
+
+- **slice** : *const [MRISliceImage](/docs/api/mri/mri-slice-image) &*
+  The slice image.
+
+---
+
+### setSlice(image, orientation, sliceIndex, voxelToWorld)
+
+Sets the image and places the quad by a voxel-to-world transform: the image spans the in-plane voxel axes of `orientation` at voxel `sliceIndex` along the third.
+
+**Parameters:**
+
+- **image** : *[Image](/docs/api/viz/image)*
+  Pixels; the red channel is the intensity.
+
+- **orientation** : *mne::SliceOrientation*
+  Plane of the slice.
+
+- **sliceIndex** : *int*
+  Voxel index along the slicing axis.
+
+- **voxelToWorld** : *const Eigen::Matrix4d &*
+  Voxel to world transform.
+
+---
+
+### setSliceToWorld(image, orientation, sliceIndex, imageToWorld)
+
+Sets the image and places the quad by an image-to-world transform: pixel (x, y) maps to world `imageToWorld` * (x, y, 0, 1).
+
+**Parameters:**
+
+- **image** : *[Image](/docs/api/viz/image)*
+  Pixels; the red channel is the intensity.
+
+- **orientation** : *mne::SliceOrientation*
+  Plane of the slice.
+
+- **sliceIndex** : *int*
+  Voxel index along the slicing axis.
+
+- **imageToWorld** : *const Eigen::Matrix4d &*
+  [`Image`](/docs/api/viz/image) to world transform.
+
+---
+
+### setVoxelToWorld(voxelToWorld)
+
+Sets the transform from the volume's voxels to world, used by `voxelAt()`; `orthogonal()` sets it.
+
+**Parameters:**
+
+- **voxelToWorld** : *const Eigen::Matrix4f &*
+  Voxel to world transform.
+
+---
+
+### orientation()
+
+**Returns:**
+
+- *mne::SliceOrientation* — Plane of the slice.
+
+---
+
+### sliceIndex()
+
+**Returns:**
+
+- *int* — Voxel index along the slicing axis.
+
+---
+
+### image()
+
+**Returns:**
+
+- *const [Image](/docs/api/viz/image) &* — The pixels, RGBA.
+
+---
+
+### revision()
+
+**Returns:**
+
+- *std::uint64_t* — A number that changes with the pixels, never 0 once an image is set.
+
+---
+
+### hasImage()
+
+**Returns:**
+
+- *bool* — Whether an image is set.
+
+---
+
+### sliceToWorld()
+
+**Returns:**
+
+- *Eigen::Matrix4f* — The transform of the unit square onto the quad: columns u edge, v edge, normal and the corner at the texture origin.
+
+---
+
+### quad()
+
+**Returns:**
+
+- *std::array&lt; float, 20 &gt;* — The four corners as a triangle strip, each position (3 floats) and texture coordinates (2 floats): (0,0), (1,0), (0,1), (1,1).
+
+---
+
+### setWindowLevel(center, width)
+
+**Parameters:**
+
+- **center** : *float*
+  Centre of the intensity window, 0 to 1.
+
+- **width** : *float*
+  Width of the intensity window, 0 to 1.
+
+---
+
+### windowCenter()
+
+**Returns:**
+
+- *float* — Centre of the intensity window.
+
+---
+
+### windowWidth()
+
+**Returns:**
+
+- *float* — Width of the intensity window.
+
+---
+
+### setOpacity(opacity)
+
+**Parameters:**
+
+- **opacity** : *float*
+  Opacity, clamped to 0 to 1.
+
+---
+
+### opacity()
+
+**Returns:**
+
+- *float* — Opacity.
+
+---
+
+### intersect(origin, direction)
+
+Intersects a ray with the quad.
+
+**Parameters:**
+
+- **origin** : *const Eigen::Vector3f &*
+  [`Ray`](/docs/api/viz/ray) origin.
+
+- **direction** : *const Eigen::Vector3f &*
+  [`Ray`](/docs/api/viz/ray) direction, normalised.
+
+**Returns:**
+
+- *std::optional&lt; float &gt;* — The distance along the ray to the hit, or nothing if the ray misses the quad or runs along it.
+
+---
+
+### textureCoordinates(world)
+
+**Parameters:**
+
+- **world** : *const Eigen::Vector3f &*
+  A point on (or near) the quad.
+
+**Returns:**
+
+- *Eigen::Vector2f* — Its texture coordinates, (0,0) at the first corner and (1,1) at the opposite one.
+
+---
+
+### intensityAt(world)
+
+**Parameters:**
+
+- **world** : *const Eigen::Vector3f &*
+  A point on the quad.
+
+**Returns:**
+
+- *float* — The grey value of the image pixel at it, 0 to 1, or NaN outside the image.
+
+---
+
+### voxelAt(world)
+
+**Parameters:**
+
+- **world** : *const Eigen::Vector3f &*
+  A point in world coordinates.
+
+**Returns:**
+
+- *Eigen::Vector3f* — Its continuous voxel coordinates in the volume, by the transform of `setVoxelToWorld()`.
+
+---
+
+## Static Methods
+
+### orthogonal(volume, crosshair)
+
+Cuts the axial, coronal and sagittal slices of `volume` through `crosshair`.
+
+**Parameters:**
+
+- **volume** : *const [MRIVolume](/docs/api/mri/mri-volume) &*
+  The volume; an invalid volume gives no slices.
+
+- **crosshair** : *const Eigen::Vector3f &*
+  The point the slices go through, in the volume's surface RAS (metres or the volume's unit, as its vox2ras-tkr transform).
+
+**Returns:**
+
+- *std::vector&lt; [MRISliceObject](/docs/api/viz/mri-slice-object) &gt;* — The slices in the order axial, coronal, sagittal, each mapping world points to the volume's voxels.
+
+---
+
+## Example
+
+- Start here: [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+- Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
+- Build target: `ex_brain_scene` (runs under CTest)
+
+## Used in examples
+
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
+
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 102"
+ * @param[in] slice       The axial MRI slice.
+ */
+void writeSceneFigure(const MatrixX3f& vertices, const VectorXf& values, const MatrixX3f& sensors, const Vector2f& sensorValues,
+                      const ElectrodeObject& electrodes, const Vector3f& rayOrigin, const MRISliceObject& slice)
+{
+    constexpr float kUnit = 0.01f; // one grid unit drawn as 1 cm
+    const float low = sensorValues.minCoeff();
+    const float range = std::max(sensorValues.maxCoeff() - low, 1e-6f);
+    const auto colorOf = [&](float value) {
+        return map_color(Colormap::Viridis, std::clamp((value - low) / range, 0.0f, 1.0f));
+    };
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

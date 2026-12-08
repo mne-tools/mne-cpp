@@ -19,7 +19,7 @@ class mne::viz::MeshFactory
 
 Static factory for procedural mesh primitives.
 
-All methods return fully constructed [`BrainSurface`](/docs/api/viz/brain-surface) objects ready for rendering. This eliminates duplicated icosahedron / plate / barbell code that was spread across [BrainView](/docs/api/viz-qt/brain-view)::onRowsInserted.
+All methods return fully constructed [`BrainSurface`](/docs/api/viz/brain-surface) objects ready for rendering. This eliminates duplicated icosahedron / plate / barbell code that was spread across BrainView::onRowsInserted.
 
 ```cpp title="src/examples/ex_brain_scene/main.cpp"
 // A 5 mm marker sphere above the patch and a 2 cm rod along x, both ready for the renderer
@@ -182,17 +182,17 @@ Number of vertices in a subdivided icosahedron (for picking calculations).
 
 ## Example
 
-- Start here: [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Start here: [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 - Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
 - Build target: `ex_brain_scene` (runs under CTest)
 
 ## Used in examples
 
-### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
 
-3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 
-````cpp title="src/examples/ex_brain_scene/main.cpp, line 143"
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 152"
     const Vector3f position = sensors.row(s).transpose() * kUnit;
     interpolation.set_surface(std::format("dig_extra_sensor_{}", s), MeshFactory::createSphere(position, 0.0015f, colorOf(sensorValues(s)), 3));
     interpolation.set_surface(std::format("dig_extra_link_{}", s), MeshFactory::createCylinder(position, Vector3f(position.x(), position.y(), 0.0f), 0.0002f, Color{90, 90, 90}));

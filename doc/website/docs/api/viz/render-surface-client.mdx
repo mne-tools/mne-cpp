@@ -23,6 +23,8 @@ The view's side: what a host drives.
 
 ```mermaid
 classDiagram
+    RenderSurfaceClient <|-- BrainSceneView
+    click BrainSceneView href "../../viz/brain-scene-view/"
     RenderSurfaceClient <|-- DetachedTileView
     click DetachedTileView href "../../viz/detached-tile-view/"
     RenderSurfaceClient <|-- FigureView

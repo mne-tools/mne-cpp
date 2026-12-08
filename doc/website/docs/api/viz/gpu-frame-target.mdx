@@ -44,6 +44,22 @@ The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palett
 }
 ````
 
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
+
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 441"
+videoView.pushVideoOverlayFrame(videoFrame(64, 48));
+videoView.pushVideoOverlayFrame(Image{}); // empty frames are ignored
+GPUFrameTarget videoTarget;
+videoTarget.pixel_width = 320;
+videoTarget.pixel_height = 240;
+const GPUFrame videoFrameDrawn = videoView.frame(videoTarget);
+const std::size_t videoDraws = videoFrameDrawn.passes.empty() ? 0 : videoFrameDrawn.passes.front().draws.size();
+ok &= expect(videoView.isVideoOverlayEnabled() && videoDraws >= 1 && any_of_rgb(videoView.snapshot(160, 120)),
+             "BrainSceneView draws the video overlay of the first frame and ignores the empty one");
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

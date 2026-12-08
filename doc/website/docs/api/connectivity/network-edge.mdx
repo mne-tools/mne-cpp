@@ -163,11 +163,11 @@ Connectivity metrics on synthetic data with a known coupling.
 }
 ````
 
-### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
 
-3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 
-````cpp title="src/examples/ex_brain_scene/main.cpp, line 413"
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 572"
 graph.add_edge(NetworkEdge(0, 1, MatrixXd::Constant(1, 1, 0.9)));
 graph.add_edge(NetworkEdge(1, 2, MatrixXd::Constant(1, 1, 0.3)));
 NetworkObject networkGlyphs;

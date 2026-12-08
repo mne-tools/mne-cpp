@@ -7,11 +7,10 @@ sidebar_position: 2
 
 # Class List
 
-All 768 documented public classes in MNE-CPP, sorted alphabetically.
+All 749 documented public classes in MNE-CPP, sorted alphabetically.
 
 | Class | Library | Header |
 |-------|---------|--------|
-| [AbstractTreeItem](/docs/api/viz-qt/abstract-tree-item) | Visualization: Qt Backend | `viz/backends/qt/3d/model/items/abstracttreeitem.h` |
 | [AbstractView](/docs/api/viz-qt/abstract-view) | Visualization: Qt Backend | `viz/backends/qt/viewers/abstractview.h` |
 | [AcquisitionDevice](/docs/api/acq/acquisition-device) | Acquisition Library | `acq/acquisition_device.h` |
 | [Adjacency](/docs/api/stats/adjacency) | Statistics Library | `stats/adjacency.h` |
@@ -52,7 +51,6 @@ All 768 documented public classes in MNE-CPP, sorted alphabetically.
 | [BEMCoilSolution](/docs/api/fwd/bem-coil-solution) | Forward Library | `fwd/bem/bem_coil_solution.h` |
 | [BEMSurface](/docs/api/fwd/bem-surface) | Forward Library | `fwd/bem/bem_surface.h` |
 | [BEMSurfaceSet](/docs/api/fwd/bem-surface-set) | Forward Library | `fwd/bem/bem_surface_set.h` |
-| [BEMTreeItem](/docs/api/viz-qt/bem-tree-item) | Visualization: Qt Backend | `viz/backends/qt/3d/model/items/bem_tree_item.h` |
 | [BIDSChannel](/docs/api/io/bids-channel) | IO Library | `io/bids/bids_channel.h` |
 | [BIDSCoordinateSystem](/docs/api/io/bids-coordinate-system) | IO Library | `io/bids/bids_coordinate_system.h` |
 | [BIDSDatasetDescription](/docs/api/io/bids-dataset-description) | IO Library | `io/bids/bids_dataset_description.h` |
@@ -73,8 +71,11 @@ All 768 documented public classes in MNE-CPP, sorted alphabetically.
 | [BrainFrameComposer](/docs/api/viz/brain-frame-composer) | Visualization Library | `viz/brain/brainframecomposer.h` |
 | [BrainInstancedStreams](/docs/api/viz/brain-instanced-streams) | Visualization Library | `viz/gpu/brain_frame.h` |
 | [BrainInstanceUniforms](/docs/api/viz/brain-instance-uniforms) | Visualization Library | `viz/gpu/brain_frame.h` |
+| [BrainMarker](/docs/api/viz/brain-marker) | Visualization Library | `viz/brain/brain_scene_view.h` |
 | [BrainScene](/docs/api/viz/brain-scene) | Visualization Library | `viz/brain/brainframecomposer.h` |
 | [BrainScenePane](/docs/api/viz/brain-scene-pane) | Visualization Library | `viz/brain/brainframecomposer.h` |
+| [BrainSceneTree](/docs/api/viz/brain-scene-tree) | Visualization Library | `viz/brain/brain_scene_tree.h` |
+| [BrainSceneView](/docs/api/viz/brain-scene-view) | Visualization Library | `viz/brain/brain_scene_view.h` |
 | [BrainSliceLayer](/docs/api/viz/brain-slice-layer) | Visualization Library | `viz/brain/brainframecomposer.h` |
 | [BrainSliceUniforms](/docs/api/viz/brain-slice-uniforms) | Visualization Library | `viz/gpu/brain_frame.h` |
 | [BrainSnapshot](/docs/api/viz/brain-snapshot) | Visualization Library | `viz/brain/brain_snapshot.h` |
@@ -82,19 +83,14 @@ All 768 documented public classes in MNE-CPP, sorted alphabetically.
 | [BrainSurfaceStreams](/docs/api/viz/brain-surface-streams) | Visualization Library | `viz/gpu/brain_frame.h` |
 | [BrainSurfaceUniforms](/docs/api/viz/brain-surface-uniforms) | Visualization Library | `viz/gpu/brain_frame.h` |
 | [BrainTextureView](/docs/api/viz/brain-texture-view) | Visualization Library | `viz/gpu/brain_frame.h` |
-| [BrainTreeModel](/docs/api/viz-qt/brain-tree-model) | Visualization: Qt Backend | `viz/backends/qt/3d/model/braintreemodel.h` |
 | [BrainVideoBillboardUniforms](/docs/api/viz/brain-video-billboard-uniforms) | Visualization Library | `viz/gpu/brain_frame.h` |
 | [BrainVideoDecalUniforms](/docs/api/viz/brain-video-decal-uniforms) | Visualization Library | `viz/gpu/brain_frame.h` |
 | [BrainVideoLayer](/docs/api/viz/brain-video-layer) | Visualization Library | `viz/brain/brainframecomposer.h` |
-| [BrainView](/docs/api/viz-qt/brain-view) | Visualization: Qt Backend | `viz/backends/qt/3d/view/brainview.h` |
-| [BrainViewCore](/docs/api/viz-qt/brain-view-core) | Visualization: Qt Backend | `viz/backends/qt/3d/view/brainviewcore.h` |
-| [BrainViewHost](/docs/api/viz-qt/brain-view-host) | Visualization: Qt Backend | `viz/backends/qt/3d/view/brainviewcore.h` |
 | [BrainViewInteraction](/docs/api/viz/brain-view-interaction) | Visualization Library | `viz/views/brain_view_interaction.h` |
 | [BrainViewOverlay](/docs/api/viz/brain-view-overlay) | Visualization Library | `viz/views/brain_view_overlay.h` |
 | [BrainVisionChannelInfo](/docs/api/io/brain-vision-channel-info) | IO Library | `io/brainvision/brainvision_reader.h` |
 | [BrainVisionMarker](/docs/api/io/brain-vision-marker) | IO Library | `io/brainvision/brainvision_reader.h` |
 | [BrainVisionReader](/docs/api/io/brain-vision-reader) | IO Library | `io/brainvision/brainvision_reader.h` |
-| [BrainWindow](/docs/api/viz-qt/brain-window) | Visualization: Qt Backend | `viz/backends/qt/3d/view/brainwindow.h` |
 | [BridgedElectrodeParams](/docs/api/dsp/bridged-electrode-params) | DSP Library | `dsp/artifacts/bridged_electrodes.h` |
 | [BridgedElectrodes](/docs/api/dsp/bridged-electrodes) | DSP Library | `dsp/artifacts/bridged_electrodes.h` |
 | [Brush](/docs/api/viz/brush) | Visualization Library | `viz/figures/style.h` |
@@ -193,8 +189,6 @@ All 768 documented public classes in MNE-CPP, sorted alphabetically.
 | [DigitizedPoint](/docs/api/acq/digitized-point) | Acquisition Library | `acq/devices/polhemus/digitized_point_set.h` |
 | [DigitizedPointSet](/docs/api/acq/digitized-point-set) | Acquisition Library | `acq/devices/polhemus/digitized_point_set.h` |
 | [DigitizerData](/docs/api/core/digitizer-data) | Core Library | `core/digitizer_data.h` |
-| [DigitizerSetTreeItem](/docs/api/viz-qt/digitizer-set-tree-item) | Visualization: Qt Backend | `viz/backends/qt/3d/model/items/digitizersettreeitem.h` |
-| [DigitizerTreeItem](/docs/api/viz-qt/digitizer-tree-item) | Visualization: Qt Backend | `viz/backends/qt/3d/model/items/digitizertreeitem.h` |
 | [DigMontage](/docs/api/channels/dig-montage) | Channels Library | `channels/dig_montage.h` |
 | [DigPoint](/docs/api/core/dig-point) | Core Library | `core/dig_point.h` |
 | [DigPointSet](/docs/api/core/dig-point-set) | Core Library | `core/dig_point_set.h` |
@@ -207,7 +201,6 @@ All 768 documented public classes in MNE-CPP, sorted alphabetically.
 | [DipoleForward](/docs/api/inv/dipole-forward) | Inverse Library | `inv/dipole_fit/dipole_forward.h` |
 | [DipoleGuessGrid](/docs/api/inv/dipole-guess-grid) | Inverse Library | `inv/dipole_fit/dipole_guess_grid.h` |
 | [DipoleObject](/docs/api/viz/dipole-object) | Visualization Library | `viz/brain/dipoleobject.h` |
-| [DipoleTreeItem](/docs/api/viz-qt/dipole-tree-item) | Visualization: Qt Backend | `viz/backends/qt/3d/model/items/dipoletreeitem.h` |
 | [DirectedTransferFunction](/docs/api/connectivity/directed-transfer-function) | Connectivity Library | `connectivity/metrics/directed_transfer_function.h` |
 | [DiscoveredDevice](/docs/api/acq/discovered-device) | Acquisition Library | `acq/device_registry.h` |
 | [DisplayCorrection](/docs/api/engine/display-correction) | Engine Library | `engine/nodes/display_correction.h` |
@@ -400,7 +393,6 @@ All 768 documented public classes in MNE-CPP, sorted alphabetically.
 | [LineChart](/docs/api/viz/line-chart) | Visualization Library | `viz/figures/line_chart.h` |
 | [LinePlot](/docs/api/viz-qt/line-plot) | Visualization: Qt Backend | `viz/backends/qt/plots/lineplot.h` |
 | [LineShape](/docs/api/viz/line-shape) | Visualization Library | `viz/figures/display_list.h` |
-| [LiveMarker](/docs/api/viz-qt/live-marker) | Visualization: Qt Backend | `viz/backends/qt/3d/view/brainviewcore.h` |
 | [Log](/docs/api/base/log) | Base Library | `base/log.h` |
 | [LogCapture](/docs/api/base/log-capture) | Base Library | `base/log.h` |
 | [LSLChannelDescription](/docs/api/acq/lsl-channel-description) | Acquisition Library | `acq/lsl/lsl_stream_info.h` |
@@ -432,15 +424,14 @@ All 768 documented public classes in MNE-CPP, sorted alphabetically.
 | [MRIReconstructionStream](/docs/api/engine/mri-reconstruction-stream) | Engine Library | `engine/nodes/mri_reconstruction_stream.h` |
 | [MRISlice](/docs/api/mri/mri-slice) | MRI Library | `mri/mri_volume.h` |
 | [MRISliceImage](/docs/api/mri/mri-slice-image) | MRI Library | `mri/mri_slicer.h` |
+| [MRISliceObject](/docs/api/viz/mri-slice-object) | Visualization Library | `viz/brain/mri_slice_object.h` |
 | [MRISlicer](/docs/api/mri/mri-slicer) | MRI Library | `mri/mri_slicer.h` |
 | [MRIVolume](/docs/api/mri/mri-volume) | MRI Library | `mri/mri_volume.h` |
 | [MRReadoutDecoder](/docs/api/acq/mr-readout-decoder) | Acquisition Library | `acq/mr_readout.h` |
 | [MRReadoutHeader](/docs/api/acq/mr-readout-header) | Acquisition Library | `acq/mr_readout.h` |
-| [MultimodalScene](/docs/api/viz-qt/multimodal-scene) | Visualization: Qt Backend | `viz/backends/qt/3d/scene/multimodalscene.h` |
 | [MultipleComparisonCorrection](/docs/api/stats/multiple-comparison-correction) | Statistics Library | `stats/multiple_comparison_correction.h` |
 | [Multitaper](/docs/api/math/multitaper) | Math Library | `math/multitaper.h` |
 | [MultiView](/docs/api/viz-qt/multi-view) | Visualization: Qt Backend | `viz/backends/qt/viewers/multiview.h` |
-| [MultiViewLayout](/docs/api/viz-qt/multi-view-layout) | Visualization: Qt Backend | `viz/backends/qt/3d/view/multiviewlayout.h` |
 | [MultiViewWindow](/docs/api/viz-qt/multi-view-window) | Visualization: Qt Backend | `viz/backends/qt/viewers/multiviewwindow.h` |
 | [MUSICDipole](/docs/api/inv/music-dipole) | Inverse Library | `inv/rap_music/music_dipole.h` |
 | [MUSICDipolePair](/docs/api/inv/music-dipole-pair) | Inverse Library | `inv/rap_music/music_dipole.h` |
@@ -452,7 +443,6 @@ All 768 documented public classes in MNE-CPP, sorted alphabetically.
 | [NetworkNode](/docs/api/connectivity/network-node) | Connectivity Library | `connectivity/network/network_node.h` |
 | [NetworkObject](/docs/api/viz/network-object) | Visualization Library | `viz/brain/networkobject.h` |
 | [NetworkStyle](/docs/api/connectivity/network-style) | Connectivity Library | `connectivity/network/connectivity_network.h` |
-| [NetworkTreeItem](/docs/api/viz-qt/network-tree-item) | Visualization: Qt Backend | `viz/backends/qt/3d/model/items/networktreeitem.h` |
 | [NIfTIReader](/docs/api/mri/n-if-ti-reader) | MRI Library | `mri/nifti_reader.h` |
 | [Node](/docs/api/engine/node) | Engine Library | `engine/node.h` |
 | [NodeGraph](/docs/api/engine/node-graph) | Engine Library | `engine/compiled_graph.h` |
@@ -545,8 +535,6 @@ All 768 documented public classes in MNE-CPP, sorted alphabetically.
 | [RawStreamBrowser](/docs/api/viz/raw-stream-browser) | Visualization Library | `viz/host/raw_stream_browser.h` |
 | [RawViewPanel](/docs/api/viz/raw-view-panel) | Visualization Library | `viz/panels/raw_view_panel.h` |
 | [Ray](/docs/api/viz/ray) | Visualization Library | `viz/views/ray_picking.h` |
-| [RayHit](/docs/api/viz-qt/ray-hit) | Visualization: Qt Backend | `viz/backends/qt/3d/input/raypicker.h` |
-| [RayPicker](/docs/api/viz-qt/ray-picker) | Visualization: Qt Backend | `viz/backends/qt/3d/input/raypicker.h` |
 | [RealtimeExemption](/docs/api/base/realtime-exemption) | Base Library | `base/realtime.h` |
 | [RecentSetup](/docs/api/viz/recent-setup) | Visualization Library | `viz/workbench/workbench_shell.h` |
 | [Recording](/docs/api/mna/recording) | MNA Library | `mna/recording.h` |
@@ -602,9 +590,7 @@ All 768 documented public classes in MNE-CPP, sorted alphabetically.
 | [SensorLayout](/docs/api/viz/sensor-layout) | Visualization Library | `viz/figures/sensor_layout.h` |
 | [SensorLayoutFigure](/docs/api/viz/sensor-layout-figure) | Visualization Library | `viz/figures/sensor_layout_figure.h` |
 | [SensorStream](/docs/api/viz/sensor-stream) | Visualization Library | `viz/brain/streams/sensor_stream.h` |
-| [SensorStreamManager](/docs/api/viz-qt/sensor-stream-manager) | Visualization: Qt Backend | `viz/backends/qt/3d/scene/sensor_stream_manager.h` |
 | [SensorStreamSession](/docs/api/viz/sensor-stream-session) | Visualization Library | `viz/brain/streams/sensorstreamsession.h` |
-| [SensorTreeItem](/docs/api/viz-qt/sensor-tree-item) | Visualization: Qt Backend | `viz/backends/qt/3d/model/items/sensortreeitem.h` |
 | [SequenceFeedbackOutput](/docs/api/engine/sequence-feedback-output) | Engine Library | `engine/nodes/sequence_feedback_output.h` |
 | [SerialPort](/docs/api/acq/serial-port) | Acquisition Library | `acq/devices/serial_port.h` |
 | [Session](/docs/api/mna/session) | MNA Library | `mna/session.h` |
@@ -627,7 +613,6 @@ All 768 documented public classes in MNE-CPP, sorted alphabetically.
 | [SimplexAlgorithm](/docs/api/math/simplex-algorithm) | Math Library | `math/simplex_algorithm.h` |
 | [Simulate](/docs/api/dsp/simulate) | DSP Library | `dsp/simulate.h` |
 | [SimulateSTCParams](/docs/api/dsp/simulate-stc-params) | DSP Library | `dsp/simulate.h` |
-| [SliceObject](/docs/api/viz-qt/slice-object) | Visualization: Qt Backend | `viz/backends/qt/3d/renderable/sliceobject.h` |
 | [SNREstimate](/docs/api/inv/snr-estimate) | Inverse Library | `inv/minimum_norm/snr_estimate.h` |
 | [SoftwareBindings](/docs/api/viz/software-bindings) | Visualization Library | `viz/gpu/software_renderer.h` |
 | [SoftwareFragment](/docs/api/viz/software-fragment) | Visualization Library | `viz/gpu/software_renderer.h` |
@@ -638,7 +623,6 @@ All 768 documented public classes in MNE-CPP, sorted alphabetically.
 | [SourceCoupling](/docs/api/inv/source-coupling) | Inverse Library | `inv/source_coupling.h` |
 | [SourceDataWorker](/docs/api/viz/source-data-worker) | Visualization Library | `viz/brain/streams/source_data_worker.h` |
 | [SourceEstimate](/docs/api/inv/source-estimate) | Inverse Library | `inv/source_estimate.h` |
-| [SourceEstimateManager](/docs/api/viz-qt/source-estimate-manager) | Visualization: Qt Backend | `viz/backends/qt/3d/scene/sourceestimatemanager.h` |
 | [SourceEstimateOverlay](/docs/api/viz/source-estimate-overlay) | Visualization Library | `viz/brain/sourceestimateoverlay.h` |
 | [SourceEstimateSession](/docs/api/viz/source-estimate-session) | Visualization Library | `viz/brain/sourceestimatesession.h` |
 | [SourceEstimateStream](/docs/api/engine/source-estimate-stream) | Engine Library | `engine/nodes/source_estimate_stream.h` |
@@ -649,7 +633,6 @@ All 768 documented public classes in MNE-CPP, sorted alphabetically.
 | [SourceSpace](/docs/api/fwd/source-space) | Forward Library | `fwd/source_space/source_space.h` |
 | [SourceSpaceHemisphere](/docs/api/fwd/source-space-hemisphere) | Forward Library | `fwd/source_space/source_space_hemisphere.h` |
 | [SourceSpaces](/docs/api/fwd/source-spaces) | Forward Library | `fwd/source_space/source_spaces.h` |
-| [SourceSpaceTreeItem](/docs/api/viz-qt/source-space-tree-item) | Visualization: Qt Backend | `viz/backends/qt/3d/model/items/sourcespacetreeitem.h` |
 | [SourceStats](/docs/api/engine/source-stats) | Engine Library | `engine/compiled_graph.h` |
 | [SourceStream](/docs/api/viz/source-stream) | Visualization Library | `viz/brain/streams/source_stream.h` |
 | [SourceToken](/docs/api/inv/source-token) | Inverse Library | `inv/source_token.h` |
@@ -695,7 +678,6 @@ All 768 documented public classes in MNE-CPP, sorted alphabetically.
 | [SurfaceLaplacian](/docs/api/dsp/surface-laplacian) | DSP Library | `dsp/surface_laplacian.h` |
 | [SurfaceOrVolume](/docs/api/fwd/surface-or-volume) | Forward Library | `fwd/surface/surface_or_volume.h` |
 | [SurfaceProjector](/docs/api/fwd/surface-projector) | Forward Library | `fwd/surface/surface_projector.h` |
-| [SurfaceTreeItem](/docs/api/viz-qt/surface-tree-item) | Visualization: Qt Backend | `viz/backends/qt/3d/model/items/surfacetreeitem.h` |
 | [SVGOptions](/docs/api/viz/svg-options) | Visualization Library | `viz/figures/svg_renderer.h` |
 | [SVGWriter](/docs/api/viz-qt/svg-writer) | Visualization: Qt Backend | `viz/backends/qt/plots/helpers/svg_writer.h` |
 | [SweepBuffer](/docs/api/viz/sweep-buffer) | Visualization Library | `viz/views/sweep_buffer.h` |
@@ -762,7 +744,6 @@ All 768 documented public classes in MNE-CPP, sorted alphabetically.
 | [VectorPlot](/docs/api/viz/vector-plot) | Visualization Library | `viz/figures/vector_plot.h` |
 | [VectorSourceEstimate](/docs/api/inv/vector-source-estimate) | Inverse Library | `inv/vector_source_estimate.h` |
 | [VertexData](/docs/api/viz/vertex-data) | Visualization Library | `viz/brain/brainsurface.h` |
-| [VideoOverlay](/docs/api/viz-qt/video-overlay) | Visualization: Qt Backend | `viz/backends/qt/3d/renderable/videooverlay.h` |
 | [ViewAnimator](/docs/api/viz/view-animator) | Visualization Library | `viz/views/view_animator.h` |
 | [ViewVisibilityProfile](/docs/api/viz/view-visibility-profile) | Visualization Library | `viz/brain/viewstate.h` |
 | [VolSourceEstimate](/docs/api/inv/vol-source-estimate) | Inverse Library | `inv/vol_source_estimate.h` |

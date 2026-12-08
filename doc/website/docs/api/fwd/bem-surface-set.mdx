@@ -296,7 +296,7 @@ void write_bem_figure(const BEMSurfaceSet& bem, const std::string& file)
 
 Coregistration workflow: fit digitizer points to the head surface with ICP.
 
-````cpp title="src/examples/ex_coreg/main.cpp, line 258"
+````cpp title="src/examples/ex_coreg/main.cpp, line 263"
 // read Bem
 BEMSurfaceSet bemHead(parser.value(bemOption).toStdU16String());
 std::shared_ptr<BEMSurface> bemSurface = std::make_shared<BEMSurface>(bemHead[0]);

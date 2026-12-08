@@ -43,6 +43,27 @@ const IEEGLead& lead = implantation.leads().front(); // contacts ordered LA1, LA
 
 ## Used in examples
 
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
+
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 251"
+std::vector<IEEGContact> contacts;
+for (int k = 0; k < 8; ++k) {
+    const float step = 0.005f * static_cast<float>(k);
+    IEEGContact left;
+    left.name = "LA" + std::to_string(k + 1);
+    left.position = Vector3f(-0.06f + step, 0.01f, 0.02f);
+    IEEGContact right;
+    right.name = "RH" + std::to_string(k + 1);
+    right.position = Vector3f(0.06f - step, -0.02f, 0.0f);
+    contacts.push_back(left);
+    contacts.push_back(right);
+}
+for (int row = 0; row < 4; ++row) {
+    for (int column = 0; column < 4; ++column) {
+````
+
 ### [ex_ieeg](../../examples/viz/ex_ieeg.mdx)
 
 iEEG in channels (channels/ieeg): group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
@@ -54,25 +75,6 @@ for (const IEEGContact& contact : implantation.contacts()) {
     names.push_back(contact.name);
 }
 const Eigen::MatrixXd bipolar = ChannelDerivation::apply(monopolar, names, pairs).first;
-````
-
-### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
-
-3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
-
-````cpp title="src/examples/ex_brain_scene/main.cpp, line 245"
-std::vector<IEEGContact> shaft(4); // LH1..LH4, 3.5 mm apart: grouped into the sEEG depth lead "LH"
-for (int k = 0; k < 4; ++k) {
-    shaft[k].name = "LH" + std::to_string(k + 1);
-    shaft[k].position = Eigen::Vector3f(0.010f + 0.0035f * float(k), -0.020f, 0.005f); // surface RAS, metres
-}
-ElectrodeObject electrodes; // a view of the implantation, drawn by BrainView::setElectrodes()
-electrodes.setImplantation(IEEGImplantation(shaft));
-electrodes.selectContact("LH3");
-float contactDistance = 0.0f;
-const int pickedContact = electrodes.intersect(Vector3f(0.017f, -0.020f, 1.0f), Vector3f(0.0f, 0.0f, -1.0f), contactDistance);
-ok &= expect(electrodes.totalContactCount() == 4 && electrodes.selectedContact() == "LH3" && electrodes.contactStreams().instanceCount == 4 && electrodes.bodyStreams().instanceCount == 1 && electrodes.contactLabel(pickedContact) == "LH3 (depth lead LH)",
-             "ElectrodeObject: 4 contacts on one shaft, a ray through LH3 picks it");
 ````
 
 ## Authors of this file

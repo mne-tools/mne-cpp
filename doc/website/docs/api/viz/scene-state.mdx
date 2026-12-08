@@ -26,10 +26,10 @@ Responsibilities:
 - Maintain a shared timeline (current time index) that data overlays across modalities consume; reports changes to `setTimeSampleChangedCallback()`.
 - Maintain the most recent [`PickResult`](/docs/api/viz/pick-result) and report it to `setPickedCallback()` when a layer producer reports a hit; consumers (Pick dock, status bar, MRI ortho viewer) subscribe to that signal.
 
-It is a pure data/dispatch hub with no rendering logic; [`MultimodalScene`](/docs/api/viz-qt/multimodal-scene) adds Qt signals on top. A renderer reads layers via `layers()` and per-kind downcasts the payload pointer.
+It is a pure data/dispatch hub with no rendering logic; listeners (`addListener()`) follow its changes in any toolkit. A renderer reads layers via `layers()` and per-kind downcasts the payload pointer.
 
 ```cpp title="src/examples/ex_brain_scene/main.cpp"
-MultimodalScene scene;
+SceneState scene; // the layers, time cursor and picks MNE Inspect's docks share
 scene.registerBoundsFn(SceneLayerKind::Electrode, [](const SceneLayer& layer, Vector3f& bbMin, Vector3f& bbMax) {
     const auto* object = static_cast<const ElectrodeObject*>(layer.payload.get());
     const Eigen::MatrixX3f positions = object->implantation().positions();
@@ -48,14 +48,6 @@ scene.setOverlayThresholds(2.0f, 4.0f, 8.0f);
 Vector3f bbMin;
 Vector3f bbMax;
 scene.worldBounds(bbMin, bbMax); // union over visible layers with a bounds function
-```
-
-### Inheritance
-
-```mermaid
-classDiagram
-    SceneState <|-- MultimodalScene
-    click MultimodalScene href "../../viz-qt/multimodal-scene/"
 ```
 
 ---
@@ -360,11 +352,60 @@ Called when a pick is reported. Pick dock, status bar, and MRI ortho viewer subs
 
 ---
 
+### addListener(listener)
+
+Adds a listener, so several views, docks and plugins follow one scene.
+
+**Parameters:**
+
+- **listener** : *Listener*
+  Its callbacks; they run where the change happened, after the single callbacks.
+
+**Returns:**
+
+- *int* — An id for `removeListener()`.
+
+---
+
+### removeListener(id)
+
+Removes a listener.
+
+**Parameters:**
+
+- **id** : *int*
+  An id of `addListener()`; unknown ids are ignored.
+
+---
+
 ## Example
 
-- Start here: [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Start here: [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 - Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
 - Build target: `ex_brain_scene` (runs under CTest)
+
+## Used in examples
+
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
+
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 453"
+SceneState scene; // the layers, time cursor and picks MNE Inspect's docks share
+scene.registerBoundsFn(SceneLayerKind::Electrode, [](const SceneLayer& layer, Vector3f& bbMin, Vector3f& bbMax) {
+    const auto* object = static_cast<const ElectrodeObject*>(layer.payload.get());
+    const Eigen::MatrixX3f positions = object->implantation().positions();
+    bbMin = positions.colwise().minCoeff().transpose();
+    bbMax = positions.colwise().maxCoeff().transpose();
+    return true;
+});
+SceneLayer layer;
+layer.id = "seeg_LH";
+layer.kind = SceneLayerKind::Electrode;
+auto payload = std::make_shared<ElectrodeObject>();
+payload->setImplantation(electrodes.implantation());
+layer.payload = payload;
+````
 
 ## Authors of this file
 

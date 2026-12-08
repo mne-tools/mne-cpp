@@ -181,11 +181,11 @@ Inverse library: equivalent current dipole fitting in a sphere model.
 }
 ````
 
-### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
 
-3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 
-````cpp title="src/examples/ex_brain_scene/main.cpp, line 382"
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 541"
 Dipole dipoles;
 ECD strong;
 strong.rd = Vector3f(0.0f, 0.0f, 0.05f);
@@ -205,7 +205,7 @@ const int pickedDipole = dipoleGlyphs.intersect(Vector3f(0.03f, 0.0f, 0.2f), Vec
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 289"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 291"
 Dipole ecds;
 for (const auto& [vertex, moment] : moments[h]) {
     if (vertex < surface.rr().rows()) {

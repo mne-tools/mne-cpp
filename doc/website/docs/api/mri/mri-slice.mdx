@@ -46,6 +46,27 @@ Default constructor.
 
 ## Used in examples
 
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
+
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 224"
+MRISlice& slice = volume->slices[static_cast<std::size_t>(z)];
+slice.width = kSize;
+slice.height = kSize;
+slice.pixelFormat = FIFFV_MRI_PIXEL_BYTE;
+slice.pixels.assign(static_cast<std::size_t>(kSize) * kSize, 0);
+for (int y = 0; y < kSize; ++y) {
+    for (int x = 0; x < kSize; ++x) {
+        for (const Ellipsoid& part : kParts) {
+            const float dx = (static_cast<float>(x) - part.x) / part.rx;
+            const float dy = (static_cast<float>(y) - 64.0f) / part.ry;
+            const float dz = (static_cast<float>(z) - 64.0f) / part.rz;
+            if (dx * dx + dy * dy + dz * dz <= 1.0f) {
+                slice.pixels[static_cast<std::size_t>(y) * kSize + static_cast<std::size_t>(x)] = part.grey;
+            }
+````
+
 ### [ex_mri](../../examples/viz/ex_mri.mdx)
 
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.

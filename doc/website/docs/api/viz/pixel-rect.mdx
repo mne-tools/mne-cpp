@@ -58,6 +58,23 @@ Rectangle in whole pixels; it covers the pixels x .
 
 No example of its own: Integer rectangle value type of MultiViewLayout and BrainViewOverlay.
 
+## Used in examples
+
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
+
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 620"
+PaneLayout layout; // the panes of a multi-pane brain view
+layout.set_split_x(0.25f);
+const PixelSize canvas{800, 600};
+const PixelRect left = layout.slot_rect(0, 2, canvas);
+const PixelRect bottomRight = layout.slot_rect(2, 3, canvas);
+const SplitterHit onBar = layout.hit_test_splitter(Point{200.0, 300.0}, 2, canvas);
+ok &= expect(left == PixelRect{0, 0, 200, 600} && bottomRight == PixelRect{200, 300, 600, 300} && onBar == SplitterHit::Vertical,
+             "PaneLayout: a 25 % split puts the bar at x = 200");
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

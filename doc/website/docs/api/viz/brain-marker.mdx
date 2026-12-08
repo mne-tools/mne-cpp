@@ -1,0 +1,65 @@
+---
+id: brain-marker
+title: "mne::viz::BrainMarker"
+sidebar_label: BrainMarker
+sidebar_position: 256
+---
+
+# BrainMarker
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/brain_scene_view.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/brain_scene_view.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/brain_scene_view.h>`
+
+```cpp
+struct mne::viz::BrainMarker
+```
+
+A transient marker of the brain scene, drawn as a sphere: a tracker tip, a fiducial, an avatar.
+
+```cpp title="src/examples/ex_brain_scene/main.cpp"
+BrainSceneTree tree; // the objects of the scene, listed by any item tree view
+BrainSceneView view; // draws in any host: qt::RenderSurfaceView, sdl::SDLHost, or snapshot() in software
+view.setTree(&tree);
+tree.addSensors("EEG", std::vector<BrainSceneTree::Sensor>{{"EEG 001", {Vector3f(0.0f, 0.0f, 0.09f), 0.004f, std::nullopt}, Color{0, 200, 220}}});
+view.setViewCount(2); // two panes, each with its own camera and render state
+const bool twoPanes = view.viewCount() == 2 && view.viewMode() == BrainSceneView::MultiView;
+view.setVisualizationEditTarget(1);
+view.setShaderMode("Holographic");                                                                   // only the second pane
+view.setLiveMarkers({BrainMarker{Vector3f(0.0f, 0.08f, 0.04f), Color{255, 255, 0}, 0.003f, false}}); // transient, does not move the camera
+const Image picture = view.snapshot(320, 200);
+view.clearLiveMarkers();
+view.setViewCount(1);
+```
+
+---
+
+## Example
+
+- Start here: [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+- Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
+- Build target: `ex_brain_scene` (runs under CTest)
+
+## Used in examples
+
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
+
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 646"
+const bool twoPanes = view.viewCount() == 2 && view.viewMode() == BrainSceneView::MultiView;
+view.setVisualizationEditTarget(1);
+view.setShaderMode("Holographic");                                                                   // only the second pane
+view.setLiveMarkers({BrainMarker{Vector3f(0.0f, 0.08f, 0.04f), Color{255, 255, 0}, 0.003f, false}}); // transient, does not move the camera
+const Image picture = view.snapshot(320, 200);
+view.clearLiveMarkers();
+view.setViewCount(1);
+ok &= expect(twoPanes && view.viewCount() == 1 && view.shaderModeForTarget(1) == "Holographic" && any_of_rgb(picture),
+             "BrainSceneView switches between two panes and a single view and draws the sensor in software");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

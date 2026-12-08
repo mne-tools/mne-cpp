@@ -25,7 +25,7 @@ for (int k = 0; k < 4; ++k) {
     shaft[k].name = "LH" + std::to_string(k + 1);
     shaft[k].position = Eigen::Vector3f(0.010f + 0.0035f * float(k), -0.020f, 0.005f); // surface RAS, metres
 }
-ElectrodeObject electrodes; // a view of the implantation, drawn by BrainView::setElectrodes()
+ElectrodeObject electrodes; // a view of the implantation, drawn by BrainSceneView::setElectrodes()
 electrodes.setImplantation(IEEGImplantation(shaft));
 electrodes.selectContact("LH3");
 float contactDistance = 0.0f;
@@ -281,21 +281,21 @@ Intersect a ray with the contact spheres.
 
 ## Example
 
-- Start here: [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Start here: [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 - Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
 - Build target: `ex_brain_scene` (runs under CTest)
 
 ## Used in examples
 
-### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
 
-3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 
-````cpp title="src/examples/ex_brain_scene/main.cpp, line 93"
- * @param[in] slice       The MRI slice, in millimetres.
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 102"
+ * @param[in] slice       The axial MRI slice.
  */
 void writeSceneFigure(const MatrixX3f& vertices, const VectorXf& values, const MatrixX3f& sensors, const Vector2f& sensorValues,
-                      const ElectrodeObject& electrodes, const Vector3f& rayOrigin, const SliceObject& slice)
+                      const ElectrodeObject& electrodes, const Vector3f& rayOrigin, const MRISliceObject& slice)
 {
     constexpr float kUnit = 0.01f; // one grid unit drawn as 1 cm
     const float low = sensorValues.minCoeff();

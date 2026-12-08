@@ -1,0 +1,1678 @@
+---
+id: brain-scene-view
+title: "mne::viz::BrainSceneView"
+sidebar_label: BrainSceneView
+sidebar_position: 255
+---
+
+# BrainSceneView
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/brain_scene_view.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/brain_scene_view.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/brain_scene_view.h>`
+
+```cpp
+class mne::viz::BrainSceneView
+```
+
+The interactive 3-D brain scene of MNE Inspect, MNE `Align` and MNE Analyze, drawn by any host.
+
+It shows the objects of a [`BrainSceneTree`](/docs/api/viz/brain-scene-tree) (cortical surfaces with annotations, BEM, sensors, digitizers, dipoles, source spaces, networks) plus intracranial electrodes, up to three MRI slices, a video overlay or decal and transient markers, in one view or in two to four panes with a camera and render state each (surface type, shaders, overlay mode, visibility of every kind of object). A drag turns the camera of the pane under the pointer, the right button pans, the wheel zooms, a drag on a splitter resizes the panes; hovering names the region, contact or object under the pointer and a click picks it (cortical vertex, electrode contact, MRI voxel, sensor, BEM, dipole). Source estimates and sensor fields play from files or real-time streams.
+
+As a [`RenderSurfaceClient`](/docs/api/viz/render-surface-client) it is shown by [`RenderSurfaceView`](/docs/api/viz-qt/render-surface-view) or [`SDLHost`](/docs/api/viz-sdl/sdl-host); every frame is a [`GPUFrame`](/docs/api/viz/gpu-frame) of [`BrainFrameComposer`](/docs/api/viz/brain-frame-composer), so QRhi, SDL GPU and the software renderer draw it alike. Worker results (source estimate loading and streaming, sensor streaming) reach the view through the dispatcher given to the constructor, which must run them on the thread that draws (`qt::queued_dispatcher`, [SDLHost](/docs/api/viz-sdl/sdl-host)::post).
+
+```cpp
+BrainSceneTree tree;
+BrainSceneView view(mne::viz::qt::queued_dispatcher(&app));
+view.setTree(&tree);
+tree.addSurface("sample", "lh", "pial", lhPial);
+mne::viz::qt::RenderSurfaceView surface;  // or: sdl::SDLHost host(options); host.run(view);
+surface.setClient(&view);
+surface.show();
+```
+
+```cpp title="src/examples/ex_brain_scene/main.cpp"
+BrainSceneTree tree; // the objects of the scene, listed by any item tree view
+BrainSceneView view; // draws in any host: qt::RenderSurfaceView, sdl::SDLHost, or snapshot() in software
+view.setTree(&tree);
+tree.addSensors("EEG", std::vector<BrainSceneTree::Sensor>{{"EEG 001", {Vector3f(0.0f, 0.0f, 0.09f), 0.004f, std::nullopt}, Color{0, 200, 220}}});
+view.setViewCount(2); // two panes, each with its own camera and render state
+const bool twoPanes = view.viewCount() == 2 && view.viewMode() == BrainSceneView::MultiView;
+view.setVisualizationEditTarget(1);
+view.setShaderMode("Holographic");                                                                   // only the second pane
+view.setLiveMarkers({BrainMarker{Vector3f(0.0f, 0.08f, 0.04f), Color{255, 255, 0}, 0.003f, false}}); // transient, does not move the camera
+const Image picture = view.snapshot(320, 200);
+view.clearLiveMarkers();
+view.setViewCount(1);
+```
+
+The video overlay, a billboard or a decal on the head, takes frames of a camera:
+
+```cpp title="src/examples/ex_brain_scene/main.cpp"
+BrainSceneView videoView; // the video overlay is part of the brain scene; a frame is uploaded once per change
+videoView.setVideoOverlayEnabled(true);
+videoView.setVideoOverlayFocusPosition(Vector3f(0.0f, 0.0f, 0.08f));
+videoView.setVideoOverlaySize(0.05f);
+videoView.pushVideoOverlayFrame(videoFrame(64, 48));
+videoView.pushVideoOverlayFrame(Image{}); // empty frames are ignored
+```
+
+The multimodal scene of MNE Inspect, shown by ex_brain_scene show qt|sdl:
+
+```cpp title="src/examples/ex_brain_scene/main.cpp"
+// The scene of MNE Inspect: the slices of an MRI volume, intracranial electrodes and a video overlay
+const std::unique_ptr<MRIVolume> volume = phantomVolume();
+const std::vector<MRISliceObject> slices = MRISliceObject::orthogonal(*volume, Vector3f::Zero());
+ElectrodeObject electrodes;
+electrodes.setImplantation(phantomElectrodes());
+
+BrainSceneView view; // nothing loads on a worker here; a view that streams takes the host's dispatcher
+for (std::size_t i = 0; i < slices.size(); ++i) {
+    view.setSlice(static_cast<int>(i), &slices[i]);
+}
+view.setElectrodes(&electrodes);
+view.setVideoOverlayEnabled(true);
+view.setVideoOverlayFocusPosition(Vector3f(0.1f, 0.02f, 0.07f));
+view.setVideoOverlaySize(0.07f);
+view.pushVideoOverlayFrame(videoFrame(160, 120));
+view.setCameraFocusOverride(Vector3f::Zero(), 0.26f);
+view.callbacks().picked = [](const PickResult& pick) {
+    std::println("picked {}: {}", static_cast<int>(pick.kind), pick.label);
+};
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    RenderSurfaceClient <|-- BrainSceneView
+    click RenderSurfaceClient href "../../viz/render-surface-client/"
+```
+
+---
+
+## Public Methods
+
+### BrainSceneView(dispatcher, settings)
+
+**Parameters:**
+
+- **dispatcher** : *Dispatcher*
+  Hands worker results to the thread that draws; the immediate dispatcher only suits views without loading or streaming.
+
+- **settings** : *[SettingsStore](/docs/api/viz/settings-store) **
+  Store of the pane layout and per-pane state (keys "BrainView/..."), read now and written on changes; nullptr to keep nothing. Must outlive the view.
+
+---
+
+### ~BrainSceneView()
+
+---
+
+### BrainSceneView()
+
+---
+
+### operator=()
+
+---
+
+### callbacks()
+
+**Returns:**
+
+- *Callbacks &* — The callbacks, to set or replace.
+
+---
+
+### setTree(tree)
+
+Shows the objects of a tree and follows its changes.
+
+Objects of a previous tree leave the view (the tree is not modified).
+
+**Parameters:**
+
+- **tree** : *[BrainSceneTree](/docs/api/viz/brain-scene-tree) **
+  The tree, which must outlive the view or be replaced first; nullptr to detach.
+
+---
+
+### tree()
+
+**Returns:**
+
+- *[BrainSceneTree](/docs/api/viz/brain-scene-tree) ** — The tree shown, or nullptr.
+
+---
+
+### attach(surface)
+
+Connects the client to the surface that shows it, or disconnects it with nullptr.
+
+**Parameters:**
+
+- **surface** : *[RenderSurface](/docs/api/viz/render-surface) **
+  The host's surface; it outlives the connection.
+
+---
+
+### resize(size)
+
+The surface changed its size.
+
+**Parameters:**
+
+- **size** : *const [RenderSurfaceSize](/docs/api/viz/render-surface-size) &*
+  The new size.
+
+---
+
+### handle_pointer(event)
+
+A pointer pressed, moved, released or double-clicked over the surface.
+
+**Parameters:**
+
+- **event** : *const [PointerEvent](/docs/api/viz/pointer-event) &*
+  The pointer event.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
+### handle_wheel(event)
+
+The wheel turned or the touchpad scrolled over the surface.
+
+**Parameters:**
+
+- **event** : *const [WheelEvent](/docs/api/viz/wheel-event) &*
+  The wheel event.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
+### handle_key(event)
+
+A key was pressed while the surface had the focus.
+
+**Parameters:**
+
+- **event** : *const [KeyEvent](/docs/api/viz/key-event) &*
+  The key event.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
+### tick(now_ms)
+
+Advances animations before a frame.
+
+**Parameters:**
+
+- **now_ms** : *std::int64_t*
+  The surface's clock.
+
+**Returns:**
+
+- *bool* — Whether an animation still runs, so the host should draw another frame.
+
+---
+
+### set_text_metrics(metrics)
+
+Sets the metrics of the font the host draws text with, so the client lays out text as it is drawn.
+
+**Parameters:**
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) **
+  Metrics that outlive the client or are replaced first; nullptr restores the client's own metrics. The default ignores them.
+
+---
+
+### frame(target)
+
+Describes the next frame.
+
+**Parameters:**
+
+- **target** : *const [GPUFrameTarget](/docs/api/viz/gpu-frame-target) &*
+  Pixel size and clip-space correction of the host's render target.
+
+**Returns:**
+
+- *[GPUFrame](/docs/api/viz/gpu-frame)* — The frame, referring to `resources()`.
+
+---
+
+### resources()
+
+**Returns:**
+
+- *const [GPUResources](/docs/api/viz/gpu-resources) &* — Buffers, textures and pipelines the frames refer to.
+
+---
+
+### snapshot(width, height)
+
+Renders the scene without the overlay with the software renderer.
+
+**Parameters:**
+
+- **width** : *int*
+  Width in pixels.
+
+- **height** : *int*
+  Height in pixels.
+
+**Returns:**
+
+- *[Image](/docs/api/viz/image)* — The image, opaque.
+
+---
+
+### setInitialCameraRotation(rotation)
+
+**Parameters:**
+
+- **rotation** : *const Eigen::Quaternionf &*
+  Camera rotation of the single view.
+
+---
+
+### cameraRotation()
+
+**Returns:**
+
+- *Eigen::Quaternionf* — Camera rotation of the single view.
+
+---
+
+### zoomForTarget(target)
+
+**Parameters:**
+
+- **target** : *int*
+  -1 for the single view, else a pane.
+
+**Returns:**
+
+- *float* — Its zoom.
+
+---
+
+### overlayText(item, viewport)
+
+**Parameters:**
+
+- **item** : *OverlayItem*
+  The item.
+
+- **viewport** : *int*
+  Pane of per-pane items.
+
+**Returns:**
+
+- *std::string* — Its text.
+
+---
+
+### overlayGeometry(item, viewport)
+
+**Parameters:**
+
+- **item** : *OverlayItem*
+  The item.
+
+- **viewport** : *int*
+  Pane of per-pane items.
+
+**Returns:**
+
+- *[PixelRect](/docs/api/viz/pixel-rect)* — Its box in logical pixels.
+
+---
+
+### isOverlayItemVisible(item, viewport)
+
+**Parameters:**
+
+- **item** : *OverlayItem*
+  The item.
+
+- **viewport** : *int*
+  Pane of per-pane items.
+
+**Returns:**
+
+- *bool* — Whether it is drawn.
+
+---
+
+### setActiveSurface(type)
+
+**Parameters:**
+
+- **type** : *const std::string &*
+  Surface type shown in the edited pane, e.g. "pial".
+
+---
+
+### setShaderMode(mode)
+
+**Parameters:**
+
+- **mode** : *const std::string &*
+  Brain shader of the edited pane ("Standard", "Holographic", "Anatomical", ...).
+
+---
+
+### setBemShaderMode(mode)
+
+**Parameters:**
+
+- **mode** : *const std::string &*
+  BEM shader of the edited pane.
+
+---
+
+### syncBemShadersToBrainShaders()
+
+Gives every pane's BEM the shader of its brain.
+
+---
+
+### setVisualizationMode(mode)
+
+**Parameters:**
+
+- **mode** : *const std::string &*
+  Overlay of the edited pane ("Surface", "Annotation", "Scientific", "Source Estimate").
+
+---
+
+### setHemiVisible(hemiIdx, visible)
+
+**Parameters:**
+
+- **hemiIdx** : *int*
+  0 left, 1 right.
+
+- **visible** : *bool*
+  Whether it is drawn in the edited pane.
+
+---
+
+### setBemVisible(name, visible)
+
+**Parameters:**
+
+- **name** : *const std::string &*
+  BEM name, e.g. "head".
+
+- **visible** : *bool*
+  Whether it is drawn in the edited pane.
+
+---
+
+### setBemHighContrast(enabled)
+
+**Parameters:**
+
+- **enabled** : *bool*
+  Whether BEM surfaces use their high-contrast default colours.
+
+---
+
+### setSensorVisible(type, visible)
+
+**Parameters:**
+
+- **type** : *const std::string &*
+  "MEG", "MEG/Grad", "MEG/Mag", "MEG Helmet", "EEG", "Digitizer", ...
+
+- **visible** : *bool*
+  Shown in the edited pane.
+
+---
+
+### setSensorTransEnabled(enabled)
+
+**Parameters:**
+
+- **enabled** : *bool*
+  Whether sensors, digitizers and dipoles are moved by the head-to-MRI transform.
+
+---
+
+### setMegHelmetOverride(path)
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  Helmet surface `loadSensors()` uses instead of the one of the system.
+
+---
+
+### loadMegHelmetSurface(helmetFilePath)
+
+**Parameters:**
+
+- **helmetFilePath** : *const std::filesystem::path &*
+  Helmet surface file.
+
+**Returns:**
+
+- *bool* — Whether it was loaded.
+
+---
+
+### setDipoleVisible(visible)
+
+**Parameters:**
+
+- **visible** : *bool*
+  Whether dipoles are drawn in the edited pane.
+
+---
+
+### loadNetwork(network, name)
+
+**Parameters:**
+
+- **network** : *const [ConnectivityNetwork](/docs/api/connectivity/connectivity-network) &*
+  The network.
+
+- **name** : *const std::string &*
+  Name in the tree.
+
+**Returns:**
+
+- *bool* — Whether it had nodes.
+
+---
+
+### setNetworkVisible(visible)
+
+**Parameters:**
+
+- **visible** : *bool*
+  Whether the network is drawn in the edited pane.
+
+---
+
+### setNetworkThreshold(threshold)
+
+**Parameters:**
+
+- **threshold** : *double*
+  Edges below it are hidden.
+
+---
+
+### setNetworkColormap(name)
+
+**Parameters:**
+
+- **name** : *const std::string &*
+  Colour map of the network.
+
+---
+
+### setLightingEnabled(enabled)
+
+**Parameters:**
+
+- **enabled** : *bool*
+  Whether surfaces and glyphs are lit.
+
+---
+
+### setAutomatedRotation(enabled)
+
+**Parameters:**
+
+- **enabled** : *bool*
+  Whether the cameras turn by themselves.
+
+---
+
+### automatedRotation()
+
+**Returns:**
+
+- *bool* — Whether the cameras turn by themselves.
+
+---
+
+### setHeadMovementPath(vecPositions)
+
+**Parameters:**
+
+- **vecPositions** : *const std::vector&lt; Eigen::Vector3f &gt; &*
+  Head positions over a measurement; fewer than two clear the path.
+
+---
+
+### clearHeadMovementPath()
+
+Removes the head movement path.
+
+---
+
+### saveSnapshot()
+
+Writes a snapshot to .
+
+/Screenshots/YYYY_MM_DD-hh_mm_ss-3DView.png.
+
+**Returns:**
+
+- *bool* — Whether it was written.
+
+---
+
+### takeScreenshot(fileName)
+
+**Parameters:**
+
+- **fileName** : *const std::filesystem::path &*
+  PNG file.
+
+**Returns:**
+
+- *bool* — Whether a snapshot of the current size was written.
+
+---
+
+### savePng(path, width, height, surfaceType)
+
+Writes a snapshot of the single view at a size.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  PNG file.
+
+- **width** : *int*
+  Width in pixels.
+
+- **height** : *int*
+  Height in pixels.
+
+- **surfaceType** : *const std::string &*
+  Surface type the single view shows.
+
+**Returns:**
+
+- *bool* — Whether it was written.
+
+---
+
+### showSingleView()
+
+Shows one pane.
+
+---
+
+### showMultiView()
+
+Shows the panes.
+
+---
+
+### setViewCount(count)
+
+**Parameters:**
+
+- **count** : *int*
+  Number of panes, 1 to 4; 1 is the single view.
+
+---
+
+### viewCount()
+
+**Returns:**
+
+- *int* — Number of panes.
+
+---
+
+### setViewportEnabled(index, enabled)
+
+**Parameters:**
+
+- **index** : *int*
+  Pane.
+
+- **enabled** : *bool*
+  Whether it is shown.
+
+---
+
+### setViewportCameraPreset(index, preset)
+
+**Parameters:**
+
+- **index** : *int*
+  Pane.
+
+- **preset** : *int*
+  Camera preset (0 top ... 6 right).
+
+---
+
+### resetSingleViewCameraState()
+
+Resets the camera of the single view.
+
+---
+
+### resetViewportCameraState(index)
+
+**Parameters:**
+
+- **index** : *int*
+  Pane whose camera is reset.
+
+---
+
+### resetAllSubViewState()
+
+Resets cameras and render state of every pane.
+
+---
+
+### viewportCameraPreset(index)
+
+**Parameters:**
+
+- **index** : *int*
+  Pane.
+
+**Returns:**
+
+- *int* — Its camera preset, -1 for no pane.
+
+---
+
+### resetMultiViewLayout()
+
+Puts the splitters back in the middle.
+
+---
+
+### setVisualizationEditTarget(target)
+
+**Parameters:**
+
+- **target** : *int*
+  Pane the setters act on, -1 for the single view.
+
+---
+
+### visualizationEditTarget()
+
+**Returns:**
+
+- *int* — Pane the setters act on, -1 for the single view.
+
+---
+
+### activeSurfaceForTarget(target)
+
+**Parameters:**
+
+- **target** : *int*
+  Pane or -1.
+
+**Returns:**
+
+- *std::string* — Its surface type.
+
+---
+
+### shaderModeForTarget(target)
+
+**Parameters:**
+
+- **target** : *int*
+  Pane or -1.
+
+**Returns:**
+
+- *std::string* — Its brain shader.
+
+---
+
+### bemShaderModeForTarget(target)
+
+**Parameters:**
+
+- **target** : *int*
+  Pane or -1.
+
+**Returns:**
+
+- *std::string* — Its BEM shader.
+
+---
+
+### overlayModeForTarget(target)
+
+**Parameters:**
+
+- **target** : *int*
+  Pane or -1.
+
+**Returns:**
+
+- *std::string* — Its overlay mode.
+
+---
+
+### objectVisibleForTarget(object, target)
+
+**Parameters:**
+
+- **object** : *const std::string &*
+  Object key, e.g. "lh", "bem_head", "sens_meg".
+
+- **target** : *int*
+  Pane or -1.
+
+**Returns:**
+
+- *bool* — Whether it is shown there.
+
+---
+
+### megFieldMapOnHeadForTarget(target)
+
+**Parameters:**
+
+- **target** : *int*
+  Pane or -1.
+
+**Returns:**
+
+- *bool* — Whether the MEG field is mapped onto the head there.
+
+---
+
+### isViewportEnabled(index)
+
+**Parameters:**
+
+- **index** : *int*
+  Pane.
+
+**Returns:**
+
+- *bool* — Whether it is shown.
+
+---
+
+### setInfoPanelVisible(visible)
+
+**Parameters:**
+
+- **visible** : *bool*
+  Whether the FPS and info labels are drawn.
+
+---
+
+### isPresetMenuOpen()
+
+**Returns:**
+
+- *bool* — Whether the menu of camera presets the view draws over a pane is open.
+
+---
+
+### isInfoPanelVisible()
+
+**Returns:**
+
+- *bool* — Whether the FPS and info labels are drawn.
+
+---
+
+### viewMode()
+
+**Returns:**
+
+- *ViewMode* — One view or panes.
+
+---
+
+### loadSourceEstimate(lhPath, rhPath)
+
+**Parameters:**
+
+- **lhPath** : *const std::filesystem::path &*
+  Left estimate.
+
+- **rhPath** : *const std::filesystem::path &*
+  Right estimate.
+
+**Returns:**
+
+- *bool* — Whether loading started.
+
+---
+
+### loadSensors(fifPath)
+
+**Parameters:**
+
+- **fifPath** : *const std::filesystem::path &*
+  Measurement file.
+
+**Returns:**
+
+- *bool* — Whether sensors or digitizers were added to the tree.
+
+---
+
+### cardinalFiducialsInMri()
+
+**Returns:**
+
+- *std::map&lt; int, Eigen::Vector3f &gt;* — The cardinal points of the last `loadSensors()` in MRI coordinates, by ident.
+
+---
+
+### bemTopVertexInMri(pos)
+
+**Parameters:**
+
+- **pos** : *Eigen::Vector3f &*
+  Top of the BEM head.
+
+**Returns:**
+
+- *bool* — Whether a BEM head exists.
+
+---
+
+### loadDipoles(dipPath)
+
+**Parameters:**
+
+- **dipPath** : *const std::filesystem::path &*
+  [`Dipole`](/docs/api/inv/dipole) file.
+
+**Returns:**
+
+- *bool* — Whether dipoles were added to the tree.
+
+---
+
+### loadSourceSpace(fwdPath)
+
+**Parameters:**
+
+- **fwdPath** : *const std::filesystem::path &*
+  [`Forward`](/docs/api/fwd/forward) or source space file.
+
+**Returns:**
+
+- *bool* — Whether it was added to the tree.
+
+---
+
+### loadSensorField(evokedPath, aveIndex)
+
+**Parameters:**
+
+- **evokedPath** : *const std::filesystem::path &*
+  [`Evoked`](/docs/api/core/evoked) file.
+
+- **aveIndex** : *int*
+  Set.
+
+**Returns:**
+
+- *bool* — Whether the field was mapped.
+
+---
+
+### setSourceSpaceVisible(visible)
+
+**Parameters:**
+
+- **visible** : *bool*
+  Whether the source space is drawn in the edited pane.
+
+---
+
+### loadTransformation(transPath)
+
+**Parameters:**
+
+- **transPath** : *const std::filesystem::path &*
+  Head-to-MRI transform file.
+
+**Returns:**
+
+- *bool* — Whether it was loaded.
+
+---
+
+### setTimePoint(index)
+
+**Parameters:**
+
+- **index** : *int*
+  Sample of the source estimate to show.
+
+---
+
+### castRay(pos)
+
+**Parameters:**
+
+- **pos** : *const [Point](/docs/api/viz/point) &*
+  [`Point`](/docs/api/viz/point) in logical pixels; hovers what lies under it.
+
+---
+
+### lastPick()
+
+**Returns:**
+
+- *const [PickResult](/docs/api/viz/pick-result) &* — What the last click picked.
+
+---
+
+### setSourceColormap(name)
+
+**Parameters:**
+
+- **name** : *const std::string &*
+  Colour map of the source estimate.
+
+---
+
+### setSourceThresholds(min, mid, max)
+
+**Parameters:**
+
+- **min** : *float*
+  Lower.
+
+- **mid** : *float*
+  Middle.
+
+- **max** : *float*
+  Upper threshold.
+
+---
+
+### setSensorFieldTimePoint(index)
+
+**Parameters:**
+
+- **index** : *int*
+  Sample of the sensor field to show.
+
+---
+
+### setSensorFieldVisible(type, visible)
+
+**Parameters:**
+
+- **type** : *const std::string &*
+  "MEG" or "EEG".
+
+- **visible** : *bool*
+  Shown in the edited pane.
+
+---
+
+### setSensorFieldContourVisible(type, visible)
+
+**Parameters:**
+
+- **type** : *const std::string &*
+  "MEG" or "EEG".
+
+- **visible** : *bool*
+  Contours shown in the edited pane.
+
+---
+
+### setMegFieldMapOnHead(useHead)
+
+**Parameters:**
+
+- **useHead** : *bool*
+  Whether the MEG field is mapped onto the head instead of the helmet.
+
+---
+
+### setSensorFieldColormap(name)
+
+**Parameters:**
+
+- **name** : *const std::string &*
+  Colour map of the sensor field.
+
+---
+
+### stcStep()
+
+**Returns:**
+
+- *float* — Sample step of the source estimate in seconds.
+
+---
+
+### stcTmin()
+
+**Returns:**
+
+- *float* — First time of the source estimate in seconds.
+
+---
+
+### stcNumTimePoints()
+
+**Returns:**
+
+- *int* — Samples of the source estimate.
+
+---
+
+### closestSensorFieldIndex(timeSec)
+
+**Parameters:**
+
+- **timeSec** : *float*
+  Time.
+
+**Returns:**
+
+- *int* — Nearest sample of the sensor field, -1 for none.
+
+---
+
+### closestStcIndex(timeSec)
+
+**Parameters:**
+
+- **timeSec** : *float*
+  Time.
+
+**Returns:**
+
+- *int* — Nearest sample of the source estimate.
+
+---
+
+### startRealtimeStreaming()
+
+Plays the source estimate as a real-time stream.
+
+---
+
+### stopRealtimeStreaming()
+
+Stops the source stream.
+
+---
+
+### isRealtimeStreaming()
+
+**Returns:**
+
+- *bool* — Whether the source stream runs.
+
+---
+
+### pushRealtimeSourceData(matData)
+
+**Parameters:**
+
+- **matData** : *const Eigen::VectorXd &*
+  One sample of source values for the stream.
+
+---
+
+### setRealtimeInterval(msec)
+
+**Parameters:**
+
+- **msec** : *int*
+  Interval of the source stream.
+
+---
+
+### setRealtimeLooping(enabled)
+
+**Parameters:**
+
+- **enabled** : *bool*
+  Whether the source stream loops.
+
+---
+
+### sensorFieldTimeRange(tmin, tmax)
+
+**Parameters:**
+
+- **tmin** : *float &*
+  First time.
+
+- **tmax** : *float &*
+  Last time.
+
+**Returns:**
+
+- *bool* — Whether a sensor field is loaded.
+
+---
+
+### startRealtimeSensorStreaming(modality)
+
+**Parameters:**
+
+- **modality** : *const std::string &*
+  "MEG" or "EEG"; starts the sensor stream.
+
+---
+
+### stopRealtimeSensorStreaming()
+
+Stops the sensor stream.
+
+---
+
+### isRealtimeSensorStreaming()
+
+**Returns:**
+
+- *bool* — Whether the sensor stream runs.
+
+---
+
+### pushRealtimeSensorData(vecData)
+
+**Parameters:**
+
+- **vecData** : *const Eigen::VectorXf &*
+  One sample of sensor values for the stream.
+
+---
+
+### setRealtimeSensorInterval(msec)
+
+**Parameters:**
+
+- **msec** : *int*
+  Interval of the sensor stream.
+
+---
+
+### setRealtimeSensorLooping(enabled)
+
+**Parameters:**
+
+- **enabled** : *bool*
+  Whether the sensor stream loops.
+
+---
+
+### setRealtimeSensorAverages(numAvr)
+
+**Parameters:**
+
+- **numAvr** : *int*
+  Samples the sensor stream averages.
+
+---
+
+### setRealtimeSensorColormap(name)
+
+**Parameters:**
+
+- **name** : *const std::string &*
+  Colour map of the sensor stream.
+
+---
+
+### clearSurfaces()
+
+Removes the cortical surfaces (from the tree too).
+
+---
+
+### clearBem()
+
+Removes the BEM surfaces.
+
+---
+
+### clearSourceEstimate()
+
+Removes the colours of the source estimate and stops its stream.
+
+---
+
+### clearDipoles()
+
+Removes the dipoles.
+
+---
+
+### clearSourceSpace()
+
+Removes the source space.
+
+---
+
+### clearSensors()
+
+Removes sensors, helmet and digitizers.
+
+---
+
+### setLiveMarkers(markers)
+
+**Parameters:**
+
+- **markers** : *const std::vector&lt; [BrainMarker](/docs/api/viz/brain-marker) &gt; &*
+  Live markers; they do not move the camera.
+
+---
+
+### clearLiveMarkers()
+
+Removes the live markers.
+
+---
+
+### setLiveRay(from, to, color, radius)
+
+**Parameters:**
+
+- **from** : *const Eigen::Vector3f &*
+  Start.
+
+- **to** : *const Eigen::Vector3f &*
+  End.
+
+- **color** : *[Color](/docs/api/viz/color)*
+  Colour.
+
+- **radius** : *float*
+  Radius of the ray.
+
+---
+
+### clearLiveRay()
+
+Removes the live ray.
+
+---
+
+### setProbeVisualization(tip, direction, length, color, glowColor, orientation)
+
+Draws a probe: its tip, an optional shaft, a glow and, with an orientation, a crosshair and an axis frame.
+
+**Parameters:**
+
+- **tip** : *const Eigen::Vector3f &*
+  Tip position.
+
+- **direction** : *const Eigen::Vector3f &*
+  Direction of the shaft from the handle to the tip.
+
+- **length** : *float*
+  Shaft length; 0 for none.
+
+- **color** : *[Color](/docs/api/viz/color)*
+  Colour of tip and shaft.
+
+- **glowColor** : *[Color](/docs/api/viz/color)*
+  Colour of the glow around the tip; transparent for none.
+
+- **orientation** : *const std::optional&lt; Eigen::Quaternionf &gt; &*
+  Orientation of the probe for the crosshair and axes; none for neither.
+
+---
+
+### clearProbeVisualization()
+
+Removes the probe.
+
+---
+
+### setStaticMarkers(markers)
+
+**Parameters:**
+
+- **markers** : *const std::vector&lt; [BrainMarker](/docs/api/viz/brain-marker) &gt; &*
+  Static markers.
+
+---
+
+### clearStaticMarkers()
+
+Removes the static markers.
+
+---
+
+### setCameraFocusOverride(center, size)
+
+**Parameters:**
+
+- **center** : *const Eigen::Vector3f &*
+  Centre the cameras look at.
+
+- **size** : *float*
+  Size of the region they frame.
+
+---
+
+### clearCameraFocusOverride()
+
+The cameras frame the scene again.
+
+---
+
+### clearEvoked()
+
+Removes the sensor field and stops the sensor stream.
+
+---
+
+### clearTransformation()
+
+Removes the head-to-MRI transform.
+
+---
+
+### clearNetwork()
+
+Removes the network.
+
+---
+
+### stopAllStreaming()
+
+Stops loading and every stream.
+
+---
+
+### setVideoOverlayEnabled(enabled)
+
+**Parameters:**
+
+- **enabled** : *bool*
+  Whether the video overlay is drawn once it has a frame.
+
+---
+
+### isVideoOverlayEnabled()
+
+**Returns:**
+
+- *bool* — Whether the video overlay is enabled.
+
+---
+
+### setVideoOverlayFocusPosition(position)
+
+**Parameters:**
+
+- **position** : *const Eigen::Vector3f &*
+  Centre of the video frame in world coordinates.
+
+---
+
+### setVideoOverlayUpHint(dir)
+
+**Parameters:**
+
+- **dir** : *const Eigen::Vector3f &*
+  Up direction of the frame; zero to derive one.
+
+---
+
+### setVideoOverlaySize(meters)
+
+**Parameters:**
+
+- **meters** : *float*
+  Width of the frame, at least 1 mm.
+
+---
+
+### setVideoOverlayOpacity(opacity)
+
+**Parameters:**
+
+- **opacity** : *float*
+  Opacity, clamped to 0 to 1.
+
+---
+
+### pushVideoOverlayFrame(frame)
+
+**Parameters:**
+
+- **frame** : *[Image](/docs/api/viz/image)*
+  Next video frame, RGBA; an empty image is ignored.
+
+---
+
+### setVideoDepthEnabled(enabled)
+
+**Parameters:**
+
+- **enabled** : *bool*
+  Whether the overlay follows a depth frame as a decal.
+
+---
+
+### setVideoDepthScale(scale)
+
+**Parameters:**
+
+- **scale** : *float*
+  Relief per depth unit, clamped to 0 to 1.
+
+---
+
+### setVideoDepthSteps(steps)
+
+**Parameters:**
+
+- **steps** : *int*
+  Steps of the relief, clamped to 8 to 64.
+
+---
+
+### pushVideoDepthFrame(depthFrame)
+
+**Parameters:**
+
+- **depthFrame** : *[Image](/docs/api/viz/image)*
+  Next depth frame; an empty image is ignored.
+
+---
+
+### intersectWorldRay(origin, direction, hitPoint)
+
+Intersects a world ray with the BEM head (even when hidden), else with the visible surfaces.
+
+**Parameters:**
+
+- **origin** : *const Eigen::Vector3f &*
+  [`Ray`](/docs/api/viz/ray) origin.
+
+- **direction** : *const Eigen::Vector3f &*
+  [`Ray`](/docs/api/viz/ray) direction.
+
+- **hitPoint** : *Eigen::Vector3f &*
+  The nearest hit.
+
+**Returns:**
+
+- *bool* — Whether something was hit.
+
+---
+
+### setSlice(slotIndex, slice)
+
+**Parameters:**
+
+- **slotIndex** : *int*
+  Slot 0 to 2.
+
+- **slice** : *const [MRISliceObject](/docs/api/viz/mri-slice-object) **
+  The slice, outliving the view or replaced first; nullptr empties the slot.
+
+---
+
+### setSliceVisible(slotIndex, visible)
+
+**Parameters:**
+
+- **slotIndex** : *int*
+  Slot 0 to 2.
+
+- **visible** : *bool*
+  Whether its slice is drawn.
+
+---
+
+### setMriSlicesVisible(visible)
+
+**Parameters:**
+
+- **visible** : *bool*
+  Whether MRI slices are drawn in the edited pane.
+
+---
+
+### setElectrodes(electrodes)
+
+**Parameters:**
+
+- **electrodes** : *[ElectrodeObject](/docs/api/viz/electrode-object) **
+  Electrodes, outliving the view or replaced first; nullptr for none.
+
+---
+
+### setElectrodeValues(values)
+
+**Parameters:**
+
+- **values** : *const std::map&lt; std::string, float &gt; &*
+  Value per contact name; colours contacts and the cortex near them.
+
+---
+
+### surfaces()
+
+**Returns:**
+
+- *const std::map&lt; std::string, std::shared_ptr&lt; [BrainSurface](/docs/api/viz/brain-surface) &gt; &gt; &* — Surfaces by key ("lh_pial", "bem_head", "sens_surface_meg", ...), for tests and tools.
+
+---
+
+### frameCount()
+
+**Returns:**
+
+- *std::int64_t* — Number of frames composed.
+
+---
+
+## Static Methods
+
+### probeEvokedSets(evokedPath)
+
+**Parameters:**
+
+- **evokedPath** : *const std::filesystem::path &*
+  [`Evoked`](/docs/api/core/evoked) file.
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — Names of its evoked sets.
+
+---
+
+## Example
+
+- Start here: [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+- Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
+- Build target: `ex_brain_scene` (runs under CTest)
+
+## Used in examples
+
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
+
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+
+````cpp title="src/examples/ex_brain_scene/brain_scene_window.cpp, line 30"
+int show_brain_scene(const char* backend, mne::viz::BrainSceneView& view, int frames)
+{
+    const std::string_view name = backend ? backend : "";
+    if (name == "qt") {
+        return show_brain_scene_qt(view, frames);
+    }
+    if (name == "sdl") {
+        return show_brain_scene_sdl(view, frames);
+    }
+    std::fprintf(stderr, "Unknown backend '%s'; use qt or sdl\n", backend ? backend : "");
+    return 1;
+}
+````
+
+### [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx)
+
+Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
+
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 579"
+// The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
+BrainSceneTree sceneTree;
+BrainSceneView brainView(queued_dispatcher(&app));
+BrainSceneTree* pModel = &sceneTree;
+BrainSceneView* pBrainView = &brainView;
+pBrainView->setTree(pModel);
+````
+
+### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
+
+Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 869"
+// The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
+BrainSceneTree sceneTree;
+BrainSceneView brainView(queued_dispatcher(&a));
+BrainSceneTree* pModel = &sceneTree;
+BrainSceneView* pBrainView = &brainView;
+pBrainView->setTree(pModel);
+````
+
+Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

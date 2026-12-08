@@ -27,25 +27,24 @@ No example of its own: Plain description of an MRI slice, filled by the brain vi
 
 ## Used in examples
 
-### [ex_brain_scene](../../examples/viz_qt/ex_brain_scene.mdx)
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
 
-3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 
-````cpp title="src/examples/ex_brain_scene/main.cpp, line 171"
-std::vector<float> quad;
-slice.generateQuadVertices(quad);
+````cpp title="src/examples/ex_brain_scene/main.cpp, line 173"
+// The slice as a brain view draws it, opaque
 BrainSliceLayer layer;
-layer.image = BrainTextureView{&pixels, 1};
-for (std::size_t i = 0; i < std::min(quad.size(), layer.quad.size()); ++i) {
-    layer.quad[i] = i % 5 < 3 ? 0.001f * quad[i] : quad[i];
-}
+layer.image = BrainTextureView{&slice.image(), slice.revision()};
+layer.quad = slice.quad();
 layer.opacity = 1.0f;
-layer.window_center = slice.windowCenter() / 255.0f;
-layer.window_width = slice.windowWidth() / 255.0f;
+layer.window_center = slice.windowCenter();
+layer.window_width = slice.windowWidth();
 BrainSnapshot mri;
 mri.scene().slices.push_back(layer);
 mri.view().preset = static_cast<int>(ViewPreset::Perspective);
 mri.set_camera(Vector3f::Zero(), 0.26f);
+mri.set_background(Color::black()); // as in the brain view; the slice is see-through where it is dark
+drawPane(mri, 2, "axial MRI slice at z = 0 mm");
 ````
 
 ## Authors of this file

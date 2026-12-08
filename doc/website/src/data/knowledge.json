@@ -300,14 +300,16 @@
     {
       "name": "ex_brain_scene",
       "title": "Build a 3D scene of sensors, electrodes and MRI slices",
-      "brief": "3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers",
-      "url": "/docs/examples/viz_qt/ex_brain_scene/",
-      "library": "viz_qt",
+      "brief": "3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend",
+      "url": "/docs/examples/viz/ex_brain_scene/",
+      "library": "viz",
       "libraries": [
         "connectivity",
         "inv",
         "viz_qt",
+        "viz_sdl",
         "viz",
+        "mri",
         "channels",
         "base"
       ],
