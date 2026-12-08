@@ -134,12 +134,33 @@ std::shared_ptr<SparseMatrix<float>> GeometryInfo::scdcInterpolationMat(
     // Collect distances to all reachable mesh vertices within cancelDist, source by source, since each Dijkstra
     // only touches a small neighbourhood.
 
-    // Thread-local storage: each chunk produces triplets
-    struct WeightTriple
+    // Each worker writes the columns of its range of sources: the rows of each column in order, their weights before
+    // the normalisation (a source vertex's own source marked by -1, as it keeps the weight 1) and the length of each
+    // column. 8 bytes per weight, which are copied into the matrix block by block: the matrix of a full cortex at a
+    // cancel distance of a few centimetres holds tens of millions of weights, and a second copy of all of them, as
+    // triplets or per-vertex lists, doubled the peak memory
+    // The weights are kept in chunks of a fixed size, so that no growing vector holds two copies while it moves
+    struct WeightChunk
     {
-        std::int32_t vertex;
-        std::int32_t sourceIdx;
-        float dist;
+        std::vector<std::int32_t> rows; /**< Vertex of each weight, column by column. */
+        std::vector<float> weights;     /**< 1 / interpolation function of the distance; -1 for a source on itself. */
+    };
+    struct SourceBlock
+    {
+        std::vector<WeightChunk> chunks;   /**< The weights of the range of sources, in order. */
+        std::vector<std::int32_t> lengths; /**< Number of weights of each source of the range. */
+
+        void push(std::int32_t row, float weight)
+        {
+            constexpr std::size_t kChunk = std::size_t{1} << 20;
+            if (chunks.empty() || chunks.back().rows.size() == kChunk) {
+                chunks.emplace_back();
+                chunks.back().rows.reserve(kChunk);
+                chunks.back().weights.reserve(kChunk);
+            }
+            chunks.back().rows.push_back(row);
+            chunks.back().weights.push_back(weight);
+        }
     };
 
     // Parallelize the per-source Dijkstra loop. Sources are independent;
@@ -161,7 +182,7 @@ std::shared_ptr<SparseMatrix<float>> GeometryInfo::scdcInterpolationMat(
 
     std::atomic<std::int32_t> progressCounter(0);
 
-    std::vector<std::vector<WeightTriple>> perThreadTriples(iCores);
+    std::vector<SourceBlock> blocks(static_cast<std::size_t>(iCores));
 
     const auto reportProgress = [&progressCallback, &progressCounter, nSources]() {
         if (progressCallback) {
@@ -173,9 +194,8 @@ std::shared_ptr<SparseMatrix<float>> GeometryInfo::scdcInterpolationMat(
     };
 
     auto worker = [&](int threadIdx, std::int32_t sBegin, std::int32_t sEnd) {
-        std::vector<WeightTriple>& out = perThreadTriples[threadIdx];
-        // Heuristic reserve: average ~32 reachable vertices per source.
-        out.reserve(static_cast<size_t>(sEnd - sBegin) * 32);
+        SourceBlock& out = blocks[static_cast<std::size_t>(threadIdx)];
+        out.lengths.reserve(static_cast<std::size_t>(sEnd - sBegin));
 
         // Thread-local Dijkstra scratch.
         std::vector<float> vecMinDists(static_cast<std::size_t>(nMeshVerts), FLOAT_INFINITY);
@@ -208,6 +228,7 @@ std::shared_ptr<SparseMatrix<float>> GeometryInfo::scdcInterpolationMat(
                 vertexQ.pop();
 
             if (!isMeshVertex(iRoot)) {
+                out.lengths.push_back(0);
                 reportProgress();
                 continue;
             }
@@ -251,14 +272,24 @@ std::shared_ptr<SparseMatrix<float>> GeometryInfo::scdcInterpolationMat(
                 }
             }
 
-            // Collect reachable vertices for this source, in vertex order so the column can be appended as is
+            // The column of this source: the reachable vertices in order; a source vertex only in its own column
             std::ranges::sort(touched);
+            std::int32_t length = 0;
             for (std::int32_t idx : touched) {
                 const float d = vecMinDists[idx];
-                if (d < fCancelDist) {
-                    out.push_back({idx, s, d});
+                if (d >= fCancelDist) {
+                    continue;
+                }
+                const auto found = vertexToSourceIdx.find(idx);
+                if (found == vertexToSourceIdx.end()) {
+                    out.push(idx, std::fabs(1.0f / static_cast<float>(interpolationFunction(d))));
+                    ++length;
+                } else if (found->second == s) {
+                    out.push(idx, -1.0f);
+                    ++length;
                 }
             }
+            out.lengths.push_back(length);
 
             reportProgress();
         }
@@ -279,44 +310,49 @@ std::shared_ptr<SparseMatrix<float>> GeometryInfo::scdcInterpolationMat(
     if (cancelView->load(std::memory_order_relaxed))
         return std::shared_ptr<SparseMatrix<float>>();
 
-    // The weights of a vertex are normalised by their sum; a source vertex keeps its own source with weight 1. The
-    // matrix is filled column by column straight from the triples (sources in order, rows sorted within a source), so
-    // no second copy of the entries (per-vertex lists, triplets) is held: the entries of a full cortex at a cancel
-    // distance of a few centimetres run into the tens of millions
-    const auto isOwnSource = [&vertexToSourceIdx](std::int32_t vertex, std::int32_t source, bool& isSourceVertex) {
-        const auto found = vertexToSourceIdx.find(vertex);
-        isSourceVertex = found != vertexToSourceIdx.end();
-        return isSourceVertex && found->second == source;
-    };
+    // The weights of a vertex are normalised by their sum; a source vertex keeps its own source with weight 1
     std::vector<float> weightSums(static_cast<std::size_t>(nVerts), 0.0f);
-    Eigen::VectorXi columnCounts = Eigen::VectorXi::Zero(nSources);
-    for (const auto& chunk : perThreadTriples) {
-        for (const auto& t : chunk) {
-            bool isSourceVertex = false;
-            if (isOwnSource(t.vertex, t.sourceIdx, isSourceVertex)) {
-                ++columnCounts[t.sourceIdx];
-            } else if (!isSourceVertex) {
-                weightSums[static_cast<std::size_t>(t.vertex)] += std::fabs(1.0f / static_cast<float>(interpolationFunction(t.dist)));
-                ++columnCounts[t.sourceIdx];
+    std::size_t entries = 0;
+    for (const SourceBlock& block : blocks) {
+        for (const WeightChunk& chunk : block.chunks) {
+            for (std::size_t k = 0; k < chunk.rows.size(); ++k) {
+                if (chunk.weights[k] >= 0.0f) {
+                    weightSums[static_cast<std::size_t>(chunk.rows[k])] += chunk.weights[k];
+                }
             }
+            entries += chunk.rows.size();
         }
     }
 
+    // The matrix, compressed, filled column by column from the blocks in the order of the sources; each block is
+    // released once copied
     auto interpMat = std::make_shared<SparseMatrix<float>>(nVerts, nSources);
-    interpMat->reserve(columnCounts);
-    for (auto& chunk : perThreadTriples) {
-        for (const auto& t : chunk) {
-            bool isSourceVertex = false;
-            if (isOwnSource(t.vertex, t.sourceIdx, isSourceVertex)) {
-                interpMat->insert(t.vertex, t.sourceIdx) = 1.0f;
-            } else if (!isSourceVertex) {
-                const float weight = std::fabs(1.0f / static_cast<float>(interpolationFunction(t.dist)));
-                interpMat->insert(t.vertex, t.sourceIdx) = weight / weightSums[static_cast<std::size_t>(t.vertex)];
-            }
+    interpMat->resizeNonZeros(static_cast<Eigen::Index>(entries));
+    int* outer = interpMat->outerIndexPtr();
+    int* inner = interpMat->innerIndexPtr();
+    float* values = interpMat->valuePtr();
+    outer[0] = 0;
+    std::int32_t column = 0;
+    std::size_t at = 0;
+    for (SourceBlock& block : blocks) {
+        for (const std::int32_t length : block.lengths) {
+            outer[column + 1] = outer[column] + length;
+            ++column;
         }
-        std::vector<WeightTriple>().swap(chunk);
+        for (WeightChunk& chunk : block.chunks) {
+            for (std::size_t k = 0; k < chunk.rows.size(); ++k, ++at) {
+                const std::int32_t row = chunk.rows[k];
+                inner[at] = row;
+                values[at] = chunk.weights[k] < 0.0f ? 1.0f : chunk.weights[k] / weightSums[static_cast<std::size_t>(row)];
+            }
+            std::vector<std::int32_t>().swap(chunk.rows);
+            std::vector<float>().swap(chunk.weights);
+        }
+        std::vector<std::int32_t>().swap(block.lengths);
     }
-    interpMat->makeCompressed();
+    for (; column < nSources; ++column) {
+        outer[column + 1] = outer[column];
+    }
 
     return interpMat;
 }

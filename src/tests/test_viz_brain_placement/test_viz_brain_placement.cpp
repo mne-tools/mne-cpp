@@ -717,14 +717,14 @@ void test_scene_view(const std::array<std::optional<Hemisphere>, 2>& hemispheres
         view.setActiveSurface("white");
         view.setHemiVisible(1 - c.hemi, false);
 
-        // Estimates of both hemispheres; the other one is 0
+        // An estimate of the hemisphere in view only: the interpolation matrix of a hemisphere, with its sources
+        // every 30 vertices and a cancel distance of 5 cm, holds about 50 million weights, and two of them would
+        // take the test above 1.5 GB
         std::array<std::filesystem::path, 2> files;
-        for (int hemi = 0; hemi < 2; ++hemi) {
-            const Hemisphere& h = *hemispheres[static_cast<std::size_t>(hemi)];
-            const std::vector<bool> active = hemi == c.hemi ? label_mask(h.annotation, c.label) : std::vector<bool>(static_cast<std::size_t>(h.surface.rr().rows()), false);
-            files[static_cast<std::size_t>(hemi)] = scratch / (std::string(c.label) + (hemi == 0 ? "-lh.stc" : "-rh.stc"));
-            CHECK(label_estimate(decimated_sources(active.size()), active).write(files[static_cast<std::size_t>(hemi)]).has_value());
-        }
+        const Hemisphere& h = *hemispheres[static_cast<std::size_t>(c.hemi)];
+        const std::vector<bool> active = label_mask(h.annotation, c.label);
+        files[static_cast<std::size_t>(c.hemi)] = scratch / (std::string(c.label) + (c.hemi == 0 ? "-lh.stc" : "-rh.stc"));
+        CHECK(label_estimate(decimated_sources(active.size()), active).write(files[static_cast<std::size_t>(c.hemi)]).has_value());
         int loaded = -1;
         view.callbacks().source_estimate_loaded = [&loaded](int numTimePoints) {
             loaded = numTimePoints;
