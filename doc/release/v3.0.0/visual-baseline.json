@@ -2,8 +2,8 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_visual_assets.py",
   "summary": {
-    "manifest_shots": 26,
-    "referenced_images": 26,
+    "manifest_shots": 27,
+    "referenced_images": 27,
     "referenced_without_producer": 0,
     "produced_without_consumer": 0,
     "implemented_kinds": [
@@ -68,6 +68,18 @@
       "size": [
         1440,
         900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-inspect-multimodal.mdx"
+      ]
+    },
+    {
+      "id": "inspect-multimodal/scene",
+      "kind": "scene_only",
+      "size": [
+        1200,
+        800
       ],
       "producer": "implemented",
       "consumers": [

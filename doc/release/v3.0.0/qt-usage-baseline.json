@@ -54,7 +54,7 @@
       "viz",
       "viz/backends/sdl"
     ],
-    "tokens": 2434,
+    "tokens": 1658,
     "gui_outside_design": []
   },
   "libraries": {
@@ -223,24 +223,24 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 261,
+      "files": 267,
       "modules": []
     },
     "viz/backends/qt": {
-      "tokens": 2434,
+      "tokens": 1658,
       "by_category": {
-        "containers": 8,
+        "containers": 3,
         "files": 40,
-        "global": 379,
-        "gui": 819,
-        "objects_signals": 241,
-        "other": 675,
-        "strings": 265,
-        "time": 7
+        "global": 313,
+        "gui": 463,
+        "objects_signals": 174,
+        "other": 473,
+        "strings": 190,
+        "time": 2
       },
-      "public_header_includes": 77,
-      "q_object": 28,
-      "files": 109,
+      "public_header_includes": 42,
+      "q_object": 21,
+      "files": 70,
       "modules": [
         "Core",
         "Gui",
@@ -263,15 +263,14 @@
     "summary": {
       "units": 86,
       "with_qt": [
-        "acquisition/mne_acq",
-        "visualization/mne_screenshot_regression"
+        "acquisition/mne_acq"
       ],
-      "tokens": 13,
+      "tokens": 7,
       "non_ui_tokens": 0,
       "ui_replaceable_tokens": 0,
-      "ui_files": 2,
+      "ui_files": 1,
       "non_ui_files": 0,
-      "files": 167
+      "files": 166
     },
     "units": {
       "acquisition/mne_acq": {
@@ -1132,19 +1131,14 @@
         "modules": []
       },
       "visualization/mne_screenshot_regression": {
-        "tokens": 6,
-        "by_category": {
-          "other": 1,
-          "strings": 5
-        },
+        "tokens": 0,
+        "by_category": {},
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
-        "files": 5,
-        "ui_files": 1,
+        "files": 4,
+        "ui_files": 0,
         "non_ui_files": 0,
-        "modules": [
-          "Widgets"
-        ]
+        "modules": []
       }
     }
   },
@@ -1167,7 +1161,7 @@
         "mne_inspect",
         "mne_scan"
       ],
-      "tokens": 18789,
+      "tokens": 18751,
       "non_ui_tokens": 2739,
       "ui_replaceable_tokens": 2789,
       "ui_files": 181,
@@ -1176,15 +1170,15 @@
     },
     "units": {
       "mne_align": {
-        "tokens": 626,
+        "tokens": 603,
         "by_category": {
           "containers": 9,
           "files": 15,
           "global": 18,
-          "gui": 92,
-          "objects_signals": 66,
+          "gui": 72,
+          "objects_signals": 65,
           "other": 165,
-          "strings": 257,
+          "strings": 255,
           "time": 4
         },
         "non_ui_tokens": 0,
@@ -1199,7 +1193,7 @@
         ]
       },
       "mne_analyze": {
-        "tokens": 3215,
+        "tokens": 3214,
         "by_category": {
           "containers": 156,
           "files": 91,
@@ -1208,7 +1202,7 @@
           "objects_signals": 428,
           "other": 861,
           "smart_pointers": 321,
-          "strings": 596,
+          "strings": 595,
           "threads": 35,
           "time": 9
         },
@@ -1310,15 +1304,15 @@
         ]
       },
       "mne_inspect": {
-        "tokens": 1173,
+        "tokens": 1159,
         "by_category": {
           "containers": 9,
           "files": 77,
           "global": 46,
-          "gui": 49,
-          "objects_signals": 49,
+          "gui": 45,
+          "objects_signals": 43,
           "other": 571,
-          "strings": 367,
+          "strings": 363,
           "time": 5
         },
         "non_ui_tokens": 0,

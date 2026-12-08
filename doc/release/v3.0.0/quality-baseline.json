@@ -144,6 +144,8 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_backend_conformance",
+          "test_viz_brain_scene_integration",
+          "test_viz_brain_scene_view",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -257,6 +259,8 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_backend_conformance",
+          "test_viz_brain_scene_integration",
+          "test_viz_brain_scene_view",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -370,6 +374,8 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_backend_conformance",
+          "test_viz_brain_scene_integration",
+          "test_viz_brain_scene_view",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -483,6 +489,8 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_backend_conformance",
+          "test_viz_brain_scene_integration",
+          "test_viz_brain_scene_view",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -596,6 +604,8 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_backend_conformance",
+          "test_viz_brain_scene_integration",
+          "test_viz_brain_scene_view",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -709,6 +719,8 @@
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator",
           "test_viz_backend_conformance",
+          "test_viz_brain_scene_integration",
+          "test_viz_brain_scene_view",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -736,15 +748,15 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 773,
+      "public_api_units": 754,
       "exported_not_registered": 5,
-      "example_eligible": 564,
+      "example_eligible": 562,
       "eligible_backed_percent": 99.11,
-      "snippets": 594,
-      "registered_test_percent": 86.07
+      "snippets": 592,
+      "registered_test_percent": 85.85
     },
     "G4_screenshots": {
-      "referenced_images": 26,
+      "referenced_images": 27,
       "referenced_without_producer": 0,
       "doc_shots_run_in_ci": true,
       "placeholder_workflows": 0,
@@ -759,7 +771,7 @@
       "raw_delete": 0,
       "console_io": 0,
       "numeric_define": 0,
-      "qt_new_unparented": 0
+      "qt_new_unparented": 1
     },
     "G6_parity": {
       "reference": "1.11.0",
@@ -795,16 +807,15 @@
         "qt_by_design": [
           "viz/backends/qt"
         ],
-        "tokens_by_design": 2434,
+        "tokens_by_design": 1658,
         "with_qt_outside_design": []
       },
       "tools": {
         "count": 86,
         "with_qt": [
-          "acquisition/mne_acq",
-          "visualization/mne_screenshot_regression"
+          "acquisition/mne_acq"
         ],
-        "tokens": 13,
+        "tokens": 7,
         "non_ui_tokens": 0,
         "non_ui_files": 0,
         "ui_replaceable_tokens": 0,
@@ -812,7 +823,7 @@
       },
       "applications": {
         "count": 8,
-        "tokens": 18789,
+        "tokens": 18751,
         "non_ui_tokens": 2739,
         "ui_files": 181,
         "non_ui_files": 96,
