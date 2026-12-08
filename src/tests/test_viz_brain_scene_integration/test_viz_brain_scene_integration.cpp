@@ -39,8 +39,10 @@
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/viz/brain/brain_scene_tree.h>
 #include <mne/viz/brain/brain_scene_view.h>
+#include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/brain/dipoleobject.h>
+#include <mne/viz/brain/meshfactory.h>
 #include <mne/viz/brain/electrodeobject.h>
 #include <mne/viz/brain/networkobject.h>
 #include <mne/viz/brain/polylineobject.h>
@@ -276,6 +278,7 @@ private slots:
     void rtWorkers_extended();
     void rtDataWorkers_basics();
     void dipoleObject_extended();
+    void dipoleObject_deterministicColors();
     void networkObject_thresholdAndInstances();
     void sourceEstimateOverlay_colorsSurface();
     void polylineObject_segments();
@@ -1660,6 +1663,68 @@ void TestVizBrainSceneIntegration::rtDataWorkers_basics()
         std::shared_ptr<Eigen::MatrixXf> nullMap;
         worker.setMappingMatrix({}, nullMap);
     }
+}
+
+//=============================================================================================================
+
+void TestVizBrainSceneIntegration::dipoleObject_deterministicColors()
+{
+    // Three dipoles around a sphere, which the figures of the RAP-MUSIC examples draw over the cortex
+    mne::Dipole ecdSet;
+    const std::array<Eigen::Vector3f, 3> positions{Eigen::Vector3f(0.0f, 0.0f, 0.06f), Eigen::Vector3f(0.06f, 0.0f, 0.0f), Eigen::Vector3f(-0.06f, 0.0f, 0.0f)};
+    for (const Eigen::Vector3f& position : positions) {
+        mne::ECD ecd;
+        ecd.valid = true;
+        ecd.rd = position;
+        ecd.Q = 1e-8f * position.normalized();
+        ecdSet.push_back(ecd);
+    }
+
+    // Without colours of their own, the dipoles take the palette by index, the same on every load
+    DipoleObject first;
+    DipoleObject second;
+    first.load(ecdSet);
+    second.load(ecdSet);
+    for (int i = 0; i < ecdSet.size(); ++i) {
+        QCOMPARE(first.color(i), DipoleObject::paletteColor(static_cast<std::size_t>(i)));
+        QCOMPARE(second.color(i), first.color(i));
+    }
+    QVERIFY(first.color(0) != first.color(1) && first.color(1) != first.color(2));
+    QCOMPARE(DipoleObject::paletteColor(10), DipoleObject::paletteColor(0));
+
+    // Colours of their own, one per dipole, as a figure's legend gives them; a wrong count falls back to the palette
+    const std::vector<Color> pairs{{200, 30, 30, 255}, {200, 30, 30, 255}, {20, 80, 160, 255}};
+    DipoleObject coloured;
+    coloured.load(ecdSet, pairs);
+    for (int i = 0; i < ecdSet.size(); ++i) {
+        QCOMPARE(coloured.color(i), pairs[static_cast<std::size_t>(i)]);
+    }
+    DipoleObject fallback;
+    fallback.load(ecdSet, {pairs.front()});
+    QCOMPARE(fallback.color(2), DipoleObject::paletteColor(2));
+    QCOMPARE(fallback.color(3), (Color{0, 0, 0, 255}));
+
+    // A figure of the dipoles rendered twice, each time from a new DipoleObject, is the same pixel for pixel
+    const auto render = [&ecdSet, &pairs] {
+        DipoleObject arrows;
+        arrows.load(ecdSet, pairs);
+        BrainSnapshot snapshot;
+        snapshot.set_surface("lh_white", MeshFactory::createSphere(Eigen::Vector3f::Zero(), 0.05f, Color{220, 220, 220, 255}, 2));
+        snapshot.scene().dipoles.push_back(&arrows);
+        snapshot.view().surfaceType = "white";
+        snapshot.set_background(Color::white());
+        return snapshot.render(240, 180);
+    };
+    const Image once = render();
+    const Image twice = render();
+    QVERIFY(!once.rgba.empty());
+    QVERIFY(once.rgba == twice.rgba);
+    // The arrows are drawn in their colours: the third one, beside the sphere, in the blue of the second pair
+    int blue = 0;
+    for (std::size_t p = 0; p + 3 < once.rgba.size(); p += 4) {
+        blue += once.rgba[p + 2] > once.rgba[p] + 60 ? 1 : 0;
+    }
+    QVERIFY(blue > 20);
 }
 
 //=============================================================================================================

@@ -17,6 +17,7 @@
 #include "dipoleobject.h"
 
 #include "instancing.h"
+#include <mne/base/log.h>
 #include <mne/viz/views/ray_picking.h>
 
 //=============================================================================================================
@@ -29,8 +30,8 @@
 #include <cstring>
 #include <limits>
 #include <numbers>
+#include <array>
 #include <optional>
-#include <random>
 #include <vector>
 
 namespace mne::viz
@@ -53,7 +54,34 @@ InstancedStreams DipoleObject::streams() const
             m_instanceCount};
 }
 
-void DipoleObject::load(const mne::Dipole& ecdSet)
+Color DipoleObject::paletteColor(std::size_t index)
+{
+    static constexpr std::array<Color, 10> kPalette{{{31, 119, 180, 255},
+                                                     {255, 127, 14, 255},
+                                                     {44, 160, 44, 255},
+                                                     {214, 39, 40, 255},
+                                                     {148, 103, 189, 255},
+                                                     {140, 86, 75, 255},
+                                                     {227, 119, 194, 255},
+                                                     {127, 127, 127, 255},
+                                                     {188, 189, 34, 255},
+                                                     {23, 190, 207, 255}}};
+    return kPalette[index % kPalette.size()];
+}
+
+Color DipoleObject::color(int index) const
+{
+    if (index < 0 || index >= m_instanceCount) {
+        return Color{0, 0, 0, 255};
+    }
+    const InstanceData* data = reinterpret_cast<const InstanceData*>(m_instanceData.data());
+    const auto channel = [&data, index](int c) {
+        return static_cast<std::uint8_t>(std::lround(255.0f * data[index].color[c]));
+    };
+    return Color{channel(0), channel(1), channel(2), channel(3)};
+}
+
+void DipoleObject::load(const mne::Dipole& ecdSet, const std::vector<Color>& colors)
 {
     createGeometry();
 
@@ -70,8 +98,10 @@ void DipoleObject::load(const mne::Dipole& ecdSet)
         maxMag = std::max(maxMag, mag);
     }
 
-    std::mt19937 rng(std::random_device{}());
-    std::uniform_real_distribution<float> colorDist(0.0f, 1.0f);
+    const bool ownColors = std::ssize(colors) == ecdSet.size();
+    if (!colors.empty() && !ownColors) {
+        mne::Log::warning("DipoleObject: {} colours for {} dipoles; the palette colours them", colors.size(), ecdSet.size());
+    }
 
     for (int i = 0; i < ecdSet.size(); ++i) {
         const auto& dip = ecdSet[i];
@@ -96,11 +126,11 @@ void DipoleObject::load(const mne::Dipole& ecdSet)
         m_loadedModels[i] = m;
         store_matrix(m, data[i].model);
 
-        // Random Color
-        data[i].color[0] = colorDist(rng);
-        data[i].color[1] = colorDist(rng);
-        data[i].color[2] = colorDist(rng);
-        data[i].color[3] = 1.0f;
+        const Color color = ownColors ? colors[static_cast<std::size_t>(i)] : paletteColor(static_cast<std::size_t>(i));
+        data[i].color[0] = static_cast<float>(color.r) / 255.0f;
+        data[i].color[1] = static_cast<float>(color.g) / 255.0f;
+        data[i].color[2] = static_cast<float>(color.b) / 255.0f;
+        data[i].color[3] = static_cast<float>(color.a) / 255.0f;
 
         // Selection state
         data[i].isSelected = 0.0f;

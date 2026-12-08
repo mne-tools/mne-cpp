@@ -12,8 +12,9 @@
  * DipoleObject converts an @ref mne::Dipole into a single
  * arrow mesh (cone + shaft) plus a per-dipole @c DipoleObject::InstanceData
  * stream that carries the 4x4 model matrix (translation + dipole
- * orientation), the RGBA colour (mapped from goodness-of-fit by the
- * active dipole colormap) and a selected flag.
+ * orientation), the RGBA colour (given per dipole, else the fixed palette of
+ * @ref mne::viz::DipoleObject::paletteColor "paletteColor" by dipole index, so
+ * that a figure is the same on every run) and a selected flag.
  *
  * All dipoles draw with one @c drawIndexed call regardless of how
  * many were fitted; selection toggles only flip the @c isSelected
@@ -29,8 +30,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../viz_global.h"
+#include <mne/viz/viz_global.h>
 #include "rendertypes.h"
+#include <mne/viz/figures/style.h>
 #include <mne/inv/dipole_fit/dipole.h>
 
 //=============================================================================================================
@@ -43,6 +45,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstddef>
 #include <memory>
 #include <vector>
 
@@ -64,7 +67,38 @@ public:
     DipoleObject();
     ~DipoleObject();
 
-    void load(const mne::Dipole& ecdSet);
+    //=========================================================================================================
+    /**
+     * Builds one arrow per dipole: at its position, along its moment, sized by its moment relative to the
+     * largest one.
+     *
+     * @param[in] ecdSet   The dipoles.
+     * @param[in] colors   The colour of each dipole; empty, or not one per dipole, for paletteColor() by index.
+     */
+    void load(const mne::Dipole& ecdSet, const std::vector<Color>& colors = {});
+
+    //=========================================================================================================
+    /**
+     * The colour of a dipole without a colour of its own: a fixed palette (the ten colours of matplotlib's
+     * "tab10"), repeated, so that the same dipoles look the same on every run.
+     *
+     * @param[in] index   Index of the dipole.
+     *
+     * @return Its colour.
+     *
+     * @since 3.0.0
+     */
+    static Color paletteColor(std::size_t index);
+
+    //=========================================================================================================
+    /**
+     * @param[in] index   Index of a loaded dipole.
+     *
+     * @return Its colour as drawn; black for an index out of range.
+     *
+     * @since 3.0.0
+     */
+    Color color(int index) const;
 
     // Place all loaded dipoles with this transform (replaces any previous one)
     void applyTransform(const Eigen::Matrix4f& trans);
