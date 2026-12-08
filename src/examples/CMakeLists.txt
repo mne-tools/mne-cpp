@@ -14,14 +14,16 @@ if(BUILD_TESTS)
   include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/MneTesting.cmake)
 endif()
 
+# The brain scene of every host; its window library (ex_brain_scene_window) serves the examples with a brain scene
+# window, in WebAssembly too
+add_subdirectory(ex_brain_scene)
+
 # Examples that use the libraries only, without Qt.
 if(NOT WASM)
   add_subdirectory(ex_acq_mri)
   add_subdirectory(ex_acq_performance)
   add_subdirectory(ex_acq_polhemus)
   add_subdirectory(ex_base)
-  # The brain scene of every host; its window library serves the examples with a brain scene window
-  add_subdirectory(ex_brain_scene)
   add_subdirectory(ex_channels)
   add_subdirectory(ex_dsp_streaming)
   add_subdirectory(ex_engine)
@@ -110,7 +112,7 @@ if(NOT WASM)
 endif()
 
 ## Qt examples with a brain scene window (ex_brain_scene_window: --backend qt|sdl)
-if(TARGET mne_viz_qt)
+if(TARGET mne_viz_qt AND TARGET ex_brain_scene_window)
     add_subdirectory(ex_clustered_inverse_mne)
     add_subdirectory(ex_clustered_inverse_mne_raw)
     add_subdirectory(ex_clustered_inverse_pwl_rap_music_raw)
