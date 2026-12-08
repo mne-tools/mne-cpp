@@ -16,7 +16,7 @@ endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_acq
-  mne_viz_qt
+  mne_viz
   Qt${QT_VERSION_MAJOR}::Core
   Qt${QT_VERSION_MAJOR}::Widgets
 )

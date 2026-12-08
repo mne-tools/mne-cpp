@@ -32,7 +32,7 @@
 //=============================================================================================================
 
 #include <mne/acq/acq.h>
-#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -73,7 +73,6 @@
 
 using namespace mne;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace std::chrono_literals;
 
 namespace
@@ -759,6 +758,22 @@ QString statusText(const Shared& s)
         .arg(s.playedMismatches.load());
 }
 
+//=============================================================================================================
+
+/** Writes @p widget as rendered on screen as the next figure of the example gallery. */
+void save_widget(QWidget& widget, const std::string& name, const std::string& caption)
+{
+    const QImage image = widget.grab().toImage().convertToFormat(QImage::Format_RGB888);
+    mne::RasterImage rgb(image.width(), image.height());
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            const QColor color = image.pixelColor(x, y);
+            rgb.set_pixel(x, y, mne::RGB{static_cast<std::uint8_t>(color.red()), static_cast<std::uint8_t>(color.green()), static_cast<std::uint8_t>(color.blue())});
+        }
+    }
+    FigureWriter::save(rgb, name, caption);
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -784,7 +799,7 @@ int main(int argc, char* argv[])
         }
     }
     // For the gallery: write the figure after a few seconds and exit instead of running until the window closes
-    if (seconds <= 0.0 && !FigureExporter::directory().empty()) {
+    if (seconds <= 0.0 && !FigureWriter::directory().empty()) {
         seconds = 3.0;
     }
 
@@ -877,16 +892,15 @@ int main(int argc, char* argv[])
     if (seconds > 0.0) {
         QTimer::singleShot(static_cast<int>(seconds * 1000.0), &app, [&] {
             status->setText(statusText(shared));
-            FigureExporter::save(window, "acq_scope",
-                                 QString("Live sweep of %1 streams at their own rates on one clock: %2. The "
-                                         "stimulator output is played back below the first stream; %3 of %4 "
-                                         "pulses crossed the end of the output ring.")
-                                     .arg(shared.traces.size())
-                                     .arg(title)
-                                     .arg(shared.pulsesWrapped.load())
-                                     .arg(shared.pulsesScheduled.load())
-                                     .toStdString(),
-                                 window.size());
+            save_widget(window, "acq_scope",
+                        QString("Live sweep of %1 streams at their own rates on one clock: %2. The "
+                                "stimulator output is played back below the first stream; %3 of %4 "
+                                "pulses crossed the end of the output ring.")
+                            .arg(shared.traces.size())
+                            .arg(title)
+                            .arg(shared.pulsesWrapped.load())
+                            .arg(shared.pulsesScheduled.load())
+                            .toStdString());
             app.quit();
         });
     }
