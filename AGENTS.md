@@ -77,7 +77,9 @@ including `@since`.
 
 ## Scientific correctness
 
-Passing builds and tests are not enough (decision D45 in [v3.0.0-requirements.md](doc/dev-notes/v3.0.0-requirements.md)):
+Scientific correctness is the number-one priority of MNE-CPP, above features, schedules and every other gate: a change
+is not done until its results are verified, and a correctness defect preempts other work. Passing builds and tests are
+not enough (decision D45 in [v3.0.0-requirements.md](doc/dev-notes/v3.0.0-requirements.md)):
 
 - Compare results with MNE-Python where it has a counterpart, including where they land (peak vertex, label, MRI
   position), not only matrices; elsewhere use a closed form.

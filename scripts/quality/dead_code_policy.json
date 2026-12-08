@@ -19,8 +19,8 @@
     },
     "src/examples": {
       "markers": 7,
-      "code_lines": 308,
-      "code_blocks": 138
+      "code_lines": 279,
+      "code_blocks": 122
     },
     "src/libs/mne/acq": {
       "markers": 0,

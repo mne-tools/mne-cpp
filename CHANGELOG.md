@@ -2771,6 +2771,39 @@ menu entries and formats are unchanged; a file name without extension gets the o
   `ex_roi_clustered_*`, `ex_st_clustered_*`) place their sources at the cluster centroids in the brain scene, as
   `ex_connectivity` does; before, the label ids in `vertno` left almost all sources off the mesh.
 
+
+### Placement parity of the source estimates, fields and figures with MNE-Python (T19.1, D45)
+
+- **Helmet field maps in the brain view** (`SensorFieldMapper`): with a head-to-MRI transform the helmet is shown in
+  MRI coordinates, but its field was computed with coils and sphere origin in head coordinates (up to 60x off).
+  Coils and origin now go to the frame of the surface for the helmet as for the head. `BrainSceneView::loadSensors()`
+  moves a helmet loaded after `loadTransformation()` into MRI coordinates.
+- **Cluster centroids** (`Forward::cluster_forward_solution`): the centroid vertex of a cluster is chosen among the
+  sources of that cluster; it could be a source of another cluster of the same label (2 of 405 clusters on the aparc
+  parcellation of mne-cpp-test-data), which the brain view, figures, RAP-MUSIC dipoles and connectivity nodes use.
+- **Examples**: the evoked sets are read with the -200..0 ms baseline (without it the dSPM of the auditory response
+  peaked in the left inferior frontal cortex, now in superior/transverse temporal cortex, as MNE-Python); the raw
+  examples average every epoch (no random selection) starting at the rounded sample; the RAP-MUSIC examples whiten
+  with the noise covariance as `mne.beamformer.rap_music` (their pairs now lie in both auditory cortices);
+  `ex_plot_source_estimate` shows the inflated surfaces.
+- **New tests**: `test_inv_source_placement` (parity, dSPM peak source, label and position vs. MNE-Python; clustered
+  row k = cluster k inside its label), `test_viz_brain_placement` (rendering oracle for BrainSnapshot,
+  SourceEstimateOverlay and BrainSceneView; view-preset anatomy), `TestSensorFieldMapper::fieldMapsInMriFrame`,
+  helmet ordering in `test_viz_brain_scene_integration`; `scripts/parity/check_example_placement.py` runs the
+  source-estimate examples against MNE-Python.
+- **Top view preset follows MNE-Python's dorsal view**: from above with anterior up and the left hemisphere on the
+  left (camera on +z, +y up); it was turned by 180 degrees (anterior down). Affects BrainSnapshot figures,
+  BrainSceneView panes, MNE Scan, MNE Inspect and MNE Align wherever "Top" is chosen; Bottom already matched the
+  ventral view (anterior up, the left hemisphere on the right).
+
+### Scientific correctness is the first priority (D45, G19, TASK 19)
+
+- Every result MNE-CPP shows - its values and where they land on the anatomy - is checked against an independent
+  truth (MNE-Python, closed forms); this ranks above every other goal of 3.0. `AGENTS.md` has a section
+  "Scientific correctness"; TASK 19 plans typed indices and coordinate frames, one library mapping of estimates onto
+  surfaces, expected anatomy per gallery figure, failing example runs on placement warnings, rendering oracles and a
+  figure review gate. T10.11 plans Qt-free examples.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
