@@ -11,7 +11,8 @@
  *
  * Views remember their state (camera, visibility, shaders) between runs. They read and write it through
  * SettingsStore, so the storage is the backend's choice: QSettings in the Qt backend, a file or memory elsewhere.
- * MemorySettingsStore keeps the values in memory, for tests and hosts without persistent settings.
+ * MemorySettingsStore keeps the values in memory, for tests and hosts without persistent settings;
+ * FileSettingsStore keeps them in a JSON file, for programs that persist settings without a toolkit.
  */
 
 #ifndef VIZ_SETTINGS_STORE_H
@@ -27,6 +28,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <filesystem>
 #include <map>
 #include <optional>
 #include <string>
@@ -146,6 +148,52 @@ public:
 
 private:
     std::map<std::string, SettingValue> m_values; /**< Stored values by key. */
+};
+
+/**
+ * @brief SettingsStore that keeps the values in a JSON file, one member per key, so they survive a restart
+ * without a toolkit.
+ *
+ * The file is read when the store is made and written by save(); a missing or unreadable file starts empty.
+ * Booleans, integers, numbers and texts keep their type.
+ *
+ * @snippet ex_connectivity/main.cpp file_settings_store_usage
+ *
+ * @since 3.0.0
+ */
+class VIZSHARED_EXPORT FileSettingsStore : public MemorySettingsStore
+{
+public:
+    /**
+     * Reads the values of @p path, if it exists.
+     *
+     * @param[in] path   The JSON file, e.g. in mne::user_settings_dir().
+     *
+     * @since 3.0.0
+     */
+    explicit FileSettingsStore(std::filesystem::path path);
+
+    /**
+     * @return The JSON file.
+     *
+     * @since 3.0.0
+     */
+    const std::filesystem::path& path() const
+    {
+        return m_path;
+    }
+
+    /**
+     * Writes every value to the file, making its directory if needed.
+     *
+     * @return Whether the file was written.
+     *
+     * @since 3.0.0
+     */
+    bool save() const;
+
+private:
+    std::filesystem::path m_path; /**< The JSON file. */
 };
 
 } // namespace mne::viz

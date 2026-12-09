@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include <mne/viz/forms/settings_form.h>
+#include <mne/base/temporary_directory.h>
 #include <mne/viz/host/settings_store.h>
 #include <mne/viz/models/item_list.h>
 #include <mne/viz/models/item_tree.h>
@@ -46,6 +47,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -675,6 +677,33 @@ void test_store_keys_and_colors()
     CHECK(setting_color(Color{10, 200, 30, 128}) == "#0ac81e80");
 }
 
+void test_file_settings_store()
+{
+    const mne::TemporaryDirectory dir("test_viz_settings_form");
+    const std::filesystem::path file = dir.file_path("nested/settings.json");
+    {
+        FileSettingsStore missing(file); // no file yet: empty, and saving makes the directory
+        CHECK(missing.values().empty() && missing.path() == file);
+        missing.set_value("app/flag", true);
+        missing.set_value("app/count", 42);
+        missing.set_value("app/gain", 0.25);
+        missing.set_value("app/name", std::string("Fz \"left\" µV"));
+        CHECK(missing.save() && std::filesystem::exists(file));
+    }
+    // Values survive a restart with their types
+    FileSettingsStore reread(file);
+    CHECK(reread.values().size() == 4);
+    CHECK(reread.value("app/flag") == std::optional<SettingValue>(true));
+    CHECK(reread.value("app/count") == std::optional<SettingValue>(42));
+    CHECK(reread.value("app/gain") == std::optional<SettingValue>(0.25));
+    CHECK(reread.value("app/name") == std::optional<SettingValue>(std::string("Fz \"left\" µV")));
+    CHECK((reread.child_keys("app") == std::vector<std::string>{"count", "flag", "gain", "name"}));
+
+    // A file that is not JSON starts empty
+    std::ofstream(dir.file_path("broken.json")) << "not json";
+    CHECK(FileSettingsStore(dir.file_path("broken.json")).values().empty());
+}
+
 bool near(double a, double b)
 {
     return std::abs(a - b) < 1e-6 * std::max(1.0, std::abs(b));
@@ -1053,6 +1082,7 @@ int main()
         {"coregistration_panel", test_coregistration_panel},
         {"dipole_fit_panel", test_dipole_fit_panel},
         {"store_keys_and_colors", test_store_keys_and_colors},
+        {"file_settings_store", test_file_settings_store},
         {"scaling_panel", test_scaling_panel},
         {"modality_selection_panel", test_modality_selection_panel},
         {"average_selection_panel", test_average_selection_panel},

@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Typed accessors of SettingsStore and the in-memory MemorySettingsStore.
+ * @brief    Typed accessors of SettingsStore, the in-memory MemorySettingsStore and the JSON file of FileSettingsStore.
  */
 
 //=============================================================================================================
@@ -16,16 +16,21 @@
 
 #include "settings_store.h"
 
+#include <mne/base/byte_stream.h>
+#include <mne/base/json.h>
+
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <charconv>
+#include <cstdint>
 #include <cmath>
 #include <format>
 #include <limits>
 #include <system_error>
 #include <type_traits>
+#include <utility>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -173,4 +178,41 @@ std::vector<std::string> MemorySettingsStore::child_keys(const std::string& grou
         }
     }
     return keys;
+}
+
+
+FileSettingsStore::FileSettingsStore(std::filesystem::path path)
+: m_path(std::move(path))
+{
+    const Expected<std::string> text = read_text_file(m_path);
+    if (!text) {
+        return;
+    }
+    const JSONDocument document = JSONDocument::from_json(*text);
+    for (const auto& member : document.object()) {
+        const JSONValue& stored = member.value();
+        if (stored.is_bool()) {
+            set_value(std::string(member.key()), stored.to_bool());
+        } else if (stored.is_integer() && stored.to_integer() >= std::numeric_limits<int>::min() && stored.to_integer() <= std::numeric_limits<int>::max()) {
+            set_value(std::string(member.key()), static_cast<int>(stored.to_integer()));
+        } else if (stored.is_number()) {
+            set_value(std::string(member.key()), stored.to_double());
+        } else if (stored.is_string()) {
+            set_value(std::string(member.key()), stored.to_std_string());
+        }
+    }
+}
+
+
+bool FileSettingsStore::save() const
+{
+    JSONObject object;
+    for (const auto& [key, stored] : values()) {
+        object.insert(key, std::visit([](const auto& v) { return JSONValue(v); }, stored));
+    }
+    std::error_code error;
+    if (m_path.has_parent_path()) {
+        std::filesystem::create_directories(m_path.parent_path(), error);
+    }
+    return write_text_file(m_path, JSONDocument(std::move(object)).to_json()).has_value();
 }
