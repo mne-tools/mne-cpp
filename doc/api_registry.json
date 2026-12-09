@@ -13747,6 +13747,54 @@
       "python_url": null
     },
     {
+      "name": "FigurePlacement",
+      "module": "viz",
+      "header": "viz/figures/figure_placement.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_figure_view",
+      "example": "ex_inverse_mne_raw",
+      "example_snippet": [
+        "ex_inverse_mne_raw/main.cpp#figure_placement_usage"
+      ],
+      "example_mode": "run",
+      "required_data": [
+        "MNE-sample-data"
+      ],
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 264,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
+      "name": "PlacementPoint",
+      "module": "viz",
+      "header": "viz/figures/figure_placement.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_figure_view",
+      "example": "ex_inverse_mne_raw",
+      "example_snippet": [
+        "ex_inverse_mne_raw/main.cpp#figure_placement_usage"
+      ],
+      "example_mode": "run",
+      "required_data": [
+        "MNE-sample-data"
+      ],
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 265,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
       "name": "BrainSnapshot",
       "module": "viz",
       "header": "viz/brain/brain_snapshot.h",

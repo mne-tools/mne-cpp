@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "sourceestimateoverlay.h"
+#include <mne/base/placement_issue.h>
 
 #include <mne/base/log.h>
 
@@ -330,7 +331,7 @@ void SourceEstimateOverlay::computeInterpolationMatrix(BrainSurface* surface, in
     mne::Log::debug("SourceEstimateOverlay: FreeSurferSurface has {} vertices, {} sources", matVertices.rows(), vecSourceVertices.size());
 
     if (vecSourceVertices.size() == 0) {
-        mne::Log::warning("SourceEstimateOverlay: No source vertices found");
+        mne::Log::warning("{} SourceEstimateOverlay: No source vertices found", mne::placement_issue_tag(mne::PlacementIssue::SourceOffMesh));
         return;
     }
 

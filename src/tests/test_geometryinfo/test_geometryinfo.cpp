@@ -26,6 +26,7 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
+#include <mne/base/placement_issue.h>
 
 #include <mne/viz/brain/geometryinfo.h>
 #include <mne/fwd/bem/bem_surface_set.h>
@@ -213,7 +214,10 @@ void TestGeometryInfo::testSourcesOutsideMesh()
     const auto linear = +[](double dDist) {
         return dDist;
     };
+    // The sources off the mesh are reported with the stable code example runs count (T19.6)
+    LogCapture capture;
     std::shared_ptr<SparseMatrix<float>> pInterp = GeometryInfo::scdcInterpolationMat(matVertices, vecNeighbors, vecSources, linear, 10.0);
+    QCOMPARE(capture.count(Log::Level::Warning, placement_issue_tag(PlacementIssue::SourceOffMesh)), 1);
     QVERIFY(pInterp);
     QCOMPARE(pInterp->rows(), 4);
     QCOMPARE(pInterp->cols(), 4);

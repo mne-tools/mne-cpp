@@ -23,6 +23,7 @@
 //=============================================================================================================
 
 #include "source_spaces.h"
+#include <mne/base/placement_issue.h>
 
 #include "nearest_source.h"
 #include <mne/base/log.h>
@@ -514,7 +515,7 @@ bool SourceSpaces::transform_source_space_to(fiff_int_t dest, mne::Transform& tr
         auto* hemi = dynamic_cast<SourceSpaceHemisphere*>(m_sourceSpaces[k].get());
         if (hemi) {
             if (!hemi->transform_hemisphere_to(dest, trans)) {
-                Log::warning("Could not transform source space.");
+                Log::warning("{} Could not transform source space.", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch));
                 return false;
             }
         }

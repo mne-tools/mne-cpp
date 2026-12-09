@@ -23,6 +23,7 @@
 //=============================================================================================================
 
 #include "dig_point_set.h"
+#include <mne/base/placement_issue.h>
 
 #include "constants.h"
 #include "transform.h"
@@ -93,7 +94,7 @@ bool DigPointSet::transform_to_head()
         }
     }
     if (!fid[0] || !fid[1] || !fid[2] || fid[0]->coord_frame != fid[1]->coord_frame || fid[0]->coord_frame != fid[2]->coord_frame) {
-        mne::Log::warning("[DigPointSet::transform_to_head] LPA, nasion and RPA in one frame are required.");
+        mne::Log::warning("{} [DigPointSet::transform_to_head] LPA, nasion and RPA in one frame are required.", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch));
         return false;
     }
     const int frame = fid[0]->coord_frame;

@@ -29,6 +29,7 @@
 //=============================================================================================================
 
 #include "fiff_stream.h"
+#include <mne/base/placement_issue.h>
 
 #include <mne/core/annotations.h>
 #include "fiff_annotations_json.h"
@@ -1100,9 +1101,9 @@ bool FIFFStream::read_meas_info_base(const std::shared_ptr<FIFFDirNode>& p_Node,
         else if (cand.from == FIFFV_MNE_COORD_CTF_HEAD && cand.to == FIFFV_COORD_HEAD)
             p_InfoForward.ctf_head_t = cand;
         else
-            Log::warning("MEG device/head coordinate transformation not found");
+            Log::warning("{} MEG device/head coordinate transformation not found", mne::placement_issue_tag(mne::PlacementIssue::MissingTransform));
     } else
-        Log::warning("MEG/head coordinate transformation not found.\n");
+        Log::warning("{} MEG/head coordinate transformation not found.\n", mne::placement_issue_tag(mne::PlacementIssue::MissingTransform));
 
     //
     //   Load the bad channel list

@@ -69,6 +69,7 @@
 #include "figures/chart_figure.h"
 #include "figures/colormap.h"
 #include "figures/display_list.h"
+#include "figures/figure_placement.h"
 #include "figures/figure_writer.h"
 #include "figures/filter_response_figure.h"
 #include "figures/filter_response_plot.h"

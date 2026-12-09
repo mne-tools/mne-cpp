@@ -89,6 +89,7 @@ set(HEADERS
   latest_value.h
   xml.h
   log.h
+  placement_issue.h
   process.h
   raster_image.h
   realtime.h

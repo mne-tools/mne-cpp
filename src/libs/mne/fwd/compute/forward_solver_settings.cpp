@@ -17,6 +17,7 @@
 //=============================================================================================================
 
 #include "forward_solver_settings.h"
+#include <mne/base/placement_issue.h>
 #include <mne/base/log.h>
 
 //=============================================================================================================
@@ -72,7 +73,7 @@ bool ForwardSolverSettings::checkIntegrity() const
     }
     if (!mri_head_ident) {
         if (mriname.empty() && transname.empty()) {
-            mne::Log::critical("MRI <-> head coordinate transformation is missing. Use the --mri or --trans option to specify it.");
+            mne::Log::critical("{} MRI <-> head coordinate transformation is missing. Use the --mri or --trans option to specify it.", mne::placement_issue_tag(mne::PlacementIssue::MissingTransform));
             return false;
         }
     }

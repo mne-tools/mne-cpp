@@ -29,6 +29,7 @@
 //=============================================================================================================
 
 #include "dipole_fit_data.h"
+#include <mne/base/placement_issue.h>
 
 #include "dipole_guess_grid.h"
 #include "ecd.h"
@@ -578,7 +579,7 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
         }
         res->mri_head_t = std::make_unique<mne::Transform>(*mriHead);
     } else if (!bemname.empty()) {
-        mne::Log::warning("Source of MRI / head transform required for the BEM model is missing");
+        mne::Log::warning("{} Source of MRI / head transform required for the BEM model is missing", mne::placement_issue_tag(mne::PlacementIssue::MissingTransform));
         return nullptr;
     } else {
         float move[] = {0.0, 0.0, 0.0};
@@ -674,7 +675,7 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
             return nullptr;
         mne::Log::info("Head coordinate coil definitions created.");
     } else {
-        mne::Log::warning("Cannot handle computations in {} coordinates", std::string(mne::Transform::frame_name(coord_frame)));
+        mne::Log::warning("{} Cannot handle computations in {} coordinates", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch), std::string(mne::Transform::frame_name(coord_frame)));
         return nullptr;
     }
     /*

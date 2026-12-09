@@ -24,6 +24,7 @@
 //=============================================================================================================
 
 #include "source_space.h"
+#include <mne/base/placement_issue.h>
 
 #include "nearest_source.h"
 #include "source_patch.h"
@@ -210,7 +211,7 @@ int read_long(std::istream& in, long long& lval)
 int check_vertex(int no, int maxno)
 {
     if (no < 0 || no > maxno - 1) {
-        mne::Log::critical("Illegal vertex number {} (max {}).", no, maxno);
+        mne::Log::critical("{} Illegal vertex number {} (max {}).", mne::placement_issue_tag(mne::PlacementIssue::VertexNotInSourceSpace), no, maxno);
         return FAIL;
     }
     return OK;
@@ -1055,7 +1056,7 @@ int SourceSpace::transform_source_space(const mne::Transform& t)
     if (coord_frame == t.to)
         return OK;
     if (coord_frame != t.from) {
-        mne::Log::critical("Coordinate transformation does not match with the source space coordinate system.");
+        mne::Log::critical("{} Coordinate transformation does not match with the source space coordinate system.", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch));
         return FAIL;
     }
     for (k = 0; k < np; k++) {
@@ -1103,7 +1104,7 @@ int SourceSpace::add_patch_stats()
     for (p = 1, q = 0; p < np; p++) {
         if (nearest_data[p].nearest != nearest_data[p - 1].nearest) {
             if (nave == 0) {
-                mne::Log::critical("No vertices belong to the patch of vertex {}", nearest_data[p - 1].nearest);
+                mne::Log::critical("{} No vertices belong to the patch of vertex {}", mne::placement_issue_tag(mne::PlacementIssue::EmptyCluster), nearest_data[p - 1].nearest);
                 return FAIL;
             }
             if (q < nuse && vertno[q] == nearest_data[p - 1].nearest) { /* Some source space points may have been omitted since
@@ -1125,7 +1126,7 @@ int SourceSpace::add_patch_stats()
         nave++;
     }
     if (nave == 0) {
-        mne::Log::critical("No vertices belong to the patch of vertex {}", nearest_data[p - 1].nearest);
+        mne::Log::critical("{} No vertices belong to the patch of vertex {}", mne::placement_issue_tag(mne::PlacementIssue::EmptyCluster), nearest_data[p - 1].nearest);
         return FAIL;
     }
     if (q < nuse && vertno[q] == nearest_data[p - 1].nearest) {
@@ -1558,7 +1559,7 @@ int SourceSpace::filter_source_spaces(const MeshSurface& bounding, float limit, 
     int nspace = static_cast<int>(spaces.size());
 
     if (spaces[0]->coord_frame == FIFFV_COORD_HEAD && mri_head_t.empty()) {
-        mne::Log::critical("Source spaces are in head coordinates and no coordinate transform was provided!");
+        mne::Log::critical("{} Source spaces are in head coordinates and no coordinate transform was provided!", mne::placement_issue_tag(mne::PlacementIssue::MissingTransform));
         return FAIL;
     }
     /*
@@ -1570,7 +1571,7 @@ int SourceSpace::filter_source_spaces(const MeshSurface& bounding, float limit, 
     else if (spaces[0]->coord_frame == FIFFV_COORD_MRI)
         mne::Log::info("MRI coordinates.\n");
     else
-        mne::Log::warning("unknown ({}) coordinates.\n", spaces[0]->coord_frame);
+        mne::Log::warning("{} unknown ({}) coordinates.\n", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch), spaces[0]->coord_frame);
     mne::Log::info("Checking that the sources are inside the bounding surface ");
     if (limit > 0.0)
         mne::Log::info("and at least {:6.1f} mm away", 1000 * limit);
@@ -1655,7 +1656,7 @@ int SourceSpace::filter_source_spaces(float limit, const std::filesystem::path& 
     else if (spaces[0]->coord_frame == FIFFV_COORD_MRI)
         mne::Log::info("MRI coordinates.\n");
     else
-        mne::Log::warning("unknown ({}) coordinates.\n", spaces[0]->coord_frame);
+        mne::Log::warning("{} unknown ({}) coordinates.\n", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch), spaces[0]->coord_frame);
     mne::Log::info("Checking that the sources are inside the inner skull ");
     if (limit > 0.0)
         mne::Log::info("and at least {:6.1f} mm away", 1000 * limit);
@@ -2016,11 +2017,11 @@ int SourceSpace::transform_source_spaces_to(int coord_frame, const mne::Transfor
                         return FAIL;
                     }
                 } else {
-                    mne::Log::critical("Could not transform a source space because of transformation incompatibility.");
+                    mne::Log::critical("{} Could not transform a source space because of transformation incompatibility.", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch));
                     return FAIL;
                 }
             } else {
-                mne::Log::critical("Could not transform a source space because of missing coordinate transformation.");
+                mne::Log::critical("{} Could not transform a source space because of missing coordinate transformation.", mne::placement_issue_tag(mne::PlacementIssue::MissingTransform));
                 return FAIL;
             }
         }
@@ -2086,7 +2087,7 @@ int SourceSpace::restrict_sources_to_labels(std::vector<std::unique_ptr<SourceSp
                 if (vertex >= 0 && vertex < sp->np)
                     (*inuse)[vertex] = sp->inuse[vertex];
                 else
-                    mne::Log::warning("vertex number out of range in {} ({} vs {})\n", mne::utf8_from_path(labels[k]), vertex, sp->np);
+                    mne::Log::warning("{} vertex number out of range in {} ({} vs {})\n", mne::placement_issue_tag(mne::PlacementIssue::VertexNotInSourceSpace), mne::utf8_from_path(labels[k]), vertex, sp->np);
             }
             mne::Log::info("Processed label file {}\n", mne::utf8_from_path(labels[k]));
         }

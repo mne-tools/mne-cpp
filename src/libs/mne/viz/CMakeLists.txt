@@ -46,6 +46,7 @@ set(SOURCES
   figures/canvas.cpp
   figures/channel_scale.cpp
   figures/colormap.cpp
+  figures/figure_placement.cpp
   figures/figure_writer.cpp
   figures/chart_figure.cpp
   figures/filter_response_figure.cpp
@@ -184,6 +185,7 @@ set(HEADERS
   figures/channel_scale.h
   figures/colormap.h
   figures/display_list.h
+  figures/figure_placement.h
   figures/figure_writer.h
   figures/chart_figure.h
   figures/filter_response_figure.h

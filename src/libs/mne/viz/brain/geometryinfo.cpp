@@ -17,6 +17,7 @@
 //=============================================================================================================
 
 #include "geometryinfo.h"
+#include <mne/base/placement_issue.h>
 
 #include <mne/base/log.h>
 #include <mne/base/thread_pool.h>
@@ -126,7 +127,7 @@ std::shared_ptr<SparseMatrix<float>> GeometryInfo::scdcInterpolationMat(
         }
     }
     if (nOutside > 0) {
-        mne::Log::warning("GeometryInfo::scdcInterpolationMat - {} of {} source vertices are not on the mesh of {} vertices and stay empty.",
+        mne::Log::warning("{} GeometryInfo::scdcInterpolationMat - {} of {} source vertices are not on the mesh of {} vertices and stay empty.", mne::placement_issue_tag(mne::PlacementIssue::SourceOffMesh),
                           nOutside, nSources, nMeshVerts);
     }
 

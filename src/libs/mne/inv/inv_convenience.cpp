@@ -22,6 +22,7 @@
 //=============================================================================================================
 
 #include "inv_convenience.h"
+#include <mne/base/placement_issue.h>
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -221,7 +222,7 @@ Evoked mne::apply_forward(const Forward& fwd, const SourceEstimate& stc, const I
                 offset += static_cast<int>(fixed.src.hemisphereAt(h)->vertno.size());
             const auto* hit = std::find(vertno.data(), vertno.data() + vertno.size(), stc.vertices(r));
             if (hit == vertno.data() + vertno.size()) {
-                mne::Log::warning("[apply_forward] Vertex {} is not in the forward solution.", stc.vertices(r));
+                mne::Log::warning("{} [apply_forward] Vertex {} is not in the forward solution.", mne::placement_issue_tag(mne::PlacementIssue::VertexNotInSourceSpace), stc.vertices(r));
                 return Evoked();
             }
             columns[r] = offset + static_cast<int>(hit - vertno.data());

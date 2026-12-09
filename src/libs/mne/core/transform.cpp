@@ -24,6 +24,7 @@
 //=============================================================================================================
 
 #include "transform.h"
+#include <mne/base/placement_issue.h>
 
 #include "constants.h"
 
@@ -337,7 +338,7 @@ mne::Transform mne::Transform::combine(int from, int to, const mne::Transform& t
     }
 
     if (!found || a.from != b.to) {
-        mne::Log::critical("Cannot combine coordinate transforms");
+        mne::Log::critical("{} Cannot combine coordinate transforms", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch));
         return mne::Transform();
     }
 

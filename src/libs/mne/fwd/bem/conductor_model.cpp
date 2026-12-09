@@ -21,6 +21,7 @@
 //=============================================================================================================
 
 #include "conductor_model.h"
+#include <mne/base/placement_issue.h>
 
 #include "bem_coil_solution.h"
 #include "eeg_sphere_model.h"
@@ -599,7 +600,7 @@ std::unique_ptr<ConductorModel> ConductorModel::fwd_bem_load_surfaces(const std:
             return nullptr;
         }
         if (s->coord_frame != FIFFV_COORD_MRI) {
-            mne::Log::critical("FreeSurferSurface {} not specified in MRI coordinates.", fwd_bem_explain_surface(kinds[k]));
+            mne::Log::critical("{} FreeSurferSurface {} not specified in MRI coordinates.", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch), fwd_bem_explain_surface(kinds[k]));
             return nullptr;
         }
         sigma_tmp[k] = cond;
@@ -762,7 +763,7 @@ int ConductorModel::fwd_bem_set_head_mri_t(const mne::Transform& t)
         head_mri_t = t.inverted();
         return OK;
     } else {
-        mne::Log::warning("Improper coordinate transform delivered to fwd_bem_set_head_mri_t");
+        mne::Log::warning("{} Improper coordinate transform delivered to fwd_bem_set_head_mri_t", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch));
         return FAIL;
     }
 }
@@ -2011,7 +2012,7 @@ Eigen::MatrixXf ConductorModel::fwd_bem_field_coeff(SensorCoilSet* coils) /* Gra
     if (coils->coord_frame != FIFFV_COORD_MRI) {
         if (coils->coord_frame == FIFFV_COORD_HEAD) {
             if (head_mri_t.empty()) {
-                mne::Log::warning("head -> mri coordinate transform missing in fwd_bem_field_coeff");
+                mne::Log::warning("{} head -> mri coordinate transform missing in fwd_bem_field_coeff", mne::placement_issue_tag(mne::PlacementIssue::MissingTransform));
                 return Eigen::MatrixXf();
             } else {
                 /*
@@ -2022,7 +2023,7 @@ Eigen::MatrixXf ConductorModel::fwd_bem_field_coeff(SensorCoilSet* coils) /* Gra
                 coils = tcoils.get();
             }
         } else {
-            mne::Log::warning("Incompatible coil coordinate frame {} for fwd_bem_field_coeff", coils->coord_frame);
+            mne::Log::warning("{} Incompatible coil coordinate frame {} for fwd_bem_field_coeff", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch), coils->coord_frame);
             return Eigen::MatrixXf();
         }
     }
@@ -2192,7 +2193,7 @@ Eigen::MatrixXf ConductorModel::fwd_bem_lin_field_coeff(SensorCoilSet* coils, in
     if (coils->coord_frame != FIFFV_COORD_MRI) {
         if (coils->coord_frame == FIFFV_COORD_HEAD) {
             if (head_mri_t.empty()) {
-                mne::Log::warning("head -> mri coordinate transform missing in fwd_bem_lin_field_coeff");
+                mne::Log::warning("{} head -> mri coordinate transform missing in fwd_bem_lin_field_coeff", mne::placement_issue_tag(mne::PlacementIssue::MissingTransform));
                 return Eigen::MatrixXf();
             } else {
                 /*
@@ -2203,7 +2204,7 @@ Eigen::MatrixXf ConductorModel::fwd_bem_lin_field_coeff(SensorCoilSet* coils, in
                 coils = tcoils.get();
             }
         } else {
-            mne::Log::warning("Incompatible coil coordinate frame {} for fwd_bem_field_coeff", coils->coord_frame);
+            mne::Log::warning("{} Incompatible coil coordinate frame {} for fwd_bem_field_coeff", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch), coils->coord_frame);
             return Eigen::MatrixXf();
         }
     }

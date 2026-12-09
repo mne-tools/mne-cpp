@@ -18,6 +18,7 @@
 //=============================================================================================================
 
 #include "sensor_coil.h"
+#include <mne/base/placement_issue.h>
 
 #include <mne/base/log.h>
 #include <mne/core/channel_info.h>
@@ -108,7 +109,7 @@ std::unique_ptr<SensorCoil> SensorCoil::create_eeg_el(const ChannelInfo& ch, con
         return nullptr;
     }
     if (!t.empty() && t.from != FIFFV_COORD_HEAD) {
-        mne::Log::warning("Inappropriate coordinate transformation in fwd_create_eeg_el");
+        mne::Log::warning("{} Inappropriate coordinate transformation in fwd_create_eeg_el", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch));
         return nullptr;
     }
 

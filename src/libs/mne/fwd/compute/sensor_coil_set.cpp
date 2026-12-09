@@ -19,6 +19,7 @@
 //=============================================================================================================
 
 #include "sensor_coil_set.h"
+#include <mne/base/placement_issue.h>
 
 #include "sensor_coil.h"
 #include <mne/fwd/bem/bem_coil_solution.h>
@@ -293,7 +294,7 @@ std::unique_ptr<SensorCoilSet> SensorCoilSet::dup_coil_set(const mne::Transform&
 
     if (!t.empty()) {
         if (this->coord_frame != t.from) {
-            mne::Log::warning("Coordinate frame of the transformation does not match the coil set in fwd_dup_coil_set");
+            mne::Log::warning("{} Coordinate frame of the transformation does not match the coil set in fwd_dup_coil_set", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch));
             return nullptr;
         }
     }

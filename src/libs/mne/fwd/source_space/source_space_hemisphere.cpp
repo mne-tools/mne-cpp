@@ -22,6 +22,7 @@
 //=============================================================================================================
 
 #include "source_space_hemisphere.h"
+#include <mne/base/placement_issue.h>
 
 #include "nearest_source.h"
 #include <mne/base/log.h>
@@ -525,7 +526,7 @@ bool SourceSpaceHemisphere::transform_hemisphere_to(fiff_int_t dest, const mne::
     if (trans.to == this->coord_frame && trans.from == dest)
         trans.invert_transform();
     else if (trans.from != this->coord_frame || trans.to != dest) {
-        Log::warning("Cannot transform the source space using this coordinate transformation"); //Consider throw
+        Log::warning("{} Cannot transform the source space using this coordinate transformation", mne::placement_issue_tag(mne::PlacementIssue::FrameMismatch)); //Consider throw
         return false;
     }
 

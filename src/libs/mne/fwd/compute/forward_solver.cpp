@@ -18,6 +18,7 @@
 //=============================================================================================================
 
 #include "forward_solver.h"
+#include <mne/base/placement_issue.h>
 
 #include <mne/fwd/forward.h>
 #include <mne/fwd/source_space/source_space_hemisphere.h>
@@ -241,7 +242,7 @@ void ForwardSolver::initFwd()
         m_meg_head_t = m_pSettings->meg_head_t;
     }
     if (m_meg_head_t.empty()) {
-        mne::Log::critical("MEG -> head coordinate transformation not found.");
+        mne::Log::critical("{} MEG -> head coordinate transformation not found.", mne::placement_issue_tag(mne::PlacementIssue::MissingTransform));
         return;
     }
 

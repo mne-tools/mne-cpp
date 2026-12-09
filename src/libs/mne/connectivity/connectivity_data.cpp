@@ -23,6 +23,7 @@
 //=============================================================================================================
 
 #include "connectivity_data.h"
+#include <mne/base/placement_issue.h>
 
 #include <mne/base/log.h>
 #include <mne/fwd/forward.h>
@@ -349,7 +350,7 @@ void ConnectivityData::setNodePositions(const Forward& forwardSolution, const Fr
     for (int h = 0; h < forwardSolution.src.size(); ++h) {
         const SourceSpaceHemisphere* hemisphere = forwardSolution.src.hemisphereAt(h);
         if (!hemisphere || h >= surfSet.size()) {
-            Log::warning("ConnectivityData: no surface for source space {}; the nodes have no positions", h);
+            Log::warning("{} ConnectivityData: no surface for source space {}; the nodes have no positions", mne::placement_issue_tag(mne::PlacementIssue::SourceOffMesh), h);
             m_matNodePositions.resize(0, 3);
             return;
         }
@@ -357,12 +358,12 @@ void ConnectivityData::setNodePositions(const Forward& forwardSolution, const Fr
         for (Eigen::Index k = 0; k < hemisphere->vertno.size(); ++k, ++row) {
             const auto vertex = hemisphere->sourceVertex(k);
             if (!vertex) {
-                Log::warning("ConnectivityData: the nodes have no positions: {}", vertex.error().what());
+                Log::warning("{} ConnectivityData: the nodes have no positions: {}", mne::placement_issue_tag(mne::PlacementIssue::SourceOffMesh), vertex.error().what());
                 m_matNodePositions.resize(0, 3);
                 return;
             }
             if (*vertex >= surface.rr().rows()) {
-                Log::warning("ConnectivityData: the nodes have no positions: vertex {} of source {} is not on the surface of {} vertices", *vertex, k, surface.rr().rows());
+                Log::warning("{} ConnectivityData: the nodes have no positions: vertex {} of source {} is not on the surface of {} vertices", mne::placement_issue_tag(mne::PlacementIssue::SourceOffMesh), *vertex, k, surface.rr().rows());
                 m_matNodePositions.resize(0, 3);
                 return;
             }

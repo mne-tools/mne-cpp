@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "simulate.h"
+#include <mne/base/placement_issue.h>
 
 #include <mne/base/log.h>
 #include <mne/inv/source_estimate.h>
@@ -76,7 +77,7 @@ SourceEstimate mne::simulate_stc(
             }
         }
         if (!found) {
-            Log::warning("[simulate_stc] Active vertex {} not in allVertices.", activeVertices(a));
+            Log::warning("{} [simulate_stc] Active vertex {} not in allVertices.", mne::placement_issue_tag(mne::PlacementIssue::VertexNotInSourceSpace), activeVertices(a));
             return SourceEstimate();
         }
     }

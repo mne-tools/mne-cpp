@@ -27,6 +27,7 @@
 //=============================================================================================================
 
 #include "forward.h"
+#include <mne/base/placement_issue.h>
 
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
@@ -546,7 +547,7 @@ Forward Forward::cluster_forward_solution(const FreeSurferAnnotationSet& p_Annot
 
                     Log::info("[added]");
                 } else {
-                    Log::warning("failed! Label contains no sources.");
+                    Log::warning("{} failed! Label contains no sources.", mne::placement_issue_tag(mne::PlacementIssue::EmptyCluster));
                 }
             }
         }

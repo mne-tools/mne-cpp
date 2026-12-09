@@ -16,6 +16,9 @@
 //=============================================================================================================
 
 #include "../common/scene_golden.h"
+#include <mne/base/json.h>
+#include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
@@ -24,6 +27,7 @@
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/channel_scale.h>
 #include <mne/viz/figures/chart_figure.h>
+#include <mne/viz/figures/figure_placement.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
@@ -965,6 +969,57 @@ void test_figure_writer()
 
 //=============================================================================================================
 
+void test_figure_placement()
+{
+    const mne::TemporaryDirectory tmp("test_figure_placement");
+    const mne::RasterImage plain(40, 30, mne::RGB{200, 30, 40});
+
+    // What a figure shows where: a peak of each hemisphere, a sensor by position and channel, a cursor in a voxel
+    FigurePlacement placement(FigurePlacement::Frame::Head);
+    placement.set_surface("inflated");
+    placement.set_time(0.1);
+    Eigen::VectorXf lh = Eigen::VectorXf::Zero(5);
+    lh(3) = -4.0f;
+    lh(1) = 2.0f;
+    placement.add_peak("peak", 0, lh);
+    placement.add_peak("peak", 1, Eigen::VectorXf::Zero(4)); // nothing drawn, no peak
+    placement.add("sensor").at(Eigen::Vector3d(0.01, -0.02, 0.1)).at_channel("MEG 0111").on_layout(-3.0, 4.0).with_name("left").at_time(0.25);
+    placement.add("cursor").in_voxel(171, 93, 113);
+    CHECK(placement.points().size() == 3 && placement.points()[0].vertex() == 3 && placement.points()[0].value() == -4.0);
+
+    // Not written without a figure; next to it otherwise, named after it
+    CHECK(placement.save({}).empty());
+    set_figure_dir(mne::utf8_from_path(tmp.path()).c_str());
+    const std::filesystem::path figure = FigureWriter::save(plain, "field", "Field");
+    const std::filesystem::path record = placement.save(figure);
+    set_figure_dir(nullptr);
+    // Figures are numbered per process: NN_field.png gets NN_field.placement.json
+    const std::string stem = mne::utf8_from_path(figure.stem());
+    CHECK(stem.ends_with("_field") && record == tmp.path() / (stem + ".placement.json") && std::filesystem::exists(record));
+
+    std::ifstream in(record);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const mne::JSONDocument json = mne::JSONDocument::from_json(text);
+    CHECK(json["format"].to_string() == "mne-cpp-figure-placement/1" && json["figure"].to_string() == stem + ".png");
+    CHECK(json["frame"].to_string() == "head" && json["surface"].to_string() == "inflated" && std::abs(json["time_ms"].to_double() - 100.0) < 1e-9);
+    const mne::JSONArray& points = json["points"].to_array();
+    CHECK(points.size() == 3);
+    if (points.size() == 3) {
+        const mne::JSONObject& peak = points[0].to_object();
+        CHECK(peak["role"].to_string() == "peak" && peak["hemi"].to_string() == "lh" && peak["vertex"].to_int() == 3 && peak["value"].to_double() == -4.0);
+        CHECK(!peak.contains("position") && !peak.contains("time_ms"));
+        const mne::JSONObject& sensor = points[1].to_object();
+        const mne::JSONArray& position = sensor["position"].to_array();
+        CHECK(position.size() == 3 && position[1].to_double() == -0.02 && sensor["channel"].to_string() == "MEG 0111");
+        CHECK(sensor["layout"].to_array().size() == 2 && sensor["layout"].to_array()[1].to_double() == 4.0 && sensor["name"].to_string() == "left");
+        CHECK(!sensor.contains("hemi") && !sensor.contains("value") && std::abs(sensor["time_ms"].to_double() - 250.0) < 1e-9);
+        const mne::JSONArray& voxel = points[2].to_object()["voxel"].to_array();
+        CHECK(voxel.size() == 3 && voxel[0].to_int() == 171 && voxel[2].to_int() == 113);
+    }
+}
+
+//=============================================================================================================
+
 void test_chart_figure()
 {
     // A line chart fills the view and is redrawn on refresh()
@@ -1112,6 +1167,7 @@ int main()
     test_butterfly_axes();
     test_golden();
     test_figure_writer();
+    test_figure_placement();
     test_chart_figure();
     test_panel_view();
     if (g_failures != 0) {

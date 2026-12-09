@@ -34,6 +34,7 @@
 #include "json_stream_parser.h"
 #include "latest_value.h"
 #include "log.h"
+#include "placement_issue.h"
 #include "process.h"
 #include "raster_image.h"
 #include "realtime.h"
