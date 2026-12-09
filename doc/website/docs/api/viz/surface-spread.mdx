@@ -131,7 +131,7 @@ Eigen::VectorXd dipoleNumbers(std::ssize(seeds[h]));
 
 Localize dipole pairs in the sample evoked response with Powell-accelerated RAP-MUSIC on a clustered forward solution.
 
-````cpp title="src/examples/ex_inverse_pwl_rap_music/main.cpp, line 134"
+````cpp title="src/examples/ex_inverse_pwl_rap_music/main.cpp, line 137"
     // The clusters RAP-MUSIC scanned, grown by three rings of neighbours
     const auto scanned = map_source_values(surface, fwd.src, Eigen::VectorXd::Ones(fwd.nsource), SurfaceSpread::grow(3));
     if (!scanned) {

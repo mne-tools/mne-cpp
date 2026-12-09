@@ -148,7 +148,7 @@ Even so the base class RAP MUSIC implementation is called.
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 303"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 293"
 RAPMUSIC rap(fwd, false, 1, 0.5); // one correlated pair, subspace correlation >= 0.5
 rap.calculateInverse(measured, pairs);
 std::vector<MUSICDipolePair<double>> powellPairs;
@@ -162,7 +162,7 @@ ok &= expect(pairs.size() == 1 && isPair(pairs[0], 10, 50) && pairs[0].m_vCorrel
 
 Restrict the forward solution to selected parcellation labels and localize dipole pairs with Powell RAP-MUSIC.
 
-````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 265"
+````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 254"
  *
  * @return Whether the figures were written.
  */
@@ -183,7 +183,7 @@ bool writeWindowFigures(const PowellRAPMUSIC& rapMusic, const Eigen::MatrixXd& d
 
 Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC on a clustered forward solution.
 
-````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 261"
+````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 250"
  *
  * @return Whether the figures were written.
  */

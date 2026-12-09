@@ -22,8 +22,8 @@ Stripped FIFF measurement info: channel list, sampling rate, device→head trans
 Owns just the fields needed to interpret a data matrix: `chs`, `ch_names`, `nchan`, `sfreq`, `bads`, `dev_head_t`, `ctf_head_t`. Base class of [`Info`](/docs/api/core/info), used directly when the rest of the acquisition metadata is not available (e.g. realtime client streams, trimmed evoked files).
 
 ```cpp title="src/examples/ex_core_api/main.cpp"
-Raw raw = read_raw_fif((dir + "/sample_audvis_trunc_raw.fif").toStdString()).value(); // reads the measurement info, raw data is read on demand
-const Info& info = raw.info;                                                          // channels, sampling rate, bads, projectors, digitizer, transforms
+Raw raw = read_raw_fif(dir + "/sample_audvis_trunc_raw.fif").value(); // reads the measurement info, raw data is read on demand
+const Info& info = raw.info;                                          // channels, sampling rate, bads, projectors, digitizer, transforms
 const ChannelInfo& first = info.chs[0];
 const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads); // good MEG channels
 ```
@@ -346,7 +346,7 @@ Make a selector to pick desired channels from data
 
 Restrict the forward solution to selected parcellation labels and localize dipole pairs with Powell RAP-MUSIC.
 
-````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 466"
+````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 439"
 t_SelectFwd = t_SelectFwd.pick_channels(pickedNames);
 picks = InfoBase::pick_channels(raw.info.ch_names, t_SelectFwd.info.ch_names);
 ````
@@ -355,7 +355,7 @@ picks = InfoBase::pick_channels(raw.info.ch_names, t_SelectFwd.info.ch_names);
 
 Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC on a clustered forward solution.
 
-````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 439"
+````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 411"
 t_Fwd = t_Fwd.pick_channels(pickedNames);
 picks = InfoBase::pick_channels(raw.info.ch_names, t_Fwd.info.ch_names);
 ````

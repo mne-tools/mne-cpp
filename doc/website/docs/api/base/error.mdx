@@ -20,7 +20,7 @@ class mne::Error
 Why a reader or writer failed; what() names the cause and the file.
 
 ```cpp title="src/examples/ex_core_api/main.cpp"
-const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
+const std::filesystem::path trans = path_from_utf8(dir + "/all-trans.fif");
 const mne::Transform headToMri = read_trans(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value(); // throws mne::Error if it is missing
 const mne::Transform devHead = info.dev_head_t;                                                // device -> head, from the measurement info
 float r[3] = {0.0f, 0.0f, 0.0f};
@@ -56,60 +56,48 @@ Logs the message as critical and aborts the program: what `Expected::value()` do
 
 ## Used in examples
 
+### [ex_core_api](../../examples/viz/ex_core_api.mdx)
+
+The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+
+````cpp title="src/examples/ex_core_api/main.cpp, line 227"
+const std::filesystem::path trans = path_from_utf8(dir + "/all-trans.fif");
+const mne::Transform headToMri = read_trans(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value(); // throws mne::Error if it is missing
+const mne::Transform devHead = info.dev_head_t;                                                // device -> head, from the measurement info
+float r[3] = {0.0f, 0.0f, 0.0f};
+mne::Transform::apply_trans(r, devHead, true); // the device origin in head coordinates
+if (auto mriToDevice = mne::read_trans(trans, FIFFV_COORD_MRI, FIFFV_COORD_DEVICE)) {
+    ok = false; // all-trans.fif holds no MRI -> device transform
+} else {
+    std::println("  ok   {}", mriToDevice.error().what()); // No MRI (surface RAS) -> MEG device coordinate transform in ...
+}
+const mne::Transform back = devHead.inverted();
+````
+
 ### [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx)
 
 Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
 
-````cpp title="src/examples/ex_hpiFit/main.cpp, line 365"
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 345"
         Log::info("Iteration {} Of {} Duration {} ms Error {} {} {} {} GoF {} {} {} {}", i, vecTime.size(), fTimer, HPI.errorDistances[0] * 1000, HPI.errorDistances[1] * 1000, HPI.errorDistances[2] * 1000, HPI.errorDistances[3] * 1000, HPI.GoF[0], HPI.GoF[1], HPI.GoF[2], HPI.GoF[3]);
     }
 }
 Log::info("Iterations: {} Average GoF: {} % Average Error: {} mm Average Duration: {} ms", vecTime.size(), matPosition.col(7).mean() * 100, matPosition.col(8).mean() * 1000, matPosition.col(9).mean());
 ````
 
-### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
 
-Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 374"
-        printf("Error while read events.\n");
-        return 0;
-    }
-    printf("Binary event file %s read\n", t_sEventName.toUtf8().constData());
-} else {
-    //
-    //   Text file
-    //
-    printf("Text file %s is not supported jet.\n", t_sEventName.toUtf8().constData());
-    //            try
-    //                events = load(eventname);
-    //            catch
-    //                error(me,mne_omit_first_line(lasterr));
-    //            end
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 385"
+    m_recorder.reset();
+    form().set_value("status", "Error: " + text);
+    form().set_tone("status", SettingField::Tone::Negative);
+    return false;
+}
 ````
 
-### [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx)
-
-Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
-
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 422"
-        printf("Error while read events.\n");
-        return 0;
-    }
-    printf("Binary event file %s read\n", t_sEventName.toUtf8().constData());
-} else {
-    //
-    //   Text file
-    //
-    printf("Text file %s is not supported jet.\n", t_sEventName.toUtf8().constData());
-    //            try
-    //                events = load(eventname);
-    //            catch
-    //                error(me,mne_omit_first_line(lasterr));
-    //            end
-````
-
-Also used in [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).
+Also used in [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).
 
 ## Authors of this file
 

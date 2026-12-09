@@ -22,7 +22,7 @@ One epoch (trial) of sensor data with its event, time window and rejection flags
 tmin and tmax are the times of the first and the last sample relative to the event at eventSample, as mne.[Epochs](/docs/api/core/epochs).tmin and tmax. [`Epochs`](/docs/api/core/epochs) cut at fixed lengths (`Epochs::makeFixedLengthEpochs`) have no event (event and eventSample are -1); their times count from the first sample of the data.
 
 ```cpp title="src/examples/ex_fiff_structure/main.cpp"
-Raw raw = read_raw_fif(rawPath.toStdString()).value();
+Raw raw = read_raw_fif(rawPath).value();
 MatrixXd data;
 MatrixXd times;
 ok &= raw.read_raw_segment(data, times); // all 6007 samples
@@ -32,7 +32,7 @@ const Evoked average = Epochs::averageEpochs(epochs, sfreq);
 ```
 
 ```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
-const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
+const Raw raw = read_raw_fif(data + "/MEG/sample/sample_audvis_trunc_raw.fif").value();
 const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection
 Epochs epochs = Epochs::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
@@ -94,7 +94,7 @@ Returns whether this epoch should be excluded from averaging.
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 445"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 413"
 EpochData* epoch = NULL;
 ````
 
@@ -102,7 +102,7 @@ EpochData* epoch = NULL;
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 493"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 461"
 EpochData* epoch = NULL;
 ````
 
@@ -110,7 +110,7 @@ EpochData* epoch = NULL;
 
 Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 490"
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 458"
 EpochData* epoch = NULL;
 ````
 

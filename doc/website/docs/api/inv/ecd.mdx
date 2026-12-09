@@ -26,8 +26,8 @@ Single equivalent current dipole with position, orientation, amplitude, and good
 // (5e-13 T/m gradiometers, 20 fT magnetometers).
 Vector3f r0(0.0f, 0.0f, 0.04f);
 std::unique_ptr<DipoleFitData> fitData(DipoleFitData::setup_dipole_fit_data(
-    {}, sampleAve.toStdString(), {}, &r0, nullptr, false, {}, {},
-    5e-13f, 20e-15f, 0.2e-6f, 0.1f, 0.1f, 0.1f, false, {sampleAve.toStdString()}, true, false));
+    {}, sampleAve, {}, &r0, nullptr, false, {}, {},
+    5e-13f, 20e-15f, 0.2e-6f, 0.1f, 0.1f, 0.1f, false, {sampleAve}, true, false));
 MatrixXf gain(fitData->nmeg, 3);
 const bool fieldOk = DipoleFitData::compute_dipole_field(*fitData, truePos, false, gain) == 0; // projected, not whitened
 VectorXf field = gain * trueMoment;
@@ -102,7 +102,7 @@ Prints the [`ECD`](/docs/api/inv/ecd) dipole information to the debug output.
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 151"
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 143"
     ECD dipole;
     if (!DipoleFitData::fit_one(&fitData, &guesses, t, b, false, dipole) || !dipole.valid) {
         continue;
@@ -143,7 +143,7 @@ const int pickedDipole = dipoleGlyphs.intersect(Vector3f(0.03f, 0.0f, 0.2f), Vec
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 188"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 176"
     const auto& [vertex, moment] = moments[h][k];
     ECD ecd;
     ecd.valid = true;

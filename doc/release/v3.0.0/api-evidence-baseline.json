@@ -3,24 +3,24 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 511,
-    "exported_free_functions": 347,
-    "registered_classes": 742,
+    "exported_classes": 513,
+    "exported_free_functions": 348,
+    "registered_classes": 744,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
     "registered_header_only": 223,
     "registered_stale": 0,
-    "registered_with_test": 650,
+    "registered_with_test": 652,
     "registered_test_unresolved": 0,
-    "registered_with_example": 557,
+    "registered_with_example": 559,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 112,
     "registered_without_api_page": 0,
-    "with_snippet": 590,
-    "public_api_units": 747,
-    "example_eligible": 560,
+    "with_snippet": 592,
+    "public_api_units": 749,
+    "example_eligible": 562,
     "example_exempt": 187,
-    "eligible_backed_by_registry_example": 555,
+    "eligible_backed_by_registry_example": 557,
     "eligible_used_by_some_example": 3,
     "examples_on_disk": 92,
     "examples_built": 92
@@ -36,13 +36,13 @@
       "with_snippet": 61
     },
     "base": {
-      "public": 37,
-      "registered": 37,
-      "with_test": 37,
-      "eligible": 36,
-      "eligible_with_registry_example": 36,
+      "public": 38,
+      "registered": 38,
+      "with_test": 38,
+      "eligible": 37,
+      "eligible_with_registry_example": 37,
       "eligible_used_by_example": 0,
-      "with_snippet": 36
+      "with_snippet": 37
     },
     "channels": {
       "public": 14,
@@ -189,13 +189,13 @@
       "with_snippet": 8
     },
     "viz": {
-      "public": 261,
-      "registered": 261,
-      "with_test": 259,
-      "eligible": 109,
-      "eligible_with_registry_example": 109,
+      "public": 262,
+      "registered": 262,
+      "with_test": 260,
+      "eligible": 110,
+      "eligible_with_registry_example": 110,
       "eligible_used_by_example": 0,
-      "with_snippet": 126
+      "with_snippet": 127
     }
   },
   "exported_free_functions": [
@@ -791,6 +791,11 @@
     },
     {
       "name": "start_detached_process",
+      "header": "base/process.h",
+      "library": "base"
+    },
+    {
+      "name": "open_with_default_application",
       "header": "base/process.h",
       "library": "base"
     },
@@ -4277,6 +4282,27 @@
         "ex_base/main.cpp#shared_memory_usage"
       ],
       "api_page": "doc/website/docs/api/base/shared-memory-segment.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "TemporaryDirectory",
+      "header": "base/temporary_directory.h",
+      "library": "base",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_base_temporary_directory",
+      "test_resolves": true,
+      "example": "ex_fiff_io",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_fiff_io/main.cpp#temporary_directory_usage"
+      ],
+      "api_page": "doc/website/docs/api/base/temporary-directory.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -12726,11 +12752,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_render_surface_view",
       "test_resolves": true,
-      "example": "ex_viz_workbench",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_viz_workbench/qt_window.cpp#qt_workbench_host_usage"
+        "ex_brain_scene/brain_scene_window_qt.cpp#qt_workbench_host_usage"
       ],
       "api_page": "doc/website/docs/api/viz-qt/qt-workbench-host.mdx",
       "python_equiv": null,
@@ -12766,11 +12792,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_render_surface_view",
       "test_resolves": true,
-      "example": "ex_viz_workbench",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_viz_workbench/qt_window.cpp#workbench_window_usage"
+        "ex_brain_scene/brain_scene_window_qt.cpp#qt_workbench_host_usage"
       ],
       "api_page": "doc/website/docs/api/viz-qt/workbench-window.mdx",
       "python_equiv": null,
@@ -15851,6 +15877,29 @@
       "exempt_reason": "registry: Size value of RenderSurface; passed by every backend to RenderSurfaceClient::resize()."
     },
     {
+      "name": "FileSettingsStore",
+      "header": "viz/host/settings_store.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_settings_form",
+      "test_resolves": true,
+      "example": "ex_connectivity",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_brain_scene/main.cpp#view_state_usage",
+        "ex_brain_scene/main.cpp#view_state_usage",
+        "ex_connectivity/main.cpp#file_settings_store_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz/file-settings-store.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "MemorySettingsStore",
       "header": "viz/host/settings_store.h",
       "library": "viz",
@@ -15865,7 +15914,8 @@
       "including_examples": [],
       "snippets": [
         "ex_brain_scene/main.cpp#view_state_usage",
-        "ex_brain_scene/main.cpp#view_state_usage"
+        "ex_brain_scene/main.cpp#view_state_usage",
+        "ex_connectivity/main.cpp#file_settings_store_usage"
       ],
       "api_page": "doc/website/docs/api/viz/memory-settings-store.mdx",
       "python_equiv": null,
@@ -15887,7 +15937,8 @@
       "including_examples": [],
       "snippets": [
         "ex_brain_scene/main.cpp#view_state_usage",
-        "ex_brain_scene/main.cpp#view_state_usage"
+        "ex_brain_scene/main.cpp#view_state_usage",
+        "ex_connectivity/main.cpp#file_settings_store_usage"
       ],
       "api_page": "doc/website/docs/api/viz/settings-store.mdx",
       "python_equiv": null,
@@ -17326,7 +17377,7 @@
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_viz_workbench/qt_window.cpp#workbench_window_usage"
+        "ex_viz_workbench/main.cpp#workbench_host_usage"
       ],
       "api_page": "doc/website/docs/api/viz/menu-item-description.mdx",
       "python_equiv": null,
@@ -17347,7 +17398,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_viz_workbench/qt_window.cpp#workbench_window_usage"
+        "ex_viz_workbench/main.cpp#workbench_host_usage"
       ],
       "api_page": "doc/website/docs/api/viz/popup-menu.mdx",
       "python_equiv": null,
@@ -17598,7 +17649,7 @@
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_viz_workbench/qt_window.cpp#qt_workbench_host_usage",
+        "ex_brain_scene/brain_scene_window.cpp#window_host_usage",
         "ex_viz_workbench/main.cpp#workbench_host_usage"
       ],
       "api_page": "doc/website/docs/api/viz/workbench-host.mdx",
@@ -17616,11 +17667,11 @@
       "registry_status": "documented",
       "test": "test_viz_workbench",
       "test_resolves": true,
-      "example": "ex_viz_workbench",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_viz_workbench/qt_window.cpp#qt_workbench_host_usage",
+        "ex_brain_scene/brain_scene_window.cpp#window_host_usage",
         "ex_viz_workbench/main.cpp#workbench_host_usage"
       ],
       "api_page": "doc/website/docs/api/viz/workbench-host-options.mdx",

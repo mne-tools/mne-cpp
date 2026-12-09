@@ -210,13 +210,13 @@ Additionally writes every printed message to a log file, appended, one timestamp
 
 Benchmark the run time of connectivity methods over channel and sample counts.
 
-````cpp title="src/examples/ex_connectivity_performance/main.cpp, line 73"
+````cpp title="src/examples/ex_connectivity_performance/main.cpp, line 67"
 /** The @ref mne::Log sink of this example: appends every warning to the log file of the current run. */
 void writeWarningsToFile(Log::Level type, std::string_view message)
 {
-    const QString msg = QString::fromUtf8(message.data(), static_cast<qsizetype>(message.size()));
-    QString dt = QDateTime::currentDateTime().toString("dd/MM/yyyy hh:mm:ss");
-    QString txt; // = QString("[%1] ").arg(dt);
+    if (type != Log::Level::Warning) {
+        return;
+    }
 ````
 
 ### [ex_base](../../examples/base/ex_base.mdx)
@@ -239,7 +239,7 @@ ok &= expect(logText.find("logging to") != std::string::npos, "Log wrote the mes
 
 Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
 
-````cpp title="src/examples/ex_read_fwd/main.cpp, line 95"
+````cpp title="src/examples/ex_read_fwd/main.cpp, line 87"
     Log::warning("Cannot show the clusters: no white surface of '{}' in {}", subject, subjectsDir.string());
     return;
 }
@@ -249,7 +249,7 @@ const VectorXi labelIds = colortable.getLabelIds();
 const MatrixX4i rgba = colortable.getRGBAs();
 ````
 
-Also used in [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_read_bem](../../examples/fwd/ex_read_bem.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_warp](../../examples/viz/ex_warp.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_spectral](../../examples/viz/ex_spectral.mdx), [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_read_raw](../../examples/io/ex_read_raw.mdx), [ex_tf_plot](../../examples/viz/ex_tf_plot.mdx), [ex_averaging](../../examples/core/ex_averaging.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_read_epochs](../../examples/core/ex_read_epochs.mdx), [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx).
+Also used in [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_read_bem](../../examples/fwd/ex_read_bem.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_warp](../../examples/viz/ex_warp.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx), [ex_spectral](../../examples/viz/ex_spectral.mdx), [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_interpolation](../../examples/viz/ex_interpolation.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_read_raw](../../examples/io/ex_read_raw.mdx), [ex_tf_plot](../../examples/viz/ex_tf_plot.mdx), [ex_averaging](../../examples/core/ex_averaging.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_read_epochs](../../examples/core/ex_read_epochs.mdx), [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx).
 
 ## Authors of this file
 

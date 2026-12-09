@@ -33,7 +33,7 @@ Open a recording and pick the MEG channels plus the trigger channel:
 //
 //   Setup for reading the raw data
 //
-Raw raw = read_raw_fif(parser.value(inputOption).toStdString()).value();
+Raw raw = read_raw_fif(parser.value("fileIn")).value();
 
 //
 //   Set up pick list: MEG + STI 014 - bad channels
@@ -57,7 +57,7 @@ bool readSuccessful = false;
 MatrixXd data;
 MatrixXd times;
 if (in_samples)
-    readSuccessful = raw.read_raw_segment(data, times, (qint32)from, (qint32)to, picks);
+    readSuccessful = raw.read_raw_segment(data, times, (int)from, (int)to, picks);
 else
     readSuccessful = raw.read_raw_segment_times(data, times, from, to, picks);
 
@@ -239,43 +239,60 @@ Sets up the CTF/4D compensator that `read()` applies to bring the data to anothe
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 258"
-QCommandLineOption dataOption("data", "MNE-CPP test data <dir>.", "dir",
-                              QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data");
-QCommandLineOption ctfOption("ctf", "CTF raw file stored at compensation grade 3.", "file", QString(MNE_CTF_FILE));
-QCommandLineOption sssOption("sss", "Raw file with an SSS processing record.", "file", QString(MNE_SSS_FILE));
-parser.addOption(dataOption);
-parser.addOption(ctfOption);
-parser.addOption(sssOption);
-parser.process(app);
-const QString data = parser.value(dataOption);
-const QString ctfPath = parser.value(ctfOption);
-const QString sssPath = parser.value(sssOption);
-const QString layoutDir = QCoreApplication::applicationDirPath() + "/../resources/general/2DLayouts";
-QTemporaryDir tmp;
-bool ok = tmp.isValid();
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 251"
+CommandLineParser parser;
+parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", appDir + "/../resources/data/mne-cpp-test-data"});
+parser.add_option({{"ctf"}, "CTF raw file stored at compensation grade 3.", "file", MNE_CTF_FILE});
+parser.add_option({{"sss"}, "Raw file with an SSS processing record.", "file", MNE_SSS_FILE});
+parser.process(argc, argv, "ex_bem_source_spaces", MNE_CPP_VERSION);
+const std::string data = parser.value("data");
+const std::string ctfPath = parser.value("ctf");
+const std::string sssPath = parser.value("sss");
+const std::string layoutDir = appDir + "/../resources/general/2DLayouts";
+const TemporaryDirectory tmp("ex_bem_source_spaces");
+bool ok = tmp.is_valid();
 ````
 
 ### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 236"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 225"
 // Command Line Parser
-QCommandLineParser parser;
-parser.setApplicationDescription("Clustered Inverse Raw Example");
-parser.addHelpOption();
+CommandLineParser parser("Clustered Inverse Raw Example");
+parser.add_help_option();
+parser.add_option({{"fileIn"}, "The input file <in>.", "in", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"});
+parser.add_option({{"surfType"}, "Surface type <type>.", "type", "inflated"});
+parser.add_option({{"annotType"}, "Annotation type <type>.", "type", "aparc.a2009s"});
+parser.add_option({{"subject"}, "Selected subject <subject>.", "subject", "sample"});
+parser.add_option({{"subjectPath"}, "Selected subject path <subjectPath>.", "subjectPath", appDir + "/../resources/data/MNE-sample-data/subjects"});
+parser.add_option({{"fwd"}, "Path to forwad solution <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif"});
+parser.add_option({{"cov"}, "Path to the covariance <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif"});
+parser.add_option({{"aveIdx"}, "The average <index> to choose from the average file.", "index", "1"});
+parser.add_option({{"eve"}, "Path to the event <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif"});
+parser.add_option({{"hemi"}, "Selected hemisphere <hemi>.", "hemi", "2"});
+parser.add_option({{"method"}, "Inverse estimation <method>, i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"});
 ````
 
 ### [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx)
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 268"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 256"
 // Command Line Parser
-QCommandLineParser parser;
-parser.setApplicationDescription("Clustered Inverse Powell Rap Music Raw Example");
-parser.addHelpOption();
+CommandLineParser parser("Clustered Inverse Powell Rap Music Raw Example");
+parser.add_help_option();
+parser.add_option({{"fileIn"}, "The input file <in>.", "in", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"});
+parser.add_option({{"eve"}, "Path to the event <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif"});
+parser.add_option({{"fwd"}, "Path to forwad solution <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif"});
+parser.add_option({{"cov"}, "Path to the noise covariance <file> that whitens the data.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif"});
+parser.add_option({{"surfType"}, "Surface type <type>.", "type", "orig"});
+parser.add_option({{"annotType"}, "Annotation type <type>.", "type", "aparc.a2009s"});
+parser.add_option({{"subject"}, "Selected subject <subject>.", "subject", "sample"});
+parser.add_option({{"subjectPath"}, "Selected subject path <subjectPath>.", "subjectPath", appDir + "/../resources/data/MNE-sample-data/subjects"});
+parser.add_option({{"stcOut"}, "Path to stc <file>, which is to be written.", "file", ""});
+parser.add_option({{"numDip"}, "<number> of dipole pairs to localize.", "number", "7"});
+parser.add_option({{"aveIdx"}, "The average <index> to choose from the average file.", "index", "1"});
 ````
 
 Also used in [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_acq_record](../../examples/acq/ex_acq_record.mdx), [ex_averaging](../../examples/core/ex_averaging.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_core_api](../../examples/viz/ex_core_api.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_read_epochs](../../examples/core/ex_read_epochs.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).

@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 331,
+      "registered": 332,
       "conditional": 9,
       "unregistered": 3,
       "without_labels": 0,
@@ -51,6 +51,7 @@
           "test_atlas_lookup",
           "test_base_latest_value",
           "test_base_shared_memory",
+          "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -171,6 +172,7 @@
           "test_atlas_lookup",
           "test_base_latest_value",
           "test_base_shared_memory",
+          "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -291,6 +293,7 @@
           "test_atlas_lookup",
           "test_base_latest_value",
           "test_base_shared_memory",
+          "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -411,6 +414,7 @@
           "test_atlas_lookup",
           "test_base_latest_value",
           "test_base_shared_memory",
+          "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -531,6 +535,7 @@
           "test_atlas_lookup",
           "test_base_latest_value",
           "test_base_shared_memory",
+          "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -651,6 +656,7 @@
           "test_atlas_lookup",
           "test_base_latest_value",
           "test_base_shared_memory",
+          "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -778,12 +784,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 747,
+      "public_api_units": 749,
       "exported_not_registered": 5,
-      "example_eligible": 560,
+      "example_eligible": 562,
       "eligible_backed_percent": 99.11,
-      "snippets": 590,
-      "registered_test_percent": 87.6
+      "snippets": 592,
+      "registered_test_percent": 87.63
     },
     "G4_screenshots": {
       "referenced_images": 24,
@@ -860,6 +866,11 @@
         "with_non_ui_qt": [
           "mne_analyze"
         ]
+      },
+      "examples": {
+        "count": 92,
+        "with_qt": [],
+        "tokens": 0
       }
     },
     "G11_example_gallery": {

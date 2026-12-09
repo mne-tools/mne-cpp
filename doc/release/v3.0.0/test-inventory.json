@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 334,
+    "directories": 335,
     "registration": {
-      "unconditional": 322,
+      "unconditional": 323,
       "conditional": 9,
       "unregistered": 3
     },
@@ -46,6 +46,7 @@
           "test_atlas_lookup",
           "test_base_latest_value",
           "test_base_shared_memory",
+          "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -316,6 +317,7 @@
           "test_atlas_lookup",
           "test_base_latest_value",
           "test_base_shared_memory",
+          "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -586,6 +588,7 @@
           "test_atlas_lookup",
           "test_base_latest_value",
           "test_base_shared_memory",
+          "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -856,6 +859,7 @@
           "test_atlas_lookup",
           "test_base_latest_value",
           "test_base_shared_memory",
+          "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -1126,6 +1130,7 @@
           "test_atlas_lookup",
           "test_base_latest_value",
           "test_base_shared_memory",
+          "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -1396,6 +1401,7 @@
           "test_atlas_lookup",
           "test_base_latest_value",
           "test_base_shared_memory",
+          "test_base_temporary_directory",
           "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
@@ -3026,6 +3032,40 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": []
+    },
+    {
+      "name": "test_base_temporary_directory",
+      "cmake": "src/tests/test_base_temporary_directory/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_base_temporary_directory"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "TemporaryDirectory"
+      ]
     },
     {
       "name": "test_base_thread_pool",
@@ -13348,6 +13388,7 @@
         "Control3DPanel",
         "CoregistrationPanel",
         "DipoleFitPanel",
+        "FileSettingsStore",
         "FilterDesignPanel",
         "FilterResponseFigure",
         "FilterSettingsPanel",

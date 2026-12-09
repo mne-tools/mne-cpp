@@ -156,7 +156,7 @@ Sets the source estimate attributes.
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 300"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 290"
 for (int t = 0; t < nSamples; ++t)
     measured.col(t) = g1 * std::sin(0.21 * t) + g2 * std::sin(0.53 * t + 0.4);
 std::vector<MUSICDipolePair<double>> pairs;
@@ -169,30 +169,21 @@ ok &= expect(pairs.size() == 1 && isPair(pairs[0], 10, 50) && pairs[0].m_vCorrel
              std::format("RAPMUSIC/PowellRAPMUSIC/MUSICDipolePair: the exhaustive scan finds sources 10 and 50 (correlation 1), Powell a pair at {:.4f}", powellPairs.empty() ? 0.0 : powellPairs[0].m_vCorrelation));
 ````
 
-### [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx)
-
-Localize dipole pairs in the sample evoked response with RAP-MUSIC on a clustered forward solution.
-
-````cpp title="src/examples/ex_inverse_rap_music/main.cpp, line 270"
-QCommandLineOption covFileOption("cov", "Path to the noise covariance <file> that whitens the data.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
-QCommandLineOption subjectDirectoryOption("subjDir", "Path to subject <directory>.", "directory", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
-QCommandLineOption subjectOption("subj", "Selected <subject>.", "subject", "sample");
-QCommandLineOption stcFileOption("stcOut", "Path to stc <file>, which is to be written.", "file", ""); //"RAPMUSIC.stc");
-QCommandLineOption doMovieOption("doMovie", "Create overlapping movie.", "doMovie", "false");
-QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
-QCommandLineOption numDipolePairsOption("numDip", "<number> of dipole pairs to localize.", "number", "1");
-QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "orig");
-````
-
 ### [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx)
 
 Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 569"
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 537"
 RAPMUSIC t_rapMusic(whitenedFwd, false, numDipolePairs);
 ````
 
-Also used in [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx).
+### [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx)
+
+Localize dipole pairs in the sample evoked response with RAP-MUSIC on a clustered forward solution.
+
+````cpp title="src/examples/ex_inverse_rap_music/main.cpp, line 338"
+RAPMUSIC t_rapMusic(whitenedFwd, false, numDipolePairs);
+````
 
 ## Authors of this file
 
