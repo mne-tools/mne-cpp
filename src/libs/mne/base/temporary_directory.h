@@ -51,7 +51,7 @@ class BASESHARED_EXPORT TemporaryDirectory
 public:
     //=========================================================================================================
     /**
-     * Makes the directory <temp>/<prefix>-<random letters and digits>.
+     * Makes the directory `TEMP/PREFIX-XXXXXX` in the temporary directory of the system, where `PREFIX` is @p prefix and `XXXXXX` random letters and digits.
      *
      * @param[in] prefix   Start of the directory's name, e.g. the program's name.
      *
