@@ -534,7 +534,7 @@ This corresponds to the old sizeof(fiffTagRec) - sizeof(fiff_data_t *).
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 308"
+````cpp title="src/examples/ex_core_api/main.cpp, line 315"
 FIFFStream stream(path_from_utf8(dir + "/sample_audvis-ave.fif"));
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);

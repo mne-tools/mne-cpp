@@ -226,7 +226,7 @@ const auto drawPane = [&](BrainSnapshot& snapshot, int pane, const std::string& 
 
 Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_viz_figures/main.cpp, line 250"
+````cpp title="src/examples/ex_viz_figures/main.cpp, line 255"
 // A 3-D brain scene rendered on the CPU, without a window system or GPU: two hemispheres in a translucent head
 BrainSnapshot brain;
 brain.set_surface("lh_pial", MeshFactory::createSphere(Eigen::Vector3f(-0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));
@@ -240,7 +240,7 @@ brain.set_surface("bem_head", head);
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 128"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 133"
 viz::BrainSnapshot snapshot;
 auto mesh = std::make_shared<viz::BrainSurface>();
 mesh->fromBemSurface(skull, viz::Color{230, 150, 90, 255});

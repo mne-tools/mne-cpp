@@ -199,14 +199,14 @@ if (sourceSpace.size() < 2 || surfaces.size() < 2) {
 }
 const std::string type = surfaces.surf();
 BrainSnapshot snapshot;
+// Where the figure puts the source points: as drawn on the surfaces, in MRI coordinates, named by the parcel they are drawn as
+FigurePlacement placement;
 int sources = 0;
 int parcels = 0;
 for (auto& [hemi, surface] : surfaces.data()) {
     const std::string hemiName = hemi == 0 ? "lh" : "rh";
     auto brainSurface = std::make_shared<BrainSurface>();
     brainSurface->fromSurface(surface);
-    brainSurface->setHemi(hemi);
-    brainSurface->setTissueType(BrainSurface::TissueBrain);
 ````
 
 ## Authors of this file

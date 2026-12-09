@@ -438,58 +438,58 @@ void write_source_space_figure(const BEMSurface& skull, const SourceSpaces& src,
 {
     std::vector<Vector3f> inside;
     std::vector<Vector3f> dropped;
+    // Where the figure puts the sources, in MRI coordinates: every dropped one and every tenth kept one
+    viz::FigurePlacement placement;
     for (int h = 0; h < src.size() && h < static_cast<int>(kept.size()); ++h) {
         const SourceSpace& space = src[h];
         inside.reserve(inside.size() + static_cast<std::size_t>(space.nuse));
         for (const int vertex : space.vertno) {
             const bool keep = vertex < kept[static_cast<std::size_t>(h)]->inuse.size() && kept[static_cast<std::size_t>(h)]->inuse(vertex) != 0;
-            (keep ? inside : dropped).push_back(space.rr.row(vertex).transpose());
-        }
 ````
 
-### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
+### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
 
-Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
+Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 76"
- *
- * @return Whether the figures were written.
+````cpp title="src/examples/ex_connectivity/main.cpp, line 140"
+ * @return Where the figure puts the nodes, for the check against the expected anatomy: each on the vertex of its
+ *         source, at its drawn position on the inflated surface, named by the label of its cluster.
  */
-bool writeSourceEstimateFigures(const SourceEstimate& stc, const SourceSpaces& src, FreeSurferSurfaceSet& surfaces, const std::string& method, const std::string& what)
+FigurePlacement nodePlacement(const ConnectivityNetwork& network, const FreeSurferSurfaceSet* surfaces, const SourceSpaces* src)
 {
-    if (stc.data.size() == 0 || stc.times.size() != stc.data.cols() || src.size() == 0) {
-        return false;
+    FigurePlacement placement;
+    placement.set_surface("inflated");
+    if (!surfaces || !src) {
+        return placement;
     }
-    // The peak: the largest magnitude after the stimulus, or over all times if there is no sample after it
-    Eigen::Index firstSample = 0;
-    while (firstSample < stc.times.size() && stc.times(firstSample) < 0.f) {
-        ++firstSample;
-    }
-    if (firstSample == stc.times.size()) {
+    for (Eigen::Index k = 0; k < std::ssize(network.nodes()); ++k) {
+        const auto located = src->locate(k);
+        if (!located) {
+            Log::warning("Cannot locate node {}: {}", k, located.error().what());
 ````
 
-### [ex_inv_api](../../examples/inv/ex_inv_api.mdx)
+### [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx)
 
-Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
+Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 144"
- * @param[in] peakMax       Largest |value| of the V1 sources per sample.
- * @param[in] subjectsDir   FreeSurfer subjects directory of the subject "sample".
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 139"
+ * @return Where the figure puts the nodes, for the check against the expected anatomy: each on the vertex of its
+ *         source, at its drawn position on the inflated surface, named by the label of its cluster.
  */
-void write_dspm_figure(const SourceEstimate& stc, const SourceSpaces& src, const MatrixXd& peakMax, const std::filesystem::path& subjectsDir)
+FigurePlacement nodePlacement(const ConnectivityNetwork& network, const FreeSurferSurfaceSet* surfaces, const SourceSpaces* src)
 {
-    const FreeSurferSurface white("sample", 0, "white", subjectsDir);
-    if (white.rr().rows() == 0 || peakMax.cols() != stc.data.cols()) {
-        Log::warning("Cannot show the dSPM estimate: no white surface of 'sample' in {}", subjectsDir.string());
-        return;
+    FigurePlacement placement;
+    placement.set_surface("inflated");
+    if (!surfaces || !src) {
+        return placement;
     }
-    Index peak = 0;
-    double largest = -1.0;
-    for (Index t = 0; t < stc.times.size(); ++t) {
-        if (stc.times(t) > 0.0f && std::abs(peakMax(0, t)) > largest) {
+    for (Eigen::Index k = 0; k < std::ssize(network.nodes()); ++k) {
+        const auto located = src->locate(k);
+        if (!located) {
+            Log::warning("Cannot locate node {}: {}", k, located.error().what());
 ````
 
-Also used in [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx).
+Also used in [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx).
 
 ## Authors of this file
 

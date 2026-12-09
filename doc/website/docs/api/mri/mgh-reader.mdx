@@ -80,7 +80,7 @@ For .mgz files, automatic gzip decompression is performed via zlib.
 
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
-````cpp title="src/examples/ex_mri/main.cpp, line 213"
+````cpp title="src/examples/ex_mri/main.cpp, line 219"
 MRIVolume mgh;
 std::vector<mne::Transform> extraTransforms; // e.g. Talairach, if the footer names one
 MGHReader::read(dataDir + "/gradient.mgz", mgh, extraTransforms);

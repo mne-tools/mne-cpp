@@ -49,7 +49,7 @@ const Covariance noiseCov = Covariance::compute_from_epochs(raw, events.events, 
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 419"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 425"
 // An MNE-C covariance description (mne_process_raw --cov): pre-stimulus data of events 1 and 2
 CovDescription covariance;
 covariance.rej.megGradReject = covariance.rej.megMagReject = covariance.rej.eogReject = 0.0f; // EEG limit only

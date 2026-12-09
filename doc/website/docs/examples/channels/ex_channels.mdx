@@ -361,10 +361,16 @@ int main()
               scatter_panel("LayoutMaker::make_layout", "x (layout units)", "y (layout units)", {{"layout radius", viz::Color{150, 150, 150}, rim, viz::LineStyle::Dash}},
                             {boxes}, 560, 560, metrics, font),
               560.0, 0.0);
-        viz::FigureWriter::save(figure, "layout",
-                                std::format("The {} electrodes of the 10-20 montage seen from above (left) and the layout LayoutMaker projects "
-                                            "from them (right, box centres): Cz in the middle, the nose up, the left hemisphere on the left.",
-                                            montage1020.ch_names.size()));
+        // Where the figure puts the electrodes: on the top view (mm) and on the layout (layout units), named
+        viz::FigurePlacement placement;
+        for (std::size_t i = 0; i < names.size() && i < electrodes.points.size() && i < boxes.points.size(); ++i) {
+            placement.add("electrode").on_layout(electrodes.points[i].x(), electrodes.points[i].y()).with_name(names[i]);
+            placement.add("box").on_layout(boxes.points[i].x(), boxes.points[i].y()).with_name(names[i]);
+        }
+        placement.save(viz::FigureWriter::save(figure, "layout",
+                                               std::format("The {} electrodes of the 10-20 montage seen from above (left) and the layout LayoutMaker projects "
+                                                           "from them (right, box centres): Cz in the middle, the nose up, the left hemisphere on the left.",
+                                                           montage1020.ch_names.size())));
         //! [channels_layout_figure]
     } else {
         ok &= expect(false, "LayoutMaker projects the 10-20 montage");

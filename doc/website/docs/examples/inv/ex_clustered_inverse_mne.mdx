@@ -188,6 +188,11 @@ bool writeSourceEstimateFigures(const SourceEstimate& stc, const SourceSpaces& s
     const Eigen::VectorXd peakValues = stc.data.col(peakSample).cwiseAbs();
 
     // Both hemispheres, the values at the peak spread over the cortex and coloured above half the peak
+    // Where the figure puts the estimate, for the check against the expected anatomy: the drawn peak of each hemisphere
+    // and the source the caption names, on the vertices of the subject's surfaces
+    FigurePlacement placement;
+    placement.set_time(peakTime);
+    placement.add("peak_source").on_vertex(peakLocation->hemi, peakLocation->vertex).with_value(peak).with_name(peakLocation->name);
     BrainSnapshot snapshot;
     std::string surfaceType;
     for (const auto& [hemi, surface] : surfaces.data()) {
@@ -201,6 +206,7 @@ bool writeSourceEstimateFigures(const SourceEstimate& stc, const SourceSpaces& s
         }
         //! [map_source_values_usage]
         const Eigen::VectorXf& activity = *mapped;
+        placement.add_peak("peak", surface.hemi(), activity);
         std::vector<std::uint32_t> colors(static_cast<std::size_t>(activity.size()), 0u);
         for (Eigen::Index v = 0; v < activity.size(); ++v) {
             if (activity[v] >= threshold && peak > threshold) {
@@ -262,11 +268,12 @@ bool writeSourceEstimateFigures(const SourceEstimate& stc, const SourceSpaces& s
     canvas.draw_text(Rect{bar.x + bar.width + 10.0, bar.y, 100.0, bar.height}, Align::Left | Align::VCenter, std::format("{:.3g}", peak));
     canvas.draw_text(Rect{0.0, bar.y + bar.height + 6.0, 2 * kWidth, 24.0}, Align::HCenter | Align::VCenter,
                      std::format("|{}| at t = {:.0f} ms; below half the peak not coloured", method, 1000.0 * peakTime));
-    bool written = !FigureWriter::save(canvas.take(), "source_estimate",
-                                       std::format("{} {} at its peak after the stimulus, t = {:.0f} ms, on the {} surfaces: the values of the {} sources spread over the "
-                                                   "cortex and coloured from half the peak value {:.3g} upwards; the largest is at {}.",
-                                                   method, what, 1000.0 * peakTime, surfaceType, stc.data.rows(), peak, peakLocation->name))
-                        .empty();
+    const std::filesystem::path figure = FigureWriter::save(canvas.take(), "source_estimate",
+                                                            std::format("{} {} at its peak after the stimulus, t = {:.0f} ms, on the {} surfaces: the values of the {} sources spread over the "
+                                                                        "cortex and coloured from half the peak value {:.3g} upwards; the largest is at {}.",
+                                                                        method, what, 1000.0 * peakTime, surfaceType, stc.data.rows(), peak, peakLocation->name));
+    placement.save(figure);
+    bool written = !figure.empty();
 
     // The time course of the source with the peak and the mean magnitude over all sources
     const std::vector<double> times(stc.times.data(), stc.times.data() + stc.times.size());

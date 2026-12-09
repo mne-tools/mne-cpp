@@ -102,7 +102,7 @@ Prints the [`ECD`](/docs/api/inv/ecd) dipole information to the debug output.
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 143"
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 146"
     ECD dipole;
     if (!DipoleFitData::fit_one(&fitData, &guesses, t, b, false, dipole) || !dipole.valid) {
         continue;
@@ -114,9 +114,9 @@ Inverse library: equivalent current dipole fitting in a sphere model.
     moment.push_back(1e9 * dipole.Q.norm());
     trueAmplitude.push_back(1e9 * amplitude * tangential);
     goodness.push_back(100.0 * dipole.good);
+    placement.add("fit").at(dipole.rd.cast<double>()).at_time(t).with_value(dipole.good);
 }
 if (times.size() < 2) {
-    return;
 ````
 
 ### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
@@ -143,7 +143,7 @@ const int pickedDipole = dipoleGlyphs.intersect(Vector3f(0.03f, 0.0f, 0.2f), Vec
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 176"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 179"
     const auto& [vertex, moment] = moments[h][k];
     ECD ecd;
     ecd.valid = true;

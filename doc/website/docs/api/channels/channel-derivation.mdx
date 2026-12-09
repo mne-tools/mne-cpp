@@ -170,7 +170,7 @@ ok &= expect(bipolarNames == StringList({"LH1-LH2", "LH2-LH3"}) && (bipolarData.
 
 iEEG in channels (channels/ieeg): group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 
-````cpp title="src/examples/ex_ieeg/main.cpp, line 181"
+````cpp title="src/examples/ex_ieeg/main.cpp, line 194"
 const Eigen::MatrixXd bipolar = ChannelDerivation::apply(monopolar, names, pairs).first;
 ````
 
@@ -178,7 +178,7 @@ const Eigen::MatrixXd bipolar = ChannelDerivation::apply(monopolar, names, pairs
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 481"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 487"
 const std::vector<DerivationRule> derivations = ChannelDerivation::readDefinitionFile(montage);
 RowVectorXi inputs(2);
 inputs << mne::index_of(raw.info.ch_names, "EEG 001"), mne::index_of(raw.info.ch_names, "EEG 002");

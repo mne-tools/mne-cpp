@@ -186,6 +186,8 @@ bool writeDipolePairFigure(const std::vector<MUSICDipolePair<double>>& pairs, co
     std::array<std::vector<Eigen::VectorXi>, 2> seeds;
     std::array<std::vector<std::size_t>, 2> seedPair;
     std::array<std::vector<std::pair<int, Eigen::Vector3f>>, 2> moments;
+    // Where the figure puts the dipoles, for the check against the expected anatomy
+    FigurePlacement placement;
     for (std::size_t p = 0; p < pairs.size(); ++p) {
         const MUSICDipolePair<double>& pair = pairs[p];
         for (const auto& [index, dipole] : {std::pair{pair.m_iIdx1, &pair.m_Dipole1}, std::pair{pair.m_iIdx2, &pair.m_Dipole2}}) {
@@ -199,6 +201,7 @@ bool writeDipolePairFigure(const std::vector<MUSICDipolePair<double>>& pairs, co
             seeds[h].push_back(located->vertices);
             seedPair[h].push_back(p);
             moments[h].emplace_back(located->vertex, static_cast<float>(pair.m_vCorrelation) * (toMri * moment).normalized());
+            placement.add("dipole").on_vertex(located->hemi, located->vertex).with_name(std::format("pair {}", p + 1)).with_value(pair.m_vCorrelation);
         }
     }
 
@@ -314,11 +317,12 @@ bool writeDipolePairFigure(const std::vector<MUSICDipolePair<double>>& pairs, co
     if (pairs.empty()) {
         canvas.draw_text(Rect{0.0, legendTop, 2 * kWidth, kRow}, Align::HCenter | Align::VCenter, "no dipole pair found");
     }
-    return !FigureWriter::save(canvas.take(), "dipole_pairs",
-                               std::format("RAP-MUSIC localized {} dipole pair{} in {}; on the {} surfaces{}, the cluster of each dipole is coloured by "
-                                           "pair and an arrow in a darker shade of that colour points along each dipole moment, sized by the subspace correlation of its pair.",
-                                           pairs.size(), pairs.size() == 1 ? "" : "s", what, surfaceType, markScanned ? ", with the scanned regions in light yellow" : ""))
-                .empty();
+    const std::filesystem::path figure = FigureWriter::save(canvas.take(), "dipole_pairs",
+                                                            std::format("RAP-MUSIC localized {} dipole pair{} in {}; on the {} surfaces{}, the cluster of each dipole is coloured by "
+                                                                        "pair and an arrow in a darker shade of that colour points along each dipole moment, sized by the subspace correlation of its pair.",
+                                                                        pairs.size(), pairs.size() == 1 ? "" : "s", what, surfaceType, markScanned ? ", with the scanned regions in light yellow" : ""));
+    placement.save(figure);
+    return !figure.empty();
 }
 
 } // namespace

@@ -395,7 +395,10 @@ const double atCentre = field.value_at({0.0, 0.0});
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 317"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 328"
+const std::string kind = meg ? "magnetometer" : "electrode";
+placement.add(kind + "_max").at_channel(sensors[static_cast<std::size_t>(largest - values.begin())].name).with_value(*largest);
+placement.add(kind + "_min").at_channel(sensors[static_cast<std::size_t>(smallest - values.begin())].name).with_value(*smallest);
 viz::TopoMapFigure map;
 viz::TopoInterpolatorOptions options;
 options.extrapolation = meg ? viz::TopoExtrapolation::Local : viz::TopoExtrapolation::Head;
@@ -407,16 +410,13 @@ map.set_colormap("RedBlue");
 map.set_colorbar_label(meg ? "fT" : "uV");
 map.set_title(meg ? std::format("{} magnetometers", magnetometers.size()) : std::format("{} EEG electrodes", electrodes.size()));
 map.resize(kMap, kHeight);
-canvas.save();
-canvas.translate(static_cast<double>(p) * kMap, 0.0);
-map.draw(canvas, metrics, font);
 ````
 
 ### [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx)
 
 Compute tangential gradient amplitudes from planar gradiometer data.
 
-````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 120"
+````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 125"
 viz::TopoMapFigure map;
 viz::TopoInterpolatorOptions options;
 options.extrapolation = viz::TopoExtrapolation::Local; // MNE's extrapolate="local", as for MEG
@@ -430,7 +430,7 @@ map.set_colormap("Viridis");
 map.set_colorbar_label("fT/cm");
 map.set_title(std::format("{}: tangential gradient amplitude at {:.0f} ms", evoked.comment, 1000.0 * evoked.times(peak)));
 const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
-viz::FigureWriter::save(map.picture(800, 640, metrics, viz::Font{"", 0.0, 13.0}), "grad_amp",
+const std::filesystem::path figure = viz::FigureWriter::save(map.picture(800, 640, metrics, viz::Font{"", 0.0, 13.0}), "grad_amp",
 ````
 
 Also used in [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx).

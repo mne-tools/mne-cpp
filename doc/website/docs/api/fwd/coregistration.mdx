@@ -307,7 +307,7 @@ Discard outliers compared to a given 3D surface.
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 207"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 213"
     curves[2].push_back(1000.0 * (trans.move() - trueMove).norm());
     const Vector3f before = trans.move();
     float rmse = 0.0f;
@@ -325,7 +325,7 @@ if (iterations.size() < 2) {
 
 Coregistration workflow: fit digitizer points to the head surface with ICP.
 
-````cpp title="src/examples/ex_coreg/main.cpp, line 210"
+````cpp title="src/examples/ex_coreg/main.cpp, line 217"
 // Command Line Parser
 CommandLineParser parser("Example Coregistration");
 parser.add_help_option();

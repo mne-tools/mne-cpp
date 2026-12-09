@@ -65,7 +65,7 @@ Writes COR.fif file from slice data.
 
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
-````cpp title="src/examples/ex_mri/main.cpp, line 268"
+````cpp title="src/examples/ex_mri/main.cpp, line 274"
 const std::filesystem::path corFif = dir.file_path("COR.fif");
 CORFIFFWriter::write(utf8_from_path(corFif), corSlices, extraTransforms);
 const std::uintmax_t corFifSize = std::filesystem::exists(corFif) ? std::filesystem::file_size(corFif) : 0;

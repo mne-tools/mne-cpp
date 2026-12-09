@@ -67,10 +67,10 @@ The documented classes this example uses most:
 | Class | Library |
 |---|---|
 | [`ConnectivityNetwork`](../../api/connectivity/connectivity-network.mdx) | Connectivity |
+| [`FreeSurferSurfaceSet`](../../api/fs/free-surfer-surface-set.mdx) | FreeSurfer |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`Forward`](../../api/fwd/forward.mdx) | Forward |
-| [`FreeSurferSurfaceSet`](../../api/fs/free-surfer-surface-set.mdx) | FreeSurfer |
 | [`ImagePlot`](../../api/viz/image-plot.mdx) | Visualization |
 | [`BrainSceneTree`](../../api/viz/brain-scene-tree.mdx) | Visualization |
 | [`BrainSceneView`](../../api/viz/brain-scene-view.mdx) | Visualization |
@@ -81,6 +81,8 @@ The documented classes this example uses most:
 - [NetworkNode](../../api/connectivity/network-node.mdx)
 - [NetworkStyle](../../api/connectivity/network-style.mdx)
 - [FreeSurferAnnotation](../../api/fs/free-surfer-annotation.mdx)
+- [FreeSurferSurfaceSet](../../api/fs/free-surfer-surface-set.mdx)
+- [SourceSpaces](../../api/fwd/source-spaces.mdx)
 - [ConnectivityPanel](../../api/viz/connectivity-panel.mdx)
 - [FileSettingsStore](../../api/viz/file-settings-store.mdx)
 - [NetworkObject](../../api/viz/network-object.mdx)
@@ -224,6 +226,36 @@ std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, F
 
 //=============================================================================================================
 /**
+ * @param[in] network    The network.
+ * @param[in] surfaces   The inflated surfaces the nodes lie on, or none for sensor-level networks.
+ * @param[in] src        The source spaces of the nodes, or none for sensor-level networks.
+ *
+ * @return Where the figure puts the nodes, for the check against the expected anatomy: each on the vertex of its
+ *         source, at its drawn position on the inflated surface, named by the label of its cluster.
+ */
+FigurePlacement nodePlacement(const ConnectivityNetwork& network, const FreeSurferSurfaceSet* surfaces, const SourceSpaces* src)
+{
+    FigurePlacement placement;
+    placement.set_surface("inflated");
+    if (!surfaces || !src) {
+        return placement;
+    }
+    for (Eigen::Index k = 0; k < std::ssize(network.nodes()); ++k) {
+        const auto located = src->locate(k);
+        if (!located) {
+            Log::warning("Cannot locate node {}: {}", k, located.error().what());
+            continue;
+        }
+        // The nodes lie on the inflated surfaces moved by their offset, as the hemispheres are drawn
+        const Eigen::Vector3f position = network.nodes()[static_cast<std::size_t>(k)].position() + (*surfaces)[located->hemi].offset();
+        const std::string& name = located->name;
+        placement.add("node").on_vertex(located->hemi, located->vertex).at(position.cast<double>()).with_name(name.substr(name.find(' ') + 1));
+    }
+    return placement;
+}
+
+//=============================================================================================================
+/**
  * @param[in] network   The network.
  * @param[in] title     Title above the matrix.
  *
@@ -251,10 +283,11 @@ ImagePlot matrixPlot(const ConnectivityNetwork& network, const std::string& titl
  * @param[in] networks    The networks, normalized.
  * @param[in] surfaces    The inflated surfaces the nodes lie on, or none for sensor-level networks.
  * @param[in] trials      Number of trials they were computed from.
+ * @param[in] src         The source spaces of the nodes, or none for sensor-level networks.
  *
  * @return Whether the figures were written.
  */
-bool writeComparisonFigures(const std::vector<ConnectivityNetwork>& networks, FreeSurferSurfaceSet* surfaces, int trials)
+bool writeComparisonFigures(const std::vector<ConnectivityNetwork>& networks, FreeSurferSurfaceSet* surfaces, int trials, const SourceSpaces* src)
 {
     if (networks.empty()) {
         return false;
@@ -286,11 +319,12 @@ bool writeComparisonFigures(const std::vector<ConnectivityNetwork>& networks, Fr
         place(matrices, matrixPlot(network, network.method()).render(kSize, kSize, metrics, font), left, row * kSize);
     }
     const std::string nodes = std::format("{} {} nodes", networks.front().nodes().size(), surfaces ? "source" : "sensor");
-    const bool written = !FigureWriter::save(canvas.take(), "networks",
-                                             std::format("The {} metrics on the same {} trials of {}, averaged over {:g} to {:g} Hz and normalized, from above: "
-                                                         "the edges with weights of at least {:g}.",
-                                                         networks.size(), trials, nodes, lower, upper, kThreshold))
-                              .empty();
+    const std::filesystem::path figure = FigureWriter::save(canvas.take(), "networks",
+                                                            std::format("The {} metrics on the same {} trials of {}, averaged over {:g} to {:g} Hz and normalized, from above: "
+                                                                        "the edges with weights of at least {:g}.",
+                                                                        networks.size(), trials, nodes, lower, upper, kThreshold));
+    nodePlacement(networks.front(), surfaces, src).save(figure);
+    const bool written = !figure.empty();
     return !FigureWriter::save(matrices, "matrices",
                                std::format("Connectivity matrices of the {} metrics over the {}, {:g} to {:g} Hz, normalized to 0 to 1.", networks.size(),
                                            nodes, lower, upper))
@@ -574,7 +608,7 @@ int main(int argc, char* argv[])
 
     // Figures for the documentation: rendered without a window, then the example ends
     if (FigureWriter::enabled()) {
-        return writeComparisonFigures(lNetworks, bDoSourceLoc ? &tSurfSetInflated : nullptr, iNumTrials) ? 0 : 1;
+        return writeComparisonFigures(lNetworks, bDoSourceLoc ? &tSurfSetInflated : nullptr, iNumTrials, bDoSourceLoc ? &t_clusteredFwd.src : nullptr) ? 0 : 1;
     }
 
     // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window, whose event loop runs the tasks

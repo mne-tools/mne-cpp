@@ -66,7 +66,7 @@ dipfit function is adapted from Fieldtrip Software.
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 306"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 311"
 // One coil's magnetic-dipole fit, as HPIFit runs it per coil: seeded 5 mm off the fitted position.
 const MatrixXd coilsDevice = hpi.devHeadTrans.apply_inverse_trans(updater.getHpiDigitizer().cast<float>()).cast<double>();
 HPIDipoleFitter coilFit;

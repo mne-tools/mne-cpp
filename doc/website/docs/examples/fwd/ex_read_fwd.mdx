@@ -149,6 +149,8 @@ void write_cluster_figure(const Forward& clustered, int total, FreeSurferAnnotat
 {
     viz::BrainSnapshot snapshot;
     std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
+    // Where the figure puts the clusters: at the centroid of each, the parcel of the cluster drawn there
+    viz::FigurePlacement placement;
     int clusters = 0;
     int sources = 0;
     for (int h = 0; h < 2; ++h) {
@@ -198,6 +200,15 @@ void write_cluster_figure(const Forward& clustered, int total, FreeSurferAnnotat
             return;
         }
         const VectorXf& cluster = *spread;
+        for (Index c = 0; c < static_cast<Index>(colors.size()); ++c) {
+            const auto located = clustered.src.locate(first + c);
+            const auto drawn = located ? clustered.src.locate(first + std::lround(cluster(located->vertex)) - 1) : located;
+            if (!located || !drawn) {
+                Log::warning("Cannot locate cluster {}: {}", c, located ? drawn.error().what() : located.error().what());
+                continue;
+            }
+            placement.add("cluster").on_vertex(h, located->vertex).with_name(drawn->name.substr(drawn->name.find(' ') + 1));
+        }
         std::vector<std::uint32_t> packed(static_cast<std::size_t>(cluster.size()), 0u);
         for (Index v = 0; v < cluster.size(); ++v) {
             const auto c = static_cast<int>(std::lround(cluster(v))) - 1;
@@ -242,11 +253,11 @@ void write_cluster_figure(const Forward& clustered, int total, FreeSurferAnnotat
         canvas.set_pen(viz::Color{51, 51, 51});
         canvas.draw_text(viz::Rect{left, top, kView, kTitle}, viz::Align::Center, title);
     }
-    viz::FigureWriter::save(canvas.take(), "clusters",
-                            std::format("{} of the {} sources of the forward solution, those in a parcel, grouped into {} clusters of about 20 "
-                                        "within the aparc parcels, on the white matter surface: each cluster in its parcel's colour, lighter or "
-                                        "darker to tell the clusters of one parcel apart.",
-                                        sources, total, clusters));
+    placement.save(viz::FigureWriter::save(canvas.take(), "clusters",
+                                           std::format("{} of the {} sources of the forward solution, those in a parcel, grouped into {} clusters of about 20 "
+                                                       "within the aparc parcels, on the white matter surface: each cluster in its parcel's colour, lighter or "
+                                                       "darker to tell the clusters of one parcel apart.",
+                                                       sources, total, clusters)));
 }
 
 } // namespace

@@ -313,11 +313,16 @@ void write_coil_figure(const Info& info, const MatrixXd& digitized, const HPIFit
                      std::format("coil {}: {:.1f} mm off, GoF {:.1f} %", c + 1, (fitted.row(c) - truth.row(c)).norm(), 100.0 * hpi.GoF(c)),
                      {"x (mm)", "y (mm)"}, truth.block<1, 2>(c, 0).transpose(), half, zoom, metrics, font);
     }
-    viz::FigureWriter::save(canvas.take(), "hpi_coils",
-                            std::format("HPI coil positions fitted from 200 ms of data and moved into head coordinates with the fitted "
-                                        "dev_head_t (blue) next to the digitised coils (black rings), from above; the enlarged panels give "
-                                        "each coil's 3-D distance, {:.1f} mm on average.",
-                                        (fitted.topRows(coils) - truth.topRows(coils)).rowwise().norm().mean()));
+    // Where the figure puts the fitted coils, in head coordinates
+    viz::FigurePlacement placement(viz::FigurePlacement::Frame::Head);
+    for (Index c = 0; c < coils; ++c) {
+        placement.add("fitted_coil").at(fitted.row(c).transpose() / 1000.0).with_name(std::format("coil {}", c + 1)).with_value(hpi.GoF(c));
+    }
+    placement.save(viz::FigureWriter::save(canvas.take(), "hpi_coils",
+                                           std::format("HPI coil positions fitted from 200 ms of data and moved into head coordinates with the fitted "
+                                                       "dev_head_t (blue) next to the digitised coils (black rings), from above; the enlarged panels give "
+                                                       "each coil's 3-D distance, {:.1f} mm on average.",
+                                                       (fitted.topRows(coils) - truth.topRows(coils)).rowwise().norm().mean())));
 }
 
 } // namespace

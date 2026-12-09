@@ -1662,7 +1662,7 @@ int show_brain_scene(const std::string& backend, mne::viz::BrainSceneView& view,
 
 Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
 
-````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 420"
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 427"
 BrainSceneView brainView(host_dispatcher(*host));
 BrainSceneTree* pModel = &sceneTree;
 BrainSceneView* pBrainView = &brainView;
@@ -1673,7 +1673,7 @@ pBrainView->setTree(pModel);
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 675"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 682"
 BrainSceneView brainView(host_dispatcher(*host));
 BrainSceneTree* pModel = &sceneTree;
 BrainSceneView* pBrainView = &brainView;

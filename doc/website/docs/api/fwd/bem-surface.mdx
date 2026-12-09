@@ -177,13 +177,13 @@ void write_source_space_figure(const BEMSurface& skull, const SourceSpaces& src,
 {
     std::vector<Vector3f> inside;
     std::vector<Vector3f> dropped;
+    // Where the figure puts the sources, in MRI coordinates: every dropped one and every tenth kept one
+    viz::FigurePlacement placement;
     for (int h = 0; h < src.size() && h < static_cast<int>(kept.size()); ++h) {
         const SourceSpace& space = src[h];
         inside.reserve(inside.size() + static_cast<std::size_t>(space.nuse));
         for (const int vertex : space.vertno) {
             const bool keep = vertex < kept[static_cast<std::size_t>(h)]->inuse.size() && kept[static_cast<std::size_t>(h)]->inuse(vertex) != 0;
-            (keep ? inside : dropped).push_back(space.rr.row(vertex).transpose());
-        }
 ````
 
 ### [ex_coreg](../../examples/fwd/ex_coreg.mdx)
@@ -209,21 +209,21 @@ bool writeCoregistrationFigure(const BEMSurface& head, SurfaceProjector& surface
 
 Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights.
 
-````cpp title="src/examples/ex_interpolation/main.cpp, line 71"
- * @param[in] projected   Vertex each sensor was projected onto.
+````cpp title="src/examples/ex_interpolation/main.cpp, line 72"
  * @param[in] caption     Caption of the figure.
+ * @param[in] placement   Where the figure puts the sensors; the extrema of the field are added and it is written next to the figure.
  */
-void writeFieldFigure(const BEMSurface& head, const VectorXf& values, const VectorXi& projected, const std::string& caption)
+void writeFieldFigure(const BEMSurface& head, const VectorXf& values, const VectorXi& projected, const std::string& caption, FigurePlacement placement)
 {
     if (values.size() == 0) {
         return;
     }
-    // The colour range is the 95th percentile of the magnitudes, so the values next to the sensors saturate
-    std::vector<float> magnitudes(values.data(), values.data() + values.size());
-    std::ranges::transform(magnitudes, magnitudes.begin(), [](float v) { return std::abs(v); });
-    const auto percentile = magnitudes.begin() + static_cast<std::ptrdiff_t>(0.95 * static_cast<double>(magnitudes.size() - 1));
-    std::ranges::nth_element(magnitudes, percentile);
-    const double maxAbs = std::max(static_cast<double>(*percentile), 1e-30);
+    Index largest = 0;
+    Index smallest = 0;
+    values.maxCoeff(&largest);
+    values.minCoeff(&smallest);
+    placement.add("field_max").at(head.rr.row(largest).transpose().cast<double>()).with_value(values(largest));
+    placement.add("field_min").at(head.rr.row(smallest).transpose().cast<double>()).with_value(values(smallest));
 ````
 
 Also used in [ex_read_bem](../../examples/fwd/ex_read_bem.mdx).

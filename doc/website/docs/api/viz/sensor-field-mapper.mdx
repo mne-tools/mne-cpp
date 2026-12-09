@@ -340,7 +340,7 @@ ok &= expect(std::abs(contourSpacing - 50e-15f) < 1e-20f && headKey == "bem_head
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 293"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 298"
 // Sensor positions on the maps: magnetometers in device, electrodes in head coordinates
 float radius = 0.0f;
 const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
@@ -352,9 +352,9 @@ const viz::Font font{"", 0.0, 13.0};
 constexpr double kMap = 480.0;
 constexpr double kHeight = 420.0;
 viz::Canvas canvas(2.0 * kMap, kHeight, viz::Color::white());
-const std::array<std::pair<const std::vector<Index>*, bool>, 2> panels{{{&magnetometers, true}, {&electrodes, false}}};
-for (std::size_t p = 0; p < panels.size(); ++p) {
-    const bool meg = panels[p].second;
+// Where the figure puts the dipole and the sensors, in head coordinates, with the extrema of each map
+viz::FigurePlacement placement(viz::FigurePlacement::Frame::Head);
+placement.add("dipole").on_vertex(left ? 0 : 1, vertex).at(position.cast<double>());
 ````
 
 ### [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx)

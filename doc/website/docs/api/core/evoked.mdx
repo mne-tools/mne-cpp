@@ -283,7 +283,7 @@ setup.sources = {meg, aux};
 
 Localize dipole pairs in the sample evoked response with Powell-accelerated RAP-MUSIC on a clustered forward solution.
 
-````cpp title="src/examples/ex_inverse_pwl_rap_music/main.cpp, line 293"
+````cpp title="src/examples/ex_inverse_pwl_rap_music/main.cpp, line 297"
 // Load data
 // Baseline -200 to 0 ms, as mne.read_evokeds(baseline=(None, 0)), so the DC offsets do not enter the signal subspace
 Evoked evoked = read_evoked(path_from_utf8(parser.value("ave")), 0, {{-0.2f, 0.0f}}).value();

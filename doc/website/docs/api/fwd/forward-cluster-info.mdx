@@ -99,7 +99,7 @@ Writes the cluster info as text, and the centroid vertex numbers to `centroids_<
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 331"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 340"
 const FreeSurferAnnotationSet aparc(path_from_utf8(data + "/subjects/sample/label/lh.aparc.annot"), path_from_utf8(data + "/subjects/sample/label/rh.aparc.annot"));
 MatrixXd clusterMean; // 3 x 70 sources -> 3 x nClusters, averaging per orientation
 const Forward clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
@@ -117,7 +117,7 @@ ok &= expect(written && clustered.isClustered() && clusters.numClust() == cluste
 
 Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
 
-````cpp title="src/examples/ex_read_fwd/main.cpp, line 90"
+````cpp title="src/examples/ex_read_fwd/main.cpp, line 92"
 const ForwardClusterInfo& info = hemisphere->cluster_info;
 const FreeSurferColorTable colortable = annotations[h].getColortable();
 const VectorXi labelIds = colortable.getLabelIds();

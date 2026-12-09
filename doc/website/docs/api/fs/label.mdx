@@ -153,7 +153,7 @@ Reads a [`Label`](/docs/api/fs/label) from a FreeSurfer label file. This is base
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 232"
+````cpp title="src/examples/ex_fs/main.cpp, line 253"
 FreeSurferAnnotation aparc("sample", 0, "aparc", path_from_utf8(subjectsDir));
 FreeSurferColorTable& colors = aparc.getColortable();
 std::vector<Label> regions;
@@ -173,7 +173,7 @@ ok &= expect(colors.getNames().size() == 36 && regions.size() == 34 && precentra
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 262"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 271"
 Label v1;
 Label::read(path_from_utf8(data + "/subjects/sample/label/lh.V1.label"), v1);
 const std::filesystem::path fwdPath = path_from_utf8(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif");
@@ -186,7 +186,7 @@ const Evoked evoked = read_evoked(path_from_utf8(data + "/MEG/sample/sample_audv
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 249"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 250"
 Label v1;
 Label::read(path_from_utf8(data + "/subjects/sample/label/lh.V1.label"), v1);
 Forward fwd = Forward(path_from_utf8(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif")).pick_regions({v1}).pick_channels(good);

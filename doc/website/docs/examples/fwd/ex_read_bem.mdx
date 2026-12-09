@@ -133,10 +133,15 @@ void write_bem_figure(const BEMSurfaceSet& bem, const std::string& file)
                                             {FIFFV_BEM_SURF_ID_HEAD, "bem_head", viz::BrainSurface::TissueSkin, {230, 200, 170, 255}, "head"}}};
     viz::BrainSnapshot snapshot;
     std::string described;
+    // Where the figure puts each layer: every 50th of its vertices, in MRI coordinates, under the layer's name
+    viz::FigurePlacement placement;
     for (std::size_t i = 0; i < bem.size(); ++i) {
         const BEMSurface& surface = bem[i];
         for (const Layer& layer : kLayers) {
             if (layer.id == surface.id) {
+                for (Eigen::Index v = 0; v < surface.rr.rows(); v += 50) {
+                    placement.add(std::string(layer.key).substr(4)).at(surface.rr.row(v).transpose().cast<double>());
+                }
                 auto mesh = std::make_shared<viz::BrainSurface>();
                 mesh->fromBemSurface(surface, layer.color);
                 mesh->setTissueType(layer.tissue);
@@ -166,8 +171,9 @@ void write_bem_figure(const BEMSurfaceSet& bem, const std::string& file)
         canvas.set_pen(viz::Color{230, 230, 230});
         canvas.draw_text(viz::Rect{static_cast<double>(v) * kView, 0.0, kView, kTitle}, viz::Align::Center, views[v].second);
     }
-    viz::FigureWriter::save(canvas.take(), "bem_surfaces",
-                            std::format("The BEM surfaces of {} as read back from the written copy, {}, from the front, the left and above.", file, described));
+    placement.save(viz::FigureWriter::save(canvas.take(), "bem_surfaces",
+                                           std::format("The BEM surfaces of {} as read back from the written copy, {}, from the front, the left and above.", file,
+                                                       described)));
 }
 
 } // namespace

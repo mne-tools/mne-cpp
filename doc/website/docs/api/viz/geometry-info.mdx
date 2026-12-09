@@ -170,7 +170,7 @@ filterBadChannels Filters bad channels from distance table.
 
 Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights.
 
-````cpp title="src/examples/ex_interpolation/main.cpp, line 198"
+````cpp title="src/examples/ex_interpolation/main.cpp, line 205"
 const auto sensorPositions = GeometryInfo::channelPositionsInMri(evoked.info, magnetometers, *transHeadMri);
 if (!sensorPositions) {
     Log::critical("The sensors cannot be placed on the head surface: {}", sensorPositions.error().what());

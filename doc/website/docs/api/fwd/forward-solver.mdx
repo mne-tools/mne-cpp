@@ -116,7 +116,7 @@ Update the head position with a new device-to-head transform and recompute the M
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 335"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 353"
 settings->solname = utf8_from_path(tmp.file_path("V1-fwd.fif"));
 settings->pInfo = std::make_shared<Info>(raw.info);
 settings->checkIntegrity();
@@ -132,7 +132,7 @@ ok &= expect(fwd && fwd->nsource == 78 && fwd->sol.data.rows() == 366 && near(fw
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 397"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 412"
 const Clock::time_point start0 = Clock::now();
 std::shared_ptr<ForwardSolver> pFwdComputer = std::make_shared<ForwardSolver>(pSettings);
 const float fTime0 = msSince(start0);

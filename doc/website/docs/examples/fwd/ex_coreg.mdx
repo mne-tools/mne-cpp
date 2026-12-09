@@ -220,9 +220,15 @@ bool writeCoregistrationFigure(const BEMSurface& head, SurfaceProjector& surface
 
     const std::array<std::pair<const mne::Transform*, const char*>, 2> fits{{{&fiducials, "fiducials aligned"}, {&icp, "after ICP"}}};
     std::array<double, 2> rms{};
+    // Where the figure puts the digitizer points, in MRI coordinates, after each fit
+    constexpr std::array<const char*, 2> kRoles{"fiducials_aligned", "after_icp"};
+    FigurePlacement placement;
     for (std::size_t row = 0; row < fits.size(); ++row) {
         VectorXf distances;
         const MatrixX3f mri = toMri(surface, points, *fits[row].first, distances);
+        for (Index i = 0; i < mri.rows(); ++i) {
+            placement.add(kRoles[row]).at(mri.row(i).transpose().cast<double>()).with_value(distances(i));
+        }
         rms[row] = std::sqrt(static_cast<double>(distances.squaredNorm()) / static_cast<double>(std::max<Index>(distances.size(), 1)));
 
         // The scalp translucent, as in the brain view, so points inside it show as well
@@ -260,6 +266,7 @@ bool writeCoregistrationFigure(const BEMSurface& head, SurfaceProjector& surface
         std::format("The {} digitizer points on the scalp of 'sample', coloured by their distance to it: after aligning the fiducials (top, RMS {:.1f} mm) "
                     "and after ICP of the {} points within {:g} mm (bottom, RMS {:.1f} mm).",
                     points.rows(), 1000.0 * rms[0], fitted, 1000.0 * maxDist, 1000.0 * rms[1]));
+    placement.save(written);
     return !written.empty();
 }
 

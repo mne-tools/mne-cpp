@@ -253,11 +253,17 @@ void write_slice_figure(const std::vector<float>& voxels, const std::array<int, 
         canvas.draw_text(viz::Rect{target.center().x - 10.0, target.top() + 2.0, 20.0, 20.0}, viz::Align::HCenter | viz::Align::Top, top);
         canvas.draw_text(viz::Rect{target.center().x - 10.0, target.bottom() - 22.0, 20.0, 20.0}, viz::Align::HCenter | viz::Align::Bottom, bottom);
     }
-    viz::FigureWriter::save(canvas.take(), "orthogonal_slices",
-                            std::format("Axial, coronal and sagittal slices of {} ({} x {} x {} voxels) through the cursor at {} "
-                                        "({:.0f}, {:.0f}, {:.0f}) mm, voxel ({}, {}, {}), cut with MRISlicer::extractOrthogonal.",
-                                        name, dims[0], dims[1], dims[2], frame, 1000.0f * ras.x(), 1000.0f * ras.y(), 1000.0f * ras.z(),
-                                        cursorVoxel.x(), cursorVoxel.y(), cursorVoxel.z()));
+    const std::filesystem::path figure = viz::FigureWriter::save(canvas.take(), "orthogonal_slices",
+                                                                 std::format("Axial, coronal and sagittal slices of {} ({} x {} x {} voxels) through the cursor at {} "
+                                                                             "({:.0f}, {:.0f}, {:.0f}) mm, voxel ({}, {}, {}), cut with MRISlicer::extractOrthogonal.",
+                                                                             name, dims[0], dims[1], dims[2], frame, 1000.0f * ras.x(), 1000.0f * ras.y(), 1000.0f * ras.z(),
+                                                                             cursorVoxel.x(), cursorVoxel.y(), cursorVoxel.z()));
+    if (frame == "surface RAS") {
+        // Where the figure puts the cursor: its position in surface RAS, the MRI coordinates of the subject, and its voxel
+        viz::FigurePlacement placement;
+        placement.add("cursor").at(ras.cast<double>()).in_voxel(cursorVoxel.x(), cursorVoxel.y(), cursorVoxel.z());
+        placement.save(figure);
+    }
 }
 
 } // namespace

@@ -346,20 +346,20 @@ void write_source_space_figure(const BEMSurface& skull, const SourceSpaces& src,
 {
     std::vector<Vector3f> inside;
     std::vector<Vector3f> dropped;
+    // Where the figure puts the sources, in MRI coordinates: every dropped one and every tenth kept one
+    viz::FigurePlacement placement;
     for (int h = 0; h < src.size() && h < static_cast<int>(kept.size()); ++h) {
         const SourceSpace& space = src[h];
         inside.reserve(inside.size() + static_cast<std::size_t>(space.nuse));
         for (const int vertex : space.vertno) {
             const bool keep = vertex < kept[static_cast<std::size_t>(h)]->inuse.size() && kept[static_cast<std::size_t>(h)]->inuse(vertex) != 0;
-            (keep ? inside : dropped).push_back(space.rr.row(vertex).transpose());
-        }
 ````
 
 ### [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx)
 
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 
-````cpp title="src/examples/ex_plot_forward/main.cpp, line 98"
+````cpp title="src/examples/ex_plot_forward/main.cpp, line 104"
 const Eigen::VectorXi& labelIds = annotation->second.getLabelIds();
 const SourceSpace& space = sourceSpace[hemi];
 std::map<int, std::vector<Eigen::Vector3f>> byParcel;
@@ -371,9 +371,9 @@ for (Eigen::Index i = 0; i < space.vertno.size(); ++i) {
     const int label = vertex < labelIds.size() ? labelIds(vertex) : -1;
     byParcel[colors.contains(label) ? label : -1].emplace_back(space.rr.row(vertex).transpose());
     ++sources;
-}
-for (const auto& [label, positions] : byParcel) {
-    const auto color = colors.find(label);
+    if (names.contains(label)) {
+        placement.add("source").on_vertex(hemi, vertex).at(space.rr.row(vertex).transpose().cast<double>()).with_name(names.at(label));
+    }
 ````
 
 ## Authors of this file

@@ -245,7 +245,7 @@ For each of gradiometers, magnetometers and EEG (bad channels excluded) the lead
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 444"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 450"
 const std::filesystem::path eveName = tmp.file_path("audvis-eve.fif");
 const bool eventsWritten = write_events_fif(eveName, events).has_value();
 const MatrixXi eventsBack = read_events(eveName).value().events;
@@ -262,7 +262,7 @@ ok &= expect(eventsWritten && eventsBack.rows() == 25 && eventsBack(0, 0) == 139
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 261"
+````cpp title="src/examples/ex_core_api/main.cpp, line 268"
 const Projection& pca = info.projs[0]; // "PCA-v1", 1 vector over 102 magnetometers, inactive
 std::vector<Projection> projs = info.projs;
 Projection::activate_projs(projs);

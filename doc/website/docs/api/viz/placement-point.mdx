@@ -1,0 +1,252 @@
+---
+id: placement-point
+title: "mne::viz::PlacementPoint"
+sidebar_label: PlacementPoint
+sidebar_position: 265
+---
+
+# PlacementPoint
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/figure_placement.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/figure_placement.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/figure_placement.h>`
+
+```cpp
+class mne::viz::PlacementPoint
+```
+
+One point a figure shows: its role (e.g.
+
+`peak`, `dipole`, `sensor`) and where it is - a vertex of a hemisphere, a position, a channel, a voxel or a position on a 2-D layout - with an optional value, name and time. The setters return the point, so a point is described in one expression.
+
+A point of a [`FigurePlacement`](/docs/api/viz/figure-placement).
+
+```cpp title="src/examples/ex_inverse_mne_raw/main.cpp"
+// Where the figure puts the estimate, for the check against the expected anatomy: the drawn peak of each hemisphere
+// and the source the caption names, on the vertices of the subject's surfaces
+FigurePlacement placement;
+placement.set_time(peakTime);
+placement.add("peak_source").on_vertex(peakLocation->hemi, peakLocation->vertex).with_value(peak).with_name(peakLocation->name);
+```
+
+---
+
+## Public Methods
+
+### PlacementPoint(role)
+
+**Parameters:**
+
+- **role** : *std::string*
+  What the point is in the figure, e.g. "peak"; expectations select points by it.
+
+---
+
+### on_vertex(hemi, vertex)
+
+**Parameters:**
+
+- **hemi** : *int*
+  Hemisphere, 0 for left, 1 for right.
+
+- **vertex** : *int*
+  Index of the vertex on the subject's FreeSurfer surfaces (all share the vertex indices).
+
+**Returns:**
+
+- *[PlacementPoint](/docs/api/viz/placement-point) &* — This point.
+
+---
+
+### at(position)
+
+**Parameters:**
+
+- **position** : *const Eigen::Vector3d &*
+  Position in m, in the coordinate frame of the [`FigurePlacement`](/docs/api/viz/figure-placement).
+
+**Returns:**
+
+- *[PlacementPoint](/docs/api/viz/placement-point) &* — This point.
+
+---
+
+### at_channel(channel)
+
+**Parameters:**
+
+- **channel** : *std::string*
+  Name of the channel the point stands for; its position is that of the measurement.
+
+**Returns:**
+
+- *[PlacementPoint](/docs/api/viz/placement-point) &* — This point.
+
+---
+
+### on_layout(x, y)
+
+**Parameters:**
+
+- **x** : *double*
+  Horizontal position on a 2-D layout or topographic map, right positive.
+
+- **y** : *double*
+  Vertical position on it, up (towards the nose) positive.
+
+**Returns:**
+
+- *[PlacementPoint](/docs/api/viz/placement-point) &* — This point.
+
+---
+
+### in_voxel(i, j, k)
+
+**Parameters:**
+
+- **i** : *int*
+  Column of the voxel of a volume the point is drawn at.
+
+- **j** : *int*
+  Row of the voxel.
+
+- **k** : *int*
+  Slice of the voxel.
+
+**Returns:**
+
+- *[PlacementPoint](/docs/api/viz/placement-point) &* — This point.
+
+---
+
+### with_value(value)
+
+**Parameters:**
+
+- **value** : *double*
+  The value the figure shows at the point; selects the largest or smallest point.
+
+**Returns:**
+
+- *[PlacementPoint](/docs/api/viz/placement-point) &* — This point.
+
+---
+
+### with_name(name)
+
+**Parameters:**
+
+- **name** : *std::string*
+  Name the figure gives the point, e.g. the parcel it is drawn as.
+
+**Returns:**
+
+- *[PlacementPoint](/docs/api/viz/placement-point) &* — This point.
+
+---
+
+### at_time(seconds)
+
+**Parameters:**
+
+- **seconds** : *double*
+  Time of the point, when it differs from the time of the figure.
+
+**Returns:**
+
+- *[PlacementPoint](/docs/api/viz/placement-point) &* — This point.
+
+---
+
+### role()
+
+**Returns:**
+
+- *const std::string &* — What the point is in the figure.
+
+---
+
+### hemi()
+
+**Returns:**
+
+- *int* — Hemisphere, -1 if the point is not on a vertex.
+
+---
+
+### vertex()
+
+**Returns:**
+
+- *int* — Vertex, -1 if the point is not on one.
+
+---
+
+### position()
+
+**Returns:**
+
+- *const std::optional&lt; Eigen::Vector3d &gt; &* — Position in m in the frame of the record, if given.
+
+---
+
+### channel()
+
+**Returns:**
+
+- *const std::string &* — Channel name, empty if none.
+
+---
+
+### layout()
+
+**Returns:**
+
+- *const std::optional&lt; std::array&lt; double, 2 &gt; &gt; &* — Position on a 2-D layout, if given.
+
+---
+
+### voxel()
+
+**Returns:**
+
+- *const std::optional&lt; std::array&lt; int, 3 &gt; &gt; &* — Voxel of a volume, if given.
+
+---
+
+### value()
+
+**Returns:**
+
+- *double* — Value, NaN if none.
+
+---
+
+### name()
+
+**Returns:**
+
+- *const std::string &* — Name, empty if none.
+
+---
+
+### time()
+
+**Returns:**
+
+- *double* — Time in s, NaN if the point has the time of the figure.
+
+---
+
+## Example
+
+- Start here: [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx) — Average epochs of a raw recording and compute an MNE, dSPM or sLORETA source estimate of the response.
+- Full source: [`src/examples/ex_inverse_mne_raw/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inverse_mne_raw/main.cpp)
+- Build target: `ex_inverse_mne_raw` (runs under CTest)
+- Data: [MNE sample data](https://mne.tools/stable/documentation/datasets.html#sample)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

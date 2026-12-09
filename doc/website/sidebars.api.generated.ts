@@ -844,7 +844,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/panel-view',
         'api/viz/raw-trace-buffer',
         'api/viz/surface-spread',
-        'api/viz/file-settings-store'
+        'api/viz/file-settings-store',
+        'api/viz/figure-placement',
+        'api/viz/placement-point'
       ],
     },
     {

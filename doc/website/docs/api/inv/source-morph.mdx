@@ -112,7 +112,7 @@ Get the number of target vertices.
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 381"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 390"
 SourceMorph morph;
 morph.compute(stc.vertices, VectorXi::LinSpaced(35, 0, 34), pairAverage);
 const SourceEstimate morphed = morph.apply(stc);
@@ -124,7 +124,7 @@ ok &= expect(morph.isComputed() && morphed.data.rows() == 35 && near(morphed.dat
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 515"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 521"
 const std::filesystem::path mapFile = tmp.file_path("small-large-morph.fif");
 MorphMap::write(mapFile, {&smallToLarge});
 const auto reread = MorphMap::read(mapFile, "small", "large", 0);

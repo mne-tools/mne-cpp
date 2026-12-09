@@ -275,7 +275,7 @@ Reads different annotation files and assembles them to a [`FreeSurferAnnotationS
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 101"
+````cpp title="src/examples/ex_fs/main.cpp, line 102"
  * @param[in] parcellation   The parcellation of both hemispheres.
  * @param[in] atlas          Name of the parcellation, for the caption.
  */
@@ -284,12 +284,12 @@ void writeParcellationFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotatio
     using namespace mne::viz;
     const std::string type = surfaces.surf();
     BrainSnapshot snapshot;
+    // Where the figure paints each parcel: the first, middle and last vertex drawn in its colour, named by the parcel
+    FigurePlacement placement;
     int regions = 0;
     for (auto& [hemi, surface] : surfaces.data()) {
         auto brainSurface = std::make_shared<BrainSurface>();
         brainSurface->fromSurface(surface);
-        brainSurface->setHemi(hemi);
-        brainSurface->setTissueType(BrainSurface::TissueBrain);
 ````
 
 ### [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx)
@@ -308,9 +308,9 @@ bool writeSourceSpaceFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotation
     }
     const std::string type = surfaces.surf();
     BrainSnapshot snapshot;
+    // Where the figure puts the source points: as drawn on the surfaces, in MRI coordinates, named by the parcel they are drawn as
+    FigurePlacement placement;
     int sources = 0;
-    int parcels = 0;
-    for (auto& [hemi, surface] : surfaces.data()) {
 ````
 
 ### [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx)
@@ -325,13 +325,13 @@ void write_cluster_figure(const Forward& clustered, int total, FreeSurferAnnotat
 {
     viz::BrainSnapshot snapshot;
     std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
+    // Where the figure puts the clusters: at the centroid of each, the parcel of the cluster drawn there
+    viz::FigurePlacement placement;
     int clusters = 0;
     int sources = 0;
     for (int h = 0; h < 2; ++h) {
         const SourceSpaceHemisphere* hemisphere = clustered.src.hemisphereAt(h);
         const FreeSurferSurface white(subject, h, "white", subjectsDir);
-        if (!hemisphere || white.rr().rows() == 0 || annotations.size() <= h) {
-            Log::warning("Cannot show the clusters: no white surface of '{}' in {}", subject, subjectsDir.string());
 ````
 
 Also used in [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).

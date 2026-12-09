@@ -156,7 +156,7 @@ No example of its own: Tool panel of the MNE Scan connectivity plugin and the co
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 491"
+````cpp title="src/examples/ex_connectivity/main.cpp, line 524"
 // The connectivity settings as a standalone panel
 auto pConnPanel = std::make_shared<ConnectivityPanel>();
 ConnectivityPanel::Callbacks connCallbacks;
@@ -177,7 +177,7 @@ pConnPanel->set_callbacks(std::move(connCallbacks));
 
 Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
 
-````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 506"
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 538"
 // Create ConnectivitySettingsView as standalone widget
 auto pConnPanel = std::make_shared<ConnectivityPanel>();
 // The panel draws in the same window as the brain scene and keeps its settings between runs in a JSON file

@@ -607,16 +607,16 @@ constexpr std::array<Layer, 3> kLayers{{{FIFFV_BEM_SURF_ID_BRAIN, "bem_inner_sku
                                         {FIFFV_BEM_SURF_ID_HEAD, "bem_head", viz::BrainSurface::TissueSkin, {230, 200, 170, 255}, "head"}}};
 viz::BrainSnapshot snapshot;
 std::string described;
+// Where the figure puts each layer: every 50th of its vertices, in MRI coordinates, under the layer's name
+viz::FigurePlacement placement;
 for (std::size_t i = 0; i < bem.size(); ++i) {
-    const BEMSurface& surface = bem[i];
-    for (const Layer& layer : kLayers) {
 ````
 
 ### [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx)
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 91"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 97"
 viz::BrainSnapshot snapshot;
 auto skull = std::make_shared<viz::BrainSurface>();
 skull->fromBemSurface(bem[0], viz::Color{230, 150, 90, 255});

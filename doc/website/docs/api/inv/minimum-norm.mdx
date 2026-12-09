@@ -257,7 +257,7 @@ Get the assembled kernel.
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 269"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 278"
 const InverseOperator inverse = InverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
 const float lambda2 = 1.0f / 9.0f; // SNR 3
 MinimumNorm dspm(inverse, lambda2, "dSPM");
@@ -271,7 +271,7 @@ ok &= expect(stc.data.rows() == 70 && stc.data.cols() == 421 && near(stc.data.cw
 
 Assemble MEG+EEG, MEG-only and EEG-only inverse operators from a forward solution and a regularized noise covariance, then apply them.
 
-````cpp title="src/examples/ex_make_inverse_operator/main.cpp, line 282"
+````cpp title="src/examples/ex_make_inverse_operator/main.cpp, line 287"
 // Compute inverse solution
 MinimumNorm minimumNorm_meeg(inverse_operator_meeg, lambda2, method);
 SourceEstimate sourceEstimate_meeg = minimumNorm_meeg.calculateInverse(evoked);
@@ -281,7 +281,7 @@ SourceEstimate sourceEstimate_meeg = minimumNorm_meeg.calculateInverse(evoked);
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 403"
+````cpp title="src/examples/ex_connectivity/main.cpp, line 435"
 // Compute inverse solution
 MinimumNorm minimumNorm(inverse_operator, lambda2, method);
 minimumNorm.doInverseSetup(1, true);

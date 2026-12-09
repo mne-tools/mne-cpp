@@ -119,7 +119,7 @@ Formerly mne_check_chinfo (MNE C).
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 98"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 104"
 sphere->setTissueType(viz::BrainSurface::TissueSkin);
 snapshot.set_surface("bem_head", sphere);
 int magnetometers = 0;
@@ -132,15 +132,15 @@ for (const ChannelInfo& ch : info.chs) {
         coil.block<3, 1>(0, 3) = ch.chpos.r0;
         const Eigen::Matrix4f head = info.dev_head_t.trans * coil;
         snapshot.set_surface(std::format("sens_meg_mag_{}", ch.ch_name), viz::MeshFactory::createPlate(head.block<3, 1>(0, 3), head, viz::Color{90, 110, 140}, 0.014f));
+        placement.add("magnetometer").at(head.block<3, 1>(0, 3).cast<double>()).at_channel(ch.ch_name);
         ++magnetometers;
-    }
 ````
 
 ### [ex_core_api](../../examples/viz/ex_core_api.mdx)
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 93"
+````cpp title="src/examples/ex_core_api/main.cpp, line 95"
 eeg.reserve(info.chs.size());
 Eigen::Vector3f center = Eigen::Vector3f::Zero();
 int magnetometers = 0;

@@ -278,27 +278,6 @@ if (lh == snapshot.surfaces().end() || rh == snapshot.surfaces().end()) {
 }
 ````
 
-### [ex_fs](../../examples/viz/ex_fs.mdx)
-
-FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
-
-````cpp title="src/examples/ex_fs/main.cpp, line 101"
- * @param[in] parcellation   The parcellation of both hemispheres.
- * @param[in] atlas          Name of the parcellation, for the caption.
- */
-void writeParcellationFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotationSet& parcellation, const std::string& atlas)
-{
-    using namespace mne::viz;
-    const std::string type = surfaces.surf();
-    BrainSnapshot snapshot;
-    int regions = 0;
-    for (auto& [hemi, surface] : surfaces.data()) {
-        auto brainSurface = std::make_shared<BrainSurface>();
-        brainSurface->fromSurface(surface);
-        brainSurface->setHemi(hemi);
-        brainSurface->setTissueType(BrainSurface::TissueBrain);
-````
-
 ### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
@@ -320,7 +299,28 @@ std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, F
             brainSurface->setHemi(hemi);
 ````
 
-Also used in [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx).
+### [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx)
+
+Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
+
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 97"
+ *
+ * @return The image, at twice the size.
+ */
+std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, FreeSurferSurfaceSet* surfaces, double threshold, int width, int height)
+{
+    NetworkObject glyphs;
+    glyphs.load(network);
+    glyphs.setThreshold(threshold);
+    BrainSnapshot snapshot;
+    if (surfaces) {
+        for (auto& [hemi, surface] : surfaces->data()) {
+            auto brainSurface = std::make_shared<BrainSurface>();
+            brainSurface->fromSurface(surface);
+            brainSurface->setHemi(hemi);
+````
+
+Also used in [ex_fs](../../examples/viz/ex_fs.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx).
 
 ## Authors of this file
 

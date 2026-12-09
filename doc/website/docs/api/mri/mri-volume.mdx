@@ -149,7 +149,7 @@ Identical to `computeVox2Ras()` but forces c_ras = (0,0,0), producing the coordi
 
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
-````cpp title="src/examples/ex_mri/main.cpp, line 213"
+````cpp title="src/examples/ex_mri/main.cpp, line 219"
 MRIVolume mgh;
 std::vector<mne::Transform> extraTransforms; // e.g. Talairach, if the footer names one
 MGHReader::read(dataDir + "/gradient.mgz", mgh, extraTransforms);
@@ -186,7 +186,7 @@ std::unique_ptr<MRIVolume> phantomVolume()
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 325"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 331"
 // A FreeSurfer surface with its curvature and the volume geometry from the file footer
 const auto white = SourceSpace::load_surface(path_from_utf8(data + "/subjects/sample/surf/lh.white"), path_from_utf8(data + "/subjects/sample/surf/lh.curv"));
 const MRIVolume& geometry = *white->vol_geom; // sizes and centre in mm, as in the file

@@ -184,7 +184,7 @@ Reads an MNE-C .lout file.
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 493"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 499"
 // The Neuromag Vectorview layout: one viewport per channel
 auto layout = Layout::read(path_from_utf8(layoutDir + "/Vectorview-all.lout"));
 const std::map<std::string, Eigen::Vector2d> positions = layout->channelPositions();                                  // lower-left corners, keyed "MEG 0113"

@@ -313,7 +313,7 @@ Reads an annotation of a file.
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 214"
+````cpp title="src/examples/ex_connectivity/main.cpp, line 246"
 CommandLineParser parser("Connectivity Example");
 parser.add_help_option();
 parser.add_option({{"annotType"}, "FreeSurferAnnotation <type> (for source level usage only).", "type", "aparc.a2009s"});
@@ -334,7 +334,7 @@ parser.add_option({{"coilType"}, "The coil <type> (for sensor level usage only),
 
 Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
 
-````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 229"
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 261"
 CommandLineParser parser("Connectivity Comparison Example");
 parser.add_help_option();
 parser.add_option({{"annotType"}, "FreeSurferAnnotation <type> (for source level usage only).", "type", "aparc.a2009s"});
@@ -355,7 +355,7 @@ parser.add_option({{"chType"}, "The channel <type> (for sensor level usage only)
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 232"
+````cpp title="src/examples/ex_fs/main.cpp, line 253"
 FreeSurferAnnotation aparc("sample", 0, "aparc", path_from_utf8(subjectsDir));
 FreeSurferColorTable& colors = aparc.getColortable();
 std::vector<Label> regions;

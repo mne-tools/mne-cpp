@@ -263,7 +263,7 @@ Find the samples where all stimulus channels change at once, like mne.find_stim_
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 277"
+````cpp title="src/examples/ex_core_api/main.cpp, line 284"
 const Events events = Events::find_events(raw, "STI 014").value(); // rising edges, like mne.find_events
 const std::string eventPath = utf8_from_path(tmp.file_path("sample-eve.fif"));
 const bool eventsWritten = write_events(eventPath, events).has_value();
@@ -277,7 +277,7 @@ ok &= expect(events.num_events() == 25 && events.events.row(0) == RowVector3i(13
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 351"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 357"
 const Raw raw = read_raw_fif(data + "/MEG/sample/sample_audvis_trunc_raw.fif").value();
 const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection

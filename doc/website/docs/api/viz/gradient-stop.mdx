@@ -31,7 +31,7 @@ No example of its own: Colour stop of Brush::linear_gradient(); a plain value pa
 
 Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
 
-````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 168"
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 174"
 std::vector<GradientStop> stops;
 stops.reserve(11);
 for (int i = 0; i <= 10; ++i) {
@@ -43,16 +43,16 @@ canvas.draw_text(Rect{bar.x - 110.0, bar.y, 100.0, bar.height}, Align::Right | A
 canvas.draw_text(Rect{bar.x + bar.width + 10.0, bar.y, 100.0, bar.height}, Align::Left | Align::VCenter, std::format("{:.3g}", peak));
 canvas.draw_text(Rect{0.0, bar.y + bar.height + 6.0, 2 * kWidth, 24.0}, Align::HCenter | Align::VCenter,
                  std::format("|{}| at t = {:.0f} ms; below half the peak not coloured", method, 1000.0 * peakTime));
-bool written = !FigureWriter::save(canvas.take(), "source_estimate",
-                                   std::format("{} {} at its peak after the stimulus, t = {:.0f} ms, on the {} surfaces: the values of the {} sources spread over the "
-                                               "cortex and coloured from half the peak value {:.3g} upwards; the largest is at {}.",
+const std::filesystem::path figure = FigureWriter::save(canvas.take(), "source_estimate",
+                                                        std::format("{} {} at its peak after the stimulus, t = {:.0f} ms, on the {} surfaces: the values of the {} sources spread over the "
+                                                                    "cortex and coloured from half the peak value {:.3g} upwards; the largest is at {}.",
 ````
 
 ### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 166"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 172"
 std::vector<GradientStop> stops;
 stops.reserve(11);
 for (int i = 0; i <= 10; ++i) {
@@ -64,16 +64,16 @@ canvas.draw_text(Rect{bar.x - 110.0, bar.y, 100.0, bar.height}, Align::Right | A
 canvas.draw_text(Rect{bar.x + bar.width + 10.0, bar.y, 100.0, bar.height}, Align::Left | Align::VCenter, std::format("{:.3g}", peak));
 canvas.draw_text(Rect{0.0, bar.y + bar.height + 6.0, 2 * kWidth, 24.0}, Align::HCenter | Align::VCenter,
                  std::format("|{}| at t = {:.0f} ms; below half the peak not coloured", method, 1000.0 * peakTime));
-bool written = !FigureWriter::save(canvas.take(), "source_estimate",
-                                   std::format("{} {} at its peak after the stimulus, t = {:.0f} ms, on the {} surfaces: the values of the {} sources spread over the "
-                                               "cortex and coloured from half the peak value {:.3g} upwards; the largest is at {}.",
+const std::filesystem::path figure = FigureWriter::save(canvas.take(), "source_estimate",
+                                                        std::format("{} {} at its peak after the stimulus, t = {:.0f} ms, on the {} surfaces: the values of the {} sources spread over the "
+                                                                    "cortex and coloured from half the peak value {:.3g} upwards; the largest is at {}.",
 ````
 
 ### [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx)
 
 Average epochs of a raw recording and compute an MNE, dSPM or sLORETA source estimate of the response.
 
-````cpp title="src/examples/ex_inverse_mne_raw/main.cpp, line 166"
+````cpp title="src/examples/ex_inverse_mne_raw/main.cpp, line 174"
 std::vector<GradientStop> stops;
 stops.reserve(11);
 for (int i = 0; i <= 10; ++i) {
@@ -85,9 +85,9 @@ canvas.draw_text(Rect{bar.x - 110.0, bar.y, 100.0, bar.height}, Align::Right | A
 canvas.draw_text(Rect{bar.x + bar.width + 10.0, bar.y, 100.0, bar.height}, Align::Left | Align::VCenter, std::format("{:.3g}", peak));
 canvas.draw_text(Rect{0.0, bar.y + bar.height + 6.0, 2 * kWidth, 24.0}, Align::HCenter | Align::VCenter,
                  std::format("|{}| at t = {:.0f} ms; below half the peak not coloured", method, 1000.0 * peakTime));
-bool written = !FigureWriter::save(canvas.take(), "source_estimate",
-                                   std::format("{} {} at its peak after the stimulus, t = {:.0f} ms, on the {} surfaces: the values of the {} sources spread over the "
-                                               "cortex and coloured from half the peak value {:.3g} upwards; the largest is at {}.",
+const std::filesystem::path figure = FigureWriter::save(canvas.take(), "source_estimate",
+                                                        std::format("{} {} at its peak after the stimulus, t = {:.0f} ms, on the {} surfaces: the values of the {} sources spread over the "
+                                                                    "cortex and coloured from half the peak value {:.3g} upwards; the largest is at {}.",
 ````
 
 Also used in [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx).

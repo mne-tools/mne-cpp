@@ -108,7 +108,7 @@ The factors are kept in rowcals and colcals so that write_ctf_comp can undo them
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 382"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 388"
 // Read a third-order gradiometer recording and switch it to grade 0 (uncompensated)
 Raw ctfRaw = read_raw_fif(ctfPath).value();
 const std::vector<Compensation>& ctfComps = ctfRaw.info.comps; // grades 1, 2, 3 and two 4D kinds

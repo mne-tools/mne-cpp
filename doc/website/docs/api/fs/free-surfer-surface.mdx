@@ -394,7 +394,7 @@ Reads multiple big-endian 3-byte integers (FreeSurfer format).
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 504"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 510"
 // Morph map between the registered spheres of two subjects: every vertex of "large" is a
 // barycentric blend of the three corners of the "small" triangle it falls into.
 const std::string subjectsDir = MNE_MORPH_SUBJECTS_DIR;
@@ -436,7 +436,8 @@ for (int h = 0; h < 2; ++h) {
 
 Assemble MEG+EEG, MEG-only and EEG-only inverse operators from a forward solution and a regularized noise covariance, then apply them.
 
-````cpp title="src/examples/ex_make_inverse_operator/main.cpp, line 159"
+````cpp title="src/examples/ex_make_inverse_operator/main.cpp, line 161"
+placement.set_time(first.times(peak));
 viz::BrainSnapshot snapshot;
 std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
 std::array<FreeSurferSurface, 2> surfaces;
@@ -450,7 +451,6 @@ for (int h = 0; h < 2; ++h) {
     auto brain = std::make_shared<viz::BrainSurface>();
     brain->fromSurface(surface);
     brain->setHemi(h);
-    snapshot.set_surface(h == 0 ? "lh_inflated" : "rh_inflated", brain);
 ````
 
 Also used in [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_fs](../../examples/viz/ex_fs.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx).

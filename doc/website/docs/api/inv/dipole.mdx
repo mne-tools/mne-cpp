@@ -172,12 +172,12 @@ Read dipoles from the dip format compatible with mrilab, as written by save_dipo
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 189"
-    viz::FigureWriter::save(figure, "dipole_fit_over_time",
-                            std::format("Dipole fitted every 5 ms ({} fits) to a response peaking at 100 ms with sensor noise: near the peak "
-                                        "the fit finds the true position (dashed) and the tangential part of the moment and explains most of the "
-                                        "field; before and after it, the noise dominates and the fit wanders.",
-                                        times.size()));
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 193"
+    placement.save(viz::FigureWriter::save(figure, "dipole_fit_over_time",
+                                           std::format("Dipole fitted every 5 ms ({} fits) to a response peaking at 100 ms with sensor noise: near the peak "
+                                                       "the fit finds the true position (dashed) and the tangential part of the moment and explains most of the "
+                                                       "field; before and after it, the noise dominates and the fit wanders.",
+                                                       times.size())));
 }
 ````
 
@@ -205,7 +205,7 @@ const int pickedDipole = dipoleGlyphs.intersect(Vector3f(0.03f, 0.0f, 0.2f), Vec
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 171"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 174"
 // Each arrow in a darker shade of the colour of its pair, so that it stands out on the cluster
 Dipole ecds;
 std::vector<Color> arrowColors;

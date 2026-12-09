@@ -342,7 +342,7 @@ Read a BEM surface from a FIFF file.
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 456"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 462"
 // Total solid angle seen from a point: 4 pi inside a closed surface, 0 outside
 auto skull = MeshSurface::read_bem_surface2(path_from_utf8(bemPath), FIFFV_BEM_SURF_ID_BRAIN, true);
 skull->compute_surface_cm();

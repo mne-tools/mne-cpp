@@ -207,6 +207,9 @@ void write_dipole_fit_figure(DipoleFitData& fitData, DipoleGuessGrid& guesses, c
     for (std::vector<double>& coordinate : position) {
         coordinate.reserve(static_cast<std::size_t>(samples));
     }
+    // Where the figure puts the fitted dipoles over time, next to the true one, in the head coordinates of the sphere model
+    viz::FigurePlacement placement(viz::FigurePlacement::Frame::Head);
+    placement.add("true_dipole").at(truePos.cast<double>());
     for (int i = 0; i < samples; i += every) {
         const auto t = static_cast<float>(i / info.sfreq);
         const float amplitude = std::exp(-0.5f * std::pow((t - 0.1f) / 0.025f, 2.0f));
@@ -225,6 +228,7 @@ void write_dipole_fit_figure(DipoleFitData& fitData, DipoleGuessGrid& guesses, c
         moment.push_back(1e9 * dipole.Q.norm());
         trueAmplitude.push_back(1e9 * amplitude * tangential);
         goodness.push_back(100.0 * dipole.good);
+        placement.add("fit").at(dipole.rd.cast<double>()).at_time(t).with_value(dipole.good);
     }
     if (times.size() < 2) {
         return;
@@ -260,11 +264,11 @@ void write_dipole_fit_figure(DipoleFitData& fitData, DipoleGuessGrid& guesses, c
     goodnessChart.set_y_label("%");
     place(figure, goodnessChart.render(kWidth, kHeight, metrics, font), 0.0, 2.0 * kHeight);
 
-    viz::FigureWriter::save(figure, "dipole_fit_over_time",
-                            std::format("Dipole fitted every 5 ms ({} fits) to a response peaking at 100 ms with sensor noise: near the peak "
-                                        "the fit finds the true position (dashed) and the tangential part of the moment and explains most of the "
-                                        "field; before and after it, the noise dominates and the fit wanders.",
-                                        times.size()));
+    placement.save(viz::FigureWriter::save(figure, "dipole_fit_over_time",
+                                           std::format("Dipole fitted every 5 ms ({} fits) to a response peaking at 100 ms with sensor noise: near the peak "
+                                                       "the fit finds the true position (dashed) and the tangential part of the moment and explains most of the "
+                                                       "field; before and after it, the noise dominates and the fit wanders.",
+                                                       times.size())));
 }
 
 } // namespace

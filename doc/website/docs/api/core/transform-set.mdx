@@ -118,7 +118,7 @@ Maps MNI Talairach coordinates to FreeSurfer Talairach coordinates, using the tr
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 246"
+````cpp title="src/examples/ex_core_api/main.cpp, line 253"
 // Head -> MRI -> RAS -> MNI Talairach -> Talairach, as mne_analyze reports a picked location
 TransformSet chain;
 read_trans_chain(dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif", chain); // surface RAS -> RAS of the MRI set

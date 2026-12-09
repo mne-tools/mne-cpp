@@ -252,7 +252,7 @@ struct EvokedSet
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 238"
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 242"
 // Hand the field to the pipeline as an evoked file with two samples.
 EvokedSet evokedSet = read_evokeds(path_from_utf8(sampleAve)).value();
 Evoked evoked = evokedSet.evoked[0].pick_channels(StringList(fitData->ch_names.begin() + 0, fitData->ch_names.begin() + 0 + fitData->nmeg));
@@ -272,7 +272,7 @@ ok &= expect(write_evokeds(tmp.file_path("synthetic-ave.fif"), synthetic).has_va
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 300"
+````cpp title="src/examples/ex_core_api/main.cpp, line 307"
 EvokedSet evokedSet = read_evokeds(path_from_utf8(dir + "/sample_audvis-ave.fif")).value(); // all conditions of an -ave.fif file
 const Evoked& leftAuditory = evokedSet.evoked[0];
 // mne.read_evokeds: 4 conditions, "Left Auditory" nave 55, 376 x 421 samples starting at -0.1998 s

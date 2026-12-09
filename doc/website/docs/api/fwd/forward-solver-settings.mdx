@@ -53,7 +53,7 @@ Check whether Compute [`Forward`](/docs/api/fwd/forward) Settings are correctly 
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 370"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 385"
 // specify necessary information for forward computation
 std::shared_ptr<ForwardSolverSettings> pSettings = std::make_shared<ForwardSolverSettings>();
 ````
@@ -62,7 +62,7 @@ std::shared_ptr<ForwardSolverSettings> pSettings = std::make_shared<ForwardSolve
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 319"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 337"
 // mne_forward_solution --meg --eeg --accurate --label V1-lh.label with sphere models instead of a BEM
 const std::filesystem::path label = tmp.file_path("V1-lh.label"); // the hemisphere is taken from the "-lh.label" suffix
 std::filesystem::copy_file(path_from_utf8(data + "/subjects/sample/label/lh.V1.label"), label);

@@ -382,11 +382,17 @@ int main()
                             520, metrics, font),
               0.0, 0.0);
         place(figure, scatter_panel("Fiducials, model frame", "x (mm)", "y (mm)", {}, {model, mappedPoints}, 560, 520, metrics, font), 560.0, 0.0);
-        viz::FigureWriter::save(figure, "fiducials",
-                                std::format("The simulated stylus path with the three fiducials captured at button presses (left), and the "
-                                            "model fiducials (grey) with the captured ones mapped by the registration (red) on top "
-                                            "(right); top view, {} poses.",
-                                            penTrack.size()));
+        // Where the figure puts the fiducials in the model frame: the true ones and the registered pen positions
+        viz::FigurePlacement placement(viz::FigurePlacement::Frame::Head);
+        for (std::size_t f = 0; f < penAt.size(); ++f) {
+            placement.add("model_fiducial").at((truth * penAt[f]).cast<double>()).with_name(names[f]);
+            placement.add("registered").at(Eigen::Vector3f((to_eigen(coreg.world_to_model()) * penAt[f].homogeneous()).head<3>()).cast<double>()).with_name(names[f]);
+        }
+        placement.save(viz::FigureWriter::save(figure, "fiducials",
+                                               std::format("The simulated stylus path with the three fiducials captured at button presses (left), and the "
+                                                           "model fiducials (grey) with the captured ones mapped by the registration (red) on top "
+                                                           "(right); top view, {} poses.",
+                                                           penTrack.size())));
     }
     //! [polhemus_figure]
 

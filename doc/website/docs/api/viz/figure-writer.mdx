@@ -25,8 +25,13 @@ Without the environment variable nothing is written, so a program saves its figu
 // Figures of examples: with MNE_CPP_FIGURE_DIR set they are written there as NN_<name>.png with their caption,
 // rendered at twice their size with the bundled fonts; otherwise nothing is written
 FigureWriter::save(typeset, "line_chart", "A 5 Hz sine on a LineChart, typeset in the bundled Source Sans 3.");
-FigureWriter::save(topoMap.picture(480, 400, fontMetrics, Font{"", 0.0, 13.0}), "topo_map",
-                   "TopoMapFigure of a left-right gradient over six EEG sensors, interpolated as mne.viz.plot_topomap does.");
+// A figure that places data in space writes where it puts them next to it, for the check against the anatomy
+FigurePlacement topoPlacement;
+for (const SensorLayout::Sensor& sensor : topoMap.sensors()) {
+    topoPlacement.add("sensor").on_layout(sensor.position.x, sensor.position.y).with_name(sensor.name);
+}
+topoPlacement.save(FigureWriter::save(topoMap.picture(480, 400, fontMetrics, Font{"", 0.0, 13.0}), "topo_map",
+                                      "TopoMapFigure of a left-right gradient over six EEG sensors, interpolated as mne.viz.plot_topomap does."));
 ```
 
 ---

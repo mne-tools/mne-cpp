@@ -424,7 +424,7 @@ MatrixX3f toMri(SurfaceProjector& surface, const MatrixXf& points, const mne::Tr
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 185"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 191"
  * @param[in] trueRot   The rotation the points were moved by.
  * @param[in] trueMove  The translation the points were moved by.
  */
@@ -445,7 +445,7 @@ void write_icp_figure(const std::shared_ptr<SurfaceProjector>& surface, const Ma
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 227"
+````cpp title="src/examples/ex_core_api/main.cpp, line 234"
 const std::filesystem::path trans = path_from_utf8(dir + "/all-trans.fif");
 const mne::Transform headToMri = read_trans(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value(); // throws mne::Error if it is missing
 const mne::Transform devHead = info.dev_head_t;                                                // device -> head, from the measurement info

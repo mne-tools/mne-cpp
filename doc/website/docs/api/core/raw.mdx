@@ -239,7 +239,7 @@ Sets up the CTF/4D compensator that `read()` applies to bring the data to anothe
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 251"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 257"
 CommandLineParser parser;
 parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", appDir + "/../resources/data/mne-cpp-test-data"});
 parser.add_option({{"ctf"}, "CTF raw file stored at compensation grade 3.", "file", MNE_CTF_FILE});
@@ -257,7 +257,7 @@ bool ok = tmp.is_valid();
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 225"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 232"
 // Command Line Parser
 CommandLineParser parser("Clustered Inverse Raw Example");
 parser.add_help_option();
@@ -278,7 +278,7 @@ parser.add_option({{"method"}, "Inverse estimation <method>, i.e., 'MNE', 'dSPM'
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 256"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 260"
 // Command Line Parser
 CommandLineParser parser("Clustered Inverse Powell Rap Music Raw Example");
 parser.add_help_option();

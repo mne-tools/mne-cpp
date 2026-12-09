@@ -52,7 +52,7 @@ ok &= expect(montage1020.ch_names.size() == 21 && montage1020.dig.size() == 24 &
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 222"
+````cpp title="src/examples/ex_core_api/main.cpp, line 229"
 ok &= expect(montage && montage->ch_names == std::vector<std::string>{"Fz", "Cz"} && montage->dig.size() == 5 && montage->dig[0].ident == FIFFV_POINT_LPA &&
                  montage->dig[4].kind == FIFFV_POINT_EEG,
              "DigMontage: the Neuroscan .dat file holds Fz and Cz after LPA, nasion and RPA");

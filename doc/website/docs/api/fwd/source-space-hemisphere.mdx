@@ -263,7 +263,7 @@ snapshot.view().surfaceType = "inflated";
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 315"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 321"
 const std::string srcPath = data + "/subjects/sample/bem/sample-oct-6-src.fif";
 const SourceSpaces src(path_from_utf8(srcPath)); // with normals, triangle data and patches
 const auto& lh = dynamic_cast<const SourceSpaceHemisphere&>(src[0]);
@@ -277,7 +277,7 @@ ok &= expect(src.size() == 2 && lh.np == 155407 && lh.nuse == 4098 && lh.nuse_tr
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 313"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 314"
 // The LCMV power and the dipoles of the RAP-MUSIC family on the cortex around V1, next to the true sources
 const FreeSurferSurface white("sample", 0, "white", path_from_utf8(data + "/subjects"));
 const SourceSpaceHemisphere* v1Space = fwd.src.hemisphereAt(0);
@@ -291,7 +291,7 @@ if (viz::FigureWriter::enabled() && v1Space && v1Space->vertno.size() == lcmvPow
     }
     const std::vector<std::uint32_t> power = hot_colors(*spread, static_cast<float>(0.15 * high), static_cast<float>(high));
     const viz::Color truth{40, 160, 70};
-    write_v1_figure(white, vertno, {{"LCMV power, left hemisphere", {10, 50}, truth, power, false}, {"around V1", {10, 50}, truth, power, true}}, {{0.15 * high, high}, "power"},
+    // Where the figures put the sources, for the check against the true ones: V1 sources at their white-surface vertices
 ````
 
 Also used in [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx).

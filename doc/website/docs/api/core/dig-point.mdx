@@ -55,7 +55,7 @@ Destroys the digitization point description.
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 117"
+````cpp title="src/examples/ex_core_api/main.cpp, line 121"
 cardinal.reserve(info.dig.size());
 hpi.reserve(info.dig.size());
 extra.reserve(info.dig.size());
@@ -63,13 +63,13 @@ for (const DigPoint& point : info.dig) {
     const Eigen::Vector3f r(point.r[0], point.r[1], point.r[2]);
     if (point.kind == FIFFV_POINT_CARDINAL) {
         cardinal.push_back(r);
+        placement.add("cardinal").at(r.cast<double>());
     } else if (point.kind == FIFFV_POINT_HPI) {
         hpi.push_back(r);
+        placement.add("hpi").at(r.cast<double>());
     } else if (point.kind == FIFFV_POINT_EXTRA) {
         extra.push_back(r);
-    }
-}
-snapshot.set_surface("dig_cardinal", MeshFactory::createBatchedSpheres(cardinal, 0.006f, cardinalColor));
+        placement.add("head_shape").at(r.cast<double>());
 ````
 
 ### [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx)

@@ -169,6 +169,12 @@ void write_model_figure(const std::filesystem::path& bemPath, const mne::Transfo
     if (bem.size() == 0) {
         return;
     }
+    // Where the figure puts the models, sensors and dipole, in head coordinates: every 50th vertex of the inner skull as drawn
+    viz::FigurePlacement placement(viz::FigurePlacement::Frame::Head);
+    placement.add("dipole").at(rd.cast<double>());
+    for (Index v = 0; v < bem[0].rr.rows(); v += 50) {
+        placement.add("inner_skull").at((mriHead.trans.topLeftCorner<3, 3>() * bem[0].rr.row(v).transpose() + mriHead.trans.topRightCorner<3, 1>()).cast<double>());
+    }
     viz::BrainSnapshot snapshot;
     auto skull = std::make_shared<viz::BrainSurface>();
     skull->fromBemSurface(bem[0], viz::Color{230, 150, 90, 255});
@@ -188,6 +194,7 @@ void write_model_figure(const std::filesystem::path& bemPath, const mne::Transfo
             coil.block<3, 1>(0, 3) = ch.chpos.r0;
             const Eigen::Matrix4f head = info.dev_head_t.trans * coil;
             snapshot.set_surface(std::format("sens_meg_mag_{}", ch.ch_name), viz::MeshFactory::createPlate(head.block<3, 1>(0, 3), head, viz::Color{90, 110, 140}, 0.014f));
+            placement.add("magnetometer").at(head.block<3, 1>(0, 3).cast<double>()).at_channel(ch.ch_name);
             ++magnetometers;
         }
     }
@@ -229,9 +236,9 @@ void write_model_figure(const std::filesystem::path& bemPath, const mne::Transfo
         canvas.set_pen(text);
         canvas.draw_text(viz::Rect{static_cast<double>(v) * kView, kLegend + kHeight - 30.0, kView, 24.0}, viz::Align::Center, views[v].second);
     }
-    viz::FigureWriter::save(canvas.take(), "models",
-                            "The two head models of the example in head coordinates: the inner skull of the single-layer BEM and the scalp "
-                            "of the four-layer sphere model, with the magnetometers and the dipole whose field both compute.");
+    placement.save(viz::FigureWriter::save(canvas.take(), "models",
+                                           "The two head models of the example in head coordinates: the inner skull of the single-layer BEM and the scalp "
+                                           "of the four-layer sphere model, with the magnetometers and the dipole whose field both compute."));
 }
 
 //=============================================================================================================
@@ -243,8 +250,9 @@ void write_model_figure(const std::filesystem::path& bemPath, const mne::Transfo
  * @param[in] meg      The MEG channels, in the order of the fields.
  * @param[in] sphere   Field per A m of the sphere model, one value per channel.
  * @param[in] bem      Field per A m of the BEM.
+ * @param[in] rd       Dipole position, head coordinates.
  */
-void write_field_figure(const Info& info, const std::vector<ChannelInfo>& meg, const VectorXf& sphere, const VectorXf& bem)
+void write_field_figure(const Info& info, const std::vector<ChannelInfo>& meg, const VectorXf& sphere, const VectorXf& bem, const Vector3f& rd)
 {
     float radius = 0.0f;
     const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
@@ -272,6 +280,15 @@ void write_field_figure(const Info& info, const std::vector<ChannelInfo>& meg, c
     if (sensors.empty()) {
         return;
     }
+    // Where the figure puts the sensors and the extrema of the BEM field, next to the dipole, in head coordinates
+    viz::FigurePlacement placement(viz::FigurePlacement::Frame::Head);
+    placement.add("dipole").at(rd.cast<double>());
+    for (std::size_t i = 0; i < sensors.size(); ++i) {
+        placement.add("magnetometer").at_channel(sensors[i].name).on_layout(sensors[i].position.x - center.x(), sensors[i].position.y - center.y()).with_value(values[1][i]);
+    }
+    const auto [smallest, largest] = std::ranges::minmax_element(values[1]);
+    placement.add("field_max").at_channel(sensors[static_cast<std::size_t>(largest - values[1].begin())].name).with_value(*largest);
+    placement.add("field_min").at_channel(sensors[static_cast<std::size_t>(smallest - values[1].begin())].name).with_value(*smallest);
     double range = 0.0;
     double difference = 0.0;
     double norm = 0.0;
@@ -305,11 +322,12 @@ void write_field_figure(const Info& info, const std::vector<ChannelInfo>& meg, c
         map.draw(canvas, metrics, font);
         canvas.restore();
     }
-    viz::FigureWriter::save(canvas.take(), "field_maps",
-                            std::format("Field of the 10 nAm dipole on the {} magnetometers in the sphere model and in the single-layer BEM, "
-                                        "on one colour scale: both show the same dipolar pattern, but the sphere model sees only the tangential "
-                                        "part of this largely radial dipole, so its field is weaker; the difference is {:.0f} % of the BEM field (RMS).",
-                                        sensors.size(), 100.0 * std::sqrt(difference / norm)));
+    const std::filesystem::path figure = viz::FigureWriter::save(canvas.take(), "field_maps",
+                                                                 std::format("Field of the 10 nAm dipole on the {} magnetometers in the sphere model and in the single-layer BEM, "
+                                                                             "on one colour scale: both show the same dipolar pattern, but the sphere model sees only the tangential "
+                                                                             "part of this largely radial dipole, so its field is weaker; the difference is {:.0f} % of the BEM field (RMS).",
+                                                                             sensors.size(), 100.0 * std::sqrt(difference / norm)));
+    placement.save(figure);
 }
 
 } // namespace
@@ -439,7 +457,7 @@ int main(int argc, char* argv[])
         ConductorModel::fwd_sphere_field(rd, Q, *coils, sphereField, sphereOrigin.data());
         const mne::Transform mriHead = read_trans(path_from_utf8(data + "/MEG/sample/all-trans.fif"), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         write_model_figure(path_from_utf8(data + "/subjects/sample/bem/sample-5120-bem.fif"), mriHead, raw.info, rd, Q, sphere->r0, 0.09f);
-        write_field_figure(raw.info, meg, sphereField, B);
+        write_field_figure(raw.info, meg, sphereField, B, rd);
     }
     //! [fwd_figures]
 

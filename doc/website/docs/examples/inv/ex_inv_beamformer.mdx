@@ -51,10 +51,10 @@ The documented classes this example uses most:
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`LCMV`](../../api/inv/lcmv.mdx) | Inverse |
 | [`MUSICDipolePair`](../../api/inv/music-dipole-pair.mdx) | Inverse |
+| [`FigurePlacement`](../../api/viz/figure-placement.mdx) | Visualization |
 | [`Beamformer`](../../api/inv/beamformer.mdx) | Inverse |
 | [`DICS`](../../api/inv/dics.mdx) | Inverse |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
-| [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -68,6 +68,7 @@ The documented classes this example uses most:
 - [PowellRAPMUSIC](../../api/inv/powell-rapmusic.mdx)
 - [RAPMUSIC](../../api/inv/rapmusic.mdx)
 - [TRAPMUSIC](../../api/inv/trapmusic.mdx)
+- [FigurePlacement](../../api/viz/figure-placement.mdx)
 
 ## Source
 
@@ -234,9 +235,10 @@ struct V1Panel
  * @param[in] colorbar  Range and label of a hot colour bar right of the panels, if the label is not empty.
  * @param[in] name      File name of the figure.
  * @param[in] caption   Caption of the figure.
+ * @param[in] placement Where the figure puts the sources, written next to it.
  */
 void write_v1_figure(const FreeSurferSurface& white, const VectorXi& vertno, const std::vector<V1Panel>& panels, const std::pair<std::array<double, 2>, std::string>& colorbar,
-                     const std::string& name, const std::string& caption)
+                     const std::string& name, const std::string& caption, const viz::FigurePlacement& placement)
 {
     auto lh = std::make_shared<viz::BrainSurface>();
     lh->fromSurface(white);
@@ -297,7 +299,7 @@ void write_v1_figure(const FreeSurferSurface& white, const VectorXi& vertno, con
     if (!colorbar.second.empty()) {
         draw_colorbar(canvas, viz::Rect{2.0 * kView + 20.0, kTitle + 50.0, 18.0, kHeight - 100.0}, colorbar.first[0], colorbar.first[1], colorbar.second, font);
     }
-    viz::FigureWriter::save(canvas.take(), name, caption);
+    placement.save(viz::FigureWriter::save(canvas.take(), name, caption));
 }
 
 } // namespace
@@ -399,12 +401,24 @@ int main(int argc, char* argv[])
         }
         const std::vector<std::uint32_t> power = hot_colors(*spread, static_cast<float>(0.15 * high), static_cast<float>(high));
         const viz::Color truth{40, 160, 70};
+        // Where the figures put the sources, for the check against the true ones: V1 sources at their white-surface vertices
+        const auto placeSources = [&white, &vertno](viz::FigurePlacement& placement, const std::string& role, const std::vector<int>& sources) {
+            for (const int source : sources) {
+                if (source >= 0 && source < vertno.size()) {
+                    placement.add(role).on_vertex(0, vertno(source)).at(white.rr().row(vertno(source)).transpose().cast<double>()).with_name(std::to_string(source));
+                }
+            }
+        };
+        viz::FigurePlacement powerPlacement;
+        placeSources(powerPlacement, "true_source", {10, 50});
+        powerPlacement.add_peak("peak", 0, *spread);
         write_v1_figure(white, vertno, {{"LCMV power, left hemisphere", {10, 50}, truth, power, false}, {"around V1", {10, 50}, truth, power, true}}, {{0.15 * high, high}, "power"},
                         "lcmv_power",
                         std::format("Max-power LCMV power with unit-noise-gain weights on the {} V1 sources, spread over the white matter "
                                     "surface and seen from the medial side, with the true sources in green: it peaks at the 20 nAm source "
                                     "and shows the 30 nAm source, which the sensors see less well, more weakly.",
-                                    vertno.size()));
+                                    vertno.size()),
+                        powerPlacement);
         // Each scanner's sources in red, each in its own panel
         const auto pairOf = [](const std::vector<MUSICDipolePair<double>>& found) {
             return found.empty() ? std::vector<int>{} : std::vector<int>{found[0].m_iIdx1, found[0].m_iIdx2};
@@ -419,6 +433,11 @@ int main(int argc, char* argv[])
         const viz::Color estimate{210, 40, 40};
         const std::vector<int> rapPair = pairOf(pairs);
         const std::vector<int> powellPair = pairOf(powellPairs);
+        viz::FigurePlacement dipolePlacement;
+        placeSources(dipolePlacement, "true_source", {10, 50});
+        placeSources(dipolePlacement, "rap_music", rapPair);
+        placeSources(dipolePlacement, "powell_rap_music", powellPair);
+        placeSources(dipolePlacement, "trap_music", found);
         write_v1_figure(white, vertno,
                         {{"true sources: 10 and 50", {10, 50}, truth, {}, true},
                          {"RAP-MUSIC: " + listOf(rapPair), rapPair, estimate, {}, true},
@@ -429,7 +448,8 @@ int main(int argc, char* argv[])
                                     "field (red), on the white matter surface seen from the medial side: the exhaustive RAP-MUSIC scan finds "
                                     "the correlated pair (subspace correlation {:.4f}), Powell's search a pair at {:.4f}, TRAP-MUSIC both "
                                     "sources one at a time.",
-                                    pairs.empty() ? 0.0 : pairs[0].m_vCorrelation, powellPairs.empty() ? 0.0 : powellPairs[0].m_vCorrelation));
+                                    pairs.empty() ? 0.0 : pairs[0].m_vCorrelation, powellPairs.empty() ? 0.0 : powellPairs[0].m_vCorrelation),
+                        dipolePlacement);
     }
     //! [inv_beamformer_figure]
 

@@ -160,7 +160,7 @@ Reads the measurement info of a file.
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 359"
+````cpp title="src/examples/ex_core_api/main.cpp, line 366"
 FIFFFile io(path_from_utf8(dir + "/sample_audvis-ave.fif")); // detects what the file holds (raw, evoked, fwd, ...)
 ok &= expect(io.evoked.size() == 4 && io.raw.empty(), "FIFFFile finds the 4 evoked sets in an -ave.fif file");
 ````

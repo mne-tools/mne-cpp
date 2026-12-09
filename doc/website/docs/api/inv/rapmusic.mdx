@@ -156,7 +156,7 @@ Sets the source estimate attributes.
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 290"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 291"
 for (int t = 0; t < nSamples; ++t)
     measured.col(t) = g1 * std::sin(0.21 * t) + g2 * std::sin(0.53 * t + 0.4);
 std::vector<MUSICDipolePair<double>> pairs;
@@ -173,7 +173,7 @@ ok &= expect(pairs.size() == 1 && isPair(pairs[0], 10, 50) && pairs[0].m_vCorrel
 
 Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 537"
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 541"
 RAPMUSIC t_rapMusic(whitenedFwd, false, numDipolePairs);
 ````
 
@@ -181,7 +181,7 @@ RAPMUSIC t_rapMusic(whitenedFwd, false, numDipolePairs);
 
 Localize dipole pairs in the sample evoked response with RAP-MUSIC on a clustered forward solution.
 
-````cpp title="src/examples/ex_inverse_rap_music/main.cpp, line 338"
+````cpp title="src/examples/ex_inverse_rap_music/main.cpp, line 342"
 RAPMUSIC t_rapMusic(whitenedFwd, false, numDipolePairs);
 ````
 

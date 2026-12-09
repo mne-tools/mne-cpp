@@ -59,7 +59,7 @@ Destroys the [`Forward`](/docs/api/fwd/forward) BEM Solution.
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 281"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 299"
 auto bem = ConductorModel::fwd_bem_load_homog_surface(path_from_utf8(data + "/subjects/sample/bem/sample-5120-bem.fif"));
 bem->fwd_bem_load_recompute_solution(path_from_utf8(data + "/subjects/sample/bem/sample-5120-bem-sol.fif"), FWD_BEM_LINEAR_COLL, 0);
 bem->fwd_bem_set_head_mri_t(read_trans(path_from_utf8(data + "/MEG/sample/all-trans.fif"), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value());

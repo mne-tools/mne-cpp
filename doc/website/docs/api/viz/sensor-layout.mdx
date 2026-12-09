@@ -214,11 +214,26 @@ for (const auto& [position, here] : places) {
     labels.push_back(std::move(label));
 ````
 
+### [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx)
+
+Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+
+````cpp title="src/examples/ex_viz_figures/main.cpp, line 127"
+// Three sensors of an .lout layout; the click selects the middle one, as in the channel selection view
+SensorLayout sensors;
+sensors.set_sensors({{"MEG 0111", {0.0, 0.0}}, {"MEG 0121", {6.0, 0.0}}, {"MEG 0131", {12.0, 0.0}}});
+sensors.click(sensors.scene_position(1), false);
+Canvas sensorCanvas(240, 100, Color::white());
+sensorCanvas.translate(40, 60);
+sensors.draw(sensorCanvas, metrics, Font{"", 0.0, 13.0});
+ok &= expect(sensors.selected() == std::vector<std::size_t>{1}, "a click selects the sensor under it");
+````
+
 ### [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx)
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 306"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 314"
 const bool meg = panels[p].second;
 const Vector3d center = meg ? originDevice : originHead.cast<double>();
 std::vector<viz::SensorLayout::Sensor> sensors;
@@ -229,34 +244,13 @@ for (const Index row : *panels[p].first) {
     const ChannelInfo& ch = fwd.info.chs[static_cast<std::size_t>(row)];
     sensors.push_back({ch.ch_name, viz::topomap_position(ch.chpos.r0.cast<double>() - center, {center.x(), center.y()})});
     values.push_back(field(row) * (meg ? 1e15 : 1e6)); // T -> fT, V -> uV
+    const auto& [x, y] = sensors.back().position;
+    placement.add(meg ? "magnetometer" : "electrode").at_channel(ch.ch_name).on_layout(x - center.x(), y - center.y()).with_value(values.back());
 }
-viz::TopoMapFigure map;
-viz::TopoInterpolatorOptions options;
-options.extrapolation = meg ? viz::TopoExtrapolation::Local : viz::TopoExtrapolation::Head;
+const auto [smallest, largest] = std::ranges::minmax_element(values);
 ````
 
-### [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx)
-
-Compute tangential gradient amplitudes from planar gradiometer data.
-
-````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 100"
-std::vector<viz::SensorLayout::Sensor> sensors;
-std::vector<double> values;
-sensors.reserve(good.size());
-values.reserve(good.size());
-for (const int p : good) {
-    const Vector3d r = info.chs[static_cast<std::size_t>(pairs(p, 0))].chpos.r0.cast<double>() - center;
-    const double polar = std::acos(r.z() / r.norm());
-    const double azimuth = std::atan2(r.y(), r.x());
-    const double distance = polar * r.norm() / (std::numbers::pi / 2.0);
-    std::string name = info.ch_names[static_cast<std::size_t>(pairs(p, 0))];
-    name.back() = 'x';
-    sensors.push_back({name, {center.x() + distance * std::cos(azimuth), center.y() + distance * std::sin(azimuth)}});
-    values.push_back(std::sqrt(evoked.data(pairs(p, 0), peak)) * 1e13); // T/m -> fT/cm
-}
-````
-
-Also used in [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx).
+Also used in [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx).
 
 ## Authors of this file
 

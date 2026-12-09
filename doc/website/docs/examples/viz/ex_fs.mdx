@@ -115,6 +115,7 @@ The documented classes this example uses most:
 #include <string>
 #include <string_view>
 #include <utility>
+#include <map>
 #include <vector>
 
 //=============================================================================================================
@@ -179,6 +180,8 @@ void writeParcellationFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotatio
     using namespace mne::viz;
     const std::string type = surfaces.surf();
     BrainSnapshot snapshot;
+    // Where the figure paints each parcel: the first, middle and last vertex drawn in its colour, named by the parcel
+    FigurePlacement placement;
     int regions = 0;
     for (auto& [hemi, surface] : surfaces.data()) {
         auto brainSurface = std::make_shared<BrainSurface>();
@@ -188,7 +191,25 @@ void writeParcellationFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotatio
         const auto annotation = parcellation.data().find(hemi);
         if (annotation != parcellation.data().end()) {
             brainSurface->addAnnotation(annotation->second);
-            regions += annotation->second.getColortable().numEntries;
+            const FreeSurferColorTable& table = annotation->second.getColortable();
+            regions += table.numEntries;
+            std::map<std::uint32_t, std::vector<int>> byColor;
+            const std::vector<std::uint32_t>& drawn = brainSurface->annotationColorsRef();
+            for (std::size_t v = 0; v < drawn.size(); ++v) {
+                byColor[drawn[v] & 0xFFFFFFu].push_back(static_cast<int>(v));
+            }
+            for (int c = 0; c < table.numEntries && c < std::ssize(table.getNames()); ++c) {
+                const auto rgb = static_cast<std::uint32_t>(table.table(c, 0)) | (static_cast<std::uint32_t>(table.table(c, 1)) << 8) |
+                    (static_cast<std::uint32_t>(table.table(c, 2)) << 16);
+                const auto painted = byColor.find(rgb);
+                if (painted == byColor.end()) {
+                    continue;
+                }
+                const std::vector<int>& vertices = painted->second;
+                for (const std::size_t at : {std::size_t{0}, vertices.size() / 2, vertices.size() - 1}) {
+                    placement.add("parcel").on_vertex(hemi, vertices[at]).with_name(table.getNames()[static_cast<std::size_t>(c)]);
+                }
+            }
         }
         snapshot.set_surface(std::format("{}_{}", hemi == 0 ? "lh" : "rh", type), brainSurface);
     }
@@ -226,10 +247,10 @@ void writeParcellationFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotatio
         canvas.set_pen(Color{51, 51, 51});
         canvas.draw_text(Rect{left, 0.0, kWidth, kTitle}, Align::HCenter | Align::VCenter, views[i].second);
     }
-    FigureWriter::save(canvas.take(), "parcellation",
-                       std::format("The {} parcellation ({} colour-table entries over both hemispheres) painted on the {} surfaces of 'sample', "
-                                   "each hemisphere seen from its lateral side.",
-                                   atlas, regions, type));
+    placement.save(FigureWriter::save(canvas.take(), "parcellation",
+                                      std::format("The {} parcellation ({} colour-table entries over both hemispheres) painted on the {} surfaces of 'sample', "
+                                                  "each hemisphere seen from its lateral side.",
+                                                  atlas, regions, type)));
 }
 
 //=============================================================================================================

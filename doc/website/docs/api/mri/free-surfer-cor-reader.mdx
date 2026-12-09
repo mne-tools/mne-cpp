@@ -67,7 +67,7 @@ Expects files named COR-001 through COR-256, each containing 256×256 unsigned c
 
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
-````cpp title="src/examples/ex_mri/main.cpp, line 261"
+````cpp title="src/examples/ex_mri/main.cpp, line 267"
 std::vector<MRISlice> corSlices;
 FreeSurferCORReader::read(utf8_from_path(corDir), corSlices);
 ok &= expect(corSlices.size() == 256 && corSlices[7].pixels.size() == 256 * 256 && corSlices[7].pixels[0] == 7,
