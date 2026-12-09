@@ -2843,6 +2843,28 @@ menu entries and formats are unchanged; a file name without extension gets the o
   by column without second copies of its entries; the peak memory of `test_viz_brain_placement` falls from 4.3 GB to
   2.8 GB (it was stopped by CI's 6 GB guard), and the interactive brain view needs less for a full cortex.
 
+
+### Deterministic dipole figures, clustered estimates in the brain view, RAP-MUSIC on whitened data (P19b, D45)
+
+- **RAP-MUSIC signal subspace** (mne_inv, fix): `RAPMUSIC`/`PowellRAPMUSIC` took every singular value above an
+  absolute 1e-5 as signal; for whitened data (unit-variance noise) that is the whole channel space and every pair
+  had a subspace correlation of 1. The subspace is now the min(rank, n) largest components, as
+  `mne.beamformer.rap_music`. All RAP-MUSIC figures change; the auditory examples now land within about 7 mm of
+  MNE-Python (lh G_temp_sup-Lateral, rh S_temporal_transverse / G_temp_sup-Plan_tempo).
+- **`DipoleObject`** (mne_viz, fix): deterministic colours: `load(ecdSet, colors)` takes one colour per dipole and
+  falls back to a fixed tab10 palette by index (`paletteColor()`, `color()`); dipole figures are pixel-identical from
+  run to run. The RAP-MUSIC examples draw the arrows of a pair in a darker shade of the pair colour.
+- **`source_value_matrix()`** (mne_viz, new): `map_source_values()` as a sparse vertex × source matrix.
+  `BrainSceneView::loadSourceEstimate(stc, src, spread)` streams the estimate through it, so the interactive view
+  shows each cluster's value on all vertices of its cluster, then the spreading, exactly as the figures
+  (`STCLoadingWorker` / `SourceEstimateSession::load()` take an interpolation builder).
+- **`GeometryInfo::scdcInterpolationMat()`** (mne_viz, fix): assembled without triplet copies (chunked per-thread
+  column blocks, compressed matrix filled directly): peak memory of one hemisphere 1.29 GB → 0.81 GB, same weights.
+- **`ex_roi_clustered_inverse_pwl_rap_music`**: the raw EEG is referenced to the average and whitened with the noise
+  covariance (`NoiseWhitener`, new `--cov`), as `mne.beamformer.rap_music`.
+- **`scripts/parity/check_example_placement.py`** (fix): positions labelled MRI were head coordinates; they are now
+  transformed with the inverse of `mri_head_t`.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
