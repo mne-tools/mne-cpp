@@ -105,7 +105,9 @@ class CeilingTests(unittest.TestCase):
 UNIT_POLICY = {**POLICY, "exclude_path_fragments": {"/FormFiles/": ""},
                "tools": {"scan_root": "src/tools", "depth": 2, "kept": {}, "ceilings": {}},
                "applications": {"scan_root": "src/apps", "depth": 1, "split": ["mne_analyze/plugins"], "kept": {},
-                                "ceilings": {}}}
+                                "ceilings": {}},
+               "examples": {"scan_root": "src/examples", "depth": 1, "qt_free": True,
+                            "backend_host_files": {"ex_window/window_qt.cpp": "the Qt host"}, "kept": {}, "ceilings": {}}}
 QT_CMAKE = "set(QT_REQUIRED_COMPONENTS Core Widgets)\nadd_executable(app main.cpp)\n"
 
 
@@ -259,6 +261,35 @@ class UnitCeilingTests(unittest.TestCase):
             self.assertEqual(audit.check_ceilings(audit.build_report(root, policy), policy),
                              ["src/apps/mne_x: other 1 > ceiling 0"])
 
+    def test_every_example_is_qt_free_without_a_ceiling(self) -> None:
+        """AC-T10.11-1: an example with a Qt token, include or module fails, a new one too."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_repo(root, {"src/examples/ex_a/CMakeLists.txt": "add_executable(ex_a main.cpp)\n",
+                             "src/examples/ex_a/main.cpp": "int main() { return 0; }\n"})
+            policy = copy.deepcopy(UNIT_POLICY)
+            self.assertEqual(audit.check_ceilings(audit.build_report(root, policy), policy), [])
+            make_repo(root, {"src/examples/ex_b/CMakeLists.txt": "add_executable(ex_b main.cpp)\n",
+                             "src/examples/ex_b/main.cpp": "int main(int c, char** v) { QCoreApplication a(c, v); }\n",
+                             "src/examples/ex_c/CMakeLists.txt": "target_link_libraries(ex_c Qt6::Core)\n"})
+            self.assertEqual(audit.check_ceilings(audit.build_report(root, policy), policy),
+                             ["src/examples/ex_b: must be Qt-free, now 1 Qt tokens in 1 files",
+                              "src/examples/ex_c: must be Qt-free, now 0 Qt tokens in 0 files, links Qt Core"])
+
+    def test_backend_host_file_may_name_viz_qt_but_no_qt(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            host = ("#include <mne/viz/backends/qt/viz_qt.h>\n"
+                    "std::unique_ptr<WorkbenchHost> make() { return std::make_unique<viz::qt::QtWorkbenchHost>(); }\n")
+            make_repo(root, {"src/examples/ex_window/CMakeLists.txt": "add_library(ex_window window_qt.cpp)\n",
+                             "src/examples/ex_window/window_qt.cpp": host})
+            policy = copy.deepcopy(UNIT_POLICY)
+            self.assertEqual(audit.check_ceilings(audit.build_report(root, policy), policy), [])
+            make_repo(root, {"src/examples/ex_window/window_qt.cpp": "#include <QApplication>\n" + host,
+                             "src/examples/ex_window/other.cpp": host})
+            self.assertEqual(audit.check_ceilings(audit.build_report(root, policy), policy),
+                             ["src/examples/ex_window: must be Qt-free, now 0 Qt tokens in 2 files"])
+
     def test_new_unit_needs_a_ceiling(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -278,6 +309,9 @@ class RepositoryTests(unittest.TestCase):
         # A ceiling left above the current count would let removed Qt creep back unnoticed.
         self.assertEqual(policy["ceilings"], audit.current_ceilings(report))
         for scope in audit.UNIT_SCOPES:
+            if policy[scope].get("qt_free"):
+                self.assertEqual(report[scope]["summary"]["with_qt"], [], scope)
+                continue
             self.assertEqual(policy[scope]["ceilings"], audit.current_unit_ceilings(report[scope]), scope)
 
     def test_every_tool_and_application_is_a_unit(self) -> None:
@@ -287,6 +321,8 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(set(report["tools"]["units"]), tools)
         self.assertIn("mne_scan", report["applications"]["units"])
         self.assertIn("mne_browse", report["applications"]["units"])
+        examples = {path.parent.name for path in (audit.REPO_ROOT / "src/examples").glob("*/CMakeLists.txt")}
+        self.assertEqual(set(report["examples"]["units"]), examples)
 
 
 if __name__ == "__main__":

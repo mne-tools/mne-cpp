@@ -574,6 +574,20 @@
       }
     }
   },
+  "examples": {
+    "$comment": "Examples, one unit per src/examples/<example> (T10.11): the scope is Qt-free, every example and every new one has no Qt token, no Qt include and no Qt module (ratchet at 0). Window examples choose --backend qt|sdl through the examples' host factory (ex_brain_scene_window: viz::WorkbenchHost, show_surface()); its Qt source names only viz::qt::QtWorkbenchHost and links mne_viz_qt, the host library that needs Qt.",
+    "scan_root": "src/examples",
+    "depth": 1,
+    "qt_free": true,
+    "backend_host_files": {
+      "$comment": "Path below scan_root -> reason. Counted as no Qt code while it has no Qt token and no Qt include.",
+      "ex_brain_scene/brain_scene_window_qt.cpp": "Makes the Qt host (viz::qt::QtWorkbenchHost) of the examples' windows; the counterpart of brain_scene_window_sdl.cpp, one source file per backend as in mne_scan (D43)."
+    },
+    "kept": {
+      "$comment": "None: no example keeps Qt."
+    },
+    "ceilings": {}
+  },
   "qt_modules": {
     "$comment": "Qt modules each target of mne_viz_qt and the applications may request or use (audit_qt_modules.py --check). Entries may only shrink; a new target gets 'default'. Decisions 2026-11-22: mne_viz_qt (then disp and disp3D) ends at Core, Gui, GuiPrivate (QRhi include path only), ShaderTools (build time) and Widgets; Concurrent and Network are gone (mne::ThreadPool, mne_network); Svg is gone (mne::viz::qt::SVGWriter).",
     "default": [

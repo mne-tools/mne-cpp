@@ -7,8 +7,8 @@
 # @date     November, 2026
 #
 #
-# @brief    Count Qt usage per library, command-line tool and application so it can only fall (gate G13).
-"""Qt usage per library, command-line tool and application for gate G13.
+# @brief    Count Qt usage per library, command-line tool, application and example so it can only fall (gate G13).
+"""Qt usage per library, command-line tool, application and example for gate G13.
 
 For every library under ``src/libs/mne`` (a directory whose CMakeLists.txt calls ``add_library``; nested
 libraries such as ``acq/fiff`` count separately) it reports:
@@ -35,11 +35,17 @@ std-replaceable categories, files, containers, threads, ..., inside UI files, i.
 hosts a window). Their ceilings hold ``tokens``, ``non_ui_tokens`` and ``non_ui_files`` (and the categories and
 modules); a Qt-free tool or application stays Qt-free.
 
+Examples (``src/examples/<example>``, T10.11) are units too, and their scope is Qt-free as a whole (``"qt_free": true``
+in the policy): every example, a new one included, has no Qt token, no Qt include and no Qt module. Window examples
+choose their backend through a host factory, one source file per backend; the Qt one names ``viz::qt`` and nothing of
+Qt, and is listed in ``backend_host_files`` so it does not count as Qt code.
+
 Usage
 -----
     python3 scripts/quality/audit_qt_usage.py --markdown /dev/stdout
     python3 scripts/quality/audit_qt_usage.py --ceilings
     python3 scripts/quality/audit_qt_usage.py --print-ceilings tools
+    python3 scripts/quality/audit_qt_usage.py --print-ceilings examples
 """
 
 from __future__ import annotations
@@ -57,7 +63,7 @@ from audit_maintainability import strip_comments_and_strings  # noqa: E402
 REPO_ROOT = Path(__file__).resolve().parents[2]
 POLICY_FILE = Path(__file__).resolve().parent / "qt_usage_policy.json"
 EXTENSIONS = {".h", ".hpp", ".cpp", ".cc", ".cxx"}
-UNIT_SCOPES = ("tools", "applications")
+UNIT_SCOPES = ("tools", "applications", "examples")
 # Categories the standard library or MNE-CPP's foundation replaces, so they are not user-interface code even in a
 # UI file (G13: a tool links Qt only for the window it opens).
 REPLACEABLE = ("containers", "files", "json", "network", "random", "regex", "smart_pointers", "threads")
@@ -240,8 +246,10 @@ def unit_roots(repo_root: Path, scope: dict[str, Any]) -> list[str]:
 
 
 def scan_units(repo_root: Path, scope: dict[str, Any], excluded: tuple[str, ...]) -> dict[str, dict[str, Any]]:
-    """Qt usage per tool or application unit, with its Qt files split into UI and non-UI files."""
+    """Qt usage per tool, application or example unit, with its Qt files split into UI and non-UI files. A backend
+    host file of the scope (``backend_host_files``) is no Qt code while it has no Qt token and no Qt include."""
     base = repo_root / scope["scan_root"]
+    host_files = {name for name in scope.get("backend_host_files", {}) if not name.startswith("$")}
     roots = unit_roots(repo_root, scope)
     units: dict[str, dict[str, Any]] = {root: {"tokens": 0, "by_category": {}, "non_ui_tokens": 0,
                                                "ui_replaceable_tokens": 0, "files": 0, "ui_files": 0,
@@ -258,7 +266,11 @@ def scan_units(repo_root: Path, scope: dict[str, Any], excluded: tuple[str, ...]
         if path.name == "CMakeLists.txt":
             cmakes[unit].append(path.read_text(encoding="utf-8", errors="replace"))
         elif path.suffix in EXTENSIONS:
-            sources[unit][path] = classify_source(path.read_text(encoding="utf-8", errors="replace"))
+            text = path.read_text(encoding="utf-8", errors="replace")
+            info = classify_source(text)
+            if relative in host_files and not info["tokens"] and not _QT_INCLUDE_PATH.search(text):
+                info = {**info, "qt": False, "ui": False}
+            sources[unit][path] = info
     for unit, files in sources.items():
         entry = units[unit]
         for path, info in files.items():
@@ -359,18 +371,20 @@ def check_ceilings(report: dict[str, Any], policy: dict[str, Any]) -> list[str]:
 
 
 def check_unit_ceilings(scope_report: dict[str, Any], scope_policy: dict[str, Any]) -> list[str]:
-    """Fail any tool or application above its ceiling; a Qt-free unit may not gain a single Qt file."""
+    """Fail any tool, application or example above its ceiling; a Qt-free unit may not gain a single Qt file, and in
+    a Qt-free scope (``"qt_free": true``) every unit is Qt-free."""
     ceilings = {k: v for k, v in scope_policy.get("ceilings", {}).items() if not k.startswith("$")}
     failures: list[str] = []
     for name, unit in scope_report["units"].items():
         label = f"{scope_report['scan_root']}/{name}"
-        limit = ceilings.get(name)
+        limit = {"qt_free": True} if scope_policy.get("qt_free") else ceilings.get(name)
         if limit is None:
             failures.append(f"{label}: no ceiling")
             continue
         if limit.get("qt_free"):
             if not unit_is_qt_free(unit):
-                failures.append(f"{label}: was Qt-free, now {unit['tokens']} Qt tokens in "
+                failures.append(f"{label}: {'must be' if scope_policy.get('qt_free') else 'was'} Qt-free, now "
+                                f"{unit['tokens']} Qt tokens in "
                                 f"{unit['ui_files'] + unit['non_ui_files']} files"
                                 + (f", links Qt {', '.join(unit['modules'])}" if unit["modules"] else ""))
             continue
@@ -411,7 +425,7 @@ def current_unit_ceilings(scope_report: dict[str, Any]) -> dict[str, Any]:
 
 
 def g13_summary(report: dict[str, Any]) -> dict[str, Any]:
-    """The numbers of the G13 dashboard rows: libraries, command-line tools and applications."""
+    """The numbers of the G13 dashboard rows: libraries, command-line tools, applications and examples."""
     libraries = report["libraries"]
     design = report["qt_by_design"]
     summary: dict[str, Any] = {"libraries": {
@@ -438,6 +452,13 @@ def g13_summary(report: dict[str, Any]) -> dict[str, Any]:
             "count": apps["summary"]["units"],
             **{key: apps["summary"][key] for key in ("tokens", "non_ui_tokens", "ui_files", "non_ui_files")},
             "with_non_ui_qt": sorted(name for name, unit in apps["units"].items() if unit["non_ui_files"]),
+        }
+    if "examples" in report:
+        examples = report["examples"]
+        summary["examples"] = {
+            "count": examples["summary"]["units"],
+            "with_qt": examples["summary"]["with_qt"],
+            "tokens": examples["summary"]["tokens"],
         }
     return summary
 
@@ -467,6 +488,13 @@ def g13_rows(g13: dict[str, Any]) -> list[tuple[str, str, bool]]:
                      f"{len(apps['with_non_ui_qt'])} of {apps['count']} applications and MNE Scan plugins; "
                      f"{apps['ui_files']} UI files, {apps['tokens']:,} Qt tokens in all",
                      apps["non_ui_files"] == 0))
+    examples = g13.get("examples")
+    if examples:
+        rows.append(("Examples Qt-free",
+                     f"{len(examples['with_qt'])} of {examples['count']} examples use Qt"
+                     + (f" ({', '.join(examples['with_qt'])})" if examples["with_qt"] else "")
+                     + f"; {examples['tokens']} Qt tokens",
+                     not examples["with_qt"]))
     return rows
 
 
@@ -474,7 +502,7 @@ def render_markdown(report: dict[str, Any]) -> str:
     summary = report["summary"]
     categories = sorted({c for lib in report["libraries"].values() for c in lib["by_category"]})
     lines = [
-        "# MNE-CPP Qt usage per library, tool and application",
+        "# MNE-CPP Qt usage per library, tool, application and example",
         "",
         "Generated by `scripts/quality/audit_qt_usage.py`. Do not edit by hand.",
         "Qt identifiers in code with comments, string literals and `#include` lines removed; each library's count may"
@@ -496,7 +524,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines += ["", "## Kept Qt uses (D16)", "", "| Library | Use | Reason |", "|---|---|---|"]
         for name, uses in sorted(report["kept"].items()):
             lines += [f"| `{name}` | {use} | {reason} |" for use, reason in sorted(uses.items())]
-    for scope, title in (("tools", "Command-line tools"), ("applications", "Applications")):
+    for scope, title in (("tools", "Command-line tools"), ("applications", "Applications"), ("examples", "Examples")):
         if scope in report:
             lines += render_units_markdown(report[scope], title)
     return "\n".join(lines) + "\n"
@@ -547,7 +575,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", type=Path, dest="json_path", help="write the JSON report")
     parser.add_argument("--markdown", type=Path, help="write the Markdown summary")
     parser.add_argument("--ceilings", action="store_true",
-                        help="fail if a library, tool or application exceeds its policy ceiling")
+                        help="fail if a library, tool, application or example exceeds its policy ceiling")
     parser.add_argument("--print-ceilings", nargs="?", const="libraries", choices=("libraries", *UNIT_SCOPES),
                         help="print ceilings equal to today's counts (libraries by default)")
     args = parser.parse_args(argv)
@@ -557,7 +585,7 @@ def main(argv: list[str] | None = None) -> int:
         failures = check_ceilings(report, json.loads(POLICY_FILE.read_text(encoding="utf-8")))
         for failure in failures:
             print(f"ERROR {failure}")
-        print("OK: no library, tool or application uses more Qt than its ceiling." if not failures
+        print("OK: no library, tool, application or example uses more Qt than its ceiling." if not failures
               else f"{len(failures)} over ceiling")
         return 1 if failures else 0
     if args.print_ceilings == "libraries":
