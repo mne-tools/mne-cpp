@@ -136,6 +136,37 @@ Evoked Evoked::pick_channels(const StringList& include,
 
 //=============================================================================================================
 
+mne::Expected<Evoked> Evoked::crop(double tmin, double tmax) const
+{
+    if (tmin > tmax) {
+        return mne::fail(mne::ErrorCode::InvalidArgument, "tmin ({}) must be less than or equal to tmax ({})", tmin, tmax);
+    }
+    // Each bound a half sample past its nearest sample, as mne.utils._time_mask
+    const double sfreq = info.sfreq;
+    const double from = std::round(tmin * sfreq) / sfreq - 0.5 / sfreq;
+    const double to = std::round(tmax * sfreq) / sfreq + 0.5 / sfreq;
+    Eigen::Index begin = 0;
+    while (begin < times.size() && times[begin] < from) {
+        ++begin;
+    }
+    Eigen::Index end = begin;
+    while (end < times.size() && times[end] <= to) {
+        ++end;
+    }
+    if (end == begin) {
+        return mne::fail(mne::ErrorCode::InvalidArgument, "no samples remain between tmin {} and tmax {} (the data span {} to {} s)", tmin, tmax,
+                         times.size() > 0 ? times[0] : 0.0f, times.size() > 0 ? times[times.size() - 1] : 0.0f);
+    }
+    Evoked res(*this);
+    res.data = data.middleCols(begin, end - begin);
+    res.times = times.segment(begin, end - begin);
+    res.first = first + static_cast<std::int32_t>(begin);
+    res.last = res.first + static_cast<std::int32_t>(end - begin) - 1;
+    return res;
+}
+
+//=============================================================================================================
+
 void Evoked::setInfo(const Info& p_info,
                      bool applyProj)
 {

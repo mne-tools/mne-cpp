@@ -89,6 +89,7 @@ private slots:
     void evokedSet_subtractBaseline();
     void evokedSet_grandAverage();
     void evoked_combineMatchesMnePython();
+    void evoked_cropMatchesMnePython();
     void evokedSet_checkArtifacts();
 
     // ── Info extended ──
@@ -396,6 +397,31 @@ void TestFiffIoEvokedInfo::evoked_combineMatchesMnePython()
 
     // Mismatched weights are rejected.
     QVERIFY(Evoked::combine({e0, e1}, VectorXd::Ones(3)).empty());
+}
+
+void TestFiffIoEvokedInfo::evoked_cropMatchesMnePython()
+{
+    // Reference: mne.Evoked.crop(tmin, tmax) with MNE-Python 1.11 on condition 0 of sample_audvis-ave.fif
+    // (first -120, last 300, 421 samples at 600.615 Hz); each bound is rounded to its nearest sample.
+    const Evoked e = read_evoked(avePath().toStdU16String(), 0, {}, false).value();
+    struct Case
+    {
+        double tmin, tmax;
+        int first, last;
+    };
+    for (const Case& c : {Case{0.05, 0.15, 30, 90}, Case{-0.1, 0.0, -60, 0}, Case{0.0501, 0.0502, 30, 30}, Case{0.4, 10.0, 240, 300}}) {
+        const auto cropped = e.crop(c.tmin, c.tmax);
+        QVERIFY(cropped.has_value());
+        QCOMPARE(cropped->first, c.first);
+        QCOMPARE(cropped->last, c.last);
+        QCOMPARE(cropped->times.size(), c.last - c.first + 1);
+        QCOMPARE(cropped->data.cols(), c.last - c.first + 1);
+        QCOMPARE(cropped->times[0], e.times[c.first - e.first]);
+        QCOMPARE(cropped->data.col(0), e.data.col(c.first - e.first));
+        QCOMPARE(cropped->data.rows(), e.data.rows());
+    }
+    QCOMPARE(e.crop(0.15, 0.05).error().code, mne::ErrorCode::InvalidArgument);
+    QCOMPARE(e.crop(1.0, 2.0).error().code, mne::ErrorCode::InvalidArgument);
 }
 
 void TestFiffIoEvokedInfo::evokedSet_checkArtifacts()

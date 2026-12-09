@@ -38,6 +38,7 @@
 #include "core_global.h"
 #include "info.h"
 #include "constants.h"
+#include <mne/base/error.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -163,6 +164,20 @@ public:
      */
     Evoked pick_channels(const StringList& include = {},
                          const StringList& exclude = {}) const;
+
+    //=========================================================================================================
+    /**
+     * The samples from @p tmin to @p tmax, both included, as mne.Evoked.crop: each bound is rounded to the nearest
+     * sample. first and last follow the kept samples.
+     *
+     * @param[in] tmin   First time to keep, in seconds relative to the trigger.
+     * @param[in] tmax   Last time to keep, in seconds relative to the trigger.
+     *
+     * @return The cropped evoked data, or ErrorCode::InvalidArgument if tmin > tmax or no sample lies between them.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] mne::Expected<Evoked> crop(double tmin, double tmax) const;
 
     //=========================================================================================================
     /**
