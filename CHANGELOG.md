@@ -2906,6 +2906,43 @@ menu entries and formats are unchanged; a file name without extension gets the o
   one, must have no Qt token, include or CMake module; only the host files of the example window helper may name
   the Qt backend. `generate_examples.py` reads the options of examples from `add_option()`.
 
+
+### Expected anatomy for every spatial gallery figure, placement warnings fail example runs (T19.4, T19.6, D45)
+
+- **`viz::FigurePlacement` / `viz::PlacementPoint`** (mne_viz, `viz/figures/figure_placement.h`, new): the record of
+  where a figure places its data - points with a role (`peak`, `dipole`, `sensor`, ...) on a vertex of a hemisphere, at
+  a position in MRI, head or device coordinates, at a channel, in a voxel or on a 2-D layout, with value, name and
+  time - written next to the figure as `NN_<name>.placement.json`. `add_peak()` records the vertex with the largest
+  value a figure draws on a hemisphere.
+- **`mne::PlacementIssue` / `mne::placement_issue_tag()`** (mne_base, `base/placement_issue.h`, new): stable codes for
+  the warnings that data may land in the wrong place - `[placement/source-off-mesh]`,
+  `[placement/vertex-not-in-source-space]`, `[placement/empty-cluster]`, `[placement/missing-transform]`,
+  `[placement/frame-mismatch]`. 36 warnings of fwd, inv, core, io, dsp, connectivity and viz (missing device/head or
+  head/MRI transforms, mismatched coil, source-space and BEM frames, vertices off the mesh or out of range, labels
+  without sources) now start with their tag.
+- **`run_examples.py --check`** (and so the `ExampleFigures` CI job) checks every placement record against
+  `src/examples/<example>/expected_anatomy.json` with the new `scripts/doxy2mdx/placement.py`, which reads the
+  FreeSurfer surfaces and annotations, BEM surfaces, head/MRI transform, channels, digitizer points and T1 volume
+  itself: labels of peaks and dipoles (auditory responses on the superior/transverse temporal cortex of both
+  hemispheres, V1 on the occipital cortex), distances to MNE-Python's peaks, sensors 15 to 50 mm outside the scalp,
+  field extrema at MNE-Python's channels, layouts that keep left/right and front/back, voxels at their surface RAS
+  position, vertices at their positions. The run fails when an expectation fails, a figure that places data has no
+  expectation, an example using a spatial API has no `expected_anatomy.json`, or a placement warning appears that
+  the example does not list with a reason. 39 examples declare their figures (37 figures with expectations, 20
+  without, each with the reason).
+- **Fix**: `ex_evoked_grad_amp` subtracts the baseline -200 to 0 ms, as MNE-Python's examples read the averages; the
+  'Left Auditory' gradient amplitude now peaks with 228 fT/cm at MEG 133x at 82 ms, as in MNE-Python, instead of
+  279 fT/cm at MEG 132x at 78 ms with the DC offsets.
+- **New tests**: `scripts/quality/tests/test_placement.py` (every check fails on broken input: label ids or source
+  indices as vertices, swapped hemispheres, mirrored layouts, positions in the wrong frame, a missing head/MRI or
+  device/head transform, a missing baseline, unlisted or stale placement warnings), an end-to-end `--check` case in
+  `test_run_examples.py`, `test_figure_placement` in `test_viz_figure_view`, the tagged off-mesh warning in
+  `test_geometryinfo`.
+
+### CI (9 Dec 2026)
+
+- The QtFreeSDK job may take 90 minutes: since T10.11 it builds all 92 examples without Qt.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
