@@ -3,24 +3,24 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 513,
+    "exported_classes": 514,
     "exported_free_functions": 348,
-    "registered_classes": 744,
+    "registered_classes": 746,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
-    "registered_header_only": 223,
+    "registered_header_only": 224,
     "registered_stale": 0,
-    "registered_with_test": 652,
+    "registered_with_test": 654,
     "registered_test_unresolved": 0,
-    "registered_with_example": 559,
+    "registered_with_example": 561,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 112,
     "registered_without_api_page": 0,
-    "with_snippet": 592,
-    "public_api_units": 749,
-    "example_eligible": 562,
+    "with_snippet": 594,
+    "public_api_units": 751,
+    "example_eligible": 564,
     "example_exempt": 187,
-    "eligible_backed_by_registry_example": 557,
+    "eligible_backed_by_registry_example": 559,
     "eligible_used_by_some_example": 3,
     "examples_on_disk": 92,
     "examples_built": 92
@@ -189,13 +189,13 @@
       "with_snippet": 8
     },
     "viz": {
-      "public": 262,
-      "registered": 262,
-      "with_test": 260,
-      "eligible": 110,
-      "eligible_with_registry_example": 110,
+      "public": 264,
+      "registered": 264,
+      "with_test": 262,
+      "eligible": 112,
+      "eligible_with_registry_example": 112,
       "eligible_used_by_example": 0,
-      "with_snippet": 127
+      "with_snippet": 129
     }
   },
   "exported_free_functions": [
@@ -14390,6 +14390,50 @@
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "registry: Shape recorded by Canvas::draw_text(); read by the backends."
+    },
+    {
+      "name": "FigurePlacement",
+      "header": "viz/figures/figure_placement.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_figure_view",
+      "test_resolves": true,
+      "example": "ex_inverse_mne_raw",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_inverse_mne_raw/main.cpp#figure_placement_usage",
+        "ex_inverse_mne_raw/main.cpp#figure_placement_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz/figure-placement.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "PlacementPoint",
+      "header": "viz/figures/figure_placement.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_figure_view",
+      "test_resolves": true,
+      "example": "ex_inverse_mne_raw",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_inverse_mne_raw/main.cpp#figure_placement_usage",
+        "ex_inverse_mne_raw/main.cpp#figure_placement_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz/placement-point.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
     },
     {
       "name": "FigureWriter",

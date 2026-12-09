@@ -79,7 +79,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 41,
+      "files": 42,
       "modules": []
     },
     "channels": {
@@ -223,7 +223,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 275,
+      "files": 277,
       "modules": []
     },
     "viz/backends/qt": {
