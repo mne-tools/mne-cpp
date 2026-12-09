@@ -25,7 +25,8 @@ env:
 jobs:
   QtFreeSDK:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    # All 92 examples build without Qt since T10.11; the Windows build of the SDK, tests and examples takes about an hour
+    timeout-minutes: 90
 
     strategy:
       fail-fast: false
