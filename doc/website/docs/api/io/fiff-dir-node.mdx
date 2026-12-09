@@ -22,7 +22,7 @@ Recursive FIFF block-tree node: block kind, block ID, directly contained directo
 Each node corresponds to one `FIFFB_BLOCK_START` ... `FIFFB_BLOCK_END` pair in the on-disk tag stream. The full tree is built once by `FIFFStream::make_dir_tree` after the directory tag is parsed, and is then traversed by every higher-level reader ([`Info`](/docs/api/core/info), [`Raw`](/docs/api/core/raw), [`Evoked`](/docs/api/core/evoked), [`Covariance`](/docs/api/core/covariance), ...) via `dir_tree_find`. The static `copy_tree` helper streams an entire sub-tree from one [`FIFFStream`](/docs/api/io/fiff-stream) to another preserving block IDs, which is how MNE-CPP writes derived files that keep provenance back to the source recording.
 
 ```cpp title="src/examples/ex_core_api/main.cpp"
-FIFFStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
+FIFFStream stream(path_from_utf8(dir + "/sample_audvis-ave.fif"));
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
 const std::optional<FIFFTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
@@ -32,7 +32,7 @@ stream.close();
 
 ```cpp title="src/examples/ex_core_api/main.cpp"
 // The block tree of a transform file, as MNE-C fiff_dir_tree prints it, with the names of tags and units
-FIFFStream transStream(QString(dir + "/all-trans.fif").toStdU16String());
+FIFFStream transStream(path_from_utf8(dir + "/all-trans.fif"));
 transStream.open();
 std::ostringstream tree;
 transStream.dirtree()->print(tree);
@@ -210,8 +210,8 @@ Copies directory subtrees from fidin to fidout.
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 317"
-FIFFStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
+````cpp title="src/examples/ex_core_api/main.cpp, line 308"
+FIFFStream stream(path_from_utf8(dir + "/sample_audvis-ave.fif"));
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
 const std::optional<FIFFTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
@@ -225,7 +225,7 @@ ok &= expect(opened && measNodes.size() == 1 && nchan && *nchan->to_int() == 376
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 224"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 214"
 const std::vector<std::shared_ptr<FIFFDirNode>> blocks = stream.dirtree()->dir_tree_find(FIFFB_RAW_DATA);
 if (blocks.empty() || info.nchan <= 0 || info.sfreq <= 0.0) {
     return;

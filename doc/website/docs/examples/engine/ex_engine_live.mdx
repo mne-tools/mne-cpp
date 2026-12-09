@@ -32,8 +32,16 @@ Needs the [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data) re
 
 ```bash
 cmake --build build/developer-dynamic --target ex_engine_live
-./out/Release/examples/ex_engine_live
+./out/Release/examples/ex_engine_live --help
 ```
+
+### Options
+
+| Option | Description |
+|---|---|
+| `--data` | MNE-CPP test data &lt;dir&gt;. |
+| `--speed` | Pace of the real-time replay relative to the recording. |
+| `--registry-json` | Write the command registry as JSON to &lt;file&gt;. |
 
 ## Key API
 
@@ -54,7 +62,6 @@ The documented classes this example uses most:
 
 - [StreamGeometry](../../api/acq/stream-geometry.mdx)
 - [StreamWriter](../../api/acq/stream-writer.mdx)
-- [CommandLineParser](../../api/base/command-line-parser.mdx)
 - [JSONDocument](../../api/base/json-document.mdx)
 - [JSONObject](../../api/base/json-object.mdx)
 - [JSONValue](../../api/base/json-value.mdx)

@@ -97,7 +97,7 @@ Transpose a named matrix ([`NamedMatrix`](/docs/api/core/named-matrix)).
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 272"
+````cpp title="src/examples/ex_core_api/main.cpp, line 263"
 Projection::activate_projs(projs);
 ok &= expect(pca.desc == "PCA-v1" && !pca.active && pca.data.nrow == 1 && pca.data.ncol == 102 && projs[0].active,
              "Projection/NamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");

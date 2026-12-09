@@ -523,7 +523,7 @@ Validates entity values: BIDS labels are alphanumeric ASCII.
 
 BIDS in io (io/bids): paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
-````cpp title="src/examples/ex_bids/main.cpp, line 134"
+````cpp title="src/examples/ex_bids/main.cpp, line 125"
 BIDSPath ieeg(root, "01", "01", "rest", "ieeg", "ieeg", ".vhdr");               // root, sub, ses, task, datatype, suffix, ext
 const std::filesystem::path vhdr = ieeg.file_path();                            // <root>/sub-01/ses-01/ieeg/sub-01_ses-01_task-rest_ieeg.vhdr
 const std::filesystem::path channelsTsv = ieeg.channels_tsv_path().file_path(); // sibling sidecars share the entities
@@ -535,8 +535,8 @@ ok &= expect(ieeg.exists() && ieeg.basename() == "sub-01_ses-01_task-rest_ieeg.v
 
 Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
 
-````cpp title="src/examples/ex_acq_record/main.cpp, line 138"
-const BIDSPath bids(path_from_utf8(QDir(directory).filePath("bids").toStdString()), "01", "1", "oddball");
+````cpp title="src/examples/ex_acq_record/main.cpp, line 134"
+const BIDSPath bids(directory / "bids", "01", "1", "oddball");
 FIFFRecorderOptions bidsOptions = options;
 bidsOptions.datasetName = "Simulated oddball";
 auto bidsRecorder = FIFFRecorder::start(session->stream(), bids, bidsOptions);

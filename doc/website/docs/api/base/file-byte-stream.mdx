@@ -213,6 +213,45 @@ ok &= expect(back == samples && in->at_end(), "FileByteStream read back the big-
 in.reset(); // Windows does not remove an open file
 ````
 
+### [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx)
+
+Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
+
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 351"
+} else { //file found
+    auto file = FileByteStream::open(t_fileRaw, FileByteStream::Mode::Read);
+    std::vector<std::byte> bytes(file ? static_cast<std::size_t>(file->size()) : 0);
+    if (!file || file->read(bytes.data(), bytes.size()) != bytes.size()) {
+        std::cout << "Input file can't be opened.\n";
+        return 1;
+    }
+    file.reset();
+    if (parser.is_set("pad")) {
+        bytes.insert(bytes.end(), 4 * sizeof(std::int32_t), std::byte{0xFF});
+    }
+````
+
+### [ex_fs](../../examples/viz/ex_fs.mdx)
+
+FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
+
+````cpp title="src/examples/ex_fs/main.cpp, line 73"
+auto file = FileByteStream::open(path, FileByteStream::Mode::Write);
+if (!file) {
+    return false;
+}
+bool ok = true;
+for (const std::int32_t value : {1, 4, 4, 4, 1, 0, 0}) {
+    ok &= file->write_big_endian(value);
+}
+ok &= file->write_big_endian(std::int16_t(1));
+const std::array<float, 15> geometry{2.0f, 2.0f, 2.0f,                                     // voxel size
+                                     1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, // direction cosines
+                                     0.0f, 0.0f, 0.0f};                                    // centre RAS
+ok &= file->write_big_endian(geometry.data(), geometry.size());
+const std::vector<std::byte> padding(284 - 90, std::byte{0});
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

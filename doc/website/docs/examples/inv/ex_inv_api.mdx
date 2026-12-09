@@ -120,15 +120,6 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-#include <QTemporaryDir>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -137,6 +128,7 @@ The documented classes this example uses most:
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <functional>
 #include <limits>
@@ -348,23 +340,21 @@ void write_label_figure(const SourceEstimate& stc, const std::vector<std::pair<c
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
-    QCommandLineParser parser;
-    QCommandLineOption dataOption("data", "MNE-CPP test data <dir>.", "dir",
-                                  QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data");
-    parser.addOption(dataOption);
-    parser.process(app);
-    const QString data = parser.value(dataOption);
-    QTemporaryDir tmp;
-    bool ok = tmp.isValid();
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
+    CommandLineParser parser;
+    parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", appDir + "/../resources/data/mne-cpp-test-data"});
+    parser.process(argc, argv, "ex_inv_api", MNE_CPP_VERSION);
+    const std::string data = parser.value("data");
+    const TemporaryDirectory tmp("ex_inv_api");
+    bool ok = tmp.is_valid();
 
     //! [inv_minimum_norm_usage]
     Label v1;
-    Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
-    const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
+    Label::read(path_from_utf8(data + "/subjects/sample/label/lh.V1.label"), v1);
+    const std::filesystem::path fwdPath = path_from_utf8(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif");
     const Forward fwd = Forward(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
-    const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
-    const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
+    const Covariance noiseCov = read_cov(data + "/MEG/sample/sample_audvis-cov.fif").value();
+    const Evoked evoked = read_evoked(path_from_utf8(data + "/MEG/sample/sample_audvis-ave.fif"), 0).value(); // "Left Auditory"
 
     const InverseOperator inverse = InverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
     const float lambda2 = 1.0f / 9.0f; // SNR 3
@@ -428,7 +418,7 @@ int main(int argc, char* argv[])
     //! [mne_cluster_info_usage]
     // Cluster the V1 sources within their aparc regions into groups of about 20 (k-means on the gain columns;
     // squared Euclidean distance makes each centroid the mean of its sources)
-    const FreeSurferAnnotationSet aparc((data + "/subjects/sample/label/lh.aparc.annot").toStdU16String(), (data + "/subjects/sample/label/rh.aparc.annot").toStdU16String());
+    const FreeSurferAnnotationSet aparc(path_from_utf8(data + "/subjects/sample/label/lh.aparc.annot"), path_from_utf8(data + "/subjects/sample/label/rh.aparc.annot"));
     MatrixXd clusterMean; // 3 x 70 sources -> 3 x nClusters, averaging per orientation
     const Forward clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
     const ForwardClusterInfo& clusters = clustered.src.hemisphereAt(0)->cluster_info;
@@ -436,9 +426,9 @@ int main(int argc, char* argv[])
     for (const VectorXi& members : clusters.clusterVertnos) {
         assigned += static_cast<int>(members.size());
     }
-    const bool written = clusters.write(tmp.filePath("v1-clusters.txt").toStdU16String()); // plus centroids_v1-clusters.txt
+    const bool written = clusters.write(tmp.file_path("v1-clusters.txt")); // plus centroids_v1-clusters.txt
     //! [mne_cluster_info_usage]
-    ok &= expect(written && clustered.isClustered() && clusters.numClust() == clustered.nsource && assigned == 70 && clusters.numClust() >= 4 && (clustered.sol.data - fwd.sol.data * clusterMean).norm() <= 1e-9 * fwd.sol.data.norm() && QFile::exists(tmp.filePath("centroids_v1-clusters.txt")),
+    ok &= expect(written && clustered.isClustered() && clusters.numClust() == clustered.nsource && assigned == 70 && clusters.numClust() >= 4 && (clustered.sol.data - fwd.sol.data * clusterMean).norm() <= 1e-9 * fwd.sol.data.norm() && std::filesystem::exists(tmp.file_path("centroids_v1-clusters.txt")),
                  "ForwardClusterInfo: every V1 source in one cluster, clustered gain is the cluster mean");
 
     //! [mne_inverse_cluster_kernel]
@@ -556,10 +546,10 @@ int main(int argc, char* argv[])
                  std::format("tokenize/from_tokens: {} tokens carry 5 x 10 samples and the dipole, coupling and connectivity layers", tokens.size()));
 
     //! [inv_source_estimate_io_usage]
-    const std::filesystem::path csvPath = tmp.filePath("v1-dspm.csv").toStdU16String();
+    const std::filesystem::path csvPath = tmp.file_path("v1-dspm.csv");
     const bool csvWritten = stc.write_csv(csvPath);
     const SourceEstimate fromCsv = SourceEstimate::read_csv(csvPath);
-    const std::filesystem::path stcPath = tmp.filePath("v1-dspm-lh.stc").toStdU16String();
+    const std::filesystem::path stcPath = tmp.file_path("v1-dspm-lh.stc");
     const bool stcWritten = stc.write(stcPath).has_value(); // MNE .stc format, readable by mne.read_source_estimate
     const SourceEstimate fromStc(stcPath);
     //! [inv_source_estimate_io_usage]
@@ -567,7 +557,7 @@ int main(int argc, char* argv[])
                  "SourceEstimate: CSV and .stc round trips");
 
     if (viz::FigureWriter::enabled()) {
-        write_dspm_figure(stc, fwd.src, labelMax, (data + "/subjects").toStdU16String());
+        write_dspm_figure(stc, fwd.src, labelMax, path_from_utf8(data + "/subjects"));
         write_label_figure(stc, {{&labelMean, "mean"}, {&labelMax, "max"}, {&labelFlip, "mean_flip"}});
     }
 

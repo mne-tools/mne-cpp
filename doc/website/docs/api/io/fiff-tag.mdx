@@ -22,7 +22,7 @@ FIFF tag: 16-byte header (kind, type, size, next) plus payload, with typed decod
 Holds the four header fields exactly as stored on disk and the raw payload bytes. Decoders convert the payload to the appropriate C++ representation: scalars via `to_int` / `to_float` / `to_double`, dense and sparse matrices via `to_float_matrix` / `to_sparse_float_matrix`, and the structured FIFF records into their class wrappers (`to_fiff_id`, `to_coord_trans`, `to_ch_info`, `to_dig_point`, `to_dir_entry`, ...). Used by [`FIFFStream`](/docs/api/io/fiff-stream) both for streaming reads and for assembling tags before write_tag.
 
 ```cpp title="src/examples/ex_core_api/main.cpp"
-FIFFStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
+FIFFStream stream(path_from_utf8(dir + "/sample_audvis-ave.fif"));
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
 const std::optional<FIFFTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
@@ -534,8 +534,8 @@ This corresponds to the old sizeof(fiffTagRec) - sizeof(fiff_data_t *).
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 317"
-FIFFStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
+````cpp title="src/examples/ex_core_api/main.cpp, line 308"
+FIFFStream stream(path_from_utf8(dir + "/sample_audvis-ave.fif"));
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
 const std::optional<FIFFTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
@@ -549,7 +549,7 @@ ok &= expect(opened && measNodes.size() == 1 && nchan && *nchan->to_int() == 376
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 260"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 250"
     if (const std::optional<FIFFTag> tag = stream.read_tag(entry.pos); tag && tag->to_int()) {
         firstSample = *tag->to_int();
     }

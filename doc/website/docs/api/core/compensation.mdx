@@ -23,7 +23,7 @@ A list of [`Compensation`](/docs/api/core/compensation) lives inside [`Info`](/d
 
 ```cpp title="src/examples/ex_fiff_structure/main.cpp"
 // CTF third-order gradient compensation: info.comps holds one Compensation per grade.
-const Raw ctf = read_raw_fif(parser.value(ctfOption).toStdString()).value();
+const Raw ctf = read_raw_fif(parser.value("ctf")).value();
 Compensation toGrade1;
 ok &= ctf.info.make_compensator(0, 1, toGrade1); // uncompensated -> grade 1
 ```
@@ -108,9 +108,9 @@ The factors are kept in rowcals and colcals so that write_ctf_comp can undo them
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 392"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 382"
 // Read a third-order gradiometer recording and switch it to grade 0 (uncompensated)
-Raw ctfRaw = read_raw_fif(ctfPath.toStdString()).value();
+Raw ctfRaw = read_raw_fif(ctfPath).value();
 const std::vector<Compensation>& ctfComps = ctfRaw.info.comps; // grades 1, 2, 3 and two 4D kinds
 const auto third = std::ranges::find_if(ctfComps, [](const Compensation& c) { return c.kind == 3; });
 const int storedGrade = ctfRaw.info.get_current_comp();
@@ -127,9 +127,9 @@ ok &= expect(ctfComps.size() == 5 && storedGrade == 3 && switched && readCtf && 
 
 FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 134"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 124"
 // CTF third-order gradient compensation: info.comps holds one Compensation per grade.
-const Raw ctf = read_raw_fif(parser.value(ctfOption).toStdString()).value();
+const Raw ctf = read_raw_fif(parser.value("ctf")).value();
 Compensation toGrade1;
 ok &= ctf.info.make_compensator(0, 1, toGrade1); // uncompensated -> grade 1
 // mne._fiff.compensator.make_compensator(info, 0, 1) on ctf_grade0_raw.fif: 36 x 36, ||C - I||_F = 0.1947596520139745

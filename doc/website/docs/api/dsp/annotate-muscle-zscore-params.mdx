@@ -38,7 +38,7 @@ const Annotations emgBad = annotate_muscle_zscore(emgData, info.pick_info(RowVec
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 332"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 325"
 AnnotateMuscleZscoreParams muscle; // mne defaults: z > 4 in the 110-140 Hz envelope, gaps < 0.1 s filled
 const Annotations emgBad = annotate_muscle_zscore(emgData, info.pick_info(RowVectorXi::LinSpaced(kEeg, 0, kEeg - 1)), emgSFreq, muscle);
 // mne.preprocessing.annotate_muscle_zscore on the same data: one BAD_muscle, onset 1.563 s, duration 0.875 s

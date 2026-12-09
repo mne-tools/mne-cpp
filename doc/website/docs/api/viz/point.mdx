@@ -40,6 +40,27 @@ The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palett
 };
 ````
 
+### [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx)
+
+Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
+
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 501"
+    const double x = xOf(m.sample % window);
+    canvas.set_pen(Pen{m.code == kTarget ? kTargetMarker : kStandardMarker, 1.0, LineStyle::Dash});
+    canvas.draw_line({x, 18.0}, {x, scopeHeight - 2.0});
+    canvas.draw_text(Point{x + 3.0, 30.0}, m.code == kTarget ? "T" : "S");
+}
+canvas.set_pen(kStimulus);
+for (const Marker& m : m_pulses) {
+    if (m.wrapped && m.sample + window >= newest && m.sample < newest) {
+        canvas.draw_text(Point{xOf(m.sample % window) + 2.0, outTop + 12.0}, "wrap");
+    }
+}
+canvas.set_pen(Pen{kCursor, 2.0});
+const double cursor = xOf(newest % window);
+canvas.draw_line({cursor, 12.0}, {cursor, scopeHeight + 4.0});
+````
+
 ### [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx)
 
 Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
@@ -53,20 +74,7 @@ const double yMin = centre.y() - 0.5 * plotHeight / scale;
 const double yMax = centre.y() + 0.5 * plotHeight / scale;
 ````
 
-### [ex_channels](../../examples/channels/ex_channels.mdx)
-
-Channels library: montages, layouts and selections.
-
-````cpp title="src/examples/ex_channels/main.cpp, line 131"
-    return viz::Point{left + 0.5 * plotWidth + (p.x() - centre.x()) * scale, top + 0.5 * plotHeight - (p.y() - centre.y()) * scale};
-};
-const double xMin = centre.x() - 0.5 * plotWidth / scale;
-const double xMax = centre.x() + 0.5 * plotWidth / scale;
-const double yMin = centre.y() - 0.5 * plotHeight / scale;
-const double yMax = centre.y() + 0.5 * plotHeight / scale;
-````
-
-Also used in [ex_math](../../examples/viz/ex_math.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx), [ex_warp](../../examples/viz/ex_warp.mdx).
+Also used in [ex_channels](../../examples/channels/ex_channels.mdx), [ex_math](../../examples/viz/ex_math.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx), [ex_warp](../../examples/viz/ex_warp.mdx).
 
 ## Authors of this file
 

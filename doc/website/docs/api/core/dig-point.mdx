@@ -55,7 +55,7 @@ Destroys the digitization point description.
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 124"
+````cpp title="src/examples/ex_core_api/main.cpp, line 117"
 cardinal.reserve(info.dig.size());
 hpi.reserve(info.dig.size());
 extra.reserve(info.dig.size());
@@ -76,7 +76,7 @@ snapshot.set_surface("dig_cardinal", MeshFactory::createBatchedSpheres(cardinal,
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 177"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 171"
     const DigPoint& point = hpi.fittedCoils[static_cast<std::size_t>(c)];
     device.row(c) << point.r[0], point.r[1], point.r[2];
 }

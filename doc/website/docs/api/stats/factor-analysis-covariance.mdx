@@ -45,7 +45,7 @@ const FactorAnalysisCovariance<double> fa = factor_analysis_covariance(data, 1);
 
 Statistics library on small literal data sets with known answers.
 
-````cpp title="src/examples/ex_stats/main.cpp, line 189"
+````cpp title="src/examples/ex_stats/main.cpp, line 182"
 // The estimators are templates on the scalar type: float data, as on an embedded target, stays float
 const MatrixXf dataF = data.cast<float>();
 const ShrunkCovariance<float> lwF = ledoit_wolf_covariance(dataF);

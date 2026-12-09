@@ -50,8 +50,8 @@ No example of its own: Per-triangle cache (centroid, area, normal) filled by Sur
 It is exercised by:
 
 ````cpp title="src/examples/ex_bem_source_spaces/main.cpp"
-const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
-BEMSurfaceSet bem(bemPath.toStdU16String()); // one BEMSurface per BEM layer
+const std::string bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
+BEMSurfaceSet bem(path_from_utf8(bemPath)); // one BEMSurface per BEM layer
 const BEMSurface& innerSkull = bem[0];
 ````
 

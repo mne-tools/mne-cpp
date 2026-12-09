@@ -33,7 +33,12 @@ tree.setVisible(tree.find({"sample", "lh", "pial"}), false);
 // The surfaces as objects of a scene tree, shown by the toolkit-free brain scene view in a window of either
 // backend: --backend qt (default) or sdl
 BrainSceneTree model;
-BrainSceneView view(queued_dispatcher(&a));
+// The window host of the backend: its event loop runs the tasks the view hands over from its loading threads
+const std::unique_ptr<WorkbenchHost> host = make_window_host(parser.value("backend"), "MNE-CPP brain scene");
+if (!host) {
+    return 1;
+}
+BrainSceneView view(host_dispatcher(*host));
 view.setTree(&model);
 view.setActiveSurface("pial");
 ```
@@ -466,10 +471,15 @@ ok &= expect(twoPanes && view.viewCount() == 1 && view.shaderModeForTarget(1) ==
 
 Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
 
-````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 441"
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 413"
 // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
 BrainSceneTree sceneTree;
-BrainSceneView brainView(queued_dispatcher(&app));
+// The window host of the backend: its event loop runs the tasks the view hands over from its loading threads
+const std::unique_ptr<WorkbenchHost> host = make_window_host(parser.value("backend"), "MNE-CPP brain scene");
+if (!host) {
+    return 1;
+}
+BrainSceneView brainView(host_dispatcher(*host));
 BrainSceneTree* pModel = &sceneTree;
 BrainSceneView* pBrainView = &brainView;
 pBrainView->setTree(pModel);
@@ -479,16 +489,21 @@ pBrainView->setTree(pModel);
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 701"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 668"
 // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
 BrainSceneTree sceneTree;
-BrainSceneView brainView(queued_dispatcher(&a));
+// The window host of the backend: its event loop runs the tasks the view hands over from its loading threads
+const std::unique_ptr<WorkbenchHost> host = make_window_host(parser.value("backend"), "MNE-CPP brain scene");
+if (!host) {
+    return 1;
+}
+BrainSceneView brainView(host_dispatcher(*host));
 BrainSceneTree* pModel = &sceneTree;
 BrainSceneView* pBrainView = &brainView;
 pBrainView->setTree(pModel);
 ````
 
-Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx).
+Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx).
 
 ## Authors of this file
 

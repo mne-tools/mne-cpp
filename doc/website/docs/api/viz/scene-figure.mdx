@@ -211,6 +211,25 @@ A rubber band was released.
 
 No example of its own: Abstract contract of interactive figures; SensorLayoutFigure and AverageLayoutFigure implement it and the AverageLayoutPanel example shows one in use.
 
+## Used in examples
+
+### [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx)
+
+Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
+
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 408"
+ * The figure is toolkit-free: a viz::FigureView shows it in the window of either backend, and the gallery draws it
+ * without a window.
+ */
+class ScopeFigure : public SceneFigure
+{
+public:
+    explicit ScopeFigure(Shared& shared)
+    : m_shared(shared)
+    {
+    }
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

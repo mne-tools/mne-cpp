@@ -61,10 +61,10 @@
       "library": "acq",
       "libraries": [
         "acq",
-        "viz_qt",
         "viz",
         "io",
-        "core"
+        "core",
+        "base"
       ],
       "tasks": [
         "real-time"
@@ -193,7 +193,8 @@
       "library": "acq",
       "libraries": [
         "acq",
-        "viz"
+        "viz",
+        "base"
       ],
       "tasks": [
         "real-time"
@@ -372,7 +373,6 @@
       "library": "inv",
       "libraries": [
         "inv",
-        "viz_qt",
         "viz",
         "fs",
         "io",
@@ -402,7 +402,6 @@
       "libraries": [
         "inv",
         "fwd",
-        "viz_qt",
         "viz",
         "fs",
         "io",
@@ -430,7 +429,6 @@
       "libraries": [
         "inv",
         "fwd",
-        "viz_qt",
         "viz",
         "fs",
         "io",
@@ -456,7 +454,6 @@
       "libraries": [
         "inv",
         "fwd",
-        "viz_qt",
         "viz",
         "fs",
         "io",
@@ -512,7 +509,6 @@
         "connectivity",
         "inv",
         "fwd",
-        "viz_qt",
         "viz",
         "dsp",
         "fs",
@@ -543,7 +539,6 @@
         "connectivity",
         "inv",
         "fwd",
-        "viz_qt",
         "viz",
         "fs",
         "io",
@@ -617,7 +612,8 @@
         "viz",
         "io",
         "core",
-        "channels"
+        "channels",
+        "base"
       ],
       "tasks": [
         "io"
@@ -641,7 +637,6 @@
       "library": "fwd",
       "libraries": [
         "fwd",
-        "viz_qt",
         "viz",
         "io",
         "core",
@@ -732,7 +727,8 @@
       "library": "dsp",
       "libraries": [
         "viz",
-        "dsp"
+        "dsp",
+        "base"
       ],
       "tasks": [
         "signal-analysis"
@@ -1087,7 +1083,8 @@
       "libraries": [
         "viz",
         "io",
-        "core"
+        "core",
+        "base"
       ],
       "tasks": [
         "io"
@@ -1176,7 +1173,6 @@
       "url": "/docs/examples/fs/ex_fs_surface/",
       "library": "fs",
       "libraries": [
-        "viz_qt",
         "viz",
         "fs",
         "base"
@@ -1293,8 +1289,8 @@
       "name": "ex_interpolation",
       "title": "Interpolate sensor values onto a surface",
       "brief": "Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights",
-      "url": "/docs/examples/viz_qt/ex_interpolation/",
-      "library": "viz_qt",
+      "url": "/docs/examples/viz/ex_interpolation/",
+      "library": "viz",
       "libraries": [
         "inv",
         "fwd",
@@ -1403,7 +1399,8 @@
         "viz",
         "io",
         "core",
-        "math"
+        "math",
+        "base"
       ],
       "tasks": [
         "preprocessing"
@@ -1429,6 +1426,7 @@
         "fs",
         "io",
         "core",
+        "base",
         "ml_onnx"
       ],
       "tasks": [
@@ -1477,7 +1475,6 @@
       "libraries": [
         "inv",
         "fwd",
-        "viz_qt",
         "viz",
         "fs",
         "io",
@@ -1506,7 +1503,6 @@
       "libraries": [
         "inv",
         "fwd",
-        "viz_qt",
         "viz",
         "fs",
         "io",
@@ -1533,7 +1529,6 @@
       "libraries": [
         "inv",
         "fwd",
-        "viz_qt",
         "viz",
         "fs",
         "io",
@@ -1649,6 +1644,7 @@
       "libraries": [
         "ml",
         "viz",
+        "base",
         "ml_onnx"
       ],
       "tasks": [
@@ -1689,7 +1685,8 @@
       "libraries": [
         "viz",
         "mri",
-        "core"
+        "core",
+        "base"
       ],
       "tasks": [
         "anatomy",
@@ -1747,7 +1744,6 @@
       "library": "fwd",
       "libraries": [
         "fwd",
-        "viz_qt",
         "viz",
         "fs",
         "base"
@@ -1788,12 +1784,11 @@
       "name": "ex_plot_source_estimate",
       "title": "Show a source estimate on the cortex in 3D",
       "brief": "Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex in the 3D brain view of viz_qt",
-      "url": "/docs/examples/viz_qt/ex_plot_source_estimate/",
-      "library": "viz_qt",
+      "url": "/docs/examples/viz/ex_plot_source_estimate/",
+      "library": "viz",
       "libraries": [
         "inv",
         "fwd",
-        "viz_qt",
         "viz",
         "fs",
         "io",
@@ -2021,7 +2016,6 @@
       "libraries": [
         "inv",
         "fwd",
-        "viz_qt",
         "viz",
         "dsp",
         "fs",
@@ -2068,7 +2062,6 @@
       "libraries": [
         "inv",
         "fwd",
-        "viz_qt",
         "viz",
         "fs",
         "io",
@@ -2176,7 +2169,6 @@
       "url": "/docs/examples/viz/ex_viz_workbench/",
       "library": "viz",
       "libraries": [
-        "viz_qt",
         "viz_sdl",
         "viz",
         "mri",

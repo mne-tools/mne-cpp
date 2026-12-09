@@ -6558,6 +6558,30 @@
       "python_url": null
     },
     {
+      "name": "TemporaryDirectory",
+      "module": "base",
+      "header": "base/temporary_directory.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_base_temporary_directory",
+      "example": "ex_fiff_io",
+      "example_snippet": [
+        "ex_fiff_io/main.cpp#temporary_directory_usage"
+      ],
+      "example_mode": "run",
+      "required_data": [
+        "MNE-sample-data"
+      ],
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 103,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
       "name": "RealtimeExemption",
       "module": "base",
       "header": "base/realtime.h",
@@ -12951,11 +12975,11 @@
       "module": "viz_qt",
       "header": "viz/backends/qt/host/workbench_window.h",
       "test": "test_viz_qt_render_surface_view",
-      "example": "ex_viz_workbench",
+      "example": "ex_brain_scene",
       "sidebar_position": 133,
       "example_mode": "run",
       "example_snippet": [
-        "ex_viz_workbench/qt_window.cpp#workbench_window_usage"
+        "ex_brain_scene/brain_scene_window_qt.cpp#qt_workbench_host_usage"
       ]
     },
     {
@@ -12967,7 +12991,7 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_render_surface_view",
-      "example": "ex_viz_workbench",
+      "example": "ex_brain_scene",
       "example_mode": "run",
       "status": "documented",
       "documented": true,
@@ -12976,7 +13000,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_snippet": [
-        "ex_viz_workbench/qt_window.cpp#qt_workbench_host_usage"
+        "ex_brain_scene/brain_scene_window_qt.cpp#qt_workbench_host_usage"
       ]
     },
     {
@@ -13466,6 +13490,30 @@
         "ex_brain_scene/main.cpp#view_state_usage"
       ],
       "example_mode": "run"
+    },
+    {
+      "name": "FileSettingsStore",
+      "module": "viz",
+      "header": "viz/host/settings_store.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_settings_form",
+      "example": "ex_connectivity",
+      "example_snippet": [
+        "ex_connectivity/main.cpp#file_settings_store_usage"
+      ],
+      "example_mode": "compile",
+      "required_data": [
+        "MNE-sample-data"
+      ],
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 263,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
     },
     {
       "name": "QtSettingsStore",
@@ -14706,7 +14754,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_snippet": [
-        "ex_viz_workbench/qt_window.cpp#workbench_window_usage"
+        "ex_viz_workbench/main.cpp#workbench_host_usage"
       ]
     },
     {
@@ -14739,7 +14787,7 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_workbench",
-      "example": "ex_viz_workbench",
+      "example": "ex_brain_scene",
       "example_mode": "run",
       "status": "documented",
       "documented": true,
@@ -14748,7 +14796,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_snippet": [
-        "ex_viz_workbench/qt_window.cpp#qt_workbench_host_usage"
+        "ex_brain_scene/brain_scene_window.cpp#window_host_usage"
       ]
     },
     {
@@ -19700,7 +19748,7 @@
           "mri"
         ],
         "level": "advanced",
-        "library": "viz_qt"
+        "library": "viz"
       },
       "ex_plot_widgets": {
         "title": "Plot types and colour maps",
@@ -19940,7 +19988,7 @@
           "meg"
         ],
         "level": "intermediate",
-        "library": "viz_qt"
+        "library": "viz"
       },
       "ex_inv_api": {
         "title": "Tour of the inverse library",

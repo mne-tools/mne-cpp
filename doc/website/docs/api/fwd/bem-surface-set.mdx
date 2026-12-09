@@ -26,8 +26,8 @@ Boundary element model: aggregates the inner-skull, outer-skull and scalp [`BEMS
 Aggregated boundary element model loaded from a `-bem.fif` file.
 
 ```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
-const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
-BEMSurfaceSet bem(bemPath.toStdU16String()); // one BEMSurface per BEM layer
+const std::string bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
+BEMSurfaceSet bem(path_from_utf8(bemPath)); // one BEMSurface per BEM layer
 const BEMSurface& innerSkull = bem[0];
 ```
 
@@ -262,9 +262,9 @@ Reads the BEM surfaces from an open FIFF stream.
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 274"
-const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
-BEMSurfaceSet bem(bemPath.toStdU16String()); // one BEMSurface per BEM layer
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 264"
+const std::string bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
+BEMSurfaceSet bem(path_from_utf8(bemPath)); // one BEMSurface per BEM layer
 const BEMSurface& innerSkull = bem[0];
 // mne.read_bem_surfaces: 1 surface, id 1 (inner skull), 2562 vertices, 5120 triangles
 ok &= expect(bem.size() == 1 && innerSkull.id == FIFFV_BEM_SURF_ID_BRAIN && innerSkull.np == 2562 && innerSkull.ntri == 5120 && (innerSkull.rr.row(0) - RowVector3f(0.0006128f, -0.007984f, 0.103732f)).norm() < 1e-6f && (innerSkull.nn.row(0) - RowVector3f(0.05623665f, -0.1050898f, 0.99287134f)).norm() < 1e-5f && BEMSurface::id_name(innerSkull.id) == "Brain",
@@ -275,7 +275,7 @@ ok &= expect(bem.size() == 1 && innerSkull.id == FIFFV_BEM_SURF_ID_BRAIN && inne
 
 Read a BEM model from FIFF, write it back and verify the round trip.
 
-````cpp title="src/examples/ex_read_bem/main.cpp, line 60"
+````cpp title="src/examples/ex_read_bem/main.cpp, line 52"
  * @param[in] bem    The BEM.
  * @param[in] file   Name of the file it was read from.
  */
@@ -296,14 +296,14 @@ void write_bem_figure(const BEMSurfaceSet& bem, const std::string& file)
 
 Coregistration workflow: fit digitizer points to the head surface with ICP.
 
-````cpp title="src/examples/ex_coreg/main.cpp, line 263"
+````cpp title="src/examples/ex_coreg/main.cpp, line 241"
 // read Bem
-BEMSurfaceSet bemHead(parser.value(bemOption).toStdU16String());
+BEMSurfaceSet bemHead(path_from_utf8(parser.value("bem")));
 std::shared_ptr<BEMSurface> bemSurface = std::make_shared<BEMSurface>(bemHead[0]);
 std::shared_ptr<SurfaceProjector> mneSurfacePoints = std::make_shared<SurfaceProjector>(*bemSurface);
 ````
 
-Also used in [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx).
+Also used in [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_interpolation](../../examples/viz/ex_interpolation.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx).
 
 ## Authors of this file
 

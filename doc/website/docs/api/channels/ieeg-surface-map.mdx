@@ -78,7 +78,7 @@ Equivalent to MNE-Python's `stc_near_sensors` for a surface. Contacts with a non
 
 iEEG in channels (channels/ieeg): group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 
-````cpp title="src/examples/ex_ieeg/main.cpp, line 100"
+````cpp title="src/examples/ex_ieeg/main.cpp, line 94"
 std::shared_ptr<BrainSurface> cortex = MeshFactory::createSphere(Eigen::Vector3f::Zero(), 0.029f, Color{200, 190, 180}, 5);
 cortex->setTissueType(BrainSurface::TissueBrain);
 const Eigen::MatrixX3f vertices = cortex->vertexPositions();

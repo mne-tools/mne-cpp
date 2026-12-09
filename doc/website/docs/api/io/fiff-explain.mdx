@@ -23,7 +23,7 @@ Every lookup returns an empty string for a value the table does not know.
 
 ```cpp title="src/examples/ex_core_api/main.cpp"
 // The block tree of a transform file, as MNE-C fiff_dir_tree prints it, with the names of tags and units
-FIFFStream transStream(QString(dir + "/all-trans.fif").toStdU16String());
+FIFFStream transStream(path_from_utf8(dir + "/all-trans.fif"));
 transStream.open();
 std::ostringstream tree;
 transStream.dirtree()->print(tree);
@@ -134,7 +134,7 @@ Name of a channel kind (FIFFV_*_CH), e.g.
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 331"
+````cpp title="src/examples/ex_core_api/main.cpp, line 322"
 std::ostringstream tree;
 transStream.dirtree()->print(tree);
 transStream.close();
@@ -142,8 +142,8 @@ const std::string transformTag = FIFFExplain::tag(FIFF_COORD_TRANS);            
 const std::string gradiometerUnit = FIFFExplain::unitMultiplier(FIFF_UNITM_F) + FIFFExplain::unit(FIFF_UNIT_T_M); // "fT/m"
 // mne.io.show_fiff(all-trans.fif): FIFFB_ROOT holding file ID (printed as the block id), dir pointer, free list,
 // 2 transforms and a NOP
-const QStringList treeLines = QString::fromStdString(tree.str()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-ok &= expect(treeLines.size() == 6 && treeLines[0].startsWith("999 = root") && treeLines[3] == "  222 = transform       [2]" && treeLines[5] == "}" && transformTag == "transform" && gradiometerUnit == "fT/m",
+const StringList treeLines = split(tree.str(), '\n', true);
+ok &= expect(treeLines.size() == 6 && treeLines[0].starts_with("999 = root") && treeLines[3] == "  222 = transform       [2]" && treeLines[5] == "}" && transformTag == "transform" && gradiometerUnit == "fT/m",
              "FIFFExplain/FIFFDirNode::print: the tree of all-trans.fif lists the blocks and tags mne.io.show_fiff shows");
 ````
 

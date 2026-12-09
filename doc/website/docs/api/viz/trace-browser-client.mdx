@@ -940,7 +940,7 @@ browser.set_annotations({{5000, 6500, Color{0, 90, 200}, "blink"}});
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 239"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 168"
 // The channels of the measurement info, as the trace browser shows them; it redraws on every change
 m_browser.set_source(&m_buffer);
 m_browser.set_overview_visible(false);
@@ -949,11 +949,10 @@ callbacks.channel_bad_toggled = [this](int channel, bool bad) {
     m_buffer.mark_bad(channel, bad);
 };
 m_browser.set_callbacks(std::move(callbacks));
-m_view = new RenderSurfaceView;
-m_view->setClient(&m_browser);
 m_buffer.add_listener([this](TraceBuffer::Change /*change*/) {
     m_browser.data_changed();
 });
+add_tiles(m_workspace, {{"Device", &m_panelView}, {"Display", &m_browser}});
 ````
 
 ## Authors of this file

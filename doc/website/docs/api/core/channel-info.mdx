@@ -22,8 +22,8 @@ Per-channel FIFF descriptor: identifiers, kind, calibration, coil type, channel-
 Holds the exact field set of the on-disk `fiffChInfoRec:` `scanno`, `logno`, `kind`, `range`, `cal`, `coil_type`, the embedded [`ChannelPosition`](/docs/api/core/channel-position) coil location, `unit` and `unit_mul`. The `ch_name` string lives next to the record because the FIFF stream stores it as a separate `FIFF_CH_NAME` tag in modern files.
 
 ```cpp title="src/examples/ex_core_api/main.cpp"
-Raw raw = read_raw_fif((dir + "/sample_audvis_trunc_raw.fif").toStdString()).value(); // reads the measurement info, raw data is read on demand
-const Info& info = raw.info;                                                          // channels, sampling rate, bads, projectors, digitizer, transforms
+Raw raw = read_raw_fif(dir + "/sample_audvis_trunc_raw.fif").value(); // reads the measurement info, raw data is read on demand
+const Info& info = raw.info;                                          // channels, sampling rate, bads, projectors, digitizer, transforms
 const ChannelInfo& first = info.chs[0];
 const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads); // good MEG channels
 ```
@@ -119,7 +119,7 @@ Formerly mne_check_chinfo (MNE C).
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 106"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 98"
 sphere->setTissueType(viz::BrainSurface::TissueSkin);
 snapshot.set_surface("bem_head", sphere);
 int magnetometers = 0;
@@ -140,7 +140,7 @@ for (const ChannelInfo& ch : info.chs) {
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 100"
+````cpp title="src/examples/ex_core_api/main.cpp, line 93"
 eeg.reserve(info.chs.size());
 Eigen::Vector3f center = Eigen::Vector3f::Zero();
 int magnetometers = 0;
@@ -161,7 +161,7 @@ for (const ChannelInfo& ch : info.chs) {
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 136"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 129"
  *
  * @return 0 for a planar gradiometer, 1 for a magnetometer, 2 for an EEG electrode, -1 otherwise.
  */

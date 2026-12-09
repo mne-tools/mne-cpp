@@ -102,21 +102,13 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-#include <QTemporaryDir>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <memory>
 #include <print>
@@ -283,15 +275,13 @@ void write_dipole_fit_figure(DipoleFitData& fitData, DipoleGuessGrid& guesses, c
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
-    QCommandLineParser parser;
-    QCommandLineOption dataOption("data", "MNE-CPP test data <dir>.", "dir",
-                                  QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data");
-    parser.addOption(dataOption);
-    parser.process(app);
-    const QString sampleAve = parser.value(dataOption) + "/MEG/sample/sample_audvis-ave.fif";
-    QTemporaryDir tmp;
-    bool ok = tmp.isValid();
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
+    CommandLineParser parser;
+    parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", appDir + "/../resources/data/mne-cpp-test-data"});
+    parser.process(argc, argv, "ex_inv_dipole_fit", MNE_CPP_VERSION);
+    const std::string sampleAve = parser.value("data") + "/MEG/sample/sample_audvis-ave.fif";
+    const TemporaryDirectory tmp("ex_inv_dipole_fit");
+    bool ok = tmp.is_valid();
 
     const Vector3f truePos(0.03f, 0.02f, 0.07f);
     const Vector3f trueMoment = (30e-9 * Vector3d(1.0, 0.0, 0.2).normalized()).cast<float>();
@@ -304,8 +294,8 @@ int main(int argc, char* argv[])
     // (5e-13 T/m gradiometers, 20 fT magnetometers).
     Vector3f r0(0.0f, 0.0f, 0.04f);
     std::unique_ptr<DipoleFitData> fitData(DipoleFitData::setup_dipole_fit_data(
-        {}, sampleAve.toStdString(), {}, &r0, nullptr, false, {}, {},
-        5e-13f, 20e-15f, 0.2e-6f, 0.1f, 0.1f, 0.1f, false, {sampleAve.toStdString()}, true, false));
+        {}, sampleAve, {}, &r0, nullptr, false, {}, {},
+        5e-13f, 20e-15f, 0.2e-6f, 0.1f, 0.1f, 0.1f, false, {sampleAve}, true, false));
     MatrixXf gain(fitData->nmeg, 3);
     const bool fieldOk = DipoleFitData::compute_dipole_field(*fitData, truePos, false, gain) == 0; // projected, not whitened
     VectorXf field = gain * trueMoment;
@@ -320,7 +310,7 @@ int main(int argc, char* argv[])
                  "DipoleFitData/DipoleGuessGrid/DipoleForward/ECD: one sample fits the dipole like mne.fit_dipole");
 
     // Hand the field to the pipeline as an evoked file with two samples.
-    EvokedSet evokedSet = read_evokeds(sampleAve.toStdU16String()).value();
+    EvokedSet evokedSet = read_evokeds(path_from_utf8(sampleAve)).value();
     Evoked evoked = evokedSet.evoked[0].pick_channels(StringList(fitData->ch_names.begin() + 0, fitData->ch_names.begin() + 0 + fitData->nmeg));
     evoked.info.bads.clear();
     evoked.data = field.cast<double>().replicate(1, 2);
@@ -331,20 +321,20 @@ int main(int argc, char* argv[])
     EvokedSet synthetic;
     synthetic.info = evoked.info;
     synthetic.evoked.push_back(evoked);
-    ok &= expect(write_evokeds(tmp.filePath("synthetic-ave.fif").toStdU16String(), synthetic).has_value(), "EvokedSet writes the synthetic field");
+    ok &= expect(write_evokeds(tmp.file_path("synthetic-ave.fif"), synthetic).has_value(), "EvokedSet writes the synthetic field");
 
     //! [inv_dipole_fit_usage]
     DipoleFitSettings settings; // the options of the MNE-C mne_dipole_fit tool
-    settings.measname = tmp.filePath("synthetic-ave.fif").toStdString();
+    settings.measname = utf8_from_path(tmp.file_path("synthetic-ave.fif"));
     settings.include_meg = true;
     settings.include_eeg = false;
     settings.guess_mindist = 0.0f;
     settings.tmin = 0.0f;
-    settings.dipname = tmp.filePath("fit.dat").toStdString(); // MNE-C .dat dipole file
+    settings.dipname = utf8_from_path(tmp.file_path("fit.dat")); // MNE-C .dat dipole file
     settings.checkIntegrity();
     DipoleFit fit(&settings);
     Dipole dipoles = fit.calculateFit();
-    const std::filesystem::path dipPath = tmp.filePath("fit.dip").toStdU16String();
+    const std::filesystem::path dipPath = tmp.file_path("fit.dip");
     const bool saved = dipoles.save_dipoles_dip(dipPath); // readable by mne.read_dipole
     const Dipole reread = Dipole::read_dipoles_dip(dipPath);
     //! [inv_dipole_fit_usage]

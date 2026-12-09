@@ -49,10 +49,10 @@ for (std::size_t c = 0; c < kChannels; ++c) {
 
 Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
 
-````cpp title="src/examples/ex_acq_scope/main.cpp, line 114"
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 110"
 ChannelStyle channelStyle(const StreamChannelInfo& channel)
 {
-    QString unit;
+    std::string unit;
     switch (channel.unit) {
         case StreamUnit::Volt:
             unit = "V";
@@ -70,7 +70,7 @@ ChannelStyle channelStyle(const StreamChannelInfo& channel)
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 846"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 824"
         const StreamInfo& info = *stream.info();
         std::printf("  %-12s %8.2f Hz %5zu channels, geometry %u x %u x %u\n", info.name.c_str(), info.sfreq, info.channels.size(),
                     info.geometry.shape[0], info.geometry.shape[1], info.geometry.shape[2]);

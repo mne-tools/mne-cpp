@@ -12,7 +12,7 @@ ML library: tensors, ONNX inference through the InferenceModel interface, and th
 
 <ExampleFacts name="ex_ml" />
 
-**Libraries:** [Machine Learning](../../api/ml/index.mdx), [Visualization](../../api/viz/index.mdx), [Machine Learning (ONNX)](../../api/ml-onnx/index.mdx)
+**Libraries:** [Machine Learning](../../api/ml/index.mdx), [Visualization](../../api/viz/index.mdx), [Base](../../api/base/index.mdx), [Machine Learning (ONNX)](../../api/ml-onnx/index.mdx)
 
 ## What it demonstrates
 
@@ -41,11 +41,12 @@ The documented classes this example uses most:
 | [`InferenceModel`](../../api/ml/inference-model.mdx) | Machine Learning |
 | [`ONNXModel`](../../api/ml-onnx/onnx-model.mdx) | Machine Learning (ONNX) |
 | [`ModelTrainer`](../../api/ml/model-trainer.mdx) | Machine Learning |
+| [`Expected`](../../api/base/expected.mdx) | Base |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
-| [`Font`](../../api/viz/font.mdx) | Visualization |
 
 ## Used in the API reference
 
+- [Expected](../../api/base/expected.mdx)
 - [InferenceBackendRegistry](../../api/ml/inference-backend-registry.mdx)
 - [InferenceModel](../../api/ml/inference-model.mdx)
 - [InferenceTensor](../../api/ml/inference-tensor.mdx)
@@ -78,6 +79,7 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
 #include <mne/ml/ml.h>
 #include <mne/viz/viz.h>
 #ifdef MNE_USE_ONNXRUNTIME
@@ -85,21 +87,15 @@ The documented classes this example uses most:
 #endif
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QFile>
-#include <QTemporaryDir>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <memory>
 #include <print>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -131,7 +127,6 @@ bool expect(bool condition, std::string_view what)
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
     bool ok = true;
 
     //! [tensor_usage]
@@ -218,12 +213,11 @@ int main(int argc, char* argv[])
 #endif
 
     //! [model_trainer_usage]
-    QTemporaryDir dir;
-    QFile script(dir.filePath("train.py"));
-    const bool written = script.open(QIODevice::WriteOnly) && script.write("import sys\nprint('trained on', sys.argv[1], 'epochs')\n") > 0;
-    script.close();
+    const TemporaryDirectory dir("ex_ml");
+    const std::filesystem::path script = dir.file_path("train.py");
+    const bool written = write_text_file(script, "import sys\nprint('trained on', sys.argv[1], 'epochs')\n").has_value();
     ModelTrainer trainer; // runs python3; a venv and pip install are configured via mne::PythonRunnerConfig
-    const mne::PythonRunnerResult result = trainer.run(script.fileName().toStdString(), {"5"});
+    const mne::PythonRunnerResult result = trainer.run(utf8_from_path(script), {"5"});
     //! [model_trainer_usage]
     if (trainer.runner().is_python_available()) {
         ok &= expect(written && result.success && result.std_out == "trained on 5 epochs" && trainer.check_prerequisites({"json", "no_such_package_xyz"}) == mne::StringList{"no_such_package_xyz"},

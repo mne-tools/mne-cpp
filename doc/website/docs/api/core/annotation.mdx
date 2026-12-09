@@ -25,7 +25,7 @@ Field-for-field counterpart of one row of ``mne.Annotations`` in MNE-Python. Ons
 MatrixXi firstThree = events.events.topRows(3);
 Annotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
 annotations.append(0.5, 1.0, "BAD_blink"); // onset s, duration s, description
-const std::filesystem::path csv = tmp.filePath("annot.csv").toStdString();
+const std::filesystem::path csv = tmp.file_path("annot.csv");
 const bool annotationsWritten = write_annotations(csv, annotations).has_value();
 const Annotations annotationsBack = read_annotations(csv).value(); // value() throws mne::Error
 const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("auditory"), info.sfreq, {{"auditory/left", 1}, {"auditory/right", 2}}, raw.first_samp);
@@ -56,7 +56,7 @@ const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("aud
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 116"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 110"
  * grid, with the channel names on the left, a title above and the time in seconds below.
  */
 viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
@@ -77,38 +77,38 @@ viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, dou
 
 Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
 
-````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 249"
-QCommandLineOption invFileOption("invOut", "Path to inverse <file>, which is to be written.", "file", "");
-QCommandLineOption stcFileOption("stcOut", "Path to stc <file>, which is to be written.", "file", "");
-QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "orig");
-QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
-QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
-QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
-QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 235"
+parser.add_option({{"invOut"}, "Path to inverse <file>, which is to be written.", "file", ""});
+parser.add_option({{"stcOut"}, "Path to stc <file>, which is to be written.", "file", ""});
+parser.add_option({{"surfType"}, "Surface type <type>.", "type", "orig"});
+parser.add_option({{"annotType"}, "Annotation type <type>.", "type", "aparc.a2009s"});
+parser.add_option({{"hemi"}, "Selected hemisphere <hemi>.", "hemi", "2"});
+parser.add_option({{"subject"}, "Selected subject <subject>.", "subject", "sample"});
+parser.add_option({{"subjectPath"}, "Selected subject path <subjectPath>.", "subjectPath", appDir + "/../resources/data/MNE-sample-data/subjects"});
 ````
 
 ### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 241"
-QCommandLineOption inputOption("fileIn", "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
-QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "inflated");
-QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
-QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
-QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
-QCommandLineOption fwdOption("fwd", "Path to forwad solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif");
-QCommandLineOption covFileOption("cov", "Path to the covariance <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
-QCommandLineOption evokedIndexOption("aveIdx", "The average <index> to choose from the average file.", "index", "1");
-QCommandLineOption eventsFileOption("eve", "Path to the event <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif");
-QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
-QCommandLineOption methodOption("method", "Inverse estimation <method>, i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"); //"MNE" | "dSPM" | "sLORETA"
-QCommandLineOption snrOption("snr", "The SNR value used for computation <snr>.", "snr", "1.0");                                //3.0;//0.1;//3.0;
-QCommandLineOption invFileOutOption("invOut", "Path to inverse <file>, which is to be written.", "file", "");
-QCommandLineOption stcFileOutOption("stcOut", "Path to stc <file>, which is to be written.", "file", "");
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 227"
+parser.add_help_option();
+parser.add_option({{"fileIn"}, "The input file <in>.", "in", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"});
+parser.add_option({{"surfType"}, "Surface type <type>.", "type", "inflated"});
+parser.add_option({{"annotType"}, "Annotation type <type>.", "type", "aparc.a2009s"});
+parser.add_option({{"subject"}, "Selected subject <subject>.", "subject", "sample"});
+parser.add_option({{"subjectPath"}, "Selected subject path <subjectPath>.", "subjectPath", appDir + "/../resources/data/MNE-sample-data/subjects"});
+parser.add_option({{"fwd"}, "Path to forwad solution <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif"});
+parser.add_option({{"cov"}, "Path to the covariance <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif"});
+parser.add_option({{"aveIdx"}, "The average <index> to choose from the average file.", "index", "1"});
+parser.add_option({{"eve"}, "Path to the event <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif"});
+parser.add_option({{"hemi"}, "Selected hemisphere <hemi>.", "hemi", "2"});
+parser.add_option({{"method"}, "Inverse estimation <method>, i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"});
+parser.add_option({{"snr"}, "The SNR value used for computation <snr>.", "snr", "1.0"});
+parser.add_option({{"invOut"}, "Path to inverse <file>, which is to be written.", "file", ""});
 ````
 
-Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
+Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

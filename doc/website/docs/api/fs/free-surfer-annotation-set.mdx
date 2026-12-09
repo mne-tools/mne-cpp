@@ -22,7 +22,7 @@ Container holding the lh and/or rh [`FreeSurferAnnotation`](/docs/api/fs/free-su
 Keyed on hemisphere id (0 = lh, 1 = rh). When loaded from a single atlas name both hemispheres share the same colortable layout, so cross-hemisphere region lookup is consistent. The set is intended to be aligned one-to-one with an [`FreeSurferSurfaceSet`](/docs/api/fs/free-surfer-surface-set) sharing the same subject and vertex count per hemisphere.
 
 ```cpp title="src/examples/ex_fs/main.cpp"
-FreeSurferAnnotationSet parcellation("sample", 2, "aparc", subjectsDir.toStdU16String());
+FreeSurferAnnotationSet parcellation("sample", 2, "aparc", path_from_utf8(subjectsDir));
 ```
 
 ---
@@ -275,7 +275,7 @@ Reads different annotation files and assembles them to a [`FreeSurferAnnotationS
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 105"
+````cpp title="src/examples/ex_fs/main.cpp, line 101"
  * @param[in] parcellation   The parcellation of both hemispheres.
  * @param[in] atlas          Name of the parcellation, for the caption.
  */
@@ -296,7 +296,7 @@ void writeParcellationFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotatio
 
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 
-````cpp title="src/examples/ex_plot_forward/main.cpp, line 77"
+````cpp title="src/examples/ex_plot_forward/main.cpp, line 66"
  *
  * @return Whether the figure was written.
  */
@@ -317,7 +317,7 @@ bool writeSourceSpaceFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotation
 
 Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
 
-````cpp title="src/examples/ex_read_fwd/main.cpp, line 82"
+````cpp title="src/examples/ex_read_fwd/main.cpp, line 74"
  * @param[in] subject       Subject name.
  * @param[in] subjectsDir   FreeSurfer subjects directory.
  */
@@ -334,7 +334,7 @@ void write_cluster_figure(const Forward& clustered, int total, FreeSurferAnnotat
             Log::warning("Cannot show the clusters: no white surface of '{}' in {}", subject, subjectsDir.string());
 ````
 
-Also used in [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
+Also used in [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

@@ -49,12 +49,12 @@ The documented classes this example uses most:
 |---|---|
 | [`Log`](../../api/base/log.mdx) | Base |
 | [`SourceEstimate`](../../api/inv/source-estimate.mdx) | Inverse |
+| [`CommandLineParser`](../../api/base/command-line-parser.mdx) | Base |
 | [`Evoked`](../../api/core/evoked.mdx) | Data Model |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`FontLibrary`](../../api/viz/font-library.mdx) | Visualization |
 | [`FontTextMetrics`](../../api/viz/font-text-metrics.mdx) | Visualization |
-| [`InverseOperator`](../../api/inv/inverse-operator.mdx) | Inverse |
 
 ## Source
 
@@ -87,18 +87,13 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <filesystem>
+#include <format>
 #include <iostream>
+#include <string>
 #include <vector>
 
 //=============================================================================================================
@@ -124,40 +119,32 @@ using namespace mne;
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Inverse MNE Example");
-    parser.addHelpOption();
+    CommandLineParser parser("Inverse MNE Example");
+    parser.add_help_option();
+    parser.add_option({{"ave"}, "Path to evoked <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"});
+    parser.add_option({{"inv"}, "Path to inverse operator <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-meg-eeg-inv.fif"});
+    parser.add_option({{"snr"}, "The <snr> value used for computation.", "snr", "3.0"});
+    parser.add_option({{"method"}, "Inverse estimation <method>, i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"});
+    parser.add_option({{"stcOut"}, "Path to stc <file>, which is to be written.", "file", ""});
+    parser.process(argc, argv, "ex_inverse_mne", MNE_CPP_VERSION);
 
-    QCommandLineOption evokedFileOption("ave", "Path to evoked <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif");
-    QCommandLineOption invFileOption("inv", "Path to inverse operator <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-meg-eeg-inv.fif");
-    QCommandLineOption snrOption("snr", "The <snr> value used for computation.", "snr", "3.0");
-    QCommandLineOption methodOption("method", "Inverse estimation <method>, i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM");
-    QCommandLineOption stcFileOption("stcOut", "Path to stc <file>, which is to be written.", "file", "");
+    const std::filesystem::path t_fileInv = path_from_utf8(parser.value("inv"));
 
-    parser.addOption(evokedFileOption);
-    parser.addOption(invFileOption);
-    parser.addOption(snrOption);
-    parser.addOption(methodOption);
-    parser.addOption(stcFileOption);
-    parser.process(app);
-
-    const std::filesystem::path t_fileInv = parser.value(invFileOption).toStdU16String();
-
-    float snr = parser.value(snrOption).toFloat();
-    QString method(parser.value(methodOption));
-    QString t_sFileNameStc(parser.value(stcFileOption));
+    float snr = static_cast<float>(to_double(parser.value("snr")).value_or(0.0));
+    std::string method = parser.value("method");
+    std::string t_sFileNameStc = parser.value("stcOut");
 
     double lambda2 = 1.0 / pow(snr, 2);
-    Log::debug("Start calculation with: SNR {} ; Lambda {} ; Method {} ; stc: {}", snr, lambda2, method.toStdString(), t_sFileNameStc.toStdString());
+    Log::debug("Start calculation with: SNR {} ; Lambda {} ; Method {} ; stc: {}", snr, lambda2, method, t_sFileNameStc);
 
     //
     //   Read the data first
     //
     // Without a baseline the DC offset of the average dominates the estimate
-    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), 0, {{-0.2f, 0.0f}}).value();
+    Evoked evoked = read_evoked(path_from_utf8(parser.value("ave")), 0, {{-0.2f, 0.0f}}).value();
 
     //
     //   Then the inverse operator
@@ -167,7 +154,7 @@ int main(int argc, char* argv[])
     //
     // Compute inverse solution
     //
-    MinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
+    MinimumNorm minimumNorm(inverse_operator, lambda2, method);
     SourceEstimate sourceEstimate = minimumNorm.calculateInverse(evoked);
 
     //
@@ -185,22 +172,22 @@ int main(int argc, char* argv[])
     }
     VectorXd peaks = sourceEstimate.data.cwiseAbs().rowwise().maxCoeff();
     LineChart courses;
-    courses.set_title(QString("%1 source time courses of '%2'").arg(method, evoked.comment).toStdString());
+    courses.set_title(std::format("{} source time courses of '{}'", method, evoked.comment));
     courses.set_x_label("Time [ms]");
-    courses.set_y_label(method.toStdString());
+    courses.set_y_label(method);
     for (int i = 0; i < 5; ++i) {
         Index source;
         peaks.maxCoeff(&source);
         peaks(source) = -1.0;
         const VectorXd row = sourceEstimate.data.row(source).transpose();
-        const QString hemi = sourceEstimate.nVerticesLh < 0 ? QString("source") : source < sourceEstimate.nVerticesLh ? QString("lh vertex")
-                                                                                                                      : QString("rh vertex");
-        courses.add_series(times, std::vector<double>(row.data(), row.data() + row.size()), QString("%1 %2").arg(hemi).arg(sourceEstimate.vertices(source)).toStdString());
+        const std::string hemi = sourceEstimate.nVerticesLh < 0 ? "source" : source < sourceEstimate.nVerticesLh ? "lh vertex"
+                                                                                                                 : "rh vertex";
+        courses.add_series(times, std::vector<double>(row.data(), row.data() + row.size()), std::format("{} {}", hemi, sourceEstimate.vertices(source)));
     }
-    FigureWriter::save(courses.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "time_courses", QString("%1 time courses of the five sources with the largest peak, SNR %2, baseline -200 to 0 ms.").arg(method).arg(snr).toStdString());
+    FigureWriter::save(courses.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "time_courses", std::format("{} time courses of the five sources with the largest peak, SNR {}, baseline -200 to 0 ms.", method, snr));
 
-    if (!t_sFileNameStc.isEmpty()) {
-        const std::filesystem::path stcPath = t_sFileNameStc.toStdU16String();
+    if (!t_sFileNameStc.empty()) {
+        const std::filesystem::path stcPath = path_from_utf8(t_sFileNameStc);
         if (auto written = sourceEstimate.write(stcPath); !written) {
             Log::warning("{}", written.error().what());
             return 1;

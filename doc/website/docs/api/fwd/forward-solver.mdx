@@ -31,22 +31,22 @@ Top-level driver for MEG/EEG forward-solution computation.
 
 ```cpp title="src/examples/ex_fwd_api/main.cpp"
 // mne_forward_solution --meg --eeg --accurate --label V1-lh.label with sphere models instead of a BEM
-const QString label = tmp.filePath("V1-lh.label"); // the hemisphere is taken from the "-lh.label" suffix
-QFile::copy(data + "/subjects/sample/label/lh.V1.label", label);
+const std::filesystem::path label = tmp.file_path("V1-lh.label"); // the hemisphere is taken from the "-lh.label" suffix
+std::filesystem::copy_file(path_from_utf8(data + "/subjects/sample/label/lh.V1.label"), label);
 auto settings = std::make_shared<ForwardSolverSettings>();
 settings->include_meg = true;
 settings->include_eeg = true;
 settings->accurate = true;
-settings->srcname = (data + "/subjects/sample/bem/sample-oct-6-src.fif").toStdString();
-settings->measname = rawFile.fileName().toStdString();
-settings->mriname = (data + "/MEG/sample/all-trans.fif").toStdString();
+settings->srcname = data + "/subjects/sample/bem/sample-oct-6-src.fif";
+settings->measname = rawFile;
+settings->mriname = data + "/MEG/sample/all-trans.fif";
 settings->r0 = origin;
 settings->eeg_sphere_rad = 0.09f;
 settings->mindist = 0.0f;
 settings->filter_spaces = false;
-settings->labels = {label.toStdU16String()};
+settings->labels = {label};
 settings->nlabel = 1;
-settings->solname = tmp.filePath("V1-fwd.fif").toStdString();
+settings->solname = utf8_from_path(tmp.file_path("V1-fwd.fif"));
 settings->pInfo = std::make_shared<Info>(raw.info);
 settings->checkIntegrity();
 auto fwd = std::make_shared<ForwardSolver>(settings)->calculateFwd();
@@ -116,8 +116,8 @@ Update the head position with a new device-to-head transform and recompute the M
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 345"
-settings->solname = tmp.filePath("V1-fwd.fif").toStdString();
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 335"
+settings->solname = utf8_from_path(tmp.file_path("V1-fwd.fif"));
 settings->pInfo = std::make_shared<Info>(raw.info);
 settings->checkIntegrity();
 auto fwd = std::make_shared<ForwardSolver>(settings)->calculateFwd();
@@ -132,10 +132,10 @@ ok &= expect(fwd && fwd->nsource == 78 && fwd->sol.data.rows() == 366 && near(fw
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 406"
-timer0.start();
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 397"
+const Clock::time_point start0 = Clock::now();
 std::shared_ptr<ForwardSolver> pFwdComputer = std::make_shared<ForwardSolver>(pSettings);
-fTime0 = timer0.elapsed();
+const float fTime0 = msSince(start0);
 ````
 
 ## Authors of this file

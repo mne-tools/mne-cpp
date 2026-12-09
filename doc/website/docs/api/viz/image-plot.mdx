@@ -359,11 +359,11 @@ for (int px = 0; px < scImage.width(); ++px) {
 
 Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data.
 
-````cpp title="src/examples/ex_plot_raw/main.cpp, line 161"
+````cpp title="src/examples/ex_plot_raw/main.cpp, line 150"
 const double limit = gradData.cwiseAbs().maxCoeff();
 ImagePlot imagesc;
 imagesc.set_data(gradData);
-imagesc.set_title(QString("%1 gradiometers").arg(grads.size()).toStdString());
+imagesc.set_title(std::format("{} gradiometers", grads.size()));
 imagesc.set_x_label("Time [s]");
 imagesc.set_y_label("Gradiometer");
 imagesc.set_colorbar_label("fT/cm");
@@ -376,7 +376,7 @@ imagesc.set_extent(times(0, 0), times(0, times.cols() - 1), grads.size(), 1);
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 149"
+````cpp title="src/examples/ex_connectivity/main.cpp, line 138"
  *
  * @return The weight of every pair of nodes as an image plot.
  */

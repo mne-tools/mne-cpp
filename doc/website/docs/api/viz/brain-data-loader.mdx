@@ -192,7 +192,7 @@ ok &= expect(helmet && helmet->vertexCount() > 0 && helmetMax.z() > 0.04f && !no
 
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 
-````cpp title="src/examples/ex_plot_forward/main.cpp, line 82"
+````cpp title="src/examples/ex_plot_forward/main.cpp, line 71"
 const SourceSpaces sourceSpace = BrainDataLoader::loadSourceSpace(fwdPath);
 if (sourceSpace.size() < 2 || surfaces.size() < 2) {
     return false;

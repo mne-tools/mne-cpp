@@ -20,7 +20,7 @@ struct mne::DeviceInfo
 The acquisition device of a measurement (FIFFB_DEVICE), the counterpart of info["device_info"] in MNE-Python.
 
 ```cpp title="src/examples/ex_acq_record/main.cpp"
-Raw raw = read_raw_fif(QString::fromStdString(path).toStdString()).value();
+Raw raw = read_raw_fif(path).value();
 const DeviceInfo& recorded = raw.info.device_info; // backend, device and source id of the recording
 std::printf("%s: %d channels, samples %d to %d, device %s '%s' (%s)\n", path.c_str(), raw.info.nchan,
             raw.first_samp, raw.last_samp, recorded.type.c_str(), recorded.model.c_str(),
@@ -52,8 +52,8 @@ std::printf("%s: %d channels, samples %d to %d, device %s '%s' (%s)\n", path.c_s
 
 Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
 
-````cpp title="src/examples/ex_acq_record/main.cpp, line 104"
-Raw raw = read_raw_fif(QString::fromStdString(path).toStdString()).value();
+````cpp title="src/examples/ex_acq_record/main.cpp, line 100"
+Raw raw = read_raw_fif(path).value();
 const DeviceInfo& recorded = raw.info.device_info; // backend, device and source id of the recording
 std::printf("%s: %d channels, samples %d to %d, device %s '%s' (%s)\n", path.c_str(), raw.info.nchan,
             raw.first_samp, raw.last_samp, recorded.type.c_str(), recorded.model.c_str(),

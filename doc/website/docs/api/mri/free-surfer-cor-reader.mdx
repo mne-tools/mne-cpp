@@ -25,7 +25,7 @@ Ported from `make_cor_set()` in MNE C `mne_make_cor_set` by Matti Hamalainen.
 
 ```cpp title="src/examples/ex_mri/main.cpp"
 std::vector<MRISlice> corSlices;
-FreeSurferCORReader::read(corDir.toStdString(), corSlices);
+FreeSurferCORReader::read(utf8_from_path(corDir), corSlices);
 ```
 
 ---
@@ -67,9 +67,9 @@ Expects files named COR-001 through COR-256, each containing 256×256 unsigned c
 
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
-````cpp title="src/examples/ex_mri/main.cpp, line 272"
+````cpp title="src/examples/ex_mri/main.cpp, line 261"
 std::vector<MRISlice> corSlices;
-FreeSurferCORReader::read(corDir.toStdString(), corSlices);
+FreeSurferCORReader::read(utf8_from_path(corDir), corSlices);
 ok &= expect(corSlices.size() == 256 && corSlices[7].pixels.size() == 256 * 256 && corSlices[7].pixels[0] == 7,
              std::format("COR set: {} slices of 256x256, slice 7 holds 7", corSlices.size()));
 ````

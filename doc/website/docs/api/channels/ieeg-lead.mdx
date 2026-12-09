@@ -47,7 +47,7 @@ const IEEGLead& lead = implantation.leads().front(); // contacts ordered LA1, LA
 
 iEEG in channels (channels/ieeg): group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 
-````cpp title="src/examples/ex_ieeg/main.cpp, line 251"
+````cpp title="src/examples/ex_ieeg/main.cpp, line 244"
 const IEEGImplantation implantation(contacts, "ACPC");
 const IEEGLead& lead = implantation.leads().front(); // contacts ordered LA1, LA2, LA3
 // read_implantation_bids("sub-01_electrodes.tsv") reads the same from BIDS iEEG

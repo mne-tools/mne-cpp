@@ -100,16 +100,6 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtCore/QCoreApplication>
-#include <QFile>
-#include <QCommandLineParser>
-#include <QGenericMatrix>
-#include <QElapsedTimer>
-
-//=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
@@ -122,7 +112,9 @@ The documented classes this example uses most:
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
+#include <filesystem>
 #include <format>
 #include <iostream>
 #include <memory>
@@ -263,57 +255,48 @@ void write_head_position_figure(const MatrixXd& position, const std::vector<doub
 
 int main(int argc, char* argv[])
 {
-    QElapsedTimer timer;
-    QCoreApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
+    using Clock = std::chrono::steady_clock;
+    Clock::time_point timer = Clock::now();
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("hpiFit Example");
-    parser.addHelpOption();
+    CommandLineParser parser("hpiFit Example");
+    parser.add_help_option();
     Log::info("Please download the mne-cpp-test-data folder from Github (mne-tools) into mne-cpp/resources/data.");
 
-    QCommandLineOption inFile("fileIn", "The input file.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif");
-    QCommandLineOption inWindow("window", "The window size for the HPI fit in ms.", "in", "400");
-    QCommandLineOption inStep("step", "The step size in ms.", "in", "10");
-    QCommandLineOption inFreqs("freqs", "The frequencies used.", "in", "154,158,161,166");
-    QCommandLineOption inSave("save", "Store the fitting results [0,1].", "in", "0");
-    QCommandLineOption inVerbose("verbose", "Print to command line [0,1].", "in", "1");
-    QCommandLineOption inFast("fast", "Do fast fits [0,1].", "in", "0");
-    QCommandLineOption outName("fileOut", "The output file name for movement data.", "out", "position.txt");
-    QCommandLineOption inMaxFilter("maxfilter", "MaxFilter head positions of the input file, for comparison in the figure.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/Result/ref_hpiFit_pos.txt");
 
-    parser.addOption(inFile);
-    parser.addOption(inWindow);
-    parser.addOption(inStep);
-    parser.addOption(inFreqs);
-    parser.addOption(inSave);
-    parser.addOption(inVerbose);
-    parser.addOption(inFast);
-    parser.addOption(outName);
-    parser.addOption(inMaxFilter);
+    parser.add_option({{"fileIn"}, "The input file.", "in", appDir + "/../resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif"});
+    parser.add_option({{"window"}, "The window size for the HPI fit in ms.", "in", "400"});
+    parser.add_option({{"step"}, "The step size in ms.", "in", "10"});
+    parser.add_option({{"freqs"}, "The frequencies used.", "in", "154,158,161,166"});
+    parser.add_option({{"save"}, "Store the fitting results [0,1].", "in", "0"});
+    parser.add_option({{"verbose"}, "Print to command line [0,1].", "in", "1"});
+    parser.add_option({{"fast"}, "Do fast fits [0,1].", "in", "0"});
+    parser.add_option({{"fileOut"}, "The output file name for movement data.", "out", "position.txt"});
+    parser.add_option({{"maxfilter"}, "MaxFilter head positions of the input file, for comparison in the figure.", "in", appDir + "/../resources/data/mne-cpp-test-data/Result/ref_hpiFit_pos.txt"});
 
-    parser.process(a);
+    parser.process(argc, argv, "ex_hpiFit", MNE_CPP_VERSION);
 
-    float fWindow = parser.value(inWindow).toFloat() / 1000.0; // convert to seconds
+    float fWindow = static_cast<float>(to_double(parser.value("window")).value_or(0.0)) / 1000.0; // convert to seconds
     if (fWindow <= 0.0) {
         // check for proper buffer size
         Log::warning("Window <= 0. Window was set to 200 ms.");
         fWindow = 0.2f;
     }
-    float fStep = parser.value(inStep).toFloat() / 1000; // convert to seconds
+    float fStep = static_cast<float>(to_double(parser.value("step")).value_or(0.0)) / 1000; // convert to seconds
     if (fStep <= 0.0) {
         // check for proper step size
         Log::warning("Step <= 0. Step size was set to 0.1 seconds.");
         fStep = 0.1f;
     }
-    QStringList lFreqs = parser.value(inFreqs).split(",");
-    bool bSave = parser.value(inSave).toInt();
-    bool bVerbose = parser.value(inVerbose).toInt();
-    bool bFast = parser.value(inFast).toInt();
-    QString sNameOut(parser.value(outName));
+    const StringList lFreqs = split(parser.value("freqs"), ',');
+    bool bSave = to_int(parser.value("save")).value_or(0);
+    bool bVerbose = to_int(parser.value("verbose")).value_or(0);
+    bool bFast = to_int(parser.value("fast")).value_or(0);
+    std::string sNameOut = parser.value("fileOut");
 
     // Init data loading and writing
-    Raw raw = read_raw_fif(parser.value(inFile).toStdString()).value();
+    Raw raw = read_raw_fif(parser.value("fileIn")).value();
     std::shared_ptr<Info> pInfo = std::make_shared<Info>(raw.info);
 
     // Setup comparison of transformation matrices
@@ -341,8 +324,8 @@ int main(int argc, char* argv[])
 
     // setup informations for HPI fit (VectorView)
     std::vector<int> vecFreqs(lFreqs.size());
-    for (int i = 0; i < lFreqs.size(); i++) {
-        vecFreqs[i] = lFreqs[i].toInt();
+    for (std::size_t i = 0; i < lFreqs.size(); i++) {
+        vecFreqs[i] = to_int(lFreqs[i]).value_or(0);
     }
 
     std::vector<double> vecError(lFreqs.size());
@@ -365,12 +348,9 @@ int main(int argc, char* argv[])
     infoTemp.make_projector(matProjectors);
 
     //set columns of matrix to zero depending on bad channels indexes
-    for (qint32 j = 0; j < static_cast<int>(infoTemp.bads.size()); ++j) {
+    for (int j = 0; j < static_cast<int>(infoTemp.bads.size()); ++j) {
         matProjectors.col(mne::index_of(infoTemp.ch_names, infoTemp.bads.at(j))).setZero();
     }
-
-    // if debugging files are necessary set bDoDebug = true;
-    QString sHPIResourceDir = QCoreApplication::applicationDirPath() + "/HPIFittingDebug";
 
     HPIDataUpdater hpiDataUpdater = HPIDataUpdater(pInfo);
     HPIFit HPI = HPIFit(hpiDataUpdater.getSensors());
@@ -387,7 +367,7 @@ int main(int argc, char* argv[])
     }
 
     // order frequencies
-    timer.start();
+    timer = Clock::now();
     hpiDataUpdater.prepareDataAndProjectors(matData, matProjectors);
     const auto& matProjectedData = hpiDataUpdater.getProjectedData();
     const auto& matPreparedProjectors = hpiDataUpdater.getProjectors();
@@ -419,7 +399,7 @@ int main(int argc, char* argv[])
             return -1;
         }
 
-        timer.start();
+        timer = Clock::now();
         hpiDataUpdater.prepareDataAndProjectors(matData, matProjectors);
         const auto& matProjectedDataLoop = hpiDataUpdater.getProjectedData();
         const auto& matPreparedProjectorsLoop = hpiDataUpdater.getProjectors();
@@ -427,7 +407,7 @@ int main(int argc, char* argv[])
                 matPreparedProjectorsLoop,
                 hpiModelParameters,
                 matCoilsHead);
-        fTimer = timer.elapsed();
+        fTimer = static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - timer).count());
 
         HPIFit::storeHeadPosition(vecTime(i), HPI.devHeadTrans.trans, matPosition, HPI.GoF, HPI.errorDistances);
         matPosition(i, 9) = fTimer;
@@ -443,7 +423,7 @@ int main(int argc, char* argv[])
     Log::info("Iterations: {} Average GoF: {} % Average Error: {} mm Average Duration: {} ms", vecTime.size(), matPosition.col(7).mean() * 100, matPosition.col(8).mean() * 1000, matPosition.col(9).mean());
 
     if (bSave) {
-        mne::write_matrix(matPosition, QString(QCoreApplication::applicationDirPath() + "/MNE-sample-data/" + sNameOut).toStdString());
+        mne::write_matrix(matPosition, path_from_utf8(appDir + "/MNE-sample-data/" + sNameOut));
     }
 
     // Each fit starts iQuantumT samples after the previous one
@@ -452,8 +432,8 @@ int main(int argc, char* argv[])
         vecFitTimes[i] = vecTime(static_cast<Index>(i)) * iQuantumT / pInfo->sfreq;
     }
     MatrixXd matMaxFilter;
-    if (QFile::exists(parser.value(inMaxFilter))) {
-        mne::read_matrix(matMaxFilter, parser.value(inMaxFilter).toStdString());
+    if (std::filesystem::exists(path_from_utf8(parser.value("maxfilter")))) {
+        mne::read_matrix(matMaxFilter, path_from_utf8(parser.value("maxfilter")));
     }
     write_head_position_figure(matPosition, vecFitTimes, fWindow, matMaxFilter, pInfo->dev_head_t);
 }

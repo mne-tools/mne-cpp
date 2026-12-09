@@ -32,7 +32,7 @@ magnetometer.chNumber = 111; // numbers ending in 1 are magnetometers
 magnetometer.position = Vector3d(-0.1066, 0.0464, -0.0604);
 magnetometer.imbalance = VectorXd::Constant(1, 0.996645); // calibration factor
 calibration.push_back(magnetometer);
-const std::filesystem::path calPath = dir.filePath("sss_cal.dat").toStdString(); // MaxFilter's format
+const std::filesystem::path calPath = dir.file_path("sss_cal.dat"); // MaxFilter's format
 const bool calWritten = calibration.write(calPath).has_value();
 const auto calBack = FineCalibration::read(calPath);
 ```
@@ -166,14 +166,14 @@ Each line has 14 or 16 whitespace-separated columns (see the class description);
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 269"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 258"
 FineCalibration calibration;
 FineCalibrationEntry magnetometer;
 magnetometer.chNumber = 111; // numbers ending in 1 are magnetometers
 magnetometer.position = Vector3d(-0.1066, 0.0464, -0.0604);
 magnetometer.imbalance = VectorXd::Constant(1, 0.996645); // calibration factor
 calibration.push_back(magnetometer);
-const std::filesystem::path calPath = dir.filePath("sss_cal.dat").toStdString(); // MaxFilter's format
+const std::filesystem::path calPath = dir.file_path("sss_cal.dat"); // MaxFilter's format
 const bool calWritten = calibration.write(calPath).has_value();
 const auto calBack = FineCalibration::read(calPath);
 ok &= expect(calWritten && calBack && calBack->size() == 1 && calBack->gain_vector()(0) == 0.996645 && calBack->find(111)->position.isApprox(magnetometer.position),

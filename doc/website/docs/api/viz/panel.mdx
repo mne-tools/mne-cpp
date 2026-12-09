@@ -286,11 +286,32 @@ Stores the panel in `store`, under the keys `load()` reads.
 
 ## Used in examples
 
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 85"
+/** The settings, transport and recordings of the window, without a toolkit: a viz::Panel shown by a PanelView. */
+class DevicePanel : public Panel
+{
+public:
+    explicit DevicePanel(const std::vector<DeviceSchemeInfo>& schemes)
+    : Panel("ExAcqDevices", "Device")
+    {
+        set_width(400);
+        SettingsForm& f = form();
+        f.add_info("status", "Status", "IDLE");
+        StringList names;
+        names.reserve(schemes.size());
+        for (const DeviceSchemeInfo& scheme : schemes) {
+            names.push_back(scheme.scheme);
+````
+
 ### [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx)
 
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 
-````cpp title="src/examples/ex_plot_forward/main.cpp, line 152"
+````cpp title="src/examples/ex_plot_forward/main.cpp, line 141"
 Canvas canvas(3 * kWidth, kTitle + kHeight, Color::white());
 canvas.set_antialiasing(true);
 canvas.set_font(font);

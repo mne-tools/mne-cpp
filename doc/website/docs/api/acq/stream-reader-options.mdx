@@ -82,7 +82,7 @@ auto controller = input->stream().reader(StreamReader::ReadMode::LowLatency);
 
 Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
 
-````cpp title="src/examples/ex_acq_record/main.cpp, line 112"
+````cpp title="src/examples/ex_acq_record/main.cpp, line 108"
 // fiff:// replays a raw file as a source in its native format, with the trigger channel's changes as events.
 register_fiff_scheme();                                                                         // once per program; loading mne_acq_fiff registers nothing
 auto replay = AcquisitionDevice::open(DeviceURI{"fiff", path, {{"realtime", "0"}}}.toString()); // as fast as possible

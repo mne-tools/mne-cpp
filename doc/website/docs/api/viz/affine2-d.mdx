@@ -111,7 +111,7 @@ No example of its own: Affine transform recorded by Canvas::translate(), rotate(
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 676"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 654"
     const Affine2D shift = Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (Command command : panel.commands) {

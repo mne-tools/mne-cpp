@@ -55,7 +55,7 @@ const FIFFDirEntry firstBuffer = rawdir.front().ent;
 
 FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 103"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 93"
 // The raw data directory: one FIFFRawDir per data buffer, each pointing at its FIFFDirEntry in the file.
 const std::vector<FIFFRawDir>& rawdir = fiff_raw_source(raw)->rawdir;
 int samples = 0;

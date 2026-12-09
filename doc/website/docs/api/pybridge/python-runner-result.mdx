@@ -40,7 +40,7 @@ const PythonRunnerResult run = python.run_code("import sys\nprint('[progress] 50
 
 Python bridge: run a script with arguments and progress reporting, and read a matrix NumPy prints.
 
-````cpp title="src/examples/ex_pybridge/main.cpp, line 66"
+````cpp title="src/examples/ex_pybridge/main.cpp, line 60"
 // A matrix a successful run printed, one row per line, or nothing
 std::optional<MatrixXd> matrix_from(const PythonRunnerResult& result)
 {

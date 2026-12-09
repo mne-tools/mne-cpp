@@ -27,16 +27,16 @@ This defines a source space
 
 ```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
 // A FreeSurfer surface with its curvature and the volume geometry from the file footer
-const auto white = SourceSpace::load_surface((data + "/subjects/sample/surf/lh.white").toStdU16String(), (data + "/subjects/sample/surf/lh.curv").toStdU16String());
+const auto white = SourceSpace::load_surface(path_from_utf8(data + "/subjects/sample/surf/lh.white"), path_from_utf8(data + "/subjects/sample/surf/lh.curv"));
 const MRIVolume& geometry = *white->vol_geom; // sizes and centre in mm, as in the file
 ```
 
 ```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
 // Drop sources outside the inner skull or closer than 5 mm to it (mne make_forward_solution(mindist=5))
 std::vector<std::unique_ptr<SourceSpace>> spaces;
-SourceSpace::read_source_spaces(srcPath.toStdU16String(), spaces);
-const mne::Transform mriHeadT = read_trans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
-SourceSpace::filter_source_spaces(0.005f, (data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String(), mriHeadT, spaces, nullptr, true);
+SourceSpace::read_source_spaces(path_from_utf8(srcPath), spaces);
+const mne::Transform mriHeadT = read_trans(path_from_utf8(data + "/MEG/sample/all-trans.fif"), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
+SourceSpace::filter_source_spaces(0.005f, path_from_utf8(data + "/subjects/sample/bem/sample-5120-bem.fif"), mriHeadT, spaces, nullptr, true);
 ```
 
 ### Inheritance
@@ -338,7 +338,7 @@ Vertices of a subject's surfaces nearest to an icosahedron of the given grade (m
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 119"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 113"
  * @param[in] src      The source space, MRI coordinates.
  * @param[in] kept     The filtered source spaces, for which sources are in use.
  */
@@ -359,7 +359,7 @@ void write_source_space_figure(const BEMSurface& skull, const SourceSpaces& src,
 
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 
-````cpp title="src/examples/ex_plot_forward/main.cpp, line 109"
+````cpp title="src/examples/ex_plot_forward/main.cpp, line 98"
 const Eigen::VectorXi& labelIds = annotation->second.getLabelIds();
 const SourceSpace& space = sourceSpace[hemi];
 std::map<int, std::vector<Eigen::Vector3f>> byParcel;

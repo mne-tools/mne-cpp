@@ -40,7 +40,7 @@ const Annotations flatSpans = annotate_amplitude(loose, info, kSFreq, amplitude,
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 307"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 300"
 MatrixXd loose = data;
 loose.row(3).segment(250, 50).setConstant(loose(3, 250));
 AnnotateAmplitudeParams amplitude;

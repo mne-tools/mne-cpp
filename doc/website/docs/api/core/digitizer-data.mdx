@@ -72,7 +72,7 @@ Sets mri_fids to the cardinal points moved into MRI coordinates by head_mri_t_ad
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 344"
+````cpp title="src/examples/ex_core_api/main.cpp, line 335"
 DigitizerData digData;
 digData.points = info.dig;
 digData.coord_frame = FIFFV_COORD_HEAD;
@@ -86,7 +86,7 @@ ok &= expect(digData.nfids() == 3 && (Map<Vector3f>(digData.mri_fids[0].r) - Vec
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 421"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 403"
     const DigitizerData& digData = *read;
     std::cout << "Digitizer data found.\n";
     std::cout << "Number of digitizer points: " << digData.points.size() << "\n";

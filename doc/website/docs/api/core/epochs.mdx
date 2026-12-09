@@ -28,7 +28,7 @@ class mne::Epochs
 The static helpers cut continuous data matrices into fixed-length epochs and concatenate and average them, as `mne.make_fixed_length_epochs` and `mne.concatenate_epochs`.
 
 ```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
-const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
+const Raw raw = read_raw_fif(data + "/MEG/sample/sample_audvis_trunc_raw.fif").value();
 const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection
 Epochs epochs = Epochs::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
@@ -40,17 +40,17 @@ Evoked evoked = epochs.average(raw.info, raw.first_samp, raw.last_samp);
 // Peak-to-peak rejection like mne.Epochs(reject=...): flagged epochs stay in the list with bReject set
 const std::map<std::string, double> reject{{"grad", 1.6e-14}, {"eeg", 1.6e-8}};
 Epochs checked = Epochs::readEpochs(raw, events.events, -0.1f, 0.3f, 1, reject);
-QList<int> keptEpochs;
+std::vector<int> keptEpochs;
 for (int i = 0; i < std::ssize(checked); ++i) {
     if (!checked.at(i)->bReject) {
-        keptEpochs << i;
+        keptEpochs.push_back(i);
     }
 }
 const bool firstIsClean = !Epochs::checkForArtifact(firstEpoch.data, raw.info, reject);
 ```
 
 ```cpp title="src/examples/ex_fiff_structure/main.cpp"
-Raw raw = read_raw_fif(rawPath.toStdString()).value();
+Raw raw = read_raw_fif(rawPath).value();
 MatrixXd data;
 MatrixXd times;
 ok &= raw.read_raw_segment(data, times); // all 6007 samples
@@ -450,8 +450,8 @@ Convenience method to get a list of data matrices from epoch structures, suitabl
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 361"
-const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 351"
+const Raw raw = read_raw_fif(data + "/MEG/sample/sample_audvis_trunc_raw.fif").value();
 const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection
 Epochs epochs = Epochs::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
@@ -469,7 +469,7 @@ ok &= expect(evoked.nave == 6 && near(evoked.data.topRows(306).norm(), 6.0801191
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 207"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 200"
 constexpr double kTmin = -0.1;
 const std::vector<EpochData> epochs = Epochs::extractEpochs(raw, events, kSFreq, kTmin, 0.4, std::pair(kTmin, 0.0), 0.0, codes);
 std::vector<EpochData> targets;
@@ -488,7 +488,7 @@ ok &= expect(epochs.size() == 40 && evoked.cols() == 126 && std::fabs(evoked(0, 
 
 FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 92"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 82"
 MatrixXd times;
 ok &= raw.read_raw_segment(data, times); // all 6007 samples
 const double sfreq = raw.info.sfreq;

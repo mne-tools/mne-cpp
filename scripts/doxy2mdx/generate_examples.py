@@ -107,7 +107,8 @@ KEY_CLASSES = 8
 # Every example installs the logger; listing it as key API says nothing.
 BOILERPLATE = {"MNELogger"}
 RELATED = 5
-OPTION = re.compile(r'QCommandLineOption\s+\w+\(\s*(\{[^}]*\}|"[^"]*")\s*,\s*"((?:[^"\\]|\\.)*)"')
+# An option of mne::CommandLineParser: parser.add_option({{"name", "alias"}, "description", ...})
+OPTION = re.compile(r'add_option\(\s*\{\s*\{([^}]*)\}\s*,\s*"((?:[^"\\]|\\.)*)"')
 
 
 def api_slug(lib: str) -> str:
@@ -351,7 +352,9 @@ def render(name: str, src: Path, refs: list[tuple[str, str]], know: kn.Knowledge
     lines += ["## Build and run", ""]
     if data:
         lines += ["Needs " + " and ".join(data) + ".", ""]
-    options = [(o.replace('"', "").strip("{}").replace(",", ", "), d) for o, d in OPTION.findall(main)]
+    # The options of the program's own command line, not those of a parser it only demonstrates
+    parses_arguments = re.search(r"\.(?:process|parse)\(\s*argc\b", re.sub(r"//.*", "", main)) is not None
+    options = [(", ".join(re.findall(r'"([^"]*)"', o)), d) for o, d in OPTION.findall(main)] if parses_arguments else []
     lines += ["```bash", f"cmake --build build/developer-dynamic --target {name}",
               f"./out/Release/examples/{name}" + (" --help" if options else ""), "```", ""]
     if options:

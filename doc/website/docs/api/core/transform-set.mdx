@@ -24,9 +24,9 @@ Head -&gt; surface RAS (the FreeSurfer MRI frame) comes from the coregistration,
 ```cpp title="src/examples/ex_core_api/main.cpp"
 // Head -> MRI -> RAS -> MNI Talairach -> Talairach, as mne_analyze reports a picked location
 TransformSet chain;
-read_trans_chain((dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif").toStdString(), chain); // surface RAS -> RAS of the MRI set
-read_trans_chain((dir + "/all-trans.fif").toStdString(), chain);                                         // the coregistration, head -> MRI
-chain.addTalairach(read_mni_transform(MNE_TALAIRACH_XFM));                                               // the subject's mri/transforms/talairach.xfm
+read_trans_chain(dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif", chain); // surface RAS -> RAS of the MRI set
+read_trans_chain(dir + "/all-trans.fif", chain);                                         // the coregistration, head -> MRI
+chain.addTalairach(read_mni_transform(MNE_TALAIRACH_XFM));                               // the subject's mri/transforms/talairach.xfm
 MatrixX3f headPoints(1, 3);
 headPoints << 0.03f, -0.02f, 0.12f;
 const MatrixX3f mni = chain.headToMni(headPoints);
@@ -118,12 +118,12 @@ Maps MNI Talairach coordinates to FreeSurfer Talairach coordinates, using the tr
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 255"
+````cpp title="src/examples/ex_core_api/main.cpp, line 246"
 // Head -> MRI -> RAS -> MNI Talairach -> Talairach, as mne_analyze reports a picked location
 TransformSet chain;
-read_trans_chain((dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif").toStdString(), chain); // surface RAS -> RAS of the MRI set
-read_trans_chain((dir + "/all-trans.fif").toStdString(), chain);                                         // the coregistration, head -> MRI
-chain.addTalairach(read_mni_transform(MNE_TALAIRACH_XFM));                                               // the subject's mri/transforms/talairach.xfm
+read_trans_chain(dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif", chain); // surface RAS -> RAS of the MRI set
+read_trans_chain(dir + "/all-trans.fif", chain);                                         // the coregistration, head -> MRI
+chain.addTalairach(read_mni_transform(MNE_TALAIRACH_XFM));                               // the subject's mri/transforms/talairach.xfm
 MatrixX3f headPoints(1, 3);
 headPoints << 0.03f, -0.02f, 0.12f;
 const MatrixX3f mni = chain.headToMni(headPoints);

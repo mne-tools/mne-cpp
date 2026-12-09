@@ -36,13 +36,13 @@ The documented classes this example uses most:
 | Class | Library |
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
-| [`RenderSurfaceClient`](../../api/viz/render-surface-client.mdx) | Visualization |
+| [`WorkbenchHost`](../../api/viz/workbench-host.mdx) | Visualization |
 | [`BrainSceneView`](../../api/viz/brain-scene-view.mdx) | Visualization |
+| [`RenderSurfaceClient`](../../api/viz/render-surface-client.mdx) | Visualization |
 | [`MeshFactory`](../../api/viz/mesh-factory.mdx) | Visualization |
+| [`WorkbenchHostOptions`](../../api/viz/workbench-host-options.mdx) | Visualization |
 | [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
 | [`ElectrodeObject`](../../api/viz/electrode-object.mdx) | Visualization |
-| [`IEEGContact`](../../api/channels/ieeg-contact.mdx) | Channels |
-| [`Image`](../../api/viz/image.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -90,7 +90,11 @@ The documented classes this example uses most:
 - [TileWorkspace](../../api/viz/tile-workspace.mdx)
 - [VertexData](../../api/viz/vertex-data.mdx)
 - [ViewVisibilityProfile](../../api/viz/view-visibility-profile.mdx)
+- [WorkbenchHostOptions](../../api/viz/workbench-host-options.mdx)
+- [WorkbenchHost](../../api/viz/workbench-host.mdx)
 - [WorkbenchTile](../../api/viz/workbench-tile.mdx)
+- [QtWorkbenchHost](../../api/viz-qt/qt-workbench-host.mdx)
+- [WorkbenchWindow](../../api/viz-qt/workbench-window.mdx)
 
 ## Source
 
@@ -106,7 +110,7 @@ The documented classes this example uses most:
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    The choice of the window that shows a brain scene or other render surface clients, and the workbench of
+ * @brief    The choice of the backend of an example window, the run loop with a frame limit, and the workbench of
  *           several clients.
  */
 
@@ -116,39 +120,92 @@ The documented classes this example uses most:
 
 #include "brain_scene_window.h"
 
-#include <mne/viz/viz.h>
-
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <cstdio>
+#include <optional>
 #include <string_view>
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-int show_surface(const char* backend, mne::viz::RenderSurfaceClient& client, const char* title, int frames)
+std::unique_ptr<mne::viz::WorkbenchHost> make_window_host(const std::string& backend, const std::string& title, int width, int height)
 {
-    const std::string_view name = backend ? backend : "";
-    if (name == "qt") {
-        return show_surface_qt(client, title, frames);
+    //! [window_host_usage]
+    // One source file per backend makes its host; the example only names the backend
+    mne::viz::WorkbenchHostOptions options;
+    options.application = "MNE-CPP example";
+    options.width = width;
+    options.height = height;
+    std::unique_ptr<mne::viz::WorkbenchHost> host;
+    if (backend == "qt") {
+        options.title = title + " (Qt)";
+        host = make_qt_window_host(options);
+    } else if (backend == "sdl") {
+        options.title = title + " (SDL)";
+        host = make_sdl_window_host(options);
+    } else {
+        std::fprintf(stderr, "Unknown backend '%s'; use qt or sdl\n", backend.c_str());
+        return nullptr;
     }
-    if (name == "sdl") {
-        return show_surface_sdl(client, title, frames);
+    //! [window_host_usage]
+    if (host && !host->is_open()) {
+        std::fprintf(stderr, "No %s window: %s\n", backend.c_str(), host->error().c_str());
+        return nullptr;
     }
-    std::fprintf(stderr, "Unknown backend '%s'; use qt or sdl\n", backend ? backend : "");
-    return 1;
+    return host;
 }
 
-//=============================================================================================================
 
-int show_tiles(const char* backend, const std::vector<std::pair<std::string, mne::viz::RenderSurfaceClient*>>& tiles, const char* title,
-               int frames)
+mne::viz::Dispatcher host_dispatcher(mne::viz::WorkbenchHost& host)
+{
+    return [&host](std::function<void()> task) {
+        host.post(std::move(task));
+    };
+}
+
+
+int run_window(mne::viz::WorkbenchHost& host, mne::viz::RenderSurfaceClient& client, int frames, const std::function<void(std::int64_t now_ms)>& tick)
+{
+    const std::int64_t first = host.frame_count();
+    std::optional<std::int64_t> start;
+    bool timedOut = false;
+    const int drawn = host.run(client, [&](std::int64_t now) {
+        if (tick) {
+            tick(now);
+        }
+        if (frames < 0) {
+            return;
+        }
+        // Close after the frames, or after five seconds where the platform draws none (offscreen)
+        if (!start) {
+            start = now;
+        }
+        if (host.frame_count() - first >= frames) {
+            host.close();
+        } else if (now - *start > 5000) {
+            timedOut = true;
+            host.close();
+        }
+    });
+    return drawn > 0 || timedOut ? 0 : 1;
+}
+
+
+int show_surface(const std::string& backend, mne::viz::RenderSurfaceClient& client, const std::string& title, int frames)
+{
+    const std::unique_ptr<mne::viz::WorkbenchHost> host = make_window_host(backend, title);
+    return host ? run_window(*host, client, frames) : 1;
+}
+
+
+void add_tiles(mne::viz::TileWorkspace& workspace, const std::vector<std::pair<std::string, mne::viz::RenderSurfaceClient*>>& tiles)
 {
     //! [show_tiles_usage]
-    mne::viz::TileWorkspace workspace; // one workbench: the tiles side by side, split, tabbed or maximised
+    // One workbench: the tiles side by side, split, tabbed or maximised
     std::string previous;
     for (std::size_t i = 0; i < tiles.size(); ++i) {
         mne::viz::WorkbenchTile tile;
@@ -160,10 +217,17 @@ int show_tiles(const char* backend, const std::vector<std::pair<std::string, mne
         previous = tile.id;
     }
     //! [show_tiles_usage]
+}
+
+
+int show_tiles(const std::string& backend, const std::vector<std::pair<std::string, mne::viz::RenderSurfaceClient*>>& tiles, const std::string& title,
+               int frames)
+{
+    mne::viz::TileWorkspace workspace;
+    add_tiles(workspace, tiles);
     return show_surface(backend, workspace, title, frames);
 }
 
-//=============================================================================================================
 
 const char* backend_option(int argc, char* argv[], const char* fallback)
 {
@@ -175,9 +239,8 @@ const char* backend_option(int argc, char* argv[], const char* fallback)
     return fallback;
 }
 
-//=============================================================================================================
 
-int show_brain_scene(const char* backend, mne::viz::BrainSceneView& view, int frames)
+int show_brain_scene(const std::string& backend, mne::viz::BrainSceneView& view, int frames)
 {
     return show_surface(backend, view, "MNE-CPP brain scene", frames);
 }
@@ -193,57 +256,86 @@ int show_brain_scene(const char* backend, mne::viz::BrainSceneView& view, int fr
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    The windows that show a brain scene in the examples: one source file per backend, or one that reports
- *           the backend as not built, so an example chooses its backend at run time without #ifdef.
+ * @brief    The windows of the examples: a viz::WorkbenchHost of the backend chosen at run time (--backend qt|sdl),
+ *           made by one source file per backend, or one that reports the backend as not built, so an example shows
+ *           a brain scene, figures or panels without #ifdef and without toolkit code of its own.
  */
 
 #ifndef EX_BRAIN_SCENE_WINDOW_H
 #define EX_BRAIN_SCENE_WINDOW_H
 
 //=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include <mne/viz/viz.h>
+
+//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstdint>
+#include <functional>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
 
-//=============================================================================================================
-// FORWARD DECLARATIONS
-//=============================================================================================================
-
-namespace mne::viz
-{
-class BrainSceneView;
-class RenderSurfaceClient;
-} // namespace mne::viz
-
-//=============================================================================================================
 /**
- * Shows a render surface client in a Qt window (a RenderSurfaceView drawing with QRhi), in the running
- * QApplication or one of its own.
+ * Makes the Qt host of an example window (qt::QtWorkbenchHost, which makes the QApplication).
  *
- * @param[in] client   The client, e.g. a BrainSceneView, FigureView or PanelView.
- * @param[in] title    Window title.
- * @param[in] frames   Frames to draw before closing; -1 to run until the window closes.
+ * @param[in] options   Title and size of the window.
  *
- * @return The exit code; failure if the example was built without mne_viz_qt.
+ * @return The host; nullptr if the example was built without mne_viz_qt.
  */
-int show_surface_qt(mne::viz::RenderSurfaceClient& client, const char* title, int frames);
+std::unique_ptr<mne::viz::WorkbenchHost> make_qt_window_host(const mne::viz::WorkbenchHostOptions& options);
 
-//=============================================================================================================
 /**
- * Shows a render surface client in an SDL window (SDL GPU, or the software renderer without a GPU).
+ * Makes the SDL host of an example window (sdl::SDLHost: SDL GPU, or the software renderer without a GPU).
  *
- * @param[in] client   The client.
- * @param[in] title    Window title.
- * @param[in] frames   Frames to draw before closing; -1 to run until the window closes.
+ * @param[in] options   Title and size of the window.
  *
- * @return The exit code; failure if the example was built without mne_viz_sdl.
+ * @return The host, whose is_open() says whether its window opened; nullptr if the example was built without
+ *         mne_viz_sdl.
  */
-int show_surface_sdl(mne::viz::RenderSurfaceClient& client, const char* title, int frames);
+std::unique_ptr<mne::viz::WorkbenchHost> make_sdl_window_host(const mne::viz::WorkbenchHostOptions& options);
 
-//=============================================================================================================
+/**
+ * Makes the host of an example window in a backend; the window shows nothing before run_window().
+ *
+ * @param[in] backend  "qt" or "sdl".
+ * @param[in] title    Window title; the backend's name is appended.
+ * @param[in] width    Width in logical units.
+ * @param[in] height   Height in logical units.
+ *
+ * @return The host; nullptr, with the reason printed, for an unknown backend, one that was not built or a window
+ *         that could not be opened.
+ */
+std::unique_ptr<mne::viz::WorkbenchHost> make_window_host(const std::string& backend, const std::string& title, int width = 960, int height = 640);
+
+/**
+ * @param[in] host   The host of the window; it outlives the views that use the dispatcher.
+ *
+ * @return A dispatcher that runs the tasks of a view's worker threads on the host's thread, e.g. for a
+ *         BrainSceneView.
+ */
+mne::viz::Dispatcher host_dispatcher(mne::viz::WorkbenchHost& host);
+
+/**
+ * Shows a render surface client in the host's window until the window closes or the frames are drawn.
+ *
+ * @param[in] host     The host.
+ * @param[in] client   The client, e.g. a BrainSceneView, FigureView, PanelView or TileWorkspace.
+ * @param[in] frames   Frames to draw before closing, or five seconds where the platform draws none (offscreen);
+ *                     -1 to run until the window closes.
+ * @param[in] tick     Called about every 16 ms with the host's clock in milliseconds, e.g. to poll a source; may be
+ *                     empty.
+ *
+ * @return The exit code: 0 if frames were drawn or the time ran out.
+ */
+int run_window(mne::viz::WorkbenchHost& host, mne::viz::RenderSurfaceClient& client, int frames = -1,
+               const std::function<void(std::int64_t now_ms)>& tick = {});
+
 /**
  * Shows a render surface client in the window of a backend.
  *
@@ -254,12 +346,18 @@ int show_surface_sdl(mne::viz::RenderSurfaceClient& client, const char* title, i
  *
  * @return The exit code; failure for an unknown backend or one that was not built.
  */
-int show_surface(const char* backend, mne::viz::RenderSurfaceClient& client, const char* title, int frames = -1);
+int show_surface(const std::string& backend, mne::viz::RenderSurfaceClient& client, const std::string& title, int frames = -1);
 
-//=============================================================================================================
 /**
- * Shows several render surface clients side by side, as the tiles of one workbench (viz::TileWorkspace), in the
- * window of a backend.
+ * Lays several render surface clients side by side, as the tiles of one workbench (viz::TileWorkspace).
+ *
+ * @param[in] workspace  The workspace the tiles are added to.
+ * @param[in] tiles      Title and client of each tile, from left to right.
+ */
+void add_tiles(mne::viz::TileWorkspace& workspace, const std::vector<std::pair<std::string, mne::viz::RenderSurfaceClient*>>& tiles);
+
+/**
+ * Shows several render surface clients side by side, as the tiles of one workbench, in the window of a backend.
  *
  * @param[in] backend  "qt" or "sdl".
  * @param[in] tiles    Title and client of each tile, from left to right.
@@ -268,10 +366,9 @@ int show_surface(const char* backend, mne::viz::RenderSurfaceClient& client, con
  *
  * @return The exit code; failure for an unknown backend or one that was not built.
  */
-int show_tiles(const char* backend, const std::vector<std::pair<std::string, mne::viz::RenderSurfaceClient*>>& tiles, const char* title,
+int show_tiles(const std::string& backend, const std::vector<std::pair<std::string, mne::viz::RenderSurfaceClient*>>& tiles, const std::string& title,
                int frames = -1);
 
-//=============================================================================================================
 /**
  * Reads the backend of the example window from the command line.
  *
@@ -283,17 +380,16 @@ int show_tiles(const char* backend, const std::vector<std::pair<std::string, mne
  */
 const char* backend_option(int argc, char* argv[], const char* fallback = "qt");
 
-//=============================================================================================================
 /**
  * Shows a brain scene in the window of a backend.
  *
  * @param[in] backend  "qt" or "sdl".
- * @param[in] view     The view.
+ * @param[in] view     The view; made with the immediate dispatcher, as it loads nothing in the background.
  * @param[in] frames   Frames to draw before closing; -1 to run until the window closes.
  *
  * @return The exit code; failure for an unknown backend or one that was not built.
  */
-int show_brain_scene(const char* backend, mne::viz::BrainSceneView& view, int frames = -1);
+int show_brain_scene(const std::string& backend, mne::viz::BrainSceneView& view, int frames = -1);
 
 #endif // EX_BRAIN_SCENE_WINDOW_H
 ````
@@ -308,7 +404,7 @@ int show_brain_scene(const char* backend, mne::viz::BrainSceneView& view, int fr
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    A brain scene or another render surface client of the examples in a Qt window.
+ * @brief    The Qt host of the example windows.
  */
 
 //=============================================================================================================
@@ -321,55 +417,16 @@ int show_brain_scene(const char* backend, mne::viz::BrainSceneView& view, int fr
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
-#include <QElapsedTimer>
-#include <QTimer>
-
-//=============================================================================================================
-// STL INCLUDES
-//=============================================================================================================
-
-#include <memory>
-
-//=============================================================================================================
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-int show_surface_qt(mne::viz::RenderSurfaceClient& client, const char* title, int frames)
+std::unique_ptr<mne::viz::WorkbenchHost> make_qt_window_host(const mne::viz::WorkbenchHostOptions& options)
 {
-    // A Qt example has its application already
-    int argc = 1;
-    char name[] = "mne_example";
-    char* argv[] = {name, nullptr};
-    std::unique_ptr<QApplication> own;
-    if (!QApplication::instance()) {
-        own = std::make_unique<QApplication>(argc, argv);
-    }
-    //! [render_surface_view_qt_usage]
-    mne::viz::qt::RenderSurfaceView surface; // a QRhiWidget showing any render surface client
-    surface.setWindowTitle(QString::fromUtf8(title) + QStringLiteral(" (Qt)"));
-    surface.resize(960, 640);
-    surface.setClient(&client);
-    surface.show();
-    //! [render_surface_view_qt_usage]
-    if (frames >= 0) {
-        // Close after the frames, or after five seconds where the platform draws none (offscreen)
-        QElapsedTimer clock;
-        clock.start();
-        QTimer* poll = new QTimer(&surface);
-        QObject::connect(poll, &QTimer::timeout, &surface, [&]() {
-            if (surface.frameCount() >= frames || clock.elapsed() > 5000) {
-                QApplication::quit();
-            }
-        });
-        poll->start(20);
-    }
-    const int result = QApplication::exec();
-    surface.setClient(nullptr);
-    return result;
+    //! [qt_workbench_host_usage]
+    // A window of Qt behind the toolkit-free host interface: it makes the QApplication and runs its event loop; the
+    // window shows any render surface client, e.g. a whole workbench with native menus
+    return std::make_unique<mne::viz::qt::QtWorkbenchHost>(options);
+    //! [qt_workbench_host_usage]
 }
 ````
 
@@ -402,10 +459,10 @@ int show_surface_qt(mne::viz::RenderSurfaceClient& client, const char* title, in
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-int show_surface_qt(mne::viz::RenderSurfaceClient& /*client*/, const char* /*title*/, int /*frames*/)
+std::unique_ptr<mne::viz::WorkbenchHost> make_qt_window_host(const mne::viz::WorkbenchHostOptions& /*options*/)
 {
     std::fputs("the example window was built without mne_viz_qt\n", stderr);
-    return 1;
+    return nullptr;
 }
 ````
 
@@ -419,7 +476,7 @@ int show_surface_qt(mne::viz::RenderSurfaceClient& /*client*/, const char* /*tit
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    A brain scene or another render surface client of the examples in an SDL window.
+ * @brief    The SDL host of the example windows.
  */
 
 //=============================================================================================================
@@ -432,33 +489,18 @@ int show_surface_qt(mne::viz::RenderSurfaceClient& /*client*/, const char* /*tit
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// STL INCLUDES
-//=============================================================================================================
-
-#include <cstdio>
-#include <string>
-#include <string_view>
-
-//=============================================================================================================
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-int show_surface_sdl(mne::viz::RenderSurfaceClient& client, const char* title, int frames)
+std::unique_ptr<mne::viz::WorkbenchHost> make_sdl_window_host(const mne::viz::WorkbenchHostOptions& options)
 {
     //! [sdl_host_usage]
-    mne::viz::sdl::SDLHost::Options options;
-    options.title = std::string(title) + " (SDL)";
-    options.width = 960;
-    options.height = 640;
-    options.frame_limit = frames;
-    mne::viz::sdl::SDLHost host(options); // SDL GPU where a device exists, else the software renderer
-    if (!host.is_open()) {
-        std::fprintf(stderr, "No SDL window: %s\n", host.error().c_str());
-        return 1;
-    }
-    const int drawn = host.run(client); // the frames drawn
+    mne::viz::sdl::SDLHost::Options sdlOptions;
+    sdlOptions.title = options.title;
+    sdlOptions.width = options.width;
+    sdlOptions.height = options.height;
+    return std::make_unique<mne::viz::sdl::SDLHost>(sdlOptions); // SDL GPU where a device exists, else the software renderer
     //! [sdl_host_usage]
-    return drawn > 0 ? 0 : 1;
 }
 ````
 
@@ -491,10 +533,10 @@ int show_surface_sdl(mne::viz::RenderSurfaceClient& client, const char* title, i
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-int show_surface_sdl(mne::viz::RenderSurfaceClient& /*client*/, const char* /*title*/, int /*frames*/)
+std::unique_ptr<mne::viz::WorkbenchHost> make_sdl_window_host(const mne::viz::WorkbenchHostOptions& /*options*/)
 {
     std::fputs("the example window was built without mne_viz_sdl\n", stderr);
-    return 1;
+    return nullptr;
 }
 ````
 
@@ -1167,8 +1209,8 @@ int main(int argc, char* argv[])
 ## Related examples
 
 - [sEEG leads, bipolar montages and surface painting](../viz/ex_ieeg.mdx) — iEEG in channels (channels/ieeg): group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
+- [Interpolate sensor values onto a surface](../viz/ex_interpolation.mdx) — Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights.
 - [Make a 2D channel layout from sensor positions](../viz/ex_make_layout.mdx) — Project the 3D sensor positions of a FIFF file onto a 2D channel layout.
 - [Plot raw data as image, line and time-frequency maps](../viz/ex_plot_raw.mdx) — Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data.
-- [Plot types and colour maps](../viz/ex_plot_widgets.mdx) — Plot types of mne_viz: colour maps, bar and spline histograms, line plots, image and time-frequency maps, filter responses, shown in any backend.
-- [Time-frequency plot of single trials](../viz/ex_tf_plot.mdx) — Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
+- [Show a source estimate on the cortex in 3D](../viz/ex_plot_source_estimate.mdx) — Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex in the 3D brain view of viz_qt.
 

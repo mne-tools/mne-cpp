@@ -1651,8 +1651,8 @@ Intersects a world ray with the BEM head (even when hidden), else with the visib
 
 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 
-````cpp title="src/examples/ex_brain_scene/brain_scene_window.cpp, line 81"
-int show_brain_scene(const char* backend, mne::viz::BrainSceneView& view, int frames)
+````cpp title="src/examples/ex_brain_scene/brain_scene_window.cpp, line 140"
+int show_brain_scene(const std::string& backend, mne::viz::BrainSceneView& view, int frames)
 {
     return show_surface(backend, view, "MNE-CPP brain scene", frames);
 }
@@ -1662,10 +1662,8 @@ int show_brain_scene(const char* backend, mne::viz::BrainSceneView& view, int fr
 
 Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
 
-````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 441"
-// The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
-BrainSceneTree sceneTree;
-BrainSceneView brainView(queued_dispatcher(&app));
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 420"
+BrainSceneView brainView(host_dispatcher(*host));
 BrainSceneTree* pModel = &sceneTree;
 BrainSceneView* pBrainView = &brainView;
 pBrainView->setTree(pModel);
@@ -1675,16 +1673,14 @@ pBrainView->setTree(pModel);
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 701"
-// The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
-BrainSceneTree sceneTree;
-BrainSceneView brainView(queued_dispatcher(&a));
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 675"
+BrainSceneView brainView(host_dispatcher(*host));
 BrainSceneTree* pModel = &sceneTree;
 BrainSceneView* pBrainView = &brainView;
 pBrainView->setTree(pModel);
 ````
 
-Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx).
+Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx).
 
 ## Authors of this file
 

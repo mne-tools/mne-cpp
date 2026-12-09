@@ -175,7 +175,7 @@ Only valid when transformInto == AveragePower.
 
 Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 257"
+````cpp title="src/examples/ex_decoding/main.cpp, line 250"
 CSP csp(2); // one filter per class
 csp.fit(cspEpochs, classes);
 const MatrixXd cspFeatures = csp.transform(cspEpochs); // epochs x components, log band power

@@ -50,10 +50,10 @@ The documented classes this example uses most:
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`Forward`](../../api/fwd/forward.mdx) | Forward |
 | [`ChartFigure`](../../api/viz/chart-figure.mdx) | Visualization |
+| [`CommandLineParser`](../../api/base/command-line-parser.mdx) | Base |
 | [`Covariance`](../../api/core/covariance.mdx) | Data Model |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`Evoked`](../../api/core/evoked.mdx) | Data Model |
-| [`FigureView`](../../api/viz/figure-view.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -85,7 +85,6 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include "brain_scene_window.h"
-
 #include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/fs/fs.h>
@@ -94,25 +93,13 @@ The documented classes this example uses most:
 #include <mne/io/io.h>
 #include <mne/math/math.h>
 #include <mne/viz/viz.h>
-//includes for source localization data
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QVector>
-#include <QTime>
-#include <QElapsedTimer>
-//includes for source localization data
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-#include <QSet>
 
 //=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
+//includes for source localization data
+//includes for source localization data
 #include <Eigen/Dense>
 
 //=============================================================================================================
@@ -120,13 +107,15 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
-#include <iostream>
-#include <ctime>
 #include <cstdlib>
+#include <ctime>
+#include <format>
+#include <iostream>
+#include <numbers>
 #include <string>
 #include <vector>
-#include <numbers>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -161,57 +150,47 @@ Eigen::VectorXd sineWaveGenerator(double amplitude, double xStep, int xNow, int 
 
 int main(int argc, char* argv[])
 {
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
     //code to generate source localization data
-    QCoreApplication a(argc, argv);
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Histogram Example");
-    parser.addHelpOption();
-    QCommandLineOption sampleFwdFileOption("fwd", "Path to forward solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif");
-    QCommandLineOption sampleCovFileOption("cov", "Path to covariance <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
-    QCommandLineOption sampleEvokedFileOption("ave", "Path to evoked <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif");
-    QCommandLineOption methodOption("method", "Inverse estimation <method>, i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"); //"MNE" | "dSPM" | "sLORETA"
-    QCommandLineOption snrOption("snr", "The SNR value used for computation <snr>.", "snr", "1.0");                                //3.0;//0.1;//3.0;
-    QCommandLineOption stcFileOption("stcOut", "Path to stc <file>, which is to be written.", "file", "");
-    QCommandLineOption invFileOption("invOut", "Path to inverse <file>, which is to be written.", "file", "");
+    CommandLineParser parser("Histogram Example");
+    parser.add_help_option();
+    parser.add_option({{"fwd"}, "Path to forward solution <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif"});
+    parser.add_option({{"cov"}, "Path to covariance <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif"});
+    parser.add_option({{"ave"}, "Path to evoked <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"});
+    parser.add_option({{"method"}, "Inverse estimation <method>, i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"});
+    parser.add_option({{"snr"}, "The SNR value used for computation <snr>.", "snr", "1.0"});
+    parser.add_option({{"stcOut"}, "Path to stc <file>, which is to be written.", "file", ""});
+    parser.add_option({{"invOut"}, "Path to inverse <file>, which is to be written.", "file", ""});
+    parser.add_option({{"backend"}, "Window of the histogram: qt or sdl.", "name", "qt"});
 
-    parser.addOption(sampleFwdFileOption);
-    parser.addOption(sampleCovFileOption);
-    parser.addOption(sampleEvokedFileOption);
-    parser.addOption(methodOption);
-    parser.addOption(snrOption);
-    parser.addOption(stcFileOption);
-    parser.addOption(invFileOption);
-    QCommandLineOption backendOption("backend", "Window of the histogram: qt or sdl.", "name", "qt");
-    parser.addOption(backendOption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_histogram", MNE_CPP_VERSION);
 
     // Source Estimate
 
-    double snr = parser.value(snrOption).toDouble();
-    QString method(parser.value(methodOption));
+    double snr = to_double(parser.value("snr")).value_or(0.0);
+    std::string method = parser.value("method");
 
-    QString t_sFileNameClusteredInv(parser.value(invFileOption));
-    QString t_sFileNameStc(parser.value(stcFileOption));
+    std::string t_sFileNameClusteredInv = parser.value("invOut");
+    std::string t_sFileNameStc = parser.value("stcOut");
 
     double lambda2 = 1.0 / pow(snr, 2);
-    Log::debug("Start calculation with: SNR {} ; Lambda {} ; Method {} ; stc: {}", snr, lambda2, method.toStdString(), t_sFileNameStc.toStdString());
+    Log::debug("Start calculation with: SNR {} ; Lambda {} ; Method {} ; stc: {}", snr, lambda2, method, t_sFileNameStc);
 
     // Load data
     // Without a baseline the DC offset of the average dominates the estimate
-    Evoked evoked = read_evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0, {{-0.2f, 0.0f}}).value();
+    Evoked evoked = read_evoked(path_from_utf8(parser.value("ave")), 0, {{-0.2f, 0.0f}}).value();
 
     std::cout << "evoked first " << evoked.first << "; last " << evoked.last << std::endl;
 
-    Forward t_Fwd(parser.value(sampleFwdFileOption).toStdU16String());
+    Forward t_Fwd(path_from_utf8(parser.value("fwd")));
     if (t_Fwd.empty())
         return 1;
 
-    FreeSurferAnnotationSet t_annotationSet("sample", 2, "aparc.a2009s", (QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects").toStdU16String());
+    FreeSurferAnnotationSet t_annotationSet("sample", 2, "aparc.a2009s", path_from_utf8(appDir + "/../resources/data/MNE-sample-data/subjects"));
 
-    Covariance noise_cov = read_cov(parser.value(sampleCovFileOption).toStdString()).value();
+    Covariance noise_cov = read_cov(parser.value("cov")).value();
 
     // regularize noise covariance
     noise_cov = noise_cov.regularize(evoked.info, 0.05, 0.05, 0.1, true);
@@ -234,8 +213,8 @@ int main(int argc, char* argv[])
     //
     // save clustered inverse
     //
-    if (!t_sFileNameClusteredInv.isEmpty()) {
-        if (auto written = inverse_operator.write(t_sFileNameClusteredInv.toStdU16String()); !written) {
+    if (!t_sFileNameClusteredInv.empty()) {
+        if (auto written = inverse_operator.write(path_from_utf8(t_sFileNameClusteredInv)); !written) {
             Log::warning("{}", written.error().what());
         }
     }
@@ -243,7 +222,7 @@ int main(int argc, char* argv[])
     //
     // Compute inverse solution
     //
-    MinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
+    MinimumNorm minimumNorm(inverse_operator, lambda2, method);
     SourceEstimate sourceEstimate = minimumNorm.calculateInverse(evoked);
     // The source amplitudes at 100 ms, near the peak of the auditory response
     const int peakSample = static_cast<int>(std::lround((0.1f - sourceEstimate.tmin) / sourceEstimate.tstep));
@@ -258,8 +237,11 @@ int main(int argc, char* argv[])
     Eigen::VectorXi resultFrequency;
 
     //start of the histogram calculation, similar to matlab function of the same name
-    QElapsedTimer myTimerHistCounts;
-    myTimerHistCounts.start();
+    using Clock = std::chrono::steady_clock;
+    const auto msSince = [](Clock::time_point start) {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count();
+    };
+    const Clock::time_point myTimerHistCounts = Clock::now();
     Eigen::VectorXd dataSine;
     dataSine = sineWaveGenerator(1.0e-6, (1.0 / 1.0e6), 0.0, 1.0); //creates synthetic data using sineWaveGenerator function
     Log::debug("sourceEstimateData.rows = {}", sourceEstimateData.rows());
@@ -267,13 +249,12 @@ int main(int argc, char* argv[])
     Numerics::histcounts(sourceEstimateData, bMakeSymmetrical, classAmount, resultClassLimit, resultFrequency, inputGlobalMin, inputGlobalMax); //user input to normalize and sort the data matrix
     std::cout << "resultClassLimits = " << resultClassLimit << std::endl;
     std::cout << "resultFrequency = " << resultFrequency << std::endl;
-    Log::debug("HistCounts timer: {}", myTimerHistCounts.elapsed());
+    Log::debug("HistCounts timer: {}", msSince(myTimerHistCounts));
 
     // The histogram as a curve through its class marks (centre, count)
-    QElapsedTimer myTimerHistogram;
-    myTimerHistogram.start();
+    const Clock::time_point myTimerHistogram = Clock::now();
     SplinePlot histogram;
-    histogram.set_title(QString("%1 of %2 clustered sources at 100 ms").arg(method).arg(sourceEstimateData.size()).toStdString());
+    histogram.set_title(std::format("{} of {} clustered sources at 100 ms", method, sourceEstimateData.size()));
     const int classes = std::min(static_cast<int>(resultFrequency.size()), static_cast<int>(resultClassLimit.size()) - 1);
     std::vector<viz::Point> classMarks;
     classMarks.reserve(classes);
@@ -281,7 +262,7 @@ int main(int argc, char* argv[])
         classMarks.push_back({(resultClassLimit(c) + resultClassLimit(c + 1)) / 2.0, static_cast<double>(resultFrequency(c))});
     }
     histogram.set_classes(std::move(classMarks), resultClassLimit(0), resultClassLimit(classes));
-    histogram.set_x_label(method.toStdString());
+    histogram.set_x_label(method);
     histogram.set_y_label("Sources");
     // Markers at the 50th, 90th and 99th percentile, e.g. as the limits of a colour map
     VectorXd sorted = sourceEstimateData;
@@ -293,16 +274,16 @@ int main(int argc, char* argv[])
 
     // Drawn at 800 x 600 with the bundled fonts
     const viz::DisplayList figure = histogram.render(800, 600, viz::FontTextMetrics(viz::FontLibrary::shared()), viz::Font{});
-    Log::debug("Histogram timer: {}", myTimerHistogram.elapsed());
+    Log::debug("Histogram timer: {}", msSince(myTimerHistogram));
 
-    viz::FigureWriter::save(figure, "histogram", QString("Distribution of the %1 values of the %2 clustered sources at 100 ms in %3 classes, with markers at the 50th, 90th and 99th percentile.").arg(method).arg(sourceEstimateData.size()).arg(classAmount).toStdString());
+    viz::FigureWriter::save(figure, "histogram", std::format("Distribution of the {} values of the {} clustered sources at 100 ms in {} classes, with markers at the 50th, 90th and 99th percentile.", method, sourceEstimateData.size(), classAmount));
     if (!viz::FigureWriter::directory().empty()) {
         return 0;
     }
     // The histogram in a window; --backend qt (default) or sdl
     viz::ChartFigure chart(viz::ChartFigure::painter_of(histogram));
     viz::FigureView view(chart);
-    return show_surface(parser.value(backendOption).toStdString().c_str(), view, "MNE-CPP histogram");
+    return show_surface(parser.value("backend"), view, "MNE-CPP histogram");
 }
 
 //=============================================================================================================

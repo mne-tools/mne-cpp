@@ -50,11 +50,21 @@ if (uri == "--list") {
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 110"
-DeviceParameterInfo info;
-QLineEdit* edit = nullptr;
-QCheckBox* check = nullptr;
-QComboBox* combo = nullptr;
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 426"
+const DeviceSchemeInfo& scheme = m_schemes[static_cast<std::size_t>(row)];
+m_updating = true;
+form().set_value("about", scheme.description);
+for (const DeviceParameterInfo& parameter : m_parameters) {
+    form().remove("param." + parameter.name);
+}
+m_parameters.clear();
+bool simulator = false;
+for (const DeviceParameterInfo& parameter : scheme.parameters) {
+    if (parameter.name == "simulate") {
+        simulator = true;
+        continue;
+    }
+    SettingField field;
 ````
 
 ### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)

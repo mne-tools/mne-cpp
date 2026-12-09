@@ -284,21 +284,62 @@ Chains to the workspace's detach and redock callbacks, so set them first.
 
 ## Used in examples
 
+### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
+
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+
+````cpp title="src/examples/ex_brain_scene/brain_scene_window.cpp, line 32"
+std::unique_ptr<mne::viz::WorkbenchHost> make_window_host(const std::string& backend, const std::string& title, int width, int height)
+{
+    // One source file per backend makes its host; the example only names the backend
+    mne::viz::WorkbenchHostOptions options;
+    options.application = "MNE-CPP example";
+    options.width = width;
+    options.height = height;
+    std::unique_ptr<mne::viz::WorkbenchHost> host;
+    if (backend == "qt") {
+        options.title = title + " (Qt)";
+        host = make_qt_window_host(options);
+    } else if (backend == "sdl") {
+        options.title = title + " (SDL)";
+````
+
 ### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 426"
-int workbench_example::run_in_host(WorkbenchHost& host, Screen which, bool dark, int frames, const std::filesystem::path& data, const std::string& detach)
-{
-    const Theme theme = dark ? Theme::dark() : Theme::light();
-    std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data, true);
-    WorkbenchShell& shell = screen->shell();
-    TileWorkspace& workspace = shell.workspace();
-    std::printf("Window drawn by %s\n", host.renderer_name().c_str());
-    const FontTextMetrics metrics(FontLibrary::shared());
-    shell.set_text_metrics(&metrics);
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 392"
+    const std::unique_ptr<WorkbenchHost> host = make_window_host(backend, "MNE Scan", 1600, 1000);
+    if (!host) {
+        return frames < 0 ? 1 : 0; // no window here, e.g. without a display
+    }
+    // ex_viz_workbench --backend sdl ends with Escape when nothing else takes it
+    return workbench_example::run_in_host(*host, which, dark, frames, data, detach);
+}
 ````
+
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 872"
+const std::unique_ptr<WorkbenchHost> host = make_window_host(parser.value("backend"), "MNE-CPP acquisition devices", 1500, 900);
+if (!host) {
+    return 1;
+}
+DeviceWindow window(folder);
+// The window polls the source about 30 times a second
+std::int64_t lastPoll = std::numeric_limits<std::int64_t>::min();
+const auto runFor = [&](double seconds) {
+    std::int64_t start = -1;
+    return run_window(*host, window.client(), -1, [&](std::int64_t now) {
+        start = start < 0 ? now : start;
+        if (now - lastPoll >= 33) {
+            window.poll();
+            lastPoll = now;
+````
+
+Also used in [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

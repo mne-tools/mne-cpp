@@ -127,7 +127,7 @@ This detector is most useful for sensor arrays where physically close channels s
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 236"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 229"
 BadChannelDetector::Params badParams;
 badParams.dFlatThreshold = 1e-9; // EEG in volts
 const std::vector<int> flat = BadChannelDetector::detectFlat(data.topRows(kEeg), badParams.dFlatThreshold);

@@ -429,7 +429,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/base/duration-summary',
         'api/base/denormal-flush-scope',
         'api/base/latest-value',
-        'api/base/shared-memory-segment'
+        'api/base/shared-memory-segment',
+        'api/base/temporary-directory'
       ],
     },
     {
@@ -842,7 +843,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/chart-figure',
         'api/viz/panel-view',
         'api/viz/raw-trace-buffer',
-        'api/viz/surface-spread'
+        'api/viz/surface-spread',
+        'api/viz/file-settings-store'
       ],
     },
     {

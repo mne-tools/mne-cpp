@@ -425,7 +425,7 @@ ok &= expect(tracked && tracked->errors == 0 && accepted > 0 && solution["comput
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_engine_streams/main.cpp, line 239"
+````cpp title="src/examples/ex_engine_streams/main.cpp, line 229"
 // Fit the newest 400 samples every 200 samples, each fit starting from the last good head position
 HeadPositionStream rtHpi(hpiInfo, {.coil_frequencies = {166, 154, 161, 158}, .window = 400, .hop = 200});
 std::optional<HPIFit> fit;

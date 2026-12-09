@@ -103,7 +103,7 @@ Read electrode positions from MRI Database.
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 347"
+````cpp title="src/examples/ex_math/main.cpp, line 340"
 const MatrixXf destLm = sourceLm.rowwise() + RowVector3f(0.5f, -0.2f, 0.1f);
 MatrixXf vertices(2, 3);
 vertices << 0.3f, 0.4f, 0.5f, 0.9f, 0.1f, 0.2f;
@@ -117,7 +117,7 @@ ok &= expect(warpErr < 1e-4f, std::format("TPS warp reproduces the translation (
 
 Example demonstrating thin-plate-spline (TPS) warping with mne::Warp.
 
-````cpp title="src/examples/ex_warp/main.cpp, line 311"
+````cpp title="src/examples/ex_warp/main.cpp, line 299"
 // Fit the thin-plate spline from the landmark correspondences and apply it to
 // the source vertices in one call.
 //

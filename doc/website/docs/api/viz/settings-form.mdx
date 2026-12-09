@@ -689,6 +689,27 @@ FormView& form_view(SettingsForm& form, bool inInspector)
 }
 ````
 
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 92"
+set_width(400);
+SettingsForm& f = form();
+f.add_info("status", "Status", "IDLE");
+StringList names;
+names.reserve(schemes.size());
+for (const DeviceSchemeInfo& scheme : schemes) {
+    names.push_back(scheme.scheme);
+}
+auto devices = std::make_shared<ItemList>();
+devices->set_items(std::move(names));
+devices->set_visible_rows(8);
+add_list("devices", {}, devices, kDeviceGroup);
+f.add_info("about", {}, {}, kDeviceGroup);
+f.add_flag("hasSimulator");
+````
+
 ### [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx)
 
 Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.

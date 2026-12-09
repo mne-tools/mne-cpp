@@ -31,7 +31,7 @@ No example of its own: One recorded drawing call of a DisplayList, built by Canv
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 437"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 427"
 // The host - Qt or SDL - shows the tiles the workspace detaches in windows of their own and docks them again when
 // a window closes or its Dock button is pressed; the menus are native where the host has them
 host.show_detached_tiles(&workspace, &metrics);
@@ -50,7 +50,7 @@ if (!detach.empty() && (!workspace.detach(detach) || host.detached_tile_window(d
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 676"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 654"
     const Affine2D shift = Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (Command command : panel.commands) {

@@ -47,7 +47,8 @@ class GenerateExamplesTest(unittest.TestCase):
             ex.mkdir(parents=True)
             (ex / "main.cpp").write_text(
                 '/** @brief Fit {dipoles} to <data>. */\n#include <mne/io/io.h>\n#include <mne/inv/inv.h>\n'
-                'QCommandLineOption in({"file", "f"}, "The input <in> | {x}.", "in");\n')
+                'parser.add_option({{"file", "f"},\n    "The input <in> | {x}.", "in", {}});\n'
+                'parser.process(argc, argv, "ex_demo", MNE_CPP_VERSION);\n')
             api = root / gen.API / "inv"
             api.mkdir(parents=True)
             (root / gen.API / "io").mkdir()

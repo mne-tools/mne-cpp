@@ -40,7 +40,7 @@ const std::vector<int> blinks = ArtifactDetector::detectEog(data, info, kSFreq, 
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 225"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 218"
 ECGEventParams ecg;                                                                   // mne find_ecg_events defaults: 5-35 Hz, automatic QRS threshold
 EOGEventParams eog;                                                                   // mne find_eog_events defaults: 1-10 Hz, automatic peak threshold
 const std::vector<int> beats = ArtifactDetector::detectEcg(data, info, kSFreq, ecg);  // R-peak samples on the ECG channel

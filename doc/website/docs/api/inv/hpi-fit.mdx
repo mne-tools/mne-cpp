@@ -159,7 +159,7 @@ Compares two 4x4 transformation matrices by evaluating their rotation and transl
 
 Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
 
-````cpp title="src/examples/ex_hpiFit/main.cpp, line 300"
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 280"
 HPIDataUpdater hpiDataUpdater = HPIDataUpdater(pInfo);
 HPIFit HPI = HPIFit(hpiDataUpdater.getSensors());
 ````
@@ -168,7 +168,7 @@ HPIFit HPI = HPIFit(hpiDataUpdater.getSensors());
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 166"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 160"
  * @param[in] seed        Seed of the single-coil fit of coil 1, device coordinates.
  * @param[in] single      Result of the single-coil fit of coil 1, device coordinates.
  */
@@ -189,7 +189,7 @@ void write_coil_figure(const Info& info, const MatrixXd& digitized, const HPIFit
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_engine_streams/main.cpp, line 239"
+````cpp title="src/examples/ex_engine_streams/main.cpp, line 229"
 // Fit the newest 400 samples every 200 samples, each fit starting from the last good head position
 HeadPositionStream rtHpi(hpiInfo, {.coil_frequencies = {166, 154, 161, 158}, .window = 400, .hop = 200});
 std::optional<HPIFit> fit;

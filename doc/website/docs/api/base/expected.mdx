@@ -75,6 +75,18 @@ classDiagram
 
 ## Used in examples
 
+### [ex_ml](../../examples/ml/ex_ml.mdx)
+
+ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.
+
+````cpp title="src/examples/ex_ml/main.cpp, line 83"
+#ifdef MNE_USE_ONNXRUNTIME
+    register_onnx_backend(); // mne_ml_onnx: once per program, before the first model is loaded
+    const Expected<std::unique_ptr<InferenceModel>> found = InferenceBackendRegistry::instance().load(MNE_EX_ML_DATA_DIR "/affine_softmax.onnx");
+    ok &= expect(found && (*found)->modelType() == "onnx" && (*found)->metadata("classes") == "rest,task",
+                 "InferenceBackendRegistry: after register_onnx_backend(), .onnx files load as InferenceModel");
+````
+
 ### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
@@ -115,19 +127,7 @@ if (layout) {
 ok &= expect(firstSensor == "Fp1" && layout && *layout->children.front().attribute("id") == "1", "parse_xml read the sensor layout");
 ````
 
-### [ex_bids](../../examples/viz/ex_bids.mdx)
-
-BIDS in io (io/bids): paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
-
-````cpp title="src/examples/ex_bids/main.cpp, line 194"
-const mne::Expected<mne::Raw> edfRaw = mne::read_raw(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path()); // reader chosen from the extension
-MatrixXd edfSamples;
-MatrixXd edfSampleTimes;
-const bool edfRead = edfRaw && edfRaw->read_raw_segment(edfSamples, edfSampleTimes, 0, 200); // samples 0..200, in volts
-// mne.io.read_raw(...).get_data(stop=201): the same samples as the reader, data[3, 200] = 0.1757724
-ok &= expect(edfRead && edfRaw->info.nchan == 25 && edfSamples.cols() == 201 && near(edfSamples(3, 200), 0.17577240650034331, 1e-5) && edfSampleTimes(0, 200) == 200.0 / 128.0,
-             std::format("read_raw: {} channels, (3,200) = {:.8g} match mne", edfRaw ? edfRaw->info.nchan : 0, edfRead ? edfSamples(3, 200) : 0.0));
-````
+Also used in [ex_bids](../../examples/viz/ex_bids.mdx), [ex_core_api](../../examples/viz/ex_core_api.mdx).
 
 ## Authors of this file
 

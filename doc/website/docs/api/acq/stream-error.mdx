@@ -166,21 +166,21 @@ MNE_NONBLOCKING_CALLEE (since 3.0.0): the errors of the per-block functions carr
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 524"
-m_browser.set_file_bounds(0, static_cast<int>(m_width) - 1);
-m_buffer.set_data(m_sweep, 0);
-m_browser.scroll_to_sample(0, false);
-if (const StreamError e = device->start(); !e.ok()) {
-    m_recorder.reset();
-    return fail(e.text());
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 300"
+m_block.resize(m_channels, static_cast<Eigen::Index>(view->sampleCount()));
+const StreamError decoded = decode(*view, ref(m_block));
+for (const auto* part : {&view->events().first, &view->events().second}) {
+    m_events.insert(m_events.end(), part->begin(), part->end());
+    m_eventCount += part->size();
 }
-m_device.emplace(std::move(*device));
-m_reader.emplace(std::move(*reader));
-m_next = 0;
-m_eventCount = 0;
-m_events.clear();
-m_label = label;
-setMode(mode);
+const std::uint64_t first = view->firstSample();
+if (m_reader->release(*view).ok() && decoded.ok()) {
+    for (Eigen::Index i = 0; i < m_block.cols(); ++i) {
+        m_sweep.col(static_cast<Eigen::Index>((first + static_cast<std::uint64_t>(i)) % static_cast<std::uint64_t>(m_width))) = m_block.col(i);
+    }
+    m_next = first + static_cast<std::uint64_t>(m_block.cols());
+    added = true;
+}
 ````
 
 ### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)
@@ -208,7 +208,7 @@ for (std::size_t e = 0; e < samples.events().size(); ++e) {
 
 Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
 
-````cpp title="src/examples/ex_acq_record/main.cpp, line 91"
+````cpp title="src/examples/ex_acq_record/main.cpp, line 87"
 device->close();
 if (const StreamError error = recorder->stop(); !error.ok()) {
     std::fprintf(stderr, "%s\n", error.text().c_str());

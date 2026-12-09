@@ -217,7 +217,7 @@ Off by default to save memory.
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/connectivitysettingsmanager.h, line 90"
+````cpp title="src/examples/ex_connectivity/connectivitysettingsmanager.h, line 85"
 ConnectivityData m_settings;
 std::vector<ConnectivityNetwork> m_rawNetworkData; /**< Results as computed. */
 std::vector<ConnectivityNetwork> m_networkData;    /**< Results averaged over the selected band and normalized. */
@@ -228,7 +228,7 @@ std::map<std::string, Eigen::Vector4i> mColor;
 
 Benchmark the run time of connectivity methods over channel and sample counts.
 
-````cpp title="src/examples/ex_connectivity_performance/main.cpp, line 149"
+````cpp title="src/examples/ex_connectivity_performance/main.cpp, line 122"
  *
  * @return The median run time in milliseconds.
  */
@@ -249,7 +249,7 @@ double timeMethod(ConnectivityData& settings, const Info& info, const MatrixXd& 
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_engine_streams/main.cpp, line 197"
+````cpp title="src/examples/ex_engine_streams/main.cpp, line 187"
 // ---------------------------------------------------------------------------------------------------------
 // Connectivity: coherence of the newest trials, updated trial by trial
 ConnectivityData settings;

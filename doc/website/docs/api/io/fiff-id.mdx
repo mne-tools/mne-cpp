@@ -22,7 +22,7 @@ class mne::FIFFId
 On-disk layout is a 20-byte record (version + 2x4-byte machine ID + 8-byte [`FIFFTime`](/docs/api/io/fiff-time)). The `machid` is filled from the host MAC address by ``FIFFStream::write_id`` when generating new identifiers, matching the Neuromag acquisition stack so file lineage stays reconstructible.
 
 ```cpp title="src/examples/ex_core_api/main.cpp"
-FIFFStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
+FIFFStream stream(path_from_utf8(dir + "/sample_audvis-ave.fif"));
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
 const std::optional<FIFFTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
@@ -197,7 +197,7 @@ Size of the old struct (fiffIdRec) 5*int = 5*4 = 20.
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 318"
+````cpp title="src/examples/ex_core_api/main.cpp, line 309"
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
 const std::optional<FIFFTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access

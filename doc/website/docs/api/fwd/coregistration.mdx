@@ -307,7 +307,7 @@ Discard outliers compared to a given 3D surface.
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 213"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 207"
     curves[2].push_back(1000.0 * (trans.move() - trueMove).norm());
     const Vector3f before = trans.move();
     float rmse = 0.0f;
@@ -325,11 +325,17 @@ if (iterations.size() < 2) {
 
 Coregistration workflow: fit digitizer points to the head surface with ICP.
 
-````cpp title="src/examples/ex_coreg/main.cpp, line 220"
+````cpp title="src/examples/ex_coreg/main.cpp, line 210"
 // Command Line Parser
-QCommandLineParser parser;
-parser.setApplicationDescription("Example Coregistration");
-parser.addHelpOption();
+CommandLineParser parser("Example Coregistration");
+parser.add_help_option();
+parser.add_option({{"dig"}, "The destination point set", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"});
+parser.add_option({{"bem"}, "The bem file", "file", appDir + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-head.fif"});
+parser.add_option({{"scale"}, "Weather to scale during the registration or not", "bool", "false"});
+parser.add_option({{"trans"}, "The MRI-Head transformation file", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif"});
+parser.add_option({{"tol"}, "The convergence limit for the icp algorithm.", "float", "0.001"});
+parser.add_option({{"dist"}, "The maximum distance between digitizer and head shape in mm.", "float", "0.02"});
+parser.add_option({{"iter"}, "The maximum number of icp iterations.", "int", "20"});
 ````
 
 ## Authors of this file

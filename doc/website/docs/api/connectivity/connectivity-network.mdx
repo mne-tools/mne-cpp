@@ -417,7 +417,7 @@ double edgeWeight(const ConnectivityNetwork& network, int start, int end)
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/connectivitysettingsmanager.h, line 90"
+````cpp title="src/examples/ex_connectivity/connectivitysettingsmanager.h, line 85"
 ConnectivityData m_settings;
 std::vector<ConnectivityNetwork> m_rawNetworkData; /**< Results as computed. */
 std::vector<ConnectivityNetwork> m_networkData;    /**< Results averaged over the selected band and normalized. */
@@ -428,7 +428,7 @@ std::map<std::string, Eigen::Vector4i> mColor;
 
 Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
 
-````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 108"
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 97"
  *
  * @return The image, at twice the size.
  */

@@ -170,7 +170,7 @@ Muscle artifacts typically have high power above 30 Hz.
 
 Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 318"
+````cpp title="src/examples/ex_decoding/main.cpp, line 311"
 const ICALabel labels = ICALabel::classify(icaSources, eog, ecg, kSFreq);
 const std::vector<int> reject = labels.artifactComponents(); // indices to drop before back-projection
 for (std::size_t k = 0; k < labels.size(); ++k) {

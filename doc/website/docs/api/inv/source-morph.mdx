@@ -112,7 +112,7 @@ Get the number of target vertices.
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 391"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 381"
 SourceMorph morph;
 morph.compute(stc.vertices, VectorXi::LinSpaced(35, 0, 34), pairAverage);
 const SourceEstimate morphed = morph.apply(stc);
@@ -124,10 +124,10 @@ ok &= expect(morph.isComputed() && morphed.data.rows() == 35 && near(morphed.dat
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 524"
-const QString mapFile = tmp.filePath("small-large-morph.fif");
-MorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
-const auto reread = MorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 515"
+const std::filesystem::path mapFile = tmp.file_path("small-large-morph.fif");
+MorphMap::write(mapFile, {&smallToLarge});
+const auto reread = MorphMap::read(mapFile, "small", "large", 0);
 const Eigen::SparseMatrix<double> weights = reread->toEigen(); // 642 x 162, feeds mne::SourceMorph
 // mne.read_morph_map("small", "large"): vertex 0 of "large" = 0.4372 * v0 + 0.3726 * v42 + 0.1902 * v51 of "small"
 ok &= expect(weights.rows() == 642 && weights.cols() == 162 && std::abs(weights.coeff(0, 0) - 0.43720984) < 1e-5 && std::abs(weights.coeff(0, 42) - 0.37262118) < 1e-5 && std::abs(weights.coeff(0, 51) - 0.19016896) < 1e-5,

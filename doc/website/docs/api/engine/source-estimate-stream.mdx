@@ -399,7 +399,7 @@ ok &= expect(estimates > 0 && estimate.values.size() > 0,
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_engine_streams/main.cpp, line 262"
+````cpp title="src/examples/ex_engine_streams/main.cpp, line 252"
 CovarianceStream rtNoise(*rawInfo, 2.0);                                         // noise covariance with a 2 s half-life
 SourceEstimateStream rtInvOp(*rawInfo, megFwd, {.method = InverseMethod::dSPM}); // forward-only work happens on the first update
 MatrixXd sources;

@@ -338,18 +338,28 @@ Opens a source through [`DeviceRegistry`](/docs/api/acq/device-registry), e.g.
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 177"
-m_settings->setFrameShape(QFrame::NoFrame);
-m_uri = new QLineEdit;
-m_uri->setReadOnly(true);
-m_uri->setToolTip("The source URI built from the settings; mne_acq and AcquisitionDevice::open() take the same");
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 536"
+stop_source();
+auto device = AcquisitionDevice::open(uri);
+if (!device) {
+    return fail(device.error().text());
+}
+auto reader = device->stream().reader(StreamReader::ReadMode::Lossless);
+if (!reader) {
+    return fail(reader.error().text());
+}
+auto fiffInfo = to_info(*device->stream().info());
+if (!fiffInfo) {
+    return fail(fiffInfo.error().text());
+}
+if (mode == Mode::Recording) {
 ````
 
 ### [ex_acq_record](../../examples/acq/ex_acq_record.mdx)
 
 Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
 
-````cpp title="src/examples/ex_acq_record/main.cpp, line 75"
+````cpp title="src/examples/ex_acq_record/main.cpp, line 71"
 auto device = AcquisitionDevice::open(uri);
 if (!device) {
     std::fprintf(stderr, "%s\n", device.error().text().c_str());
@@ -357,7 +367,7 @@ if (!device) {
 }
 FIFFRecorderOptions options;
 options.device = device->description(); // device and URI go into the file's measurement info
-const std::string path = QDir(directory).filePath("oddball_raw.fif").toStdString();
+const std::string path = utf8_from_path(directory / "oddball_raw.fif");
 auto recorder = FIFFRecorder::start(device->stream(), path, options); // attaches its own Lossless reader
 if (!recorder || !device->start().ok()) {
     std::fprintf(stderr, "%s\n", recorder ? "cannot start the source" : recorder.error().text().c_str());

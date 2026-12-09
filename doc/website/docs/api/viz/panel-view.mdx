@@ -296,31 +296,38 @@ panelView.resize(RenderSurfaceSize{320, 200, 320, 200, 1.0});
 ok &= expect(panelView.figure_view() == nullptr && panelView.form_rect().height == 200.0, "PanelView gives a panel without a figure the whole view");
 ````
 
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 625"
+std::filesystem::path m_path; // of the running recording
+std::vector<DeviceSchemeInfo> m_schemes;
+std::shared_ptr<DevicePanel> m_panel;
+PanelView m_panelView;
+RawTraceBuffer m_buffer;
+TraceBrowserClient m_browser;
+TileWorkspace m_workspace;
+std::vector<DeviceParameterInfo> m_parameters; // of the selected device, shown as "param.<name>"
+std::vector<std::filesystem::path> m_recordingPaths;
+int m_selected = -1;
+bool m_updating = false;
+Mode m_mode = Mode::Idle;
+std::optional<AcquisitionDevice> m_device;
+std::optional<StreamReader> m_reader;
+````
+
 ### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 532"
-QSettings settings(QStringLiteral("MNECPP"));
-QtSettingsStore store(settings);
+````cpp title="src/examples/ex_connectivity/main.cpp, line 507"
+FileSettingsStore store(user_settings_dir() / "examples" / "ex_connectivity.json");
 pConnPanel->load(store, "EX_CONNECTIVITY");
 PanelView connSettingsView(pConnPanel);
 ````
 
-### [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx)
-
-Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
-
-````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 534"
-QSettings settings(QStringLiteral("MNECPP"));
-QtSettingsStore store(settings);
-pConnPanel->load(store, "EX_CONNECTIVITY_COMP");
-PanelView connSettingsView(pConnPanel);
-pConnPanel->set_number_trials(iNumTrials);
-pConnPanel->set_frequency_band(dFreqMin, dFreqMax);
-````
-
-Also used in [ex_tf_plot](../../examples/viz/ex_tf_plot.mdx).
+Also used in [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_tf_plot](../../examples/viz/ex_tf_plot.mdx).
 
 ## Authors of this file
 

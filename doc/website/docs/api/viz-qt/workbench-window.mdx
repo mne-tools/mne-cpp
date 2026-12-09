@@ -28,18 +28,10 @@ window.setWorkspace(&workspace);
 window.show();
 ```
 
-```cpp title="src/examples/ex_viz_workbench/qt_window.cpp"
-// The workbench fills a Qt window; its menus are native, the commands go back to the workbench
-qt::WorkbenchWindow window;
-window.setClient(&shell);
-window.setMenus({menu("File", {entry("palette.open", "Command palette", "Ctrl+K")}),
-                 menu("View", {entry("view.inspector", "Inspector", "Ctrl+I")})});
-window.setCommandHandler([&shell](const std::string& id) {
-    shell.trigger(id);
-});
-window.setWorkspace(&shell.workspace());
-window.resize(1600, 1000);
-window.show();
+```cpp title="src/examples/ex_brain_scene/brain_scene_window_qt.cpp"
+// A window of Qt behind the toolkit-free host interface: it makes the QApplication and runs its event loop; the
+// window shows any render surface client, e.g. a whole workbench with native menus
+return std::make_unique<mne::viz::qt::QtWorkbenchHost>(options);
 ```
 
 ### Inheritance
@@ -265,9 +257,9 @@ to ask before a recording would end.
 
 ## Example
 
-- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
-- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
-- Build target: `ex_viz_workbench` (runs under CTest)
+- Start here: [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
+- Full source: [`src/examples/ex_brain_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_brain_scene/main.cpp)
+- Build target: `ex_brain_scene` (runs under CTest)
 
 ## Authors of this file
 

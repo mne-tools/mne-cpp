@@ -107,14 +107,6 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -160,15 +152,15 @@ std::shared_ptr<Info> makeInfo(double sfreq)
 {
     std::shared_ptr<Info> info = std::make_shared<Info>();
     info->sfreq = sfreq;
-    for (const QString& name : {QStringLiteral("MEG 0111"), QStringLiteral("MEG 0121"), QStringLiteral("STI 014")}) {
+    for (const std::string name : {"MEG 0111", "MEG 0121", "STI 014"}) {
         ChannelInfo ch;
-        ch.ch_name = name.toStdString();
-        ch.kind = name.startsWith("STI") ? FIFFV_STIM_CH : FIFFV_MEG_CH;
-        ch.unit = name.startsWith("STI") ? FIFF_UNIT_NONE : FIFF_UNIT_T;
+        ch.ch_name = name;
+        ch.kind = name.starts_with("STI") ? FIFFV_STIM_CH : FIFFV_MEG_CH;
+        ch.unit = name.starts_with("STI") ? FIFF_UNIT_NONE : FIFF_UNIT_T;
         ch.cal = 1.0f;
         ch.range = 1.0f;
         info->chs.push_back(ch);
-        info->ch_names.push_back(name.toStdString());
+        info->ch_names.push_back(name);
     }
     info->nchan = static_cast<int>(info->chs.size());
     return info;
@@ -182,13 +174,11 @@ std::shared_ptr<Info> makeInfo(double sfreq)
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
-    QCommandLineParser parser;
-    QCommandLineOption dataOption("data", "MNE-CPP test data <dir>.", "dir",
-                                  QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data");
-    parser.addOption(dataOption);
-    parser.process(app);
-    const QString dataDir = parser.value(dataOption);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
+    CommandLineParser parser;
+    parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", appDir + "/../resources/data/mne-cpp-test-data"});
+    parser.process(argc, argv, "ex_engine_streams", MNE_CPP_VERSION);
+    const std::string dataDir = parser.value("data");
     std::seed_seq seed{42}; // fixed on purpose: the checks below need reproducible data
     std::mt19937 gen(seed);
     bool ok = true;
@@ -306,7 +296,7 @@ int main(int argc, char* argv[])
 
     // ---------------------------------------------------------------------------------------------------------
     // HPI: track the head from the four coils of the test recording
-    Raw hpiRaw = read_raw_fif((dataDir + "/MEG/sample/test_hpiFit_raw.fif").toStdString()).value();
+    Raw hpiRaw = read_raw_fif(dataDir + "/MEG/sample/test_hpiFit_raw.fif").value();
     const std::shared_ptr<Info> hpiInfo = std::make_shared<Info>(hpiRaw.info);
     MatrixXd hpiData;
     MatrixXd hpiTimes;
@@ -327,9 +317,9 @@ int main(int argc, char* argv[])
 
     // ---------------------------------------------------------------------------------------------------------
     // Inverse operator from the sample forward solution and the covariance of the sample raw data
-    Raw raw = read_raw_fif((dataDir + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
+    Raw raw = read_raw_fif(dataDir + "/MEG/sample/sample_audvis_trunc_raw.fif").value();
     std::shared_ptr<Info> rawInfo = std::make_shared<Info>(raw.info);
-    std::shared_ptr<Forward> fwd = std::make_shared<Forward>((dataDir + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String());
+    std::shared_ptr<Forward> fwd = std::make_shared<Forward>(path_from_utf8(dataDir + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif"));
     MatrixXd rawData;
     MatrixXd rawTimes;
     ok &= raw.read_raw_segment(rawData, rawTimes, raw.first_samp, raw.first_samp + 5999);

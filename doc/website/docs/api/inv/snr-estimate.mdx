@@ -127,7 +127,7 @@ Fills all fields for one data set: projects it on the eigenfields, estimates the
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 289"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 279"
 const SNREstimate perTime = dspm.estimateSNR(evoked);     // lambda2 estimated per time point (MNE-C mne_analyze)
 const SNREstimate atSnr3 = dspm.estimateSNR(evoked, 9.0); // power SNR 9: lambda2 = mean(sing^2) / 9
 const VectorXd amplitudeSnr = perTime.SNR.cwiseSqrt();    // == mne.minimum_norm.estimate_snr's snr

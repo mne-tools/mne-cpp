@@ -262,7 +262,7 @@ No example of its own: Event, epoch and annotation markers of the trace view; dr
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 609"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 316"
     const auto width = static_cast<std::uint64_t>(m_width);
     std::erase_if(m_events, [&](const StreamEvent& e) { return e.sample + width < m_next; }); // overwritten
     std::vector<TraceMarkers::Event> markers;
@@ -283,7 +283,7 @@ if (ended) {
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 116"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 110"
  * grid, with the channel names on the left, a title above and the time in seconds below.
  */
 viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
@@ -304,7 +304,7 @@ viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, dou
 
 Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result.
 
-````cpp title="src/examples/ex_filtering/main.cpp, line 85"
+````cpp title="src/examples/ex_filtering/main.cpp, line 77"
  * grid, with the channel names on the left, a title above and the time in seconds below.
  */
 viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,

@@ -167,18 +167,18 @@ cubic Cubic hyperbola interpolation function.
 
 ## Used in examples
 
-### [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx)
+### [ex_interpolation](../../examples/viz/ex_interpolation.mdx)
 
 Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights.
 
-````cpp title="src/examples/ex_interpolation/main.cpp, line 238"
+````cpp title="src/examples/ex_interpolation/main.cpp, line 224"
 //weight matrix
-qint64 startTimeWMat = QDateTime::currentMSecsSinceEpoch();
+std::int64_t startTimeWMat = nowMs();
 std::shared_ptr<SparseMatrix<float>> interpolationMatrix = MeshInterpolation::createInterpolationMat(mappedSubSet,
                                                                                                      distanceMatrix,
                                                                                                      MeshInterpolation::linear,
                                                                                                      FLOAT_INFINITY);
-std::cout << "Weight matrix duration: " << QDateTime::currentMSecsSinceEpoch() - startTimeWMat << " ms " << std::endl;
+std::cout << "Weight matrix duration: " << nowMs() - startTimeWMat << " ms " << std::endl;
 ````
 
 ### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)

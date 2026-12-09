@@ -55,7 +55,6 @@ The documented classes this example uses most:
 - [SimplexAlgorithm](../../api/math/simplex-algorithm.mdx)
 - [Sphere](../../api/math/sphere.mdx)
 - [Warp](../../api/math/warp.mdx)
-- [Color](../../api/viz/color.mdx)
 
 ## Source
 
@@ -85,12 +84,6 @@ The documented classes this example uses most:
 
 #include <mne/math/math.h>
 #include <mne/viz/viz.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -315,9 +308,8 @@ viz::DisplayList scatter_panel(const std::string& title, const std::string& xLab
 // MAIN
 //=============================================================================================================
 
-int main(int argc, char* argv[])
+int main()
 {
-    QCoreApplication app(argc, argv);
     bool ok = true;
 
     //! [linalg_usage]

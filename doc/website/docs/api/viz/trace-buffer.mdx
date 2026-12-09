@@ -345,7 +345,7 @@ No example of its own: Sample store and channel resolution of the raw-data trace
 
 Read the data sets of a FIFF file through the generic FIFFFile interface and write its raw data back to disk.
 
-````cpp title="src/examples/ex_fiff_io/main.cpp, line 97"
+````cpp title="src/examples/ex_fiff_io/main.cpp, line 90"
  *
  * @return The channel as a lane of the raw traces, coloured by its type.
  */
@@ -366,7 +366,7 @@ viz::TraceBuffer::ChannelSpec trace_channel(const ChannelInfo& ch, bool bad)
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 93"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 83"
  *
  * @return The channel as a lane of the raw traces, coloured by its type.
  */
@@ -387,7 +387,7 @@ viz::TraceBuffer::ChannelSpec trace_channel(const ChannelInfo& ch, bool bad)
 
 Copy a raw FIFF recording buffer by buffer into a new file with FIFFStream.
 
-````cpp title="src/examples/ex_read_write_raw/main.cpp, line 89"
+````cpp title="src/examples/ex_read_write_raw/main.cpp, line 81"
  *
  * @return The channel as a lane of the raw traces, coloured by its type.
  */

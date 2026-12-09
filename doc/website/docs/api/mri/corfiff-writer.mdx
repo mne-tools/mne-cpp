@@ -24,8 +24,8 @@ Writes MRI slice data  whether originally loaded from a FreeSurfer COR tree, an 
 Ported from `save_slices()` / `write_slice()` in MNE C `write_mri_set.c` by Matti Hamalainen.
 
 ```cpp title="src/examples/ex_mri/main.cpp"
-const QString corFif = dir.filePath("COR.fif");
-CORFIFFWriter::write(corFif.toStdString(), corSlices, extraTransforms);
+const std::filesystem::path corFif = dir.file_path("COR.fif");
+CORFIFFWriter::write(utf8_from_path(corFif), corSlices, extraTransforms);
 ```
 
 ---
@@ -65,10 +65,11 @@ Writes COR.fif file from slice data.
 
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
-````cpp title="src/examples/ex_mri/main.cpp, line 279"
-const QString corFif = dir.filePath("COR.fif");
-CORFIFFWriter::write(corFif.toStdString(), corSlices, extraTransforms);
-ok &= expect(QFile(corFif).size() > 256 * 256 * 256, std::format("COR.fif written ({} bytes)", QFile(corFif).size()));
+````cpp title="src/examples/ex_mri/main.cpp, line 268"
+const std::filesystem::path corFif = dir.file_path("COR.fif");
+CORFIFFWriter::write(utf8_from_path(corFif), corSlices, extraTransforms);
+const std::uintmax_t corFifSize = std::filesystem::exists(corFif) ? std::filesystem::file_size(corFif) : 0;
+ok &= expect(corFifSize > 256 * 256 * 256, std::format("COR.fif written ({} bytes)", corFifSize));
 ````
 
 ## Authors of this file

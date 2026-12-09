@@ -23,7 +23,7 @@ The events of `mne.find_events` and ``mne.read_events``; `read_events()` and `wr
 
 ```cpp title="src/examples/ex_core_api/main.cpp"
 const Events events = Events::find_events(raw, "STI 014").value(); // rising edges, like mne.find_events
-const std::string eventPath = tmp.filePath("sample-eve.fif").toStdString();
+const std::string eventPath = utf8_from_path(tmp.file_path("sample-eve.fif"));
 const bool eventsWritten = write_events(eventPath, events).has_value();
 const Events eventsBack = read_events(eventPath).value(); // mne.read_events reads this file too
 ```
@@ -263,9 +263,9 @@ Find the samples where all stimulus channels change at once, like mne.find_stim_
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 286"
+````cpp title="src/examples/ex_core_api/main.cpp, line 277"
 const Events events = Events::find_events(raw, "STI 014").value(); // rising edges, like mne.find_events
-const std::string eventPath = tmp.filePath("sample-eve.fif").toStdString();
+const std::string eventPath = utf8_from_path(tmp.file_path("sample-eve.fif"));
 const bool eventsWritten = write_events(eventPath, events).has_value();
 const Events eventsBack = read_events(eventPath).value(); // mne.read_events reads this file too
 // mne.find_events(raw, "STI 014"): 25 events, first [13988, 0, 2], [14172, 0, 3], [14385, 0, 1]
@@ -277,8 +277,8 @@ ok &= expect(events.num_events() == 25 && events.events.row(0) == RowVector3i(13
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 361"
-const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 351"
+const Raw raw = read_raw_fif(data + "/MEG/sample/sample_audvis_trunc_raw.fif").value();
 const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection
 Epochs epochs = Epochs::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});

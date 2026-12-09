@@ -78,7 +78,7 @@ for (const char* uri : {"synthetic://?eeg=1&fnirs=4&fnirs_short=2&fnirs_motion=2
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 851"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 829"
                     const StreamChannelLocation& at = *channel.location;
                     const double separation = std::hypot(at.source[0] - at.detector[0], at.source[1] - at.detector[1], at.source[2] - at.detector[2]);
                     std::printf("    %-10s source-detector %4.1f mm\n", channel.name.c_str(), 1000.0 * separation);

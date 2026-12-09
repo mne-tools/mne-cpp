@@ -55,6 +55,7 @@ The documented classes this example uses most:
 - [FIFFRecorder](../../api/acq/fiff-recorder.mdx)
 - [StreamError](../../api/acq/stream-error.mdx)
 - [StreamReaderOptions](../../api/acq/stream-reader-options.mdx)
+- [TemporaryDirectory](../../api/base/temporary-directory.mdx)
 - [DeviceInfo](../../api/core/device-info.mdx)
 - [BIDSPath](../../api/io/bids-path.mdx)
 
@@ -96,14 +97,6 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QDir>
-#include <QFile>
-#include <QTemporaryDir>
-
-//=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
@@ -114,9 +107,13 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
+#include <filesystem>
+#include <format>
 #include <string>
 #include <thread>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -131,9 +128,9 @@ using namespace mne::viz;
 
 int main(int argc, char* argv[])
 {
-    QTemporaryDir temporary;
-    const QString directory = argc > 1 ? QString::fromLocal8Bit(argv[1]) : temporary.path();
-    QDir().mkpath(directory);
+    const TemporaryDirectory temporary("ex_acq_record");
+    const std::filesystem::path directory = argc > 1 ? std::filesystem::path(argv[1]) : temporary.path();
+    std::filesystem::create_directories(directory);
     const char* uri = "synthetic://?eeg=8&meg=2&sfreq=1000&duration=10&realtime=0&seed=7";
 
     //! [acq_record_fiff]
@@ -144,7 +141,7 @@ int main(int argc, char* argv[])
     }
     FIFFRecorderOptions options;
     options.device = device->description(); // device and URI go into the file's measurement info
-    const std::string path = QDir(directory).filePath("oddball_raw.fif").toStdString();
+    const std::string path = utf8_from_path(directory / "oddball_raw.fif");
     auto recorder = FIFFRecorder::start(device->stream(), path, options); // attaches its own Lossless reader
     if (!recorder || !device->start().ok()) {
         std::fprintf(stderr, "%s\n", recorder ? "cannot start the source" : recorder.error().text().c_str());
@@ -166,7 +163,7 @@ int main(int argc, char* argv[])
     //! [acq_record_fiff]
 
     //! [acq_record_read]
-    Raw raw = read_raw_fif(QString::fromStdString(path).toStdString()).value();
+    Raw raw = read_raw_fif(path).value();
     const DeviceInfo& recorded = raw.info.device_info; // backend, device and source id of the recording
     std::printf("%s: %d channels, samples %d to %d, device %s '%s' (%s)\n", path.c_str(), raw.info.nchan,
                 raw.first_samp, raw.last_samp, recorded.type.c_str(), recorded.model.c_str(),
@@ -200,7 +197,7 @@ int main(int argc, char* argv[])
     if (!session) {
         return 1;
     }
-    const BIDSPath bids(path_from_utf8(QDir(directory).filePath("bids").toStdString()), "01", "1", "oddball");
+    const BIDSPath bids(directory / "bids", "01", "1", "oddball");
     FIFFRecorderOptions bidsOptions = options;
     bidsOptions.datasetName = "Simulated oddball";
     auto bidsRecorder = FIFFRecorder::start(session->stream(), bids, bidsOptions);
@@ -242,11 +239,9 @@ int main(int argc, char* argv[])
     }
     plot.add_series(t, trigger, raw.info.ch_names.back() + " x 10", std::nullopt, LineStyle::Dash);
     FigureWriter::save(plot.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "acq_record",
-                       QString("The first EEG channels and the trigger channel of a 10 s simulated oddball session, as "
-                               "FIFFRecorder stored them while the source ran (%1 samples, %2 events, none lost).")
-                           .arg(stats.samples)
-                           .arg(stats.events)
-                           .toStdString());
+                       std::format("The first EEG channels and the trigger channel of a 10 s simulated oddball session, as "
+                                   "FIFFRecorder stored them while the source ran ({} samples, {} events, none lost).",
+                                   stats.samples, stats.events));
     return 0;
 }
 ````

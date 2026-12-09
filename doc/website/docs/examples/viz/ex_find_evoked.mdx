@@ -91,15 +91,6 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtCore/QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-#include <QFileInfo>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -110,6 +101,7 @@ The documented classes this example uses most:
 #include <iostream>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -279,26 +271,23 @@ void write_butterfly_figure(const EvokedSet& set, const std::string& file)
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Find Evoked Example");
-    parser.addHelpOption();
-    QCommandLineOption evokedFileOption("ave", "Path to the evoked/average <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif");
+    CommandLineParser parser("Find Evoked Example");
+    parser.add_help_option();
+    parser.add_option({{"ave"}, "Path to the evoked/average <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"});
 
-    parser.addOption(evokedFileOption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_find_evoked", MNE_CPP_VERSION);
 
     //generate EvokedSet
-    EvokedSet p_EvokedSet = read_evokeds(parser.value(evokedFileOption).toStdU16String()).value();
+    EvokedSet p_EvokedSet = read_evokeds(path_from_utf8(parser.value("ave"))).value();
 
     //run find_evoked function
     p_EvokedSet.find_evoked(p_EvokedSet);
 
     if (!p_EvokedSet.evoked.empty()) {
-        write_butterfly_figure(p_EvokedSet, QFileInfo(parser.value(evokedFileOption)).fileName().toStdString());
+        write_butterfly_figure(p_EvokedSet, utf8_from_path(path_from_utf8(parser.value("ave")).filename()));
     }
 
     return 0;

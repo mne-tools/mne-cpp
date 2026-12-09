@@ -251,7 +251,7 @@ Reads the covariance the node published last, on any thread while the graph runs
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_engine_streams/main.cpp, line 164"
+````cpp title="src/examples/ex_engine_streams/main.cpp, line 154"
 CovarianceStream rtCov(*info); // every sample counts the same; CovarianceStream(*info, 2.0) forgets with a 2 s half-life
 for (int start = 0; start < covData.cols(); start += 1000) {
     rtCov.update(covData.middleCols(start, 1000));

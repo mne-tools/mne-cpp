@@ -22,7 +22,7 @@ Implements MNE SSS Data (Replaces *mneSssData,mneSssDataRec struct of MNE-C mne_
 Container for Signal Space Separation (SSS/Maxwell filtering) expansion coefficients and metadata.
 
 ```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
-auto sss = SSSInfo::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter
+auto sss = SSSInfo::read(path_from_utf8(sssPath)); // the SSS block written by mne.preprocessing.maxwell_filter
 ```
 
 ---
@@ -115,8 +115,8 @@ Read the SSS data from the given node of an open fiff stream Refactored: mne_rea
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 448"
-auto sss = SSSInfo::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 438"
+auto sss = SSSInfo::read(path_from_utf8(sssPath)); // the SSS block written by mne.preprocessing.maxwell_filter
 // maxwell_filter(origin=(0, 0, 0.04), int_order=8, ext_order=3): head frame, 306 channels, 70 of 80 internal and 15 external components
 ok &= expect(sss && sss->job == FIFFV_SSS_JOB_FILTER && sss->coord_frame == FIFFV_COORD_HEAD && sss->nchan == 306 && sss->in_order == 8 && sss->out_order == 3 && sss->in_nuse == 70 && sss->out_nuse == 15 && std::fabs(sss->origin[2] - 0.04f) < 1e-7f,
              "SSSInfo: Maxwell filter parameters like info['proc_history'] of the fixture");

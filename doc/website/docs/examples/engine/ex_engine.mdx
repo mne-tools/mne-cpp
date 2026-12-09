@@ -28,8 +28,15 @@ Needs the [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data) re
 
 ```bash
 cmake --build build/developer-dynamic --target ex_engine
-./out/Release/examples/ex_engine
+./out/Release/examples/ex_engine --help
 ```
+
+### Options
+
+| Option | Description |
+|---|---|
+| `--data` | MNE-CPP test data &lt;dir&gt;. |
+| `--speed` | Pace of the real-time replay relative to the recording. |
 
 ## Key API
 
@@ -52,7 +59,6 @@ The documented classes this example uses most:
 - [OutputCapture](../../api/acq/output-capture.mdx)
 - [StreamChannelInfo](../../api/acq/stream-channel-info.mdx)
 - [StridedMatrixRef](../../api/acq/strided-matrix-ref.mdx)
-- [CommandLineParser](../../api/base/command-line-parser.mdx)
 - [DurationHistogram](../../api/base/duration-histogram.mdx)
 - [DurationSummary](../../api/base/duration-summary.mdx)
 - [JSONArray](../../api/base/json-array.mdx)

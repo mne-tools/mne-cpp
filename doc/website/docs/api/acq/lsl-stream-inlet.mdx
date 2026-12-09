@@ -24,18 +24,21 @@ LSLStreamInfo source = outlet.info(); // normally an entry of resolve_stream("na
 source.set_data_host("127.0.0.1");
 LSLStreamInlet inlet(source);
 ok &= expect(inlet.open_stream().ok(), "LSLStreamInlet connects to the outlet"); // an error value, as everywhere in acq
-QElapsedTimer clock;
-clock.start();
-while (!outlet.have_consumers() && clock.elapsed() < 5000) { // samples pushed before the outlet accepts the inlet are not delivered
-    QThread::msleep(5);
+using Clock = std::chrono::steady_clock;
+Clock::time_point clock = Clock::now();
+const auto elapsedMs = [&clock]() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - clock).count();
+};
+while (!outlet.have_consumers() && elapsedMs() < 5000) { // samples pushed before the outlet accepts the inlet are not delivered
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
 }
 outlet.push_sample({1.0f, 2.0f, 3.0f});
 outlet.push_chunk({{4.0f, 5.0f, 6.0f}, {7.0f, 8.0f, 9.0f}});
 
 std::vector<std::vector<float>> received;
-clock.restart();
-while (received.size() < 3 && clock.elapsed() < 5000) {
-    QThread::msleep(20);
+clock = Clock::now();
+while (received.size() < 3 && elapsedMs() < 5000) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
     for (const std::vector<float>& sample : inlet.pull_chunk<float>()) { // one vector per sample
         received.push_back(sample);
     }
@@ -208,7 +211,7 @@ It sends at least 8 probes and goes on, up to 64, until one returns within 1 ms,
 
 LSL in acq: publish a stream, discover it and receive its samples over loopback.
 
-````cpp title="src/examples/ex_lsl/main.cpp, line 88"
+````cpp title="src/examples/ex_lsl/main.cpp, line 81"
 LSLStreamInfo labelledSource = labelled.info();
 labelledSource.set_data_host("127.0.0.1");
 LSLStreamInlet labelledInlet(labelledSource);

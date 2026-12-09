@@ -156,7 +156,7 @@ Compute the multitaper PSD of every channel of a data matrix, as mne.time_freque
 
 DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
 
-````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 129"
+````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 122"
 const Spectrum welch = Spectrum::welch(tones, sFreq, 250, 0.5, Spectrum::Hann); // 1 Hz bins, 50 % overlap
 // welch.matPsd: n_channels x 126 one-sided PSD (unit^2/Hz); welch.vecFreqs: 0 ... 125 Hz
 // mne.time_frequency.psd_array_welch(x, 250, n_fft=250, n_overlap=125, window="hann")

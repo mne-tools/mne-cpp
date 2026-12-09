@@ -130,7 +130,7 @@ Loads a model with the backend registered for the extension of `path`.
 
 ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.
 
-````cpp title="src/examples/ex_ml/main.cpp, line 89"
+````cpp title="src/examples/ex_ml/main.cpp, line 83"
 #ifdef MNE_USE_ONNXRUNTIME
     register_onnx_backend(); // mne_ml_onnx: once per program, before the first model is loaded
     const Expected<std::unique_ptr<InferenceModel>> found = InferenceBackendRegistry::instance().load(MNE_EX_ML_DATA_DIR "/affine_softmax.onnx");

@@ -103,15 +103,6 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-#include <QTemporaryDir>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -262,13 +253,11 @@ viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, dou
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
-    QCommandLineParser parser;
-    QCommandLineOption rawOption("raw", "Raw <file>.", "file",
-                                 QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif");
-    parser.addOption(rawOption);
-    parser.process(app);
-    const Raw raw = read_raw_fif(parser.value(rawOption).toStdString()).value();
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
+    CommandLineParser parser;
+    parser.add_option({{"raw"}, "Raw <file>.", "file", appDir + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif"});
+    parser.process(argc, argv, "ex_dsp_maxwell", MNE_CPP_VERSION);
+    const Raw raw = read_raw_fif(parser.value("raw")).value();
     Info info = raw.info;
     bool ok = info.nchan > 0;
 
@@ -329,8 +318,8 @@ int main(int argc, char* argv[])
     moveParams.origin = params.origin;
     const MatrixXd compensated = MovementCompensation::apply(data, info, headPos, 1.0, moveParams);
 
-    QTemporaryDir dir;
-    const std::filesystem::path posPath = dir.filePath("head.pos").toStdString(); // MaxFilter -headpos format
+    const TemporaryDirectory dir("ex_dsp_maxwell");
+    const std::filesystem::path posPath = dir.file_path("head.pos"); // MaxFilter -headpos format
     const bool posWritten = MovementCompensation::write_head_pos(posPath, headPos).has_value();
     const auto posBack = MovementCompensation::read_head_pos(posPath);
     //! [maxwell_movement_comp_usage]
@@ -348,7 +337,7 @@ int main(int argc, char* argv[])
     magnetometer.position = Vector3d(-0.1066, 0.0464, -0.0604);
     magnetometer.imbalance = VectorXd::Constant(1, 0.996645); // calibration factor
     calibration.push_back(magnetometer);
-    const std::filesystem::path calPath = dir.filePath("sss_cal.dat").toStdString(); // MaxFilter's format
+    const std::filesystem::path calPath = dir.file_path("sss_cal.dat"); // MaxFilter's format
     const bool calWritten = calibration.write(calPath).has_value();
     const auto calBack = FineCalibration::read(calPath);
     //! [fine_calibration_usage]

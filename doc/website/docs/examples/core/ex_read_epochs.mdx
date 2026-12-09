@@ -50,12 +50,12 @@ The documented classes this example uses most:
 |---|---|
 | [`EpochData`](../../api/core/epoch-data.mdx) | Data Model |
 | [`Epochs`](../../api/core/epochs.mdx) | Data Model |
+| [`CommandLineParser`](../../api/base/command-line-parser.mdx) | Base |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`FontLibrary`](../../api/viz/font-library.mdx) | Visualization |
 | [`FontTextMetrics`](../../api/viz/font-text-metrics.mdx) | Visualization |
 | [`ImagePlot`](../../api/viz/image-plot.mdx) | Visualization |
-| [`Log`](../../api/base/log.mdx) | Base |
 
 ## Source
 
@@ -87,19 +87,14 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <format>
 #include <iostream>
+#include <map>
 #include <memory>
+#include <string>
 #include <vector>
 
 //=============================================================================================================
@@ -125,55 +120,46 @@ using namespace Eigen;
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Read Epochs Example");
-    parser.addHelpOption();
+    CommandLineParser parser("Read Epochs Example");
+    parser.add_help_option();
+    parser.add_option({{"fileIn"}, "The input file <in>.", "in", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"});
+    parser.add_option({{"eve"}, "Path to the event <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif"});
+    parser.add_option({{"aveIdx"}, "The average <index> to choose from the average file.", "index", "3"});
+    parser.add_option({{"pickAll"}, "Pick all channels.", "pickAll", "false"});
+    parser.add_option({{"keepComp"}, "Keep compensators.", "keepComp", "false"});
+    parser.add_option({{"destComps"}, "<Destination> of the compensator which is to be calculated.", "destination", "0"});
 
-    QCommandLineOption inputOption("fileIn", "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
-    QCommandLineOption eventsFileOption("eve", "Path to the event <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif");
-    QCommandLineOption evokedIdxOption("aveIdx", "The average <index> to choose from the average file.", "index", "3");
-    QCommandLineOption pickAllOption("pickAll", "Pick all channels.", "pickAll", "false");
-    QCommandLineOption keepCompOption("keepComp", "Keep compensators.", "keepComp", "false");
-    QCommandLineOption destCompsOption("destComps", "<Destination> of the compensator which is to be calculated.", "destination", "0");
-
-    parser.addOption(inputOption);
-    parser.addOption(eventsFileOption);
-    parser.addOption(evokedIdxOption);
-    parser.addOption(pickAllOption);
-    parser.addOption(keepCompOption);
-    parser.addOption(destCompsOption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_read_epochs", MNE_CPP_VERSION);
 
     //Load data
-    QString t_fileRawName = parser.value(inputOption);
+    std::string t_fileRawName = parser.value("fileIn");
 
-    qint32 event = parser.value(evokedIdxOption).toInt();
-    QString t_sEventName = parser.value(eventsFileOption);
+    int event = to_int(parser.value("aveIdx")).value_or(0);
+    std::string t_sEventName = parser.value("eve");
     float fTMin = -0.2f;
     float fTMax = 0.5f;
 
     bool keep_comp = false;
-    if (parser.value(keepCompOption) == "false" || parser.value(keepCompOption) == "0") {
+    if (parser.value("keepComp") == "false" || parser.value("keepComp") == "0") {
         keep_comp = false;
-    } else if (parser.value(keepCompOption) == "true" || parser.value(keepCompOption) == "1") {
+    } else if (parser.value("keepComp") == "true" || parser.value("keepComp") == "1") {
         keep_comp = true;
     }
 
-    fiff_int_t dest_comp = parser.value(destCompsOption).toInt();
+    fiff_int_t dest_comp = to_int(parser.value("destComps")).value_or(0);
 
     bool pick_all = false;
-    if (parser.value(pickAllOption) == "false" || parser.value(pickAllOption) == "0") {
+    if (parser.value("pickAll") == "false" || parser.value("pickAll") == "0") {
         pick_all = false;
-    } else if (parser.value(pickAllOption) == "true" || parser.value(pickAllOption) == "1") {
+    } else if (parser.value("pickAll") == "true" || parser.value("pickAll") == "1") {
         pick_all = true;
     }
 
     // Setup for reading the raw data
-    Raw raw = read_raw_fif(t_fileRawName.toStdString()).value();
+    Raw raw = read_raw_fif(t_fileRawName).value();
     raw.activate_projections();
     if (!keep_comp)
         raw.apply_gradient_compensation(dest_comp).value();
@@ -183,7 +169,7 @@ int main(int argc, char* argv[])
         // Pick all
         picks.resize(raw.info.nchan);
 
-        for (qint32 k = 0; k < raw.info.nchan; ++k) {
+        for (int k = 0; k < raw.info.nchan; ++k) {
             picks(k) = k;
         }
     } else {
@@ -201,7 +187,7 @@ int main(int argc, char* argv[])
 
     // Read the events
     MatrixXi events;
-    events = read_events(t_sEventName.toStdU16String()).value().events;
+    events = read_events(path_from_utf8(t_sEventName)).value().events;
 
     // Read the epochs and reject epochs with EOG higher than 300e-06
     std::map<std::string, double> mapReject;
@@ -217,17 +203,17 @@ int main(int argc, char* argv[])
                                      picks);
 
     // Epochs image of the gradiometer with the largest average response, as mne.Epochs.plot_image draws it
-    QList<std::shared_ptr<EpochData>> kept;
+    std::vector<std::shared_ptr<EpochData>> kept;
     for (const std::shared_ptr<EpochData>& epoch : data) {
         if (!epoch->isRejected()) {
-            kept.append(epoch);
+            kept.push_back(epoch);
         }
     }
-    Log::info("{}", QString("Read %1 epochs of event %2, %3 rejected.").arg(data.size()).arg(event).arg(data.size() - kept.size()).toStdString());
-    if (kept.isEmpty()) {
+    Log::info("Read {} epochs of event {}, {} rejected.", data.size(), event, data.size() - kept.size());
+    if (kept.empty()) {
         return 0;
     }
-    const Index nSamples = kept.first()->data.cols();
+    const Index nSamples = kept.front()->data.cols();
     const double sfreq = raw.info.sfreq;
     int channel = -1;
     double strongest = -1.0;
@@ -246,7 +232,7 @@ int main(int argc, char* argv[])
     }
     const int baselineEnd = static_cast<int>(-fTMin * sfreq);
     MatrixXd image(kept.size(), nSamples);
-    for (int e = 0; e < kept.size(); ++e) {
+    for (int e = 0; e < std::ssize(kept); ++e) {
         const RowVectorXd row = 1e13 * kept[e]->data.row(channel);
         image.row(e) = row.array() - row.head(baselineEnd).mean();
     }
@@ -255,11 +241,11 @@ int main(int argc, char* argv[])
     epochsImage.set_data(image);
     epochsImage.set_colormap("RedBlue");
     epochsImage.set_color_range(-limit, limit);
-    epochsImage.set_title(QString("%1, %2 epochs [fT/cm]").arg(raw.info.ch_names[picks(channel)]).arg(kept.size()).toStdString());
+    epochsImage.set_title(std::format("{}, {} epochs [fT/cm]", raw.info.ch_names[picks(channel)], kept.size()));
     epochsImage.set_x_label("Time [ms]");
     epochsImage.set_y_label("Epoch");
     epochsImage.set_extent(1000.0 * fTMin, 1000.0 * fTMax, kept.size(), 1.0);
-    FigureWriter::save(epochsImage.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "epochs_image", QString("Every epoch of event %1 in %2, baseline-corrected: the evoked response after the stimulus recurs from trial to trial under the noise.").arg(event).arg(raw.info.ch_names[picks(channel)]).toStdString());
+    FigureWriter::save(epochsImage.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "epochs_image", std::format("Every epoch of event {} in {}, baseline-corrected: the evoked response after the stimulus recurs from trial to trial under the noise.", event, raw.info.ch_names[picks(channel)]));
 
     return 0;
 }

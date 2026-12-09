@@ -31,7 +31,7 @@ No example of its own: Clip rectangle recorded by Canvas::clip_rect() into each 
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 100"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 94"
     const viz::Affine2D shift{1.0, 0.0, 0.0, 1.0, x, y};
     const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
     figure.commands.reserve(figure.commands.size() + part.commands.size());
@@ -50,7 +50,7 @@ BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core)
 
 Build the CTF software gradient compensator that converts an evoked data set between compensation grades.
 
-````cpp title="src/examples/ex_cancel_noise/main.cpp, line 70"
+````cpp title="src/examples/ex_cancel_noise/main.cpp, line 62"
     const viz::Affine2D shift{1.0, 0.0, 0.0, 1.0, x, y};
     const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
     figure.commands.reserve(figure.commands.size() + part.commands.size());
@@ -69,7 +69,7 @@ Build the CTF software gradient compensator that converts an evoked data set bet
 
 Read the data sets of a FIFF file through the generic FIFFFile interface and write its raw data back to disk.
 
-````cpp title="src/examples/ex_fiff_io/main.cpp, line 80"
+````cpp title="src/examples/ex_fiff_io/main.cpp, line 73"
     const viz::Affine2D shift{1.0, 0.0, 0.0, 1.0, x, y};
     const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
     figure.commands.reserve(figure.commands.size() + part.commands.size());

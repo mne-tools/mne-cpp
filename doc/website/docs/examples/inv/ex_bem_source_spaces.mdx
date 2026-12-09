@@ -56,6 +56,7 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
+- [TemporaryDirectory](../../api/base/temporary-directory.mdx)
 - [ChannelDerivation](../../api/channels/channel-derivation.mdx)
 - [DerivationRule](../../api/channels/derivation-rule.mdx)
 - [LayoutPort](../../api/channels/layout-port.mdx)
@@ -129,15 +130,6 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-#include <QTemporaryDir>
-
-//=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
@@ -151,14 +143,17 @@ The documented classes this example uses most:
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <format>
+#include <fstream>
+#include <map>
 #include <memory>
+#include <numbers>
 #include <print>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
-#include <numbers>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -352,26 +347,22 @@ void write_icp_figure(const std::shared_ptr<SurfaceProjector>& surface, const Ma
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
-    QCommandLineParser parser;
-    QCommandLineOption dataOption("data", "MNE-CPP test data <dir>.", "dir",
-                                  QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data");
-    QCommandLineOption ctfOption("ctf", "CTF raw file stored at compensation grade 3.", "file", QString(MNE_CTF_FILE));
-    QCommandLineOption sssOption("sss", "Raw file with an SSS processing record.", "file", QString(MNE_SSS_FILE));
-    parser.addOption(dataOption);
-    parser.addOption(ctfOption);
-    parser.addOption(sssOption);
-    parser.process(app);
-    const QString data = parser.value(dataOption);
-    const QString ctfPath = parser.value(ctfOption);
-    const QString sssPath = parser.value(sssOption);
-    const QString layoutDir = QCoreApplication::applicationDirPath() + "/../resources/general/2DLayouts";
-    QTemporaryDir tmp;
-    bool ok = tmp.isValid();
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
+    CommandLineParser parser;
+    parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", appDir + "/../resources/data/mne-cpp-test-data"});
+    parser.add_option({{"ctf"}, "CTF raw file stored at compensation grade 3.", "file", MNE_CTF_FILE});
+    parser.add_option({{"sss"}, "Raw file with an SSS processing record.", "file", MNE_SSS_FILE});
+    parser.process(argc, argv, "ex_bem_source_spaces", MNE_CPP_VERSION);
+    const std::string data = parser.value("data");
+    const std::string ctfPath = parser.value("ctf");
+    const std::string sssPath = parser.value("sss");
+    const std::string layoutDir = appDir + "/../resources/general/2DLayouts";
+    const TemporaryDirectory tmp("ex_bem_source_spaces");
+    bool ok = tmp.is_valid();
 
     //! [mne_bem_usage]
-    const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
-    BEMSurfaceSet bem(bemPath.toStdU16String()); // one BEMSurface per BEM layer
+    const std::string bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
+    BEMSurfaceSet bem(path_from_utf8(bemPath)); // one BEMSurface per BEM layer
     const BEMSurface& innerSkull = bem[0];
     //! [mne_bem_usage]
     // mne.read_bem_surfaces: 1 surface, id 1 (inner skull), 2562 vertices, 5120 triangles
@@ -421,8 +412,8 @@ int main(int argc, char* argv[])
                  "fitMatchedPoints/discard3DPointOutliers/performIcp recover the known head-to-MRI transform");
 
     //! [mne_source_spaces_usage]
-    const QString srcPath = data + "/subjects/sample/bem/sample-oct-6-src.fif";
-    const SourceSpaces src(srcPath.toStdU16String()); // with normals, triangle data and patches
+    const std::string srcPath = data + "/subjects/sample/bem/sample-oct-6-src.fif";
+    const SourceSpaces src(path_from_utf8(srcPath)); // with normals, triangle data and patches
     const auto& lh = dynamic_cast<const SourceSpaceHemisphere&>(src[0]);
     std::vector<VectorXi> vertno = src.get_vertno(); // used vertices per hemisphere
     //! [mne_source_spaces_usage]
@@ -432,7 +423,7 @@ int main(int argc, char* argv[])
 
     //! [mne_source_space_load_surface]
     // A FreeSurfer surface with its curvature and the volume geometry from the file footer
-    const auto white = SourceSpace::load_surface((data + "/subjects/sample/surf/lh.white").toStdU16String(), (data + "/subjects/sample/surf/lh.curv").toStdU16String());
+    const auto white = SourceSpace::load_surface(path_from_utf8(data + "/subjects/sample/surf/lh.white"), path_from_utf8(data + "/subjects/sample/surf/lh.curv"));
     const MRIVolume& geometry = *white->vol_geom; // sizes and centre in mm, as in the file
     //! [mne_source_space_load_surface]
     // nibabel.freesurfer.read_geometry(read_metadata=True): 155407 vertices, 310810 triangles, volume 256^3,
@@ -443,9 +434,9 @@ int main(int argc, char* argv[])
     //! [mne_source_space_filter]
     // Drop sources outside the inner skull or closer than 5 mm to it (mne make_forward_solution(mindist=5))
     std::vector<std::unique_ptr<SourceSpace>> spaces;
-    SourceSpace::read_source_spaces(srcPath.toStdU16String(), spaces);
-    const mne::Transform mriHeadT = read_trans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
-    SourceSpace::filter_source_spaces(0.005f, (data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String(), mriHeadT, spaces, nullptr, true);
+    SourceSpace::read_source_spaces(path_from_utf8(srcPath), spaces);
+    const mne::Transform mriHeadT = read_trans(path_from_utf8(data + "/MEG/sample/all-trans.fif"), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
+    SourceSpace::filter_source_spaces(0.005f, path_from_utf8(data + "/subjects/sample/bem/sample-5120-bem.fif"), mriHeadT, spaces, nullptr, true);
     //! [mne_source_space_filter]
     // mne.source_space._source_space._filter_source_spaces(inner skull, limit=5.0): 3732 and 3766 sources left
     ok &= expect(spaces.size() == 2 && spaces[0]->nuse == 3732 && spaces[1]->nuse == 3766,
@@ -457,7 +448,7 @@ int main(int argc, char* argv[])
     }
 
     //! [epochs_read_usage]
-    const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
+    const Raw raw = read_raw_fif(data + "/MEG/sample/sample_audvis_trunc_raw.fif").value();
     const Events events = Events::find_events(raw).value(); // rising edges on STI 014
     // Epochs of event 1 from -100 to 300 ms, no rejection
     Epochs epochs = Epochs::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
@@ -475,21 +466,21 @@ int main(int argc, char* argv[])
     // Peak-to-peak rejection like mne.Epochs(reject=...): flagged epochs stay in the list with bReject set
     const std::map<std::string, double> reject{{"grad", 1.6e-14}, {"eeg", 1.6e-8}};
     Epochs checked = Epochs::readEpochs(raw, events.events, -0.1f, 0.3f, 1, reject);
-    QList<int> keptEpochs;
+    std::vector<int> keptEpochs;
     for (int i = 0; i < std::ssize(checked); ++i) {
         if (!checked.at(i)->bReject) {
-            keptEpochs << i;
+            keptEpochs.push_back(i);
         }
     }
     const bool firstIsClean = !Epochs::checkForArtifact(firstEpoch.data, raw.info, reject);
     //! [epochs_rejection_usage]
     // mne.Epochs(reject=dict(grad=1.6e-14, eeg=1.6e-8)).selection = events 2, 10, 14 = epochs 0, 2, 3 of 6
-    ok &= expect(keptEpochs == QList<int>({0, 2, 3}) && firstIsClean,
+    ok &= expect(keptEpochs == std::vector<int>{0, 2, 3} && firstIsClean,
                  "Epochs rejection keeps the epochs mne.Epochs(reject=...) keeps");
 
     //! [ctf_compensation_usage]
     // Read a third-order gradiometer recording and switch it to grade 0 (uncompensated)
-    Raw ctfRaw = read_raw_fif(ctfPath.toStdString()).value();
+    Raw ctfRaw = read_raw_fif(ctfPath).value();
     const std::vector<Compensation>& ctfComps = ctfRaw.info.comps; // grades 1, 2, 3 and two 4D kinds
     const auto third = std::ranges::find_if(ctfComps, [](const Compensation& c) { return c.kind == 3; });
     const int storedGrade = ctfRaw.info.get_current_comp();
@@ -544,13 +535,13 @@ int main(int argc, char* argv[])
                  std::format("CovDescription: pre-stimulus windows with EEG rejection give nfree {} like mne.compute_covariance", noiseCov.nfree));
 
     //! [mne_sss_data_usage]
-    auto sss = SSSInfo::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter
+    auto sss = SSSInfo::read(path_from_utf8(sssPath)); // the SSS block written by mne.preprocessing.maxwell_filter
     //! [mne_sss_data_usage]
     // maxwell_filter(origin=(0, 0, 0.04), int_order=8, ext_order=3): head frame, 306 channels, 70 of 80 internal and 15 external components
     ok &= expect(sss && sss->job == FIFFV_SSS_JOB_FILTER && sss->coord_frame == FIFFV_COORD_HEAD && sss->nchan == 306 && sss->in_order == 8 && sss->out_order == 3 && sss->in_nuse == 70 && sss->out_nuse == 15 && std::fabs(sss->origin[2] - 0.04f) < 1e-7f,
                  "SSSInfo: Maxwell filter parameters like info['proc_history'] of the fixture");
 
-    const std::filesystem::path eveName = tmp.filePath("audvis-eve.fif").toStdU16String();
+    const std::filesystem::path eveName = tmp.file_path("audvis-eve.fif");
     const bool eventsWritten = write_events_fif(eveName, events).has_value();
     const MatrixXi eventsBack = read_events(eveName).value().events;
     std::vector<Projection> projs = raw.info.projs; // stored inactive in the raw file
@@ -563,7 +554,7 @@ int main(int argc, char* argv[])
 
     //! [mne_surface_usage]
     // Total solid angle seen from a point: 4 pi inside a closed surface, 0 outside
-    auto skull = MeshSurface::read_bem_surface2(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, true);
+    auto skull = MeshSurface::read_bem_surface2(path_from_utf8(bemPath), FIFFV_BEM_SURF_ID_BRAIN, true);
     skull->compute_surface_cm();
     const double inside = skull->sum_solids(Map<const Vector3f>(skull->cm)) / (4.0 * std::numbers::pi);
     const double outside = skull->sum_solids(Vector3f(0.0f, 0.0f, 0.2f)) / (4.0 * std::numbers::pi);
@@ -581,12 +572,13 @@ int main(int argc, char* argv[])
 
     //! [mne_derivation_usage]
     // A bipolar EOG-like montage in MNE-C's text syntax, applied to channels read from the raw data
-    const QString montage = tmp.filePath("montage.txt");
-    QFile montageFile(montage);
-    ok &= montageFile.open(QIODevice::WriteOnly | QIODevice::Text);
-    montageFile.write("\"EEG 001-EEG 002\" = \"EEG 001\" - \"EEG 002\"\n");
-    montageFile.close();
-    const std::vector<DerivationRule> derivations = ChannelDerivation::readDefinitionFile(montage.toStdU16String());
+    const std::filesystem::path montage = tmp.file_path("montage.txt");
+    {
+        std::ofstream montageFile(montage);
+        montageFile << "\"EEG 001-EEG 002\" = \"EEG 001\" - \"EEG 002\"\n";
+        ok &= montageFile.good();
+    }
+    const std::vector<DerivationRule> derivations = ChannelDerivation::readDefinitionFile(montage);
     RowVectorXi inputs(2);
     inputs << mne::index_of(raw.info.ch_names, "EEG 001"), mne::index_of(raw.info.ch_names, "EEG 002");
     MatrixXd inputData, inputTimes;
@@ -599,7 +591,7 @@ int main(int argc, char* argv[])
 
     //! [mne_layout_usage]
     // The Neuromag Vectorview layout: one viewport per channel
-    auto layout = Layout::read((layoutDir + "/Vectorview-all.lout").toStdU16String());
+    auto layout = Layout::read(path_from_utf8(layoutDir + "/Vectorview-all.lout"));
     const std::map<std::string, Eigen::Vector2d> positions = layout->channelPositions();                                  // lower-left corners, keyed "MEG 0113"
     const int leftHalf = layout->confine(Eigen::AlignedBox2d(Eigen::Vector2d(-85.0, -83.0), Eigen::Vector2d(0.0, 75.0))); // zoom to the left half
     const int shownTriplet = layout->matchPorts({"MEG 0113", "MEG 0112", "MEG 0111"});
@@ -611,18 +603,18 @@ int main(int argc, char* argv[])
     //! [mne_morph_map_usage]
     // Morph map between the registered spheres of two subjects: every vertex of "large" is a
     // barycentric blend of the three corners of the "small" triangle it falls into.
-    const QString subjectsDir = QStringLiteral(MNE_MORPH_SUBJECTS_DIR);
+    const std::string subjectsDir = MNE_MORPH_SUBJECTS_DIR;
     FreeSurferSurface smallSphere;
     FreeSurferSurface largeSphere;
-    FreeSurferSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
-    FreeSurferSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);
+    FreeSurferSurface::read(path_from_utf8(subjectsDir + "/small/surf/lh.sphere.reg"), smallSphere, false);
+    FreeSurferSurface::read(path_from_utf8(subjectsDir + "/large/surf/lh.sphere.reg"), largeSphere, false);
     MorphMap smallToLarge = MorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
     smallToLarge.from_subj = "small";
     smallToLarge.to_subj = "large";
     smallToLarge.hemi = 0;
-    const QString mapFile = tmp.filePath("small-large-morph.fif");
-    MorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
-    const auto reread = MorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
+    const std::filesystem::path mapFile = tmp.file_path("small-large-morph.fif");
+    MorphMap::write(mapFile, {&smallToLarge});
+    const auto reread = MorphMap::read(mapFile, "small", "large", 0);
     const Eigen::SparseMatrix<double> weights = reread->toEigen(); // 642 x 162, feeds mne::SourceMorph
     //! [mne_morph_map_usage]
     // mne.read_morph_map("small", "large"): vertex 0 of "large" = 0.4372 * v0 + 0.3726 * v42 + 0.1902 * v51 of "small"

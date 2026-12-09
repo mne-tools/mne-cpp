@@ -125,7 +125,7 @@ Uses non-rejected epochs only. The target signal covariance is estimated from th
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 222"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 215"
 const Xdawn xdawn = Xdawn::fit(epochs, 1, 1); // enhance the response to event code 1
 const MatrixXd component = xdawn.apply(epochs[0].data);
 const VectorXd pattern = xdawn.matPatterns.col(0) / xdawn.matPatterns.col(0).cwiseAbs().maxCoeff();

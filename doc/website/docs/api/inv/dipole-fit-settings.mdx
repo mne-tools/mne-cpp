@@ -69,18 +69,18 @@ Check whether [`Dipole`](/docs/api/inv/dipole) Fit Settings are correctly set an
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 263"
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 253"
 DipoleFitSettings settings; // the options of the MNE-C mne_dipole_fit tool
-settings.measname = tmp.filePath("synthetic-ave.fif").toStdString();
+settings.measname = utf8_from_path(tmp.file_path("synthetic-ave.fif"));
 settings.include_meg = true;
 settings.include_eeg = false;
 settings.guess_mindist = 0.0f;
 settings.tmin = 0.0f;
-settings.dipname = tmp.filePath("fit.dat").toStdString(); // MNE-C .dat dipole file
+settings.dipname = utf8_from_path(tmp.file_path("fit.dat")); // MNE-C .dat dipole file
 settings.checkIntegrity();
 DipoleFit fit(&settings);
 Dipole dipoles = fit.calculateFit();
-const std::filesystem::path dipPath = tmp.filePath("fit.dip").toStdU16String();
+const std::filesystem::path dipPath = tmp.file_path("fit.dip");
 const bool saved = dipoles.save_dipoles_dip(dipPath); // readable by mne.read_dipole
 const Dipole reread = Dipole::read_dipoles_dip(dipPath);
 ````

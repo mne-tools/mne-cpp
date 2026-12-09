@@ -59,8 +59,8 @@ The documented classes this example uses most:
 | [`Log`](../../api/base/log.mdx) | Base |
 | [`Spectrogram`](../../api/dsp/spectrogram.mdx) | Signal Processing |
 | [`ChartFigure`](../../api/viz/chart-figure.mdx) | Visualization |
+| [`CommandLineParser`](../../api/base/command-line-parser.mdx) | Base |
 | [`Epochs`](../../api/core/epochs.mdx) | Data Model |
-| [`FigureView`](../../api/viz/figure-view.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -106,13 +106,6 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCommandLineParser>
-#include <QCoreApplication>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -154,48 +147,40 @@ constexpr float kTmax = 0.8f;  // trial end in s
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("TF Plot Example");
-    parser.addHelpOption();
+    CommandLineParser parser("TF Plot Example");
+    parser.add_help_option();
+    parser.add_option({{"fileIn"}, "Path to the raw <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"});
+    parser.add_option({{"eve"}, "Path to the event <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif"});
+    parser.add_option({{"event"}, "The <event> code the trials are cut around.", "event", "2"});
+    parser.add_option({{"channel"}, "The <channel> shown first.", "channel", "MEG 0741"});
+    parser.add_option({{"backend"}, "Window of the panel and the plot: qt or sdl.", "name", "qt"});
 
-    QCommandLineOption rawFileOption("fileIn", "Path to the raw <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
-    QCommandLineOption eventsFileOption("eve", "Path to the event <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif");
-    QCommandLineOption eventOption("event", "The <event> code the trials are cut around.", "event", "2");
-    QCommandLineOption channelOption("channel", "The <channel> shown first.", "channel", "MEG 0741");
-
-    parser.addOption(rawFileOption);
-    parser.addOption(eventsFileOption);
-    parser.addOption(eventOption);
-    parser.addOption(channelOption);
-    QCommandLineOption backendOption("backend", "Window of the panel and the plot: qt or sdl.", "name", "qt");
-    parser.addOption(backendOption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_tf_plot", MNE_CPP_VERSION);
 
     // The trials of one event, MEG and EEG channels without the bad ones
-    auto raw = read_raw_fif(parser.value(rawFileOption).toStdString());
-    auto events = read_events(parser.value(eventsFileOption).toStdU16String());
+    auto raw = read_raw_fif(parser.value("fileIn"));
+    auto events = read_events(path_from_utf8(parser.value("eve")));
     if (!raw || !events) {
-        Log::critical("Cannot read {} or {}", parser.value(rawFileOption).toStdString(), parser.value(eventsFileOption).toStdString());
+        Log::critical("Cannot read {} or {}", parser.value("fileIn"), parser.value("eve"));
         return 1;
     }
     const RowVectorXi picks = raw->info.pick_types(true, true, false, {}, raw->info.bads);
-    const Epochs epochs = Epochs::readEpochs(*raw, events->events, kTmin, kTmax, parser.value(eventOption).toInt(), std::map<std::string, double>(), {}, picks);
+    const Epochs epochs = Epochs::readEpochs(*raw, events->events, kTmin, kTmax, to_int(parser.value("event")).value_or(0), std::map<std::string, double>(), {}, picks);
     std::vector<std::shared_ptr<EpochData>> trials;
     trials.reserve(static_cast<std::size_t>(epochs.size()));
     for (const std::shared_ptr<EpochData>& epoch : epochs) {
         trials.push_back(epoch);
     }
     if (trials.empty() || picks.size() == 0) {
-        Log::critical("No trials of event {}", parser.value(eventOption).toStdString());
+        Log::critical("No trials of event {}", parser.value("event"));
         return 1;
     }
     int firstRow = 0;
     for (int c = 0; c < picks.size(); ++c) {
-        if (raw->info.ch_names[picks(c)] == parser.value(channelOption).toStdString()) {
+        if (raw->info.ch_names[picks(c)] == parser.value("channel")) {
             firstRow = c;
         }
     }
@@ -216,11 +201,8 @@ int main(int argc, char* argv[])
     if (!FigureWriter::directory().empty()) {
         const ImagePlot plot = spectrogram(0, firstRow);
         FigureWriter::save(plot.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "spectrogram",
-                           QString("Gaussian-window spectrogram (1-50 Hz) of %1 in the first of %2 trials of event %3; time 0 is the stimulus.")
-                               .arg(QString::fromStdString(raw->info.ch_names[picks(firstRow)]))
-                               .arg(static_cast<int>(trials.size()))
-                               .arg(parser.value(eventOption))
-                               .toStdString());
+                           std::format("Gaussian-window spectrogram (1-50 Hz) of {} in the first of {} trials of event {}; time 0 is the stimulus.",
+                                       raw->info.ch_names[picks(firstRow)], trials.size(), parser.value("event")));
         return 0;
     }
 
@@ -238,7 +220,7 @@ int main(int argc, char* argv[])
         figure.refresh();
     });
     //! [time_frequency_panel_usage]
-    return show_tiles(parser.value(backendOption).toStdString().c_str(), {{"Trial and channel", &panelView}, {"Spectrogram", &figureView}}, "MNE-CPP time-frequency plot");
+    return show_tiles(parser.value("backend"), {{"Trial and channel", &panelView}, {"Spectrogram", &figureView}}, "MNE-CPP time-frequency plot");
 }
 ````
 

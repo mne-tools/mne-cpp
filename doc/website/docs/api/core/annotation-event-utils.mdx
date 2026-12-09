@@ -31,7 +31,7 @@ Two representations coexist in MNE workflows: free-text [`Annotation`](/docs/api
 MatrixXi firstThree = events.events.topRows(3);
 Annotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
 annotations.append(0.5, 1.0, "BAD_blink"); // onset s, duration s, description
-const std::filesystem::path csv = tmp.filePath("annot.csv").toStdString();
+const std::filesystem::path csv = tmp.file_path("annot.csv");
 const bool annotationsWritten = write_annotations(csv, annotations).has_value();
 const Annotations annotationsBack = read_annotations(csv).value(); // value() throws mne::Error
 const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("auditory"), info.sfreq, {{"auditory/left", 1}, {"auditory/right", 2}}, raw.first_samp);

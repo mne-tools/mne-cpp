@@ -36,6 +36,8 @@ restored.load(viewSettings, "multi2_");
 classDiagram
     SettingsStore <|-- MemorySettingsStore
     click SettingsStore href "../../viz/settings-store/"
+    MemorySettingsStore <|-- FileSettingsStore
+    click FileSettingsStore href "../../viz/file-settings-store/"
 ```
 
 ---

@@ -25,10 +25,10 @@ Settings for the Contextual MNE ([`CMNE`](/docs/api/inv/cmne)) inverse solver (D
 
 ```cpp title="src/examples/ex_inverse_cmne/main.cpp"
 CMNESettings settings;
-settings.lambda2 = 1.0 / 9.0;                             // SNR 3
-settings.lookBack = parser.value(lookBackOption).toInt(); // k = 20 samples = 133 ms at 150 Hz
+settings.lambda2 = 1.0 / 9.0;                                     // SNR 3
+settings.lookBack = to_int(parser.value("lookBack")).value_or(0); // k = 20 samples = 133 ms at 150 Hz
 settings.numSources = fwd.nsource;
-settings.onnxModelPath = parser.value(onnxOption).toStdString(); // empty: the paper's control estimate
+settings.onnxModelPath = parser.value("onnx"); // empty: the paper's control estimate
 ```
 
 ---
@@ -46,12 +46,12 @@ settings.onnxModelPath = parser.value(onnxOption).toStdString(); // empty: the p
 
 Contextual minimum-norm estimate (CMNE) of the auditory evoked response in both auditory cortices.
 
-````cpp title="src/examples/ex_inverse_cmne/main.cpp, line 126"
+````cpp title="src/examples/ex_inverse_cmne/main.cpp, line 116"
 CMNESettings settings;
-settings.lambda2 = 1.0 / 9.0;                             // SNR 3
-settings.lookBack = parser.value(lookBackOption).toInt(); // k = 20 samples = 133 ms at 150 Hz
+settings.lambda2 = 1.0 / 9.0;                                     // SNR 3
+settings.lookBack = to_int(parser.value("lookBack")).value_or(0); // k = 20 samples = 133 ms at 150 Hz
 settings.numSources = fwd.nsource;
-settings.onnxModelPath = parser.value(onnxOption).toStdString(); // empty: the paper's control estimate
+settings.onnxModelPath = parser.value("onnx"); // empty: the paper's control estimate
 ````
 
 ## Authors of this file

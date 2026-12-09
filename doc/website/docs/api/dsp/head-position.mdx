@@ -25,8 +25,8 @@ MovementCompensationParams moveParams;
 moveParams.origin = params.origin;
 const MatrixXd compensated = MovementCompensation::apply(data, info, headPos, 1.0, moveParams);
 
-QTemporaryDir dir;
-const std::filesystem::path posPath = dir.filePath("head.pos").toStdString(); // MaxFilter -headpos format
+const TemporaryDirectory dir("ex_dsp_maxwell");
+const std::filesystem::path posPath = dir.file_path("head.pos"); // MaxFilter -headpos format
 const bool posWritten = MovementCompensation::write_head_pos(posPath, headPos).has_value();
 const auto posBack = MovementCompensation::read_head_pos(posPath);
 ```
@@ -46,7 +46,7 @@ const auto posBack = MovementCompensation::read_head_pos(posPath);
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 251"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 240"
 std::vector<HeadPosition> headPos(1); // one position from t = 0: identity rotation, no translation
 MovementCompensationParams moveParams;
 moveParams.origin = params.origin;

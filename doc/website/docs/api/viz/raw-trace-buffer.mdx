@@ -30,8 +30,6 @@ callbacks.channel_bad_toggled = [this](int channel, bool bad) {
     m_buffer.mark_bad(channel, bad);
 };
 m_browser.set_callbacks(std::move(callbacks));
-m_view = new RenderSurfaceView;
-m_view->setClient(&m_browser);
 m_buffer.add_listener([this](TraceBuffer::Change /*change*/) {
     m_browser.data_changed();
 });
@@ -147,21 +145,21 @@ Describes the channels of a measurement info as the buffer shows them.
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 644"
-QPushButton* m_play = nullptr;
-QLabel* m_badge = nullptr;
-QLabel* m_info = nullptr;
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 626"
+std::vector<DeviceSchemeInfo> m_schemes;
+std::shared_ptr<DevicePanel> m_panel;
+PanelView m_panelView;
 RawTraceBuffer m_buffer;
 TraceBrowserClient m_browser;
-RenderSurfaceView* m_view = nullptr;
-QTimer m_timer;
+TileWorkspace m_workspace;
+std::vector<DeviceParameterInfo> m_parameters; // of the selected device, shown as "param.<name>"
+std::vector<std::filesystem::path> m_recordingPaths;
+int m_selected = -1;
+bool m_updating = false;
 Mode m_mode = Mode::Idle;
 std::optional<AcquisitionDevice> m_device;
 std::optional<StreamReader> m_reader;
 std::optional<FIFFRecorder> m_recorder;
-std::string m_label;
-Eigen::Index m_channels = 0;
-Eigen::Index m_width = 0;
 ````
 
 ## Authors of this file

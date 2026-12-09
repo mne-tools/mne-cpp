@@ -79,7 +79,7 @@ It is exercised by:
 //
 //   Setup for reading the raw data
 //
-Raw raw = read_raw_fif(parser.value(inputOption).toStdString()).value();
+Raw raw = read_raw_fif(parser.value("fileIn")).value();
 
 //
 //   Set up pick list: MEG + STI 014 - bad channels

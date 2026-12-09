@@ -29,11 +29,11 @@ Encapsulates the SVD decomposition of the whitened and weighted lead-field matri
 
 ```cpp title="src/examples/ex_inv_api/main.cpp"
 Label v1;
-Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
-const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
+Label::read(path_from_utf8(data + "/subjects/sample/label/lh.V1.label"), v1);
+const std::filesystem::path fwdPath = path_from_utf8(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif");
 const Forward fwd = Forward(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
-const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
-const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
+const Covariance noiseCov = read_cov(data + "/MEG/sample/sample_audvis-cov.fif").value();
+const Evoked evoked = read_evoked(path_from_utf8(data + "/MEG/sample/sample_audvis-ave.fif"), 0).value(); // "Left Auditory"
 
 const InverseOperator inverse = InverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
 const float lambda2 = 1.0f / 9.0f; // SNR 3
@@ -319,7 +319,7 @@ Reads an inverse operator file, as mne.minimum_norm.read_inverse_operator does.
 
 Assemble MEG+EEG, MEG-only and EEG-only inverse operators from a forward solution and a regularized noise covariance, then apply them.
 
-````cpp title="src/examples/ex_make_inverse_operator/main.cpp, line 135"
+````cpp title="src/examples/ex_make_inverse_operator/main.cpp, line 127"
     const InverseOperator* inverse = nullptr; /**< The operator, for its source space. */
     const SourceEstimate* stc = nullptr;      /**< Its estimate. */
     std::string name;                         /**< Name in the figure. */
@@ -330,7 +330,7 @@ Assemble MEG+EEG, MEG-only and EEG-only inverse operators from a forward solutio
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 279"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 269"
 const InverseOperator inverse = InverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
 const float lambda2 = 1.0f / 9.0f; // SNR 3
 MinimumNorm dspm(inverse, lambda2, "dSPM");
@@ -344,11 +344,11 @@ ok &= expect(stc.data.rows() == 70 && stc.data.cols() == 421 && near(stc.data.cw
 
 Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
 
-````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 319"
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 291"
 InverseOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
 ````
 
-Also used in [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx).
+Also used in [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx).
 
 ## Authors of this file
 

@@ -26,8 +26,8 @@ In-memory FreeSurfer triangular cortical surface for one hemisphere.
 Owns the vertex coordinate matrix (n_vertices × 3, Tk-surface RAS mm), the triangle index matrix (n_faces × 3, zero-based into the vertex array) and the hemisphere id (0 = `lh`, 1 = `rh`). Construction is purely an I/O operation: each constructor either takes a direct path to a `lh.pial` / `rh.white` / `lh.inflated` style binary surface file, or the `subject_id` / `hemi` / `surf` shorthand resolved against `$SUBJECTS_DIR`. The instance is intended to be paired with an [`FreeSurferAnnotation`](/docs/api/fs/free-surfer-annotation) or [`Label`](/docs/api/fs/label) sharing the same vertex indexing.
 
 ```cpp title="src/examples/ex_fs/main.cpp"
-FreeSurferSurface white("sample", 0, "white", subjectsDir.toStdU16String()); // lh = 0, rh = 1; curvature is loaded alongside
-const MatrixX3f& rr = white.rr();                                            // vertices (metres)
+FreeSurferSurface white("sample", 0, "white", path_from_utf8(subjectsDir)); // lh = 0, rh = 1; curvature is loaded alongside
+const MatrixX3f& rr = white.rr();                                           // vertices (metres)
 const MatrixX3i& tris = white.tris();
 const VectorXf& curv = white.curv();
 ```
@@ -394,28 +394,28 @@ Reads multiple big-endian 3-byte integers (FreeSurfer format).
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 513"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 504"
 // Morph map between the registered spheres of two subjects: every vertex of "large" is a
 // barycentric blend of the three corners of the "small" triangle it falls into.
-const QString subjectsDir = QStringLiteral(MNE_MORPH_SUBJECTS_DIR);
+const std::string subjectsDir = MNE_MORPH_SUBJECTS_DIR;
 FreeSurferSurface smallSphere;
 FreeSurferSurface largeSphere;
-FreeSurferSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
-FreeSurferSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);
+FreeSurferSurface::read(path_from_utf8(subjectsDir + "/small/surf/lh.sphere.reg"), smallSphere, false);
+FreeSurferSurface::read(path_from_utf8(subjectsDir + "/large/surf/lh.sphere.reg"), largeSphere, false);
 MorphMap smallToLarge = MorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
 smallToLarge.from_subj = "small";
 smallToLarge.to_subj = "large";
 smallToLarge.hemi = 0;
-const QString mapFile = tmp.filePath("small-large-morph.fif");
-MorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
-const auto reread = MorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
+const std::filesystem::path mapFile = tmp.file_path("small-large-morph.fif");
+MorphMap::write(mapFile, {&smallToLarge});
+const auto reread = MorphMap::read(mapFile, "small", "large", 0);
 ````
 
 ### [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx)
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 179"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 172"
 // Both hemispheres of the inflated surface, the sources at their vertices
 viz::BrainSnapshot snapshot;
 std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
@@ -436,7 +436,7 @@ for (int h = 0; h < 2; ++h) {
 
 Assemble MEG+EEG, MEG-only and EEG-only inverse operators from a forward solution and a regularized noise covariance, then apply them.
 
-````cpp title="src/examples/ex_make_inverse_operator/main.cpp, line 167"
+````cpp title="src/examples/ex_make_inverse_operator/main.cpp, line 159"
 viz::BrainSnapshot snapshot;
 std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
 std::array<FreeSurferSurface, 2> surfaces;

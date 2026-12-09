@@ -26,7 +26,7 @@ Single-hemisphere FreeSurfer parcellation: vertex → region label plus embedded
 Holds the parsed contents of one .annot file: the dense per-vertex label assignment, the explicit vertex index list it was authored against, and the [`FreeSurferColorTable`](/docs/api/fs/free-surfer-color-table) describing the colour and name of every region. Indexing is aligned with the matching [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) for the same subject + hemisphere, so `label`[v] is the region of surface vertex `v`.
 
 ```cpp title="src/examples/ex_fs/main.cpp"
-FreeSurferAnnotation aparc("sample", 0, "aparc", subjectsDir.toStdU16String());
+FreeSurferAnnotation aparc("sample", 0, "aparc", path_from_utf8(subjectsDir));
 FreeSurferColorTable& colors = aparc.getColortable();
 std::vector<Label> regions;
 std::vector<RowVector4i> regionColors;
@@ -313,40 +313,50 @@ Reads an annotation of a file.
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 233"
-QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
-QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
-QCommandLineOption covFileOption("cov", "Path to the covariance <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
-QCommandLineOption annotOption("annotType", "FreeSurferAnnotation <type> (for source level usage only).", "type", "aparc.a2009s");
+````cpp title="src/examples/ex_connectivity/main.cpp, line 214"
+CommandLineParser parser("Connectivity Example");
+parser.add_help_option();
+parser.add_option({{"annotType"}, "FreeSurferAnnotation <type> (for source level usage only).", "type", "aparc.a2009s"});
+parser.add_option({{"subject"}, "Selected subject <subject>.", "subject", "sample"});
+parser.add_option({{"subjectPath"}, "Selected subject path <subjectPath>.", "subjectPath", appDir + "/../resources/data/MNE-sample-data/subjects"});
+parser.add_option({{"fwd"}, "Path to forwad solution <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif"});
+parser.add_option({{"doSourceLoc"}, "Do source localization (for source level usage only).", "doSourceLoc", "true"});
+parser.add_option({{"doClust"}, "Do clustering of source space (for source level usage only).", "doClust", "true"});
+parser.add_option({{"cov"}, "Path to the covariance <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif"});
+parser.add_option({{"connectMethod"}, "Connectivity <method>, i.e., 'COR', 'XCOR.", "method", "IMAGCOH"});
+parser.add_option({{"sourceLocMethod"}, "Inverse estimation <method> (for source level usage only), i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"});
+parser.add_option({{"snr"}, "The SNR <value> used for computation (for source level usage only).", "value", "3.0"});
+parser.add_option({{"aveIdx"}, "The average <index> to choose from the average file.", "index", "1"});
+parser.add_option({{"coilType"}, "The coil <type> (for sensor level usage only), i.e. 'grad' or 'mag'.", "type", "grad"});
 ````
 
 ### [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx)
 
 Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
 
-````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 244"
-QCommandLineOption annotOption("annotType", "FreeSurferAnnotation <type> (for source level usage only).", "type", "aparc.a2009s");
-QCommandLineOption sourceLocOption("doSourceLoc", "Do source localization (for source level usage only).", "doSourceLoc", "true");
-QCommandLineOption clustOption("doClust", "Do clustering of source space (for source level usage only).", "doClust", "true");
-QCommandLineOption sourceLocMethodOption("sourceLocMethod", "Inverse estimation <method> (for source level usage only), i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM");
-QCommandLineOption snrOption("snr", "The SNR <value> used for computation (for source level usage only).", "value", "1.0");
-QCommandLineOption evokedIndexOption("aveIdx", "The average <index> to choose from the average file.", "index", "3");
-QCommandLineOption coilTypeOption("coilType", "The coil <type> (for sensor level usage only), i.e. 'grad' or 'mag'.", "type", "grad");
-QCommandLineOption chTypeOption("chType", "The channel <type> (for sensor level usage only), i.e. 'eeg' or 'meg'.", "type", "meg");
-QCommandLineOption tMinOption("tmin", "The time minimum value for averaging in seconds relativ to the trigger onset.", "value", "-0.1");
-QCommandLineOption tMaxOption("tmax", "The time maximum value for averaging in seconds relativ to the trigger onset.", "value", "0.4");
-QCommandLineOption eventsFileOption("eve", "Path to the event <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif");
-QCommandLineOption rawFileOption("fileIn", "Path to the raw <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
-QCommandLineOption subjectOption("subj", "Selected <subject> (for source level usage only).", "subject", "sample");
-QCommandLineOption subjectPathOption("subjDir", "Selected <subjectPath> (for source level usage only).", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 229"
+CommandLineParser parser("Connectivity Comparison Example");
+parser.add_help_option();
+parser.add_option({{"annotType"}, "FreeSurferAnnotation <type> (for source level usage only).", "type", "aparc.a2009s"});
+parser.add_option({{"subj"}, "Selected <subject> (for source level usage only).", "subject", "sample"});
+parser.add_option({{"subjDir"}, "Selected <subjectPath> (for source level usage only).", "subjectPath", appDir + "/../resources/data/MNE-sample-data/subjects"});
+parser.add_option({{"fwd"}, "Path to forwad solution <file> (for source level usage only).", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif"});
+parser.add_option({{"doSourceLoc"}, "Do source localization (for source level usage only).", "doSourceLoc", "true"});
+parser.add_option({{"doClust"}, "Do clustering of source space (for source level usage only).", "doClust", "true"});
+parser.add_option({{"cov"}, "Path to the covariance <file> (for source level usage only).", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif"});
+parser.add_option({{"sourceLocMethod"}, "Inverse estimation <method> (for source level usage only), i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"});
+parser.add_option({{"snr"}, "The SNR <value> used for computation (for source level usage only).", "value", "1.0"});
+parser.add_option({{"aveIdx"}, "The average <index> to choose from the average file.", "index", "3"});
+parser.add_option({{"coilType"}, "The coil <type> (for sensor level usage only), i.e. 'grad' or 'mag'.", "type", "grad"});
+parser.add_option({{"chType"}, "The channel <type> (for sensor level usage only), i.e. 'eeg' or 'meg'.", "type", "meg"});
 ````
 
 ### [ex_fs](../../examples/viz/ex_fs.mdx)
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 240"
-FreeSurferAnnotation aparc("sample", 0, "aparc", subjectsDir.toStdU16String());
+````cpp title="src/examples/ex_fs/main.cpp, line 232"
+FreeSurferAnnotation aparc("sample", 0, "aparc", path_from_utf8(subjectsDir));
 FreeSurferColorTable& colors = aparc.getColortable();
 std::vector<Label> regions;
 std::vector<RowVector4i> regionColors;

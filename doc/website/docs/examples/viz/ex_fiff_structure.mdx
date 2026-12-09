@@ -12,7 +12,7 @@ FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation,
 
 <ExampleFacts name="ex_fiff_structure" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -96,19 +96,10 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/io/io.h>
 #include <mne/viz/viz.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QDir>
-#include <QFile>
-#include <QTemporaryDir>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -116,9 +107,11 @@ The documented classes this example uses most:
 
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <limits>
 #include <print>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -150,20 +143,17 @@ bool expect(bool condition, std::string_view what)
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
-    QCommandLineParser parser;
-    QCommandLineOption dataOption("data", "MNE-CPP test data <dir>.", "dir",
-                                  QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data");
-    QCommandLineOption ctfOption("ctf", "CTF raw file with compensation matrices.", "file", QString(MNE_CTF_FILE));
-    parser.addOption(dataOption);
-    parser.addOption(ctfOption);
-    parser.process(app);
-    const QString rawPath = parser.value(dataOption) + "/MEG/sample/sample_audvis_trunc_raw.fif";
-    QTemporaryDir tmp;
-    bool ok = tmp.isValid();
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
+    CommandLineParser parser;
+    parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", appDir + "/../resources/data/mne-cpp-test-data"});
+    parser.add_option({{"ctf"}, "CTF raw file with compensation matrices.", "file", MNE_CTF_FILE});
+    parser.process(argc, argv, "ex_fiff_structure", MNE_CPP_VERSION);
+    const std::string rawPath = parser.value("data") + "/MEG/sample/sample_audvis_trunc_raw.fif";
+    const TemporaryDirectory tmp("ex_fiff_structure");
+    bool ok = tmp.is_valid();
 
     //! [fiff_epochs_usage]
-    Raw raw = read_raw_fif(rawPath.toStdString()).value();
+    Raw raw = read_raw_fif(rawPath).value();
     MatrixXd data;
     MatrixXd times;
     ok &= raw.read_raw_segment(data, times); // all 6007 samples
@@ -188,7 +178,7 @@ int main(int argc, char* argv[])
                  "FIFFRawDir/FIFFDirEntry: 2 data buffers cover the 6007 samples from sample 12900");
 
     //! [fiff_dir_entry_usage]
-    FIFFStream stream(rawPath.toStdU16String());
+    FIFFStream stream(path_from_utf8(rawPath));
     ok &= stream.open();
     const std::vector<FIFFDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end
     const FIFFTime created = stream.id().time;                 // seconds and microseconds since 1970
@@ -204,11 +194,11 @@ int main(int argc, char* argv[])
     reference.size = 3LL << 31; // beyond 2 GiB
     reference.offset = 1024;
     //! [fiff_data_ref_usage]
-    ok &= expect(FIFFDataRef::storage_size() == 24 && reference.size > std::numeric_limits<qint32>::max(), "FIFFDataRef: 24-byte record with 64-bit size and offset");
+    ok &= expect(FIFFDataRef::storage_size() == 24 && reference.size > std::numeric_limits<int>::max(), "FIFFDataRef: 24-byte record with 64-bit size and offset");
 
     //! [fiff_ctf_comp_usage]
     // CTF third-order gradient compensation: info.comps holds one Compensation per grade.
-    const Raw ctf = read_raw_fif(parser.value(ctfOption).toStdString()).value();
+    const Raw ctf = read_raw_fif(parser.value("ctf")).value();
     Compensation toGrade1;
     ok &= ctf.info.make_compensator(0, 1, toGrade1); // uncompensated -> grade 1
     //! [fiff_ctf_comp_usage]
@@ -219,11 +209,11 @@ int main(int argc, char* argv[])
 
     //! [fiff_file_sharer_usage]
     // Hand a finished recording to another application through a shared directory.
-    const std::filesystem::path shared = std::filesystem::path(tmp.path().toStdU16String()) / "shared";
+    const std::filesystem::path shared = tmp.file_path("shared");
     FIFFFileSharer consumer(shared);
     consumer.clear();
     FIFFFileSharer producer(shared);
-    producer.copy_realtime_file(rawPath.toStdU16String()).value();           // shared/realtime_file0_raw.fif
+    producer.copy_realtime_file(path_from_utf8(rawPath)).value();            // shared/realtime_file0_raw.fif
     const std::vector<std::filesystem::path> arrived = consumer.new_files(); // call it when a watcher reports a change
     //! [fiff_file_sharer_usage]
     const Raw sharedRaw = read_raw_fif(arrived.empty() ? shared : arrived.front()).value();

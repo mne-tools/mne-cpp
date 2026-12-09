@@ -22,8 +22,8 @@ Reads and writes FIR filters as text: "#key value" lines (sFreq, name, type, ord
 Processes txt files which hold filter coefficients.
 
 ```cpp title="src/examples/ex_dsp_filter/main.cpp"
-QTemporaryDir dir;
-const std::filesystem::path path = dir.filePath("lp40.txt").toStdString();
+const TemporaryDirectory dir("ex_dsp_filter");
+const std::filesystem::path path = dir.file_path("lp40.txt");
 const bool written = FilterKernelFile::write_filter(path, lowPass).has_value();
 const auto reloaded = FilterKernelFile::read_filter(path); // the taps come back bit for bit
 ```
@@ -75,9 +75,9 @@ Writes the coefficients with all the digits they need to be read back exactly.
 
 FIR filter design, application and storage with the dsp library.
 
-````cpp title="src/examples/ex_dsp_filter/main.cpp, line 178"
-QTemporaryDir dir;
-const std::filesystem::path path = dir.filePath("lp40.txt").toStdString();
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 173"
+const TemporaryDirectory dir("ex_dsp_filter");
+const std::filesystem::path path = dir.file_path("lp40.txt");
 const bool written = FilterKernelFile::write_filter(path, lowPass).has_value();
 const auto reloaded = FilterKernelFile::read_filter(path); // the taps come back bit for bit
 ok &= expect(written && reloaded && reloaded->coefficients() == lowPass.coefficients(),

@@ -12,7 +12,7 @@ Pick an acquisition device or its simulator, watch it, record it to FIFF and pla
 
 <ExampleFacts name="ex_acq_devices" />
 
-**Libraries:** [Acquisition](../../api/acq/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx)
+**Libraries:** [Acquisition](../../api/acq/index.mdx), [Visualization](../../api/viz/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -20,7 +20,7 @@ The device list holds every registered URI scheme. A device that needs hardware 
 
 Start shows the source in a sweep display; Record also writes it to a FIFF file with FIFFRecorder. Stopping a recording adds it to the recordings, and Play replays the selected one through fiff:// in real time.
 
-Run it without arguments; --source &lt;uri&gt; --record &lt;s&gt; [--screenshot &lt;prefix&gt;] records a source for s seconds, plays the recording back as long and saves both views, for unattended runs. --modalities prints the streams of simulated fNIRS (optode positions, short channels), functional ultrasound and MRI (blochsim://). With MNE_CPP_FIGURE_DIR set and no --source it opens no window: it records 4 s of synthetic://, reads the FIFF file back and saves its traces there.
+Run it without arguments; --source &lt;uri&gt; --record &lt;s&gt; [--screenshot &lt;prefix&gt;] records a source for s seconds, plays the recording back as long and saves both views, for unattended runs. --modalities prints the streams of simulated fNIRS (optode positions, short channels), functional ultrasound and MRI (blochsim://). With MNE_CPP_FIGURE_DIR set and no --source it opens no window: it records 4 s of synthetic://, reads the FIFF file back and saves its traces there. The window is drawn by mne_viz, a panel next to the trace browser; --backend qt (default) or sdl chooses its host.
 
 ## Results
 
@@ -42,6 +42,7 @@ cmake --build build/developer-dynamic --target ex_acq_devices
 | `--screenshot` | Prefix of the PNGs of the recording and the playback. |
 | `--folder` | Folder of the recordings (default: a temporary folder). |
 | `--modalities` | Print the streams of simulated fNIRS, functional ultrasound and MRI, then quit. |
+| `--backend` | Window of the example: qt or sdl. |
 
 ## Key API
 
@@ -49,14 +50,14 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
+| [`SettingField`](../../api/viz/setting-field.mdx) | Visualization |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
-| [`AcquisitionDevice`](../../api/acq/acquisition-device.mdx) | Acquisition |
+| [`DeviceParameterInfo`](../../api/acq/device-parameter-info.mdx) | Acquisition |
+| [`ItemList`](../../api/viz/item-list.mdx) | Visualization |
+| [`DeviceSchemeInfo`](../../api/acq/device-scheme-info.mdx) | Acquisition |
 | [`DeviceURI`](../../api/acq/device-uri.mdx) | Acquisition |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`StreamEvent`](../../api/acq/stream-event.mdx) | Acquisition |
-| [`TraceBuffer`](../../api/viz/trace-buffer.mdx) | Visualization |
-| [`DeviceSchemeInfo`](../../api/acq/device-scheme-info.mdx) | Acquisition |
-| [`FIFFRecorder`](../../api/acq/fiff-recorder.mdx) | Acquisition |
 
 ## Used in the API reference
 
@@ -74,13 +75,28 @@ The documented classes this example uses most:
 - [StreamError](../../api/acq/stream-error.mdx)
 - [StreamEvent](../../api/acq/stream-event.mdx)
 - [StreamInfo](../../api/acq/stream-info.mdx)
+- [CommandLineParser](../../api/base/command-line-parser.mdx)
+- [Error](../../api/base/error.mdx)
+- [RasterImage](../../api/base/raster-image.mdx)
 - [Affine2D](../../api/viz/affine2-d.mdx)
 - [Canvas](../../api/viz/canvas.mdx)
 - [Command](../../api/viz/command.mdx)
+- [FontLibrary](../../api/viz/font-library.mdx)
+- [GPUFrameTarget](../../api/viz/gpu-frame-target.mdx)
+- [ItemList](../../api/viz/item-list.mdx)
+- [PanelView](../../api/viz/panel-view.mdx)
+- [Panel](../../api/viz/panel.mdx)
 - [RawTraceBuffer](../../api/viz/raw-trace-buffer.mdx)
+- [RenderSurfaceClient](../../api/viz/render-surface-client.mdx)
+- [RenderSurfaceSize](../../api/viz/render-surface-size.mdx)
+- [SettingField](../../api/viz/setting-field.mdx)
+- [SettingsForm](../../api/viz/settings-form.mdx)
+- [SoftwareRenderer](../../api/viz/software-renderer.mdx)
+- [TileWorkspace](../../api/viz/tile-workspace.mdx)
 - [TraceBrowserClient](../../api/viz/trace-browser-client.mdx)
 - [TraceMarkers](../../api/viz/trace-markers.mdx)
 - [TraceStyle](../../api/viz/trace-style.mdx)
+- [WorkbenchHost](../../api/viz/workbench-host.mdx)
 
 ## Source
 
@@ -109,44 +125,22 @@ The documented classes this example uses most:
  * plays the recording back as long and saves both views, for unattended runs. --modalities prints the streams of
  * simulated fNIRS (optode positions, short channels), functional ultrasound and MRI (blochsim://). With MNE_CPP_FIGURE_DIR set and no
  * --source it opens no window: it records 4 s of synthetic://, reads the FIFF file back and saves its traces there.
+ * The window is drawn by mne_viz, a panel next to the trace browser; --backend qt (default) or sdl chooses its host.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
+#include "brain_scene_window.h"
+
 #include <mne/acq/acq.h>
 #include <mne/acq/eigen_adapters.h>
 #include <mne/acq/fiff/acq_fiff.h>
+#include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
-#include <QCheckBox>
-#include <QComboBox>
-#include <QCommandLineParser>
-#include <QDateTime>
-#include <QDesktopServices>
-#include <QFileDialog>
-#include <QFormLayout>
-#include <QGroupBox>
-#include <QHBoxLayout>
-#include <QLabel>
-#include <QLineEdit>
-#include <QListWidget>
-#include <QMainWindow>
-#include <QPushButton>
-#include <QScrollArea>
-#include <QSplitter>
-#include <QTimer>
-#include <QUrl>
-#include <QVBoxLayout>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -156,6 +150,7 @@ The documented classes this example uses most:
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -172,7 +167,6 @@ The documented classes this example uses most:
 
 using namespace mne;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace std::chrono_literals;
 
 //=============================================================================================================
@@ -193,137 +187,88 @@ enum class Mode
     Playback
 };
 
-/** A generated settings field for one parameter of a scheme. */
-struct Field
+/** The settings, transport and recordings of the window, without a toolkit: a viz::Panel shown by a PanelView. */
+class DevicePanel : public Panel
 {
-    DeviceParameterInfo info;
-    QLineEdit* edit = nullptr;
-    QCheckBox* check = nullptr;
-    QComboBox* combo = nullptr;
-
-    [[nodiscard]] bool simulationOnly() const
+public:
+    explicit DevicePanel(const std::vector<DeviceSchemeInfo>& schemes)
+    : Panel("ExAcqDevices", "Device")
     {
-        return info.description.starts_with(kSimulationPrefix);
-    }
-
-    /** @return The value to put into the URI, empty when the default stands. */
-    [[nodiscard]] std::string value() const
-    {
-        if (check != nullptr) {
-            const bool fallback = info.defaultValue == "1" || info.defaultValue == "true";
-            return check->isChecked() == fallback ? std::string() : (check->isChecked() ? "1" : "0");
+        set_width(400);
+        SettingsForm& f = form();
+        f.add_info("status", "Status", "IDLE");
+        StringList names;
+        names.reserve(schemes.size());
+        for (const DeviceSchemeInfo& scheme : schemes) {
+            names.push_back(scheme.scheme);
         }
-        const std::string v = (combo != nullptr ? combo->currentText() : edit->text()).trimmed().toStdString();
-        return v == info.defaultValue ? std::string() : v;
+        auto devices = std::make_shared<ItemList>();
+        devices->set_items(std::move(names));
+        devices->set_visible_rows(8);
+        add_list("devices", {}, devices, kDeviceGroup);
+        f.add_info("about", {}, {}, kDeviceGroup);
+        f.add_flag("hasSimulator");
+        SettingField simulate;
+        simulate.key = "simulate";
+        simulate.kind = SettingField::Kind::Bool;
+        simulate.label = "Use the simulator (no hardware needed)";
+        simulate.default_value = false;
+        simulate.group = kDeviceGroup;
+        simulate.visible_if = "hasSimulator";
+        simulate.persistent = false;
+        f.add(simulate);
+        add_text_field("target", "Target", "address, board or file, as the device describes", kDeviceGroup);
+        f.add_info("uri", "Source URI", {}, kDeviceGroup);
+
+        f.add_action("start", "▶  Start", "2  Acquire");
+        f.add_action("record", "●  Record", "2  Acquire");
+        f.add_action("stop", "■  Stop", "2  Acquire");
+
+        auto recordings = std::make_shared<ItemList>();
+        recordings->set_visible_rows(6);
+        add_list("recordings", {}, recordings, kRecordingsGroup);
+        f.add_action("play", "▶  Play selected recording", kRecordingsGroup);
+        SettingField open;
+        open.key = "open";
+        open.kind = SettingField::Kind::Path;
+        open.label = "Open FIFF file…";
+        open.default_value = std::string();
+        open.file_filter = "FIFF (*.fif)";
+        open.group = kRecordingsGroup;
+        open.persistent = false;
+        f.add(open);
+        f.add_action("reveal", "Show folder", kRecordingsGroup);
     }
 
-    void set(const std::string& v)
+    /** Adds a text field that is not stored with the settings. */
+    void add_text_field(const std::string& key, const std::string& label, const std::string& tooltip, const std::string& group)
     {
-        if (check != nullptr) {
-            check->setChecked(v == "1" || v == "true");
-        } else if (combo != nullptr) {
-            combo->setCurrentText(QString::fromStdString(v));
-        } else {
-            edit->setText(QString::fromStdString(v));
-        }
+        SettingField field;
+        field.key = key;
+        field.kind = SettingField::Kind::Text;
+        field.label = label;
+        field.tooltip = tooltip;
+        field.default_value = std::string();
+        field.group = group;
+        field.persistent = false;
+        form().add(field);
     }
 
-    void setEnabled(bool on)
-    {
-        for (QWidget* widget : std::initializer_list<QWidget*>{edit, check, combo}) {
-            if (widget != nullptr) {
-                widget->setEnabled(on);
-            }
-        }
-    }
+    static constexpr const char* kDeviceGroup = "1  Device";
+    static constexpr const char* kRecordingsGroup = "3  Recordings";
+    static constexpr const char* kSettingsGroup = "4  Settings of the device";
 };
 
-/** The window: device and settings, transport, recordings and the sweep display. */
-class DeviceWindow : public QMainWindow
+/** The window: device and settings, transport and recordings next to the sweep display, in either backend. */
+class DeviceWindow
 {
 public:
     explicit DeviceWindow(std::filesystem::path folder)
     : m_folder(std::move(folder))
     , m_schemes(DeviceRegistry::instance().schemes())
+    , m_panel(std::make_shared<DevicePanel>(m_schemes))
+    , m_panelView(m_panel)
     {
-        setWindowTitle("MNE-CPP acquisition devices");
-        resize(1500, 900);
-
-        // Device
-        m_devices = new QListWidget;
-        for (const DeviceSchemeInfo& scheme : m_schemes) {
-            auto* item = new QListWidgetItem(QString::fromStdString(scheme.scheme), m_devices);
-            item->setToolTip(QString::fromStdString(scheme.description));
-        }
-        m_about = new QLabel;
-        m_about->setWordWrap(true);
-        m_about->setObjectName("about");
-        m_simulate = new QCheckBox("Use the simulator (no hardware needed)");
-        m_target = new QLineEdit;
-        m_target->setPlaceholderText("address, board or file, as the device describes");
-        m_settings = new QScrollArea;
-        m_settings->setWidgetResizable(true);
-        m_settings->setFrameShape(QFrame::NoFrame);
-        m_uri = new QLineEdit;
-        m_uri->setReadOnly(true);
-        m_uri->setToolTip("The source URI built from the settings; mne_acq and AcquisitionDevice::open() take the same");
-
-        auto* deviceBox = new QGroupBox("1  Device");
-        auto* deviceLayout = new QVBoxLayout(deviceBox);
-        deviceLayout->addWidget(m_devices, 1);
-        deviceLayout->addWidget(m_about);
-        deviceLayout->addWidget(m_simulate);
-        auto* targetRow = new QFormLayout;
-        targetRow->addRow("Target", m_target);
-        deviceLayout->addLayout(targetRow);
-        deviceLayout->addWidget(new QLabel("Settings"));
-        deviceLayout->addWidget(m_settings, 2);
-        deviceLayout->addWidget(new QLabel("Source URI"));
-        deviceLayout->addWidget(m_uri);
-
-        // Transport
-        m_start = new QPushButton("▶  Start");
-        m_start->setToolTip("Show the source live, without recording");
-        m_record = new QPushButton("●  Record");
-        m_record->setObjectName("record");
-        m_record->setToolTip("Show the source and record it to a FIFF file");
-        m_stop = new QPushButton("■  Stop");
-        auto* transportBox = new QGroupBox("2  Acquire");
-        auto* transport = new QHBoxLayout(transportBox);
-        transport->addWidget(m_start);
-        transport->addWidget(m_record);
-        transport->addWidget(m_stop);
-        for (QPushButton* button : {m_start, m_record, m_stop}) {
-            button->setMinimumHeight(34);
-        }
-
-        // Recordings
-        m_recordings = new QListWidget;
-        m_play = new QPushButton("▶  Play selected recording");
-        m_play->setMinimumHeight(34);
-        auto* recordingsBox = new QGroupBox("3  Recordings");
-        auto* open = new QPushButton("Open FIFF file…", recordingsBox);
-        auto* reveal = new QPushButton("Show folder", recordingsBox);
-        auto* recordingsLayout = new QVBoxLayout(recordingsBox);
-        recordingsLayout->addWidget(m_recordings, 1);
-        recordingsLayout->addWidget(m_play);
-        auto* fileButtons = new QHBoxLayout;
-        fileButtons->addWidget(open);
-        fileButtons->addWidget(reveal);
-        recordingsLayout->addLayout(fileButtons);
-
-        auto* side = new QWidget;
-        side->setMinimumWidth(380);
-        auto* column = new QVBoxLayout(side);
-        column->addWidget(deviceBox, 3);
-        column->addWidget(transportBox);
-        column->addWidget(recordingsBox, 1);
-
-        // Display
-        m_badge = new QLabel;
-        m_badge->setObjectName("badge");
-        m_info = new QLabel;
-        m_info->setObjectName("info");
         //! [raw_trace_buffer_usage]
         // The channels of the measurement info, as the trace browser shows them; it redraws on every change
         m_browser.set_source(&m_buffer);
@@ -333,52 +278,21 @@ public:
             m_buffer.mark_bad(channel, bad);
         };
         m_browser.set_callbacks(std::move(callbacks));
-        m_view = new RenderSurfaceView;
-        m_view->setClient(&m_browser);
         m_buffer.add_listener([this](TraceBuffer::Change /*change*/) {
             m_browser.data_changed();
         });
         //! [raw_trace_buffer_usage]
-        auto* display = new QWidget;
-        auto* displayLayout = new QVBoxLayout(display);
-        auto* header = new QHBoxLayout;
-        header->addWidget(m_badge);
-        header->addWidget(m_info, 1);
-        displayLayout->addLayout(header);
-        displayLayout->addWidget(m_view, 1);
+        add_tiles(m_workspace, {{"Device", &m_panelView}, {"Display", &m_browser}});
 
-        auto* splitter = new QSplitter;
-        splitter->addWidget(side);
-        splitter->addWidget(display);
-        splitter->setStretchFactor(1, 1);
-        splitter->setSizes({400, 1100});
-        setCentralWidget(splitter);
-        setStyleSheet("QGroupBox { font-weight: 600; }"
-                      "QLabel#about { color: palette(mid); }"
-                      "QLabel#badge { color: white; font-weight: 700; border-radius: 4px; padding: 4px 10px; }"
-                      "QPushButton#record { color: #c62828; font-weight: 600; }");
-
-        connect(m_devices, &QListWidget::currentRowChanged, this, [this](int row) { selectDevice(row); });
-        connect(m_simulate, &QCheckBox::toggled, this, [this] { refreshUri(); });
-        connect(m_target, &QLineEdit::textChanged, this, [this] { refreshUri(); });
-        connect(m_start, &QPushButton::clicked, this, [this] { start(false); });
-        connect(m_record, &QPushButton::clicked, this, [this] { start(true); });
-        connect(m_stop, &QPushButton::clicked, this, [this] { stop_source(); });
-        connect(m_play, &QPushButton::clicked, this, [this] {
-            if (auto* item = m_recordings->currentItem()) {
-                play(item->data(Qt::UserRole).toString());
-            }
+        form().add_listener([this](const std::string& key, const std::optional<SettingValue>& value) {
+            changed(key, value);
         });
-        connect(m_recordings, &QListWidget::currentItemChanged, this, [this] { setMode(m_mode); });
-        connect(m_recordings, &QListWidget::itemDoubleClicked, m_play, &QPushButton::click);
-        connect(open, &QPushButton::clicked, this, [this] {
-            const QString path = QFileDialog::getOpenFileName(this, "Open a raw FIFF file", QString::fromStdString(m_folder.string()), "FIFF (*.fif)");
-            if (!path.isEmpty()) {
-                addRecording(path.toStdString(), {});
-            }
+        devices().add_listener([this](ItemList::Change /*change*/) {
+            selectDevice(devices().current());
         });
-        connect(reveal, &QPushButton::clicked, this, [this] { QDesktopServices::openUrl(QUrl::fromLocalFile(QString::fromStdString(m_folder.string()))); });
-        connect(&m_timer, &QTimer::timeout, this, [this] { poll(); });
+        recordings().add_listener([this](ItemList::Change /*change*/) {
+            setMode(m_mode);
+        });
 
         std::vector<std::filesystem::path> existing;
         for (const auto& entry : std::filesystem::directory_iterator(m_folder)) {
@@ -390,19 +304,23 @@ public:
         for (const auto& path : existing) {
             addRecording(path, {});
         }
-        m_devices->setCurrentRow(0);
+        devices().set_selected({0});
         setMode(Mode::Idle);
-        m_timer.start(33);
     }
 
-    ~DeviceWindow() override
+    ~DeviceWindow()
     {
         stop_source();
-        m_view->setClient(nullptr); // the view is deleted after the browser
     }
 
     DeviceWindow(const DeviceWindow&) = delete;
     DeviceWindow& operator=(const DeviceWindow&) = delete;
+
+    /** @return The window's content: the panel and the display side by side. */
+    RenderSurfaceClient& client()
+    {
+        return m_workspace;
+    }
 
     /** Shows @p uri in the settings: its device, simulation, target and parameters. @return false if no device has its scheme. */
     bool apply_uri(const std::string& uri)
@@ -415,7 +333,7 @@ public:
         if (it == m_schemes.end()) {
             return fail("no device for " + parsed->scheme + "://");
         }
-        m_devices->setCurrentRow(static_cast<int>(it - m_schemes.begin()));
+        devices().set_selected({static_cast<int>(it - m_schemes.begin())});
         fill(*parsed);
         return true;
     }
@@ -423,17 +341,17 @@ public:
     /** Starts the device of the settings, recording it to a new FIFF file when @p recording. */
     bool start(bool recording)
     {
-        std::string label = m_schemes[static_cast<std::size_t>(m_devices->currentRow())].scheme;
-        if (m_hasSimulator && m_simulate->isChecked()) {
+        std::string label = m_schemes[static_cast<std::size_t>(devices().current())].scheme;
+        if (simulating()) {
             label += " (simulated)";
         }
-        return run(m_uri->text().toStdString(), recording ? Mode::Recording : Mode::Live, label);
+        return run(form().get<std::string>("uri"), recording ? Mode::Recording : Mode::Live, label);
     }
 
     /** Replays the recording at @p path in real time. */
-    bool play(const QString& path)
+    bool play(const std::filesystem::path& path)
     {
-        return run(DeviceURI{"fiff", path.toStdString(), {}}.toString(), Mode::Playback, std::filesystem::path(path.toStdString()).filename().string());
+        return run(DeviceURI{"fiff", utf8_from_path(path), {}}.toString(), Mode::Playback, utf8_from_path(path.filename()));
     }
 
     /** Stops the source; a recording is finished and becomes the selected recording. */
@@ -460,205 +378,10 @@ public:
     }
 
     /** @return The selected recording, empty if there is none. */
-    [[nodiscard]] QString selectedRecording() const
+    [[nodiscard]] std::filesystem::path selectedRecording()
     {
-        return m_recordings->currentItem() == nullptr ? QString() : m_recordings->currentItem()->data(Qt::UserRole).toString();
-    }
-
-private:
-    bool fail(const std::string& text)
-    {
-        m_recorder.reset();
-        m_info->setText(QString::fromStdString("Error: " + text));
-        return false;
-    }
-
-    /** Rebuilds the settings form for device @p row from its example URI. */
-    void selectDevice(int row)
-    {
-        if (row < 0) {
-            return;
-        }
-        const DeviceSchemeInfo& scheme = m_schemes[static_cast<std::size_t>(row)];
-        m_about->setText(QString::fromStdString(scheme.description));
-        m_fields.clear();
-        auto* host = new QWidget;
-        auto* form = new QFormLayout(host);
-        form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-        bool simulator = false;
-        for (const DeviceParameterInfo& parameter : scheme.parameters) {
-            if (parameter.name == "simulate") {
-                simulator = true;
-                continue;
-            }
-            Field field{parameter};
-            QWidget* widget = nullptr;
-            if (parameter.type == "bool") {
-                field.check = new QCheckBox;
-                field.check->setChecked(parameter.defaultValue == "1" || parameter.defaultValue == "true");
-                connect(field.check, &QCheckBox::toggled, this, [this] { refreshUri(); });
-                widget = field.check;
-            } else if (parameter.type.starts_with("enum:")) {
-                field.combo = new QComboBox;
-                field.combo->addItems(QString::fromStdString(parameter.type.substr(5)).split('|'));
-                field.combo->setCurrentText(QString::fromStdString(parameter.defaultValue));
-                connect(field.combo, &QComboBox::currentTextChanged, this, [this] { refreshUri(); });
-                widget = field.combo;
-            } else {
-                field.edit = new QLineEdit;
-                field.edit->setPlaceholderText(QString::fromStdString(parameter.defaultValue));
-                connect(field.edit, &QLineEdit::textChanged, this, [this] { refreshUri(); });
-                widget = field.edit;
-            }
-            widget->setToolTip(QString::fromStdString(parameter.description));
-            auto* label = new QLabel(QString::fromStdString(parameter.name));
-            label->setToolTip(QString::fromStdString(parameter.description));
-            form->addRow(label, widget);
-            m_fields.push_back(field);
-        }
-        m_settings->setWidget(host);
-        m_hasSimulator = simulator;
-        m_simulate->setVisible(simulator);
-        m_target->clear();
-        auto example = DeviceURI::parse(scheme.exampleUri);
-        if (example) {
-            fill(*example);
-        }
-        refreshUri();
-    }
-
-    /** Sets the simulation, target and parameters from @p uri. */
-    void fill(const DeviceURI& uri)
-    {
-        m_updating = true;
-        m_simulate->setChecked(uri.param("simulate").value_or("0") == "1");
-        m_target->setText(QString::fromStdString(uri.target));
-        for (const auto& [key, value] : uri.params) {
-            const auto it = std::find_if(m_fields.begin(), m_fields.end(), [&](const Field& f) { return f.info.name == key; });
-            if (it != m_fields.end()) {
-                it->set(value);
-            }
-        }
-        m_updating = false;
-        refreshUri();
-    }
-
-    /** Builds the source URI from the settings; simulation parameters only count while simulating. */
-    void refreshUri()
-    {
-        if (m_updating || m_devices->currentRow() < 0) {
-            return;
-        }
-        const bool simulating = m_hasSimulator && m_simulate->isChecked();
-        DeviceURI uri{m_schemes[static_cast<std::size_t>(m_devices->currentRow())].scheme, m_target->text().trimmed().toStdString(), {}};
-        if (simulating) {
-            uri.params.emplace_back("simulate", "1");
-        }
-        for (Field& field : m_fields) {
-            const bool relevant = !field.simulationOnly() || simulating;
-            field.setEnabled(relevant);
-            if (const std::string value = field.value(); relevant && !value.empty()) {
-                uri.params.emplace_back(field.info.name, value);
-            }
-        }
-        m_uri->setText(QString::fromStdString(uri.toString()));
-    }
-
-    void addRecording(const std::filesystem::path& path, const std::string& detail)
-    {
-        const QString file = QString::fromStdString(path.filename().string());
-        auto* item = new QListWidgetItem(detail.empty() ? file : file + "\n    " + QString::fromStdString(detail), m_recordings);
-        item->setData(Qt::UserRole, QString::fromStdString(path.string()));
-        item->setToolTip(QString::fromStdString(path.string()));
-        m_recordings->setCurrentItem(item);
-    }
-
-    /** Opens @p uri and shows it in @p mode, recording it when Mode::Recording. */
-    bool run(const std::string& uri, Mode mode, const std::string& label)
-    {
-        stop_source();
-        auto device = AcquisitionDevice::open(uri);
-        if (!device) {
-            return fail(device.error().text());
-        }
-        auto reader = device->stream().reader(StreamReader::ReadMode::Lossless);
-        if (!reader) {
-            return fail(reader.error().text());
-        }
-        auto fiffInfo = to_info(*device->stream().info());
-        if (!fiffInfo) {
-            return fail(fiffInfo.error().text());
-        }
-        if (mode == Mode::Recording) {
-            const std::string name = std::format("{}{}_{}_raw.fif", m_schemes[static_cast<std::size_t>(m_devices->currentRow())].scheme,
-                                                 m_hasSimulator && m_simulate->isChecked() ? "_sim" : "",
-                                                 QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss").toStdString());
-            m_path = m_folder / name;
-            FIFFRecorderOptions options;
-            options.device = device->description();
-            auto recorder = FIFFRecorder::start(device->stream(), m_path.string(), options);
-            if (!recorder) {
-                return fail(recorder.error().text());
-            }
-            m_recorder.emplace(std::move(*recorder));
-        }
-        const auto info = device->stream().info();
-        m_channels = static_cast<Eigen::Index>(info->channelCount());
-        m_sfreq = info->sfreq;
-        m_width = std::max<Eigen::Index>(2, static_cast<Eigen::Index>(kWindowSeconds * m_sfreq));
-        m_sweep = Eigen::MatrixXd::Zero(m_channels, m_width);
-        m_browser.set_sfreq(fiffInfo->sfreq);
-        m_buffer.set_info(std::make_shared<mne::Info>(std::move(*fiffInfo)));
-        m_browser.set_window_seconds(kWindowSeconds);
-        m_browser.set_file_bounds(0, static_cast<int>(m_width) - 1);
-        m_buffer.set_data(m_sweep, 0);
-        m_browser.scroll_to_sample(0, false);
-        if (const StreamError e = device->start(); !e.ok()) {
-            m_recorder.reset();
-            return fail(e.text());
-        }
-        m_device.emplace(std::move(*device));
-        m_reader.emplace(std::move(*reader));
-        m_next = 0;
-        m_eventCount = 0;
-        m_events.clear();
-        m_label = label;
-        setMode(mode);
-        return true;
-    }
-
-    /** Shows @p mode in the badge and enables what can be done in it. */
-    void setMode(Mode mode)
-    {
-        m_mode = mode;
-        const bool idle = mode == Mode::Idle;
-        m_start->setEnabled(idle);
-        m_record->setEnabled(idle);
-        m_stop->setEnabled(!idle);
-        m_play->setEnabled(idle && m_recordings->currentItem() != nullptr);
-        m_devices->setEnabled(idle);
-        m_settings->setEnabled(idle);
-        m_simulate->setEnabled(idle && m_hasSimulator);
-        m_target->setEnabled(idle);
-        updateHeader();
-    }
-
-    void updateHeader()
-    {
-        static constexpr std::array<std::pair<const char*, const char*>, 4> kBadges = {
-            {{"IDLE", "#757575"}, {"▶ LIVE", "#2e7d32"}, {"● REC", "#c62828"}, {"▶ PLAYBACK", "#1565c0"}}};
-        const auto& [text, color] = kBadges[static_cast<std::size_t>(m_mode)];
-        m_badge->setText(text);
-        m_badge->setStyleSheet(QString("background: %1;").arg(color));
-        if (m_mode == Mode::Idle) {
-            return;
-        }
-        const double seconds = m_sfreq > 0.0 ? static_cast<double>(m_next) / m_sfreq : 0.0;
-        std::string line = std::format("{}  ·  {} channels at {} Hz  ·  {:.1f} s  ·  {} events", m_label, m_channels, m_sfreq, seconds, m_eventCount);
-        if (m_recorder) {
-            line += std::format("  →  {} ({} samples written)", m_path.filename().string(), m_recorder->stats().samples);
-        }
-        m_info->setText(QString::fromStdString(line));
+        const int row = recordings().current();
+        return row < 0 ? std::filesystem::path() : m_recordingPaths[static_cast<std::size_t>(row)];
     }
 
     /** Moves the samples that arrived into the sweep, which the newest overwrite from left to right. */
@@ -710,33 +433,311 @@ private:
         }
         if (ended) {
             stop_source();
-            m_info->setText(QString::fromStdString(m_label + " ended"));
+            form().set_value("status", m_label + " ended");
         }
+    }
+
+    /** Writes the window as it is drawn at @p width x @p height to the PNG @p path, with the software renderer. */
+    bool screenshot(const std::filesystem::path& path, int width, int height)
+    {
+        const FontTextMetrics metrics(FontLibrary::shared());
+        m_workspace.set_text_metrics(&metrics);
+        RenderSurfaceSize size;
+        size.width = width;
+        size.height = height;
+        size.pixel_width = width;
+        size.pixel_height = height;
+        m_workspace.resize(size);
+        GPUFrameTarget target;
+        target.pixel_width = width;
+        target.pixel_height = height;
+        SoftwareRenderer renderer;
+        renderer.set_fonts(FontLibrary::shared());
+        const Image image = renderer.render(m_workspace.frame(target), m_workspace.resources());
+        mne::RasterImage rgb(image.width, image.height);
+        for (int y = 0; y < image.height; ++y) {
+            for (int x = 0; x < image.width; ++x) {
+                const Color c = image.pixel(x, y);
+                rgb.set_pixel(x, y, {c.r, c.g, c.b});
+            }
+        }
+        return rgb.save_png(path).has_value();
+    }
+
+private:
+    SettingsForm& form()
+    {
+        return m_panel->form();
+    }
+
+    ItemList& devices()
+    {
+        return *m_panel->list("devices");
+    }
+
+    ItemList& recordings()
+    {
+        return *m_panel->list("recordings");
+    }
+
+    [[nodiscard]] bool simulating() const
+    {
+        return m_panel->form().get<bool>("hasSimulator") && m_panel->form().get<bool>("simulate");
+    }
+
+    bool fail(const std::string& text)
+    {
+        m_recorder.reset();
+        form().set_value("status", "Error: " + text);
+        form().set_tone("status", SettingField::Tone::Negative);
+        return false;
+    }
+
+    /** Reacts to the panel: settings rebuild the URI, the buttons start, stop and play. */
+    void changed(const std::string& key, const std::optional<SettingValue>& value)
+    {
+        if (!value) {
+            if (key == "start" || key == "record") {
+                start(key == "record");
+            } else if (key == "stop") {
+                stop_source();
+            } else if (key == "play") {
+                if (const std::filesystem::path path = selectedRecording(); !path.empty()) {
+                    play(path);
+                }
+            } else if (key == "reveal") {
+                if (const auto opened = open_with_default_application(m_folder); !opened) {
+                    form().set_value("status", opened.error().what());
+                }
+            }
+            return;
+        }
+        if (key == "open") {
+            if (const std::string path = form().get<std::string>("open"); !path.empty()) {
+                addRecording(path_from_utf8(path), {});
+            }
+        } else if (key == "simulate" || key == "target" || key.starts_with("param.")) {
+            refreshUri();
+        }
+    }
+
+    /** Rebuilds the settings fields for device @p row from its example URI. */
+    void selectDevice(int row)
+    {
+        if (row < 0 || row == m_selected) {
+            return;
+        }
+        m_selected = row;
+        const DeviceSchemeInfo& scheme = m_schemes[static_cast<std::size_t>(row)];
+        m_updating = true;
+        form().set_value("about", scheme.description);
+        for (const DeviceParameterInfo& parameter : m_parameters) {
+            form().remove("param." + parameter.name);
+        }
+        m_parameters.clear();
+        bool simulator = false;
+        for (const DeviceParameterInfo& parameter : scheme.parameters) {
+            if (parameter.name == "simulate") {
+                simulator = true;
+                continue;
+            }
+            SettingField field;
+            field.key = "param." + parameter.name;
+            field.label = parameter.name;
+            field.tooltip = parameter.description;
+            field.group = DevicePanel::kSettingsGroup;
+            field.persistent = false;
+            if (parameter.type == "bool") {
+                field.kind = SettingField::Kind::Bool;
+                field.default_value = parameter.defaultValue == "1" || parameter.defaultValue == "true";
+            } else if (parameter.type.starts_with("enum:")) {
+                field.kind = SettingField::Kind::Choice;
+                for (const std::string& choice : split(parameter.type.substr(5), '|')) {
+                    field.choices.push_back({choice, choice});
+                }
+                field.default_value = parameter.defaultValue;
+            } else {
+                field.kind = SettingField::Kind::Text;
+                field.default_value = parameter.defaultValue;
+            }
+            form().add(field);
+            m_parameters.push_back(parameter);
+        }
+        form().set_value("hasSimulator", simulator);
+        form().set_value("target", std::string());
+        m_updating = false;
+        if (auto example = DeviceURI::parse(scheme.exampleUri)) {
+            fill(*example);
+        }
+        refreshUri();
+    }
+
+    /** Sets the simulation, target and parameters from @p uri. */
+    void fill(const DeviceURI& uri)
+    {
+        m_updating = true;
+        form().set_value("simulate", uri.param("simulate").value_or("0") == "1");
+        form().set_value("target", uri.target);
+        for (const auto& [key, value] : uri.params) {
+            const auto it = std::find_if(m_parameters.begin(), m_parameters.end(), [&](const DeviceParameterInfo& p) { return p.name == key; });
+            if (it == m_parameters.end()) {
+                continue;
+            }
+            if (it->type == "bool") {
+                form().set_value("param." + key, value == "1" || value == "true");
+            } else {
+                form().set_value("param." + key, value);
+            }
+        }
+        m_updating = false;
+        refreshUri();
+    }
+
+    /** @return The value of a parameter to put into the URI, empty when its default stands. */
+    std::string parameterValue(const DeviceParameterInfo& parameter)
+    {
+        const std::string key = "param." + parameter.name;
+        if (parameter.type == "bool") {
+            const bool fallback = parameter.defaultValue == "1" || parameter.defaultValue == "true";
+            const bool on = form().get<bool>(key);
+            return on == fallback ? std::string() : (on ? "1" : "0");
+        }
+        const std::string v(trimmed(form().get<std::string>(key)));
+        return v == parameter.defaultValue ? std::string() : v;
+    }
+
+    /** Builds the source URI from the settings; simulation parameters only count while simulating. */
+    void refreshUri()
+    {
+        if (m_updating || devices().current() < 0) {
+            return;
+        }
+        const bool isSimulating = simulating();
+        DeviceURI uri{m_schemes[static_cast<std::size_t>(devices().current())].scheme, std::string(trimmed(form().get<std::string>("target"))), {}};
+        if (isSimulating) {
+            uri.params.emplace_back("simulate", "1");
+        }
+        for (const DeviceParameterInfo& parameter : m_parameters) {
+            const bool relevant = !parameter.description.starts_with(kSimulationPrefix) || isSimulating;
+            form().set_enabled("param." + parameter.name, relevant && m_mode == Mode::Idle);
+            if (const std::string value = parameterValue(parameter); relevant && !value.empty()) {
+                uri.params.emplace_back(parameter.name, value);
+            }
+        }
+        form().set_value("uri", uri.toString());
+    }
+
+    void addRecording(const std::filesystem::path& path, const std::string& detail)
+    {
+        const std::string file = utf8_from_path(path.filename());
+        m_recordingPaths.push_back(path);
+        recordings().append(detail.empty() ? file : file + "  ·  " + detail);
+        recordings().set_selected({recordings().count() - 1});
+    }
+
+    /** Opens @p uri and shows it in @p mode, recording it when Mode::Recording. */
+    bool run(const std::string& uri, Mode mode, const std::string& label)
+    {
+        stop_source();
+        auto device = AcquisitionDevice::open(uri);
+        if (!device) {
+            return fail(device.error().text());
+        }
+        auto reader = device->stream().reader(StreamReader::ReadMode::Lossless);
+        if (!reader) {
+            return fail(reader.error().text());
+        }
+        auto fiffInfo = to_info(*device->stream().info());
+        if (!fiffInfo) {
+            return fail(fiffInfo.error().text());
+        }
+        if (mode == Mode::Recording) {
+            // Named by the UTC time the recording started
+            const std::string name = std::format("{}{}_{:%Y%m%d_%H%M%S}_raw.fif", m_schemes[static_cast<std::size_t>(devices().current())].scheme,
+                                                 simulating() ? "_sim" : "", std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
+            m_path = m_folder / name;
+            FIFFRecorderOptions options;
+            options.device = device->description();
+            auto recorder = FIFFRecorder::start(device->stream(), m_path.string(), options);
+            if (!recorder) {
+                return fail(recorder.error().text());
+            }
+            m_recorder.emplace(std::move(*recorder));
+        }
+        const auto info = device->stream().info();
+        m_channels = static_cast<Eigen::Index>(info->channelCount());
+        m_sfreq = info->sfreq;
+        m_width = std::max<Eigen::Index>(2, static_cast<Eigen::Index>(kWindowSeconds * m_sfreq));
+        m_sweep = Eigen::MatrixXd::Zero(m_channels, m_width);
+        m_browser.set_sfreq(fiffInfo->sfreq);
+        m_buffer.set_info(std::make_shared<mne::Info>(std::move(*fiffInfo)));
+        m_browser.set_window_seconds(kWindowSeconds);
+        m_browser.set_file_bounds(0, static_cast<int>(m_width) - 1);
+        m_buffer.set_data(m_sweep, 0);
+        m_browser.scroll_to_sample(0, false);
+        if (const StreamError e = device->start(); !e.ok()) {
+            m_recorder.reset();
+            return fail(e.text());
+        }
+        m_device.emplace(std::move(*device));
+        m_reader.emplace(std::move(*reader));
+        m_next = 0;
+        m_eventCount = 0;
+        m_events.clear();
+        m_label = label;
+        setMode(mode);
+        return true;
+    }
+
+    /** Shows @p mode in the status and enables what can be done in it. */
+    void setMode(Mode mode)
+    {
+        m_mode = mode;
+        const bool idle = mode == Mode::Idle;
+        form().set_enabled("start", idle);
+        form().set_enabled("record", idle);
+        form().set_enabled("stop", !idle);
+        form().set_enabled("play", idle && recordings().current() >= 0);
+        form().set_enabled("simulate", idle);
+        form().set_enabled("target", idle);
+        form().set_enabled("open", idle);
+        for (const DeviceParameterInfo& parameter : m_parameters) {
+            form().set_enabled("param." + parameter.name, idle);
+        }
+        refreshUri();
+        updateHeader();
+    }
+
+    void updateHeader()
+    {
+        static constexpr std::array<std::pair<const char*, SettingField::Tone>, 4> kBadges = {
+            {{"IDLE", SettingField::Tone::Normal}, {"▶ LIVE", SettingField::Tone::Positive}, {"● REC", SettingField::Tone::Negative}, {"▶ PLAYBACK", SettingField::Tone::Normal}}};
+        const auto& [text, tone] = kBadges[static_cast<std::size_t>(m_mode)];
+        form().set_tone("status", tone);
+        if (m_mode == Mode::Idle) {
+            form().set_value("status", std::string(text));
+            return;
+        }
+        const double seconds = m_sfreq > 0.0 ? static_cast<double>(m_next) / m_sfreq : 0.0;
+        std::string line = std::format("{}  ·  {}  ·  {} channels at {} Hz  ·  {:.1f} s  ·  {} events", text, m_label, m_channels, m_sfreq, seconds, m_eventCount);
+        if (m_recorder) {
+            line += std::format("  →  {} ({} samples written)", m_path.filename().string(), m_recorder->stats().samples);
+        }
+        form().set_value("status", line);
     }
 
     std::filesystem::path m_folder;
     std::filesystem::path m_path; // of the running recording
     std::vector<DeviceSchemeInfo> m_schemes;
-    std::vector<Field> m_fields;
-    bool m_updating = false;
-    bool m_hasSimulator = false; // the selected device has a simulator
-    QListWidget* m_devices = nullptr;
-    QLabel* m_about = nullptr;
-    QCheckBox* m_simulate = nullptr;
-    QLineEdit* m_target = nullptr;
-    QScrollArea* m_settings = nullptr;
-    QLineEdit* m_uri = nullptr;
-    QPushButton* m_start = nullptr;
-    QPushButton* m_record = nullptr;
-    QPushButton* m_stop = nullptr;
-    QListWidget* m_recordings = nullptr;
-    QPushButton* m_play = nullptr;
-    QLabel* m_badge = nullptr;
-    QLabel* m_info = nullptr;
+    std::shared_ptr<DevicePanel> m_panel;
+    PanelView m_panelView;
     RawTraceBuffer m_buffer;
     TraceBrowserClient m_browser;
-    RenderSurfaceView* m_view = nullptr;
-    QTimer m_timer;
+    TileWorkspace m_workspace;
+    std::vector<DeviceParameterInfo> m_parameters; // of the selected device, shown as "param.<name>"
+    std::vector<std::filesystem::path> m_recordingPaths;
+    int m_selected = -1;
+    bool m_updating = false;
     Mode m_mode = Mode::Idle;
     std::optional<AcquisitionDevice> m_device;
     std::optional<StreamReader> m_reader;
@@ -751,13 +752,6 @@ private:
     std::size_t m_eventCount = 0;
     std::vector<StreamEvent> m_events;
 };
-
-/** Runs @p seconds of the event loop. */
-void runFor(double seconds)
-{
-    QTimer::singleShot(static_cast<int>(seconds * 1000.0), qApp, &QCoreApplication::quit);
-    QApplication::exec();
-}
 
 /** Draws @p panel into @p figure with its top-left corner at (@p x, @p y). */
 void place(DisplayList& figure, const DisplayList& panel, double x, double y)
@@ -957,54 +951,72 @@ int show_modalities()
 
 int main(int argc, char* argv[])
 {
-    QApplication app(argc, argv);
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Pick an acquisition device or its simulator, watch it, record it and play it back.");
-    parser.addHelpOption();
-    const QCommandLineOption sourceOpt("source", "URI to record unattended.", "uri");
-    const QCommandLineOption recordOpt("record", "Seconds to record, then as long to play back.", "s", "5");
-    const QCommandLineOption shotOpt("screenshot", "Prefix of the PNGs of the recording and the playback.", "prefix");
-    const QCommandLineOption folderOpt("folder", "Folder of the recordings (default: a temporary folder).", "dir");
-    const QCommandLineOption modalitiesOpt("modalities", "Print the streams of simulated fNIRS, functional ultrasound and MRI, then quit.");
-    parser.addOptions({sourceOpt, recordOpt, shotOpt, folderOpt, modalitiesOpt});
-    parser.process(app);
+    CommandLineParser parser("Pick an acquisition device or its simulator, watch it, record it and play it back.");
+    parser.add_help_option();
+    parser.add_option({{"source"}, "URI to record unattended.", "uri", {}});
+    parser.add_option({{"record"}, "Seconds to record, then as long to play back.", "s", "5"});
+    parser.add_option({{"screenshot"}, "Prefix of the PNGs of the recording and the playback.", "prefix", {}});
+    parser.add_option({{"folder"}, "Folder of the recordings (default: a temporary folder).", "dir", {}});
+    parser.add_option({{"modalities"}, "Print the streams of simulated fNIRS, functional ultrasound and MRI, then quit.", {}, {}});
+    parser.add_option({{"backend"}, "Window of the example: qt or sdl.", "name", "qt"});
+    parser.process(argc, argv, "ex_acq_devices", MNE_CPP_VERSION);
 
     register_fiff_scheme();
     register_lsl_scheme();
     static_cast<void>(register_device_schemes());
-    if (parser.isSet(modalitiesOpt)) {
+    if (parser.is_set("modalities")) {
         return show_modalities();
     }
 
-    const std::filesystem::path folder = parser.isSet(folderOpt) ? std::filesystem::path(parser.value(folderOpt).toStdString())
+    const std::filesystem::path folder = parser.is_set("folder") ? path_from_utf8(parser.value("folder"))
                                                                  : std::filesystem::temp_directory_path() / "mne_acq_recordings";
     std::filesystem::create_directories(folder);
-    if (!parser.isSet(sourceOpt) && FigureWriter::enabled()) {
+    if (!parser.is_set("source") && FigureWriter::enabled()) {
         return recordSyntheticFigure(folder); // the gallery shows a recording instead of the interactive window
     }
+    const std::unique_ptr<WorkbenchHost> host = make_window_host(parser.value("backend"), "MNE-CPP acquisition devices", 1500, 900);
+    if (!host) {
+        return 1;
+    }
     DeviceWindow window(folder);
-    window.show();
-    if (!parser.isSet(sourceOpt)) {
-        return QApplication::exec();
+    // The window polls the source about 30 times a second
+    std::int64_t lastPoll = std::numeric_limits<std::int64_t>::min();
+    const auto runFor = [&](double seconds) {
+        std::int64_t start = -1;
+        return run_window(*host, window.client(), -1, [&](std::int64_t now) {
+            start = start < 0 ? now : start;
+            if (now - lastPoll >= 33) {
+                window.poll();
+                lastPoll = now;
+            }
+            if (seconds > 0.0 && static_cast<double>(now - start) >= 1000.0 * seconds) {
+                host->close();
+            }
+        });
+    };
+    if (!parser.is_set("source")) {
+        return runFor(0.0);
     }
 
     // Unattended: record, then play the recording back
-    const double seconds = parser.value(recordOpt).toDouble();
-    const QString shot = parser.value(shotOpt);
-    if (!window.apply_uri(parser.value(sourceOpt).toStdString()) || !window.start(true)) {
+    const double seconds = to_double(parser.value("record")).value_or(0.0);
+    const std::string shot = parser.value("screenshot");
+    if (!window.apply_uri(parser.value("source")) || !window.start(true)) {
         return 1;
     }
     runFor(seconds);
-    if (!shot.isEmpty()) {
-        window.grab().save(shot + "_record.png");
+    window.poll();
+    if (!shot.empty()) {
+        window.screenshot(path_from_utf8(shot + "_record.png"), 1500, 900);
     }
     window.stop_source();
-    if (window.selectedRecording().isEmpty() || !window.play(window.selectedRecording())) {
+    if (window.selectedRecording().empty() || !window.play(window.selectedRecording())) {
         return 1;
     }
     runFor(seconds);
-    if (!shot.isEmpty()) {
-        window.grab().save(shot + "_playback.png");
+    window.poll();
+    if (!shot.empty()) {
+        window.screenshot(path_from_utf8(shot + "_playback.png"), 1500, 900);
     }
     const bool replayed = window.shown() > 0;
     window.stop_source();

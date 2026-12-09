@@ -310,7 +310,7 @@ ok &= expect(frame.pixel(32, 30) == RGB{255, 128, 0} && png.size() > 8 && png[1]
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 87"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 84"
 mne::RasterImage to_rgb(const Image& image)
 {
     mne::RasterImage rgb(image.width, image.height);
@@ -324,26 +324,26 @@ mne::RasterImage to_rgb(const Image& image)
 }
 ````
 
-### [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx)
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
 
-Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_fs_surface/main.cpp, line 111"
-    RasterImage figure(views[0].width + views[1].width, views[0].height, RGB{255, 255, 255});
-    for (std::size_t i = 0; i < views.size(); ++i) {
-        const int left = static_cast<int>(i) * views[0].width;
-        for (int y = 0; y < views[i].height; ++y) {
-            for (int x = 0; x < views[i].width; ++x) {
-                const Color c = views[i].pixel(x, y);
-                figure.set_pixel(left + x, y, RGB{c.r, c.g, c.b});
-            }
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 349"
+    SoftwareRenderer renderer;
+    renderer.set_fonts(FontLibrary::shared());
+    const Image image = renderer.render(m_workspace.frame(target), m_workspace.resources());
+    mne::RasterImage rgb(image.width, image.height);
+    for (int y = 0; y < image.height; ++y) {
+        for (int x = 0; x < image.width; ++x) {
+            const Color c = image.pixel(x, y);
+            rgb.set_pixel(x, y, {c.r, c.g, c.b});
         }
     }
-    const std::filesystem::path written = FigureWriter::save(
-        figure, type, std::format("The {} surfaces of both hemispheres of '{}' from above and from the left, rendered on the CPU.", type, subject));
-    return !written.empty();
+    return rgb.save_png(path).has_value();
 }
 ````
+
+Also used in [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx).
 
 ## Authors of this file
 

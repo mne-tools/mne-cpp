@@ -91,12 +91,6 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -206,9 +200,8 @@ void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, do
 // MAIN
 //=============================================================================================================
 
-int main(int argc, char* argv[])
+int main()
 {
-    QCoreApplication app(argc, argv);
     bool ok = true;
 
     // Three non-Gaussian sources mixed into three channels

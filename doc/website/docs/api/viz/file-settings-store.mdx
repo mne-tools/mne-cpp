@@ -1,0 +1,109 @@
+---
+id: file-settings-store
+title: "mne::viz::FileSettingsStore"
+sidebar_label: FileSettingsStore
+sidebar_position: 263
+---
+
+# FileSettingsStore
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/host/settings_store.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/host/settings_store.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/host/settings_store.h>`
+
+```cpp
+class mne::viz::FileSettingsStore
+```
+
+[`SettingsStore`](/docs/api/viz/settings-store) that keeps the values in a JSON file, one member per key, so they survive a restart without a toolkit.
+
+The file is read when the store is made and written by `save()`; a missing or unreadable file starts empty. Booleans, integers, numbers and texts keep their type.
+
+```cpp title="src/examples/ex_connectivity/main.cpp"
+// The panel draws in the same window as the brain scene and keeps its settings between runs in a JSON file
+FileSettingsStore store(user_settings_dir() / "examples" / "ex_connectivity.json");
+pConnPanel->load(store, "EX_CONNECTIVITY");
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    MemorySettingsStore <|-- FileSettingsStore
+    click MemorySettingsStore href "../../viz/memory-settings-store/"
+```
+
+---
+
+## Public Methods
+
+### FileSettingsStore(path)
+
+Reads the values of `path`, if it exists.
+
+**Parameters:**
+
+- **path** : *std::filesystem::path*
+  The JSON file, e.g. in `mne::user_settings_dir()`.
+
+---
+
+### path()
+
+**Returns:**
+
+- *const std::filesystem::path &* — The JSON file.
+
+---
+
+### save()
+
+Writes every value to the file, making its directory if needed.
+
+**Returns:**
+
+- *bool* — Whether the file was written.
+
+---
+
+## Example
+
+- Start here: [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx) — Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
+- Full source: [`src/examples/ex_connectivity/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_connectivity/main.cpp)
+- Build target: `ex_connectivity` (compiled in CI)
+- Data: [MNE sample data](https://mne.tools/stable/documentation/datasets.html#sample)
+
+## Used in examples
+
+### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
+
+Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
+
+````cpp title="src/examples/ex_connectivity/main.cpp, line 504"
+pConnPanel->set_callbacks(std::move(connCallbacks));
+// The panel draws in the same window as the brain scene and keeps its settings between runs in a JSON file
+FileSettingsStore store(user_settings_dir() / "examples" / "ex_connectivity.json");
+pConnPanel->load(store, "EX_CONNECTIVITY");
+PanelView connSettingsView(pConnPanel);
+````
+
+### [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx)
+
+Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
+
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 506"
+// Create ConnectivitySettingsView as standalone widget
+auto pConnPanel = std::make_shared<ConnectivityPanel>();
+// The panel draws in the same window as the brain scene and keeps its settings between runs in a JSON file
+FileSettingsStore store(user_settings_dir() / "examples" / "ex_connectivity_comparison.json");
+pConnPanel->load(store, "EX_CONNECTIVITY_COMP");
+PanelView connSettingsView(pConnPanel);
+pConnPanel->set_number_trials(iNumTrials);
+pConnPanel->set_frequency_band(dFreqMin, dFreqMax);
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

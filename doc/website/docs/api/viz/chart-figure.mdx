@@ -167,7 +167,7 @@ Makes the painter of a chart that draws itself with draw(canvas, metrics, font) 
 
 Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data.
 
-````cpp title="src/examples/ex_plot_raw/main.cpp, line 194"
+````cpp title="src/examples/ex_plot_raw/main.cpp, line 183"
     // The three plots as the tiles of one window; --backend qt (default) or sdl
     ChartFigure imageFigure(ChartFigure::painter_of(imagesc));
     ChartFigure plotFigure(ChartFigure::painter_of(plot));
@@ -175,7 +175,7 @@ Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data.
     FigureView imageView(imageFigure);
     FigureView plotView(plotFigure);
     FigureView tfView(tfFigure);
-    return show_tiles(parser.value(backendOption).toStdString().c_str(), {{"Gradiometers", &imageView}, {"Channel", &plotView}, {"Spectrogram", &tfView}},
+    return show_tiles(parser.value("backend"), {{"Gradiometers", &imageView}, {"Channel", &plotView}, {"Spectrogram", &tfView}},
                       "MNE-CPP raw data plots");
 }
 ````
@@ -203,7 +203,7 @@ Plot types of mne_viz: colour maps, bar and spline histograms, line plots, image
 
 Multitaper spectra, power spectral density and cross-spectral density of random test signals.
 
-````cpp title="src/examples/ex_spectral/main.cpp, line 159"
+````cpp title="src/examples/ex_spectral/main.cpp, line 158"
     // The three plots as the tiles of one window; --backend qt (default) or sdl
     ChartFigure windowFigure(ChartFigure::painter_of(plotWindow));
     ChartFigure psdFigure(ChartFigure::painter_of(plotPsd));

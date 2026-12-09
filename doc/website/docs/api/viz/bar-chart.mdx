@@ -190,7 +190,7 @@ for (int b = 0; b < 4; ++b) {
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 191"
+````cpp title="src/examples/ex_fs/main.cpp, line 187"
     const auto negative = std::ranges::count_if(curv, [](float c) { return c < 0.0f; });
     BarChart chart;
     chart.set_title(std::format("Curvature of {}", name));

@@ -12,7 +12,7 @@ FIR filter design, application and storage with the dsp library.
 
 <ExampleFacts name="ex_dsp_filter" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -85,14 +85,9 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
 #include <mne/dsp/dsp.h>
 #include <mne/viz/viz.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QTemporaryDir>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -240,8 +235,8 @@ int main()
                  "trigger detection finds the two onsets and their ends");
 
     //! [filter_io_round_trip]
-    QTemporaryDir dir;
-    const std::filesystem::path path = dir.filePath("lp40.txt").toStdString();
+    const TemporaryDirectory dir("ex_dsp_filter");
+    const std::filesystem::path path = dir.file_path("lp40.txt");
     const bool written = FilterKernelFile::write_filter(path, lowPass).has_value();
     const auto reloaded = FilterKernelFile::read_filter(path); // the taps come back bit for bit
     //! [filter_io_round_trip]

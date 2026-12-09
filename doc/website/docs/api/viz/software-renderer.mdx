@@ -138,7 +138,7 @@ No example of its own: CPU backend of the GPU frame description; exercised with 
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 99"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 96"
 /** Draws a screen headless: the shell gets a size and font metrics, its frame goes through the software renderer. */
 const Image& render(ScanScreen& screen, int width, int height, double ratio, SoftwareRenderer& renderer, const TextMetrics& metrics)
 {
@@ -152,6 +152,27 @@ const Image& render(ScanScreen& screen, int width, int height, double ratio, Sof
     size.device_pixel_ratio = ratio;
     shell.resize(size);
     GPUFrameTarget target;
+````
+
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 346"
+GPUFrameTarget target;
+target.pixel_width = width;
+target.pixel_height = height;
+SoftwareRenderer renderer;
+renderer.set_fonts(FontLibrary::shared());
+const Image image = renderer.render(m_workspace.frame(target), m_workspace.resources());
+mne::RasterImage rgb(image.width, image.height);
+for (int y = 0; y < image.height; ++y) {
+    for (int x = 0; x < image.width; ++x) {
+        const Color c = image.pixel(x, y);
+        rgb.set_pixel(x, y, {c.r, c.g, c.b});
+    }
+}
+return rgb.save_png(path).has_value();
 ````
 
 ## Authors of this file

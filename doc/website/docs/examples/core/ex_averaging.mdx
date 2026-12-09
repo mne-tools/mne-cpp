@@ -50,12 +50,12 @@ The documented classes this example uses most:
 |---|---|
 | [`Evoked`](../../api/core/evoked.mdx) | Data Model |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
+| [`CommandLineParser`](../../api/base/command-line-parser.mdx) | Base |
 | [`Epochs`](../../api/core/epochs.mdx) | Data Model |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`FontLibrary`](../../api/viz/font-library.mdx) | Visualization |
 | [`FontTextMetrics`](../../api/viz/font-text-metrics.mdx) | Visualization |
-| [`LineChart`](../../api/viz/line-chart.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -91,19 +91,14 @@ The documented classes this example uses most:
 #include <math.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
+#include <format>
 #include <iostream>
+#include <map>
+#include <string>
 #include <vector>
 
 //=============================================================================================================
@@ -129,55 +124,46 @@ using namespace Eigen;
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Average Data Example");
-    parser.addHelpOption();
+    CommandLineParser parser("Average Data Example");
+    parser.add_help_option();
+    parser.add_option({{"fileIn"}, "The input file <in>.", "in", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"});
+    parser.add_option({{"eve"}, "Path to the event <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif"});
+    parser.add_option({{"aveIdx"}, "The average <index> to choose from the average file.", "index", "3"});
+    parser.add_option({{"pickAll"}, "Pick all channels.", "pickAll", "true"});
+    parser.add_option({{"keepComp"}, "Keep compensators.", "keepComp", "false"});
+    parser.add_option({{"destComps"}, "<Destination> of the compensator which is to be calculated.", "destination", "0"});
 
-    QCommandLineOption inputOption("fileIn", "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
-    QCommandLineOption eventsFileOption("eve", "Path to the event <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif");
-    QCommandLineOption evokedIdxOption("aveIdx", "The average <index> to choose from the average file.", "index", "3");
-    QCommandLineOption pickAllOption("pickAll", "Pick all channels.", "pickAll", "true");
-    QCommandLineOption keepCompOption("keepComp", "Keep compensators.", "keepComp", "false");
-    QCommandLineOption destCompsOption("destComps", "<Destination> of the compensator which is to be calculated.", "destination", "0");
-
-    parser.addOption(inputOption);
-    parser.addOption(eventsFileOption);
-    parser.addOption(evokedIdxOption);
-    parser.addOption(pickAllOption);
-    parser.addOption(keepCompOption);
-    parser.addOption(destCompsOption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_averaging", MNE_CPP_VERSION);
 
     //Load data
-    QString t_fileRawName = parser.value(inputOption);
+    std::string t_fileRawName = parser.value("fileIn");
 
-    qint32 event = parser.value(evokedIdxOption).toInt();
-    QString t_sEventName = parser.value(eventsFileOption);
+    int event = to_int(parser.value("aveIdx")).value_or(0);
+    std::string t_sEventName = parser.value("eve");
     float fTMin = -0.2f;
     float fTMax = 0.5f;
 
     bool keep_comp = false;
-    if (parser.value(keepCompOption) == "false" || parser.value(keepCompOption) == "0") {
+    if (parser.value("keepComp") == "false" || parser.value("keepComp") == "0") {
         keep_comp = false;
-    } else if (parser.value(keepCompOption) == "true" || parser.value(keepCompOption) == "1") {
+    } else if (parser.value("keepComp") == "true" || parser.value("keepComp") == "1") {
         keep_comp = true;
     }
 
-    fiff_int_t dest_comp = parser.value(destCompsOption).toInt();
+    fiff_int_t dest_comp = to_int(parser.value("destComps")).value_or(0);
 
     bool pick_all = false;
-    if (parser.value(pickAllOption) == "false" || parser.value(pickAllOption) == "0") {
+    if (parser.value("pickAll") == "false" || parser.value("pickAll") == "0") {
         pick_all = false;
-    } else if (parser.value(pickAllOption) == "true" || parser.value(pickAllOption) == "1") {
+    } else if (parser.value("pickAll") == "true" || parser.value("pickAll") == "1") {
         pick_all = true;
     }
 
     // Setup for reading the raw data
-    Raw raw = read_raw_fif(t_fileRawName.toStdString()).value();
+    Raw raw = read_raw_fif(t_fileRawName).value();
     raw.activate_projections();
     if (!keep_comp)
         raw.apply_gradient_compensation(dest_comp).value();
@@ -187,7 +173,7 @@ int main(int argc, char* argv[])
         // Pick all
         picks.resize(raw.info.nchan);
 
-        for (qint32 k = 0; k < raw.info.nchan; ++k) {
+        for (int k = 0; k < raw.info.nchan; ++k) {
             picks(k) = k;
         }
     } else {
@@ -205,7 +191,7 @@ int main(int argc, char* argv[])
 
     // Read the events
     MatrixXi events;
-    events = read_events(t_sEventName.toStdU16String()).value().events;
+    events = read_events(path_from_utf8(t_sEventName)).value().events;
 
     // Read the epochs and reject epochs with EOG higher than 300e-06
     std::map<std::string, double> mapReject;
@@ -223,7 +209,7 @@ int main(int argc, char* argv[])
                                            {},
                                            picks);
 
-    Log::info("{}", (QString("Averaged %1 epochs of event %2 over %3 channels and %4 samples.").arg(evoked.nave).arg(event).arg(evoked.data.rows()).arg(evoked.data.cols())).toStdString());
+    Log::info("Averaged {} epochs of event {} over {} channels and {} samples.", evoked.nave, event, evoked.data.rows(), evoked.data.cols());
 
     // Butterfly plot of the gradiometers in fT/cm against time in ms
     std::vector<double> times(evoked.times.size());
@@ -231,7 +217,7 @@ int main(int argc, char* argv[])
         times[s] = 1000.0 * evoked.times(s);
     }
     LineChart butterfly;
-    butterfly.set_title(QString("Evoked response to event %1 (%2 epochs)").arg(event).arg(evoked.nave).toStdString());
+    butterfly.set_title(std::format("Evoked response to event {} ({} epochs)", event, evoked.nave));
     butterfly.set_x_label("Time [ms]");
     butterfly.set_y_label("Gradiometers [fT/cm]");
     for (int c = 0; c < evoked.data.rows(); ++c) {
@@ -243,7 +229,7 @@ int main(int argc, char* argv[])
             butterfly.add_series(times, values, {}, Color{30, 60, 110, 70});
         }
     }
-    FigureWriter::save(butterfly.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "evoked", QString("Butterfly plot of the %1 good gradiometers averaged over %2 epochs of event %3, baseline-corrected over the prestimulus interval.").arg(butterfly.series().size()).arg(evoked.nave).arg(event).toStdString());
+    FigureWriter::save(butterfly.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "evoked", std::format("Butterfly plot of the {} good gradiometers averaged over {} epochs of event {}, baseline-corrected over the prestimulus interval.", butterfly.series().size(), evoked.nave, event));
 
     return 0;
 }

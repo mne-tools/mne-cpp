@@ -82,12 +82,6 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-
-//=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
@@ -310,16 +304,10 @@ void write_warp_figure(const MatrixXf& sourceLm, const MatrixXf& destLm, const M
  * The function main marks the entry point of the program.
  * By default, main starts the warp example.
  *
- * @param[in] argc  (argument count) is an integer that indicates how many arguments were entered on the
- *                  command line when the program was started.
- * @param[in] argv  (argument vector) is an array of pointers to arrays of character objects.
- *
- * @return the value that was set to exit() (which is 0 if exit() is called via quit()).
+ * @return 0 on success.
  */
-int main(int argc, char* argv[])
+int main()
 {
-    QCoreApplication a(argc, argv);
-
     //
     // Source landmarks: the eight corners of a unit cube.
     //

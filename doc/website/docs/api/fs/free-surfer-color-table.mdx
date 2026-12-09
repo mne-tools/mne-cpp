@@ -22,7 +22,7 @@ FreeSurfer colour lookup table: region name + RGBA + packed label, indexed by en
 Backs the colour/structure mapping used by [`FreeSurferAnnotation`](/docs/api/fs/free-surfer-annotation) and by any caller that needs to translate a packed .annot label into the matching anatomical name and RGBA colour. The container is a thin value object: rows of `table` align with `struct_names`, and the label column matches the per-vertex integer stored in .annot files so direct equality lookup is sufficient.
 
 ```cpp title="src/examples/ex_fs/main.cpp"
-FreeSurferAnnotation aparc("sample", 0, "aparc", subjectsDir.toStdU16String());
+FreeSurferAnnotation aparc("sample", 0, "aparc", path_from_utf8(subjectsDir));
 FreeSurferColorTable& colors = aparc.getColortable();
 std::vector<Label> regions;
 std::vector<RowVector4i> regionColors;
@@ -88,8 +88,8 @@ RGBAs encoded in the colortable.
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 240"
-FreeSurferAnnotation aparc("sample", 0, "aparc", subjectsDir.toStdU16String());
+````cpp title="src/examples/ex_fs/main.cpp, line 232"
+FreeSurferAnnotation aparc("sample", 0, "aparc", path_from_utf8(subjectsDir));
 FreeSurferColorTable& colors = aparc.getColortable();
 std::vector<Label> regions;
 std::vector<RowVector4i> regionColors;
@@ -108,7 +108,7 @@ ok &= expect(colors.getNames().size() == 36 && regions.size() == 34 && precentra
 
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 
-````cpp title="src/examples/ex_plot_forward/main.cpp, line 103"
+````cpp title="src/examples/ex_plot_forward/main.cpp, line 92"
 // Colour of each parcel by label id, and the source points of each parcel
 const FreeSurferColorTable& table = annotation->second.getColortable();
 std::map<int, Color> colors;
@@ -129,7 +129,7 @@ for (Eigen::Index i = 0; i < space.vertno.size(); ++i) {
 
 Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
 
-````cpp title="src/examples/ex_read_fwd/main.cpp, line 98"
+````cpp title="src/examples/ex_read_fwd/main.cpp, line 90"
 const ForwardClusterInfo& info = hemisphere->cluster_info;
 const FreeSurferColorTable colortable = annotations[h].getColortable();
 const VectorXi labelIds = colortable.getLabelIds();

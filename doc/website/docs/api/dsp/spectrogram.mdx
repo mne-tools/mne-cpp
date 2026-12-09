@@ -57,7 +57,7 @@ Calculates the spectrogram (tf-representation) of a given signal.
 
 Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data.
 
-````cpp title="src/examples/ex_plot_raw/main.cpp, line 181"
+````cpp title="src/examples/ex_plot_raw/main.cpp, line 170"
 //tf plot example: spectrogram of the same channel
 MatrixXd dataSpectrum = Spectrogram::make_spectrogram(dataCol, raw.info.sfreq * 0.2);
 ImagePlot tfplot;
@@ -69,7 +69,7 @@ tfplot.set_time_frequency(dataSpectrum, raw.info.sfreq, 0.0, 100.0, times(0, 0))
 
 Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
 
-````cpp title="src/examples/ex_tf_plot/main.cpp, line 133"
+````cpp title="src/examples/ex_tf_plot/main.cpp, line 118"
     const VectorXd signal = trials[static_cast<std::size_t>(trial)]->data.row(row).transpose();
     const MatrixXd power = Spectrogram::make_spectrogram(signal, windowSize);
     ImagePlot plot;

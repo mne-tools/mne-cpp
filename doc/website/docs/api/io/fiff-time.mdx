@@ -22,7 +22,7 @@ FIFF time stamp: Unix seconds plus a microsecond fraction matching the on-disk `
 [`Layout`](/docs/api/channels/layout) is two 32-bit fields (secs, usecs) — the exact representation used by `FIFF_MEAS_DATE` and the per-buffer timestamps embedded in raw data blocks, so an instance can be streamed in and out without per-field marshalling.
 
 ```cpp title="src/examples/ex_fiff_structure/main.cpp"
-FIFFStream stream(rawPath.toStdU16String());
+FIFFStream stream(path_from_utf8(rawPath));
 ok &= stream.open();
 const std::vector<FIFFDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end
 const FIFFTime created = stream.id().time;                 // seconds and microseconds since 1970
@@ -86,8 +86,8 @@ Size of the old struct (fiffTimeRec) 2*int = 2*4 = 8.
 
 FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 115"
-FIFFStream stream(rawPath.toStdU16String());
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 105"
+FIFFStream stream(path_from_utf8(rawPath));
 ok &= stream.open();
 const std::vector<FIFFDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end
 const FIFFTime created = stream.id().time;                 // seconds and microseconds since 1970

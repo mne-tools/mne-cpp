@@ -24,8 +24,8 @@ Inherits core geometry (vertices, normals, triangles, neighbors) from [MeshSurfa
 BEM surface provides geometry information
 
 ```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
-const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
-BEMSurfaceSet bem(bemPath.toStdU16String()); // one BEMSurface per BEM layer
+const std::string bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
+BEMSurfaceSet bem(path_from_utf8(bemPath)); // one BEMSurface per BEM layer
 const BEMSurface& innerSkull = bem[0];
 ```
 
@@ -169,7 +169,7 @@ Decimate the outer skin surface to the target vertex counts using iterative edge
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 119"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 113"
  * @param[in] src      The source space, MRI coordinates.
  * @param[in] kept     The filtered source spaces, for which sources are in use.
  */
@@ -190,7 +190,7 @@ void write_source_space_figure(const BEMSurface& skull, const SourceSpaces& src,
 
 Coregistration workflow: fit digitizer points to the head surface with ICP.
 
-````cpp title="src/examples/ex_coreg/main.cpp, line 123"
+````cpp title="src/examples/ex_coreg/main.cpp, line 113"
  *
  * @return Whether the figure was written.
  */
@@ -205,11 +205,11 @@ bool writeCoregistrationFigure(const BEMSurface& head, SurfaceProjector& surface
     scalp->boundingBox(low, high);
 ````
 
-### [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx)
+### [ex_interpolation](../../examples/viz/ex_interpolation.mdx)
 
 Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights.
 
-````cpp title="src/examples/ex_interpolation/main.cpp, line 78"
+````cpp title="src/examples/ex_interpolation/main.cpp, line 71"
  * @param[in] projected   Vertex each sensor was projected onto.
  * @param[in] caption     Caption of the figure.
  */

@@ -206,21 +206,20 @@ This is a convenience wrapper that calls `scripts/ml/training/train_cmne_lstm.py
 
 Contextual minimum-norm estimate (CMNE) of the auditory evoked response in both auditory cortices.
 
-````cpp title="src/examples/ex_inverse_cmne/main.cpp, line 90"
-    QCoreApplication app(argc, argv);
+````cpp title="src/examples/ex_inverse_cmne/main.cpp, line 86"
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 #ifdef MNE_USE_ONNXRUNTIME
     mne::register_onnx_backend(); // CMNE runs an --onnx model through InferenceModel; the program registers the backend
 #endif
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Contextual minimum-norm estimate (CMNE) example");
-    parser.addHelpOption();
-    QCommandLineOption dataOption("data", "MNE-CPP test data <dir>.", "dir",
-                                  QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data");
-    QCommandLineOption onnxOption("onnx", "CMNE LSTM <model> exported by cmne.export_onnx for these sources.", "model");
-    QCommandLineOption lookBackOption("lookBack", "Number of past <samples> forming the context.", "samples", "20");
-    QCommandLineOption stcOption("stcOut", "Write <prefix>-dspm-{lh,rh}.stc and <prefix>-cmne-{lh,rh}.stc.", "prefix");
-    parser.addOption(dataOption);
-    parser.addOption(onnxOption);
+    CommandLineParser parser("Contextual minimum-norm estimate (CMNE) example");
+    parser.add_help_option();
+    parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", appDir + "/../resources/data/mne-cpp-test-data"});
+    parser.add_option({{"onnx"}, "CMNE LSTM <model> exported by cmne.export_onnx for these sources.", "model", {}});
+    parser.add_option({{"lookBack"}, "Number of past <samples> forming the context.", "samples", "20"});
+    parser.add_option({{"stcOut"}, "Write <prefix>-dspm-{lh,rh}.stc and <prefix>-cmne-{lh,rh}.stc.", "prefix", {}});
+    parser.process(argc, argv, "ex_inverse_cmne", MNE_CPP_VERSION);
+    const std::string data = parser.value("data");
+    bool ok = true;
 ````
 
 ## Authors of this file

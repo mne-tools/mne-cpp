@@ -42,7 +42,7 @@ const std::vector<std::uint8_t> png = frame.encode_png(); // or frame.save_png(p
 
 Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.
 
-````cpp title="src/examples/ex_fs_surface/main.cpp, line 111"
+````cpp title="src/examples/ex_fs_surface/main.cpp, line 102"
     RasterImage figure(views[0].width + views[1].width, views[0].height, RGB{255, 255, 255});
     for (std::size_t i = 0; i < views.size(); ++i) {
         const int left = static_cast<int>(i) * views[0].width;

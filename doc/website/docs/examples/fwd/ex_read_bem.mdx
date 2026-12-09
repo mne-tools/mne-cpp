@@ -86,19 +86,11 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtCore/QCoreApplication>
-#include <QCommandLineParser>
-#include <QDir>
-#include <QFileInfo>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <array>
+#include <filesystem>
 #include <format>
 #include <iostream>
 #include <memory>
@@ -196,26 +188,22 @@ void write_bem_figure(const BEMSurfaceSet& bem, const std::string& file)
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Read BEM Example");
-    parser.addHelpOption();
-    QCommandLineOption bemFileInOption("bem", "Path to BEM <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-5120-bem.fif");
-    QCommandLineOption bemFileOutOption("bemOut", "Path to BEM <file>, which is to be written.", "file", QDir::temp().filePath("ex_read_bem-bem.fif"));
-
+    CommandLineParser parser("Read BEM Example");
+    parser.add_help_option();
     //    QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif"
     //    QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-all-src.fif"
     //    QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-bem-sol.fif"
     //    QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-bem.fif"
 
-    parser.addOption(bemFileInOption);
-    parser.addOption(bemFileOutOption);
-    parser.process(app);
+    parser.add_option({{"bem"}, "Path to BEM <file>.", "file", appDir + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-5120-bem.fif"});
+    parser.add_option({{"bemOut"}, "Path to BEM <file>, which is to be written.", "file", utf8_from_path(std::filesystem::temp_directory_path() / "ex_read_bem-bem.fif")});
+    parser.process(argc, argv, "ex_read_bem", MNE_CPP_VERSION);
 
     // Read the BEM
-    BEMSurfaceSet t_Bem(parser.value(bemFileInOption).toStdU16String());
+    BEMSurfaceSet t_Bem(path_from_utf8(parser.value("bem")));
 
     if (t_Bem.size() > 0) {
         Log::debug("Loaded BEM");
@@ -225,12 +213,12 @@ int main(int argc, char* argv[])
     }
 
     // Write the BEM
-    if (auto written = t_Bem.write(parser.value(bemFileOutOption).toStdU16String()); !written) {
+    if (auto written = t_Bem.write(path_from_utf8(parser.value("bemOut"))); !written) {
         Log::critical("{}", written.error().what());
         return 1;
     }
 
-    BEMSurfaceSet t_BemTest(parser.value(bemFileOutOption).toStdU16String());
+    BEMSurfaceSet t_BemTest(path_from_utf8(parser.value("bemOut")));
 
     if (t_BemTest.size() > 0) {
         Log::debug("Loaded written BEM");
@@ -240,7 +228,7 @@ int main(int argc, char* argv[])
     }
 
     if (viz::FigureWriter::enabled()) {
-        write_bem_figure(t_BemTest, QFileInfo(parser.value(bemFileInOption)).fileName().toStdString());
+        write_bem_figure(t_BemTest, utf8_from_path(path_from_utf8(parser.value("bem")).filename()));
     }
 
     return t_BemTest.size() == t_Bem.size() && t_Bem.size() > 0 ? 0 : 1;

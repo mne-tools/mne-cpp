@@ -277,7 +277,7 @@ void runCard(StreamWriter& input, StreamReader& dac, const SignalGenerator& gen,
 
 Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
 
-````cpp title="src/examples/ex_acq_scope/main.cpp, line 247"
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 243"
 /** Reads everything @p reader has now into trace @p index; used for the device's further streams. */
 void drainInto(StreamReader& reader, std::size_t index, std::vector<float>& block, Shared& shared)
 {

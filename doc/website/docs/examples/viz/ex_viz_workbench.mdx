@@ -12,11 +12,11 @@ The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palett
 
 <ExampleFacts name="ex_viz_workbench" />
 
-**Libraries:** [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization (SDL)](../../api/viz-sdl/index.mdx), [Visualization](../../api/viz/index.mdx), [MRI](../../api/mri/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization (SDL)](../../api/viz-sdl/index.mdx), [Visualization](../../api/viz/index.mdx), [MRI](../../api/mri/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
-Without arguments the Record screen is drawn headless, its frame times are measured and the picture is published through FigureWriter (MNE_CPP_FIGURE_DIR). --mockups DIR renders every screen in both themes at 1600 x 1000 with a device pixel ratio of 2 into DIR. --window shows a screen in SDL windows (--screen welcome&#124;devices&#124;record&#124;palette&#124; mri&#124;fnirs, --dark, --frames N); detaching a tile opens a second window and closing it docks the tile again (--detach TILE detaches one at the start, e.g. --detach hpi). --qt shows the screen in a Qt window with native menus (qt::WorkbenchWindow) instead; --qt-host runs the same code as --window in Qt (qt::QtWorkbenchHost): both hosts are a viz::WorkbenchHost. --data DIR names the MNE-sample-data directory (default resources/data/MNE-sample-data).
+Without arguments the Record screen is drawn headless, its frame times are measured and the picture is published through FigureWriter (MNE_CPP_FIGURE_DIR). --mockups DIR renders every screen in both themes at 1600 x 1000 with a device pixel ratio of 2 into DIR. --backend sdl (or --window) shows a screen in SDL windows (--screen welcome&#124;devices&#124; record&#124;palette&#124;mri&#124;fnirs, --dark, --frames N); detaching a tile opens a second window and closing it docks the tile again (--detach TILE detaches one at the start, e.g. --detach hpi). --backend qt (or --qt, --qt-host) runs the same code in Qt windows with native menus: both hosts are a viz::WorkbenchHost, made by the examples' window library. --data DIR names the MNE-sample-data directory (default resources/data/MNE-sample-data).
 
 ## Results
 
@@ -111,13 +111,10 @@ The documented classes this example uses most:
 - [TopoInterpolator](../../api/viz/topo-interpolator.mdx)
 - [TraceViewClient](../../api/viz/trace-view-client.mdx)
 - [WelcomeContent](../../api/viz/welcome-content.mdx)
-- [WorkbenchHostOptions](../../api/viz/workbench-host-options.mdx)
 - [WorkbenchHost](../../api/viz/workbench-host.mdx)
 - [WorkbenchShell](../../api/viz/workbench-shell.mdx)
 - [WorkbenchTile](../../api/viz/workbench-tile.mdx)
 - [WorkflowStep](../../api/viz/workflow-step.mdx)
-- [QtWorkbenchHost](../../api/viz-qt/qt-workbench-host.mdx)
-- [WorkbenchWindow](../../api/viz-qt/workbench-window.mdx)
 - [SDLOffscreenRenderer](../../api/viz-sdl/sdl-offscreen-renderer.mdx)
 
 ## Source
@@ -139,11 +136,10 @@ The documented classes this example uses most:
  *
  * Without arguments the Record screen is drawn headless, its frame times are measured and the picture is published
  * through FigureWriter (MNE_CPP_FIGURE_DIR). --mockups DIR renders every screen in both themes at 1600 x 1000 with a
- * device pixel ratio of 2 into DIR. --window shows a screen in SDL windows (--screen welcome|devices|record|palette|
- * mri|fnirs, --dark, --frames N); detaching a tile opens a second window and closing it docks the tile again
- * (--detach TILE detaches one at the start, e.g. --detach hpi). --qt shows the screen in a Qt window with native menus
- * (qt::WorkbenchWindow) instead; --qt-host runs the same code as --window in Qt (qt::QtWorkbenchHost): both hosts are
- * a viz::WorkbenchHost.
+ * device pixel ratio of 2 into DIR. --backend sdl (or --window) shows a screen in SDL windows (--screen welcome|devices|
+ * record|palette|mri|fnirs, --dark, --frames N); detaching a tile opens a second window and closing it docks the tile
+ * again (--detach TILE detaches one at the start, e.g. --detach hpi). --backend qt (or --qt, --qt-host) runs the same
+ * code in Qt windows with native menus: both hosts are a viz::WorkbenchHost, made by the examples' window library.
  * --data DIR names the MNE-sample-data directory (default resources/data/MNE-sample-data).
  */
 
@@ -151,10 +147,8 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
+#include "brain_scene_window.h"
 #include "mockups.h"
-#ifdef MNE_WORKBENCH_QT
-#include "qt_window.h"
-#endif
 
 #include <mne/base/base.h>
 #include <mne/viz/viz.h>
@@ -516,23 +510,16 @@ int run_headless(const std::filesystem::path& data)
     return first.width == 3200 && first.height == 2000 ? 0 : 1;
 }
 
-#ifdef MNE_WORKBENCH_SDL
-/** Shows a screen in SDL windows (sdl::SDLHost); detached tiles get windows of their own. */
-int run_window(Screen which, bool dark, int frames, const std::filesystem::path& data, const std::string& detach)
+/** Shows a screen in a window of the backend (viz::WorkbenchHost); detached tiles get windows of their own. */
+int show_screen(const std::string& backend, Screen which, bool dark, int frames, const std::filesystem::path& data, const std::string& detach)
 {
-    sdl::SDLHost::Options options;
-    options.title = "MNE Scan";
-    options.width = 1600;
-    options.height = 1000;
-    sdl::SDLHost host(options);
-    if (!host.is_open()) {
-        std::fprintf(stderr, "No window: %s\n", host.error().c_str());
-        return frames < 0 ? 1 : 0;
+    const std::unique_ptr<WorkbenchHost> host = make_window_host(backend, "MNE Scan", 1600, 1000);
+    if (!host) {
+        return frames < 0 ? 1 : 0; // no window here, e.g. without a display
     }
-    // ex_viz_workbench --window ends with Escape when nothing else takes it
-    return workbench_example::run_in_host(host, which, dark, frames, data, detach);
+    // ex_viz_workbench --backend sdl ends with Escape when nothing else takes it
+    return workbench_example::run_in_host(*host, which, dark, frames, data, detach);
 }
-#endif
 
 Screen screen_from(std::string_view name)
 {
@@ -630,14 +617,12 @@ int main(int argc, char* argv[])
 {
     std::filesystem::path data = std::filesystem::path(MNE_SOURCE_DIR) / "resources" / "data" / "MNE-sample-data";
     std::filesystem::path mockups;
-    bool window = false;
-    bool qt = false;
-    bool qtHost = false;
-    [[maybe_unused]] bool dark = false; // only read with a window host (SDL or Qt)
+    std::string backend; // the window host, qt or sdl; none draws headless
+    bool dark = false;
     int frames = -1;
     bool bench = false;
     std::string detach;
-    [[maybe_unused]] Screen screen = Screen::Record; // only read with a window host (SDL or Qt)
+    Screen screen = Screen::Record;
     for (int i = 1; i < argc; ++i) {
         const std::string_view arg = argv[i];
         const bool hasValue = i + 1 < argc;
@@ -645,12 +630,12 @@ int main(int argc, char* argv[])
             mockups = argv[++i];
         } else if (arg == "--data" && hasValue) {
             data = argv[++i];
-        } else if (arg == "--qt") {
-            qt = true;
-        } else if (arg == "--qt-host") {
-            qtHost = true;
+        } else if (arg == "--backend" && hasValue) {
+            backend = argv[++i];
+        } else if (arg == "--qt" || arg == "--qt-host") {
+            backend = "qt";
         } else if (arg == "--window") {
-            window = true;
+            backend = "sdl";
         } else if (arg == "--bench") {
             bench = true;
         } else if (arg == "--dark") {
@@ -672,29 +657,8 @@ int main(int argc, char* argv[])
     if (bench) {
         return run_bench(data, frames > 0 ? frames : 120);
     }
-    if (qtHost) {
-#ifdef MNE_WORKBENCH_QT
-        return run_qt_host(screen, dark, frames, data, detach);
-#else
-        std::fprintf(stderr, "Built without Qt\n");
-        return 1;
-#endif
-    }
-    if (qt) {
-#ifdef MNE_WORKBENCH_QT
-        return run_qt_window(screen, dark, frames, data);
-#else
-        std::fprintf(stderr, "Built without Qt\n");
-        return 1;
-#endif
-    }
-    if (window) {
-#ifdef MNE_WORKBENCH_SDL
-        return run_window(screen, dark, frames, data, detach);
-#else
-        std::fprintf(stderr, "Built without SDL\n");
-        return 1;
-#endif
+    if (!backend.empty()) {
+        return show_screen(backend, screen, dark, frames, data, detach);
     }
     return run_headless(data);
 }
@@ -3036,213 +3000,11 @@ int run_in_host(mne::viz::WorkbenchHost& host, Screen which, bool dark, int fram
 #endif // EX_VIZ_WORKBENCH_MOCKUPS_H
 ````
 
-````cpp title="src/examples/ex_viz_workbench/qt_window.cpp" showLineNumbers
-//=============================================================================================================
-/**
- * SPDX-License-Identifier: BSD-3-Clause
- * Copyright (c) 2026 MNE-CPP Authors
- *
- * @file     qt_window.cpp
- * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @since    3.0.0
- * @date     December 2026
- * @brief    ex_viz_workbench --qt: a screen of the workbench in a Qt window with native menus.
- */
-
-//=============================================================================================================
-// INCLUDES
-//=============================================================================================================
-
-#include "qt_window.h"
-
-#include <mne/viz/backends/qt/viz_qt.h>
-#include <mne/viz/viz.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
-#include <QTimer>
-
-//=============================================================================================================
-// STL INCLUDES
-//=============================================================================================================
-
-#include <chrono>
-#include <cstdio>
-#include <memory>
-#include <string>
-#include <utility>
-#include <vector>
-
-//=============================================================================================================
-// USED NAMESPACES
-//=============================================================================================================
-
-using namespace mne::viz;
-
-//=============================================================================================================
-// DEFINE MEMBER METHODS
-//=============================================================================================================
-
-namespace
-{
-
-/** @return A menu entry that runs a command. */
-MenuItemDescription entry(std::string id, std::string label, std::string shortcut)
-{
-    MenuItemDescription item;
-    item.id = std::move(id);
-    item.label = std::move(label);
-    item.shortcut = std::move(shortcut);
-    return item;
-}
-
-/** @return A top-level menu. */
-MenuItemDescription menu(std::string label, std::vector<MenuItemDescription> children)
-{
-    MenuItemDescription item;
-    item.label = std::move(label);
-    item.children = std::move(children);
-    return item;
-}
-
-} // namespace
-
-namespace workbench_example
-{
-
-int run_qt_window(Screen which, bool dark, int frames, const std::filesystem::path& data)
-{
-    int argc = 1;
-    char name[] = "ex_viz_workbench";
-    char* argv[] = {name, nullptr};
-    QApplication app(argc, argv);
-
-    const Theme theme = dark ? Theme::dark() : Theme::light();
-    std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data, true);
-    WorkbenchShell& shell = screen->shell();
-
-    //! [workbench_window_usage]
-    // The workbench fills a Qt window; its menus are native, the commands go back to the workbench
-    qt::WorkbenchWindow window;
-    window.setClient(&shell);
-    window.setMenus({menu("File", {entry("palette.open", "Command palette", "Ctrl+K")}),
-                     menu("View", {entry("view.inspector", "Inspector", "Ctrl+I")})});
-    window.setCommandHandler([&shell](const std::string& id) {
-        shell.trigger(id);
-    });
-    window.setWorkspace(&shell.workspace());
-    window.resize(1600, 1000);
-    window.show();
-    //! [workbench_window_usage]
-
-    const auto start = std::chrono::steady_clock::now();
-    int shown = 0;
-    QTimer timer;
-    QObject::connect(&timer, &QTimer::timeout, [&]() {
-        screen->advance(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count());
-        window.view()->update();
-        if (frames > 0 && ++shown >= frames) {
-            QApplication::quit();
-        }
-    });
-    timer.start(16);
-    const int result = QApplication::exec();
-    std::printf("Qt window closed after %d frames\n", shown);
-    return result;
-}
-
-int run_qt_host(Screen which, bool dark, int frames, const std::filesystem::path& data, const std::string& detach)
-{
-    //! [qt_workbench_host_usage]
-    // The workbench in Qt through the toolkit-free host interface; the same run_in_host() runs it in SDL
-    WorkbenchHostOptions options;
-    options.application = "ex_viz_workbench";
-    options.title = "MNE Scan";
-    qt::QtWorkbenchHost host(options);
-    return run_in_host(host, which, dark, frames, data, detach);
-    //! [qt_workbench_host_usage]
-}
-
-} // namespace workbench_example
-````
-
-````cpp title="src/examples/ex_viz_workbench/qt_window.h" showLineNumbers
-//=============================================================================================================
-/**
- * SPDX-License-Identifier: BSD-3-Clause
- * Copyright (c) 2026 MNE-CPP Authors
- *
- * @file     qt_window.h
- * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @since    3.0.0
- * @date     December 2026
- * @brief    ex_viz_workbench --qt: a screen of the workbench in a Qt window with native menus.
- */
-
-#ifndef EX_VIZ_WORKBENCH_QT_WINDOW_H
-#define EX_VIZ_WORKBENCH_QT_WINDOW_H
-
-//=============================================================================================================
-// INCLUDES
-//=============================================================================================================
-
-#include "mockups.h"
-
-//=============================================================================================================
-// STL INCLUDES
-//=============================================================================================================
-
-#include <filesystem>
-#include <string>
-
-namespace workbench_example
-{
-
-//=============================================================================================================
-/**
- * Shows a screen in a Qt window (qt::WorkbenchWindow) with native menus.
- *
- * @param[in] which    Screen to show.
- * @param[in] dark     Recording Dark instead of Clinic Light.
- * @param[in] frames   Frames after which the window closes; 0 or less keeps it open until it is closed.
- * @param[in] data     MNE-sample-data directory.
- *
- * @return The exit code of the Qt event loop.
- *
- * @since 3.0.0
- */
-int run_qt_window(Screen which, bool dark, int frames, const std::filesystem::path& data);
-
-//=============================================================================================================
-/**
- * Shows a screen in Qt through the toolkit-free host interface (qt::QtWorkbenchHost, run_in_host()), the code that
- * --window runs in SDL.
- *
- * @param[in] which    Screen to show.
- * @param[in] dark     Recording Dark instead of Clinic Light.
- * @param[in] frames   Frames after which the window closes; 0 or less keeps it open until it is closed.
- * @param[in] data     MNE-sample-data directory.
- * @param[in] detach   A tile to detach at the start; empty for none.
- *
- * @return The exit code of run_in_host().
- *
- * @since 3.0.0
- */
-int run_qt_host(Screen which, bool dark, int frames, const std::filesystem::path& data, const std::string& detach);
-
-} // namespace workbench_example
-
-#endif // EX_VIZ_WORKBENCH_QT_WINDOW_H
-````
-
 ## Related examples
 
 - [Run the trace view in an SDL3 window instead of Qt](../viz/ex_viz_sdl.mdx) — Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 - [Build a 3D scene of sensors, electrodes and MRI slices](../viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 - [sEEG leads, bipolar montages and surface painting](../viz/ex_ieeg.mdx) — iEEG in channels (channels/ieeg): group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
+- [Interpolate sensor values onto a surface](../viz/ex_interpolation.mdx) — Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights.
 - [Make a 2D channel layout from sensor positions](../viz/ex_make_layout.mdx) — Project the 3D sensor positions of a FIFF file onto a 2D channel layout.
-- [Plot raw data as image, line and time-frequency maps](../viz/ex_plot_raw.mdx) — Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data.
 

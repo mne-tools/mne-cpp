@@ -121,7 +121,7 @@ Shows `trial` and `row`, clamped to the counts; the callback reports a change on
 
 Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
 
-````cpp title="src/examples/ex_tf_plot/main.cpp, line 154"
+````cpp title="src/examples/ex_tf_plot/main.cpp, line 136"
 // The tool panel chooses the trial and the channel; the plot follows. Both draw in any backend.
 auto panel = std::make_shared<TimeFrequencyPanel>();
 panel->set_counts(static_cast<int>(trials.size()), static_cast<int>(picks.size()));
@@ -134,7 +134,7 @@ panel->set_callback([&](int trial, int row) {
     shown = spectrogram(trial, row);
     figure.refresh();
 });
-return show_tiles(parser.value(backendOption).toStdString().c_str(), {{"Trial and channel", &panelView}, {"Spectrogram", &figureView}}, "MNE-CPP time-frequency plot");
+return show_tiles(parser.value("backend"), {{"Trial and channel", &panelView}, {"Spectrogram", &figureView}}, "MNE-CPP time-frequency plot");
 ````
 
 ## Authors of this file

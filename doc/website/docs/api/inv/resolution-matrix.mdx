@@ -283,7 +283,7 @@ Find the index of the source with maximum absolute amplitude.
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 301"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 291"
 mne.doInverseSetup(evoked.nave);
 const MatrixXd& kernel = mne.getKernel(); // 210 source components x 364 good channels
 const Forward goodFwd = fwd.pick_channels(inverse.noise_cov.names);

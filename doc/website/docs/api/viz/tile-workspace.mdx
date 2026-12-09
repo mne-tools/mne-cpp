@@ -551,26 +551,14 @@ Describes the next frame.
 
 ## Used in examples
 
-### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
-
-The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
-
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 428"
-const Theme theme = dark ? Theme::dark() : Theme::light();
-std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data, true);
-WorkbenchShell& shell = screen->shell();
-TileWorkspace& workspace = shell.workspace();
-std::printf("Window drawn by %s\n", host.renderer_name().c_str());
-const FontTextMetrics metrics(FontLibrary::shared());
-shell.set_text_metrics(&metrics);
-````
-
 ### [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx)
 
 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 
-````cpp title="src/examples/ex_brain_scene/brain_scene_window.cpp, line 52"
-    mne::viz::TileWorkspace workspace; // one workbench: the tiles side by side, split, tabbed or maximised
+````cpp title="src/examples/ex_brain_scene/brain_scene_window.cpp, line 102"
+void add_tiles(mne::viz::TileWorkspace& workspace, const std::vector<std::pair<std::string, mne::viz::RenderSurfaceClient*>>& tiles)
+{
+    // One workbench: the tiles side by side, split, tabbed or maximised
     std::string previous;
     for (std::size_t i = 0; i < tiles.size(); ++i) {
         mne::viz::WorkbenchTile tile;
@@ -581,9 +569,44 @@ shell.set_text_metrics(&metrics);
         workspace.add_tile(tile, previous, previous.empty() ? mne::viz::DockSide::Center : mne::viz::DockSide::Right);
         previous = tile.id;
     }
-    return show_surface(backend, workspace, title, frames);
-}
 ````
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
+
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 418"
+const Theme theme = dark ? Theme::dark() : Theme::light();
+std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data, true);
+WorkbenchShell& shell = screen->shell();
+TileWorkspace& workspace = shell.workspace();
+std::printf("Window drawn by %s\n", host.renderer_name().c_str());
+const FontTextMetrics metrics(FontLibrary::shared());
+shell.set_text_metrics(&metrics);
+````
+
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 628"
+PanelView m_panelView;
+RawTraceBuffer m_buffer;
+TraceBrowserClient m_browser;
+TileWorkspace m_workspace;
+std::vector<DeviceParameterInfo> m_parameters; // of the selected device, shown as "param.<name>"
+std::vector<std::filesystem::path> m_recordingPaths;
+int m_selected = -1;
+bool m_updating = false;
+Mode m_mode = Mode::Idle;
+std::optional<AcquisitionDevice> m_device;
+std::optional<StreamReader> m_reader;
+std::optional<FIFFRecorder> m_recorder;
+std::string m_label;
+Eigen::Index m_channels = 0;
+````
+
+Also used in [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx).
 
 ## Authors of this file
 

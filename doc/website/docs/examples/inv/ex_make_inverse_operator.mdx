@@ -96,14 +96,6 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCommandLineParser>
-#include <QFile>
-#include <QtCore/QCoreApplication>
-
-//=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
@@ -317,42 +309,32 @@ void write_operator_figure(const std::vector<OperatorEstimate>& estimates, const
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Make Inverse Operator Example");
-    parser.addHelpOption();
-    QCommandLineOption fwdMEGOption("fwdMEG", "Path to forwad solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif");
-    QCommandLineOption fwdEEGOption("fwdEEG", "Path to forwad solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-eeg-oct-6-fwd.fif");
-    QCommandLineOption covFileOption("cov", "Path to the covariance <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
-    QCommandLineOption evokedFileOption("ave", "Path to the evoked/average <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif");
-    QCommandLineOption methodOption("method", "Inverse estimation <method>, i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM");
-    QCommandLineOption snrOption("snr", "The SNR value used for computation <snr>.", "snr", "3.0"); //3.0;//0.1;//3.0;
-    QCommandLineOption subjectsOption("subjects", "FreeSurfer subjects <dir> with the inflated surfaces of 'sample', for the figure.", "dir", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
+    CommandLineParser parser("Make Inverse Operator Example");
+    parser.add_help_option();
+    parser.add_option({{"fwdMEG"}, "Path to forwad solution <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif"});
+    parser.add_option({{"fwdEEG"}, "Path to forwad solution <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-eeg-oct-6-fwd.fif"});
+    parser.add_option({{"cov"}, "Path to the covariance <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif"});
+    parser.add_option({{"ave"}, "Path to the evoked/average <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"});
+    parser.add_option({{"method"}, "Inverse estimation <method>, i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"});
+    parser.add_option({{"snr"}, "The SNR value used for computation <snr>.", "snr", "3.0"});
+    parser.add_option({{"subjects"}, "FreeSurfer subjects <dir> with the inflated surfaces of 'sample', for the figure.", "dir", appDir + "/../resources/data/MNE-sample-data/subjects"});
 
-    parser.addOption(fwdMEGOption);
-    parser.addOption(fwdEEGOption);
-    parser.addOption(covFileOption);
-    parser.addOption(evokedFileOption);
-    parser.addOption(methodOption);
-    parser.addOption(snrOption);
-    parser.addOption(subjectsOption);
+    parser.process(argc, argv, "ex_make_inverse_operator", MNE_CPP_VERSION);
 
-    parser.process(a);
-
-
-    double snr = parser.value(snrOption).toDouble();
+    double snr = to_double(parser.value("snr")).value_or(0.0);
     double lambda2 = 1.0 / pow(snr, 2);
-    QString method(parser.value(methodOption));
+    std::string method = parser.value("method");
 
     // Load data
     // Baseline -200 to 0 ms, as mne.read_evokeds(baseline=(None, 0)); without it the DC offsets dominate the estimates
-    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), 0, {{-0.2f, 0.0f}}).value();
+    Evoked evoked = read_evoked(path_from_utf8(parser.value("ave")), 0, {{-0.2f, 0.0f}}).value();
 
-    Forward t_forwardMeeg(parser.value(fwdMEGOption).toStdU16String(), {.surf_ori = true});
+    Forward t_forwardMeeg(path_from_utf8(parser.value("fwdMEG")), {.surf_ori = true});
 
-    Covariance noise_cov = read_cov(parser.value(covFileOption).toStdString()).value();
+    Covariance noise_cov = read_cov(parser.value("cov")).value();
 
     // regularize noise covariance
     noise_cov = noise_cov.regularize(evoked.info, 0.05, 0.05, 0.1, true);
@@ -360,7 +342,7 @@ int main(int argc, char* argv[])
     // Restrict forward solution as necessary for MEG
     Forward t_forwardMeg = t_forwardMeeg.pick_types(true, false);
     // Alternatively, you can just load a forward solution that is restricted
-    Forward t_forwardEeg(parser.value(fwdEEGOption).toStdU16String(), {.surf_ori = true});
+    Forward t_forwardEeg(path_from_utf8(parser.value("fwdEEG")), {.surf_ori = true});
 
     // make an M/EEG, MEG-only, and EEG-only inverse operators
     Info info = evoked.info;
@@ -370,13 +352,13 @@ int main(int argc, char* argv[])
     InverseOperator inverse_operator_eeg(info, t_forwardEeg, noise_cov, 0.2f, 0.8f);
 
     // Compute inverse solution
-    MinimumNorm minimumNorm_meeg(inverse_operator_meeg, lambda2, method.toStdString());
+    MinimumNorm minimumNorm_meeg(inverse_operator_meeg, lambda2, method);
     SourceEstimate sourceEstimate_meeg = minimumNorm_meeg.calculateInverse(evoked);
 
-    MinimumNorm minimumNorm_meg(inverse_operator_meg, lambda2, method.toStdString());
+    MinimumNorm minimumNorm_meg(inverse_operator_meg, lambda2, method);
     SourceEstimate sourceEstimate_meg = minimumNorm_meg.calculateInverse(evoked);
 
-    MinimumNorm minimumNorm_eeg(inverse_operator_eeg, lambda2, method.toStdString());
+    MinimumNorm minimumNorm_eeg(inverse_operator_eeg, lambda2, method);
     SourceEstimate sourceEstimate_eeg = minimumNorm_eeg.calculateInverse(evoked);
 
     if (sourceEstimate_meeg.empty() || sourceEstimate_meg.empty() || sourceEstimate_eeg.empty())
@@ -400,7 +382,7 @@ int main(int argc, char* argv[])
 
     if (viz::FigureWriter::enabled()) {
         write_operator_figure({{&inverse_operator_meeg, &sourceEstimate_meeg, "MEG+EEG"}, {&inverse_operator_meg, &sourceEstimate_meg, "MEG"}, {&inverse_operator_eeg, &sourceEstimate_eeg, "EEG"}},
-                              method.toStdString(), evoked.comment, parser.value(subjectsOption).toStdU16String());
+                              method, evoked.comment, path_from_utf8(parser.value("subjects")));
     }
 
     return 0;

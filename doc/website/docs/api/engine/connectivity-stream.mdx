@@ -321,7 +321,7 @@ Reads the network the worker published last, on any thread while the graph runs.
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_engine_streams/main.cpp, line 217"
+````cpp title="src/examples/ex_engine_streams/main.cpp, line 207"
 ConnectivityStream rtConnectivity(settings, 5); // networks of the five newest trials
 std::vector<ConnectivityNetwork> networks;
 for (const MatrixXd& trial : trials) {

@@ -31,7 +31,7 @@ No example of its own: Size value of RenderSurface; passed by every backend to R
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in Clinic Light and Recording Dark.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 103"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 100"
 WorkbenchShell& shell = screen.shell();
 shell.set_text_metrics(&metrics);
 RenderSurfaceSize size;
@@ -46,6 +46,27 @@ target.pixel_width = size.pixel_width;
 target.pixel_height = size.pixel_height;
 target.device_pixel_ratio = ratio;
 // Only the damage of the frame is drawn again into the image of the last one
+````
+
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 338"
+const FontTextMetrics metrics(FontLibrary::shared());
+m_workspace.set_text_metrics(&metrics);
+RenderSurfaceSize size;
+size.width = width;
+size.height = height;
+size.pixel_width = width;
+size.pixel_height = height;
+m_workspace.resize(size);
+GPUFrameTarget target;
+target.pixel_width = width;
+target.pixel_height = height;
+SoftwareRenderer renderer;
+renderer.set_fonts(FontLibrary::shared());
+const Image image = renderer.render(m_workspace.frame(target), m_workspace.resources());
 ````
 
 ### [ex_viz_figures](../../examples/viz/ex_viz_figures.mdx)

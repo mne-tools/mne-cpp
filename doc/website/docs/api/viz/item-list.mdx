@@ -255,6 +255,29 @@ Removes the selected items but the protected ones, as Delete does in a removable
 - Full source: [`src/examples/ex_viz_sdl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_sdl/main.cpp)
 - Build target: `ex_viz_sdl` (runs under CTest)
 
+## Used in examples
+
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 100"
+auto devices = std::make_shared<ItemList>();
+devices->set_items(std::move(names));
+devices->set_visible_rows(8);
+add_list("devices", {}, devices, kDeviceGroup);
+f.add_info("about", {}, {}, kDeviceGroup);
+f.add_flag("hasSimulator");
+SettingField simulate;
+simulate.key = "simulate";
+simulate.kind = SettingField::Kind::Bool;
+simulate.label = "Use the simulator (no hardware needed)";
+simulate.default_value = false;
+simulate.group = kDeviceGroup;
+simulate.visible_if = "hasSimulator";
+simulate.persistent = false;
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

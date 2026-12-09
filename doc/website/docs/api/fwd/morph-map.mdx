@@ -22,18 +22,18 @@ Morph map of one hemisphere from one subject to another.
 ```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
 // Morph map between the registered spheres of two subjects: every vertex of "large" is a
 // barycentric blend of the three corners of the "small" triangle it falls into.
-const QString subjectsDir = QStringLiteral(MNE_MORPH_SUBJECTS_DIR);
+const std::string subjectsDir = MNE_MORPH_SUBJECTS_DIR;
 FreeSurferSurface smallSphere;
 FreeSurferSurface largeSphere;
-FreeSurferSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
-FreeSurferSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);
+FreeSurferSurface::read(path_from_utf8(subjectsDir + "/small/surf/lh.sphere.reg"), smallSphere, false);
+FreeSurferSurface::read(path_from_utf8(subjectsDir + "/large/surf/lh.sphere.reg"), largeSphere, false);
 MorphMap smallToLarge = MorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
 smallToLarge.from_subj = "small";
 smallToLarge.to_subj = "large";
 smallToLarge.hemi = 0;
-const QString mapFile = tmp.filePath("small-large-morph.fif");
-MorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
-const auto reread = MorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
+const std::filesystem::path mapFile = tmp.file_path("small-large-morph.fif");
+MorphMap::write(mapFile, {&smallToLarge});
+const auto reread = MorphMap::read(mapFile, "small", "large", 0);
 const Eigen::SparseMatrix<double> weights = reread->toEigen(); // 642 x 162, feeds mne::SourceMorph
 ```
 
@@ -158,17 +158,17 @@ Writes maps as `FIFFB_MNE_MORPH_MAP` blocks (MNE-C `mne_save_morph_map_matrices`
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 517"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 508"
 FreeSurferSurface largeSphere;
-FreeSurferSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
-FreeSurferSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);
+FreeSurferSurface::read(path_from_utf8(subjectsDir + "/small/surf/lh.sphere.reg"), smallSphere, false);
+FreeSurferSurface::read(path_from_utf8(subjectsDir + "/large/surf/lh.sphere.reg"), largeSphere, false);
 MorphMap smallToLarge = MorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
 smallToLarge.from_subj = "small";
 smallToLarge.to_subj = "large";
 smallToLarge.hemi = 0;
-const QString mapFile = tmp.filePath("small-large-morph.fif");
-MorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
-const auto reread = MorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
+const std::filesystem::path mapFile = tmp.file_path("small-large-morph.fif");
+MorphMap::write(mapFile, {&smallToLarge});
+const auto reread = MorphMap::read(mapFile, "small", "large", 0);
 const Eigen::SparseMatrix<double> weights = reread->toEigen(); // 642 x 162, feeds mne::SourceMorph
 // mne.read_morph_map("small", "large"): vertex 0 of "large" = 0.4372 * v0 + 0.3726 * v42 + 0.1902 * v51 of "small"
 ok &= expect(weights.rows() == 642 && weights.cols() == 162 && std::abs(weights.coeff(0, 0) - 0.43720984) < 1e-5 && std::abs(weights.coeff(0, 42) - 0.37262118) < 1e-5 && std::abs(weights.coeff(0, 51) - 0.19016896) < 1e-5,

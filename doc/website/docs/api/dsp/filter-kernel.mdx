@@ -263,7 +263,7 @@ Applies the current filter to the input data using multiplication in frequency d
 
 FIR filter design, application and storage with the dsp library.
 
-````cpp title="src/examples/ex_dsp_filter/main.cpp, line 102"
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 97"
 // Frequencies are normalised to Nyquist (500 Hz): 40 Hz cut-off, 10 Hz transition
 const int typeLpf = FilterKernel::filter_type_index("LPF");
 const int cosine = FilterKernel::design_method_index("Cosine");
@@ -283,9 +283,9 @@ for (const FilterKernel* kernel : {&lowPass, &lowPassPm}) {
 
 Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result.
 
-````cpp title="src/examples/ex_filtering/main.cpp, line 197"
+````cpp title="src/examples/ex_filtering/main.cpp, line 184"
 printf("Filtering...");
-if (mne::filter_file(parser.value(outputOption).toStdU16String(),
+if (mne::filter_file(path_from_utf8(parser.value("fileOut")),
                      pRaw,
                      FilterKernel::filter_type_index("BPF"),
                      10,

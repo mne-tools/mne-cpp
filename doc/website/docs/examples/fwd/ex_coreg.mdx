@@ -12,7 +12,7 @@ Coregistration workflow: fit digitizer points to the head surface with ICP.
 
 <ExampleFacts name="ex_coreg" />
 
-**Libraries:** [Forward](../../api/fwd/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -37,8 +37,8 @@ cmake --build build/developer-dynamic --target ex_coreg
 |---|---|
 | `--dig` | The destination point set |
 | `--bem` | The bem file |
-| `--trans` | The MRI-Head transformation file |
 | `--scale` | Weather to scale during the registration or not |
+| `--trans` | The MRI-Head transformation file |
 | `--tol` | The convergence limit for the icp algorithm. |
 | `--dist` | The maximum distance between digitizer and head shape in mm. |
 | `--iter` | The maximum number of icp iterations. |
@@ -98,19 +98,9 @@ The documented classes this example uses most:
 #include <mne/core/core.h>
 #include <mne/fwd/fwd.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
 #include <brain_scene_window.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
-#include <QMainWindow>
-#include <QCommandLineParser>
-#include <QFile>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -124,6 +114,7 @@ The documented classes this example uses most:
 #include <limits>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -139,7 +130,6 @@ The documented classes this example uses most:
 using namespace Eigen;
 using namespace mne;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
@@ -290,58 +280,46 @@ bool writeCoregistrationFigure(const BEMSurface& head, SurfaceProjector& surface
  */
 int main(int argc, char* argv[])
 {
-    QApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Example Coregistration");
-    parser.addHelpOption();
+    CommandLineParser parser("Example Coregistration");
+    parser.add_help_option();
+    parser.add_option({{"dig"}, "The destination point set", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"});
+    parser.add_option({{"bem"}, "The bem file", "file", appDir + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-head.fif"});
+    parser.add_option({{"scale"}, "Weather to scale during the registration or not", "bool", "false"});
+    parser.add_option({{"trans"}, "The MRI-Head transformation file", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif"});
+    parser.add_option({{"tol"}, "The convergence limit for the icp algorithm.", "float", "0.001"});
+    parser.add_option({{"dist"}, "The maximum distance between digitizer and head shape in mm.", "float", "0.02"});
+    parser.add_option({{"iter"}, "The maximum number of icp iterations.", "int", "20"});
 
-    QCommandLineOption digOption("dig", "The destination point set", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif");
-    QCommandLineOption bemOption("bem", "The bem file", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-head.fif");
-    QCommandLineOption transOption("trans", "The MRI-Head transformation file", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif");
-    QCommandLineOption scaleOption("scale", "Weather to scale during the registration or not", "bool", "false");
-    QCommandLineOption tolOption("tol", "The convergence limit for the icp algorithm.", "float", "0.001");
-    QCommandLineOption distOption("dist", "The maximum distance between digitizer and head shape in mm.", "float", "0.02");
-    QCommandLineOption iterOption("iter", "The maximum number of icp iterations.", "int", "20");
+    parser.add_option({{"backend"}, "Window of the brain scene: qt or sdl.", "name", "qt"});
 
-    parser.addOption(digOption);
-    parser.addOption(bemOption);
-    parser.addOption(scaleOption);
-    parser.addOption(transOption);
-    parser.addOption(tolOption);
-    parser.addOption(distOption);
-    parser.addOption(iterOption);
-
-    QCommandLineOption backendOption("backend", "Window of the brain scene: qt or sdl.", "name", "qt");
-    parser.addOption(backendOption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_coreg", MNE_CPP_VERSION);
 
     // get cli parameters
-    QFile t_fileTrans(parser.value(transOption));
 
     bool bScale = false;
-    if (parser.value(scaleOption) == "false" || parser.value(scaleOption) == "0") {
+    if (parser.value("scale") == "false" || parser.value("scale") == "0") {
         bScale = false;
-    } else if (parser.value(scaleOption) == "true" || parser.value(scaleOption) == "1") {
+    } else if (parser.value("scale") == "true" || parser.value("scale") == "1") {
         bScale = true;
     }
 
-    float fTol = parser.value(tolOption).toFloat();
-    float fMaxDist = parser.value(distOption).toFloat();
-    int iMaxIter = parser.value(iterOption).toInt();
+    float fTol = static_cast<float>(to_double(parser.value("tol")).value_or(0.0));
+    float fMaxDist = static_cast<float>(to_double(parser.value("dist")).value_or(0.0));
+    int iMaxIter = to_int(parser.value("iter")).value_or(0);
 
     // read Trans
-    const mne::Transform transHeadMriRef = read_trans(t_fileTrans.fileName().toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value();
+    const mne::Transform transHeadMriRef = read_trans(path_from_utf8(parser.value("trans")), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value();
 
     // read Bem
-    BEMSurfaceSet bemHead(parser.value(bemOption).toStdU16String());
+    BEMSurfaceSet bemHead(path_from_utf8(parser.value("bem")));
     std::shared_ptr<BEMSurface> bemSurface = std::make_shared<BEMSurface>(bemHead[0]);
     std::shared_ptr<SurfaceProjector> mneSurfacePoints = std::make_shared<SurfaceProjector>(*bemSurface);
 
     // read digitizer data
-    const DigPointSet dig = read_dig_fif(parser.value(digOption).toStdString()).value();
+    const DigPointSet dig = read_dig_fif(parser.value("dig")).value();
     DigPointSet digSetSrc = dig.pick_types({FIFFV_POINT_CARDINAL}); // Fiducials Head-Space
     DigPointSet digSetDst = digSetSrc;
     digSetDst.apply_transform(transHeadMriRef);
@@ -429,7 +407,12 @@ int main(int argc, char* argv[])
 
     // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
     BrainSceneTree sceneTree;
-    BrainSceneView brainView(queued_dispatcher(&a));
+    // The window host of the backend: its event loop runs the tasks the view hands over from its loading threads
+    const std::unique_ptr<WorkbenchHost> host = make_window_host(parser.value("backend"), "MNE-CPP brain scene");
+    if (!host) {
+        return 1;
+    }
+    BrainSceneView brainView(host_dispatcher(*host));
     BrainSceneTree* pModel = &sceneTree;
     BrainSceneView* pBrainView = &brainView;
     pBrainView->setTree(pModel);
@@ -441,7 +424,7 @@ int main(int argc, char* argv[])
         pModel->addBemSurface("Sample", "Head", bemHead[i]);
     }
 
-    return show_brain_scene(parser.value(backendOption).toStdString().c_str(), *pBrainView);
+    return run_window(*host, *pBrainView);
 }
 ````
 

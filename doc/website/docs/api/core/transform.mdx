@@ -26,7 +26,7 @@ Labelled 4x4 FIFF affine: source frame, destination frame, rotation, translation
 Each transform carries its source (`from`) and destination (`to`) `FIFFV_COORD_*` frame identifiers so the inverse and any chained composition can be type-checked at runtime. The inverse is stored alongside the forward transform because both directions are routinely needed (device→head for head-position tracking, head→MRI for source space registration, etc.).
 
 ```cpp title="src/examples/ex_core_api/main.cpp"
-const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
+const std::filesystem::path trans = path_from_utf8(dir + "/all-trans.fif");
 const mne::Transform headToMri = read_trans(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value(); // throws mne::Error if it is missing
 const mne::Transform devHead = info.dev_head_t;                                                // device -> head, from the measurement info
 float r[3] = {0.0f, 0.0f, 0.0f};
@@ -403,7 +403,7 @@ Performs a Procrustes alignment between two sets of corresponding 3D points.
 
 Coregistration workflow: fit digitizer points to the head surface with ICP.
 
-````cpp title="src/examples/ex_coreg/main.cpp, line 96"
+````cpp title="src/examples/ex_coreg/main.cpp, line 86"
  *
  * @return The points in MRI coordinates.
  */
@@ -424,7 +424,7 @@ MatrixX3f toMri(SurfaceProjector& surface, const MatrixXf& points, const mne::Tr
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 191"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 185"
  * @param[in] trueRot   The rotation the points were moved by.
  * @param[in] trueMove  The translation the points were moved by.
  */
@@ -445,8 +445,8 @@ void write_icp_figure(const std::shared_ptr<SurfaceProjector>& surface, const Ma
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 236"
-const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
+````cpp title="src/examples/ex_core_api/main.cpp, line 227"
+const std::filesystem::path trans = path_from_utf8(dir + "/all-trans.fif");
 const mne::Transform headToMri = read_trans(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value(); // throws mne::Error if it is missing
 const mne::Transform devHead = info.dev_head_t;                                                // device -> head, from the measurement info
 float r[3] = {0.0f, 0.0f, 0.0f};

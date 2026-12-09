@@ -201,7 +201,7 @@ Writes `to_html` to a file.
 
 Report: summarise an analysis run, figures included, as a self-contained HTML page.
 
-````cpp title="src/examples/ex_report/main.cpp, line 94"
+````cpp title="src/examples/ex_report/main.cpp, line 87"
 viz::Report report("Auditory evoked responses, sub-01");
 report.add_key_value("Data", {{"Raw file", "sample_audvis_raw.fif"}, {"Channels", "306 MEG, 60 EEG"}});
 report.add_table("Inverse", {"Parameter", "Value"}, {{"Method", "dSPM"}, {"SNR", "3"}, {"Depth", "0.8"}});

@@ -84,12 +84,6 @@ The documented classes this example uses most:
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -293,9 +287,8 @@ viz::DisplayList trace_chart(const std::string& title, const std::vector<std::pa
 // MAIN
 //=============================================================================================================
 
-int main(int argc, char* argv[])
+int main()
 {
-    QCoreApplication app(argc, argv);
     std::seed_seq seed{7}; // fixed on purpose: the checks below need reproducible data
     std::mt19937 gen(seed);
     bool ok = true;

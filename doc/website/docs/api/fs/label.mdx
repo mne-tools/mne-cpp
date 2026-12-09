@@ -27,7 +27,7 @@ Wraps the parsed contents of a .label file or an in-memory label constructed pro
 
 ```cpp title="src/examples/ex_fs/main.cpp"
 Label v1;
-Label::read((subjectsDir + "/sample/label/lh.V1.label").toStdU16String(), v1);
+Label::read(path_from_utf8(subjectsDir + "/sample/label/lh.V1.label"), v1);
 ```
 
 ---
@@ -153,8 +153,8 @@ Reads a [`Label`](/docs/api/fs/label) from a FreeSurfer label file. This is base
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 240"
-FreeSurferAnnotation aparc("sample", 0, "aparc", subjectsDir.toStdU16String());
+````cpp title="src/examples/ex_fs/main.cpp, line 232"
+FreeSurferAnnotation aparc("sample", 0, "aparc", path_from_utf8(subjectsDir));
 FreeSurferColorTable& colors = aparc.getColortable();
 std::vector<Label> regions;
 std::vector<RowVector4i> regionColors;
@@ -173,26 +173,26 @@ ok &= expect(colors.getNames().size() == 36 && regions.size() == 34 && precentra
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 272"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 262"
 Label v1;
-Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
-const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
+Label::read(path_from_utf8(data + "/subjects/sample/label/lh.V1.label"), v1);
+const std::filesystem::path fwdPath = path_from_utf8(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif");
 const Forward fwd = Forward(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
-const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
-const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
+const Covariance noiseCov = read_cov(data + "/MEG/sample/sample_audvis-cov.fif").value();
+const Evoked evoked = read_evoked(path_from_utf8(data + "/MEG/sample/sample_audvis-ave.fif"), 0).value(); // "Left Auditory"
 ````
 
 ### [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx)
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 259"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 249"
 Label v1;
-Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
-Forward fwd = Forward(QString(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String()).pick_regions({v1}).pick_channels(good);
+Label::read(path_from_utf8(data + "/subjects/sample/label/lh.V1.label"), v1);
+Forward fwd = Forward(path_from_utf8(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif")).pick_regions({v1}).pick_channels(good);
 Evoked evoked = sample.pick_channels(good);
 const Info info = evoked.info;
-const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value().pick_channels(good).prepare_noise_cov(info, good);
+const Covariance noiseCov = read_cov(data + "/MEG/sample/sample_audvis-cov.fif").value().pick_channels(good).prepare_noise_cov(info, good);
 ````
 
 Also used in [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx).

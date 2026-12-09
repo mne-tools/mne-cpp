@@ -41,7 +41,7 @@ const std::vector<MRISliceImage> planes = MRISlicer::extractOrthogonal(voxels, m
 
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
-````cpp title="src/examples/ex_mri/main.cpp, line 101"
+````cpp title="src/examples/ex_mri/main.cpp, line 93"
 const std::vector<MRISliceImage> planes = MRISlicer::extractOrthogonal(voxels, dims, vox2ras, ras);
 if (planes.size() != 3) {
     return;

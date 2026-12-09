@@ -28,8 +28,15 @@ Needs the [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data) re
 
 ```bash
 cmake --build build/developer-dynamic --target ex_engine_scan
-./out/Release/examples/ex_engine_scan
+./out/Release/examples/ex_engine_scan --help
 ```
+
+### Options
+
+| Option | Description |
+|---|---|
+| `--data` | MNE-CPP test data &lt;dir&gt;. |
+| `--setup` | The dSPM setup &lt;file&gt;. |
 
 ## Key API
 

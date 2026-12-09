@@ -156,16 +156,16 @@ No example of its own: Tool panel of the MNE Scan connectivity plugin and the co
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 517"
+````cpp title="src/examples/ex_connectivity/main.cpp, line 491"
 // The connectivity settings as a standalone panel
 auto pConnPanel = std::make_shared<ConnectivityPanel>();
 ConnectivityPanel::Callbacks connCallbacks;
 connCallbacks.metric_changed = [&pConnectivitySettingsManager](const std::string& metric) {
-    pConnectivitySettingsManager->onConnectivityMetricChanged(QString::fromStdString(metric));
+    pConnectivitySettingsManager->onConnectivityMetricChanged(metric);
 };
 connCallbacks.number_trials_changed = [&pConnectivitySettingsManager, &pConnPanel, iNumTrials](int trials) {
-    pConnPanel->set_number_trials(qMin(iNumTrials, trials));
-    pConnectivitySettingsManager->onNumberTrialsChanged(qMin(iNumTrials, trials));
+    pConnPanel->set_number_trials(std::min(iNumTrials, trials));
+    pConnectivitySettingsManager->onNumberTrialsChanged(std::min(iNumTrials, trials));
 };
 connCallbacks.frequency_band_changed = [&pConnectivitySettingsManager](float low, float high) {
     pConnectivitySettingsManager->onFreqBandChanged(low, high);
@@ -177,12 +177,11 @@ pConnPanel->set_callbacks(std::move(connCallbacks));
 
 Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
 
-````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 531"
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 506"
 // Create ConnectivitySettingsView as standalone widget
 auto pConnPanel = std::make_shared<ConnectivityPanel>();
-// The panel draws in the same window as the brain scene and keeps its settings between runs
-QSettings settings(QStringLiteral("MNECPP"));
-QtSettingsStore store(settings);
+// The panel draws in the same window as the brain scene and keeps its settings between runs in a JSON file
+FileSettingsStore store(user_settings_dir() / "examples" / "ex_connectivity_comparison.json");
 pConnPanel->load(store, "EX_CONNECTIVITY_COMP");
 PanelView connSettingsView(pConnPanel);
 pConnPanel->set_number_trials(iNumTrials);

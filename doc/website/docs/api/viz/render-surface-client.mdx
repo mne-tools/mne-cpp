@@ -220,19 +220,21 @@ No example of its own: Interface of a hosted view; TraceViewClient implements it
 
 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
 
-````cpp title="src/examples/ex_brain_scene/brain_scene_window.cpp, line 33"
-int show_surface(const char* backend, mne::viz::RenderSurfaceClient& client, const char* title, int frames)
+````cpp title="src/examples/ex_brain_scene/brain_scene_window.cpp, line 68"
+int run_window(mne::viz::WorkbenchHost& host, mne::viz::RenderSurfaceClient& client, int frames, const std::function<void(std::int64_t now_ms)>& tick)
 {
-    const std::string_view name = backend ? backend : "";
-    if (name == "qt") {
-        return show_surface_qt(client, title, frames);
-    }
-    if (name == "sdl") {
-        return show_surface_sdl(client, title, frames);
-    }
-    std::fprintf(stderr, "Unknown backend '%s'; use qt or sdl\n", backend ? backend : "");
-    return 1;
-}
+    const std::int64_t first = host.frame_count();
+    std::optional<std::int64_t> start;
+    bool timedOut = false;
+    const int drawn = host.run(client, [&](std::int64_t now) {
+        if (tick) {
+            tick(now);
+        }
+        if (frames < 0) {
+            return;
+        }
+        // Close after the frames, or after five seconds where the platform draws none (offscreen)
+        if (!start) {
 ````
 
 ### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
@@ -245,6 +247,18 @@ class PaintedView : public mne::viz::RenderSurfaceClient
 {
 public:
     using Paint = std::function<void(Canvas& canvas, const Rect& area, const Theme& theme, const TextMetrics& metrics)>;
+````
+
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 214"
+/** @return The window's content: the panel and the display side by side. */
+RenderSurfaceClient& client()
+{
+    return m_workspace;
+}
 ````
 
 ## Authors of this file

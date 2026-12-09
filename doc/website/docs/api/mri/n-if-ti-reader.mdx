@@ -23,7 +23,7 @@ Parses the 348-byte fixed-size header, expands any voxel-type / endianness combi
 
 ```cpp title="src/examples/ex_mri/main.cpp"
 MRIVolume direct;
-NIfTIReader::read((dataDir + "/gradient.nii.gz").toStdString(), direct);
+NIfTIReader::read(dataDir + "/gradient.nii.gz", direct);
 ```
 
 ---
@@ -85,9 +85,9 @@ Exposed for direct use by tests; `read` calls it transparently when the input pa
 
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
-````cpp title="src/examples/ex_mri/main.cpp, line 246"
+````cpp title="src/examples/ex_mri/main.cpp, line 234"
 MRIVolume direct;
-NIfTIReader::read((dataDir + "/gradient.nii.gz").toStdString(), direct);
+NIfTIReader::read(dataDir + "/gradient.nii.gz", direct);
 ok &= expect(direct.voxelDataAsFloat() == voxels, "NIfTIReader::read equals MRIVolume::read");
 ````
 

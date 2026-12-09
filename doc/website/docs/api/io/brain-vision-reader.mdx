@@ -192,7 +192,7 @@ Read a segment of raw data.
 
 BIDS in io (io/bids): paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
-````cpp title="src/examples/ex_bids/main.cpp, line 160"
+````cpp title="src/examples/ex_bids/main.cpp, line 151"
 BrainVisionReader brainVision;
 const bool bvOpen = brainVision.open(vhdr);
 const MatrixXf bvHead = brainVision.read_raw_segment(0, 200); // calibrated, volts

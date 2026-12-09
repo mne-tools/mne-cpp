@@ -236,41 +236,44 @@ ok &= expect(parsed && parser.is_set("proj") && repeats == 5 && parser.positiona
              "CommandLineParser read the options and the file");
 ````
 
-### [ex_engine](../../examples/engine/ex_engine.mdx)
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
 
-The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 286"
-CommandLineParser parser("Runs one replay -> filter -> average graph offline and in real time.");
-parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", (executable_dir() / ".." / "resources" / "data" / "mne-cpp-test-data").string()});
-parser.add_option({{"speed"}, "Pace of the real-time replay relative to the recording.", "factor", "10"});
-if (!parser.parse(argc, argv)) {
-    std::println(stderr, "{}", parser.error_text());
-    return EXIT_FAILURE;
-}
-const std::string path = (std::filesystem::path(parser.value("data")) / "MEG" / "sample" / "sample_audvis_trunc_raw.fif").string();
-const std::string speed = parser.value("speed");
-bool ok = true;
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 849"
+CommandLineParser parser("Pick an acquisition device or its simulator, watch it, record it and play it back.");
+parser.add_help_option();
+parser.add_option({{"source"}, "URI to record unattended.", "uri", {}});
+parser.add_option({{"record"}, "Seconds to record, then as long to play back.", "s", "5"});
+parser.add_option({{"screenshot"}, "Prefix of the PNGs of the recording and the playback.", "prefix", {}});
+parser.add_option({{"folder"}, "Folder of the recordings (default: a temporary folder).", "dir", {}});
+parser.add_option({{"modalities"}, "Print the streams of simulated fNIRS, functional ultrasound and MRI, then quit.", {}, {}});
+parser.add_option({{"backend"}, "Window of the example: qt or sdl.", "name", "qt"});
+parser.process(argc, argv, "ex_acq_devices", MNE_CPP_VERSION);
 ````
 
-### [ex_engine_live](../../examples/engine/ex_engine_live.mdx)
+### [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx)
 
-The live engine: parameters changed while a graph runs, a view fed without blocking, results read on any thread, and the command registry that publishes all of it.
+Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
 
-````cpp title="src/examples/ex_engine_live/main.cpp, line 136"
-CommandLineParser parser("Changes parameters of a running graph, feeds a view and publishes everything in a command registry.");
-parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", (executable_dir() / ".." / "resources" / "data" / "mne-cpp-test-data").string()});
-parser.add_option({{"speed"}, "Pace of the real-time replay relative to the recording.", "factor", "10"});
-parser.add_option({{"registry-json"}, "Write the command registry as JSON to <file>.", "file", ""});
-if (!parser.parse(argc, argv)) {
-    std::println(stderr, "{}", parser.error_text());
-    return EXIT_FAILURE;
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 774"
+CommandLineParser parser("Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator.");
+parser.add_help_option();
+parser.add_option({{"seconds"}, "Stop after <s> seconds and exit non-zero if any played sample was wrong.", "s", {}});
+parser.add_option({{"backend"}, "Window of the scope: qt or sdl.", "name", "qt"});
+parser.add_positional_argument("uri", "The source (default: the seeded simulator).");
+parser.process(argc, argv, "ex_acq_scope", MNE_CPP_VERSION);
+std::string uri = "synthetic://?eeg=8&fnirs=2&ecog=8&erg=2&seed=3&interval=0.7";
+if (!parser.positional_arguments().empty()) {
+    uri = parser.positional_arguments().back();
 }
-const std::string path = (std::filesystem::path(parser.value("data")) / "MEG" / "sample" / "sample_audvis_trunc_raw.fif").string();
-bool ok = true;
+double seconds = 0.0;
+if (parser.is_set("seconds")) {
+    seconds = to_double(parser.value("seconds")).value_or(0.0);
+    if (!(seconds > 0.0)) {
 ````
 
-Also used in [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx), [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx).
+Also used in [ex_averaging](../../examples/core/ex_averaging.mdx), [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_core_api](../../examples/viz/ex_core_api.mdx), [ex_coreg](../../examples/fwd/ex_coreg.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_engine](../../examples/engine/ex_engine.mdx), [ex_engine_live](../../examples/engine/ex_engine_live.mdx), [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx), [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx), [ex_engine_streams](../../examples/engine/ex_engine_streams.mdx), [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_fs](../../examples/viz/ex_fs.mdx), [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_interpolation](../../examples/viz/ex_interpolation.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_mri](../../examples/viz/ex_mri.mdx), [ex_plot_forward](../../examples/fwd/ex_plot_forward.mdx), [ex_plot_raw](../../examples/viz/ex_plot_raw.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx), [ex_read_bem](../../examples/fwd/ex_read_bem.mdx), [ex_read_epochs](../../examples/core/ex_read_epochs.mdx), [ex_read_evoked](../../examples/io/ex_read_evoked.mdx), [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx), [ex_read_raw](../../examples/io/ex_read_raw.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_tf_plot](../../examples/viz/ex_tf_plot.mdx).
 
 ## Authors of this file
 

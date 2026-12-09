@@ -100,7 +100,7 @@ Copy assignment operator.
 
 LSL in acq: publish a stream, discover it and receive its samples over loopback.
 
-````cpp title="src/examples/ex_lsl/main.cpp, line 79"
+````cpp title="src/examples/ex_lsl/main.cpp, line 72"
 LSLStreamInfo info("ex_lsl_eeg", "EEG", 3, 250.0, LSLChannelFormat::Float32, "ex_lsl"); // name, type, channels, Hz
 LSLStreamOutlet outlet(info);                                                           // starts serving immediately
 ````

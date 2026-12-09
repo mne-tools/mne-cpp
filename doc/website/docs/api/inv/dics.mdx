@@ -178,7 +178,7 @@ Apply [`DICS`](/docs/api/inv/dics) beamformer to each epoch in a list.
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 286"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 276"
 // A single real cross-spectral density at 10 Hz equal to the data covariance gives the LCMV power.
 const VectorXd frequencies = VectorXd::Constant(1, 10.0);
 const Beamformer dics = DICS::makeDICS(info, fwd, {dataCov.data}, frequencies, 0.05, true, noiseCov,

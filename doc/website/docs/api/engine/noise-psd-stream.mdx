@@ -191,7 +191,7 @@ Starts a new estimate.
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_engine_streams/main.cpp, line 185"
+````cpp title="src/examples/ex_engine_streams/main.cpp, line 175"
 NoisePSDStream noise(64, info200->sfreq, 10); // 64-point FFT over 10 accumulated blocks
 MatrixXd spectrum;
 for (int b = 0; b < 10; ++b) {

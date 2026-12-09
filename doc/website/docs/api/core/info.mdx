@@ -28,8 +28,8 @@ Full FIFF measurement info: per-channel descriptors, sampling and filter setup, 
 Materializes the union of the tags found in `FIFFB_MEAS` / `FIFFB_MEAS_INFO:` `sfreq`, `lowpass` / `highpass` / `line_freq`, `meas_date`, `experimenter`, `projs` ([`Projection`](/docs/api/core/projection)), `comps` ([`Compensation`](/docs/api/core/compensation)), `dig` ([`DigPoint`](/docs/api/core/dig-point)), `hpi_results` / `hpi_meas`, `dev_head_t` / `ctf_head_t`, plus the [`InfoBase`](/docs/api/core/info-base) channel / bads / sfreq subset. Drop-in counterpart of ``mne.Info`` in MNE-Python.
 
 ```cpp title="src/examples/ex_core_api/main.cpp"
-Raw raw = read_raw_fif((dir + "/sample_audvis_trunc_raw.fif").toStdString()).value(); // reads the measurement info, raw data is read on demand
-const Info& info = raw.info;                                                          // channels, sampling rate, bads, projectors, digitizer, transforms
+Raw raw = read_raw_fif(dir + "/sample_audvis_trunc_raw.fif").value(); // reads the measurement info, raw data is read on demand
+const Info& info = raw.info;                                          // channels, sampling rate, bads, projectors, digitizer, transforms
 const ChannelInfo& first = info.chs[0];
 const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads); // good MEG channels
 ```
@@ -249,28 +249,28 @@ Set the current compensation value in the channel info structures
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_engine_streams/main.cpp, line 81"
+````cpp title="src/examples/ex_engine_streams/main.cpp, line 73"
 /** Two MEG magnetometers and one stimulus channel at @p sfreq. */
 std::shared_ptr<Info> makeInfo(double sfreq)
 {
     std::shared_ptr<Info> info = std::make_shared<Info>();
     info->sfreq = sfreq;
-    for (const QString& name : {QStringLiteral("MEG 0111"), QStringLiteral("MEG 0121"), QStringLiteral("STI 014")}) {
+    for (const std::string name : {"MEG 0111", "MEG 0121", "STI 014"}) {
         ChannelInfo ch;
-        ch.ch_name = name.toStdString();
-        ch.kind = name.startsWith("STI") ? FIFFV_STIM_CH : FIFFV_MEG_CH;
-        ch.unit = name.startsWith("STI") ? FIFF_UNIT_NONE : FIFF_UNIT_T;
+        ch.ch_name = name;
+        ch.kind = name.starts_with("STI") ? FIFFV_STIM_CH : FIFFV_MEG_CH;
+        ch.unit = name.starts_with("STI") ? FIFF_UNIT_NONE : FIFF_UNIT_T;
         ch.cal = 1.0f;
         ch.range = 1.0f;
         info->chs.push_back(ch);
-        info->ch_names.push_back(name.toStdString());
+        info->ch_names.push_back(name);
 ````
 
 ### [ex_core_api](../../examples/viz/ex_core_api.mdx)
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 83"
+````cpp title="src/examples/ex_core_api/main.cpp, line 76"
  *
  * @param[in] info   The measurement info.
  */
@@ -308,7 +308,7 @@ canvas.draw_rounded_rect(search.adjusted(0.5, 0.5, -0.5, -0.5), 8.0, 8.0);
 painter.icon(Icon::Search, Rect{search.x + 10.0, search.center().y - 7.5, 15.0, 15.0}, t.muted_text);
 ````
 
-Also used in [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_engine_live](../../examples/engine/ex_engine_live.mdx), [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_plot_source_estimate](../../examples/viz_qt/ex_plot_source_estimate.mdx).
+Also used in [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_viz_sdl](../../examples/viz/ex_viz_sdl.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_engine_live](../../examples/engine/ex_engine_live.mdx), [ex_engine_scan](../../examples/engine/ex_engine_scan.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_plot_source_estimate](../../examples/viz/ex_plot_source_estimate.mdx).
 
 ## Authors of this file
 

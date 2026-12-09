@@ -127,7 +127,7 @@ Default Constructor.
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 283"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 275"
 const HPISensorSet sensors = creator.updateSensorSet(megChannels, CoilAccuracy::high); // integration points per coil
 ok &= expect(sensors.ncoils() == 306 && sensors.np() == 8 && sensors.rmag().rows() == 306 * 8, "HPISensorSetCreator/HPISensorSet: 306 MEG sensors with 8 integration points each");
 ````

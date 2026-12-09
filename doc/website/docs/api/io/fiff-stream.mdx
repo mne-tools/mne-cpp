@@ -28,7 +28,7 @@ FIFF tag-stream reader/writer: exposes typed read_* / write_* methods for every 
 Reads or writes one byte stream. Builds the FIFF directory and [`FIFFDirNode`](/docs/api/io/fiff-dir-node) block tree on `open` and exposes typed loaders / emitters for every structured record (id, channel info, coord trans, named matrix, dig point, projector, CTF comp, raw segment, evoked, covariance). The on-disk format is the Elekta/Neuromag FIFF specification — files emitted here round-trip through `mne.io.fiff` in MNE-Python without modification.
 
 ```cpp title="src/examples/ex_core_api/main.cpp"
-FIFFStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
+FIFFStream stream(path_from_utf8(dir + "/sample_audvis-ave.fif"));
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
 const std::optional<FIFFTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
@@ -1261,8 +1261,8 @@ Opens the source file, locates the FIFFB_PROCESSING_HISTORY block, reads all tag
 
 The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_core_api/main.cpp, line 317"
-FIFFStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
+````cpp title="src/examples/ex_core_api/main.cpp, line 308"
+FIFFStream stream(path_from_utf8(dir + "/sample_audvis-ave.fif"));
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
 const std::optional<FIFFTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
@@ -1276,7 +1276,7 @@ ok &= expect(opened && measNodes.size() == 1 && nchan && *nchan->to_int() == 376
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 219"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 209"
  * @param[in] stream   The opened stream.
  * @param[in] info     Its measurement info.
  */
@@ -1297,8 +1297,8 @@ void write_byte_order_figure(FIFFStream& stream, const Info& info)
 
 FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 115"
-FIFFStream stream(rawPath.toStdU16String());
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 105"
+FIFFStream stream(path_from_utf8(rawPath));
 ok &= stream.open();
 const std::vector<FIFFDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end
 const FIFFTime created = stream.id().time;                 // seconds and microseconds since 1970

@@ -1,0 +1,162 @@
+---
+id: temporary-directory
+title: "mne::TemporaryDirectory"
+sidebar_label: TemporaryDirectory
+sidebar_position: 103
+---
+
+# TemporaryDirectory
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/temporary_directory.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/temporary_directory.h)
+
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/temporary_directory.h>`
+
+```cpp
+class mne::TemporaryDirectory
+```
+
+Makes a new, empty directory with a unique name under std::filesystem::temp_directory_path() (TMPDIR, TMP or TEMP), so programs running at the same time never share files, and removes it with everything in it when it is destroyed.
+
+```cpp title="src/examples/ex_fiff_io/main.cpp"
+// The copy goes to a directory of its own, removed with its files at the end of main(), as <stem>_raw-<n>.fif per
+// raw data set
+const TemporaryDirectory output("ex_fiff_io");
+const std::filesystem::path out = output.file_path("sample_out.fif");
+```
+
+A temporary directory removed with its contents at the end of its scope.
+
+---
+
+## Public Methods
+
+### TemporaryDirectory(prefix)
+
+Makes the directory &lt;temp&gt;/&lt;prefix&gt;-&lt;random letters and digits&gt;.
+
+**Parameters:**
+
+- **prefix** : *std::string_view*
+  Start of the directory's name, e.g. the program's name.
+
+---
+
+### ~TemporaryDirectory()
+
+Removes the directory and its contents, unless set_auto_remove(false) was called.
+
+---
+
+### TemporaryDirectory()
+
+---
+
+### operator=()
+
+---
+
+### TemporaryDirectory()
+
+---
+
+### operator=()
+
+---
+
+### is_valid()
+
+**Returns:**
+
+- *bool* — Whether the directory could be made.
+
+---
+
+### path()
+
+**Returns:**
+
+- *const std::filesystem::path &* — The directory; empty if it could not be made.
+
+---
+
+### file_path(name)
+
+**Parameters:**
+
+- **name** : *std::string_view*
+  A file or directory name in UTF-8, e.g. "test_raw.fif".
+
+**Returns:**
+
+- *std::filesystem::path* — The path of `name` in the directory.
+
+---
+
+### set_auto_remove(remove)
+
+**Parameters:**
+
+- **remove** : *bool*
+  Whether the destructor removes the directory and its contents (the default).
+
+---
+
+## Example
+
+- Start here: [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx) — Read the data sets of a FIFF file through the generic FIFFFile interface and write its raw data back to disk.
+- Full source: [`src/examples/ex_fiff_io/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_io/main.cpp)
+- Build target: `ex_fiff_io` (runs under CTest)
+- Data: [MNE sample data](https://mne.tools/stable/documentation/datasets.html#sample)
+
+## Used in examples
+
+### [ex_acq_record](../../examples/acq/ex_acq_record.mdx)
+
+Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+
+````cpp title="src/examples/ex_acq_record/main.cpp, line 65"
+const TemporaryDirectory temporary("ex_acq_record");
+const std::filesystem::path directory = argc > 1 ? std::filesystem::path(argv[1]) : temporary.path();
+std::filesystem::create_directories(directory);
+const char* uri = "synthetic://?eeg=8&meg=2&sfreq=1000&duration=10&realtime=0&seed=7";
+````
+
+### [ex_bem_source_spaces](../../examples/inv/ex_bem_source_spaces.mdx)
+
+BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
+
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 257"
+const std::string ctfPath = parser.value("ctf");
+const std::string sssPath = parser.value("sss");
+const std::string layoutDir = appDir + "/../resources/general/2DLayouts";
+const TemporaryDirectory tmp("ex_bem_source_spaces");
+bool ok = tmp.is_valid();
+````
+
+### [ex_bids](../../examples/viz/ex_bids.mdx)
+
+BIDS in io (io/bids): paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
+
+````cpp title="src/examples/ex_bids/main.cpp, line 201"
+const TemporaryDirectory out("ex_bids");
+BIDSRawData::WriteOptions options;
+options.datasetName = "ex_bids";
+const BIDSPath written = data.write(BIDSPath(out.path(), "01", "01", "rest", "ieeg", "ieeg", ".vhdr"), vhdr, options);
+const BIDSRawData readBack = BIDSRawData::read(written);
+// every EEG channel gets an electrodes.tsv row; the 10 measured positions must come back under the same names
+int samePositions = 0;
+for (const BIDSElectrode& before : data.electrodes) {
+    for (const BIDSElectrode& after : readBack.electrodes) {
+        samePositions += after.name == before.name && std::fabs(*mne::to_double(after.x) - *mne::to_double(before.x)) + std::fabs(*mne::to_double(after.y) - *mne::to_double(before.y)) + std::fabs(*mne::to_double(after.z) - *mne::to_double(before.z)) < 1e-6;
+    }
+}
+ok &= expect(out.is_valid() && written.exists() && readBack.is_valid() && readBack.raw.info.bads == data.raw.info.bads && readBack.events.size() == 4 && samePositions == 10,
+````
+
+Also used in [ex_core_api](../../examples/viz/ex_core_api.mdx), [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_fs](../../examples/viz/ex_fs.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_ml](../../examples/ml/ex_ml.mdx), [ex_mri](../../examples/viz/ex_mri.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

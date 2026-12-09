@@ -41,7 +41,7 @@ const auto [averageData, averageNames] = ChannelDerivation::apply(raw, names, av
 
 iEEG in channels (channels/ieeg): group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 
-````cpp title="src/examples/ex_ieeg/main.cpp, line 162"
+````cpp title="src/examples/ex_ieeg/main.cpp, line 156"
  * @param[in] pairs          The bipolar derivations.
  * @param[in] amplitude      Amplitude of the 6 Hz oscillation of each contact, in the order of the contacts.
  */
@@ -62,11 +62,8 @@ void writeBipolarFigure(const IEEGImplantation& implantation, const std::vector<
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 487"
-ok &= montageFile.open(QIODevice::WriteOnly | QIODevice::Text);
-montageFile.write("\"EEG 001-EEG 002\" = \"EEG 001\" - \"EEG 002\"\n");
-montageFile.close();
-const std::vector<DerivationRule> derivations = ChannelDerivation::readDefinitionFile(montage.toStdU16String());
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 481"
+const std::vector<DerivationRule> derivations = ChannelDerivation::readDefinitionFile(montage);
 RowVectorXi inputs(2);
 inputs << mne::index_of(raw.info.ch_names, "EEG 001"), mne::index_of(raw.info.ch_names, "EEG 002");
 MatrixXd inputData, inputTimes;
@@ -81,7 +78,7 @@ ok &= expect(derivations.size() == 1 && derivedNames == StringList{"EEG 001-EEG 
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 230"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 223"
 const StringList names = {"LH1", "LH2", "LH3", "RA1"};
 const std::vector<DerivationRule> bipolar = ChannelDerivation::buildBipolar(names); // LH1-LH2, LH2-LH3
 const std::vector<DerivationRule> average = ChannelDerivation::buildCommonAverage(names);

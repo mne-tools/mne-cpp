@@ -341,12 +341,11 @@ ok &= expect(count_color(render(picture(spline)), steelBlue, 30) > 50, "SplinePl
 
 Histogram of the source amplitudes of a clustered MNE, dSPM or sLORETA estimate of the sample evoked response.
 
-````cpp title="src/examples/ex_histogram/main.cpp, line 205"
+````cpp title="src/examples/ex_histogram/main.cpp, line 187"
 // The histogram as a curve through its class marks (centre, count)
-QElapsedTimer myTimerHistogram;
-myTimerHistogram.start();
+const Clock::time_point myTimerHistogram = Clock::now();
 SplinePlot histogram;
-histogram.set_title(QString("%1 of %2 clustered sources at 100 ms").arg(method).arg(sourceEstimateData.size()).toStdString());
+histogram.set_title(std::format("{} of {} clustered sources at 100 ms", method, sourceEstimateData.size()));
 const int classes = std::min(static_cast<int>(resultFrequency.size()), static_cast<int>(resultClassLimit.size()) - 1);
 std::vector<viz::Point> classMarks;
 classMarks.reserve(classes);
@@ -354,8 +353,9 @@ for (int c = 0; c < classes; ++c) {
     classMarks.push_back({(resultClassLimit(c) + resultClassLimit(c + 1)) / 2.0, static_cast<double>(resultFrequency(c))});
 }
 histogram.set_classes(std::move(classMarks), resultClassLimit(0), resultClassLimit(classes));
-histogram.set_x_label(method.toStdString());
+histogram.set_x_label(method);
 histogram.set_y_label("Sources");
+// Markers at the 50th, 90th and 99th percentile, e.g. as the limits of a colour map
 ````
 
 ## Authors of this file

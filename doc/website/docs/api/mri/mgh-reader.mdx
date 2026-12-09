@@ -28,7 +28,7 @@ Ported from `make_mgh_cor_set()` in MNE C `mne_make_cor_set` by Matti Hamalainen
 ```cpp title="src/examples/ex_mri/main.cpp"
 MRIVolume mgh;
 std::vector<mne::Transform> extraTransforms; // e.g. Talairach, if the footer names one
-MGHReader::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);
+MGHReader::read(dataDir + "/gradient.mgz", mgh, extraTransforms);
 const Matrix4f vox2ras = mgh.computeVox2Ras();            // scanner RAS, metres
 const std::vector<float> voxels = mgh.voxelDataAsFloat(); // x fastest
 ```
@@ -80,10 +80,10 @@ For .mgz files, automatic gzip decompression is performed via zlib.
 
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
-````cpp title="src/examples/ex_mri/main.cpp, line 225"
+````cpp title="src/examples/ex_mri/main.cpp, line 213"
 MRIVolume mgh;
 std::vector<mne::Transform> extraTransforms; // e.g. Talairach, if the footer names one
-MGHReader::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);
+MGHReader::read(dataDir + "/gradient.mgz", mgh, extraTransforms);
 const Matrix4f vox2ras = mgh.computeVox2Ras();            // scanner RAS, metres
 const std::vector<float> voxels = mgh.voxelDataAsFloat(); // x fastest
 Matrix4f vox2rasMm = vox2ras;

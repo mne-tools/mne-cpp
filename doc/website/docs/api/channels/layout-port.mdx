@@ -23,7 +23,7 @@ Channel names are stored in matching form: lower case, without spaces and withou
 
 ```cpp title="src/examples/ex_bem_source_spaces/main.cpp"
 // The Neuromag Vectorview layout: one viewport per channel
-auto layout = Layout::read((layoutDir + "/Vectorview-all.lout").toStdU16String());
+auto layout = Layout::read(path_from_utf8(layoutDir + "/Vectorview-all.lout"));
 const std::map<std::string, Eigen::Vector2d> positions = layout->channelPositions();                                  // lower-left corners, keyed "MEG 0113"
 const int leftHalf = layout->confine(Eigen::AlignedBox2d(Eigen::Vector2d(-85.0, -83.0), Eigen::Vector2d(0.0, 75.0))); // zoom to the left half
 const int shownTriplet = layout->matchPorts({"MEG 0113", "MEG 0112", "MEG 0111"});
@@ -88,7 +88,7 @@ Returns `name` in matching form.
 
 BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
-````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 508"
+````cpp title="src/examples/ex_bem_source_spaces/main.cpp, line 499"
 // mne.channels.read_layout("Vectorview-all.lout", scale=False): 306 viewports in -85 ... 90 x -83 ... 75, MEG 0113 at (-73.4162, 33.4167); 138 boxes left of x = 0
 ok &= expect(layout && layout->ports.size() == 306 && (positions.at("MEG 0113") - Eigen::Vector2d(-73.416206, 33.416687)).lpNorm<1>() < 1e-4 && leftHalf == 138 && shownTriplet == 3,
              "Layout/LayoutPort: Vectorview layout like mne.channels.read_layout, zoom and channel matching");

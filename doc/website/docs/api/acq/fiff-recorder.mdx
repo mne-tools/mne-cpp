@@ -29,7 +29,7 @@ if (!device) {
 }
 FIFFRecorderOptions options;
 options.device = device->description(); // device and URI go into the file's measurement info
-const std::string path = QDir(directory).filePath("oddball_raw.fif").toStdString();
+const std::string path = utf8_from_path(directory / "oddball_raw.fif");
 auto recorder = FIFFRecorder::start(device->stream(), path, options); // attaches its own Lossless reader
 if (!recorder || !device->start().ok()) {
     std::fprintf(stderr, "%s\n", recorder ? "cannot start the source" : recorder.error().text().c_str());
@@ -56,7 +56,7 @@ auto session = AcquisitionDevice::open(uri);
 if (!session) {
     return 1;
 }
-const BIDSPath bids(path_from_utf8(QDir(directory).filePath("bids").toStdString()), "01", "1", "oddball");
+const BIDSPath bids(directory / "bids", "01", "1", "oddball");
 FIFFRecorderOptions bidsOptions = options;
 bidsOptions.datasetName = "Simulated oddball";
 auto bidsRecorder = FIFFRecorder::start(session->stream(), bids, bidsOptions);
@@ -218,7 +218,7 @@ BIDS stores FIFF under the meg datatype, whatever the channel types: the file is
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 507"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 553"
     m_path = m_folder / name;
     FIFFRecorderOptions options;
     options.device = device->description();
@@ -239,10 +239,10 @@ m_sweep = Eigen::MatrixXd::Zero(m_channels, m_width);
 
 Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
 
-````cpp title="src/examples/ex_acq_record/main.cpp, line 80"
+````cpp title="src/examples/ex_acq_record/main.cpp, line 76"
 FIFFRecorderOptions options;
 options.device = device->description(); // device and URI go into the file's measurement info
-const std::string path = QDir(directory).filePath("oddball_raw.fif").toStdString();
+const std::string path = utf8_from_path(directory / "oddball_raw.fif");
 auto recorder = FIFFRecorder::start(device->stream(), path, options); // attaches its own Lossless reader
 if (!recorder || !device->start().ok()) {
     std::fprintf(stderr, "%s\n", recorder ? "cannot start the source" : recorder.error().text().c_str());

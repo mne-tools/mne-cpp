@@ -189,16 +189,17 @@ Build adjacency list from surface triangle mesh.
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 270"
+````cpp title="src/examples/ex_fs/main.cpp, line 262"
 const Label grown = LabelUtils::growLabel(v1, white, 1); // add the one-ring neighbours
 const std::vector<Label> parts = LabelUtils::splitLabel(v1, white);
 // Closed form on the mesh graph (scipy.sparse.csgraph): one ring adds 447 vertices; components of 5635, 2 and 1
-QList<int> sizes;
+std::vector<int> sizes;
+sizes.reserve(parts.size());
 for (const Label& part : parts) {
-    sizes.append(part.vertices.size());
+    sizes.push_back(static_cast<int>(part.vertices.size()));
 }
 std::sort(sizes.begin(), sizes.end(), std::greater<int>());
-ok &= expect(grown.vertices.size() - v1.vertices.size() == 447 && sizes == QList<int>({5635, 2, 1}),
+ok &= expect(grown.vertices.size() - v1.vertices.size() == 447 && sizes == std::vector<int>{5635, 2, 1},
              std::format("growLabel adds {} vertices (447); splitLabel parts {}", grown.vertices.size() - v1.vertices.size(), sizes.size()));
 ````
 

@@ -72,8 +72,8 @@ No example of its own: Patch statistics computed while reading a source space wi
 It is exercised by:
 
 ````cpp title="src/examples/ex_bem_source_spaces/main.cpp"
-const QString srcPath = data + "/subjects/sample/bem/sample-oct-6-src.fif";
-const SourceSpaces src(srcPath.toStdU16String()); // with normals, triangle data and patches
+const std::string srcPath = data + "/subjects/sample/bem/sample-oct-6-src.fif";
+const SourceSpaces src(path_from_utf8(srcPath)); // with normals, triangle data and patches
 const auto& lh = dynamic_cast<const SourceSpaceHemisphere&>(src[0]);
 std::vector<VectorXi> vertno = src.get_vertno(); // used vertices per hemisphere
 ````

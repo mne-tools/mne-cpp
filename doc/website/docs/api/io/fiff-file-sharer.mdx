@@ -21,11 +21,11 @@ Copies FIFF recordings into a shared directory and lists the ones a consumer has
 
 ```cpp title="src/examples/ex_fiff_structure/main.cpp"
 // Hand a finished recording to another application through a shared directory.
-const std::filesystem::path shared = std::filesystem::path(tmp.path().toStdU16String()) / "shared";
+const std::filesystem::path shared = tmp.file_path("shared");
 FIFFFileSharer consumer(shared);
 consumer.clear();
 FIFFFileSharer producer(shared);
-producer.copy_realtime_file(rawPath.toStdU16String()).value();           // shared/realtime_file0_raw.fif
+producer.copy_realtime_file(path_from_utf8(rawPath)).value();            // shared/realtime_file0_raw.fif
 const std::vector<std::filesystem::path> arrived = consumer.new_files(); // call it when a watcher reports a change
 ```
 
@@ -100,13 +100,13 @@ Consumer: creates the shared directory if needed, removes the files of earlier s
 
 FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 145"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 135"
 // Hand a finished recording to another application through a shared directory.
-const std::filesystem::path shared = std::filesystem::path(tmp.path().toStdU16String()) / "shared";
+const std::filesystem::path shared = tmp.file_path("shared");
 FIFFFileSharer consumer(shared);
 consumer.clear();
 FIFFFileSharer producer(shared);
-producer.copy_realtime_file(rawPath.toStdU16String()).value();           // shared/realtime_file0_raw.fif
+producer.copy_realtime_file(path_from_utf8(rawPath)).value();            // shared/realtime_file0_raw.fif
 const std::vector<std::filesystem::path> arrived = consumer.new_files(); // call it when a watcher reports a change
 const Raw sharedRaw = read_raw_fif(arrived.empty() ? shared : arrived.front()).value();
 ok &= expect(arrived.size() == 1 && sharedRaw.last_samp - sharedRaw.first_samp + 1 == 6007,

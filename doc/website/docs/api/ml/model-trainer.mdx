@@ -22,12 +22,11 @@ Launches Python training scripts via [`PythonRunner`](/docs/api/pybridge/python-
 Training logic (PyTorch, scikit-learn, MNE-Python, …) lives entirely in the .py scripts under `scripts/ml/training/` and runs in a child process; no Python embedding or `libpython` linkage is required. If the configured [`PythonRunnerConfig`](/docs/api/pybridge/python-runner-config) carries a `venv_dir`, the runner creates and updates the venv before each script invocation so dependencies are pinned per training job.
 
 ```cpp title="src/examples/ex_ml/main.cpp"
-QTemporaryDir dir;
-QFile script(dir.filePath("train.py"));
-const bool written = script.open(QIODevice::WriteOnly) && script.write("import sys\nprint('trained on', sys.argv[1], 'epochs')\n") > 0;
-script.close();
+const TemporaryDirectory dir("ex_ml");
+const std::filesystem::path script = dir.file_path("train.py");
+const bool written = write_text_file(script, "import sys\nprint('trained on', sys.argv[1], 'epochs')\n").has_value();
 ModelTrainer trainer; // runs python3; a venv and pip install are configured via mne::PythonRunnerConfig
-const mne::PythonRunnerResult result = trainer.run(script.fileName().toStdString(), {"5"});
+const mne::PythonRunnerResult result = trainer.run(utf8_from_path(script), {"5"});
 ```
 
 ---
@@ -108,12 +107,12 @@ Check that the required Python packages are importable.
 
 ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.
 
-````cpp title="src/examples/ex_ml/main.cpp, line 163"
-QFile script(dir.filePath("train.py"));
-const bool written = script.open(QIODevice::WriteOnly) && script.write("import sys\nprint('trained on', sys.argv[1], 'epochs')\n") > 0;
-script.close();
+````cpp title="src/examples/ex_ml/main.cpp, line 156"
+const TemporaryDirectory dir("ex_ml");
+const std::filesystem::path script = dir.file_path("train.py");
+const bool written = write_text_file(script, "import sys\nprint('trained on', sys.argv[1], 'epochs')\n").has_value();
 ModelTrainer trainer; // runs python3; a venv and pip install are configured via mne::PythonRunnerConfig
-const mne::PythonRunnerResult result = trainer.run(script.fileName().toStdString(), {"5"});
+const mne::PythonRunnerResult result = trainer.run(utf8_from_path(script), {"5"});
 if (trainer.runner().is_python_available()) {
     ok &= expect(written && result.success && result.std_out == "trained on 5 epochs" && trainer.check_prerequisites({"json", "no_such_package_xyz"}) == mne::StringList{"no_such_package_xyz"},
                  "ModelTrainer runs the script with its arguments and reports the missing package");
