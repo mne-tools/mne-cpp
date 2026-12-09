@@ -163,8 +163,8 @@ int main(int argc, char* argv[])
 
     parser.process(argc, argv, "ex_evoked_grad_amp", MNE_CPP_VERSION);
 
-    //generate EvokedSet
-    EvokedSet p_EvokedSet = read_evokeds(path_from_utf8(parser.value("ave"))).value();
+    // Baseline -200 to 0 ms, as mne.read_evokeds(baseline=(None, 0)); without it the DC offsets of the gradiometers enter the amplitudes
+    EvokedSet p_EvokedSet = read_evokeds(path_from_utf8(parser.value("ave")), {}, {{-0.2f, 0.0f}}).value();
 
     //mne_ex_evoked_grad_amp.m example
     fiff_int_t coil1, coil2;
