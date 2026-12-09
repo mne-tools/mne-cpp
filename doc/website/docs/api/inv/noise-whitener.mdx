@@ -135,7 +135,7 @@ Names match as `same_channel()` matches them ("MEG 0113" is "MEG0113").
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 547"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 558"
 // are whitened with the noise covariance first, as mne.beamformer.rap_music does; unwhitened, the channels with the
 // largest numbers decide and the dipoles land far from the auditory cortex
 const Covariance noiseCov = read_cov(parser.value(covFileOption).toStdString()).value().regularize(evoked.info, 0.1, 0.1, 0.1, true);
@@ -152,7 +152,7 @@ Evoked pickedEvoked = whitener->apply(evoked).value();
 
 Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 547"
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 558"
 // are whitened with the noise covariance first, as mne.beamformer.rap_music does; unwhitened, the channels with the
 // largest numbers decide and the dipoles land far from the auditory cortex
 const Covariance noiseCov = read_cov(parser.value(covFileOption).toStdString()).value().regularize(evoked.info, 0.1, 0.1, 0.1, true);
@@ -169,7 +169,7 @@ Evoked pickedEvoked = whitener->apply(evoked).value();
 
 Localize dipole pairs in the sample evoked response with Powell-accelerated RAP-MUSIC on a clustered forward solution.
 
-````cpp title="src/examples/ex_inverse_pwl_rap_music/main.cpp, line 321"
+````cpp title="src/examples/ex_inverse_pwl_rap_music/main.cpp, line 332"
 // are whitened with the noise covariance first, as mne.beamformer.rap_music does; unwhitened, the channels with the
 // largest numbers decide and the dipoles land far from the auditory cortex
 const Covariance noiseCov = read_cov(parser.value(covFileOption).toStdString()).value().regularize(evoked.info, 0.1, 0.1, 0.1, true);
@@ -182,7 +182,7 @@ Forward whitenedFwd = whitener->apply(t_clusteredFwd).value();
 Evoked pickedEvoked = whitener->apply(evoked).value();
 ````
 
-Also used in [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
+Also used in [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

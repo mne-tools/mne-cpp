@@ -49,7 +49,30 @@ const int pickedDipole = dipoleGlyphs.intersect(Vector3f(0.03f, 0.0f, 0.2f), Vec
 
 ---
 
-### load(ecdSet)
+### load(ecdSet, colors)
+
+Builds one arrow per dipole: at its position, along its moment, sized by its moment relative to the largest one.
+
+**Parameters:**
+
+- **ecdSet** : *const [Dipole](/docs/api/inv/dipole) &*
+  The dipoles.
+
+- **colors** : *const std::vector&lt; [Color](/docs/api/viz/color) &gt; &*
+  The colour of each dipole; empty, or not one per dipole, for `paletteColor()` by index.
+
+---
+
+### color(index)
+
+**Parameters:**
+
+- **index** : *int*
+  Index of a loaded dipole.
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — Its colour as drawn; black for an index out of range.
 
 ---
 
@@ -132,6 +155,23 @@ Test ray intersection with dipoles.
 
 ---
 
+## Static Methods
+
+### paletteColor(index)
+
+The colour of a dipole without a colour of its own: a fixed palette (the ten colours of matplotlib's "tab10"), repeated, so that the same dipoles look the same on every run.
+
+**Parameters:**
+
+- **index** : *std::size_t*
+  Index of the dipole.
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — Its colour.
+
+---
+
 ## Example
 
 - Start here: [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and MNE Inspect's multimodal scene in a window of either backend.
@@ -160,18 +200,18 @@ ok &= expect(dipoleGlyphs.instanceCount() == 2 && pickedDipole == 1 && dipoleDis
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 195"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 199"
 DipoleObject arrows;
-arrows.load(ecds);
+arrows.load(ecds, arrowColors);
 ````
 
 ### [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx)
 
 Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 192"
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 196"
 DipoleObject arrows;
-arrows.load(ecds);
+arrows.load(ecds, arrowColors);
 ````
 
 Also used in [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).

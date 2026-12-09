@@ -173,7 +173,7 @@ ok &= expect(pairs.size() == 1 && isPair(pairs[0], 10, 50) && pairs[0].m_vCorrel
 
 Localize dipole pairs in the sample evoked response with RAP-MUSIC on a clustered forward solution.
 
-````cpp title="src/examples/ex_inverse_rap_music/main.cpp, line 259"
+````cpp title="src/examples/ex_inverse_rap_music/main.cpp, line 270"
 QCommandLineOption covFileOption("cov", "Path to the noise covariance <file> that whitens the data.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
 QCommandLineOption subjectDirectoryOption("subjDir", "Path to subject <directory>.", "directory", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
 QCommandLineOption subjectOption("subj", "Selected <subject>.", "subject", "sample");
@@ -188,7 +188,7 @@ QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "orig"
 
 Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 558"
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 569"
 RAPMUSIC t_rapMusic(whitenedFwd, false, numDipolePairs);
 ````
 

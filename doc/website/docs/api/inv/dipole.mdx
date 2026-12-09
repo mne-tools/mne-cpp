@@ -206,20 +206,20 @@ const int pickedDipole = dipoleGlyphs.intersect(Vector3f(0.03f, 0.0f, 0.2f), Vec
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
 ````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 183"
+// Each arrow in a darker shade of the colour of its pair, so that it stands out on the cluster
 Dipole ecds;
-for (const auto& [vertex, moment] : moments[h]) {
-    if (vertex < surface.rr().rows()) {
-        ECD ecd;
-        ecd.valid = true;
-        // Just above the cortex, so that the arrow shows on the opaque surface
-        ecd.rd = surface.rr().row(vertex).transpose() + 0.004f * surface.nn().row(vertex).transpose();
-        ecd.Q = moment;
-        ecd.good = moment.norm();
-        ecds.push_back(ecd);
-    }
-}
-DipoleObject arrows;
-arrows.load(ecds);
+std::vector<Color> arrowColors;
+arrowColors.reserve(moments[h].size());
+for (std::size_t k = 0; k < moments[h].size(); ++k) {
+    const auto& [vertex, moment] = moments[h][k];
+    ECD ecd;
+    ecd.valid = true;
+    // Just above the cortex, so that the arrow shows on the opaque surface
+    ecd.rd = surface.rr().row(vertex).transpose() + 0.004f * surface.nn().row(vertex).transpose();
+    ecd.Q = moment;
+    ecd.good = moment.norm();
+    ecds.push_back(ecd);
+    const Color color = pairColor(seedPair[h][k]);
 ````
 
 Also used in [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).

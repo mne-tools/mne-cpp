@@ -48,7 +48,7 @@ Constructor.
 
 ---
 
-### STCLoadingWorker(lhEstimate, rhEstimate, lhSurface, rhSurface, cancelDist)
+### STCLoadingWorker(lhEstimate, rhEstimate, lhSurface, rhSurface, cancelDist, builder)
 
 Constructor for estimates in memory: `process()` only computes the interpolation matrices.
 
@@ -68,6 +68,9 @@ Constructor for estimates in memory: `process()` only computes the interpolation
 
 - **cancelDist** : *double*
   Cancel distance for interpolation.
+
+- **builder** : *InterpolationBuilder*
+  Builds the interpolation matrices; empty for the geodesic interpolation from the vertices of the estimates.
 
 ---
 

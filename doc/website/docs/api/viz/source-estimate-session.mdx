@@ -76,7 +76,7 @@ Start async STC file loading on a background thread.
 
 ---
 
-### load(lhEstimate, rhEstimate, surfaces, activeSurfaceType)
+### load(lhEstimate, rhEstimate, surfaces, activeSurfaceType, builder)
 
 Start the interpolation of estimates in memory on a background thread.
 
@@ -93,6 +93,9 @@ Start the interpolation of estimates in memory on a background thread.
 
 - **activeSurfaceType** : *const std::string &*
   Active surface type name (e.g. "pial").
+
+- **builder** : *const std::function&lt; [Expected](/docs/api/base/expected)&lt; Eigen::SparseMatrix&lt; float &gt; &gt;(const [BrainSurface](/docs/api/viz/brain-surface) &, int)&gt; &*
+  Builds the interpolation matrix of each hemisphere; empty for the geodesic interpolation from the vertices of the estimates.
 
 **Returns:**
 

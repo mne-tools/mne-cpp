@@ -4,7 +4,7 @@
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
     "exported_classes": 511,
-    "exported_free_functions": 345,
+    "exported_free_functions": 347,
     "registered_classes": 742,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
@@ -1586,6 +1586,16 @@
     },
     {
       "name": "map_source_values",
+      "header": "viz/brain/source_surface_mapping.h",
+      "library": "viz"
+    },
+    {
+      "name": "source_value_matrix",
+      "header": "viz/brain/source_surface_mapping.h",
+      "library": "viz"
+    },
+    {
+      "name": "source_value_matrix",
       "header": "viz/brain/source_surface_mapping.h",
       "library": "viz"
     },

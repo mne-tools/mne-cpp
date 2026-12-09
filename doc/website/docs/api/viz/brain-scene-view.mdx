@@ -873,11 +873,9 @@ Puts the splitters back in the middle.
 
 ---
 
-### loadSourceEstimate(stc, src)
+### loadSourceEstimate(stc, src, spread)
 
-Shows a source estimate on the brain surfaces of the active type.
-
-The rows of each hemisphere stand on their vertices; those of a clustered source space, whose vertno holds label ids, on the centroids of their clusters.
+Shows a source estimate on the brain surfaces of the active type as `map_source_values()` places it and the figures show it: the value of each source on its vertex, that of a cluster of a clustered source space (whose vertno holds label ids) on all vertices of the cluster, spread over the mesh as `spread` chooses.
 
 **Parameters:**
 
@@ -886,6 +884,9 @@ The rows of each hemisphere stand on their vertices; those of a clustered source
 
 - **src** : *const [SourceSpaces](/docs/api/fwd/source-spaces) &*
   The source spaces of the estimate, clustered or not.
+
+- **spread** : *const [SurfaceSpread](/docs/api/viz/surface-spread) &*
+  How the values spread over the mesh, as in the figures by default.
 
 **Returns:**
 
