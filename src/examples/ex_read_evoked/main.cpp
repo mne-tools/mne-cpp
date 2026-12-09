@@ -22,19 +22,14 @@
 #include <math.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
+#include <format>
 #include <iostream>
+#include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -52,16 +47,16 @@ namespace
 {
 
 /** Writes a butterfly plot of the channels of @p evoked of @p kind measured in @p unit, scaled by @p scale. */
-void saveButterfly(const Evoked& evoked, int kind, int unit, double scale, const QString& name, const QString& yLabel, Color color)
+void saveButterfly(const Evoked& evoked, int kind, int unit, double scale, const std::string& name, const std::string& yLabel, Color color)
 {
     std::vector<double> times(evoked.times.size());
     for (int s = 0; s < std::ssize(times); ++s) {
         times[s] = 1000.0 * evoked.times(s);
     }
     LineChart plot;
-    plot.set_title(QString("%1 (%2 epochs)").arg(evoked.comment).arg(evoked.nave).toStdString());
+    plot.set_title(std::format("{} ({} epochs)", evoked.comment, evoked.nave));
     plot.set_x_label("Time [ms]");
-    plot.set_y_label(yLabel.toStdString());
+    plot.set_y_label(yLabel);
     for (int c = 0; c < evoked.data.rows(); ++c) {
         if (evoked.info.chs[c].kind != kind || evoked.info.chs[c].unit != unit || std::ranges::contains(evoked.info.bads, evoked.info.ch_names[c])) {
             continue;
@@ -72,7 +67,7 @@ void saveButterfly(const Evoked& evoked, int kind, int unit, double scale, const
         }
         plot.add_series(times, values, {}, color);
     }
-    FigureWriter::save(plot.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), name.toStdString(), QString("%1 of the '%2' response: one line per channel, baseline-corrected, bad channels excluded.").arg(yLabel.section(' ', 0, 0), evoked.comment).toStdString());
+    FigureWriter::save(plot.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), name, std::format("{} of the '{}' response: one line per channel, baseline-corrected, bad channels excluded.", yLabel.substr(0, yLabel.find(' ')), evoked.comment));
 }
 
 } // namespace
@@ -92,27 +87,22 @@ void saveButterfly(const Evoked& evoked, int kind, int unit, double scale, const
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Read Evoked Example");
-    parser.addHelpOption();
+    CommandLineParser parser("Read Evoked Example");
+    parser.add_help_option();
+    parser.add_option({{"ave"}, "Path to the evoked/average <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"});
+    parser.add_option({{"aveIdx"}, "The average <index> to choose from the average file.", "index", "2"});
+    parser.add_option({{"useCTFComp"}, "Use the CTF compensator, if available.", {}, {}});
 
-    QCommandLineOption evokedFileOption("ave", "Path to the evoked/average <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif");
-    QCommandLineOption evokedIdxOption("aveIdx", "The average <index> to choose from the average file.", "index", "2");
-    QCommandLineOption useCTFCompOption("useCTFComp", "Use the CTF compensator, if available.");
-
-    parser.addOption(evokedFileOption);
-    parser.addOption(evokedIdxOption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_read_evoked", MNE_CPP_VERSION);
 
     //generate Evoked object
-    Evoked p_Evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIdxOption).toInt()).value();
+    Evoked p_Evoked = read_evoked(path_from_utf8(parser.value("ave")), to_int(parser.value("aveIdx")).value_or(0)).value();
 
     //Select the head coordinate system
-    bool use_ctf_head = parser.isSet(useCTFCompOption);
+    bool use_ctf_head = parser.is_set("useCTFComp");
     mne::Transform meg_trans;
 
     if (use_ctf_head) {
@@ -147,7 +137,7 @@ int main(int argc, char* argv[])
 
     // Plot a copy corrected over the prestimulus interval, as mne.Evoked.plot shows it
     Evoked corrected(p_Evoked);
-    QPair<float, float> baseline(p_Evoked.times(0), 0.0f);
+    std::pair<float, float> baseline(p_Evoked.times(0), 0.0f);
     corrected.applyBaselineCorrection(baseline);
     saveButterfly(corrected, FIFFV_EEG_CH, FIFF_UNIT_V, 1e6, "eeg", "EEG [µV]", Color{150, 40, 40, 90});
     saveButterfly(corrected, FIFFV_MEG_CH, FIFF_UNIT_T_M, 1e13, "gradiometers", "Gradiometers [fT/cm]", Color{30, 60, 110, 70});

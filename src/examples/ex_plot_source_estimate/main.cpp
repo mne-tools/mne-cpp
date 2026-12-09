@@ -31,20 +31,9 @@
 #include <mne/fwd/fwd.h>
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
 #include <brain_scene_window.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
-#include <QDir>
-#include <QMainWindow>
-#include <QCommandLineParser>
-#include <QVector3D>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -67,7 +56,6 @@
 using namespace mne;
 using namespace Eigen;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
@@ -233,73 +221,52 @@ bool writeSourceEstimateFigures(const SourceEstimate& stc, const SourceSpaces& s
  */
 int main(int argc, char* argv[])
 {
-    QApplication a(argc, argv);
-    QCoreApplication::setOrganizationName(QStringLiteral("MNE-CPP"));
-    QCoreApplication::setOrganizationDomain(QStringLiteral("mne-cpp.org"));
-    QCoreApplication::setApplicationName(QStringLiteral("ex_plot_source_estimate"));
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("3D Brain View Example");
-    parser.addHelpOption();
-
-    QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "inflated"); // the auditory cortex lies in the Sylvian fissure, hidden on the pial surface
-    QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
-    QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
-    QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
-    QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
-    QCommandLineOption sourceLocOption("doSourceLoc", "Do real time source localization.", "doSourceLoc", "true");
-    QCommandLineOption fwdOption("fwd", "Path to forwad solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif");
-    QCommandLineOption invOpOption("inv", "Path to inverse operator <file>.", "file", "");
-    QCommandLineOption clustOption("doClust", "Path to clustered inverse operator <doClust>.", "doClust", "true");
-    QCommandLineOption covFileOption("cov", "Path to the covariance <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
-    QCommandLineOption evokedFileOption("ave", "Path to the evoked/average <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif");
-    QCommandLineOption methodOption("method", "Inverse estimation <method>, i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"); //"MNE" | "dSPM" | "sLORETA"
-    QCommandLineOption snrOption("snr", "The SNR value used for computation <snr>.", "snr", "3.0");                                //3.0;//0.1;//3.0;
-    QCommandLineOption evokedIndexOption("aveIdx", "The average <index> to choose from the average file.", "index", "1");
-
-    parser.addOption(surfOption);
-    parser.addOption(annotOption);
-    parser.addOption(hemiOption);
-    parser.addOption(subjectOption);
-    parser.addOption(subjectPathOption);
-    parser.addOption(sourceLocOption);
-    parser.addOption(fwdOption);
-    parser.addOption(invOpOption);
-    parser.addOption(clustOption);
-    parser.addOption(covFileOption);
-    parser.addOption(evokedFileOption);
-    parser.addOption(methodOption);
-    parser.addOption(snrOption);
-    parser.addOption(evokedIndexOption);
-    QCommandLineOption backendOption("backend", "Window of the brain scene: qt or sdl.", "name", "qt");
-    parser.addOption(backendOption);
-    parser.process(a);
+    CommandLineParser parser("3D Brain View Example");
+    parser.add_help_option();
+    // The auditory cortex lies in the Sylvian fissure, hidden on the pial surface
+    parser.add_option({{"surfType"}, "Surface type <type>.", "type", "inflated"});
+    parser.add_option({{"annotType"}, "Annotation type <type>.", "type", "aparc.a2009s"});
+    parser.add_option({{"hemi"}, "Selected hemisphere <hemi>.", "hemi", "2"});
+    parser.add_option({{"subject"}, "Selected subject <subject>.", "subject", "sample"});
+    parser.add_option({{"subjectPath"}, "Selected subject path <subjectPath>.", "subjectPath", appDir + "/../resources/data/MNE-sample-data/subjects"});
+    parser.add_option({{"doSourceLoc"}, "Do real time source localization.", "doSourceLoc", "true"});
+    parser.add_option({{"fwd"}, "Path to forwad solution <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif"});
+    parser.add_option({{"inv"}, "Path to inverse operator <file>.", "file", ""});
+    parser.add_option({{"doClust"}, "Path to clustered inverse operator <doClust>.", "doClust", "true"});
+    parser.add_option({{"cov"}, "Path to the covariance <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif"});
+    parser.add_option({{"ave"}, "Path to the evoked/average <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"});
+    parser.add_option({{"method"}, "Inverse estimation <method>, i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"});
+    parser.add_option({{"snr"}, "The SNR value used for computation <snr>.", "snr", "3.0"});
+    parser.add_option({{"aveIdx"}, "The average <index> to choose from the average file.", "index", "1"});
+    parser.add_option({{"backend"}, "Window of the brain scene: qt or sdl.", "name", "qt"});
+    parser.process(argc, argv, "ex_plot_source_estimate", MNE_CPP_VERSION);
 
     bool bAddRtSourceLoc = false;
-    if (parser.value(sourceLocOption) == "false" || parser.value(sourceLocOption) == "0") {
+    if (parser.value("doSourceLoc") == "false" || parser.value("doSourceLoc") == "0") {
         bAddRtSourceLoc = false;
-    } else if (parser.value(sourceLocOption) == "true" || parser.value(sourceLocOption) == "1") {
+    } else if (parser.value("doSourceLoc") == "true" || parser.value("doSourceLoc") == "1") {
         bAddRtSourceLoc = true;
     }
 
     bool bDoClustering = false;
-    if (parser.value(clustOption) == "false" || parser.value(clustOption) == "0") {
+    if (parser.value("doClust") == "false" || parser.value("doClust") == "0") {
         bDoClustering = false;
-    } else if (parser.value(clustOption) == "true" || parser.value(clustOption) == "1") {
+    } else if (parser.value("doClust") == "true" || parser.value("doClust") == "1") {
         bDoClustering = true;
     }
 
     //Inits
-    FreeSurferSurfaceSet tSurfSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(surfOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
-    FreeSurferAnnotationSet tAnnotSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(annotOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
+    FreeSurferSurfaceSet tSurfSet(parser.value("subject"), to_int(parser.value("hemi")).value_or(0), parser.value("surfType"), path_from_utf8(parser.value("subjectPath")));
+    FreeSurferAnnotationSet tAnnotSet(parser.value("subject"), to_int(parser.value("hemi")).value_or(0), parser.value("annotType"), path_from_utf8(parser.value("subjectPath")));
 
-    Forward t_Fwd(parser.value(fwdOption).toStdU16String());
+    Forward t_Fwd(path_from_utf8(parser.value("fwd")));
     Forward t_clusteredFwd;
 
-    QString t_sFileClusteredInverse(parser.value(invOpOption));
+    std::string t_sFileClusteredInverse = parser.value("inv");
 
-    QFile t_fileEvoked(parser.value(evokedFileOption));
 
     //########################################################################################
     //
@@ -310,15 +277,12 @@ int main(int argc, char* argv[])
     // Load data
     SourceEstimate sourceEstimate;
     // Baseline -200 to 0 ms, as mne.read_evokeds(baseline=(None, 0)); without it the DC offsets dominate the estimate
-    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIndexOption).toInt(), {{-0.2f, 0.0f}}).value();
+    Evoked evoked = read_evoked(path_from_utf8(parser.value("ave")), to_int(parser.value("aveIdx")).value_or(0), {{-0.2f, 0.0f}}).value();
 
     if (bAddRtSourceLoc) {
-        double snr = parser.value(snrOption).toDouble();
+        double snr = to_double(parser.value("snr")).value_or(0.0);
         double lambda2 = 1.0 / pow(snr, 2);
-        QString method(parser.value(methodOption));
-
-        // Load data
-        t_fileEvoked.close();
+        std::string method = parser.value("method");
 
         std::cout << std::endl;
         std::cout << "Evoked description: " << evoked.comment.c_str() << std::endl;
@@ -326,7 +290,7 @@ int main(int argc, char* argv[])
         if (t_Fwd.empty())
             return 1;
 
-        Covariance noise_cov = read_cov(parser.value(covFileOption).toStdString()).value();
+        Covariance noise_cov = read_cov(parser.value("cov")).value();
 
         // regularize noise covariance
         noise_cov = noise_cov.regularize(evoked.info, 0.05, 0.05, 0.1, true);
@@ -347,8 +311,8 @@ int main(int argc, char* argv[])
 
         InverseOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
 
-        if (!t_sFileClusteredInverse.isEmpty()) {
-            if (auto written = inverse_operator.write(t_sFileClusteredInverse.toStdU16String()); !written) {
+        if (!t_sFileClusteredInverse.empty()) {
+            if (auto written = inverse_operator.write(path_from_utf8(t_sFileClusteredInverse)); !written) {
                 Log::warning("{}", written.error().what());
             }
         }
@@ -356,7 +320,7 @@ int main(int argc, char* argv[])
         //
         // Compute inverse solution
         //
-        MinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
+        MinimumNorm minimumNorm(inverse_operator, lambda2, method);
         sourceEstimate = minimumNorm.calculateInverse(evoked);
 
         if (sourceEstimate.empty())
@@ -387,7 +351,7 @@ int main(int argc, char* argv[])
             Log::warning("No source estimate was computed (doSourceLoc is false), so there is no figure to write.");
             return 0;
         }
-        const bool written = writeSourceEstimateFigures(sourceEstimate, t_clusteredFwd.src, tSurfSet, parser.value(methodOption).toStdString(),
+        const bool written = writeSourceEstimateFigures(sourceEstimate, t_clusteredFwd.src, tSurfSet, parser.value("method"),
                                                         std::format("estimate of '{}' on the {} forward solution", evoked.comment, bDoClustering ? "clustered" : "full"));
         return written ? 0 : 1;
     }
@@ -395,7 +359,12 @@ int main(int argc, char* argv[])
     //Create 3D data model
     // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
     BrainSceneTree sceneTree;
-    BrainSceneView brainView(queued_dispatcher(&a));
+    // The window host of the backend: its event loop runs the tasks the view hands over from its loading threads
+    const std::unique_ptr<WorkbenchHost> host = make_window_host(parser.value("backend"), "MNE-CPP brain scene");
+    if (!host) {
+        return 1;
+    }
+    BrainSceneView brainView(host_dispatcher(*host));
     BrainSceneTree* pModel = &sceneTree;
     BrainSceneView* pBrainView = &brainView;
     pBrainView->setTree(pModel);
@@ -403,31 +372,31 @@ int main(int argc, char* argv[])
     //Add fressurfer surface set including both hemispheres
     for (auto it = tSurfSet.data().cbegin(); it != tSurfSet.data().cend(); ++it) {
         int hIdx = it->first;
-        QString hemi = (it->second.hemi() == 0) ? "lh" : "rh";
-        QString surfType = QString::fromStdString(it->second.surf().empty() ? "inflated" : it->second.surf());
-        pModel->addSurface(parser.value(subjectOption).toStdString(), hemi.toStdString(), surfType.toStdString(), it->second);
+        std::string hemi = (it->second.hemi() == 0) ? "lh" : "rh";
+        std::string surfType = it->second.surf().empty() ? "inflated" : it->second.surf();
+        pModel->addSurface(parser.value("subject"), hemi, surfType, it->second);
         if (tAnnotSet.size() > hIdx)
-            pModel->addAnnotation(parser.value(subjectOption).toStdString(), hemi.toStdString(), tAnnotSet[hIdx]);
+            pModel->addAnnotation(parser.value("subject"), hemi, tAnnotSet[hIdx]);
     }
 
     //Read and show BEM
-    BEMSurfaceSet t_Bem((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif").toStdU16String());
+    BEMSurfaceSet t_Bem(path_from_utf8(appDir + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif"));
     for (std::size_t i = 0; i < t_Bem.size(); ++i) {
-        pModel->addBemSurface(parser.value(subjectOption).toStdString(), "BEM", t_Bem[i]);
+        pModel->addBemSurface(parser.value("subject"), "BEM", t_Bem[i]);
     }
     // Head and skull as translucent shells, so that the estimate on the cortex stays visible
     pBrainView->setBemShaderMode("Holographic");
 
     //Read and show sensor helmets
-    pBrainView->loadSensors((QCoreApplication::applicationDirPath() + "/../resources/general/sensorSurfaces/306m_rt.fif").toStdU16String());
+    pBrainView->loadSensors(path_from_utf8(appDir + "/../resources/general/sensorSurfaces/306m_rt.fif"));
 
     // Read and show digitizer points
-    DigPointSet t_Dig = read_dig_fif((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif").toStdString()).value();
+    DigPointSet t_Dig = read_dig_fif(appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif").value();
 
     pModel->addDigitizerData(t_Dig.points());
 
     // Load sensor field data from evoked file for MEG/EEG field mapping
-    pBrainView->loadSensorField(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIndexOption).toInt());
+    pBrainView->loadSensorField(path_from_utf8(parser.value("ave")), to_int(parser.value("aveIdx")).value_or(0));
 
     if (bAddRtSourceLoc) {
         // Load source estimate and configure visualization
@@ -442,5 +411,5 @@ int main(int argc, char* argv[])
         }
     }
 
-    return show_brain_scene(parser.value(backendOption).toStdString().c_str(), *pBrainView);
+    return run_window(*host, *pBrainView);
 }

@@ -5,21 +5,13 @@
 cmake_minimum_required(VERSION 3.14)
 project(ex_acq_record LANGUAGES CXX)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core)
-
-if(QT_VERSION_MAJOR GREATER_EQUAL 6)
-    qt_add_executable(${PROJECT_NAME} main.cpp)
-else()
-    add_executable(${PROJECT_NAME} main.cpp)
-endif()
+add_executable(${PROJECT_NAME} main.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_acq
   mne_acq_fiff
   mne_io
   mne_viz
-  Qt${QT_VERSION_MAJOR}::Core
   Eigen3::Eigen
 )
 
@@ -30,5 +22,5 @@ if(NOT BUILD_SHARED_LIBS)
 endif()
 
 if(BUILD_TESTS)
-    mne_add_test(${PROJECT_NAME} LABELS example integration TIMEOUT 120 ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+    mne_add_test(${PROJECT_NAME} LABELS example integration TIMEOUT 120)
 endif()

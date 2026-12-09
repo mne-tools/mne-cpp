@@ -22,17 +22,6 @@
 #include <mne/fwd/fwd.h>
 #include <mne/io/io.h>
 #include <mne/viz/viz.h>
-////////////////////////
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-//////////////////////
-#include <QCommandLineParser>
-#include <QFile>
-
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
@@ -41,9 +30,10 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <filesystem>
 #include <format>
-#include <memory>
 #include <iostream>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -334,47 +324,39 @@ void write_byte_order_figure(FIFFStream& stream, const Info& info)
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Fiff Sniffer Example");
-    parser.addHelpOption();
+    CommandLineParser parser("Fiff Sniffer Example");
+    parser.add_help_option();
+    parser.add_option({{"file", "f"}, "The input file <in>.", "in", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"});
+    parser.add_option({{"endian", "e", "en"}, "The file's endianness. 'little' or 'big'", "endian", "big"});
+    parser.add_option({{"pad"}, "Adds -1 to end of stream to account for unfinished file (use for neuromag2ft)", {}, {}});
 
-    QCommandLineOption inputOption({"file", "f"}, "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
-    QCommandLineOption endianOption({"endian", "e", "en"}, "The file's endianness. 'little' or 'big'", "endian", "big");
-    QCommandLineOption padEndOption("pad", "Adds -1 to end of stream to account for unfinished file (use for neuromag2ft)");
-
-    parser.addOption(inputOption);
-    parser.addOption(endianOption);
-    parser.addOption(padEndOption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_fiff_sniffer", MNE_CPP_VERSION);
 
     bool littleEndian = false;
-    if (parser.value(endianOption) == "little") {
+    if (parser.value("endian") == "little") {
         littleEndian = true;
     }
 
-    QFile t_fileRaw(parser.value(inputOption));
+    const std::filesystem::path t_fileRaw = path_from_utf8(parser.value("file"));
 
     std::cout << "\n------------ Fiff Sniffer ------------\n";
-    std::cout << "Input file : " << t_fileRaw.fileName().toStdString() << "\n";
+    std::cout << "Input file : " << parser.value("file") << "\n";
 
-    if (!t_fileRaw.exists()) {
+    if (!std::filesystem::exists(t_fileRaw)) {
         std::cout << "File cannot be found.\n";
         std::cout << "\nBye!\n";
 
     } else { //file found
-        if (!t_fileRaw.open(QIODevice::ReadOnly)) {
+        auto file = FileByteStream::open(t_fileRaw, FileByteStream::Mode::Read);
+        std::vector<std::byte> bytes(file ? static_cast<std::size_t>(file->size()) : 0);
+        if (!file || file->read(bytes.data(), bytes.size()) != bytes.size()) {
             std::cout << "Input file can't be opened.\n";
             return 1;
         }
-        const QByteArray contents = t_fileRaw.readAll();
-        t_fileRaw.close();
-
-        const auto* begin = reinterpret_cast<const std::byte*>(contents.constData());
-        std::vector<std::byte> bytes(begin, begin + contents.size());
-        if (parser.isSet(padEndOption)) {
+        file.reset();
+        if (parser.is_set("pad")) {
             bytes.insert(bytes.end(), 4 * sizeof(std::int32_t), std::byte{0xFF});
         }
 
@@ -386,7 +368,7 @@ int main(int argc, char* argv[])
             std::shared_ptr<mne::FIFFDirNode> DirNode;
 
             if (stream.read_meas_info(stream.dirtree(), FifInfo, DirNode)) {
-                mne::FIFFFile p_fiffIO(parser.value(inputOption).toStdU16String());
+                mne::FIFFFile p_fiffIO(path_from_utf8(parser.value("file")));
 
                 std::cout << "Num. raw dat sets: " << p_fiffIO.raw.size() << "\n";
                 std::cout << "Num. evoked sets: " << p_fiffIO.evoked.size() << "\n";

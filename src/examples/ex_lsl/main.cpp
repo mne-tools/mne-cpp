@@ -25,24 +25,18 @@
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QElapsedTimer>
-#include <QThread>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <format>
 #include <numbers>
 #include <print>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 //=============================================================================================================
@@ -70,9 +64,8 @@ bool expect(bool condition, std::string_view what)
 // MAIN
 //=============================================================================================================
 
-int main(int argc, char* argv[])
+int main()
 {
-    QCoreApplication app(argc, argv);
     bool ok = true;
 
     //! [lsl_stream_outlet_usage]
@@ -99,18 +92,21 @@ int main(int argc, char* argv[])
     source.set_data_host("127.0.0.1");
     LSLStreamInlet inlet(source);
     ok &= expect(inlet.open_stream().ok(), "LSLStreamInlet connects to the outlet"); // an error value, as everywhere in acq
-    QElapsedTimer clock;
-    clock.start();
-    while (!outlet.have_consumers() && clock.elapsed() < 5000) { // samples pushed before the outlet accepts the inlet are not delivered
-        QThread::msleep(5);
+    using Clock = std::chrono::steady_clock;
+    Clock::time_point clock = Clock::now();
+    const auto elapsedMs = [&clock]() {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - clock).count();
+    };
+    while (!outlet.have_consumers() && elapsedMs() < 5000) { // samples pushed before the outlet accepts the inlet are not delivered
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
     outlet.push_sample({1.0f, 2.0f, 3.0f});
     outlet.push_chunk({{4.0f, 5.0f, 6.0f}, {7.0f, 8.0f, 9.0f}});
 
     std::vector<std::vector<float>> received;
-    clock.restart();
-    while (received.size() < 3 && clock.elapsed() < 5000) {
-        QThread::msleep(20);
+    clock = Clock::now();
+    while (received.size() < 3 && elapsedMs() < 5000) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
         for (const std::vector<float>& sample : inlet.pull_chunk<float>()) { // one vector per sample
             received.push_back(sample);
         }
@@ -140,9 +136,9 @@ int main(int argc, char* argv[])
     signalSource.set_data_host("127.0.0.1");
     LSLStreamInlet signalInlet(signalSource);
     ok &= expect(signalInlet.open_stream().ok(), "LSLStreamInlet connects to the signal outlet");
-    clock.restart();
-    while (!signalOutlet.have_consumers() && clock.elapsed() < 5000) {
-        QThread::msleep(5);
+    clock = Clock::now();
+    while (!signalOutlet.have_consumers() && elapsedMs() < 5000) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
     std::vector<std::vector<float>> published;
     published.reserve(kSamples);
@@ -156,9 +152,9 @@ int main(int argc, char* argv[])
     }
     std::vector<std::vector<float>> arrived;
     arrived.reserve(kSamples);
-    clock.restart();
-    while (arrived.size() < published.size() && clock.elapsed() < 5000) {
-        QThread::msleep(20);
+    clock = Clock::now();
+    while (arrived.size() < published.size() && elapsedMs() < 5000) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
         for (const std::vector<float>& sample : signalInlet.pull_chunk<float>()) {
             arrived.push_back(sample);
         }

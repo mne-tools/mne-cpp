@@ -19,6 +19,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
@@ -26,27 +27,20 @@
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
 #include <array>
-#include <memory>
-#include <vector>
 #include <cmath>
 #include <cstdlib>
 #include <format>
+#include <memory>
 #include <print>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -258,16 +252,14 @@ void write_coil_figure(const Info& info, const MatrixXd& digitized, const HPIFit
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
-    QCommandLineParser parser;
-    QCommandLineOption dataOption("data", "MNE-CPP test data <dir>.", "dir",
-                                  QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data");
-    parser.addOption(dataOption);
-    parser.process(app);
-    const QString data = parser.value(dataOption);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
+    CommandLineParser parser;
+    parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", appDir + "/../resources/data/mne-cpp-test-data"});
+    parser.process(argc, argv, "ex_inv_hpi", MNE_CPP_VERSION);
+    const std::string data = parser.value("data");
     bool ok = true;
 
-    Raw raw = read_raw_fif((data + "/MEG/sample/test_hpiFit_raw.fif").toStdString()).value();
+    Raw raw = read_raw_fif(data + "/MEG/sample/test_hpiFit_raw.fif").value();
     const std::shared_ptr<Info> info = std::make_shared<Info>(raw.info);
     MatrixXd segment;
     MatrixXd times;
@@ -295,7 +287,7 @@ int main(int argc, char* argv[])
     // MaxFilter head position at t = 0: translation (-0.814, -11.046, 53.572) mm. One 200 ms window, so allow 1 mm
     // (test_hpi_fit_integration holds the mean over the whole recording to 0.3 mm).
     MatrixXd maxfilter;
-    mne::read_matrix(maxfilter, (data + "/Result/ref_hpiFit_pos.txt").toStdString());
+    mne::read_matrix(maxfilter, data + "/Result/ref_hpiFit_pos.txt");
     const Vector3d translation = hpi.devHeadTrans.trans.block<3, 1>(0, 3).cast<double>();
     const Vector3d reference = maxfilter.block<1, 3>(0, 4).transpose();
     ok &= expect(hpi.hpiFreqs == std::vector<int>({166, 154, 161, 158}) && hpi.GoF.minCoeff() > 0.98 && (translation - reference).norm() < 0.001,

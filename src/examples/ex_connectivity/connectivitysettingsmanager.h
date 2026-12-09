@@ -26,20 +26,15 @@
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QObject>
-#include <QDebug>
-#include <QElapsedTimer>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <memory>
+#include <algorithm>
+#include <functional>
 #include <map>
+#include <memory>
 #include <string>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -59,13 +54,13 @@ using namespace mne::viz;
  *
  * @brief The ConnectivitySettingsManager class provides a manager to handle connectivty computation for the ex_connectivity example.
  */
-class ConnectivitySettingsManager : public QObject
+class ConnectivitySettingsManager
 {
-    Q_OBJECT
-
 public:
-    ConnectivitySettingsManager(QObject* parent = 0)
-    : QObject(parent)
+    /** Called with the subject, the measurement and the network of every new result. */
+    using ResultListener = std::function<void(const std::string& sSubject, const std::string& sMeasurement, const ConnectivityNetwork& tNetworkData)>;
+
+    ConnectivitySettingsManager()
     {
         // Changing the number of trials computes only the spectra of added trials
         m_settings.set_keep_trial_data(true);
@@ -95,33 +90,29 @@ public:
     float m_fFreqBandLow;
     float m_fFreqBandHigh;
 
-    QVector<int> m_indexList;
-
-    QList<ConnectivityData::IntermediateTrialData> m_dataListOriginal;
+    std::vector<ConnectivityData::IntermediateTrialData> m_dataListOriginal;
 
     Eigen::MatrixXd m_matEvoked;
     Eigen::MatrixXd m_matEvokedSource;
     mne::Epochs epochs;
 
-    void onConnectivityMetricChanged(const QString& sMetric)
+    ResultListener newConnectivityResultAvailable; /**< Hears about every new result. */
+
+    void onConnectivityMetricChanged(const std::string& sMetric)
     {
-        if (std::ranges::contains(m_settings.getConnectivityMethods(), sMetric.toStdString())) {
+        if (std::ranges::contains(m_settings.getConnectivityMethods(), sMetric)) {
             return;
         }
 
-        m_settings.setConnectivityMethods({sMetric.toStdString()});
+        m_settings.setConnectivityMethods({sMetric});
         compute();
     }
 
     void onNumberTrialsChanged(int iNumberTrials)
     {
-        //        QElapsedTimer timer;
-        //        qint64 iTime = 0;
-        //        timer.start();
-
         //The maximum number of trials will always be the number of orginal trials stored
-        if (iNumberTrials > m_dataListOriginal.size()) {
-            iNumberTrials = m_dataListOriginal.size();
+        if (iNumberTrials > std::ssize(m_dataListOriginal)) {
+            iNumberTrials = static_cast<int>(m_dataListOriginal.size());
         }
 
         //Pop data from connectivity settings
@@ -131,29 +122,11 @@ public:
             m_settings.removeLast(size - iNumberTrials);
         } else {
             while (m_settings.size() < iNumberTrials) {
-                //            bool finish = false;
-                //            int index = 0;
-
-                //            while(!finish) {
-                //                index = rand() % iNumberTrials;
-
-                //                if(!m_indexList.contains(index)) {
-                //                    m_indexList.append(index);
-                //                    finish = true;
-                //                }
-                //            }
-
                 m_settings.append(m_dataListOriginal.at(m_settings.size()));
             }
         }
 
-        //qDebug() << "ConnectivitySettingsManager::onNumberTrialsChanged - m_indexList" << m_indexList;
-
         compute();
-
-        //        iTime = timer.elapsed();
-        //        qDebug() << "Coherency::computeCoherencyImag timer - Preparation:" << iTime;
-        //        timer.restart();
     }
 
     void onFreqBandChanged(float fFreqLow, float fFreqHigh)
@@ -190,15 +163,13 @@ public:
             m_networkData[i].set_visualization_info(std::move(visInfo));
         }
 
+        if (!newConnectivityResultAvailable) {
+            return;
+        }
         for (const ConnectivityNetwork& network : m_networkData) {
-            emit newConnectivityResultAvailable("sample", "1", network);
+            newConnectivityResultAvailable("sample", "1", network);
         }
     }
-
-signals:
-    void newConnectivityResultAvailable(const QString& sSubject,
-                                        const QString& sMeasurement,
-                                        const ConnectivityNetwork& tNetworkData);
 };
 
 #endif // CONNECTIVITYSETTINGSMANAGER_H

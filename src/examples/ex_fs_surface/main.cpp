@@ -24,17 +24,9 @@
 
 #include <mne/base/base.h>
 #include <mne/fs/fs.h>
-#include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
 #include <brain_scene_window.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
-#include <QCommandLineParser>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -52,7 +44,6 @@
 
 using namespace mne;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
@@ -140,37 +131,30 @@ bool writeSurfaceFigure(const std::string& subject, const std::filesystem::path&
  */
 int main(int argc, char* argv[])
 {
-    QApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("FreeSurfer Surface Example");
-    parser.addHelpOption();
+    CommandLineParser parser("FreeSurfer Surface Example");
+    parser.add_help_option();
+    parser.add_option({{"hemi"}, "Selected hemisphere <hemi>.", "hemi", "2"});
+    parser.add_option({{"subject"}, "Selected subject <subject>.", "subject", "sample"});
+    parser.add_option({{"subjectPath"}, "Selected subject path <subjectPath>.", "subjectPath", appDir + "/../resources/data/MNE-sample-data/subjects"});
+    parser.add_option({{"backend"}, "Window of the brain scene: qt or sdl.", "name", "qt"});
 
-    QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
-    QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
-    QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
+    parser.process(argc, argv, "ex_fs_surface", MNE_CPP_VERSION);
 
-    parser.addOption(hemiOption);
-    parser.addOption(subjectOption);
-    parser.addOption(subjectPathOption);
-    QCommandLineOption backendOption("backend", "Window of the brain scene: qt or sdl.", "name", "qt");
-    parser.addOption(backendOption);
-
-    parser.process(a);
-
-    int hemi = parser.value(hemiOption).toInt();
-    QString subject = parser.value(subjectOption);
-    QString subjectPath = parser.value(subjectPathOption);
+    int hemi = to_int(parser.value("hemi")).value_or(0);
+    std::string subject = parser.value("subject");
+    std::string subjectPath = parser.value("subjectPath");
 
     // Figures for the documentation: rendered without a window, then the example ends
     if (FigureWriter::enabled()) {
         bool written = true;
         for (const char* type : {"pial", "inflated", "white"}) {
-            written &= writeSurfaceFigure(subject.toStdString(), subjectPath.toStdU16String(), type);
+            written &= writeSurfaceFigure(subject, path_from_utf8(subjectPath), type);
         }
         if (!written) {
-            Log::critical("Cannot read the surfaces of {} in {}", subject.toStdString(), subjectPath.toStdString());
+            Log::critical("Cannot read the surfaces of {} in {}", subject, subjectPath);
         }
         return written ? 0 : 1;
     }
@@ -178,48 +162,53 @@ int main(int argc, char* argv[])
     //
     // pial
     //
-    FreeSurferSurfaceSet tSurfSetPial(subject.toStdString(), hemi, "pial", subjectPath.toStdU16String());
+    FreeSurferSurfaceSet tSurfSetPial(subject, hemi, "pial", path_from_utf8(subjectPath));
 
     //! [brain_scene_tree_usage]
     // The surfaces as objects of a scene tree, shown by the toolkit-free brain scene view in a window of either
     // backend: --backend qt (default) or sdl
     BrainSceneTree model;
-    BrainSceneView view(queued_dispatcher(&a));
+    // The window host of the backend: its event loop runs the tasks the view hands over from its loading threads
+    const std::unique_ptr<WorkbenchHost> host = make_window_host(parser.value("backend"), "MNE-CPP brain scene");
+    if (!host) {
+        return 1;
+    }
+    BrainSceneView view(host_dispatcher(*host));
     view.setTree(&model);
     view.setActiveSurface("pial");
     //! [brain_scene_tree_usage]
 
     for (auto it = tSurfSetPial.data().cbegin(); it != tSurfSetPial.data().cend(); ++it) {
-        QString sHemi = (it->second.hemi() == 0) ? "lh" : "rh";
-        model.addSurface(subject.toStdString(), sHemi.toStdString(), "pial", it->second);
+        std::string sHemi = (it->second.hemi() == 0) ? "lh" : "rh";
+        model.addSurface(subject, sHemi, "pial", it->second);
     }
 
     //
     // inflated
     //
-    FreeSurferSurfaceSet tSurfSetInflated(subject.toStdString(), hemi, "inflated", subjectPath.toStdU16String());
+    FreeSurferSurfaceSet tSurfSetInflated(subject, hemi, "inflated", path_from_utf8(subjectPath));
     for (auto it = tSurfSetInflated.data().cbegin(); it != tSurfSetInflated.data().cend(); ++it) {
-        QString sHemi = (it->second.hemi() == 0) ? "lh" : "rh";
-        model.addSurface(subject.toStdString(), sHemi.toStdString(), "inflated", it->second);
+        std::string sHemi = (it->second.hemi() == 0) ? "lh" : "rh";
+        model.addSurface(subject, sHemi, "inflated", it->second);
     }
 
     //
     // orig
     //
-    FreeSurferSurfaceSet tSurfSetOrig(subject.toStdString(), hemi, "orig", subjectPath.toStdU16String());
+    FreeSurferSurfaceSet tSurfSetOrig(subject, hemi, "orig", path_from_utf8(subjectPath));
     for (auto it = tSurfSetOrig.data().cbegin(); it != tSurfSetOrig.data().cend(); ++it) {
-        QString sHemi = (it->second.hemi() == 0) ? "lh" : "rh";
-        model.addSurface(subject.toStdString(), sHemi.toStdString(), "orig", it->second);
+        std::string sHemi = (it->second.hemi() == 0) ? "lh" : "rh";
+        model.addSurface(subject, sHemi, "orig", it->second);
     }
 
     //
     // white
     //
-    FreeSurferSurfaceSet tSurfSetWhite(subject.toStdString(), hemi, "white", subjectPath.toStdU16String());
+    FreeSurferSurfaceSet tSurfSetWhite(subject, hemi, "white", path_from_utf8(subjectPath));
     for (auto it = tSurfSetWhite.data().cbegin(); it != tSurfSetWhite.data().cend(); ++it) {
-        QString sHemi = (it->second.hemi() == 0) ? "lh" : "rh";
-        model.addSurface(subject.toStdString(), sHemi.toStdString(), "white", it->second);
+        std::string sHemi = (it->second.hemi() == 0) ? "lh" : "rh";
+        model.addSurface(subject, sHemi, "white", it->second);
     }
 
-    return show_brain_scene(parser.value(backendOption).toStdString().c_str(), view);
+    return run_window(*host, view);
 }

@@ -31,26 +31,19 @@
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QFile>
-#include <QtCore/QCoreApplication>
-#include <QCommandLineParser>
-#include <QDateTime>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <format>
 #include <iostream>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -169,36 +162,26 @@ void writeFieldFigure(const BEMSurface& head, const VectorXf& values, const Vect
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("ex_interpolation");
-    parser.addHelpOption();
+    CommandLineParser parser("ex_interpolation");
+    parser.add_help_option();
+    parser.add_option({{"surfType"}, "Surface type <type>.", "type", "pial"});
+    parser.add_option({{"annotType"}, "Annotation type <type>.", "type", "aparc.a2009s"});
+    parser.add_option({{"hemi"}, "Selected hemisphere <hemi>.", "hemi", "2"});
+    parser.add_option({{"subject"}, "Selected subject <subject>.", "subject", "sample"});
+    parser.add_option({{"subjectPath"}, "Selected subject path <subjectPath>.", "subjectPath", appDir + "/../resources/data/MNE-sample-data/subjects"});
+    parser.add_option({{"ave"}, "Path to the evoked/average <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"});
+    parser.add_option({{"trans"}, "Path to the head to MRI transformation <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif"});
 
-    QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
-    QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "pial");
-    QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
-    QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
-    QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
-    QCommandLineOption sampleEvokedFileOption("ave", "Path to the evoked/average <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif");
-    QCommandLineOption transFileOption("trans", "Path to the head to MRI transformation <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif");
-
-    parser.addOption(surfOption);
-    parser.addOption(annotOption);
-    parser.addOption(hemiOption);
-    parser.addOption(subjectOption);
-    parser.addOption(subjectPathOption);
-    parser.addOption(sampleEvokedFileOption);
-    parser.addOption(transFileOption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_interpolation", MNE_CPP_VERSION);
 
     //acquire sensor positions
 
     // Load data
     // Baseline -200 to 0 ms, as mne.read_evokeds(baseline=(None, 0)); without it the DC offsets of the sensors dominate the field
-    Evoked evoked = read_evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0, {{-0.2f, 0.0f}}).value();
+    Evoked evoked = read_evoked(path_from_utf8(parser.value("ave")), 0, {{-0.2f, 0.0f}}).value();
 
     // The magnetometers, moved from device to MRI coordinates, where the head surface is
     std::vector<int> magnetometers;
@@ -207,7 +190,7 @@ int main(int argc, char* argv[])
             magnetometers.push_back(ch);
         }
     }
-    const auto transHeadMri = mne::read_trans(parser.value(transFileOption).toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    const auto transHeadMri = mne::read_trans(path_from_utf8(parser.value("trans")), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
     if (!transHeadMri) {
         Log::critical("The sensors cannot be placed on the head surface: {}", transHeadMri.error().what());
         return 1;
@@ -220,34 +203,37 @@ int main(int argc, char* argv[])
     const MatrixX3f& megSensors = *sensorPositions;
 
     //acquire surface data
-    BEMSurfaceSet t_sensorSurfaceVV((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif").toStdU16String());
+    BEMSurfaceSet t_sensorSurfaceVV(path_from_utf8(appDir + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif"));
 
+    const auto nowMs = []() {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    };
     //projecting with MEG
-    qint64 startTimeProjecting = QDateTime::currentMSecsSinceEpoch();
+    std::int64_t startTimeProjecting = nowMs();
     VectorXi mappedSubSet = GeometryInfo::projectSensors(t_sensorSurfaceVV[0].rr, megSensors);
-    std::cout << "Projecting duration: " << QDateTime::currentMSecsSinceEpoch() - startTimeProjecting << " ms " << std::endl;
+    std::cout << "Projecting duration: " << nowMs() - startTimeProjecting << " ms " << std::endl;
 
     //SCDC with cancel distance 0.03
-    qint64 startTimeScdc = QDateTime::currentMSecsSinceEpoch();
+    std::int64_t startTimeScdc = nowMs();
     std::shared_ptr<MatrixXd> distanceMatrix = GeometryInfo::scdc(t_sensorSurfaceVV[0].rr, t_sensorSurfaceVV[0].neighbor_vert, mappedSubSet, 0.2);
-    std::cout << "SCDC duration: " << QDateTime::currentMSecsSinceEpoch() - startTimeScdc << " ms " << std::endl;
+    std::cout << "SCDC duration: " << nowMs() - startTimeScdc << " ms " << std::endl;
 
     //filter out bad MEG channels
     GeometryInfo::filterBadChannels(distanceMatrix, evoked.info, FIFFV_MEG_CH);
 
     //weight matrix
-    qint64 startTimeWMat = QDateTime::currentMSecsSinceEpoch();
+    std::int64_t startTimeWMat = nowMs();
     std::shared_ptr<SparseMatrix<float>> interpolationMatrix = MeshInterpolation::createInterpolationMat(mappedSubSet,
                                                                                                          distanceMatrix,
                                                                                                          MeshInterpolation::linear,
                                                                                                          FLOAT_INFINITY);
-    std::cout << "Weight matrix duration: " << QDateTime::currentMSecsSinceEpoch() - startTimeWMat << " ms " << std::endl;
+    std::cout << "Weight matrix duration: " << nowMs() - startTimeWMat << " ms " << std::endl;
 
     //realtime interpolation (1 iteration)
     VectorXd signal = VectorXd::Random(megSensors.rows());
-    qint64 startTimeRTI = QDateTime::currentMSecsSinceEpoch();
+    std::int64_t startTimeRTI = nowMs();
     MeshInterpolation::interpolateSignal(*interpolationMatrix, signal.cast<float>());
-    std::cout << "Real time interpol. : " << QDateTime::currentMSecsSinceEpoch() - startTimeRTI << " ms " << std::endl;
+    std::cout << "Real time interpol. : " << nowMs() - startTimeRTI << " ms " << std::endl;
 
     // The magnetometer values at the peak of their RMS between 50 and 200 ms, interpolated onto the head surface
     if (FigureWriter::enabled()) {

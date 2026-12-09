@@ -25,13 +25,6 @@
 #include <math.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtCore/QCoreApplication>
-#include <QTemporaryDir>
-
-//=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
@@ -226,17 +219,13 @@ viz::DisplayList raw_panel(const std::string& title, std::vector<viz::TraceBuffe
  * The function main marks the entry point of the program.
  * By default, main has the storage class extern.
  *
- * @param[in] argc (argument count) is an integer that indicates how many arguments were entered on the command line when the program was started.
- * @param[in] argv (argument vector) is an array of pointers to arrays of character objects. The array objects are null-terminated strings, representing the arguments that were entered on the command line when the program was started.
  * @return the value that was set to exit() (which is 0 if exit() is called via quit()).
  */
-int main(int argc, char* argv[])
+int main()
 {
-    QCoreApplication a(argc, argv);
-
     // The files to read; raw and evoked data are collected from all of them
-    const QString sample = QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/";
-    const std::vector<std::filesystem::path> files{(sample + "sample_audvis_raw.fif").toStdU16String()};
+    const std::filesystem::path sample = executable_dir() / ".." / "resources" / "data" / "MNE-sample-data" / "MEG" / "sample";
+    const std::vector<std::filesystem::path> files{sample / "sample_audvis_raw.fif"};
 
     FIFFFile p_fiffIO(files);
 
@@ -248,9 +237,12 @@ int main(int argc, char* argv[])
     MatrixXd data, times;
     readSuccessful = p_fiffIO.raw[0]->read_raw_segment_times(data, times, 100, 102);
 
-    // The copy goes to a temporary directory, as <stem>_raw-<n>.fif per raw data set
-    QTemporaryDir output;
-    const std::filesystem::path out = std::filesystem::path(output.path().toStdU16String()) / "sample_out.fif";
+    //! [temporary_directory_usage]
+    // The copy goes to a directory of its own, removed with its files at the end of main(), as <stem>_raw-<n>.fif per
+    // raw data set
+    const TemporaryDirectory output("ex_fiff_io");
+    const std::filesystem::path out = output.file_path("sample_out.fif");
+    //! [temporary_directory_usage]
     bool written = false;
     if (readSuccessful) {
         //Write some raw data

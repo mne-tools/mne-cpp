@@ -27,22 +27,10 @@
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
 #include <mne/math/math.h>
-#include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
 #include <brain_scene_window.h>
 #include <time.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
-#include <QSet>
-#include <QElapsedTimer>
-#include <QCommandLineParser>
-#include <QDir>
-#include <QVector3D>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -50,7 +38,9 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdint>
+#include <filesystem>
 #include <format>
 #include <iostream>
 #include <memory>
@@ -65,7 +55,6 @@
 using namespace mne;
 using namespace Eigen;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
@@ -231,89 +220,68 @@ bool writeSourceEstimateFigures(const SourceEstimate& stc, const SourceSpaces& s
  */
 int main(int argc, char* argv[])
 {
-    QApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Clustered Inverse Raw Example");
-    parser.addHelpOption();
+    CommandLineParser parser("Clustered Inverse Raw Example");
+    parser.add_help_option();
+    parser.add_option({{"fileIn"}, "The input file <in>.", "in", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"});
+    parser.add_option({{"surfType"}, "Surface type <type>.", "type", "inflated"});
+    parser.add_option({{"annotType"}, "Annotation type <type>.", "type", "aparc.a2009s"});
+    parser.add_option({{"subject"}, "Selected subject <subject>.", "subject", "sample"});
+    parser.add_option({{"subjectPath"}, "Selected subject path <subjectPath>.", "subjectPath", appDir + "/../resources/data/MNE-sample-data/subjects"});
+    parser.add_option({{"fwd"}, "Path to forwad solution <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif"});
+    parser.add_option({{"cov"}, "Path to the covariance <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif"});
+    parser.add_option({{"aveIdx"}, "The average <index> to choose from the average file.", "index", "1"});
+    parser.add_option({{"eve"}, "Path to the event <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif"});
+    parser.add_option({{"hemi"}, "Selected hemisphere <hemi>.", "hemi", "2"});
+    parser.add_option({{"method"}, "Inverse estimation <method>, i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"});
+    parser.add_option({{"snr"}, "The SNR value used for computation <snr>.", "snr", "1.0"});
+    parser.add_option({{"invOut"}, "Path to inverse <file>, which is to be written.", "file", ""});
+    parser.add_option({{"stcOut"}, "Path to stc <file>, which is to be written.", "file", ""});
+    parser.add_option({{"keepComp"}, "Keep compensators.", "keepComp", "false"});
+    parser.add_option({{"pickAll"}, "Pick all channels.", "pickAll", "true"});
+    parser.add_option({{"destComps"}, "<Destination> of the compensator which is to be calculated.", "destination", "0"});
 
-    QCommandLineOption inputOption("fileIn", "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
-    QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "inflated");
-    QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
-    QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
-    QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
-    QCommandLineOption fwdOption("fwd", "Path to forwad solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif");
-    QCommandLineOption covFileOption("cov", "Path to the covariance <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
-    QCommandLineOption evokedIndexOption("aveIdx", "The average <index> to choose from the average file.", "index", "1");
-    QCommandLineOption eventsFileOption("eve", "Path to the event <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif");
-    QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
-    QCommandLineOption methodOption("method", "Inverse estimation <method>, i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"); //"MNE" | "dSPM" | "sLORETA"
-    QCommandLineOption snrOption("snr", "The SNR value used for computation <snr>.", "snr", "1.0");                                //3.0;//0.1;//3.0;
-    QCommandLineOption invFileOutOption("invOut", "Path to inverse <file>, which is to be written.", "file", "");
-    QCommandLineOption stcFileOutOption("stcOut", "Path to stc <file>, which is to be written.", "file", "");
-    QCommandLineOption keepCompOption("keepComp", "Keep compensators.", "keepComp", "false");
-    QCommandLineOption pickAllOption("pickAll", "Pick all channels.", "pickAll", "true");
-    QCommandLineOption destCompsOption("destComps", "<Destination> of the compensator which is to be calculated.", "destination", "0");
+    parser.add_option({{"backend"}, "Window of the brain scene: qt or sdl.", "name", "qt"});
 
-    parser.addOption(inputOption);
-    parser.addOption(surfOption);
-    parser.addOption(annotOption);
-    parser.addOption(subjectOption);
-    parser.addOption(subjectPathOption);
-    parser.addOption(fwdOption);
-    parser.addOption(covFileOption);
-    parser.addOption(evokedIndexOption);
-    parser.addOption(eventsFileOption);
-    parser.addOption(hemiOption);
-    parser.addOption(methodOption);
-    parser.addOption(snrOption);
-    parser.addOption(invFileOutOption);
-    parser.addOption(stcFileOutOption);
-    parser.addOption(keepCompOption);
-    parser.addOption(pickAllOption);
-    parser.addOption(destCompsOption);
-
-    QCommandLineOption backendOption("backend", "Window of the brain scene: qt or sdl.", "name", "qt");
-    parser.addOption(backendOption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_clustered_inverse_mne_raw", MNE_CPP_VERSION);
 
     // Load files
-    const std::filesystem::path t_fileFwd = parser.value(fwdOption).toStdU16String();
-    QFile t_fileRaw(parser.value(inputOption));
-    QString t_sEventName = parser.value(eventsFileOption);
+    const std::filesystem::path t_fileFwd = path_from_utf8(parser.value("fwd"));
+    const std::string t_fileRaw = parser.value("fileIn");
+    std::string t_sEventName = parser.value("eve");
 
-    FreeSurferSurfaceSet t_surfSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(surfOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
-    FreeSurferAnnotationSet t_annotationSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(annotOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
+    FreeSurferSurfaceSet t_surfSet(parser.value("subject"), to_int(parser.value("hemi")).value_or(0), parser.value("surfType"), path_from_utf8(parser.value("subjectPath")));
+    FreeSurferAnnotationSet t_annotationSet(parser.value("subject"), to_int(parser.value("hemi")).value_or(0), parser.value("annotType"), path_from_utf8(parser.value("subjectPath")));
 
-    qint32 event = parser.value(evokedIndexOption).toInt();
+    int event = to_int(parser.value("aveIdx")).value_or(0);
 
     float tmin = -0.2f;
     float tmax = 0.4f;
 
     bool keep_comp = false;
-    if (parser.value(keepCompOption) == "false" || parser.value(keepCompOption) == "0") {
+    if (parser.value("keepComp") == "false" || parser.value("keepComp") == "0") {
         keep_comp = false;
-    } else if (parser.value(keepCompOption) == "true" || parser.value(keepCompOption) == "1") {
+    } else if (parser.value("keepComp") == "true" || parser.value("keepComp") == "1") {
         keep_comp = true;
     }
 
-    fiff_int_t dest_comp = parser.value(destCompsOption).toInt();
+    fiff_int_t dest_comp = to_int(parser.value("destComps")).value_or(0);
 
     bool pick_all = false;
-    if (parser.value(pickAllOption) == "false" || parser.value(pickAllOption) == "0") {
+    if (parser.value("pickAll") == "false" || parser.value("pickAll") == "0") {
         pick_all = false;
-    } else if (parser.value(pickAllOption) == "true" || parser.value(pickAllOption) == "1") {
+    } else if (parser.value("pickAll") == "true" || parser.value("pickAll") == "1") {
         pick_all = true;
     }
 
-    qint32 k, p;
+    int k, p;
 
     //
     //   Setup for reading the raw data
     //
-    Raw raw = read_raw_fif(parser.value(inputOption).toStdString()).value();
+    Raw raw = read_raw_fif(parser.value("fileIn")).value();
 
     RowVectorXi picks;
     if (pick_all) {
@@ -351,35 +319,35 @@ int main(int argc, char* argv[])
     //
     MatrixXi events;
     if (t_sEventName.size() == 0) {
-        p = t_fileRaw.fileName().indexOf(".fif");
+        p = static_cast<int>(t_fileRaw.find(".fif")); // -1 if it is missing
         if (p > 0) {
-            t_sEventName = t_fileRaw.fileName().replace(p, 4, "-eve.fif");
+            t_sEventName = std::string(t_fileRaw).replace(static_cast<std::size_t>(p), 4, "-eve.fif");
         } else {
             printf("Raw file name does not end properly\n");
             return 0;
         }
         //        events = mne_read_events(t_sEventName);
 
-        events = read_events_fif(t_sEventName.toStdU16String()).value().events;
-        printf("Events read from %s\n", t_sEventName.toUtf8().constData());
+        events = read_events_fif(path_from_utf8(t_sEventName)).value().events;
+        printf("Events read from %s\n", t_sEventName.c_str());
     } else {
         //
         //   Binary file
         //
-        p = t_fileRaw.fileName().indexOf(".fif");
+        p = static_cast<int>(t_fileRaw.find(".fif")); // -1 if it is missing
         if (p > 0) {
-            if (auto read = read_events_fif(t_sEventName.toStdU16String())) {
+            if (auto read = read_events_fif(path_from_utf8(t_sEventName))) {
                 events = std::move(read->events);
             } else {
                 printf("Error while read events.\n");
                 return 0;
             }
-            printf("Binary event file %s read\n", t_sEventName.toUtf8().constData());
+            printf("Binary event file %s read\n", t_sEventName.c_str());
         } else {
             //
             //   Text file
             //
-            printf("Text file %s is not supported jet.\n", t_sEventName.toUtf8().constData());
+            printf("Text file %s is not supported jet.\n", t_sEventName.c_str());
             //            try
             //                events = load(eventname);
             //            catch
@@ -421,7 +389,7 @@ int main(int argc, char* argv[])
     //
     //    Select the desired events
     //
-    qint32 count = 0;
+    int count = 0;
     MatrixXi selected = MatrixXi::Zero(1, events.rows());
     for (p = 0; p < events.rows(); ++p) {
         if (events(p, 1) == 0 && events(p, 2) == event) {
@@ -460,7 +428,7 @@ int main(int argc, char* argv[])
         if (raw.read_raw_segment(epoch->data, timesDummy, from, to, picks)) {
             if (p == 0) {
                 times.resize(1, to - from + 1);
-                for (qint32 i = 0; i < times.cols(); ++i)
+                for (int i = 0; i < times.cols(); ++i)
                     times(0, i) = ((float)(from - event_samp + i)) / raw.info.sfreq;
             }
 
@@ -479,7 +447,7 @@ int main(int argc, char* argv[])
     if (data.size() > 0) {
         printf("Read %lld epochs, %d samples each.\n",
                static_cast<long long>(data.size()),
-               static_cast<qint32>(data[0]->data.cols()));
+               static_cast<int>(data[0]->data.cols()));
 
         //DEBUG
         std::cout << data[0]->data.block(0, 0, 10, 10) << std::endl;
@@ -504,14 +472,14 @@ int main(int argc, char* argv[])
     //
     // Settings
     //
-    double snr = parser.value(snrOption).toDouble();
-    QString method(parser.value(methodOption));
+    double snr = to_double(parser.value("snr")).value_or(0.0);
+    std::string method = parser.value("method");
 
-    QString t_sFileNameClusteredInv(parser.value(invFileOutOption));
-    QString t_sFileNameStc(parser.value(stcFileOutOption));
+    std::string t_sFileNameClusteredInv = parser.value("invOut");
+    std::string t_sFileNameStc = parser.value("stcOut");
 
     double lambda2 = 1.0 / pow(snr, 2);
-    Log::debug("Start calculation with: SNR {} ; Lambda {} ; Method {} ; stc: {}", snr, lambda2, method.toStdString(), t_sFileNameStc.toStdString());
+    Log::debug("Start calculation with: SNR {} ; Lambda {} ; Method {} ; stc: {}", snr, lambda2, method, t_sFileNameStc);
 
     //
     // Load data
@@ -520,7 +488,7 @@ int main(int argc, char* argv[])
     if (t_Fwd.empty())
         return 1;
 
-    Covariance noise_cov = read_cov(parser.value(covFileOption).toStdString()).value();
+    Covariance noise_cov = read_cov(parser.value("cov")).value();
 
     //
     // regularize noise covariance
@@ -543,8 +511,8 @@ int main(int argc, char* argv[])
     //
     // save clustered inverse
     //
-    if (!t_sFileNameClusteredInv.isEmpty()) {
-        if (auto written = inverse_operator.write(t_sFileNameClusteredInv.toStdU16String()); !written) {
+    if (!t_sFileNameClusteredInv.empty()) {
+        if (auto written = inverse_operator.write(path_from_utf8(t_sFileNameClusteredInv)); !written) {
             Log::warning("{}", written.error().what());
         }
     }
@@ -552,7 +520,7 @@ int main(int argc, char* argv[])
     //
     // Compute inverse solution
     //
-    MinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
+    MinimumNorm minimumNorm(inverse_operator, lambda2, method);
 
 #ifdef BENCHMARK
     //
@@ -561,28 +529,27 @@ int main(int argc, char* argv[])
     minimumNorm.doInverseSetup(vecSel.size(), false);
 
     SourceEstimate sourceEstimate;
-    QList<qint64> qVecElapsedTime;
-    for (qint32 i = 0; i < 100; ++i) {
+    std::vector<std::int64_t> vecElapsedTime;
+    for (int i = 0; i < 100; ++i) {
         //Benchmark time
-        QElapsedTimer timer;
-        timer.start();
+        const auto timer = std::chrono::steady_clock::now();
         sourceEstimate = minimumNorm.calculateInverse(evoked.data, evoked.times(0), evoked.times(1) - evoked.times(0));
-        qVecElapsedTime.append(timer.elapsed());
+        vecElapsedTime.push_back(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - timer).count());
     }
 
     double meanTime = 0.0;
-    qint32 offset = 19;
-    qint32 c = 0;
-    for (qint32 i = offset; i < qVecElapsedTime.size(); ++i) {
-        meanTime += qVecElapsedTime[i];
+    int offset = 19;
+    int c = 0;
+    for (int i = offset; i < std::ssize(vecElapsedTime); ++i) {
+        meanTime += vecElapsedTime[i];
         ++c;
     }
 
     meanTime /= (double)c;
 
     double varTime = 0;
-    for (qint32 i = offset; i < qVecElapsedTime.size(); ++i)
-        varTime += pow(qVecElapsedTime[i] - meanTime, 2);
+    for (int i = offset; i < std::ssize(vecElapsedTime); ++i)
+        varTime += pow(vecElapsedTime[i] - meanTime, 2);
 
     varTime /= (double)c - 1.0f;
     varTime = sqrt(varTime);
@@ -610,15 +577,15 @@ int main(int argc, char* argv[])
 
     //Condition Numbers
     //    MatrixXd mags(102, t_Fwd.sol->data.cols());
-    //    qint32 count = 0;
-    //    for(qint32 i = 2; i < 306; i += 3)
+    //    int count = 0;
+    //    for(int i = 2; i < 306; i += 3)
     //    {
     //        mags.row(count) = t_Fwd.sol->data.row(i);
     //        ++count;
     //    }
     //    MatrixXd magsClustered(102, t_clusteredFwd.sol->data.cols());
     //    count = 0;
-    //    for(qint32 i = 2; i < 306; i += 3)
+    //    for(int i = 2; i < 306; i += 3)
     //    {
     //        magsClustered.row(count) = t_clusteredFwd.sol->data.row(i);
     //        ++count;
@@ -626,7 +593,7 @@ int main(int argc, char* argv[])
 
     //    MatrixXd grads(204, t_Fwd.sol->data.cols());
     //    count = 0;
-    //    for(qint32 i = 0; i < 306; i += 3)
+    //    for(int i = 0; i < 306; i += 3)
     //    {
     //        grads.row(count) = t_Fwd.sol->data.row(i);
     //        ++count;
@@ -635,7 +602,7 @@ int main(int argc, char* argv[])
     //    }
     //    MatrixXd gradsClustered(204, t_clusteredFwd.sol->data.cols());
     //    count = 0;
-    //    for(qint32 i = 0; i < 306; i += 3)
+    //    for(int i = 0; i < 306; i += 3)
     //    {
     //        gradsClustered.row(count) = t_clusteredFwd.sol->data.row(i);
     //        ++count;
@@ -673,8 +640,8 @@ int main(int argc, char* argv[])
     //########################################################################################
 
     //    //only one time point - P100
-    //    qint32 sample = 0;
-    //    for(qint32 i = 0; i < sourceEstimate.times.size(); ++i)
+    //    int sample = 0;
+    //    for(int i = 0; i < sourceEstimate.times.size(); ++i)
     //    {
     //        if(sourceEstimate.times(i) >= 0)
     //        {
@@ -682,36 +649,41 @@ int main(int argc, char* argv[])
     //            break;
     //        }
     //    }
-    //    sample += (qint32)ceil(0.106/sourceEstimate.tstep); //100ms
+    //    sample += (int)ceil(0.106/sourceEstimate.tstep); //100ms
     //    sourceEstimate = sourceEstimate.reduce(sample, 1);
 
-    if (!t_sFileNameStc.isEmpty()) {
-        if (auto written = sourceEstimate.write(t_sFileNameStc.toStdU16String()); !written) {
+    if (!t_sFileNameStc.empty()) {
+        if (auto written = sourceEstimate.write(path_from_utf8(t_sFileNameStc)); !written) {
             Log::warning("{}", written.error().what());
         }
     }
 
     // Figures for the documentation: rendered without a window, then the example ends
     if (FigureWriter::enabled()) {
-        const bool written = writeSourceEstimateFigures(sourceEstimate, t_clusteredFwd.src, t_surfSet, method.toStdString(),
+        const bool written = writeSourceEstimateFigures(sourceEstimate, t_clusteredFwd.src, t_surfSet, method,
                                                         std::format("estimate of the average of {} epochs of event {} on the clustered forward solution", vecSel.size(), event));
         return written ? 0 : 1;
     }
 
     // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
     BrainSceneTree sceneTree;
-    BrainSceneView brainView(queued_dispatcher(&a));
+    // The window host of the backend: its event loop runs the tasks the view hands over from its loading threads
+    const std::unique_ptr<WorkbenchHost> host = make_window_host(parser.value("backend"), "MNE-CPP brain scene");
+    if (!host) {
+        return 1;
+    }
+    BrainSceneView brainView(host_dispatcher(*host));
     BrainSceneTree* pModel = &sceneTree;
     BrainSceneView* pBrainView = &brainView;
     pBrainView->setTree(pModel);
 
     for (auto it = t_surfSet.data().cbegin(); it != t_surfSet.data().cend(); ++it) {
         int hIdx = it->first;
-        QString hemi = (it->second.hemi() == 0) ? "lh" : "rh";
-        QString surfType = QString::fromStdString(it->second.surf().empty() ? "inflated" : it->second.surf());
-        pModel->addSurface(parser.value(subjectOption).toStdString(), hemi.toStdString(), surfType.toStdString(), it->second);
+        std::string hemi = (it->second.hemi() == 0) ? "lh" : "rh";
+        std::string surfType = it->second.surf().empty() ? "inflated" : it->second.surf();
+        pModel->addSurface(parser.value("subject"), hemi, surfType, it->second);
         if (t_annotationSet.size() > hIdx)
-            pModel->addAnnotation(parser.value(subjectOption).toStdString(), hemi.toStdString(), t_annotationSet[hIdx]);
+            pModel->addAnnotation(parser.value("subject"), hemi, t_annotationSet[hIdx]);
     }
 
     pBrainView->callbacks().source_estimate_loaded = [&](int /*nTimePoints*/) {
@@ -727,5 +699,5 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    return show_brain_scene(parser.value(backendOption).toStdString().c_str(), *pBrainView);
+    return run_window(*host, *pBrainView);
 }

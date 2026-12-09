@@ -24,15 +24,6 @@
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
-#include <QCommandLineParser>
-#include <QFile>
-#include <QElapsedTimer>
-
-//=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
@@ -44,8 +35,10 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <filesystem>
 #include <format>
 #include <functional>
 #include <iostream>
@@ -361,20 +354,18 @@ void write_dipole_field_figure(const Forward& fwd, const Info& info)
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication a(argc, argv);
-
-    QElapsedTimer timer0, timer1, timer2, timer3, timer4;
-    float fTime0, fTime1, fTime2, fTime3, fTime4;
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
+    using Clock = std::chrono::steady_clock;
+    const auto msSince = [](Clock::time_point start) {
+        return static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count());
+    };
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Example name");
-    parser.addHelpOption();
+    CommandLineParser parser("Example name");
+    parser.add_help_option();
+    parser.add_option({{"parameter"}, "The first parameter description.", {}, {}});
 
-    QCommandLineOption parameterOption("parameter", "The first parameter description.");
-    parser.addOption(parameterOption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_compute_forward", MNE_CPP_VERSION);
 
     // specify necessary information for forward computation
     std::shared_ptr<ForwardSolverSettings> pSettings = std::make_shared<ForwardSolverSettings>();
@@ -383,13 +374,13 @@ int main(int argc, char* argv[])
     pSettings->include_meg = true;
     pSettings->include_eeg = true;
     pSettings->accurate = true;
-    pSettings->srcname = (QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-oct-6-src.fif").toStdString();
-    pSettings->measname = (QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif").toStdString();
-    pSettings->mriname = (QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/all-trans.fif").toStdString();
+    pSettings->srcname = appDir + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-oct-6-src.fif";
+    pSettings->measname = appDir + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
+    pSettings->mriname = appDir + "/../resources/data/mne-cpp-test-data/MEG/sample/all-trans.fif";
     pSettings->transname.clear();
-    pSettings->bemname = (QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif").toStdString();
+    pSettings->bemname = appDir + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif";
     pSettings->mindist = 5.0f / 1000.0f;
-    pSettings->solname = (QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/Result/sample_audvis-meg-eeg-oct-6-fwd.fif").toStdString();
+    pSettings->solname = appDir + "/../resources/data/mne-cpp-test-data/Result/sample_audvis-meg-eeg-oct-6-fwd.fif";
 
     // bring in dev_head transformation and Info
     // Init data loading and writing
@@ -403,32 +394,32 @@ int main(int argc, char* argv[])
 
     pSettings->checkIntegrity();
 
-    timer0.start();
+    const Clock::time_point start0 = Clock::now();
     std::shared_ptr<ForwardSolver> pFwdComputer = std::make_shared<ForwardSolver>(pSettings);
-    fTime0 = timer0.elapsed();
+    const float fTime0 = msSince(start0);
 
     // perform the actual computation
-    timer1.start();
+    const Clock::time_point start1 = Clock::now();
     auto pFwdSolution = pFwdComputer->calculateFwd();
-    fTime1 = timer1.elapsed();
+    const float fTime1 = msSince(start1);
 
     // store calculated forward solution
-    timer2.start();
+    const Clock::time_point start2 = Clock::now();
     if (auto written = pFwdSolution->write(mne::path_from_utf8(pSettings->solname)); !written) {
         Log::critical("{}", written.error().what());
         return 1;
     }
-    fTime2 = timer2.elapsed();
+    const float fTime2 = msSince(start2);
 
     // read back to verify round-trip
-    timer3.start();
+    const Clock::time_point start3 = Clock::now();
     auto pFwdRead = std::make_shared<Forward>(mne::path_from_utf8(pSettings->solname));
-    fTime3 = timer3.elapsed();
+    const float fTime3 = msSince(start3);
 
     // update head position and recompute
-    timer4.start();
+    const Clock::time_point start4 = Clock::now();
     pFwdComputer->updateHeadPos(meg_head_t, *pFwdSolution);
-    fTime4 = timer4.elapsed();
+    const float fTime4 = msSince(start4);
 
     // Print timer results
     Log::info("The initialization took: {} ms.", fTime0);
@@ -440,7 +431,7 @@ int main(int argc, char* argv[])
     // Figures from the solution as read back, with its complete source space: how well the sensors see each
     // source, and the field of one source
     if (viz::FigureWriter::enabled() && pFwdRead) {
-        write_sensitivity_figure(*pFwdRead, mne::path_from_utf8((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects").toStdString()));
+        write_sensitivity_figure(*pFwdRead, mne::path_from_utf8(appDir + "/../resources/data/MNE-sample-data/subjects"));
         write_dipole_field_figure(*pFwdRead, *pInfo);
     }
 }

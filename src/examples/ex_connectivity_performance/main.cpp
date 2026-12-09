@@ -32,25 +32,19 @@
 #include <stdio.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QFile>
-#include <QDateTime>
-#include <QDir>
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QElapsedTimer>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
+#include <filesystem>
 #include <format>
+#include <fstream>
+#include <map>
 #include <print>
 #include <string>
+#include <string_view>
 #include <vector>
 
 //=============================================================================================================
@@ -64,7 +58,7 @@ using namespace mne;
 // Global Defines
 //=============================================================================================================
 
-QString m_sCurrentDir;
+std::filesystem::path m_sCurrentDir;
 int m_iCurrentIteration = 0;
 int m_iNumberTrials;
 int m_iNumberChannels;
@@ -73,36 +67,15 @@ int m_iNumberSamples;
 /** The @ref mne::Log sink of this example: appends every warning to the log file of the current run. */
 void writeWarningsToFile(Log::Level type, std::string_view message)
 {
-    const QString msg = QString::fromUtf8(message.data(), static_cast<qsizetype>(message.size()));
-    QString dt = QDateTime::currentDateTime().toString("dd/MM/yyyy hh:mm:ss");
-    QString txt; // = QString("[%1] ").arg(dt);
-
-    bool writeToLog = false;
-
-    switch (type) {
-        case Log::Level::Warning:
-            //txt += QString("{Warning} \t %1").arg(msg);
-            txt += QString("%1").arg(msg);
-            writeToLog = true;
-            break;
-        default:
-            break;
-    }
-
-    if (!writeToLog) {
+    if (type != Log::Level::Warning) {
         return;
     }
 
-    QString sFileName = m_sCurrentDir + "/" + QString::number(m_iNumberChannels) + "_" + QString::number(m_iNumberSamples) + "_" + QString::number(m_iNumberTrials) + ".log";
+    const std::filesystem::path sFileName = m_sCurrentDir / std::format("{}_{}_{}.log", m_iNumberChannels, m_iNumberSamples, m_iNumberTrials);
 
-    QFile outFile(sFileName);
-
-    if (outFile.open(QIODevice::WriteOnly | QIODevice::Append)) {
-        QTextStream textStream(&outFile);
-#if QT_VERSION > QT_VERSION_CHECK(6, 0, 0)
-        using Qt::endl;
-#endif
-        textStream << txt << endl;
+    std::ofstream outFile(sFileName, std::ios::app);
+    if (outFile) {
+        outFile << message << '\n';
     } else {
         Log::debug("Unable to read data from file");
     }
@@ -180,7 +153,7 @@ double timeMethod(ConnectivityData& settings, const Info& info, const MatrixXd& 
  *
  * @return The exit code.
  */
-int runShortSweep(const QString& sRaw)
+int runShortSweep(const std::string& sRaw)
 {
     const std::vector<std::string> methods{"COR", "XCOR", "COH", "IMAGCOH", "PLI", "WPLI", "USPLI", "DSWPLI", "PLV"};
     const std::vector<int> channelCounts{32, 64, 128, 256};
@@ -190,13 +163,13 @@ int runShortSweep(const QString& sRaw)
     constexpr int kTrials = 20;
     constexpr int kRepeats = 5;
 
-    Raw raw = read_raw_fif(sRaw.toStdString()).value();
+    Raw raw = read_raw_fif(sRaw).value();
     MatrixXd data;
     MatrixXd times;
     const int maxSamples = std::ranges::max(sampleCounts);
     if (!raw.read_raw_segment(data, times, raw.first_samp, raw.first_samp + maxSamples - 1) || data.rows() < std::ranges::max(channelCounts) ||
         data.cols() < maxSamples) {
-        Log::critical("Cannot read {} samples of {} channels from {}", maxSamples, std::ranges::max(channelCounts), sRaw.toStdString());
+        Log::critical("Cannot read {} samples of {} channels from {}", maxSamples, std::ranges::max(channelCounts), sRaw);
         return 1;
     }
 
@@ -253,31 +226,30 @@ int runShortSweep(const QString& sRaw)
  *
  * @return The exit code.
  */
-int runFullSweep(const QString& sRaw)
+int runFullSweep(const std::string& sRaw)
 {
     Log::set_sink(writeWarningsToFile);
-    m_sCurrentDir = QCoreApplication::applicationDirPath();
+    m_sCurrentDir = executable_dir();
 
     //    printf("ThreadPool::global().thread_count(): %zu\n", ThreadPool::global().thread_count());
 
     //Parameters for performance test
-    QStringList sConnectivityMethodList = QStringList() << "COR" << "XCOR" << "COH" << "IMAGCOH" << "PLI" << "WPLI" << "USPLI" << "DSWPLI" << "PLV";
-    QList<int> lNumberTrials = QList<int>() << 1 << 5 << 10 << 20 << 50 << 100 << 200;
-    QList<int> lNumberChannels = QList<int>() << 32 << 64 << 128 << 256;
-    QList<int> lNumberSamples = QList<int>() << 100 << 200 << 300 << 400 << 500 << 600 << 700 << 800 << 900 << 1000 << 2000 << 3000 << 4000 << 5000 << 6000 << 7000 << 8000 << 9000 << 10000 << 20000 << 30000 << 40000 << 50000 << 60000 << 70000 << 80000 << 90000 << 100000;
+    const StringList sConnectivityMethodList{"COR", "XCOR", "COH", "IMAGCOH", "PLI", "WPLI", "USPLI", "DSWPLI", "PLV"};
+    const std::vector<int> lNumberTrials{1, 5, 10, 20, 50, 100, 200};
+    const std::vector<int> lNumberChannels{32, 64, 128, 256};
+    const std::vector<int> lNumberSamples{100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 2000, 3000, 4000, 5000,
+                                          6000, 7000, 8000, 9000, 10000, 20000, 30000, 40000, 50000, 60000, 70000, 80000, 90000, 100000};
 
     int iNumberRepeats = 5;
     int iStorageModeActive = 0;
 
 
     // Create sensor level data
-    QElapsedTimer timer;
-    qint64 iTime = 0;
-    timer.start();
+    std::chrono::steady_clock::time_point timer = std::chrono::steady_clock::now();
 
     MatrixXd matDataOrig, matData;
     MatrixXd times;
-    Raw raw = read_raw_fif(sRaw.toStdString()).value();
+    Raw raw = read_raw_fif(sRaw).value();
 
     bool readSuccessful = false;
 
@@ -294,21 +266,21 @@ int runFullSweep(const QString& sRaw)
     connectivitySettings.set_frequency_bins(8, 4);
     connectivitySettings.set_keep_trial_data(iStorageModeActive != 0);
 
-    QMap<int, QMap<int, MatrixXd>> matInputData;
+    std::map<int, std::map<int, MatrixXd>> matInputData;
 
-    for (int j = 0; j < lNumberChannels.size(); ++j) {
-        QMap<int, MatrixXd> mapChannelsSamples;
+    for (std::size_t j = 0; j < lNumberChannels.size(); ++j) {
+        std::map<int, MatrixXd> mapChannelsSamples;
 
-        for (int i = 0; i < lNumberSamples.size(); ++i) {
+        for (std::size_t i = 0; i < lNumberSamples.size(); ++i) {
             mapChannelsSamples[lNumberSamples.at(i)] = matDataOrig.block(0, 0, lNumberChannels.at(j), lNumberSamples.at(i));
         }
 
         matInputData[lNumberChannels.at(j)] = mapChannelsSamples;
     }
 
-    iTime = timer.elapsed();
+    const std::int64_t iTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - timer).count();
     Log::debug("Prepare data {}", iTime);
-    timer.restart();
+    timer = std::chrono::steady_clock::now();
 
     Log::warning("matInputData[256][40000].first().rows() {}", matInputData[256][40000].rows());
     Log::warning("matInputData[256][40000].first().cols() {}", matInputData[256][40000].cols());
@@ -317,8 +289,8 @@ int runFullSweep(const QString& sRaw)
     Log::warning("matInputData[64][100000].rows() {}", matInputData[64][100000].rows());
     Log::warning("matInputData[64][100000].cols() {}", matInputData[64][100000].cols());
 
-    for (int j = 0; j < lNumberSamples.size(); ++j) {
-        for (int k = 0; k < lNumberChannels.size(); ++k) {
+    for (std::size_t j = 0; j < lNumberSamples.size(); ++j) {
+        for (std::size_t k = 0; k < lNumberChannels.size(); ++k) {
             connectivitySettings.clearAllData();
 
             matData = matInputData[lNumberChannels.at(k)][lNumberSamples.at(j)];
@@ -326,25 +298,26 @@ int runFullSweep(const QString& sRaw)
             RowVectorXi picks = RowVectorXi::LinSpaced(lNumberChannels.at(k), 1, lNumberChannels.at(k) + 1);
             connectivitySettings.setNodePositions(raw.info, picks);
 
-            for (int l = 0; l < lNumberTrials.size(); ++l) {
+            for (std::size_t l = 0; l < lNumberTrials.size(); ++l) {
                 //Create data to work on
 
                 while (connectivitySettings.size() < lNumberTrials.at(l)) {
                     connectivitySettings.append(matData);
                 }
 
-                for (int i = 0; i < sConnectivityMethodList.size(); ++i) {
+                for (std::size_t i = 0; i < sConnectivityMethodList.size(); ++i) {
                     m_iNumberTrials = lNumberTrials.at(l);
                     m_iNumberChannels = lNumberChannels.at(k);
                     m_iNumberSamples = lNumberSamples.at(j);
 
                     //Create new folder
-                    m_sCurrentDir = QCoreApplication::applicationDirPath() + QString("/connectivity_performance_%1_%2_%3/%4/%5_%6_%7").arg(QString::fromStdString(mne::host_name())).arg(connectivitySettings.frequency_bins().second).arg(iStorageModeActive).arg(sConnectivityMethodList.at(i)).arg(QString::number(lNumberChannels.at(k))).arg(QString::number(lNumberSamples.at(j))).arg(QString::number(lNumberTrials.at(l)));
-                    QDir().mkpath(m_sCurrentDir);
+                    m_sCurrentDir = executable_dir() / std::format("connectivity_performance_{}_{}_{}", mne::host_name(), connectivitySettings.frequency_bins().second, iStorageModeActive) /
+                        sConnectivityMethodList.at(i) / std::format("{}_{}_{}", lNumberChannels.at(k), lNumberSamples.at(j), lNumberTrials.at(l));
+                    std::filesystem::create_directories(m_sCurrentDir);
 
                     //Write basic information to file
-                    Log::warning("sConnectivityMethod {}", sConnectivityMethodList.at(i).toStdString());
-                    Log::warning("sRaw {}", sRaw.toStdString());
+                    Log::warning("sConnectivityMethod {}", sConnectivityMethodList.at(i));
+                    Log::warning("sRaw {}", sRaw);
                     Log::warning("storageModeActive {}", iStorageModeActive);
                     Log::warning("iNumberSamples {}", lNumberSamples.at(j));
                     Log::warning("iNumberChannels {}", lNumberChannels.at(k));
@@ -366,7 +339,7 @@ int runFullSweep(const QString& sRaw)
                     int iNFreqs = int(floor(iNfft / 2.0)) + 1;
                     Log::warning("iNFreqs {}", iNFreqs);
 
-                    connectivitySettings.setConnectivityMethods({sConnectivityMethodList.at(i).toStdString()});
+                    connectivitySettings.setConnectivityMethods({sConnectivityMethodList.at(i)});
 
                     m_iCurrentIteration = 0;
                     for (int u = 0; u < iNumberRepeats; ++u) {
@@ -377,7 +350,7 @@ int runFullSweep(const QString& sRaw)
                         //Do connectivity estimation
                         compute_connectivity(connectivitySettings);
 
-                        printf("Iteration %d: Calculating %s for %d trials, %d channels, %d samples\n", m_iCurrentIteration, sConnectivityMethodList.at(i).toLatin1().data(), connectivitySettings.size(), lNumberChannels.at(k), lNumberSamples.at(j));
+                        printf("Iteration %d: Calculating %s for %d trials, %d channels, %d samples\n", m_iCurrentIteration, sConnectivityMethodList.at(i).c_str(), connectivitySettings.size(), lNumberChannels.at(k), lNumberSamples.at(j));
 
                         m_iCurrentIteration++;
                     }
@@ -404,16 +377,13 @@ int runFullSweep(const QString& sRaw)
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Connectivity Performance Example");
-    parser.addHelpOption();
-    QCommandLineOption rawFileOption("fileIn", "The raw <file> the data is taken from.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
-    QCommandLineOption fullOption("full", "Run the full sweep over trials, channels and samples (several hours), logging every run next to the executable.");
-    parser.addOption(rawFileOption);
-    parser.addOption(fullOption);
-    parser.process(a);
+    CommandLineParser parser("Connectivity Performance Example");
+    parser.add_help_option();
+    parser.add_option({{"fileIn"}, "The raw <file> the data is taken from.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"});
+    parser.add_option({{"full"}, "Run the full sweep over trials, channels and samples (several hours), logging every run next to the executable.", {}, {}});
+    parser.process(argc, argv, "ex_connectivity_performance", MNE_CPP_VERSION);
 
-    return parser.isSet(fullOption) ? runFullSweep(parser.value(rawFileOption)) : runShortSweep(parser.value(rawFileOption));
+    return parser.is_set("full") ? runFullSweep(parser.value("fileIn")) : runShortSweep(parser.value("fileIn"));
 }

@@ -24,14 +24,6 @@
 #include <math.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtCore/QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-
-//=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
@@ -43,6 +35,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <format>
 #include <iostream>
 #include <numbers>
@@ -160,29 +153,23 @@ void write_grad_amp_figure(const EvokedSet& set, const MatrixXi& pairs, int npai
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Evoked Grad Amp Example");
-    parser.addHelpOption();
+    CommandLineParser parser("Evoked Grad Amp Example");
+    parser.add_help_option();
+    parser.add_option({{"ave"}, "Path to the evoked/average <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"});
+    parser.add_option({{"doBaseline"}, "Do baseline correction.", "doBaseline", "false"});
 
-    QCommandLineOption evokedFileOption("ave", "Path to the evoked/average <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif");
-    QCommandLineOption doBaselineption("doBaseline", "Do baseline correction.", "doBaseline", "false");
-
-    parser.addOption(evokedFileOption);
-    parser.addOption(doBaselineption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_evoked_grad_amp", MNE_CPP_VERSION);
 
     //generate EvokedSet
-    EvokedSet p_EvokedSet = read_evokeds(parser.value(evokedFileOption).toStdU16String()).value();
+    EvokedSet p_EvokedSet = read_evokeds(path_from_utf8(parser.value("ave"))).value();
 
     //mne_ex_evoked_grad_amp.m example
     fiff_int_t coil1, coil2;
-    QString one, two;
-    QChar lastone, lasttwo;
-    qint32 npair = 0;
+    std::string one, two;
+    int npair = 0;
     MatrixXi pairs(p_EvokedSet.info.nchan, 2);
     fiff_double_t base1, base2;
 
@@ -190,9 +177,9 @@ int main(int argc, char* argv[])
 
     //settings
     bool do_baseline = false;
-    if (parser.value(doBaselineption) == "false" || parser.value(doBaselineption) == "0") {
+    if (parser.value("doBaseline") == "false" || parser.value("doBaseline") == "0") {
         do_baseline = false;
-    } else if (parser.value(doBaselineption) == "true" || parser.value(doBaselineption) == "1") {
+    } else if (parser.value("doBaseline") == "true" || parser.value("doBaseline") == "1") {
         do_baseline = true;
     }
 
@@ -201,18 +188,16 @@ int main(int argc, char* argv[])
     fiff_double_t bmin = 0;
     fiff_double_t bmax = 0.231;
 
-    for (qint32 i = 0; i < p_EvokedSet.info.nchan - 1; ++i) {
+    for (int i = 0; i < p_EvokedSet.info.nchan - 1; ++i) {
         //First check the coil types
         coil1 = p_EvokedSet.info.chs.at(i).chpos.coil_type;
         coil2 = p_EvokedSet.info.chs.at(i + 1).chpos.coil_type;
         if (coil1 == coil2 && (coil1 == 2 || coil1 == 3012 || coil1 == 3013)) {
-            one = QString::fromStdString(p_EvokedSet.info.ch_names[i]);
-            two = QString::fromStdString(p_EvokedSet.info.ch_names[i + 1]);
-            lastone = one.at(one.size() - 1);
-            lasttwo = one.at(two.size() - 1);
+            one = p_EvokedSet.info.ch_names[i];
+            two = p_EvokedSet.info.ch_names[i + 1];
 
             //Then the channel names
-            if ((one.left(3) == "MEG") && (two.left(3) == "MEG") && (one.left(one.size() - 1) == two.left(two.size() - 1)) && ((one.right(1) == "2" && two.right(1) == "3") || (one.right(1) == "3" && two.right(1) == "2"))) {
+            if (one.starts_with("MEG") && two.starts_with("MEG") && one.substr(0, one.size() - 1) == two.substr(0, two.size() - 1) && ((one.ends_with('2') && two.ends_with('3')) || (one.ends_with('3') && two.ends_with('2')))) {
                 pairs(npair, 0) = (int)i;
                 pairs(npair, 1) = i + 1;
                 ++npair;
@@ -227,7 +212,7 @@ int main(int argc, char* argv[])
     }
     printf("...");
 
-    for (qint32 i = 0; i < std::ssize(p_EvokedSet.evoked) - 1; ++i) {
+    for (int i = 0; i < std::ssize(p_EvokedSet.evoked) - 1; ++i) {
         if (b2 > b1) {
             b1 = (p_EvokedSet.info.sfreq * bmin) - p_EvokedSet.evoked[i].first;
             b2 = (p_EvokedSet.info.sfreq * bmax) - p_EvokedSet.evoked[i].last;
@@ -241,10 +226,10 @@ int main(int argc, char* argv[])
         }
 
         //go through all pairs
-        qint16 p0, p1;
+        std::int16_t p0, p1;
         ArrayXd tmparray;
 
-        for (qint32 p = 0; p < npair; ++p) {
+        for (int p = 0; p < npair; ++p) {
             p0 = pairs(p, 0);
             p1 = pairs(p, 1);
 
@@ -274,12 +259,12 @@ int main(int argc, char* argv[])
     }
 
     //Compose the selection name list
-    for (qint32 i = 0; i < npair; ++i) {
+    for (int i = 0; i < npair; ++i) {
         ch_sel_names.push_back(p_EvokedSet.info.ch_names.at(i));
     }
 
     //Omit MEG channels but include others
-    for (qint32 p = 0; p < p_EvokedSet.info.nchan; ++p) {
+    for (int p = 0; p < p_EvokedSet.info.nchan; ++p) {
         if ((p_EvokedSet.info.channel_type(p) == "grad") || (p_EvokedSet.info.channel_type(p) == "mag")) {
             ch_sel_names.push_back(p_EvokedSet.info.ch_names.at(p));
         }
@@ -287,17 +272,17 @@ int main(int argc, char* argv[])
 
     //Modify the bad channel list
     if (!p_EvokedSet.info.bads.empty()) {
-        QString firstOfPair, secondOfPair;
+        std::string firstOfPair, secondOfPair;
 
-        for (qint32 i = 0; i < npair; ++i) {
-            firstOfPair = QString::fromStdString(p_EvokedSet.info.ch_names.at(pairs(i, 0)));
-            secondOfPair = QString::fromStdString(p_EvokedSet.info.ch_names.at(pairs(i, 1)));
+        for (int i = 0; i < npair; ++i) {
+            firstOfPair = p_EvokedSet.info.ch_names.at(pairs(i, 0));
+            secondOfPair = p_EvokedSet.info.ch_names.at(pairs(i, 1));
 
             //If one channel of the planar gradiometer is marked bad, add the other to the bad channel list
-            if (!std::ranges::contains(p_EvokedSet.info.bads, firstOfPair.toStdString()) && std::ranges::contains(p_EvokedSet.info.bads, secondOfPair.toStdString()))
-                p_EvokedSet.info.bads.push_back(secondOfPair.toStdString());
-            if (std::ranges::contains(p_EvokedSet.info.bads, firstOfPair.toStdString()) && !std::ranges::contains(p_EvokedSet.info.bads, secondOfPair.toStdString()))
-                p_EvokedSet.info.bads.push_back(firstOfPair.toStdString());
+            if (!std::ranges::contains(p_EvokedSet.info.bads, firstOfPair) && std::ranges::contains(p_EvokedSet.info.bads, secondOfPair))
+                p_EvokedSet.info.bads.push_back(secondOfPair);
+            if (std::ranges::contains(p_EvokedSet.info.bads, firstOfPair) && !std::ranges::contains(p_EvokedSet.info.bads, secondOfPair))
+                p_EvokedSet.info.bads.push_back(firstOfPair);
         }
     }
 

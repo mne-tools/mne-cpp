@@ -27,14 +27,6 @@
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtCore/QCoreApplication>
-#include <QFile>
-#include <QCommandLineParser>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -171,31 +163,26 @@ viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, dou
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Read Write Raw Example");
-    parser.addHelpOption();
+    CommandLineParser parser("Read Write Raw Example");
+    parser.add_help_option();
+    parser.add_option({{"fileIn"}, "The input file <in>.", "in", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"});
+    parser.add_option({{"fileOut"}, "The output file <out>.", "out", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_filt_raw.fif"});
 
-    QCommandLineOption inputOption("fileIn", "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
-    QCommandLineOption outputOption("fileOut", "The output file <out>.", "out", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_filt_raw.fif");
-
-    parser.addOption(inputOption);
-    parser.addOption(outputOption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_filtering", MNE_CPP_VERSION);
 
     // Init data loading and writing
 
-    std::shared_ptr<Raw> pRaw = std::make_shared<Raw>(read_raw_fif(parser.value(inputOption).toStdString()).value());
+    std::shared_ptr<Raw> pRaw = std::make_shared<Raw>(read_raw_fif(parser.value("fileIn")).value());
 
     // Only filter MEG and EEG channels
     RowVectorXi picks = pRaw->info.pick_types(true, false, false);
 
     // Filtering
     printf("Filtering...");
-    if (mne::filter_file(parser.value(outputOption).toStdU16String(),
+    if (mne::filter_file(path_from_utf8(parser.value("fileOut")),
                          pRaw,
                          FilterKernel::filter_type_index("BPF"),
                          10,
@@ -215,7 +202,7 @@ int main(int argc, char* argv[])
     const double sfreq = pRaw->info.sfreq;
 
     // Three seconds of the first six MEG channels, read from the input and from the written file
-    const Raw filtered = read_raw_fif(parser.value(outputOption).toStdString()).value();
+    const Raw filtered = read_raw_fif(parser.value("fileOut")).value();
     const RowVectorXi shown = picks.head(std::min<Index>(6, picks.size()));
     const int offset = static_cast<int>(std::lround(20.0 * sfreq));
     const int length = static_cast<int>(std::lround(3.0 * sfreq));
@@ -237,7 +224,7 @@ int main(int argc, char* argv[])
         viz::FigureWriter::save(traces, "filtered_raw",
                                 std::format("Three seconds of six MEG channels of {} before (top) and after (bottom) the 5-15 Hz band-pass, each channel on the "
                                             "same scale in both: only the activity between 5 and 15 Hz remains.",
-                                            std::filesystem::path(parser.value(inputOption).toStdString()).filename().string()));
+                                            std::filesystem::path(parser.value("fileIn")).filename().string()));
     }
 
     // The magnitude response of the same kernel up to 50 Hz

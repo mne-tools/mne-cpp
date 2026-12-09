@@ -34,7 +34,6 @@
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QtMath>
 #include <numbers>
 
 //=============================================================================================================
@@ -75,7 +74,7 @@ int main(int argc, char* argv[])
     }
 
     //Generate hanning window
-    QPair<MatrixXd, VectorXd> tapers = Multitaper::generateTapers(iNSamples, "hanning");
+    std::pair<MatrixXd, VectorXd> tapers = Multitaper::generateTapers(iNSamples, "hanning");
     MatrixXd matTaps = tapers.first;
     VectorXd vecTapWeights = tapers.second;
     int iNfft = iNSamples;

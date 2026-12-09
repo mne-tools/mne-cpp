@@ -23,14 +23,6 @@
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtCore/QCoreApplication>
-#include <QCommandLineParser>
-#include <QDir>
-
-//=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
@@ -203,34 +195,24 @@ void write_cluster_figure(const Forward& clustered, int total, FreeSurferAnnotat
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Read Forward Example");
-    parser.addHelpOption();
+    CommandLineParser parser("Read Forward Example");
+    parser.add_help_option();
+    parser.add_option({{"fwd"}, "Path to the forward solution <file>.", "file", appDir + "/../resources/data/mne-cpp-test-data/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif"});
+    parser.add_option({{"surfType"}, "Surface type <type>.", "type", "orig"});
+    parser.add_option({{"annotType"}, "Annotation type <type>.", "type", "aparc"});
+    parser.add_option({{"subject"}, "Selected subject <subject>.", "subject", "sample"});
+    parser.add_option({{"subjectPath"}, "Selected subject path <subjectPath>.", "subjectPath", appDir + "/../resources/data/mne-cpp-test-data/subjects"});
+    parser.add_option({{"hemi"}, "Selected hemisphere <hemi>.", "hemi", "2"});
 
-    QCommandLineOption fwdFileOption("fwd", "Path to the forward solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif");
-    QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "orig");
-    QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc");
-    QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
-    QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects");
-    QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
-
-    parser.addOption(fwdFileOption);
-    parser.addOption(surfOption);
-    parser.addOption(annotOption);
-    parser.addOption(subjectOption);
-    parser.addOption(subjectPathOption);
-    parser.addOption(hemiOption);
-
-    parser.process(app);
+    parser.process(argc, argv, "ex_read_fwd", MNE_CPP_VERSION);
 
     //Load data
-    QFile t_fileForwardSolution(parser.value(fwdFileOption));
-    Forward t_Fwd(parser.value(fwdFileOption).toStdU16String());
+    Forward t_Fwd(path_from_utf8(parser.value("fwd")));
     if (t_Fwd.empty()) {
-        Log::warning("Could not read the forward solution {}", t_fileForwardSolution.fileName().toStdString());
+        Log::warning("Could not read the forward solution {}", parser.value("fwd"));
         return 1;
     }
 
@@ -244,7 +226,7 @@ int main(int argc, char* argv[])
     }
 
     // === Option to cluster forward solution ===
-    FreeSurferAnnotationSet t_annotationSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(annotOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
+    FreeSurferAnnotationSet t_annotationSet(parser.value("subject"), to_int(parser.value("hemi")).value_or(0), parser.value("annotType"), path_from_utf8(parser.value("subjectPath")));
 
     //
     // Cluster forward solution;
@@ -259,11 +241,11 @@ int main(int argc, char* argv[])
     Log::debug("col_names:");
     Log::debug("{}", join(t_clusteredFwd.sol.col_names, " "));
     Log::debug("write fwd data to ./test_fwd.txt ...");
-    mne::write_matrix(t_clusteredFwd.sol.data, QDir::temp().filePath("ex_read_fwd-clustered.txt").toStdString());
+    mne::write_matrix(t_clusteredFwd.sol.data, std::filesystem::temp_directory_path() / "ex_read_fwd-clustered.txt");
     Log::debug("[done]");
 
     if (viz::FigureWriter::enabled()) {
-        write_cluster_figure(t_clusteredFwd, t_Fwd.nsource, t_annotationSet, parser.value(subjectOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
+        write_cluster_figure(t_clusteredFwd, t_Fwd.nsource, t_annotationSet, parser.value("subject"), path_from_utf8(parser.value("subjectPath")));
     }
 
     return t_clusteredFwd.sol.ncol > 0 && t_clusteredFwd.sol.ncol < t_Fwd.sol.ncol ? 0 : 1;

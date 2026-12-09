@@ -24,21 +24,13 @@
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtCore/QCoreApplication>
-#include <QFile>
-#include <QCommandLineParser>
-#include <QFileInfo>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <filesystem>
 #include <format>
 #include <iostream>
 #include <string>
@@ -224,25 +216,20 @@ viz::DisplayList raw_panel(const std::string& title, std::vector<viz::TraceBuffe
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Read Write Raw Example");
-    parser.addHelpOption();
+    CommandLineParser parser("Read Write Raw Example");
+    parser.add_help_option();
+    parser.add_option({{"fileIn"}, "The input file <in>.", "in", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"});
+    parser.add_option({{"fileOut"}, "The output file <out>.", "out", appDir + "/../resources/data/MNE-sample-data/MEG/sample/test_output.fif"});
 
-    QCommandLineOption inputOption("fileIn", "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
-    QCommandLineOption outputOption("fileOut", "The output file <out>.", "out", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/test_output.fif");
-
-    parser.addOption(inputOption);
-    parser.addOption(outputOption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_read_write_raw", MNE_CPP_VERSION);
 
     // Init data loading and writing
-    QFile t_fileOut(parser.value(outputOption));
+    const std::filesystem::path t_fileOut = path_from_utf8(parser.value("fileOut"));
 
-    Raw raw = read_raw_fif(parser.value(inputOption).toStdString()).value();
+    Raw raw = read_raw_fif(parser.value("fileIn")).value();
 
     // Set up pick list: MEG + STI 014 - bad channels
     bool want_meg = true;
@@ -261,9 +248,9 @@ int main(int argc, char* argv[])
     }
 
     RowVectorXd cals;
-    auto outfid = FIFFStream::start_writing_raw(parser.value(outputOption).toStdString(), raw.info, cals /*, picks*/);
+    auto outfid = FIFFStream::start_writing_raw(parser.value("fileOut"), raw.info, cals /*, picks*/);
     if (!outfid) {
-        printf("Cannot write %s\n", t_fileOut.fileName().toUtf8().constData());
+        printf("Cannot write %s\n", parser.value("fileOut").c_str());
         return -1;
     }
 
@@ -313,7 +300,7 @@ int main(int argc, char* argv[])
     //! [read_write_raw_figure]
     // Five seconds of a few channels, read from the source and from the copy
     if (viz::FigureWriter::enabled()) {
-        Raw copy = read_raw_fif(parser.value(outputOption).toStdString()).value();
+        Raw copy = read_raw_fif(parser.value("fileOut")).value();
         const fiff_int_t segmentFirst = std::min(raw.first_samp + static_cast<fiff_int_t>(std::lround(30.0 * raw.info.sfreq)), raw.last_samp);
         const fiff_int_t segmentLast = std::min(segmentFirst + static_cast<fiff_int_t>(std::lround(5.0 * raw.info.sfreq)), raw.last_samp);
         MatrixXd source;
@@ -336,8 +323,8 @@ int main(int argc, char* argv[])
             const MatrixXd copiedRows = copied(rows, Eigen::placeholders::all);
             const double difference = (sourceRows - copiedRows).cwiseAbs().maxCoeff() / std::max(sourceRows.cwiseAbs().maxCoeff(), 1e-30);
             viz::DisplayList figure = viz::Canvas(980, 520, viz::Color::white()).take();
-            place(figure, raw_panel("Source: " + QFileInfo(parser.value(inputOption)).fileName().toStdString(), channels, sourceRows, segmentFirst, raw.first_samp, raw.info.sfreq, 490, 520), 0, 0);
-            place(figure, raw_panel("Copy: " + QFileInfo(parser.value(outputOption)).fileName().toStdString(), channels, copiedRows, segmentFirst, copy.first_samp, copy.info.sfreq, 490, 520), 490, 0);
+            place(figure, raw_panel("Source: " + utf8_from_path(path_from_utf8(parser.value("fileIn")).filename()), channels, sourceRows, segmentFirst, raw.first_samp, raw.info.sfreq, 490, 520), 0, 0);
+            place(figure, raw_panel("Copy: " + utf8_from_path(t_fileOut.filename()), channels, copiedRows, segmentFirst, copy.first_samp, copy.info.sfreq, 490, 520), 490, 0);
             viz::FigureWriter::save(figure, "source_and_copy",
                                     std::format("The same 5 s of {} channels in the source (left) and in the copy written buffer by buffer (right): {}.",
                                                 channels.size(), difference == 0.0 ? std::string("the samples are identical") : std::format("they differ by at most {:.1e} of the largest value, the precision of the float samples of the copy", difference)));

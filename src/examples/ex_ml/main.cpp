@@ -19,6 +19,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
 #include <mne/ml/ml.h>
 #include <mne/viz/viz.h>
 #ifdef MNE_USE_ONNXRUNTIME
@@ -26,21 +27,15 @@
 #endif
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QFile>
-#include <QTemporaryDir>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <memory>
 #include <print>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -72,7 +67,6 @@ bool expect(bool condition, std::string_view what)
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
     bool ok = true;
 
     //! [tensor_usage]
@@ -159,12 +153,11 @@ int main(int argc, char* argv[])
 #endif
 
     //! [model_trainer_usage]
-    QTemporaryDir dir;
-    QFile script(dir.filePath("train.py"));
-    const bool written = script.open(QIODevice::WriteOnly) && script.write("import sys\nprint('trained on', sys.argv[1], 'epochs')\n") > 0;
-    script.close();
+    const TemporaryDirectory dir("ex_ml");
+    const std::filesystem::path script = dir.file_path("train.py");
+    const bool written = write_text_file(script, "import sys\nprint('trained on', sys.argv[1], 'epochs')\n").has_value();
     ModelTrainer trainer; // runs python3; a venv and pip install are configured via mne::PythonRunnerConfig
-    const mne::PythonRunnerResult result = trainer.run(script.fileName().toStdString(), {"5"});
+    const mne::PythonRunnerResult result = trainer.run(utf8_from_path(script), {"5"});
     //! [model_trainer_usage]
     if (trainer.runner().is_python_available()) {
         ok &= expect(written && result.success && result.std_out == "trained on 5 epochs" && trainer.check_prerequisites({"json", "no_such_package_xyz"}) == mne::StringList{"no_such_package_xyz"},

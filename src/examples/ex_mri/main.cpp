@@ -20,20 +20,10 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/mri/mri.h>
 #include <mne/viz/viz.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QDir>
-#include <QFile>
-#include <QFileInfo>
-#include <QTemporaryDir>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -42,7 +32,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <memory>
 #include <print>
@@ -204,17 +196,13 @@ void write_slice_figure(const std::vector<float>& voxels, const std::array<int, 
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
-    QCommandLineParser parser;
-    QCommandLineOption dataOption("dataDir", "Directory with gradient.mgz and gradient.nii.gz <dir>.", "dir", MNE_EX_MRI_DATA_DIR);
-    QCommandLineOption t1Option("t1", "T1 volume <file> sliced for the figure; without it the fixture is sliced.", "file",
-                                QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/mri/T1.mgz");
-    QCommandLineOption cursorOption("cursor", "Surface RAS point <x,y,z> in mm the T1 slices go through.", "x,y,z", "-43,-15,35");
-    parser.addOption(dataOption);
-    parser.addOption(t1Option);
-    parser.addOption(cursorOption);
-    parser.process(app);
-    const QString dataDir = parser.value(dataOption);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
+    CommandLineParser parser;
+    parser.add_option({{"dataDir"}, "Directory with gradient.mgz and gradient.nii.gz <dir>.", "dir", MNE_EX_MRI_DATA_DIR});
+    parser.add_option({{"t1"}, "T1 volume <file> sliced for the figure; without it the fixture is sliced.", "file", appDir + "/../resources/data/MNE-sample-data/subjects/sample/mri/T1.mgz"});
+    parser.add_option({{"cursor"}, "Surface RAS point <x,y,z> in mm the T1 slices go through.", "x,y,z", "-43,-15,35"});
+    parser.process(argc, argv, "ex_mri", MNE_CPP_VERSION);
+    const std::string dataDir = parser.value("dataDir");
     bool ok = true;
 
     // nibabel affine of the fixture, in mm
@@ -224,7 +212,7 @@ int main(int argc, char* argv[])
     //! [mgh_reader_read]
     MRIVolume mgh;
     std::vector<mne::Transform> extraTransforms; // e.g. Talairach, if the footer names one
-    MGHReader::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);
+    MGHReader::read(dataDir + "/gradient.mgz", mgh, extraTransforms);
     const Matrix4f vox2ras = mgh.computeVox2Ras();            // scanner RAS, metres
     const std::vector<float> voxels = mgh.voxelDataAsFloat(); // x fastest
     //! [mgh_reader_read]
@@ -235,7 +223,7 @@ int main(int argc, char* argv[])
 
     //! [mri_volume_read]
     MRIVolume nifti;
-    nifti.read((dataDir + "/gradient.nii.gz").toStdString()); // the suffix selects the NIfTI reader
+    nifti.read(dataDir + "/gradient.nii.gz"); // the suffix selects the NIfTI reader
     //! [mri_volume_read]
     Matrix4f niftiMm = nifti.computeVox2Ras();
     niftiMm.block<3, 4>(0, 0) *= 1000.0f;
@@ -244,7 +232,7 @@ int main(int argc, char* argv[])
 
     //! [nifti_reader_read]
     MRIVolume direct;
-    NIfTIReader::read((dataDir + "/gradient.nii.gz").toStdString(), direct);
+    NIfTIReader::read(dataDir + "/gradient.nii.gz", direct);
     //! [nifti_reader_read]
     ok &= expect(direct.voxelDataAsFloat() == voxels, "NIfTIReader::read equals MRIVolume::read");
 
@@ -257,42 +245,45 @@ int main(int argc, char* argv[])
                  std::format("RAS (1, -0.5, -2) mm -> voxel ({}, {}, {}); three orthogonal planes", voxel(0), voxel(1), voxel(2)));
 
     // A COR set is 256 coronal 256x256 byte slices
-    QTemporaryDir dir;
-    const QString corDir = dir.filePath("T1");
-    QDir().mkpath(corDir);
+    const TemporaryDirectory dir("ex_mri");
+    const std::filesystem::path corDir = dir.file_path("T1");
+    std::filesystem::create_directories(corDir);
     for (int k = 0; k < 256; ++k) {
-        QFile slice(QString("%1/COR-%2").arg(corDir).arg(k + 1, 3, 10, QChar('0')));
-        if (!slice.open(QIODevice::WriteOnly) || slice.write(QByteArray(256 * 256, static_cast<char>(k))) != 256 * 256) {
-            std::println(stderr, "cannot write {}", slice.fileName().toStdString());
+        const std::filesystem::path slice = corDir / std::format("COR-{:03}", k + 1);
+        const std::vector<std::byte> pixels(256 * 256, static_cast<std::byte>(k));
+        if (!write_file_bytes(slice, pixels)) {
+            std::println(stderr, "cannot write {}", utf8_from_path(slice));
             return EXIT_FAILURE;
         }
     }
 
     //! [freesurfer_cor_reader_read]
     std::vector<MRISlice> corSlices;
-    FreeSurferCORReader::read(corDir.toStdString(), corSlices);
+    FreeSurferCORReader::read(utf8_from_path(corDir), corSlices);
     //! [freesurfer_cor_reader_read]
     ok &= expect(corSlices.size() == 256 && corSlices[7].pixels.size() == 256 * 256 && corSlices[7].pixels[0] == 7,
                  std::format("COR set: {} slices of 256x256, slice 7 holds 7", corSlices.size()));
 
     //! [cor_fiff_writer_write]
-    const QString corFif = dir.filePath("COR.fif");
-    CORFIFFWriter::write(corFif.toStdString(), corSlices, extraTransforms);
+    const std::filesystem::path corFif = dir.file_path("COR.fif");
+    CORFIFFWriter::write(utf8_from_path(corFif), corSlices, extraTransforms);
     //! [cor_fiff_writer_write]
-    ok &= expect(QFile(corFif).size() > 256 * 256 * 256, std::format("COR.fif written ({} bytes)", QFile(corFif).size()));
+    const std::uintmax_t corFifSize = std::filesystem::exists(corFif) ? std::filesystem::file_size(corFif) : 0;
+    ok &= expect(corFifSize > 256 * 256 * 256, std::format("COR.fif written ({} bytes)", corFifSize));
 
     //! [mri_slicer_figure]
     // The orthogonal slices of a T1 volume through a cursor in surface RAS, or of the fixture without one
     if (viz::FigureWriter::enabled()) {
-        const QStringList cursorValues = parser.value(cursorOption).split(',');
+        const StringList cursorValues = split(parser.value("cursor"), ',');
         Vector3f cursor = Vector3f::Zero();
-        for (int i = 0; i < 3 && i < cursorValues.size(); ++i) {
-            cursor(i) = 0.001f * cursorValues[i].toFloat();
+        for (int i = 0; i < 3 && i < std::ssize(cursorValues); ++i) {
+            cursor(i) = 0.001f * static_cast<float>(to_double(cursorValues[static_cast<std::size_t>(i)]).value_or(0.0));
         }
         MRIVolume t1;
         std::vector<mne::Transform> t1Transforms;
-        if (QFile::exists(parser.value(t1Option)) && MGHReader::read(parser.value(t1Option).toStdString(), t1, t1Transforms) && t1.isValid()) {
-            write_slice_figure(t1.voxelDataAsFloat(), t1.dims(), t1.computeVox2RasTkr(), cursor, QFileInfo(parser.value(t1Option)).fileName().toStdString(), "surface RAS");
+        const std::filesystem::path t1Path = path_from_utf8(parser.value("t1"));
+        if (std::filesystem::exists(t1Path) && MGHReader::read(parser.value("t1"), t1, t1Transforms) && t1.isValid()) {
+            write_slice_figure(t1.voxelDataAsFloat(), t1.dims(), t1.computeVox2RasTkr(), cursor, utf8_from_path(t1Path.filename()), "surface RAS");
         } else {
             write_slice_figure(voxels, mgh.dims(), vox2ras, ras, "the gradient.mgz fixture", "scanner RAS");
         }

@@ -23,20 +23,13 @@
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QTemporaryDir>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <print>
 #include <string>
@@ -121,13 +114,11 @@ viz::DisplayList overlay(const std::string& title, const MatrixXf& original, con
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
-    QCommandLineParser parser;
-    QCommandLineOption rootOption("bidsRoot", "BIDS dataset <dir>.", "dir",
-                                  QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/BIDS");
-    parser.addOption(rootOption);
-    parser.process(app);
-    const std::filesystem::path root = mne::path_from_utf8(parser.value(rootOption).toStdString());
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
+    CommandLineParser parser;
+    parser.add_option({{"bidsRoot"}, "BIDS dataset <dir>.", "dir", appDir + "/../resources/data/mne-cpp-test-data/BIDS"});
+    parser.process(argc, argv, "ex_bids", MNE_CPP_VERSION);
+    const std::filesystem::path root = mne::path_from_utf8(parser.value("bidsRoot"));
     bool ok = true;
 
     //! [bids_path_usage]
@@ -207,10 +198,10 @@ int main(int argc, char* argv[])
                  "BIDSRawData applies channels.tsv (bad P4), events.tsv, electrodes.tsv and the sidecar");
 
     //! [bids_raw_data_write]
-    QTemporaryDir out;
+    const TemporaryDirectory out("ex_bids");
     BIDSRawData::WriteOptions options;
     options.datasetName = "ex_bids";
-    const BIDSPath written = data.write(BIDSPath(mne::path_from_utf8(out.path().toStdString()), "01", "01", "rest", "ieeg", "ieeg", ".vhdr"), vhdr, options);
+    const BIDSPath written = data.write(BIDSPath(out.path(), "01", "01", "rest", "ieeg", "ieeg", ".vhdr"), vhdr, options);
     const BIDSRawData readBack = BIDSRawData::read(written);
     //! [bids_raw_data_write]
     // every EEG channel gets an electrodes.tsv row; the 10 measured positions must come back under the same names
@@ -220,12 +211,12 @@ int main(int argc, char* argv[])
             samePositions += after.name == before.name && std::fabs(*mne::to_double(after.x) - *mne::to_double(before.x)) + std::fabs(*mne::to_double(after.y) - *mne::to_double(before.y)) + std::fabs(*mne::to_double(after.z) - *mne::to_double(before.z)) < 1e-6;
         }
     }
-    ok &= expect(out.isValid() && written.exists() && readBack.is_valid() && readBack.raw.info.bads == data.raw.info.bads && readBack.events.size() == 4 && samePositions == 10,
+    ok &= expect(out.is_valid() && written.exists() && readBack.is_valid() && readBack.raw.info.bads == data.raw.info.bads && readBack.events.size() == 4 && samePositions == 10,
                  std::format("write() then read() keeps bads, events and {}/10 electrode positions", samePositions));
 
     // The same round trip for the EDF recording of sub-02; both copies must give back the samples of the originals
     const BIDSRawData edfData = BIDSRawData::read(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf"));
-    const BIDSPath edfWritten = edfData.write(BIDSPath(mne::path_from_utf8(out.path().toStdString()), "02", "01", "rest", "eeg", "eeg", ".edf"),
+    const BIDSPath edfWritten = edfData.write(BIDSPath(out.path(), "02", "01", "rest", "eeg", "eeg", ".edf"),
                                               BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path(), options);
     const BIDSRawData edfReadBack = BIDSRawData::read(edfWritten);
     const MatrixXf bvOriginal = brainVision.read_raw_segment(0, 2000); // 2 s

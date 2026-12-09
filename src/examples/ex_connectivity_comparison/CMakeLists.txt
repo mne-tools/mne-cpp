@@ -7,27 +7,11 @@
 cmake_minimum_required(VERSION 3.14)
 project(ex_connectivity_comparison LANGUAGES CXX)
 
-#Handle qt uic, moc, rrc automatically
-set(CMAKE_AUTOUIC ON)
-set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTORCC ON)
-
-set(QT_REQUIRED_COMPONENTS Core Widgets)
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
-
 set(SOURCES
     main.cpp
 )
 
-if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
-    qt_add_executable(${PROJECT_NAME} MANUAL_FINALIZATION ${SOURCES})
-else()
-    add_executable(${PROJECT_NAME} ${SOURCES})
-endif()
-
-set(QT_REQUIRED_COMPONENT_LIBS ${QT_REQUIRED_COMPONENTS})
-list(TRANSFORM QT_REQUIRED_COMPONENT_LIBS PREPEND "Qt${QT_VERSION_MAJOR}::")
+add_window_example(${PROJECT_NAME} ${SOURCES})
 
 set(MNE_LIBS_REQUIRED 
   mne_dsp
@@ -38,12 +22,10 @@ set(MNE_LIBS_REQUIRED
   mne_fs
   mne_base
     mne_math
-  mne_viz_qt
+  mne_viz
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    ex_brain_scene_window
-  ${QT_REQUIRED_COMPONENT_LIBS}
   ${MNE_LIBS_REQUIRED}
   Eigen3::Eigen
 )
@@ -56,10 +38,6 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
 install(TARGETS ${PROJECT_NAME}
     BUNDLE DESTINATION .
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
-
-if(QT_VERSION_MAJOR EQUAL 6)
-    qt_finalize_executable(${PROJECT_NAME})
-endif()
 
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)

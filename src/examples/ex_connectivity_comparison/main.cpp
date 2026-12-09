@@ -28,21 +28,9 @@
 #include <mne/fwd/fwd.h>
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
 #include <brain_scene_window.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
-#include <QCommandLineParser>
-#include <QSettings>
-#include <QDir>
-#include <QFile>
-#include <QObject>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -53,9 +41,11 @@
 #include <filesystem>
 #include <format>
 #include <limits>
-#include <memory>
 #include <map>
+#include <memory>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -63,7 +53,6 @@
 //=============================================================================================================
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace mne;
 using namespace Eigen;
 
@@ -234,102 +223,80 @@ bool writeComparisonFigures(const std::vector<ConnectivityNetwork>& networks, Fr
  */
 int main(int argc, char* argv[])
 {
-    QApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
 
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Connectivity Comparison Example");
-    parser.addHelpOption();
+    CommandLineParser parser("Connectivity Comparison Example");
+    parser.add_help_option();
+    parser.add_option({{"annotType"}, "FreeSurferAnnotation <type> (for source level usage only).", "type", "aparc.a2009s"});
+    parser.add_option({{"subj"}, "Selected <subject> (for source level usage only).", "subject", "sample"});
+    parser.add_option({{"subjDir"}, "Selected <subjectPath> (for source level usage only).", "subjectPath", appDir + "/../resources/data/MNE-sample-data/subjects"});
+    parser.add_option({{"fwd"}, "Path to forwad solution <file> (for source level usage only).", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif"});
+    parser.add_option({{"doSourceLoc"}, "Do source localization (for source level usage only).", "doSourceLoc", "true"});
+    parser.add_option({{"doClust"}, "Do clustering of source space (for source level usage only).", "doClust", "true"});
+    parser.add_option({{"cov"}, "Path to the covariance <file> (for source level usage only).", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif"});
+    parser.add_option({{"sourceLocMethod"}, "Inverse estimation <method> (for source level usage only), i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"});
+    parser.add_option({{"snr"}, "The SNR <value> used for computation (for source level usage only).", "value", "1.0"});
+    parser.add_option({{"aveIdx"}, "The average <index> to choose from the average file.", "index", "3"});
+    parser.add_option({{"coilType"}, "The coil <type> (for sensor level usage only), i.e. 'grad' or 'mag'.", "type", "grad"});
+    parser.add_option({{"chType"}, "The channel <type> (for sensor level usage only), i.e. 'eeg' or 'meg'.", "type", "meg"});
+    parser.add_option({{"eve"}, "Path to the event <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif"});
+    parser.add_option({{"fileIn"}, "Path to the raw <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"});
+    parser.add_option({{"tmin"}, "The time minimum value for averaging in seconds relativ to the trigger onset.", "value", "-0.1"});
+    parser.add_option({{"tmax"}, "The time maximum value for averaging in seconds relativ to the trigger onset.", "value", "0.4"});
+    parser.add_option({{"ntrials"}, "The number of averaged trials.", "value", "200"});
+    parser.add_option({{"freqmin"}, "The lower frequency bound for connectivity computation.", "value", "7.0"});
+    parser.add_option({{"freqmax"}, "The upper frequency bound for connectivity computation.", "value", "13.0"});
 
-    QCommandLineOption annotOption("annotType", "FreeSurferAnnotation <type> (for source level usage only).", "type", "aparc.a2009s");
-    QCommandLineOption sourceLocOption("doSourceLoc", "Do source localization (for source level usage only).", "doSourceLoc", "true");
-    QCommandLineOption clustOption("doClust", "Do clustering of source space (for source level usage only).", "doClust", "true");
-    QCommandLineOption sourceLocMethodOption("sourceLocMethod", "Inverse estimation <method> (for source level usage only), i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM");
-    QCommandLineOption snrOption("snr", "The SNR <value> used for computation (for source level usage only).", "value", "1.0");
-    QCommandLineOption evokedIndexOption("aveIdx", "The average <index> to choose from the average file.", "index", "3");
-    QCommandLineOption coilTypeOption("coilType", "The coil <type> (for sensor level usage only), i.e. 'grad' or 'mag'.", "type", "grad");
-    QCommandLineOption chTypeOption("chType", "The channel <type> (for sensor level usage only), i.e. 'eeg' or 'meg'.", "type", "meg");
-    QCommandLineOption tMinOption("tmin", "The time minimum value for averaging in seconds relativ to the trigger onset.", "value", "-0.1");
-    QCommandLineOption tMaxOption("tmax", "The time maximum value for averaging in seconds relativ to the trigger onset.", "value", "0.4");
-    QCommandLineOption eventsFileOption("eve", "Path to the event <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif");
-    QCommandLineOption rawFileOption("fileIn", "Path to the raw <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
-    QCommandLineOption subjectOption("subj", "Selected <subject> (for source level usage only).", "subject", "sample");
-    QCommandLineOption subjectPathOption("subjDir", "Selected <subjectPath> (for source level usage only).", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
-    QCommandLineOption fwdOption("fwd", "Path to forwad solution <file> (for source level usage only).", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif");
-    QCommandLineOption covFileOption("cov", "Path to the covariance <file> (for source level usage only).", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
-    QCommandLineOption trialOption("ntrials", "The number of averaged trials.", "value", "200");
-    QCommandLineOption freqMinOption("freqmin", "The lower frequency bound for connectivity computation.", "value", "7.0");
-    QCommandLineOption freqMaxOption("freqmax", "The upper frequency bound for connectivity computation.", "value", "13.0");
-    parser.addOption(annotOption);
-    parser.addOption(subjectOption);
-    parser.addOption(subjectPathOption);
-    parser.addOption(fwdOption);
-    parser.addOption(sourceLocOption);
-    parser.addOption(clustOption);
-    parser.addOption(covFileOption);
-    parser.addOption(sourceLocMethodOption);
-    parser.addOption(snrOption);
-    parser.addOption(evokedIndexOption);
-    parser.addOption(coilTypeOption);
-    parser.addOption(chTypeOption);
-    parser.addOption(eventsFileOption);
-    parser.addOption(rawFileOption);
-    parser.addOption(tMinOption);
-    parser.addOption(tMaxOption);
-    parser.addOption(trialOption);
-    parser.addOption(freqMinOption);
-    parser.addOption(freqMaxOption);
+    parser.add_option({{"backend"}, "Window of the brain scene: qt or sdl.", "name", "qt"});
 
-    QCommandLineOption backendOption("backend", "Window of the brain scene: qt or sdl.", "name", "qt");
-    parser.addOption(backendOption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_connectivity_comparison", MNE_CPP_VERSION);
 
     // Init from arguments
-    QString sAnnotType = parser.value(annotOption);
-    QString sSubj = parser.value(subjectOption);
-    QString sSubjDir = parser.value(subjectPathOption);
-    QString sFwd = parser.value(fwdOption);
-    QString sCov = parser.value(covFileOption);
-    QString sSourceLocMethod = parser.value(sourceLocMethodOption);
-    QString sCoilType = parser.value(coilTypeOption);
-    QString sChType = parser.value(chTypeOption);
-    QString sEve = parser.value(eventsFileOption);
-    QString sRaw = parser.value(rawFileOption);
-    float fTMin = parser.value(tMinOption).toFloat();
-    float fTMax = parser.value(tMaxOption).toFloat();
-    double dSnr = parser.value(snrOption).toDouble();
-    int iEvent = parser.value(evokedIndexOption).toInt();
-    int iNumTrials = parser.value(trialOption).toInt();
-    double dFreqMin = parser.value(freqMinOption).toDouble();
-    double dFreqMax = parser.value(freqMaxOption).toDouble();
+    std::string sAnnotType = parser.value("annotType");
+    std::string sSubj = parser.value("subj");
+    std::string sSubjDir = parser.value("subjDir");
+    std::string sFwd = parser.value("fwd");
+    std::string sCov = parser.value("cov");
+    std::string sSourceLocMethod = parser.value("sourceLocMethod");
+    std::string sCoilType = parser.value("coilType");
+    std::string sChType = parser.value("chType");
+    std::string sEve = parser.value("eve");
+    std::string sRaw = parser.value("fileIn");
+    float fTMin = static_cast<float>(to_double(parser.value("tmin")).value_or(0.0));
+    float fTMax = static_cast<float>(to_double(parser.value("tmax")).value_or(0.0));
+    double dSnr = to_double(parser.value("snr")).value_or(0.0);
+    int iEvent = to_int(parser.value("aveIdx")).value_or(0);
+    int iNumTrials = to_int(parser.value("ntrials")).value_or(0);
+    double dFreqMin = to_double(parser.value("freqmin")).value_or(0.0);
+    double dFreqMax = to_double(parser.value("freqmax")).value_or(0.0);
 
     bool bDoSourceLoc = false;
     bool bDoClust = false;
-    if (parser.value(sourceLocOption) == "false" || parser.value(sourceLocOption) == "0") {
+    if (parser.value("doSourceLoc") == "false" || parser.value("doSourceLoc") == "0") {
         bDoSourceLoc = false;
-    } else if (parser.value(sourceLocOption) == "true" || parser.value(sourceLocOption) == "1") {
+    } else if (parser.value("doSourceLoc") == "true" || parser.value("doSourceLoc") == "1") {
         bDoSourceLoc = true;
     }
 
-    if (parser.value(clustOption) == "false" || parser.value(clustOption) == "0") {
+    if (parser.value("doClust") == "false" || parser.value("doClust") == "0") {
         bDoClust = false;
-    } else if (parser.value(clustOption) == "true" || parser.value(clustOption) == "1") {
+    } else if (parser.value("doClust") == "true" || parser.value("doClust") == "1") {
         bDoClust = true;
     }
 
     //Set parameters
-    QList<MatrixXd> matDataList;
+    std::vector<MatrixXd> matDataList;
     MatrixXi events;
     RowVectorXi picks;
 
     Forward t_clusteredFwd;
     Forward t_Fwd;
 
-    FreeSurferSurfaceSet tSurfSetInflated(sSubj.toStdString(), 2, "inflated", sSubjDir.toStdU16String());
-    FreeSurferAnnotationSet tAnnotSet(sSubj.toStdString(), 2, sAnnotType.toStdString(), sSubjDir.toStdU16String());
+    FreeSurferSurfaceSet tSurfSetInflated(sSubj, 2, "inflated", path_from_utf8(sSubjDir));
+    FreeSurferAnnotationSet tAnnotSet(sSubj, 2, sAnnotType, path_from_utf8(sSubjDir));
 
-    Covariance noise_cov = read_cov(sCov.toStdString()).value();
+    Covariance noise_cov = read_cov(sCov).value();
 
     bool keep_comp = false;
     fiff_int_t dest_comp = 0;
@@ -337,7 +304,7 @@ int main(int argc, char* argv[])
     ConnectivityData conSettings;
 
     // Create sensor level data
-    Raw raw = read_raw_fif(sRaw.toStdString()).value();
+    Raw raw = read_raw_fif(sRaw).value();
 
     // Select bad channels
     //raw.info.bads << "MEG 2412" << "MEG 2413";
@@ -348,7 +315,7 @@ int main(int argc, char* argv[])
         raw.apply_gradient_compensation(dest_comp).value();
 
     // Read the events
-    events = read_events(sEve.toStdU16String()).value().events;
+    events = read_events(path_from_utf8(sEve)).value().events;
 
     // Read the epochs and reject bad epochs. Note, that SSPs are automatically applied to the data if activate_projections() was called beforehand.
     std::map<std::string, double> mapReject;
@@ -363,7 +330,7 @@ int main(int argc, char* argv[])
                                      iEvent,
                                      mapReject);
     data.dropRejected();
-    QPair<float, float> pair(fTMin, 0.0f);
+    std::pair<float, float> pair(fTMin, 0.0f);
     data.applyBaselineCorrection(pair);
 
     Evoked evoked = data.average(raw.info,
@@ -376,11 +343,14 @@ int main(int argc, char* argv[])
         if (name.find("EOG") != std::string::npos)
             exclude.push_back(name);
 
+    const auto containsNoCase = [](const std::string& text, std::string_view part) {
+        return to_lower(text).find(to_lower(part)) != std::string::npos;
+    };
     if (!bDoSourceLoc) {
         // Pick relevant channels
-        if (sChType.contains("EEG", Qt::CaseInsensitive)) {
+        if (containsNoCase(sChType, "EEG")) {
             picks = raw.info.pick_types(false, true, false, {}, exclude);
-        } else if (sCoilType.contains("grad", Qt::CaseInsensitive)) {
+        } else if (containsNoCase(sCoilType, "grad")) {
             // Only pick every second gradiometer which are not marked as bad.
             RowVectorXi picksTmp = raw.info.pick_types("grad", false, false);
             picks.resize(0);
@@ -391,7 +361,7 @@ int main(int argc, char* argv[])
                     picks(picks.cols() - 1) = picksTmp(i);
                 }
             }
-        } else if (sCoilType.contains("mag", Qt::CaseInsensitive)) {
+        } else if (containsNoCase(sCoilType, "mag")) {
             picks = raw.info.pick_types("mag", false, false, {}, exclude);
         }
 
@@ -405,20 +375,20 @@ int main(int argc, char* argv[])
         for (int i = 0; i < std::ssize(data); ++i) {
             matData.resize(iNumberRows, data.at(i)->data.cols());
 
-            for (qint32 j = 0; j < iNumberRows; ++j) {
+            for (int j = 0; j < iNumberRows; ++j) {
                 matData.row(j) = data.at(i)->data.row(picks(j));
             }
-            matDataList << matData;
+            matDataList.push_back(matData);
         }
     } else {
         //Create source level data
-        t_Fwd = Forward(sFwd.toStdU16String(), {.surf_ori = true});
+        t_Fwd = Forward(path_from_utf8(sFwd), {.surf_ori = true});
 
         // Load data
         SourceEstimate sourceEstimate;
 
         double lambda2 = 1.0 / pow(dSnr, 2);
-        QString method(sSourceLocMethod);
+        const std::string& method = sSourceLocMethod;
 
         // regularize noise covariance
         noise_cov = noise_cov.regularize(raw.info,
@@ -441,7 +411,7 @@ int main(int argc, char* argv[])
                                          0.8f);
 
         // Compute inverse solution
-        MinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
+        MinimumNorm minimumNorm(inverse_operator, lambda2, method);
         minimumNorm.doInverseSetup(1, true);
 
         picks = raw.info.pick_types("all", true, false, {}, exclude);
@@ -455,11 +425,11 @@ int main(int argc, char* argv[])
             if (sourceEstimate.empty()) {
                 printf("Source estimate is empty");
             } else {
-                matDataList << sourceEstimate.data;
+                matDataList.push_back(sourceEstimate.data);
             }
         }
 
-        MinimumNorm minimumNormEvoked(inverse_operator, lambda2, method.toStdString());
+        MinimumNorm minimumNormEvoked(inverse_operator, lambda2, method);
         sourceEstimateEvoked = minimumNormEvoked.calculateInverse(evoked, false);
 
         // Generate network nodes
@@ -469,7 +439,7 @@ int main(int argc, char* argv[])
     // Compute the connectivity estimates for the methods to be compared
     conSettings.setConnectivityMethods({"COH", "COR", "XCOR", "PLI", "IMAGCOH", "PLV", "WPLI", "USPLI", "DSWPLI"});
 
-    iNumTrials = qMin(iNumTrials, matDataList.size());
+    iNumTrials = std::min(iNumTrials, static_cast<int>(matDataList.size()));
     for (int i = 0; i < iNumTrials; i++) {
         // Only calculate connectivity for post stim
         int samplesToCutOut = abs(fTMin * raw.info.sfreq);
@@ -515,9 +485,14 @@ int main(int argc, char* argv[])
         return writeComparisonFigures(lNetworks, bDoSourceLoc ? &tSurfSetInflated : nullptr, iNumTrials) ? 0 : 1;
     }
 
-    // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
+    // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window, whose event loop runs the tasks
+    // the view hands over from its loading threads
+    const std::unique_ptr<WorkbenchHost> host = make_window_host(parser.value("backend"), "MNE-CPP connectivity comparison");
+    if (!host) {
+        return 1;
+    }
     BrainSceneTree sceneTree;
-    BrainSceneView brainView(queued_dispatcher(&a));
+    BrainSceneView brainView(host_dispatcher(*host));
     BrainSceneTree* pModel = &sceneTree;
     BrainSceneView* pBrainView = &brainView;
     pBrainView->setTree(pModel);
@@ -530,27 +505,26 @@ int main(int argc, char* argv[])
 
     // Create ConnectivitySettingsView as standalone widget
     auto pConnPanel = std::make_shared<ConnectivityPanel>();
-    // The panel draws in the same window as the brain scene and keeps its settings between runs
-    QSettings settings(QStringLiteral("MNECPP"));
-    QtSettingsStore store(settings);
+    // The panel draws in the same window as the brain scene and keeps its settings between runs in a JSON file
+    FileSettingsStore store(user_settings_dir() / "examples" / "ex_connectivity_comparison.json");
     pConnPanel->load(store, "EX_CONNECTIVITY_COMP");
     PanelView connSettingsView(pConnPanel);
     pConnPanel->set_number_trials(iNumTrials);
     pConnPanel->set_frequency_band(dFreqMin, dFreqMax);
 
     //Read and show sensor helmets
-    if (!bDoSourceLoc && sChType.contains("meg", Qt::CaseInsensitive)) {
-        pBrainView->loadSensors((QCoreApplication::applicationDirPath() + "/../resources/general/sensorSurfaces/306m_rt.fif").toStdU16String());
+    if (!bDoSourceLoc && containsNoCase(sChType, "meg")) {
+        pBrainView->loadSensors(path_from_utf8(appDir + "/../resources/general/sensorSurfaces/306m_rt.fif"));
     } else {
         // Add source estimate for source-level visualization
         // Add hemisphere surfaces
         for (auto it = tSurfSetInflated.data().cbegin(); it != tSurfSetInflated.data().cend(); ++it) {
             int hIdx = it->first;
-            QString hemi = (it->second.hemi() == 0) ? "lh" : "rh";
-            QString surfType = QString::fromStdString(it->second.surf().empty() ? "inflated" : it->second.surf());
-            pModel->addSurface("sample", hemi.toStdString(), surfType.toStdString(), it->second);
+            std::string hemi = (it->second.hemi() == 0) ? "lh" : "rh";
+            std::string surfType = it->second.surf().empty() ? "inflated" : it->second.surf();
+            pModel->addSurface("sample", hemi, surfType, it->second);
             if (tAnnotSet.size() > hIdx)
-                pModel->addAnnotation("sample", hemi.toStdString(), tAnnotSet[hIdx]);
+                pModel->addAnnotation("sample", hemi, tAnnotSet[hIdx]);
         }
 
         // Load source estimate and configure
@@ -575,7 +549,10 @@ int main(int argc, char* argv[])
     };
     pConnPanel->set_callbacks(std::move(connCallbacks));
 
-    const int result = show_tiles(parser.value(backendOption).toStdString().c_str(), {{"Brain", pBrainView}, {"Connectivity", &connSettingsView}}, "MNE-CPP connectivity comparison");
+    TileWorkspace workspace;
+    add_tiles(workspace, {{"Brain", pBrainView}, {"Connectivity", &connSettingsView}});
+    const int result = run_window(*host, workspace);
     pConnPanel->save(store, "EX_CONNECTIVITY_COMP");
+    store.save();
     return result;
 }

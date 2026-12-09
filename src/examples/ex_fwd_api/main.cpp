@@ -26,23 +26,14 @@
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-#include <QTemporaryDir>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
 #include <array>
-#include <vector>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <memory>
 #include <numbers>
@@ -50,6 +41,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -247,19 +239,17 @@ void write_field_figure(const Info& info, const std::vector<ChannelInfo>& meg, c
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
-    QCommandLineParser parser;
-    QCommandLineOption dataOption("data", "MNE-CPP test data <dir>.", "dir",
-                                  QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data");
-    parser.addOption(dataOption);
-    parser.process(app);
-    const QString data = parser.value(dataOption);
-    const QString coilDefs = QCoreApplication::applicationDirPath() + "/../resources/general/coilDefinitions/coil_def.dat";
-    QTemporaryDir tmp;
-    bool ok = tmp.isValid();
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
+    CommandLineParser parser;
+    parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", appDir + "/../resources/data/mne-cpp-test-data"});
+    parser.process(argc, argv, "ex_fwd_api", MNE_CPP_VERSION);
+    const std::string data = parser.value("data");
+    const std::string coilDefs = appDir + "/../resources/general/coilDefinitions/coil_def.dat";
+    const TemporaryDirectory tmp("ex_fwd_api");
+    bool ok = tmp.is_valid();
 
-    QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
-    const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
+    const std::string rawFile = data + "/MEG/sample/sample_audvis_trunc_raw.fif";
+    const Raw raw = read_raw_fif(rawFile).value();
     std::vector<ChannelInfo> meg;
     std::vector<ChannelInfo> goodMeg;
     std::vector<ChannelInfo> eeg;
@@ -279,7 +269,7 @@ int main(int argc, char* argv[])
     const Vector3f Q = Vector3f(0.3f, -0.4f, 0.866f).normalized();
 
     //! [fwd_coil_set_usage]
-    auto templates = SensorCoilSet::read_coil_defs(coilDefs.toStdU16String()); // integration points per coil type
+    auto templates = SensorCoilSet::read_coil_defs(path_from_utf8(coilDefs)); // integration points per coil type
     auto coils = templates->create_meg_coils(meg, static_cast<int>(meg.size()), FWD_COIL_ACCURACY_ACCURATE, raw.info.dev_head_t);
     const SensorCoil& first = *coils->coils[0]; // MEG 0113 in head coordinates
     //! [fwd_coil_set_usage]
@@ -288,9 +278,9 @@ int main(int argc, char* argv[])
                  "SensorCoilSet/SensorCoil: 306 accurate MEG coils, MEG0113 a planar gradiometer with 8 points");
 
     //! [fwd_bem_model_usage]
-    auto bem = ConductorModel::fwd_bem_load_homog_surface((data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String());
-    bem->fwd_bem_load_recompute_solution((data + "/subjects/sample/bem/sample-5120-bem-sol.fif").toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
-    bem->fwd_bem_set_head_mri_t(read_trans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value());
+    auto bem = ConductorModel::fwd_bem_load_homog_surface(path_from_utf8(data + "/subjects/sample/bem/sample-5120-bem.fif"));
+    bem->fwd_bem_load_recompute_solution(path_from_utf8(data + "/subjects/sample/bem/sample-5120-bem-sol.fif"), FWD_BEM_LINEAR_COLL, 0);
+    bem->fwd_bem_set_head_mri_t(read_trans(path_from_utf8(data + "/MEG/sample/all-trans.fif"), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value());
     bem->fwd_bem_specify_coils(coils.get()); // stores a BEMCoilSolution per coil set in coils->user_data
     VectorXf B(coils->ncoil());
     ConductorModel::fwd_bem_field(rd, Q, *coils, B, bem.get()); // T per A m
@@ -327,22 +317,22 @@ int main(int argc, char* argv[])
 
     //! [compute_fwd_usage]
     // mne_forward_solution --meg --eeg --accurate --label V1-lh.label with sphere models instead of a BEM
-    const QString label = tmp.filePath("V1-lh.label"); // the hemisphere is taken from the "-lh.label" suffix
-    QFile::copy(data + "/subjects/sample/label/lh.V1.label", label);
+    const std::filesystem::path label = tmp.file_path("V1-lh.label"); // the hemisphere is taken from the "-lh.label" suffix
+    std::filesystem::copy_file(path_from_utf8(data + "/subjects/sample/label/lh.V1.label"), label);
     auto settings = std::make_shared<ForwardSolverSettings>();
     settings->include_meg = true;
     settings->include_eeg = true;
     settings->accurate = true;
-    settings->srcname = (data + "/subjects/sample/bem/sample-oct-6-src.fif").toStdString();
-    settings->measname = rawFile.fileName().toStdString();
-    settings->mriname = (data + "/MEG/sample/all-trans.fif").toStdString();
+    settings->srcname = data + "/subjects/sample/bem/sample-oct-6-src.fif";
+    settings->measname = rawFile;
+    settings->mriname = data + "/MEG/sample/all-trans.fif";
     settings->r0 = origin;
     settings->eeg_sphere_rad = 0.09f;
     settings->mindist = 0.0f;
     settings->filter_spaces = false;
-    settings->labels = {label.toStdU16String()};
+    settings->labels = {label};
     settings->nlabel = 1;
-    settings->solname = tmp.filePath("V1-fwd.fif").toStdString();
+    settings->solname = utf8_from_path(tmp.file_path("V1-fwd.fif"));
     settings->pInfo = std::make_shared<Info>(raw.info);
     settings->checkIntegrity();
     auto fwd = std::make_shared<ForwardSolver>(settings)->calculateFwd();
@@ -366,8 +356,8 @@ int main(int argc, char* argv[])
         Vector3f sphereOrigin = origin;
         VectorXf sphereField(coils->ncoil());
         ConductorModel::fwd_sphere_field(rd, Q, *coils, sphereField, sphereOrigin.data());
-        const mne::Transform mriHead = read_trans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
-        write_model_figure((data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String(), mriHead, raw.info, rd, Q, sphere->r0, 0.09f);
+        const mne::Transform mriHead = read_trans(path_from_utf8(data + "/MEG/sample/all-trans.fif"), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
+        write_model_figure(path_from_utf8(data + "/subjects/sample/bem/sample-5120-bem.fif"), mriHead, raw.info, rd, Q, sphere->r0, 0.09f);
         write_field_figure(raw.info, meg, sphereField, B);
     }
     //! [fwd_figures]

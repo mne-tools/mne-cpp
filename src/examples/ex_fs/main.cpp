@@ -26,29 +26,22 @@
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QDataStream>
-#include <QFile>
-#include <QTemporaryDir>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <functional>
 #include <memory>
 #include <print>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -75,25 +68,28 @@ bool expect(bool condition, std::string_view what)
 /**
  * Writes a 4x4x4 uchar MGH volume with 2 mm voxels whose voxel (0,0,0) sits at RAS (-4,-4,-4) mm.
  */
-bool writeAtlas(const QString& path)
+bool writeAtlas(const std::filesystem::path& path)
 {
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly)) {
+    auto file = FileByteStream::open(path, FileByteStream::Mode::Write);
+    if (!file) {
         return false;
     }
-    QDataStream out(&file);
-    out.setByteOrder(QDataStream::BigEndian);
-    out.setFloatingPointPrecision(QDataStream::SinglePrecision);
-    out << qint32(1) << qint32(4) << qint32(4) << qint32(4) << qint32(1) << qint32(0) << qint32(0) << qint16(1);
-    out << 2.0f << 2.0f << 2.0f;                                                 // voxel size
-    out << 1.0f << 0.0f << 0.0f << 0.0f << 1.0f << 0.0f << 0.0f << 0.0f << 1.0f; // direction cosines
-    out << 0.0f << 0.0f << 0.0f;                                                 // centre RAS
-    file.write(QByteArray(284 - 90, '\0'));
-    QByteArray voxels(64, '\0');
-    voxels[0] = 17;                   // (0,0,0): Left-Hippocampus
-    voxels[3 + 4 * (2 + 4 * 1)] = 53; // (3,2,1): Right-Hippocampus
-    file.write(voxels);
-    return true;
+    bool ok = true;
+    for (const std::int32_t value : {1, 4, 4, 4, 1, 0, 0}) {
+        ok &= file->write_big_endian(value);
+    }
+    ok &= file->write_big_endian(std::int16_t(1));
+    const std::array<float, 15> geometry{2.0f, 2.0f, 2.0f,                                     // voxel size
+                                         1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, // direction cosines
+                                         0.0f, 0.0f, 0.0f};                                    // centre RAS
+    ok &= file->write_big_endian(geometry.data(), geometry.size());
+    const std::vector<std::byte> padding(284 - 90, std::byte{0});
+    ok &= file->write(padding.data(), padding.size()) == padding.size();
+    std::array<std::byte, 64> voxels{};
+    voxels[0] = std::byte{17};                   // (0,0,0): Left-Hippocampus
+    voxels[3 + 4 * (2 + 4 * 1)] = std::byte{53}; // (3,2,1): Right-Hippocampus
+    ok &= file->write(voxels.data(), voxels.size()) == voxels.size();
+    return ok;
 }
 
 
@@ -209,21 +205,17 @@ void writeCurvatureFigure(const VectorXf& curv, const std::string& name)
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
-    QCommandLineParser parser;
-    QCommandLineOption subjectsOption("subjectsDir", "FreeSurfer <dir>.", "dir",
-                                      QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects");
-    QCommandLineOption inflatedOption("inflatedSubjectsDir", "FreeSurfer <dir> with the inflated surfaces of 'sample', for the figure.", "dir",
-                                      QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
-    parser.addOption(subjectsOption);
-    parser.addOption(inflatedOption);
-    parser.process(app);
-    const QString subjectsDir = parser.value(subjectsOption);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
+    CommandLineParser parser;
+    parser.add_option({{"subjectsDir"}, "FreeSurfer <dir>.", "dir", appDir + "/../resources/data/mne-cpp-test-data/subjects"});
+    parser.add_option({{"inflatedSubjectsDir"}, "FreeSurfer <dir> with the inflated surfaces of 'sample', for the figure.", "dir", appDir + "/../resources/data/MNE-sample-data/subjects"});
+    parser.process(argc, argv, "ex_fs", MNE_CPP_VERSION);
+    const std::string subjectsDir = parser.value("subjectsDir");
     bool ok = true;
 
     //! [fs_surface_read]
-    FreeSurferSurface white("sample", 0, "white", subjectsDir.toStdU16String()); // lh = 0, rh = 1; curvature is loaded alongside
-    const MatrixX3f& rr = white.rr();                                            // vertices (metres)
+    FreeSurferSurface white("sample", 0, "white", path_from_utf8(subjectsDir)); // lh = 0, rh = 1; curvature is loaded alongside
+    const MatrixX3f& rr = white.rr();                                           // vertices (metres)
     const MatrixX3i& tris = white.tris();
     const VectorXf& curv = white.curv();
     //! [fs_surface_read]
@@ -232,12 +224,12 @@ int main(int argc, char* argv[])
                  std::format("lh.white: {} vertices, {} triangles, first vertex and curvature = nibabel", rr.rows(), tris.rows()));
 
     //! [fs_surface_set_read]
-    FreeSurferSurfaceSet both("sample", 2, "white", subjectsDir.toStdU16String()); // 2 = both hemispheres
+    FreeSurferSurfaceSet both("sample", 2, "white", path_from_utf8(subjectsDir)); // 2 = both hemispheres
     //! [fs_surface_set_read]
     ok &= expect(both.size() == 2 && both[0].rr().rows() == 155407, std::format("FreeSurferSurfaceSet holds {} hemispheres", both.size()));
 
     //! [fs_annotation_read]
-    FreeSurferAnnotation aparc("sample", 0, "aparc", subjectsDir.toStdU16String());
+    FreeSurferAnnotation aparc("sample", 0, "aparc", path_from_utf8(subjectsDir));
     FreeSurferColorTable& colors = aparc.getColortable();
     std::vector<Label> regions;
     std::vector<RowVector4i> regionColors;
@@ -254,13 +246,13 @@ int main(int argc, char* argv[])
                  std::format("aparc: {} colour-table entries, precentral {} vertices (9505)", colors.getNames().size(), precentral >= 0 ? regions[precentral].vertices.size() : -1));
 
     //! [fs_annotation_set_read]
-    FreeSurferAnnotationSet parcellation("sample", 2, "aparc", subjectsDir.toStdU16String());
+    FreeSurferAnnotationSet parcellation("sample", 2, "aparc", path_from_utf8(subjectsDir));
     //! [fs_annotation_set_read]
     ok &= expect(parcellation.size() == 2, "FreeSurferAnnotationSet holds both hemispheres");
 
     //! [fs_label_read]
     Label v1;
-    Label::read((subjectsDir + "/sample/label/lh.V1.label").toStdU16String(), v1);
+    Label::read(path_from_utf8(subjectsDir + "/sample/label/lh.V1.label"), v1);
     //! [fs_label_read]
     // File order (mne.read_label sorts): first vertex 1093 at (-15.435, -83.078, -1.042) mm
     ok &= expect(v1.vertices.size() == 5638 && v1.vertices(0) == 1093 && (v1.pos.row(0) - RowVector3f(-0.015435f, -0.083078f, -0.001042f)).norm() < 1e-6f,
@@ -271,20 +263,21 @@ int main(int argc, char* argv[])
     const std::vector<Label> parts = LabelUtils::splitLabel(v1, white);
     //! [fs_label_utils_usage]
     // Closed form on the mesh graph (scipy.sparse.csgraph): one ring adds 447 vertices; components of 5635, 2 and 1
-    QList<int> sizes;
+    std::vector<int> sizes;
+    sizes.reserve(parts.size());
     for (const Label& part : parts) {
-        sizes.append(part.vertices.size());
+        sizes.push_back(static_cast<int>(part.vertices.size()));
     }
     std::sort(sizes.begin(), sizes.end(), std::greater<int>());
-    ok &= expect(grown.vertices.size() - v1.vertices.size() == 447 && sizes == QList<int>({5635, 2, 1}),
+    ok &= expect(grown.vertices.size() - v1.vertices.size() == 447 && sizes == std::vector<int>{5635, 2, 1},
                  std::format("growLabel adds {} vertices (447); splitLabel parts {}", grown.vertices.size() - v1.vertices.size(), sizes.size()));
 
     //! [fs_atlas_lookup_usage]
-    QTemporaryDir dir;
-    const QString atlasPath = dir.filePath("atlas.mgh"); // normally aparc+aseg.mgz
+    const TemporaryDirectory dir("ex_fs");
+    const std::filesystem::path atlasPath = dir.file_path("atlas.mgh"); // normally aparc+aseg.mgz
     writeAtlas(atlasPath);
     AtlasLookup atlas;
-    atlas.load(atlasPath.toStdU16String());
+    atlas.load(atlasPath);
     const std::vector<Vector3f> points{Vector3f(-4.0f, -4.0f, -4.0f), Vector3f(2.0f, 0.0f, -2.0f), Vector3f(0.0f, 0.0f, 0.0f)};
     const std::vector<std::string> regionsAt = atlas.labels_for_positions(points);
     //! [fs_atlas_lookup_usage]
@@ -295,7 +288,7 @@ int main(int argc, char* argv[])
     // Figures: the parcellation on the inflated surfaces (the white ones without the MNE sample data) and the
     // curvature histogram
     if (mne::viz::FigureWriter::enabled()) {
-        FreeSurferSurfaceSet inflated("sample", 2, "inflated", parser.value(inflatedOption).toStdU16String());
+        FreeSurferSurfaceSet inflated("sample", 2, "inflated", path_from_utf8(parser.value("inflatedSubjectsDir")));
         writeParcellationFigure(inflated.size() == 2 ? inflated : both, parcellation, "aparc");
         writeCurvatureFigure(curv, "lh.white");
     }

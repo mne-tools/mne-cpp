@@ -20,35 +20,28 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
 #include <mne/channels/channels.h>
 #include <mne/core/core.h>
 #include <mne/io/io.h>
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-#include <QTemporaryDir>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <sstream>
 #include <array>
 #include <cmath>
-#include <format>
 #include <cstdlib>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <memory>
 #include <print>
+#include <sstream>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -192,19 +185,17 @@ void write_sensor_figure(const Info& info)
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
-    QCommandLineParser parser;
-    QCommandLineOption dataOption("data", "Sample MEG <dir>.", "dir",
-                                  QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample");
-    parser.addOption(dataOption);
-    parser.process(app);
-    const QString dir = parser.value(dataOption);
-    QTemporaryDir tmp;
-    bool ok = tmp.isValid();
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
+    CommandLineParser parser;
+    parser.add_option({{"data"}, "Sample MEG <dir>.", "dir", appDir + "/../resources/data/mne-cpp-test-data/MEG/sample"});
+    parser.process(argc, argv, "ex_core_api", MNE_CPP_VERSION);
+    const std::string dir = parser.value("data");
+    const TemporaryDirectory tmp("ex_core_api");
+    bool ok = tmp.is_valid();
 
     //! [fiff_info_usage]
-    Raw raw = read_raw_fif((dir + "/sample_audvis_trunc_raw.fif").toStdString()).value(); // reads the measurement info, raw data is read on demand
-    const Info& info = raw.info;                                                          // channels, sampling rate, bads, projectors, digitizer, transforms
+    Raw raw = read_raw_fif(dir + "/sample_audvis_trunc_raw.fif").value(); // reads the measurement info, raw data is read on demand
+    const Info& info = raw.info;                                          // channels, sampling rate, bads, projectors, digitizer, transforms
     const ChannelInfo& first = info.chs[0];
     const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads); // good MEG channels
     //! [fiff_info_usage]
@@ -223,7 +214,7 @@ int main(int argc, char* argv[])
     ok &= expect(digitizer.size() == 146 && cardinal.size() == 3 && cardinal[0].ident == FIFFV_POINT_LPA && std::fabs(cardinal[0].r[0] + 0.07137661f) < 1e-7f,
                  "DigPointSet/DigPoint: 146 points, LPA at x = -71.38 mm");
 
-    const std::filesystem::path datPath = tmp.filePath("electrodes.dat").toStdString();
+    const std::filesystem::path datPath = tmp.file_path("electrodes.dat");
     std::ofstream(datPath) << "Nz 78 0 0.1 0\nLPA 76 -0.08 0 0\nRPA 82 0.08 0 0\nFz 1 0 0.06 0.08\nCz 2 0 0 0.1\n";
     //! [fiff_dig_montage_usage]
     const auto montage = read_dig_dat(datPath); // mne::Expected, like mne.channels.read_dig_dat
@@ -233,7 +224,7 @@ int main(int argc, char* argv[])
                  "DigMontage: the Neuroscan .dat file holds Fz and Cz after LPA, nasion and RPA");
 
     //! [fiff_coord_trans_usage]
-    const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
+    const std::filesystem::path trans = path_from_utf8(dir + "/all-trans.fif");
     const mne::Transform headToMri = read_trans(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value(); // throws mne::Error if it is missing
     const mne::Transform devHead = info.dev_head_t;                                                // device -> head, from the measurement info
     float r[3] = {0.0f, 0.0f, 0.0f};
@@ -254,9 +245,9 @@ int main(int argc, char* argv[])
     //! [fiff_coord_trans_set_usage]
     // Head -> MRI -> RAS -> MNI Talairach -> Talairach, as mne_analyze reports a picked location
     TransformSet chain;
-    read_trans_chain((dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif").toStdString(), chain); // surface RAS -> RAS of the MRI set
-    read_trans_chain((dir + "/all-trans.fif").toStdString(), chain);                                         // the coregistration, head -> MRI
-    chain.addTalairach(read_mni_transform(MNE_TALAIRACH_XFM));                                               // the subject's mri/transforms/talairach.xfm
+    read_trans_chain(dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif", chain); // surface RAS -> RAS of the MRI set
+    read_trans_chain(dir + "/all-trans.fif", chain);                                         // the coregistration, head -> MRI
+    chain.addTalairach(read_mni_transform(MNE_TALAIRACH_XFM));                               // the subject's mri/transforms/talairach.xfm
     MatrixX3f headPoints(1, 3);
     headPoints << 0.03f, -0.02f, 0.12f;
     const MatrixX3f mni = chain.headToMni(headPoints);
@@ -275,7 +266,7 @@ int main(int argc, char* argv[])
                  "Projection/NamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
 
     //! [fiff_cov_usage]
-    Covariance cov = read_cov((dir + "/sample_audvis-cov.fif").toStdString()).value();
+    Covariance cov = read_cov(dir + "/sample_audvis-cov.fif").value();
     const Covariance megCov = cov.pick_channels(StringList(info.ch_names.begin() + 0, info.ch_names.begin() + 0 + 306), cov.bads); // good MEG channels only
     //! [fiff_cov_usage]
     // mne.read_cov: dim 366, nfree 15972, 2 bads, 4 projectors, C[0, 0] = 2.272355891906954e-23
@@ -284,7 +275,7 @@ int main(int argc, char* argv[])
 
     //! [fiff_events_usage]
     const Events events = Events::find_events(raw, "STI 014").value(); // rising edges, like mne.find_events
-    const std::string eventPath = tmp.filePath("sample-eve.fif").toStdString();
+    const std::string eventPath = utf8_from_path(tmp.file_path("sample-eve.fif"));
     const bool eventsWritten = write_events(eventPath, events).has_value();
     const Events eventsBack = read_events(eventPath).value(); // mne.read_events reads this file too
     //! [fiff_events_usage]
@@ -296,7 +287,7 @@ int main(int argc, char* argv[])
     MatrixXi firstThree = events.events.topRows(3);
     Annotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
     annotations.append(0.5, 1.0, "BAD_blink"); // onset s, duration s, description
-    const std::filesystem::path csv = tmp.filePath("annot.csv").toStdString();
+    const std::filesystem::path csv = tmp.file_path("annot.csv");
     const bool annotationsWritten = write_annotations(csv, annotations).has_value();
     const Annotations annotationsBack = read_annotations(csv).value(); // value() throws mne::Error
     const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("auditory"), info.sfreq, {{"auditory/left", 1}, {"auditory/right", 2}}, raw.first_samp);
@@ -306,7 +297,7 @@ int main(int argc, char* argv[])
                  "Annotations: events become onsets in seconds and back, with descriptions as codes");
 
     //! [fiff_evoked_set_usage]
-    EvokedSet evokedSet = read_evokeds((dir + "/sample_audvis-ave.fif").toStdU16String()).value(); // all conditions of an -ave.fif file
+    EvokedSet evokedSet = read_evokeds(path_from_utf8(dir + "/sample_audvis-ave.fif")).value(); // all conditions of an -ave.fif file
     const Evoked& leftAuditory = evokedSet.evoked[0];
     //! [fiff_evoked_set_usage]
     // mne.read_evokeds: 4 conditions, "Left Auditory" nave 55, 376 x 421 samples starting at -0.1998 s
@@ -314,7 +305,7 @@ int main(int argc, char* argv[])
                  "EvokedSet/Evoked: 4 conditions; Left Auditory averages 55 epochs over 421 samples");
 
     //! [fiff_stream_usage]
-    FIFFStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
+    FIFFStream stream(path_from_utf8(dir + "/sample_audvis-ave.fif"));
     const bool opened = stream.open();
     const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
     const std::optional<FIFFTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
@@ -326,7 +317,7 @@ int main(int argc, char* argv[])
 
     //! [fiff_explain_usage]
     // The block tree of a transform file, as MNE-C fiff_dir_tree prints it, with the names of tags and units
-    FIFFStream transStream(QString(dir + "/all-trans.fif").toStdU16String());
+    FIFFStream transStream(path_from_utf8(dir + "/all-trans.fif"));
     transStream.open();
     std::ostringstream tree;
     transStream.dirtree()->print(tree);
@@ -336,8 +327,8 @@ int main(int argc, char* argv[])
     //! [fiff_explain_usage]
     // mne.io.show_fiff(all-trans.fif): FIFFB_ROOT holding file ID (printed as the block id), dir pointer, free list,
     // 2 transforms and a NOP
-    const QStringList treeLines = QString::fromStdString(tree.str()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-    ok &= expect(treeLines.size() == 6 && treeLines[0].startsWith("999 = root") && treeLines[3] == "  222 = transform       [2]" && treeLines[5] == "}" && transformTag == "transform" && gradiometerUnit == "fT/m",
+    const StringList treeLines = split(tree.str(), '\n', true);
+    ok &= expect(treeLines.size() == 6 && treeLines[0].starts_with("999 = root") && treeLines[3] == "  222 = transform       [2]" && treeLines[5] == "}" && transformTag == "transform" && gradiometerUnit == "fT/m",
                  "FIFFExplain/FIFFDirNode::print: the tree of all-trans.fif lists the blocks and tags mne.io.show_fiff shows");
 
     //! [fiff_digitizer_data_usage]
@@ -360,12 +351,12 @@ int main(int argc, char* argv[])
     //! [fiff_sparse_matrix_usage]
     ok &= expect(backToEigen.coeff(2, 3) == -1.5 && backToEigen.nonZeros() == 2, "FIFFSparseMatrix round-trips an Eigen sparse matrix");
 
-    auto badsStream = FIFFStream::open((dir + "/sample_audvis_trunc_raw.fif").toStdU16String());
+    auto badsStream = FIFFStream::open(path_from_utf8(dir + "/sample_audvis_trunc_raw.fif"));
     const StringList facadeBads = badsStream ? badsStream->read_bad_channels(badsStream->dirtree()) : StringList();
     ok &= expect(facadeBads == info.bads, "FIFFStream::read_bad_channels finds the same 2 bads as Info");
 
     //! [fiff_io_usage]
-    FIFFFile io(QString(dir + "/sample_audvis-ave.fif").toStdU16String()); // detects what the file holds (raw, evoked, fwd, ...)
+    FIFFFile io(path_from_utf8(dir + "/sample_audvis-ave.fif")); // detects what the file holds (raw, evoked, fwd, ...)
     //! [fiff_io_usage]
     ok &= expect(io.evoked.size() == 4 && io.raw.empty(), "FIFFFile finds the 4 evoked sets in an -ave.fif file");
 

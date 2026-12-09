@@ -20,6 +20,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
 #include <mne/core/core.h>
 #include <mne/fs/fs.h>
 #include <mne/fwd/fwd.h>
@@ -31,23 +32,18 @@
 #endif
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <print>
+#include <string>
 #include <string_view>
 #include <tuple>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -87,36 +83,30 @@ std::string describePeak(const SourceEstimate& stc, int from, int to)
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 #ifdef MNE_USE_ONNXRUNTIME
     mne::register_onnx_backend(); // CMNE runs an --onnx model through InferenceModel; the program registers the backend
 #endif
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Contextual minimum-norm estimate (CMNE) example");
-    parser.addHelpOption();
-    QCommandLineOption dataOption("data", "MNE-CPP test data <dir>.", "dir",
-                                  QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data");
-    QCommandLineOption onnxOption("onnx", "CMNE LSTM <model> exported by cmne.export_onnx for these sources.", "model");
-    QCommandLineOption lookBackOption("lookBack", "Number of past <samples> forming the context.", "samples", "20");
-    QCommandLineOption stcOption("stcOut", "Write <prefix>-dspm-{lh,rh}.stc and <prefix>-cmne-{lh,rh}.stc.", "prefix");
-    parser.addOption(dataOption);
-    parser.addOption(onnxOption);
-    parser.addOption(lookBackOption);
-    parser.addOption(stcOption);
-    parser.process(app);
-    const QString data = parser.value(dataOption);
+    CommandLineParser parser("Contextual minimum-norm estimate (CMNE) example");
+    parser.add_help_option();
+    parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", appDir + "/../resources/data/mne-cpp-test-data"});
+    parser.add_option({{"onnx"}, "CMNE LSTM <model> exported by cmne.export_onnx for these sources.", "model", {}});
+    parser.add_option({{"lookBack"}, "Number of past <samples> forming the context.", "samples", "20"});
+    parser.add_option({{"stcOut"}, "Write <prefix>-dspm-{lh,rh}.stc and <prefix>-cmne-{lh,rh}.stc.", "prefix", {}});
+    parser.process(argc, argv, "ex_inverse_cmne", MNE_CPP_VERSION);
+    const std::string data = parser.value("data");
     bool ok = true;
 
     // Fixed-orientation gain of the superior and transverse temporal sources of both hemispheres
-    const QString subjects = data + "/subjects";
-    const FreeSurferAnnotationSet aparc("sample", 2, "aparc", subjects.toStdU16String());
+    const std::filesystem::path subjects = path_from_utf8(data + "/subjects");
+    const FreeSurferAnnotationSet aparc("sample", 2, "aparc", subjects);
     std::vector<Label> auditory;
     std::vector<RowVector4i> colors;
-    aparc.toLabels(FreeSurferSurfaceSet("sample", 2, "white", subjects.toStdU16String()), auditory, colors,
+    aparc.toLabels(FreeSurferSurfaceSet("sample", 2, "white", subjects), auditory, colors,
                    {"superiortemporal-lh", "transversetemporal-lh", "superiortemporal-rh", "transversetemporal-rh"});
-    const Forward fwd = Forward((data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String(), {.force_fixed = true, .surf_ori = true}).pick_regions({auditory.begin(), auditory.end()});
-    const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value().pick_channels(fwd.sol.row_names);
-    const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0, {{-0.2f, 0.0f}}).value().pick_channels(fwd.sol.row_names); // "Left Auditory"
+    const Forward fwd = Forward(path_from_utf8(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif"), {.force_fixed = true, .surf_ori = true}).pick_regions({auditory.begin(), auditory.end()});
+    const Covariance noiseCov = read_cov(data + "/MEG/sample/sample_audvis-cov.fif").value().pick_channels(fwd.sol.row_names);
+    const Evoked evoked = read_evoked(path_from_utf8(data + "/MEG/sample/sample_audvis-ave.fif"), 0, {{-0.2f, 0.0f}}).value().pick_channels(fwd.sol.row_names); // "Left Auditory"
     const std::vector<VectorXi> vertno = fwd.src.get_vertno();
     const int nLh = static_cast<int>(vertno[0].size());
     VectorXi vertices(nLh + vertno[1].size());
@@ -124,10 +114,10 @@ int main(int argc, char* argv[])
 
     //! [inv_cmne_settings_usage]
     CMNESettings settings;
-    settings.lambda2 = 1.0 / 9.0;                             // SNR 3
-    settings.lookBack = parser.value(lookBackOption).toInt(); // k = 20 samples = 133 ms at 150 Hz
+    settings.lambda2 = 1.0 / 9.0;                                     // SNR 3
+    settings.lookBack = to_int(parser.value("lookBack")).value_or(0); // k = 20 samples = 133 ms at 150 Hz
     settings.numSources = fwd.nsource;
-    settings.onnxModelPath = parser.value(onnxOption).toStdString(); // empty: the paper's control estimate
+    settings.onnxModelPath = parser.value("onnx"); // empty: the paper's control estimate
     //! [inv_cmne_settings_usage]
 
     //! [inv_cmne_usage]
@@ -174,21 +164,21 @@ int main(int argc, char* argv[])
         const VectorXd mean = m.middleRows(first, count).colwise().mean().transpose();
         return std::vector<double>(mean.data(), mean.data() + mean.size());
     };
-    const QList<std::tuple<QString, int, int>> hemispheres = {{"left", 0, nLh}, {"right", nLh, fwd.nsource - nLh}};
+    const std::vector<std::tuple<std::string, int, int>> hemispheres = {{"left", 0, nLh}, {"right", nLh, fwd.nsource - nLh}};
     for (const auto& [hemi, first, count] : hemispheres) {
         LineChart courses;
-        courses.set_title(QString("Auditory cortex, %1 hemisphere: mean of %2 sources").arg(hemi).arg(count).toStdString());
+        courses.set_title(std::format("Auditory cortex, {} hemisphere: mean of {} sources", hemi, count));
         courses.set_x_label("Time [ms]");
         courses.set_y_label("z-score");
         courses.add_series(ms, meanOver(cmne.stcSensing.data, first, count), "dSPM, rectified and z-scored", Color{150, 150, 150});
         courses.add_series(ms, meanOver(cmne.stcCmne.data, first, count), settings.onnxModelPath.empty() ? "CMNE, control estimate" : "CMNE, LSTM context");
-        FigureWriter::save(courses.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "cmne_" + hemi.toStdString(), QString("'Left Auditory' response in the %1 superior and transverse temporal sources: CMNE weights each sample by its %2-sample context.").arg(hemi).arg(k).toStdString());
+        FigureWriter::save(courses.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "cmne_" + hemi, std::format("'Left Auditory' response in the {} superior and transverse temporal sources: CMNE weights each sample by its {}-sample context.", hemi, k));
     }
 
-    if (parser.isSet(stcOption)) {
-        const QString prefix = parser.value(stcOption);
-        ok &= expect(cmne.stcDspm.write_hemisphere_pair((prefix + "-dspm").toStdU16String()) && cmne.stcCmne.write_hemisphere_pair((prefix + "-cmne").toStdU16String()),
-                     std::format("wrote {}-{{dspm,cmne}}-{{lh,rh}}.stc", prefix.toStdString()));
+    if (parser.is_set("stcOut")) {
+        const std::string prefix = parser.value("stcOut");
+        ok &= expect(cmne.stcDspm.write_hemisphere_pair(path_from_utf8(prefix + "-dspm")) && cmne.stcCmne.write_hemisphere_pair(path_from_utf8(prefix + "-cmne")),
+                     std::format("wrote {}-{{dspm,cmne}}-{{lh,rh}}.stc", prefix));
     }
 
     std::println("{}", ok ? "All CMNE checks passed." : "CMNE checks FAILED.");

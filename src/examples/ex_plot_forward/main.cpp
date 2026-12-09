@@ -22,19 +22,9 @@
 #include <mne/base/base.h>
 #include <mne/fs/fs.h>
 #include <mne/fwd/fwd.h>
-#include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
 #include <brain_scene_window.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
-#include <QCommandLineParser>
-#include <QFile>
-#include <QVector3D>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -56,7 +46,6 @@
 
 using namespace mne;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
@@ -202,67 +191,62 @@ bool writeSourceSpaceFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotation
  */
 int main(int argc, char* argv[])
 {
-    QApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Read Forward and Visualize in 3D Example");
-    parser.addHelpOption();
+    CommandLineParser parser("Read Forward and Visualize in 3D Example");
+    parser.add_help_option();
+    parser.add_option({{"fwd"}, "Path to the forward solution <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif"});
+    parser.add_option({{"surfType"}, "Surface type <type>.", "type", "orig"});
+    parser.add_option({{"annotType"}, "Annotation type <type>.", "type", "aparc.a2009s"});
+    parser.add_option({{"subject"}, "Selected subject <subject>.", "subject", "sample"});
+    parser.add_option({{"subjectPath"}, "Selected subject path <subjectPath>.", "subjectPath", appDir + "/../resources/data/MNE-sample-data/subjects"});
+    parser.add_option({{"hemi"}, "Selected hemisphere <hemi>.", "hemi", "2"});
 
-    QCommandLineOption fwdFileOption("fwd", "Path to the forward solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif");
-    QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "orig");
-    QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
-    QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
-    QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
-    QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
+    parser.add_option({{"backend"}, "Window of the brain scene: qt or sdl.", "name", "qt"});
 
-    parser.addOption(fwdFileOption);
-    parser.addOption(surfOption);
-    parser.addOption(annotOption);
-    parser.addOption(subjectOption);
-    parser.addOption(subjectPathOption);
-    parser.addOption(hemiOption);
-
-    QCommandLineOption backendOption("backend", "Window of the brain scene: qt or sdl.", "name", "qt");
-    parser.addOption(backendOption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_plot_forward", MNE_CPP_VERSION);
 
     //Load data
-    Forward t_forwardSolution(parser.value(fwdFileOption).toStdU16String());
+    Forward t_forwardSolution(path_from_utf8(parser.value("fwd")));
 
     // Load surfaces from subject directory
-    FreeSurferSurfaceSet t_surfSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(surfOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
-    FreeSurferAnnotationSet t_annotationSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(annotOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
+    FreeSurferSurfaceSet t_surfSet(parser.value("subject"), to_int(parser.value("hemi")).value_or(0), parser.value("surfType"), path_from_utf8(parser.value("subjectPath")));
+    FreeSurferAnnotationSet t_annotationSet(parser.value("subject"), to_int(parser.value("hemi")).value_or(0), parser.value("annotType"), path_from_utf8(parser.value("subjectPath")));
 
     // Figures for the documentation: rendered without a window, then the example ends
     if (FigureWriter::enabled()) {
-        const bool written = writeSourceSpaceFigure(t_surfSet, t_annotationSet, parser.value(annotOption).toStdString(), parser.value(fwdFileOption).toStdU16String());
+        const bool written = writeSourceSpaceFigure(t_surfSet, t_annotationSet, parser.value("annotType"), path_from_utf8(parser.value("fwd")));
         if (!written) {
-            Log::critical("Cannot show the source space of {} with the surfaces of {}", parser.value(fwdFileOption).toStdString(), parser.value(subjectOption).toStdString());
+            Log::critical("Cannot show the source space of {} with the surfaces of {}", parser.value("fwd"), parser.value("subject"));
         }
         return written ? 0 : 1;
     }
 
     // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
     BrainSceneTree sceneTree;
-    BrainSceneView brainView(queued_dispatcher(&a));
+    // The window host of the backend: its event loop runs the tasks the view hands over from its loading threads
+    const std::unique_ptr<WorkbenchHost> host = make_window_host(parser.value("backend"), "MNE-CPP brain scene");
+    if (!host) {
+        return 1;
+    }
+    BrainSceneView brainView(host_dispatcher(*host));
     BrainSceneTree* pModel = &sceneTree;
     BrainSceneView* pBrainView = &brainView;
     pBrainView->setTree(pModel);
 
     for (auto it = t_surfSet.data().cbegin(); it != t_surfSet.data().cend(); ++it) {
         int hIdx = it->first;
-        QString hemi = (it->second.hemi() == 0) ? "lh" : "rh";
-        QString surfType = QString::fromStdString(it->second.surf().empty() ? "inflated" : it->second.surf());
-        pModel->addSurface(parser.value(subjectOption).toStdString(), hemi.toStdString(), surfType.toStdString(), it->second);
+        std::string hemi = (it->second.hemi() == 0) ? "lh" : "rh";
+        std::string surfType = it->second.surf().empty() ? "inflated" : it->second.surf();
+        pModel->addSurface(parser.value("subject"), hemi, surfType, it->second);
         if (t_annotationSet.size() > hIdx)
-            pModel->addAnnotation(parser.value(subjectOption).toStdString(), hemi.toStdString(), t_annotationSet[hIdx]);
+            pModel->addAnnotation(parser.value("subject"), hemi, t_annotationSet[hIdx]);
     }
 
     // Load source space from forward solution file for visualization
-    pBrainView->loadSourceSpace(parser.value(fwdFileOption).toStdU16String());
+    pBrainView->loadSourceSpace(path_from_utf8(parser.value("fwd")));
 
     //Visualize result in 3D
-    return show_brain_scene(parser.value(backendOption).toStdString().c_str(), *pBrainView);
+    return run_window(*host, *pBrainView);
 }

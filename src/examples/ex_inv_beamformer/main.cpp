@@ -29,14 +29,6 @@
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -240,28 +232,26 @@ void write_v1_figure(const FreeSurferSurface& white, const VectorXi& vertno, con
 
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
-    QCommandLineParser parser;
-    QCommandLineOption dataOption("data", "MNE-CPP test data <dir>.", "dir",
-                                  QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data");
-    parser.addOption(dataOption);
-    parser.process(app);
-    const QString data = parser.value(dataOption);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
+    CommandLineParser parser;
+    parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", appDir + "/../resources/data/mne-cpp-test-data"});
+    parser.process(argc, argv, "ex_inv_beamformer", MNE_CPP_VERSION);
+    const std::string data = parser.value("data");
     bool ok = true;
 
     // The 305 good MEG channels; the forward names them without the space ("MEG 0113").
-    const Evoked sample = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value();
+    const Evoked sample = read_evoked(path_from_utf8(data + "/MEG/sample/sample_audvis-ave.fif"), 0).value();
     StringList good;
     for (const std::string& name : sample.info.ch_names) {
         if (name.starts_with("MEG") && !std::ranges::contains(sample.info.bads, name))
             good.push_back(name);
     }
     Label v1;
-    Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
-    Forward fwd = Forward(QString(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String()).pick_regions({v1}).pick_channels(good);
+    Label::read(path_from_utf8(data + "/subjects/sample/label/lh.V1.label"), v1);
+    Forward fwd = Forward(path_from_utf8(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif")).pick_regions({v1}).pick_channels(good);
     Evoked evoked = sample.pick_channels(good);
     const Info info = evoked.info;
-    const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value().pick_channels(good).prepare_noise_cov(info, good);
+    const Covariance noiseCov = read_cov(data + "/MEG/sample/sample_audvis-cov.fif").value().pick_channels(good).prepare_noise_cov(info, good);
 
     // 20 nAm at V1 source 10 and 30 nAm at source 50, both along z.
     const MatrixXd& G = fwd.sol.data;
@@ -321,7 +311,7 @@ int main(int argc, char* argv[])
 
     //! [inv_beamformer_figure]
     // The LCMV power and the dipoles of the RAP-MUSIC family on the cortex around V1, next to the true sources
-    const FreeSurferSurface white("sample", 0, "white", (data + "/subjects").toStdU16String());
+    const FreeSurferSurface white("sample", 0, "white", path_from_utf8(data + "/subjects"));
     const SourceSpaceHemisphere* v1Space = fwd.src.hemisphereAt(0);
     if (viz::FigureWriter::enabled() && v1Space && v1Space->vertno.size() == lcmvPower.size() && white.rr().rows() == v1Space->np) {
         const VectorXi& vertno = v1Space->vertno;

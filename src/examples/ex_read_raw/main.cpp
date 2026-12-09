@@ -21,21 +21,15 @@
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <iostream>
-#include <vector>
 #include <algorithm>
 #include <cmath>
+#include <format>
+#include <iostream>
+#include <string>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -61,42 +55,34 @@ using namespace Eigen;
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Read Raw Example");
-    parser.addHelpOption();
+    CommandLineParser parser("Read Raw Example");
+    parser.add_help_option();
+    parser.add_option({{"fileIn"}, "The input file <in>.", "in", appDir + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif"});
+    parser.add_option({{"from"}, "Read data from <from> (in seconds).", "from", "42.956"});
+    parser.add_option({{"to"}, "Read data from <to> (in seconds).", "to", "52.956"});
+    parser.add_option({{"inSamples"}, "Timing is set in samples.", "inSamples", "false"});
+    parser.add_option({{"keepComp"}, "Keep compensators.", "keepComp", "false"});
 
-    QCommandLineOption inputOption("fileIn", "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif");
-    QCommandLineOption fromOption("from", "Read data from <from> (in seconds).", "from", "42.956");
-    QCommandLineOption toOption("to", "Read data from <to> (in seconds).", "to", "52.956");
-    QCommandLineOption inSamplesOption("inSamples", "Timing is set in samples.", "inSamples", "false");
-    QCommandLineOption keepCompOption("keepComp", "Keep compensators.", "keepComp", "false");
-
-    parser.addOption(inputOption);
-    parser.addOption(fromOption);
-    parser.addOption(toOption);
-    parser.addOption(inSamplesOption);
-    parser.addOption(keepCompOption);
-
-    parser.process(app);
+    parser.process(argc, argv, "ex_read_raw", MNE_CPP_VERSION);
 
 
-    float from = parser.value(fromOption).toFloat();
-    float to = parser.value(toOption).toFloat();
+    float from = static_cast<float>(to_double(parser.value("from")).value_or(0.0));
+    float to = static_cast<float>(to_double(parser.value("to")).value_or(0.0));
 
     bool in_samples = false;
-    if (parser.value(inSamplesOption) == "false" || parser.value(inSamplesOption) == "0") {
+    if (parser.value("inSamples") == "false" || parser.value("inSamples") == "0") {
         in_samples = false;
-    } else if (parser.value(inSamplesOption) == "true" || parser.value(inSamplesOption) == "1") {
+    } else if (parser.value("inSamples") == "true" || parser.value("inSamples") == "1") {
         in_samples = true;
     }
 
     bool keep_comp = false;
-    if (parser.value(keepCompOption) == "false" || parser.value(keepCompOption) == "0") {
+    if (parser.value("keepComp") == "false" || parser.value("keepComp") == "0") {
         keep_comp = false;
-    } else if (parser.value(keepCompOption) == "true" || parser.value(keepCompOption) == "1") {
+    } else if (parser.value("keepComp") == "true" || parser.value("keepComp") == "1") {
         keep_comp = true;
     }
 
@@ -104,7 +90,7 @@ int main(int argc, char* argv[])
     //
     //   Setup for reading the raw data
     //
-    Raw raw = read_raw_fif(parser.value(inputOption).toStdString()).value();
+    Raw raw = read_raw_fif(parser.value("fileIn")).value();
 
     //
     //   Set up pick list: MEG + STI 014 - bad channels
@@ -134,7 +120,7 @@ int main(int argc, char* argv[])
     MatrixXd data;
     MatrixXd times;
     if (in_samples)
-        readSuccessful = raw.read_raw_segment(data, times, (qint32)from, (qint32)to, picks);
+        readSuccessful = raw.read_raw_segment(data, times, (int)from, (int)to, picks);
     else
         readSuccessful = raw.read_raw_segment_times(data, times, from, to, picks);
 
@@ -144,15 +130,15 @@ int main(int argc, char* argv[])
     }
     //! [fiff_raw_data_read_segment]
 
-    Log::info("Read {} samples.\n", (qint32)data.cols());
+    Log::info("Read {} samples.\n", (int)data.cols());
 
     std::cout << data.block(0, 0, 10, 10) << std::endl;
 
     // Six gradiometers in fT/cm, stacked six standard deviations apart
-    QVector<int> grads;
+    std::vector<int> grads;
     for (int c = 0; c < data.rows() && grads.size() < 6; ++c) {
         if (raw.info.chs[picks(c)].unit == FIFF_UNIT_T_M) {
-            grads.append(c);
+            grads.push_back(c);
         }
     }
     double spread = 0.0;
@@ -161,11 +147,11 @@ int main(int argc, char* argv[])
         spread = std::max(spread, std::sqrt((row.array() - row.mean()).square().mean()));
     }
     LineChart traces;
-    traces.set_title(QString("Raw MEG from %1 s to %2 s").arg(from).arg(to).toStdString());
+    traces.set_title(std::format("Raw MEG from {} s to {} s", format_number(from, 'g', 6), format_number(to, 'g', 6)));
     traces.set_x_label("Time [s]");
     traces.set_y_label("Gradiometers [fT/cm], offset");
     const std::vector<double> seconds(times.data(), times.data() + times.size());
-    for (int i = 0; i < grads.size(); ++i) {
+    for (int i = 0; i < std::ssize(grads); ++i) {
         const int c = grads[i];
         const double mean = 1e13 * data.row(c).mean();
         std::vector<double> values(data.cols());

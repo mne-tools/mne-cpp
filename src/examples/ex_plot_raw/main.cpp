@@ -17,27 +17,25 @@
 //=============================================================================================================
 
 #include "brain_scene_window.h"
-
 #include <mne/base/base.h>
 #include <mne/dsp/dsp.h>
 #include <mne/io/io.h>
 #include <mne/viz/viz.h>
-
 #include <math.h>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <format>
+#include <string>
+#include <vector>
 
 //=============================================================================================================
 // Eigen
 //=============================================================================================================
 
 #include <Eigen/Core>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -62,51 +60,42 @@ using namespace mne;
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Qt Plot Widgets Example");
-    parser.addHelpOption();
+    CommandLineParser parser("Qt Plot Widgets Example");
+    parser.add_help_option();
+    parser.add_option({{"fileIn"}, "The input file <in>.", "in", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"});
+    parser.add_option({{"from"}, "Read data from <from> (in seconds).", "from", "42.956"});
+    parser.add_option({{"to"}, "Read data from <to> (in seconds).", "to", "44.670"});
+    parser.add_option({{"inSamples"}, "Timing is set in samples.", "inSamples", "false"});
+    parser.add_option({{"keepComp"}, "Keep compensators.", "keepComp", "false"});
+    parser.add_option({{"backend"}, "Window of the plots: qt or sdl.", "name", "qt"});
 
-    QCommandLineOption inputOption("fileIn", "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
-    QCommandLineOption fromOption("from", "Read data from <from> (in seconds).", "from", "42.956");
-    QCommandLineOption toOption("to", "Read data from <to> (in seconds).", "to", "44.670");
-    QCommandLineOption inSamplesOption("inSamples", "Timing is set in samples.", "inSamples", "false");
-    QCommandLineOption keepCompOption("keepComp", "Keep compensators.", "keepComp", "false");
-
-    parser.addOption(inputOption);
-    parser.addOption(fromOption);
-    parser.addOption(toOption);
-    parser.addOption(inSamplesOption);
-    parser.addOption(keepCompOption);
-    QCommandLineOption backendOption("backend", "Window of the plots: qt or sdl.", "name", "qt");
-    parser.addOption(backendOption);
-
-    parser.process(a);
+    parser.process(argc, argv, "ex_plot_raw", MNE_CPP_VERSION);
 
 
-    float from = parser.value(fromOption).toFloat();
-    float to = parser.value(toOption).toFloat();
+    float from = static_cast<float>(to_double(parser.value("from")).value_or(0.0));
+    float to = static_cast<float>(to_double(parser.value("to")).value_or(0.0));
 
     bool in_samples = false;
-    if (parser.value(inSamplesOption) == "false" || parser.value(inSamplesOption) == "0") {
+    if (parser.value("inSamples") == "false" || parser.value("inSamples") == "0") {
         in_samples = false;
-    } else if (parser.value(inSamplesOption) == "true" || parser.value(inSamplesOption) == "1") {
+    } else if (parser.value("inSamples") == "true" || parser.value("inSamples") == "1") {
         in_samples = true;
     }
 
     bool keep_comp = false;
-    if (parser.value(keepCompOption) == "false" || parser.value(keepCompOption) == "0") {
+    if (parser.value("keepComp") == "false" || parser.value("keepComp") == "0") {
         keep_comp = false;
-    } else if (parser.value(keepCompOption) == "true" || parser.value(keepCompOption) == "1") {
+    } else if (parser.value("keepComp") == "true" || parser.value("keepComp") == "1") {
         keep_comp = true;
     }
 
     //
     //   Setup for reading the raw data
     //
-    Raw raw = read_raw_fif(parser.value(inputOption).toStdString()).value();
+    Raw raw = read_raw_fif(parser.value("fileIn")).value();
 
     //
     //   Set up pick list: MEG + STI 014 - bad channels
@@ -136,7 +125,7 @@ int main(int argc, char* argv[])
     MatrixXd data;
     MatrixXd times;
     if (in_samples)
-        readSuccessful = raw.read_raw_segment(data, times, (qint32)from, (qint32)to, picks);
+        readSuccessful = raw.read_raw_segment(data, times, (int)from, (int)to, picks);
     else
         readSuccessful = raw.read_raw_segment_times(data, times, from, to, picks);
 
@@ -145,23 +134,23 @@ int main(int argc, char* argv[])
         return -1;
     }
 
-    printf("Read %d samples.\n", (qint32)data.cols());
+    printf("Read %d samples.\n", (int)data.cols());
 
     //ImagePlot example: one row per gradiometer, one column per sample, in fT/cm
-    QVector<int> grads;
+    std::vector<int> grads;
     for (int c = 0; c < data.rows(); ++c) {
         if (raw.info.chs[picks(c)].unit == FIFF_UNIT_T_M) {
-            grads.append(c);
+            grads.push_back(c);
         }
     }
-    MatrixXd gradData(grads.size(), data.cols());
-    for (int i = 0; i < grads.size(); ++i) {
+    MatrixXd gradData(std::ssize(grads), data.cols());
+    for (int i = 0; i < std::ssize(grads); ++i) {
         gradData.row(i) = 1e13 * data.row(grads[i]);
     }
     const double limit = gradData.cwiseAbs().maxCoeff();
     ImagePlot imagesc;
     imagesc.set_data(gradData);
-    imagesc.set_title(QString("%1 gradiometers").arg(grads.size()).toStdString());
+    imagesc.set_title(std::format("{} gradiometers", grads.size()));
     imagesc.set_x_label("Time [s]");
     imagesc.set_y_label("Gradiometer");
     imagesc.set_colorbar_label("fT/cm");
@@ -184,9 +173,9 @@ int main(int argc, char* argv[])
     tfplot.set_colormap("Jet");
     tfplot.set_time_frequency(dataSpectrum, raw.info.sfreq, 0.0, 100.0, times(0, 0));
 
-    FigureWriter::save(imagesc.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "image_sc", QString("ImagePlot of %1 MEG channels from %2 s to %3 s.").arg(data.rows()).arg(from).arg(to).toStdString());
-    FigureWriter::save(plot.render(800, 450, FontTextMetrics(FontLibrary::shared())), "plot", QString("Plot of %1 over the same segment.").arg(raw.info.ch_names[picks(0)]).toStdString());
-    FigureWriter::save(tfplot.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "tf_plot", QString("ImagePlot::set_time_frequency: spectrogram (0-100 Hz) of %1.").arg(raw.info.ch_names[picks(0)]).toStdString());
+    FigureWriter::save(imagesc.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "image_sc", std::format("ImagePlot of {} MEG channels from {} s to {} s.", data.rows(), from, to));
+    FigureWriter::save(plot.render(800, 450, FontTextMetrics(FontLibrary::shared())), "plot", std::format("Plot of {} over the same segment.", raw.info.ch_names[picks(0)]));
+    FigureWriter::save(tfplot.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "tf_plot", std::format("ImagePlot::set_time_frequency: spectrogram (0-100 Hz) of {}.", raw.info.ch_names[picks(0)]));
     if (!FigureWriter::directory().empty()) {
         return 0;
     }
@@ -198,6 +187,6 @@ int main(int argc, char* argv[])
     FigureView imageView(imageFigure);
     FigureView plotView(plotFigure);
     FigureView tfView(tfFigure);
-    return show_tiles(parser.value(backendOption).toStdString().c_str(), {{"Gradiometers", &imageView}, {"Channel", &plotView}, {"Spectrogram", &tfView}},
+    return show_tiles(parser.value("backend"), {{"Gradiometers", &imageView}, {"Channel", &plotView}, {"Spectrogram", &tfView}},
                       "MNE-CPP raw data plots");
 }

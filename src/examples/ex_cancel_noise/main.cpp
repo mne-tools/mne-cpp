@@ -22,14 +22,6 @@
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtCore/QCoreApplication>
-#include <QCommandLineParser>
-#include <QFile>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -193,29 +185,23 @@ void cancel_ctf_noise(const std::string& path)
  */
 int main(int argc, char* argv[])
 {
-    QCoreApplication app(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Cancel Noise Example");
-    parser.addHelpOption();
+    CommandLineParser parser("Cancel Noise Example");
+    parser.add_help_option();
+    parser.add_option({{"ave"}, "Path to the evoked/average <file>.", "file", appDir + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif"});
+    parser.add_option({{"destComps"}, "<Destination> of the compensator which is to be calculated.", "destination", "2"});
+    parser.add_option({{"ctf"}, "CTF recording stored at compensation grade 0 <file>, compensated to grade 3.", "file", MNE_CTF_FILE});
 
-    QCommandLineOption evokedFileOption("ave", "Path to the evoked/average <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif");
-    QCommandLineOption destCompsOption("destComps", "<Destination> of the compensator which is to be calculated.", "destination", "2");
-    QCommandLineOption ctfOption("ctf", "CTF recording stored at compensation grade 0 <file>, compensated to grade 3.", "file", QString(MNE_CTF_FILE));
-
-    parser.addOption(evokedFileOption);
-    parser.addOption(destCompsOption);
-    parser.addOption(ctfOption);
-
-    parser.process(app);
+    parser.process(argc, argv, "ex_cancel_noise", MNE_CPP_VERSION);
 
     //generate EvokedSet
-    EvokedSet p_EvokedSet = read_evokeds(parser.value(evokedFileOption).toStdU16String()).value();
+    EvokedSet p_EvokedSet = read_evokeds(path_from_utf8(parser.value("ave"))).value();
 
     //cancelNoise example
-    qint32 comp_now = p_EvokedSet.info.get_current_comp();
-    qint32 dest_comp = parser.value(destCompsOption).toInt();
+    int comp_now = p_EvokedSet.info.get_current_comp();
+    int dest_comp = to_int(parser.value("destComps")).value_or(0);
 
     if (comp_now != dest_comp)
         p_EvokedSet.compensate_to(dest_comp);
@@ -233,7 +219,7 @@ int main(int argc, char* argv[])
     //this was already performed with the Evoked instantiation
 
     // The sample data carry no compensation data; a CTF recording does
-    cancel_ctf_noise(parser.value(ctfOption).toStdString());
+    cancel_ctf_noise(parser.value("ctf"));
 
     return 0;
 }
