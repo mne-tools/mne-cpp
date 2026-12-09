@@ -69,7 +69,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("test_new", row)
 
     def test_dashboard_has_a_g13_row_per_scope(self) -> None:
-        """AC-T10.1-2 / AC-T10.8-2: libraries, tools and applications each have a G13 row with an honest status."""
+        """AC-T10.1-2 / AC-T10.8-2 / T10.11: libraries, tools, applications and examples each have a G13 row with an honest status."""
         dashboard = json.loads(self.files["quality-baseline.json"])
         g13 = dashboard["gates"]["G13_less_qt"]
         qt = json.loads(self.files["qt-usage-baseline.json"])
@@ -79,9 +79,9 @@ class DashboardTests(unittest.TestCase):
         rows = [line for line in self.files["quality-baseline.md"].splitlines() if line.startswith("| G13 |")]
         self.assertEqual([row.split(" | ")[1] for row in rows], [
             "Libraries Qt-free except `viz_qt`", "Command-line tools Qt-free except window code",
-            "Applications: no Qt in non-UI files"])
+            "Applications: no Qt in non-UI files", "Examples Qt-free"])
         expected = [not g13["libraries"]["with_qt_outside_design"], not g13["tools"]["with_qt_outside_window"],
-                    g13["applications"]["non_ui_files"] == 0]
+                    g13["applications"]["non_ui_files"] == 0, not g13["examples"]["with_qt"]]
         self.assertEqual([row.endswith("| met |") for row in rows], expected)
         self.assertIn("[Qt usage](qt-usage-baseline.md)", self.files["quality-baseline.md"])
 
@@ -91,13 +91,15 @@ class DashboardTests(unittest.TestCase):
         g13["libraries"]["with_qt_outside_design"] = []
         g13["tools"]["with_qt_outside_window"] = []
         g13["applications"]["non_ui_files"] = 0
+        g13["examples"]["with_qt"] = []
         statuses = [row[3] for row in report.dashboard_rows(dashboard) if row[0] == "G13"]
-        self.assertEqual(statuses, ["met", "met", "met"])
+        self.assertEqual(statuses, ["met", "met", "met", "met"])
         g13["libraries"]["with_qt_outside_design"] = ["fiff"]
         g13["tools"]["with_qt_outside_window"] = ["conversion/mne_a"]
         g13["applications"]["non_ui_files"] = 1
+        g13["examples"]["with_qt"] = ["ex_a"]
         rows = [row for row in report.dashboard_rows(dashboard) if row[0] == "G13"]
-        self.assertEqual([row[3] for row in rows], ["**open**"] * 3)
+        self.assertEqual([row[3] for row in rows], ["**open**"] * 4)
         self.assertIn("fiff", rows[0][2])
 
     def test_website_page_shows_the_g13_rows(self) -> None:

@@ -2865,6 +2865,47 @@ menu entries and formats are unchanged; a file name without extension gets the o
 - **`scripts/parity/check_example_placement.py`** (fix): positions labelled MRI were head coordinates; they are now
   transformed with the inverse of `mri_head_t`.
 
+
+### RAP-MUSIC evoked examples verified against MNE-Python on the same grid (P19c, D45)
+
+- **RAP-MUSIC rank** (mne_inv, fix): the numerical rank of the data, the projected signal subspace and the pair
+  lead fields counts singular values above 1e-6 times the largest (as `mne.beamformer.rap_music`) instead of above
+  an absolute 1e-5, so results no longer depend on units (data in tesla had rank 1). Whitened results unchanged.
+- **`Evoked::crop(tmin, tmax)`** (mne_core, new): as `mne.Evoked.crop` (bounds rounded to the nearest sample,
+  first/last follow; an empty or inverted window is an `InvalidArgument` error).
+- **`ex_inverse_rap_music`, `ex_inverse_pwl_rap_music`**: scan 50 to 150 ms (new `--tmin`, `--tmax`), the window of
+  MNE-Python's RAP-MUSIC example. Over the whole epoch the strongest component of Right Auditory is the response
+  around 170 ms, not the N100, and one sought pair localized it (lh S_temporal_sup + rh S_central), as MNE-Python
+  with one dipole does. Now Right Auditory: lh G_temp_sup-Lateral + rh S_temporal_transverse; Left Auditory: lh
+  G_temp_sup-Lateral + rh G_temp_sup-Plan_tempo. On the unclustered oct-6 grid with identical whitened inputs
+  (difference 3e-13), the pairs land 0–9 mm (MRI) from MNE-Python's dipoles, in the same or adjacent labels.
+
+### Every example without Qt (T10.11)
+
+- **Examples**: all 92 examples are free of Qt and build in the Qt-free build (`MNE_BUILD_QT=OFF`): options through
+  `mne::CommandLineParser`, paths through `std::filesystem`, text through `std::string`/`std::format`, timers through
+  `std::chrono`. The window examples choose `--backend qt|sdl` through the toolkit-free host
+  (`make_window_host()` of ex_brain_scene_window: `viz::qt::QtWorkbenchHost` or `viz::sdl::SdlWorkbenchHost`) and
+  have no Qt code of their own; the brain-scene examples dispatch through the host, so `--backend sdl` now runs
+  their loads. Gallery figures and console output are unchanged except for timings, temporary paths and the
+  random RAP-MUSIC arrow colours.
+- **ex_acq_scope** draws its sweep with mne_viz (a `SceneFigure` in a `FigureView`) instead of a QPainter widget; the
+  first sweep no longer shows stale flat lines right of the cursor.
+- **ex_acq_devices** is an mne_viz panel (`Panel`/`PanelView`) beside the live trace browser in a `TileWorkspace`
+  instead of a QMainWindow; its screenshots are rendered by the software renderer.
+- **ex_connectivity, ex_connectivity_comparison** keep their panel settings in a JSON file under
+  `user_settings_dir()/examples` (`viz::FileSettingsStore`) instead of QSettings.
+- **ex_inverse_rap_music, ex_read_evoked**: the `--doMovie` and `--useCTFComp` options, read but never registered,
+  are registered (defaults unchanged).
+- **`mne::TemporaryDirectory`** (mne_base, `base/temporary_directory.h`, new): a uniquely named directory under the
+  system temporary directory, removed with its contents on destruction unless `set_auto_remove(false)`.
+- **`mne::open_with_default_application()`** (mne_base, `base/process.h`): opens a file or folder with the
+  application the desktop associates with it.
+- **`viz::FileSettingsStore`** (mne_viz, `viz/host/settings_store.h`, new): a `SettingsStore` persisted to a JSON file.
+- **Quality**: `audit_qt_usage.py` gains the `examples` scope, Qt-free (`qt_free: true`): every example, also a new
+  one, must have no Qt token, include or CMake module; only the host files of the example window helper may name
+  the Qt backend. `generate_examples.py` reads the options of examples from `add_option()`.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
