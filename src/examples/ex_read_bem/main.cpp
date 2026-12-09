@@ -128,10 +128,8 @@ int main(int argc, char* argv[])
     // Command Line Parser
     CommandLineParser parser("Read BEM Example");
     parser.add_help_option();
-    //    QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif"
-    //    QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-all-src.fif"
-    //    QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-bem-sol.fif"
-    //    QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-bem.fif"
+    // Other BEM files of the sample subject in MNE-sample-data/subjects/sample/bem: sample-5120-5120-5120-bem.fif (three
+    // layers), sample-5120-bem-sol.fif (with the BEM solution) and sample-all-src.fif (source spaces)
 
     parser.add_option({{"bem"}, "Path to BEM <file>.", "file", appDir + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-5120-bem.fif"});
     parser.add_option({{"bemOut"}, "Path to BEM <file>, which is to be written.", "file", utf8_from_path(std::filesystem::temp_directory_path() / "ex_read_bem-bem.fif")});

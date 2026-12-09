@@ -12,7 +12,7 @@ Localize dipole pairs in the sample evoked response with RAP-MUSIC on a clustere
 
 <ExampleFacts name="ex_inverse_rap_music" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -47,10 +47,10 @@ cmake --build build/developer-dynamic --target ex_inverse_rap_music
 | `--subjDir` | Path to subject &lt;directory&gt;. |
 | `--subj` | Selected &lt;subject&gt;. |
 | `--stcOut` | Path to stc &lt;file&gt;, which is to be written. |
-| `--doMovie` | Create overlapping movie. |
 | `--annotType` | Annotation type &lt;type&gt;. |
 | `--numDip` | &lt;number&gt; of dipole pairs to localize. |
 | `--surfType` | Surface type &lt;type&gt;. |
+| `--doMovie` | Create overlapping movie. |
 | `--tmin` | Start of the &lt;time&gt; window RAP-MUSIC scans, in s. |
 | `--tmax` | End of the &lt;time&gt; window RAP-MUSIC scans, in s. |
 | `--backend` | Window of the brain scene: qt or sdl. |
@@ -111,19 +111,9 @@ The documented classes this example uses most:
 #include <mne/fwd/fwd.h>
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/viz.h>
 
 #include <brain_scene_window.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
-#include <QCommandLineParser>
-#include <QDir>
-#include <QVector3D>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -145,7 +135,6 @@ The documented classes this example uses most:
 
 using namespace mne;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace Eigen;
 
 //=============================================================================================================
@@ -344,67 +333,53 @@ bool writeDipolePairFigure(const std::vector<MUSICDipolePair<double>>& pairs, co
  */
 int main(int argc, char* argv[])
 {
-    QApplication a(argc, argv);
+    const std::string appDir = utf8_from_path(executable_dir()); // the examples find the data relative to themselves
 
     // Command Line Parser
-    QCommandLineParser parser;
-    parser.setApplicationDescription("Compute Inverse Rap Music Example");
-    parser.addHelpOption();
-    QCommandLineOption fwdFileOption("fwd", "Path to the forward solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif");
-    QCommandLineOption evokedFileOption("ave", "Path to the evoked/average <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif");
-    QCommandLineOption covFileOption("cov", "Path to the noise covariance <file> that whitens the data.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
-    QCommandLineOption subjectDirectoryOption("subjDir", "Path to subject <directory>.", "directory", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
-    QCommandLineOption subjectOption("subj", "Selected <subject>.", "subject", "sample");
-    QCommandLineOption stcFileOption("stcOut", "Path to stc <file>, which is to be written.", "file", ""); //"RAPMUSIC.stc");
-    QCommandLineOption doMovieOption("doMovie", "Create overlapping movie.", "doMovie", "false");
-    QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
-    QCommandLineOption numDipolePairsOption("numDip", "<number> of dipole pairs to localize.", "number", "1");
-    QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "orig");
-    QCommandLineOption tminOption("tmin", "Start of the <time> window RAP-MUSIC scans, in s.", "time", "0.05");
-    QCommandLineOption tmaxOption("tmax", "End of the <time> window RAP-MUSIC scans, in s.", "time", "0.15");
-
-    parser.addOption(fwdFileOption);
-    parser.addOption(evokedFileOption);
-    parser.addOption(covFileOption);
-    parser.addOption(subjectDirectoryOption);
-    parser.addOption(subjectOption);
-    parser.addOption(stcFileOption);
-    parser.addOption(annotOption);
-    parser.addOption(numDipolePairsOption);
-    parser.addOption(surfOption);
-    parser.addOption(tminOption);
-    parser.addOption(tmaxOption);
-    QCommandLineOption backendOption("backend", "Window of the brain scene: qt or sdl.", "name", "qt");
-    parser.addOption(backendOption);
-    parser.process(a);
+    CommandLineParser parser("Compute Inverse Rap Music Example");
+    parser.add_help_option();
+    parser.add_option({{"fwd"}, "Path to the forward solution <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif"});
+    parser.add_option({{"ave"}, "Path to the evoked/average <file>.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"});
+    parser.add_option({{"cov"}, "Path to the noise covariance <file> that whitens the data.", "file", appDir + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif"});
+    parser.add_option({{"subjDir"}, "Path to subject <directory>.", "directory", appDir + "/../resources/data/MNE-sample-data/subjects"});
+    parser.add_option({{"subj"}, "Selected <subject>.", "subject", "sample"});
+    parser.add_option({{"stcOut"}, "Path to stc <file>, which is to be written.", "file", ""});
+    parser.add_option({{"annotType"}, "Annotation type <type>.", "type", "aparc.a2009s"});
+    parser.add_option({{"numDip"}, "<number> of dipole pairs to localize.", "number", "1"});
+    parser.add_option({{"surfType"}, "Surface type <type>.", "type", "orig"});
+    parser.add_option({{"doMovie"}, "Create overlapping movie.", "doMovie", "false"});
+    parser.add_option({{"tmin"}, "Start of the <time> window RAP-MUSIC scans, in s.", "time", "0.05"});
+    parser.add_option({{"tmax"}, "End of the <time> window RAP-MUSIC scans, in s.", "time", "0.15"});
+    parser.add_option({{"backend"}, "Window of the brain scene: qt or sdl.", "name", "qt"});
+    parser.process(argc, argv, "ex_inverse_rap_music", MNE_CPP_VERSION);
 
     //Load data
-    QString subject(parser.value(subjectOption));
-    QString subjectDir(parser.value(subjectDirectoryOption));
+    std::string subject = parser.value("subj");
+    std::string subjectDir = parser.value("subjDir");
 
-    FreeSurferAnnotationSet t_annotationSet(subject.toStdString(), 2, parser.value(annotOption).toStdString(), subjectDir.toStdU16String());
-    FreeSurferSurfaceSet t_surfSet(subject.toStdString(), 2, parser.value(surfOption).toStdString(), subjectDir.toStdU16String());
+    FreeSurferAnnotationSet t_annotationSet(subject, 2, parser.value("annotType"), path_from_utf8(subjectDir));
+    FreeSurferSurfaceSet t_surfSet(subject, 2, parser.value("surfType"), path_from_utf8(subjectDir));
 
-    QString t_sFileNameStc(parser.value(stcFileOption));
+    std::string t_sFileNameStc = parser.value("stcOut");
 
-    qint32 numDipolePairs = parser.value(numDipolePairsOption).toInt();
+    int numDipolePairs = to_int(parser.value("numDip")).value_or(0);
 
     bool doMovie = false;
-    if (parser.value(doMovieOption) == "false" || parser.value(doMovieOption) == "0") {
+    if (parser.value("doMovie") == "false" || parser.value("doMovie") == "0") {
         doMovie = false;
-    } else if (parser.value(doMovieOption) == "true" || parser.value(doMovieOption) == "1") {
+    } else if (parser.value("doMovie") == "true" || parser.value("doMovie") == "1") {
         doMovie = true;
     }
 
-    Log::debug("Start calculation with stc: {}", t_sFileNameStc.toStdString());
+    Log::debug("Start calculation with stc: {}", t_sFileNameStc);
 
     // Load data
     // Baseline -200 to 0 ms, as mne.read_evokeds(baseline=(None, 0)), so the DC offsets do not enter the signal subspace
-    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), 1, {{-0.2f, 0.0f}}).value();
+    Evoked evoked = read_evoked(path_from_utf8(parser.value("ave")), 1, {{-0.2f, 0.0f}}).value();
 
     std::cout << "evoked first " << evoked.first << "; last " << evoked.last << std::endl;
 
-    Forward t_Fwd(parser.value(fwdFileOption).toStdU16String());
+    Forward t_Fwd(path_from_utf8(parser.value("fwd")));
     if (t_Fwd.empty())
         return 1;
 
@@ -420,7 +395,7 @@ int main(int argc, char* argv[])
     // RAP-MUSIC scans 50 to 150 ms by default, around the N100 peak, as MNE-Python's RAP-MUSIC example: over the whole
     // epoch the later response (around 170 ms) carries more power than the N100, and the signal subspace of one sought
     // pair is that later response
-    const auto window = evoked.crop(parser.value(tminOption).toDouble(), parser.value(tmaxOption).toDouble());
+    const auto window = evoked.crop(to_double(parser.value("tmin")).value_or(0.05), to_double(parser.value("tmax")).value_or(0.15));
     if (!window) {
         Log::critical("{}", window.error().what());
         return 1;
@@ -431,7 +406,7 @@ int main(int argc, char* argv[])
     // RAP-MUSIC compares the signal subspace with lead fields, so magnetometers (T), gradiometers (T/m) and EEG (V)
     // are whitened with the noise covariance first, as mne.beamformer.rap_music does; unwhitened, the channels with the
     // largest numbers decide and the dipoles land far from the auditory cortex
-    const Covariance noiseCov = read_cov(parser.value(covFileOption).toStdString()).value().regularize(evoked.info, 0.1, 0.1, 0.1, true);
+    const Covariance noiseCov = read_cov(parser.value("cov")).value().regularize(evoked.info, 0.1, 0.1, 0.1, true);
     //! [noise_whitener_usage]
     const auto whitener = NoiseWhitener::compute(t_clusteredFwd, noiseCov, evoked.info);
     if (!whitener) {
@@ -465,8 +440,8 @@ int main(int argc, char* argv[])
     if (sourceEstimate.empty())
         return 1;
 
-    if (!t_sFileNameStc.isEmpty()) {
-        if (auto written = sourceEstimate.write(t_sFileNameStc.toStdU16String()); !written) {
+    if (!t_sFileNameStc.empty()) {
+        if (auto written = sourceEstimate.write(path_from_utf8(t_sFileNameStc)); !written) {
             Log::warning("{}", written.error().what());
         }
     }
@@ -481,18 +456,23 @@ int main(int argc, char* argv[])
 
     // The toolkit-free brain scene; --backend qt (default) or sdl chooses its window
     BrainSceneTree sceneTree;
-    BrainSceneView brainView(queued_dispatcher(&a));
+    // The window host of the backend: its event loop runs the tasks the view hands over from its loading threads
+    const std::unique_ptr<WorkbenchHost> host = make_window_host(parser.value("backend"), "MNE-CPP brain scene");
+    if (!host) {
+        return 1;
+    }
+    BrainSceneView brainView(host_dispatcher(*host));
     BrainSceneTree* pModel = &sceneTree;
     BrainSceneView* pBrainView = &brainView;
     pBrainView->setTree(pModel);
 
     for (auto it = t_surfSet.data().cbegin(); it != t_surfSet.data().cend(); ++it) {
         int hIdx = it->first;
-        QString hemi = (it->second.hemi() == 0) ? "lh" : "rh";
-        QString surfType = QString::fromStdString(it->second.surf().empty() ? "inflated" : it->second.surf());
-        pModel->addSurface(parser.value(subjectOption).toStdString(), hemi.toStdString(), surfType.toStdString(), it->second);
+        std::string hemi = (it->second.hemi() == 0) ? "lh" : "rh";
+        std::string surfType = it->second.surf().empty() ? "inflated" : it->second.surf();
+        pModel->addSurface(parser.value("subj"), hemi, surfType, it->second);
         if (t_annotationSet.size() > hIdx)
-            pModel->addAnnotation(parser.value(subjectOption).toStdString(), hemi.toStdString(), t_annotationSet[hIdx]);
+            pModel->addAnnotation(parser.value("subj"), hemi, t_annotationSet[hIdx]);
     }
 
     pBrainView->callbacks().source_estimate_loaded = [&](int /*nTimePoints*/) {
@@ -508,7 +488,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    return show_brain_scene(parser.value(backendOption).toStdString().c_str(), *pBrainView);
+    return run_window(*host, *pBrainView);
 }
 ````
 
