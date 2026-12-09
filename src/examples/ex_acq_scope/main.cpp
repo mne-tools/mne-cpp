@@ -24,29 +24,19 @@
  * shows up in the trace and in the mismatch count.
  *
  * Run it without arguments to watch the simulator, with a URI to watch another source, or with
- * --seconds <s> to stop after s seconds (it then exits non-zero if any played sample was wrong).
+ * --seconds <s> to stop after s seconds (it then exits non-zero if any played sample was wrong). The scope is a
+ * toolkit-free figure; --backend qt (default) or sdl chooses its window.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
+#include "brain_scene_window.h"
+
 #include <mne/acq/acq.h>
+#include <mne/base/base.h>
 #include <mne/viz/viz.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
-#include <QFont>
-#include <QImage>
-#include <QLabel>
-#include <QPainter>
-#include <QPolygonF>
-#include <QTimer>
-#include <QVBoxLayout>
-#include <QWidget>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -56,15 +46,20 @@
 #include <array>
 #include <atomic>
 #include <bit>
+#include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <format>
 #include <limits>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -94,26 +89,27 @@ struct Marker
 };
 
 // Colour scheme (Tokyo Night): dark background, one muted hue per modality, red/blue for HbO/HbR as in fNIRS.
-const QColor kBackground(0x1a, 0x1b, 0x26);
-const QColor kSeparator(0x29, 0x2e, 0x42);
-const QColor kLabel(0xc0, 0xca, 0xf5);
-const QColor kScale(0x73, 0x7a, 0xa2);
-const QColor kTitle(0x7a, 0xa2, 0xf7);
-const QColor kStimulus(0xff, 0x9e, 0x64);
-const QColor kStandardMarker(0x7a, 0xa2, 0xf7, 110);
-const QColor kTargetMarker(0xf7, 0x76, 0x8e, 150);
-const QColor kCursor(0xc0, 0xca, 0xf5, 200);
+constexpr Color kBackground{0x1a, 0x1b, 0x26};
+constexpr Color kSeparator{0x29, 0x2e, 0x42};
+constexpr Color kLabel{0xc0, 0xca, 0xf5};
+constexpr Color kScale{0x73, 0x7a, 0xa2};
+constexpr Color kTitle{0x7a, 0xa2, 0xf7};
+constexpr Color kStimulus{0xff, 0x9e, 0x64};
+constexpr Color kStandardMarker{0x7a, 0xa2, 0xf7, 110};
+constexpr Color kTargetMarker{0xf7, 0x76, 0x8e, 150};
+constexpr Color kCursor{0xc0, 0xca, 0xf5, 200};
+constexpr Color kWaiting{0xa0, 0xa0, 0xa4};
 
 /** How a channel is drawn: trace colour and SI unit symbol. */
 struct ChannelStyle
 {
-    QColor colour;
-    QString unit;
+    Color colour;
+    std::string unit;
 };
 
 ChannelStyle channelStyle(const StreamChannelInfo& channel)
 {
-    QString unit;
+    std::string unit;
     switch (channel.unit) {
         case StreamUnit::Volt:
             unit = "V";
@@ -132,32 +128,32 @@ ChannelStyle channelStyle(const StreamChannelInfo& channel)
     }
     switch (channel.kind) {
         case StreamChannelKind::Eeg:
-            return {QColor(0x7a, 0xa2, 0xf7), unit};
+            return {Color{0x7a, 0xa2, 0xf7}, unit};
         case StreamChannelKind::Meg:
         case StreamChannelKind::Opm:
-            return {QColor(0xbb, 0x9a, 0xf7), unit};
+            return {Color{0xbb, 0x9a, 0xf7}, unit};
         case StreamChannelKind::Ecog:
         case StreamChannelKind::Seeg:
-            return {QColor(0x9e, 0xce, 0x6a), unit};
+            return {Color{0x9e, 0xce, 0x6a}, unit};
         case StreamChannelKind::Erg:
-            return {QColor(0xe0, 0xaf, 0x68), unit};
+            return {Color{0xe0, 0xaf, 0x68}, unit};
         case StreamChannelKind::Fnirs:
-            return {channel.name.ends_with("hbr") ? QColor(0x7d, 0xcf, 0xff) : QColor(0xf7, 0x76, 0x8e), unit};
+            return {channel.name.ends_with("hbr") ? Color{0x7d, 0xcf, 0xff} : Color{0xf7, 0x76, 0x8e}, unit};
         case StreamChannelKind::StimCurrent:
         case StreamChannelKind::StimVoltage:
             return {kStimulus, unit};
         default:
-            return {QColor(0xa9, 0xb1, 0xd6), unit};
+            return {Color{0xa9, 0xb1, 0xd6}, unit};
     }
 }
 
 /** A sensitivity as "±50 µV": the SI prefix that puts the number between 1 and 1000. */
-QString formatRange(double value, const QString& unit)
+std::string formatRange(double value, const std::string& unit)
 {
-    if (unit.isEmpty()) {
-        return QString("±%1").arg(value, 0, 'g', 3);
+    if (unit.empty()) {
+        return "±" + format_number(value, 'g', 3);
     }
-    static const std::array<std::pair<double, const char*>, 6> kPrefixes = {
+    static constexpr std::array<std::pair<double, const char*>, 6> kPrefixes = {
         {{1e-15, "f"}, {1e-12, "p"}, {1e-9, "n"}, {1e-6, "µ"}, {1e-3, "m"}, {1.0, ""}}};
     auto prefix = kPrefixes.back();
     for (const auto& candidate : kPrefixes) {
@@ -165,7 +161,7 @@ QString formatRange(double value, const QString& unit)
             prefix = candidate;
         }
     }
-    return QString("±%1 %2%3").arg(value / prefix.first, 0, 'g', 3).arg(QString::fromUtf8(prefix.second), unit);
+    return std::format("±{} {}{}", format_number(value / prefix.first, 'g', 3), prefix.second, unit);
 }
 
 /** Rolling history of one stream in physical units. */
@@ -183,7 +179,7 @@ struct Trace
     std::vector<ChannelStyle> styles;
 
     Trace(const StreamInfo& info, std::size_t extraRows)
-    : title(QString("%1  %2 Hz").arg(QString::fromStdString(info.name)).arg(info.sfreq).toStdString())
+    : title(std::format("{}  {} Hz", info.name, format_number(info.sfreq, 'g', 6)))
     , sfreq(info.sfreq)
     , window(static_cast<std::uint64_t>(std::llround(kWindowSeconds * info.sfreq)))
     , rows(info.channelCount() + extraRows)
@@ -394,35 +390,48 @@ void acquire(StreamReader& input, std::vector<StreamReader>& others, StreamWrite
     }
 }
 
+/** The counters of the acquisition, on one line. */
+std::string statusText(const Shared& s)
+{
+    return std::format("views {} ({} across the end of the input ring), {} samples lost  |  pulses {} scheduled, "
+                       "{} written across the end of the output ring, {} refused  |  played samples off the pulse: {}",
+                       s.views.load(), s.wrappedViews.load(), s.lost.load(), s.pulsesScheduled.load(), s.pulsesWrapped.load(),
+                       s.pulsesRefused.load(), s.playedMismatches.load());
+}
+
 //=============================================================================================================
 /**
  * Sweep display, drawn like an oscilloscope: each channel runs left to right and is overwritten at the cursor,
- * every stream at its own rate across the same 5 s. Each stream keeps an image of its rows; a frame folds the new
- * samples into per-column minima and maxima and repaints only the columns the cursor passed, so a frame costs the
- * same however many samples the window holds. The image is redrawn whole when a sweep starts (new sensitivity),
- * after a resize, and for streams with fewer samples than columns, which are drawn through their samples.
+ * every stream at its own rate across the same 5 s. refresh() folds the new samples into per-column minima and
+ * maxima, so a frame costs the same however many samples the window holds; draw() draws the envelopes, or the
+ * samples of streams with fewer samples than columns. The sensitivity of a row changes only when a sweep starts.
+ * The figure is toolkit-free: a viz::FigureView shows it in the window of either backend, and the gallery draws it
+ * without a window.
  */
-class ScopeView : public QWidget
+class ScopeFigure : public SceneFigure
 {
 public:
-    explicit ScopeView(Shared& shared)
+    explicit ScopeFigure(Shared& shared)
     : m_shared(shared)
     {
-        m_labelFont = font();
-        m_labelFont.setPointSizeF(m_labelFont.pointSizeF() * 0.95);
-        m_scaleFont = font();
-        m_scaleFont.setPointSizeF(m_scaleFont.pointSizeF() * 0.85);
-        setMinimumSize(900, 600);
-        setAutoFillBackground(true);
-        QPalette p = palette();
-        p.setColor(QPalette::Window, kBackground);
-        setPalette(p);
     }
 
-protected:
-    void paintEvent(QPaintEvent* /*event*/) override
+    Rect bounds() const override
     {
-        const int plotWidth = std::max(1, width() - kLabelWidth - 8);
+        return Rect{0.0, 0.0, m_width, m_height};
+    }
+
+    void resize(double width, double height) override
+    {
+        m_width = std::max(width, 900.0);
+        m_height = std::max(height, 600.0);
+        changed(Change::Bounds);
+    }
+
+    /** Folds the samples that arrived since the last call into the envelopes and redraws. */
+    void refresh()
+    {
+        const int plotWidth = std::max(1, static_cast<int>(m_width) - kLabelWidth - 16);
         {
             // Hold the lock only while folding the new samples into the column envelopes.
             std::lock_guard<std::mutex> lock(m_shared.mutex);
@@ -435,26 +444,42 @@ protected:
             m_triggers.assign(m_shared.triggers.begin(), m_shared.triggers.end());
             m_pulses.assign(m_shared.pulses.begin(), m_shared.pulses.end());
         }
+        m_status = statusText(m_shared);
+        for (std::size_t t = 0; t < m_lanes.size(); ++t) {
+            updateRanges(m_lanes[t], t == 0);
+        }
+        changed();
+    }
 
-        QPainter painter(this);
-        const Lane& base = m_lanes[0];
-        if (base.newest == 0) {
-            painter.setPen(Qt::gray);
-            painter.drawText(rect(), Qt::AlignCenter, "waiting for samples ...");
+    void draw(Canvas& canvas, const TextMetrics& metrics, const Font& font) const override
+    {
+        const Font labelFont{font.family, 0.0, 0.95 * fontPixels(font)};
+        const Font scaleFont{font.family, 0.0, 0.85 * fontPixels(font)};
+        canvas.fill_rect(Rect{0.0, 0.0, m_width, m_height}, Brush::solid(kBackground));
+        canvas.set_font(scaleFont);
+        const double statusHeight = 2.0 * metrics.height(scaleFont) + 6.0;
+        const double scopeHeight = m_height - statusHeight - 14.0;
+        canvas.set_pen(kScale);
+        canvas.draw_text(Rect{8.0, m_height - statusHeight - 4.0, m_width - 16.0, statusHeight}, Align::Left | Align::VCenter, m_status);
+        if (m_lanes.empty() || m_lanes[0].newest == 0) {
+            canvas.set_font(font);
+            canvas.set_pen(kWaiting);
+            canvas.draw_text(Rect{0.0, 0.0, m_width, scopeHeight}, Align::Center, "waiting for samples ...");
             return;
         }
+        const Lane& base = m_lanes[0];
         std::size_t rows = 0;
         for (const Lane& lane : m_lanes) {
             rows += lane.rows;
         }
-        const double rowHeight = static_cast<double>(height() - 20) / static_cast<double>(rows);
+        const double left = 8.0;
+        const double rowHeight = (scopeHeight - 20.0) / static_cast<double>(rows);
 
-        double top = 10.0;
+        double top = 18.0;
         double outTop = 0.0;
         for (std::size_t t = 0; t < m_lanes.size(); ++t) {
-            Lane& lane = m_lanes[t];
-            render(lane, t == 0, rowHeight);
-            painter.drawImage(QPointF(0, top), lane.image);
+            const Lane& lane = m_lanes[t];
+            drawLane(canvas, lane, t == 0, left, top, rowHeight, labelFont, scaleFont);
             if (t == 0) {
                 outTop = top + static_cast<double>(lane.rows - 1) * rowHeight;
             }
@@ -464,32 +489,34 @@ protected:
         // Triggers across all streams, pulses on the output trace; the cursor marks the newest sample.
         const std::uint64_t newest = base.newest;
         const std::uint64_t window = base.window;
+        const double plotWidth = base.width;
         auto xOf = [&](std::uint64_t phase) {
-            return kLabelWidth + static_cast<double>(phase) * plotWidth / static_cast<double>(window);
+            return left + kLabelWidth + static_cast<double>(phase) * plotWidth / static_cast<double>(window);
         };
+        canvas.set_font(font);
         for (const Marker& m : m_triggers) {
             if (m.sample + window < newest) {
                 continue;
             }
             const double x = xOf(m.sample % window);
-            painter.setPen(QPen(m.code == kTarget ? kTargetMarker : kStandardMarker, 1, Qt::DashLine));
-            painter.drawLine(QPointF(x, 10), QPointF(x, height() - 10));
-            painter.drawText(QPointF(x + 3, 22), m.code == kTarget ? "T" : "S");
+            canvas.set_pen(Pen{m.code == kTarget ? kTargetMarker : kStandardMarker, 1.0, LineStyle::Dash});
+            canvas.draw_line({x, 18.0}, {x, scopeHeight - 2.0});
+            canvas.draw_text(Point{x + 3.0, 30.0}, m.code == kTarget ? "T" : "S");
         }
-        painter.setPen(kStimulus);
+        canvas.set_pen(kStimulus);
         for (const Marker& m : m_pulses) {
             if (m.wrapped && m.sample + window >= newest && m.sample < newest) {
-                painter.drawText(QPointF(xOf(m.sample % window) + 2, outTop + 12), "wrap");
+                canvas.draw_text(Point{xOf(m.sample % window) + 2.0, outTop + 12.0}, "wrap");
             }
         }
-        painter.setPen(QPen(kCursor, 2));
+        canvas.set_pen(Pen{kCursor, 2.0});
         const double cursor = xOf(newest % window);
-        painter.drawLine(QPointF(cursor, 4), QPointF(cursor, height() - 4));
-        painter.setPen(kScale);
-        painter.drawText(QRectF(kLabelWidth, height() - 18, plotWidth, 16), Qt::AlignRight,
-                         QString("t = %1 s, %2 s per sweep")
-                             .arg(static_cast<double>(newest) / base.sfreq, 0, 'f', 1)
-                             .arg(kWindowSeconds, 0, 'f', 0));
+        canvas.draw_line({cursor, 12.0}, {cursor, scopeHeight + 4.0});
+        canvas.set_font(scaleFont);
+        canvas.set_pen(kScale);
+        canvas.draw_text(Rect{left + kLabelWidth, scopeHeight - 10.0, plotWidth, 16.0}, Align::Right | Align::VCenter,
+                         std::format("t = {} s, {} s per sweep", format_number(static_cast<double>(newest) / base.sfreq, 'f', 1),
+                                     format_number(kWindowSeconds, 'f', 0)));
     }
 
 private:
@@ -506,7 +533,7 @@ private:
         std::uint64_t sweep = kEmpty;
     };
 
-    /** A stream as drawn: column envelopes (dense) or the samples of the window (sparse), and its image. */
+    /** A stream as drawn: column envelopes (dense) or the samples of the window (sparse). */
     struct Lane
     {
         std::string title;
@@ -522,11 +549,13 @@ private:
         std::vector<float> samples;        // sparse: rows x window, by sweep phase
         std::vector<std::uint64_t> sweeps; // sparse: sweep of each phase
         std::vector<float> ranges;         // per row, held for a sweep
-        QImage image;                      // labels and traces of the rows
-        double rowHeight = 0.0;
-        std::uint64_t painted = 0; // newest sample in the image
-        std::uint64_t paintedSweep = kEmpty;
+        std::uint64_t rangeSweep = kEmpty; // the sweep the ranges were chosen in
     };
+
+    static double fontPixels(const Font& font)
+    {
+        return font.pixel_size > 0.0 ? font.pixel_size : (font.point_size > 0.0 ? font.point_size * 4.0 / 3.0 : 13.0);
+    }
 
     static std::size_t columnOf(std::uint64_t phase, std::uint64_t window, int width)
     {
@@ -555,7 +584,7 @@ private:
             lane.ranges.assign(lane.rows, 0.0F);
         }
         if (trace.newest > lane.newest + trace.window || trace.oldest > lane.newest) {
-            lane.paintedSweep = kEmpty; // samples were skipped: repaint from the envelopes
+            lane.rangeSweep = kEmpty; // samples were skipped: choose the sensitivities again
         }
         // Only what the history still holds and the window still shows.
         const std::uint64_t floor = trace.newest > trace.window ? trace.newest - trace.window : 0;
@@ -594,28 +623,33 @@ private:
     {
         const std::uint64_t current = lane.newest / lane.window;
         const std::uint64_t cursor = lane.newest % lane.window;
+        if (sweep == kEmpty) {
+            return false; // nothing arrived at this phase yet
+        }
         return sweep == current ? phase < cursor : sweep + 1 == current && phase >= cursor;
     }
 
     /**
-     * Appends the points of row @p r over columns [x0, x1] to m_points in time order and in raw units, starting
-     * a new polyline wherever the trace is not continuous. @return The largest magnitude among them.
+     * Appends the points of row @p r to @p points in time order, x in columns from the left of the trace and y in
+     * raw units, and the index of each new polyline to @p breaks, wherever the trace is not continuous.
+     *
+     * @return The largest magnitude among them.
      */
-    float collect(const Lane& lane, std::size_t r, std::size_t x0, std::size_t x1)
+    static float collect(const Lane& lane, std::size_t r, std::vector<Point>& points, std::vector<std::size_t>& breaks)
     {
         float rangeMax = 0.0F;
         std::uint64_t previous = kEmpty;
         auto add = [&](double x, float v, std::uint64_t sweep) {
             if (sweep != previous) {
-                m_breaks.push_back(m_points.size()); // never join the new sweep to the old one across the cursor
+                breaks.push_back(points.size()); // never join the new sweep to the old one across the cursor
                 previous = sweep;
             }
-            m_points.emplace_back(x, static_cast<double>(v));
+            points.push_back({x, static_cast<double>(v)});
             rangeMax = std::max(rangeMax, std::abs(v));
         };
         if (lane.dense) {
             const auto width = static_cast<std::size_t>(lane.width);
-            for (std::size_t x = x0; x <= x1; ++x) {
+            for (std::size_t x = 0; x < width; ++x) {
                 const Column& c = lane.columns[r * width + x];
                 if (c.sweep == kEmpty || !visible(lane, c.sweep, c.lowPhase)) {
                     previous = kEmpty;
@@ -623,8 +657,8 @@ private:
                 }
                 // The extremes in time order, so an edge is one stroke instead of a down-up-down zig-zag.
                 const bool lowFirst = c.lowPhase <= c.highPhase;
-                add(kLabelWidth + static_cast<double>(x), lowFirst ? c.low : c.high, c.sweep);
-                add(kLabelWidth + static_cast<double>(x), lowFirst ? c.high : c.low, c.sweep);
+                add(static_cast<double>(x), lowFirst ? c.low : c.high, c.sweep);
+                add(static_cast<double>(x), lowFirst ? c.high : c.low, c.sweep);
             }
         } else {
             for (std::uint64_t phase = 0; phase < lane.window; ++phase) {
@@ -632,95 +666,78 @@ private:
                     previous = kEmpty;
                     continue;
                 }
-                add(kLabelWidth + static_cast<double>(phase) * lane.width / static_cast<double>(lane.window),
-                    lane.samples[r * lane.window + phase], lane.sweeps[phase]);
+                add(static_cast<double>(phase) * lane.width / static_cast<double>(lane.window), lane.samples[r * lane.window + phase], lane.sweeps[phase]);
             }
         }
         return rangeMax;
     }
 
-    /** Brings the image of @p lane up to date: whole at a sweep start, otherwise only the new columns. */
-    void render(Lane& lane, bool withOutput, double rowHeight)
+    /** Chooses the sensitivity of every row when a sweep starts, from what the window shows then. */
+    void updateRanges(Lane& lane, bool withOutput)
     {
-        const std::uint64_t sweep = lane.newest / lane.window;
-        const qreal dpr = devicePixelRatioF();
-        const QSize size(width(), static_cast<int>(std::ceil(static_cast<double>(lane.rows) * rowHeight)));
-        const QSize pixels(static_cast<int>(std::ceil(size.width() * dpr)), static_cast<int>(std::ceil(size.height() * dpr)));
-        const bool geometry = lane.paintedSweep != sweep || lane.rowHeight != rowHeight || lane.image.size() != pixels;
-        if (!geometry && lane.painted == lane.newest) {
-            return;
-        }
-        const bool full = geometry || !lane.dense;
-        std::size_t x0 = 0;
-        std::size_t x1 = static_cast<std::size_t>(lane.width) - 1;
-        if (full) {
-            if (lane.image.size() != pixels) {
-                lane.image = QImage(pixels, QImage::Format_RGB32); // opaque: the cheapest image to blit
-                lane.image.setDevicePixelRatio(dpr);
-            }
-            lane.image.fill(kBackground);
-            lane.rowHeight = rowHeight;
-        } else {
-            // From the column of the last painted sample (it may have gained samples) to the newest one.
-            x0 = columnOf((lane.painted == 0 ? 0 : lane.painted - 1) % lane.window, lane.window, lane.width);
-            x1 = columnOf((lane.newest - 1) % lane.window, lane.window, lane.width);
-        }
-
-        QPainter painter(&lane.image);
-        painter.setRenderHint(QPainter::Antialiasing, false);
-        if (!full) {
-            painter.fillRect(QRectF(kLabelWidth + static_cast<double>(x0), 0, static_cast<double>(x1 - x0 + 1), size.height()),
-                             kBackground);
-        }
+        const std::uint64_t sweep = lane.window > 0 ? lane.newest / lane.window : 0;
         for (std::size_t r = 0; r < lane.rows; ++r) {
-            const bool output = withOutput && r + 1 == lane.rows;
+            if (withOutput && r + 1 == lane.rows) {
+                continue;
+            }
+            if (lane.rangeSweep == sweep && lane.ranges[r] > 0.0F) {
+                continue;
+            }
             m_points.clear();
             m_breaks.clear();
-            // One column of overlap joins the new piece to the trace already in the image.
-            const float rangeMax = collect(lane, r, x0 > 0 ? x0 - 1 : 0, x1);
-            if (full && rangeMax > 0.0F && (lane.paintedSweep != sweep || lane.ranges[r] == 0.0F)) {
-                lane.ranges[r] = niceRange(rangeMax); // sensitivity changes only when a sweep starts
+            const float rangeMax = collect(lane, r, m_points, m_breaks);
+            if (rangeMax > 0.0F) {
+                lane.ranges[r] = niceRange(rangeMax);
             }
+        }
+        lane.rangeSweep = sweep;
+    }
+
+    /** Draws the labels and traces of the rows of @p lane from @p top on. */
+    void drawLane(Canvas& canvas, const Lane& lane, bool withOutput, double left, double top, double rowHeight, const Font& labelFont, const Font& scaleFont) const
+    {
+        std::vector<Point> points;
+        std::vector<std::size_t> breaks;
+        canvas.set_antialiasing(false);
+        for (std::size_t r = 0; r < lane.rows; ++r) {
+            const bool output = withOutput && r + 1 == lane.rows;
+            points.clear();
+            breaks.clear();
+            collect(lane, r, points, breaks);
             const float range = output ? static_cast<float>(1.2e-3) : (lane.ranges[r] > 0.0F ? lane.ranges[r] : 1.0F);
-            const double centre = (static_cast<double>(r) + 0.5) * rowHeight;
+            const double centre = top + (static_cast<double>(r) + 0.5) * rowHeight;
             const double gain = 0.45 * rowHeight / static_cast<double>(range);
-            for (QPointF& p : m_points) {
-                p.setY(centre - gain * p.y());
+            for (Point& point : points) {
+                point = {left + kLabelWidth + point.x, centre - gain * point.y};
             }
             const ChannelStyle style = output ? ChannelStyle{kStimulus, "A"} : lane.styles[r];
-            painter.setPen(style.colour);
+            canvas.set_pen(style.colour);
             // A value beyond the sensitivity held for this sweep stays in its own row.
-            painter.setClipRect(QRectF(kLabelWidth, centre - rowHeight / 2, lane.width, rowHeight));
-            m_breaks.push_back(m_points.size());
-            for (std::size_t b = 0; b + 1 < m_breaks.size(); ++b) {
-                const std::size_t n = m_breaks[b + 1] - m_breaks[b];
+            canvas.save();
+            canvas.clip_rect(Rect{left + kLabelWidth, centre - rowHeight / 2, static_cast<double>(lane.width), rowHeight});
+            breaks.push_back(points.size());
+            for (std::size_t b = 0; b + 1 < breaks.size(); ++b) {
+                const std::size_t n = breaks[b + 1] - breaks[b];
                 if (n > 1) {
-                    painter.drawPolyline(m_points.data() + m_breaks[b], static_cast<int>(n));
+                    canvas.draw_polyline(std::span<const Point>(points.data() + breaks[b], n));
                 }
             }
-            painter.setClipping(false);
-            if (full) {
-                // Name on the left, sensitivity right-aligned before the trace, one line per channel.
-                const QRectF label(8, centre - rowHeight / 2, kLabelWidth - 16, rowHeight);
-                painter.setFont(m_labelFont);
-                painter.setPen(kLabel);
-                painter.drawText(label, Qt::AlignVCenter | Qt::AlignLeft,
-                                 QString::fromStdString(output ? std::string("STIM OUT") : lane.names[r]));
-                painter.setFont(m_scaleFont);
-                painter.setPen(kScale);
-                painter.drawText(label, Qt::AlignVCenter | Qt::AlignRight, formatRange(static_cast<double>(range), style.unit));
-            }
+            canvas.restore();
+            // Name on the left, sensitivity right-aligned before the trace, one line per channel.
+            const Rect label{left + 8.0, centre - rowHeight / 2, kLabelWidth - 16.0, rowHeight};
+            canvas.set_font(labelFont);
+            canvas.set_pen(kLabel);
+            canvas.draw_text(label, Align::VCenter | Align::Left, output ? std::string("STIM OUT") : lane.names[r]);
+            canvas.set_font(scaleFont);
+            canvas.set_pen(kScale);
+            canvas.draw_text(label, Align::VCenter | Align::Right, formatRange(static_cast<double>(range), style.unit));
         }
-        if (full) {
-            painter.setPen(kSeparator);
-            painter.drawLine(QPointF(4, 0), QPointF(width() - 4, 0));
-            painter.setFont(m_scaleFont);
-            painter.setPen(kTitle);
-            painter.drawText(QRectF(kLabelWidth, 0, lane.width, 14), Qt::AlignRight | Qt::AlignTop,
-                             QString::fromStdString(lane.title));
-        }
-        lane.painted = lane.newest;
-        lane.paintedSweep = sweep;
+        canvas.set_antialiasing(true);
+        canvas.set_pen(kSeparator);
+        canvas.draw_line({left + 4.0, top}, {m_width - 12.0, top});
+        canvas.set_font(scaleFont);
+        canvas.set_pen(kTitle);
+        canvas.draw_text(Rect{left + kLabelWidth, top - 14.0, static_cast<double>(lane.width), 14.0}, Align::Right | Align::Bottom, lane.title);
     }
 
     /** Smallest 1-2-5 step at or above @p value. */
@@ -736,43 +753,15 @@ private:
     }
 
     Shared& m_shared;
-    QFont m_labelFont;
-    QFont m_scaleFont;
+    double m_width = 1400.0;
+    double m_height = 900.0;
     std::vector<Lane> m_lanes;
     std::vector<Marker> m_triggers;
     std::vector<Marker> m_pulses;
-    std::vector<QPointF> m_points;
+    std::string m_status;
+    std::vector<Point> m_points;
     std::vector<std::size_t> m_breaks;
 };
-
-QString statusText(const Shared& s)
-{
-    return QString("views %1 (%2 across the end of the input ring), %3 samples lost  |  pulses %4 scheduled, "
-                   "%5 written across the end of the output ring, %6 refused  |  played samples off the pulse: %7")
-        .arg(s.views.load())
-        .arg(s.wrappedViews.load())
-        .arg(s.lost.load())
-        .arg(s.pulsesScheduled.load())
-        .arg(s.pulsesWrapped.load())
-        .arg(s.pulsesRefused.load())
-        .arg(s.playedMismatches.load());
-}
-
-//=============================================================================================================
-
-/** Writes @p widget as rendered on screen as the next figure of the example gallery. */
-void save_widget(QWidget& widget, const std::string& name, const std::string& caption)
-{
-    const QImage image = widget.grab().toImage().convertToFormat(QImage::Format_RGB888);
-    mne::RasterImage rgb(image.width(), image.height());
-    for (int y = 0; y < image.height(); ++y) {
-        for (int x = 0; x < image.width(); ++x) {
-            const QColor color = image.pixelColor(x, y);
-            rgb.set_pixel(x, y, mne::RGB{static_cast<std::uint8_t>(color.red()), static_cast<std::uint8_t>(color.green()), static_cast<std::uint8_t>(color.blue())});
-        }
-    }
-    FigureWriter::save(rgb, name, caption);
-}
 
 } // namespace
 
@@ -782,20 +771,22 @@ void save_widget(QWidget& widget, const std::string& name, const std::string& ca
 
 int main(int argc, char* argv[])
 {
-    QApplication app(argc, argv);
+    CommandLineParser parser("Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator.");
+    parser.add_help_option();
+    parser.add_option({{"seconds"}, "Stop after <s> seconds and exit non-zero if any played sample was wrong.", "s", {}});
+    parser.add_option({{"backend"}, "Window of the scope: qt or sdl.", "name", "qt"});
+    parser.add_positional_argument("uri", "The source (default: the seeded simulator).");
+    parser.process(argc, argv, "ex_acq_scope", MNE_CPP_VERSION);
     std::string uri = "synthetic://?eeg=8&fnirs=2&ecog=8&erg=2&seed=3&interval=0.7";
+    if (!parser.positional_arguments().empty()) {
+        uri = parser.positional_arguments().back();
+    }
     double seconds = 0.0;
-    for (int i = 1; i < argc; ++i) {
-        const std::string arg = argv[i];
-        if (arg == "--seconds" && i + 1 < argc) {
-            char* end = nullptr;
-            seconds = std::strtod(argv[++i], &end);
-            if (*end != '\0' || !(seconds > 0.0)) {
-                std::fprintf(stderr, "--seconds needs a positive number, got %s\n", argv[i]);
-                return 1;
-            }
-        } else {
-            uri = arg;
+    if (parser.is_set("seconds")) {
+        seconds = to_double(parser.value("seconds")).value_or(0.0);
+        if (!(seconds > 0.0)) {
+            std::fprintf(stderr, "--seconds needs a positive number, got %s\n", parser.value("seconds").c_str());
+            return 1;
         }
     }
     // For the gallery: write the figure after a few seconds and exit instead of running until the window closes
@@ -866,51 +857,46 @@ int main(int argc, char* argv[])
     std::thread worker(acquire, std::ref(*input), std::ref(others), std::ref(*stimulator), std::ref(*dac),
                        std::ref(shared));
 
-    QWidget window;
-    QString title = QString::fromStdString(device->description().device);
+    std::string title = device->description().device;
     for (const Trace& trace : shared.traces) {
-        title += QString("  |  %1").arg(QString::fromStdString(trace.title));
+        title += "  |  " + trace.title;
     }
-    window.setWindowTitle(title);
-    window.setStyleSheet(QString("background-color: %1;").arg(kBackground.name()));
-    auto* layout = new QVBoxLayout(&window);
-    layout->setContentsMargins(8, 8, 8, 6);
-    auto* scope = new ScopeView(shared);
-    auto* status = new QLabel;
-    status->setWordWrap(true);
-    status->setStyleSheet(QString("color: %1;").arg(kScale.name()));
-    layout->addWidget(scope, 1);
-    layout->addWidget(status);
-    window.resize(1400, 900);
-
-    QTimer refresh;
-    QObject::connect(&refresh, &QTimer::timeout, [&] {
-        status->setText(statusText(shared));
-        scope->update();
-    });
-    refresh.start(33);
-    if (seconds > 0.0) {
-        QTimer::singleShot(static_cast<int>(seconds * 1000.0), &app, [&] {
-            status->setText(statusText(shared));
-            save_widget(window, "acq_scope",
-                        QString("Live sweep of %1 streams at their own rates on one clock: %2. The "
-                                "stimulator output is played back below the first stream; %3 of %4 "
-                                "pulses crossed the end of the output ring.")
-                            .arg(shared.traces.size())
-                            .arg(title)
-                            .arg(shared.pulsesWrapped.load())
-                            .arg(shared.pulsesScheduled.load())
-                            .toStdString());
-            app.quit();
+    ScopeFigure scope(shared);
+    if (FigureWriter::enabled()) {
+        // The gallery: the scope after a few seconds, drawn without a window
+        std::this_thread::sleep_for(std::chrono::duration<double>(seconds));
+        scope.resize(1400.0, 900.0);
+        scope.refresh();
+        const FontTextMetrics metrics(FontLibrary::shared());
+        Canvas canvas(1400.0, 900.0, kBackground);
+        canvas.set_antialiasing(true);
+        scope.draw(canvas, metrics, Font{"", 0.0, 13.0});
+        FigureWriter::save(canvas.take(), "acq_scope",
+                           std::format("Live sweep of {} streams at their own rates on one clock: {}. The stimulator output is played back below "
+                                       "the first stream; {} of {} pulses crossed the end of the output ring.",
+                                       shared.traces.size(), title, shared.pulsesWrapped.load(), shared.pulsesScheduled.load()));
+    } else if (const std::unique_ptr<WorkbenchHost> host = make_window_host(parser.value("backend"), title, 1400, 900)) {
+        // The window: about 30 frames a second, each folding in the samples that arrived
+        FigureView view(scope);
+        view.set_background(kBackground);
+        std::int64_t start = -1;
+        std::int64_t last = std::numeric_limits<std::int64_t>::min();
+        run_window(*host, view, -1, [&](std::int64_t now) {
+            start = start < 0 ? now : start;
+            if (now - last >= 33) {
+                scope.refresh();
+                last = now;
+            }
+            if (seconds > 0.0 && static_cast<double>(now - start) >= 1000.0 * seconds) {
+                host->close();
+            }
         });
     }
-    window.show();
-    app.exec();
 
     shared.stop = true;
     worker.join();
     device->close();
-    std::printf("%s\n", statusText(shared).toStdString().c_str());
+    std::printf("%s\n", statusText(shared).c_str());
     const bool ok = shared.playedMismatches == 0 && shared.lost == 0 && shared.pulsesRefused == 0;
     std::printf("%s\n", ok ? "PASS: every played sample on its scheduled pulse" : "FAIL: see the counters above");
     return ok ? 0 : 1;

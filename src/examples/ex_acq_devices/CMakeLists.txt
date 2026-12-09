@@ -5,23 +5,16 @@
 cmake_minimum_required(VERSION 3.14)
 project(ex_acq_devices LANGUAGES CXX)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Widgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Widgets)
+add_executable(${PROJECT_NAME} main.cpp)
 
-if(QT_VERSION_MAJOR GREATER_EQUAL 6)
-    qt_add_executable(${PROJECT_NAME} main.cpp)
-else()
-    add_executable(${PROJECT_NAME} main.cpp)
-endif()
-
+# The window through the examples' window hosts (--backend qt|sdl)
 target_link_libraries(${PROJECT_NAME} PRIVATE
+  ex_brain_scene_window
   mne_acq
   mne_acq_fiff
+  mne_base
   mne_io
   mne_viz
-  mne_viz_qt
-  Qt${QT_VERSION_MAJOR}::Core
-  Qt${QT_VERSION_MAJOR}::Widgets
   Eigen3::Eigen
 )
 
@@ -32,6 +25,9 @@ if(NOT BUILD_SHARED_LIBS)
 endif()
 
 if(BUILD_TESTS)
-    mne_add_test(${PROJECT_NAME} LABELS example integration TIMEOUT 120 COMMAND ${PROJECT_NAME} --source "eego://?simulate=1&reference=8&bipolar=0" --record 2 ENVIRONMENT QT_QPA_PLATFORM=offscreen)
-    mne_add_test(${PROJECT_NAME}_modalities LABELS example integration TIMEOUT 60 COMMAND ${PROJECT_NAME} --modalities ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+    mne_add_test(${PROJECT_NAME} LABELS example integration TIMEOUT 120 COMMAND ${PROJECT_NAME} --source "eego://?simulate=1&reference=8&bipolar=0" --record 2
+                 --backend qt ENVIRONMENT QT_QPA_PLATFORM=offscreen REQUIRES_TARGETS mne_viz_qt)
+    mne_add_test(${PROJECT_NAME}_sdl LABELS example integration TIMEOUT 120 COMMAND ${PROJECT_NAME} --source "eego://?simulate=1&reference=8&bipolar=0" --record 2
+                 --backend sdl ENVIRONMENT SDL_VIDEODRIVER=dummy REQUIRES_TARGETS mne_viz_sdl)
+    mne_add_test(${PROJECT_NAME}_modalities LABELS example integration TIMEOUT 60 COMMAND ${PROJECT_NAME} --modalities)
 endif()
