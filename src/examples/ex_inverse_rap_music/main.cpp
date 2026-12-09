@@ -12,6 +12,9 @@
  * @date     July, 2013
  * @brief    Localize dipole pairs in the sample evoked response with RAP-MUSIC on a clustered forward solution.
  *
+ * RAP-MUSIC scans the whitened evoked response from 50 to 150 ms (--tmin, --tmax), around the N100 peak, as
+ * MNE-Python's RAP-MUSIC example.
+ *
  * With MNE_CPP_FIGURE_DIR set, the dipole pairs are rendered on the cortex on the CPU (BrainSnapshot) and written as a
  * figure, and the example exits instead of opening the interactive view.
  */
@@ -263,6 +266,8 @@ int main(int argc, char* argv[])
     parser.add_option({{"numDip"}, "<number> of dipole pairs to localize.", "number", "1"});
     parser.add_option({{"surfType"}, "Surface type <type>.", "type", "orig"});
     parser.add_option({{"doMovie"}, "Create overlapping movie.", "doMovie", "false"});
+    parser.add_option({{"tmin"}, "Start of the <time> window RAP-MUSIC scans, in s.", "time", "0.05"});
+    parser.add_option({{"tmax"}, "End of the <time> window RAP-MUSIC scans, in s.", "time", "0.15"});
     parser.add_option({{"backend"}, "Window of the brain scene: qt or sdl.", "name", "qt"});
     parser.process(argc, argv, "ex_inverse_rap_music", MNE_CPP_VERSION);
 
@@ -305,6 +310,17 @@ int main(int argc, char* argv[])
     //    std::cout << "Size " << t_clusteredFwd.sol->data.rows() << " x " << t_clusteredFwd.sol->data.cols() << std::endl;
     //    std::cout << "Clustered Fwd:\n" << t_clusteredFwd.sol->data.row(0) << std::endl;
 
+    // RAP-MUSIC scans 50 to 150 ms by default, around the N100 peak, as MNE-Python's RAP-MUSIC example: over the whole
+    // epoch the later response (around 170 ms) carries more power than the N100, and the signal subspace of one sought
+    // pair is that later response
+    const auto window = evoked.crop(to_double(parser.value("tmin")).value_or(0.05), to_double(parser.value("tmax")).value_or(0.15));
+    if (!window) {
+        Log::critical("{}", window.error().what());
+        return 1;
+    }
+    // The movie scans the whole epoch in overlapping windows
+    const Evoked& scanned = doMovie ? evoked : *window;
+
     // RAP-MUSIC compares the signal subspace with lead fields, so magnetometers (T), gradiometers (T/m) and EEG (V)
     // are whitened with the noise covariance first, as mne.beamformer.rap_music does; unwhitened, the channels with the
     // largest numbers decide and the dipoles land far from the auditory cortex
@@ -316,7 +332,7 @@ int main(int argc, char* argv[])
         return 1;
     }
     Forward whitenedFwd = whitener->apply(t_clusteredFwd).value(); // the good channels, gain matrix whitened
-    Evoked pickedEvoked = whitener->apply(evoked).value();         // the same channels, whitened alike
+    Evoked pickedEvoked = whitener->apply(scanned).value();        // the same channels, whitened alike
     //! [noise_whitener_usage]
 
     RAPMUSIC t_rapMusic(whitenedFwd, false, numDipolePairs);
@@ -339,15 +355,6 @@ int main(int argc, char* argv[])
         sourceEstimate.data = dataPicked;
     }
 
-    //Select only the activations once
-    MatrixXd dataPicked(sourceEstimate.data.rows(), int(std::floor(sourceEstimate.data.cols() / iWinSize)));
-
-    for (int i = 0; i < dataPicked.cols(); ++i) {
-        dataPicked.col(i) = sourceEstimate.data.col(i * iWinSize);
-    }
-
-    sourceEstimate.data = dataPicked;
-
     if (sourceEstimate.empty())
         return 1;
 
@@ -361,7 +368,7 @@ int main(int argc, char* argv[])
     if (FigureWriter::enabled()) {
         std::vector<MUSICDipolePair<double>> pairs;
         t_rapMusic.calculateInverse(pickedEvoked.data, pairs);
-        const bool written = writeDipolePairFigure(pairs, t_clusteredFwd, t_surfSet, std::format("the evoked response '{}'", evoked.comment));
+        const bool written = writeDipolePairFigure(pairs, t_clusteredFwd, t_surfSet, std::format("the evoked response '{}' from {:.0f} to {:.0f} ms", evoked.comment, 1000.0f * window->times[0], 1000.0f * window->times[window->times.size() - 1]));
         return written ? 0 : 1;
     }
 
