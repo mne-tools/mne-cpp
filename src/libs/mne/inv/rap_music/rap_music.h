@@ -320,8 +320,8 @@ protected:
 
     //=========================================================================================================
     /**
-     * Returns the rank r of a singular value matrix based on non-zero singular values
-     * (singular value > epsilon = 10^-5)
+     * Returns the numerical rank r of a singular value matrix: the number of singular values above 10^-6 times the
+     * largest, as mne.beamformer.rap_music, so that it does not depend on the units of the data or lead fields.
      *
      * @param[in] p_matSigma diagonal matrix which contains the Singular values (Dimension n x n).
      * @return The rank r.
@@ -361,15 +361,17 @@ protected:
 
 inline int RAPMUSIC::getRank(const MatrixXT& p_matSigma)
 {
-    int t_iRank;
-    //if once a singularvalue is smaller than epsilon = 10^-5 the following values are also smaller
-    // -> because Singular values are ordered
-    for (t_iRank = static_cast<int>(p_matSigma.rows()) - 1; t_iRank > 0; t_iRank--)
-        if (p_matSigma(t_iRank, t_iRank) > 0.00001)
-            break;
-
-    t_iRank++; //rank corresponding to epsilon
-
+    // The singular values are ordered, so the rank counts those above the tolerance from the largest on; an absolute
+    // threshold made the rank of data in tesla 1 and dropped dimensions of lead fields in small units
+    const int n = static_cast<int>(p_matSigma.rows());
+    if (n == 0) {
+        return 0;
+    }
+    const auto tol = p_matSigma(0, 0) * 1e-6;
+    int t_iRank = 1;
+    while (t_iRank < n && p_matSigma(t_iRank, t_iRank) > tol) {
+        ++t_iRank;
+    }
     return t_iRank;
 }
 

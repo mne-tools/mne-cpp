@@ -116,6 +116,8 @@ private slots:
     void stopsAtThreshold();
     void recoversPairsInWhitenedNoise_data();
     void recoversPairsInWhitenedNoise();
+    void isScaleInvariant_data();
+    void isScaleInvariant();
     void rejectsInvalidInput();
     void evokedEstimate();
     void singleSourceSpace();
@@ -258,6 +260,54 @@ void TestRAPMUSICTruth::recoversPairsInWhitenedNoise()
         QVERIFY2(d.m_vCorrelation > 0.9 && d.m_vCorrelation < 1.0 - 1e-6, qPrintable(QString("correlation %1").arg(d.m_vCorrelation, 0, 'g', 17)));
     }
     QVERIFY(got[0] != got[1]);
+}
+
+//=============================================================================================================
+
+void TestRAPMUSICTruth::isScaleInvariant_data()
+{
+    recoversPairs_data();
+}
+
+//=============================================================================================================
+
+void TestRAPMUSICTruth::isScaleInvariant()
+{
+    // Subspace correlations do not depend on units: lead fields in T/(A m) and data in T (singular values far below
+    // any absolute rank threshold) give the pairs and correlations of the same problem in units of one.
+    QFETCH(bool, powell);
+
+    const MatrixXd G = makeLeadField();
+    Matrix<double, 6, 1> o1, o2;
+    o1 << 1.0, 0.2, -0.3, 0.0, 0.8, 0.5;
+    o2 << -0.4, 0.9, 0.1, 0.6, 0.0, -0.7;
+    MatrixXd data = makeData(G, {{2, 9}, {4, 7}}, {o1, o2});
+    for (int t = 0; t < kSamples; ++t) {
+        data.col(t) += 0.05 * VectorXd::NullaryExpr(kChannels, [t](Index i) { return std::cos(1.7 * i + 0.3 * t); });
+    }
+
+    const auto scan = [powell](const MatrixXd& gain, const MatrixXd& measured) {
+        Forward fwd = makeForward(gain);
+        std::vector<MUSICDipolePair<double>> found;
+        if (powell) {
+            PowellRAPMUSIC rap(fwd, false, 2, 0.5);
+            rap.calculateInverse(measured, found);
+        } else {
+            RAPMUSIC rap(fwd, false, 2, 0.5);
+            rap.calculateInverse(measured, found);
+        }
+        return found;
+    };
+    const auto unit = scan(G, data);
+    const auto physical = scan(1e-8 * G, 1e-13 * data);
+    QCOMPARE(unit.size(), 2);
+    QCOMPARE(physical.size(), unit.size());
+    for (std::size_t k = 0; k < unit.size(); ++k) {
+        QCOMPARE(physical[k].m_iIdx1, unit[k].m_iIdx1);
+        QCOMPARE(physical[k].m_iIdx2, unit[k].m_iIdx2);
+        QVERIFY2(std::fabs(physical[k].m_vCorrelation - unit[k].m_vCorrelation) < 1e-9,
+                 qPrintable(QString("pair %1: correlation %2 in physical units, %3 in units of one").arg(k).arg(physical[k].m_vCorrelation, 0, 'g', 12).arg(unit[k].m_vCorrelation, 0, 'g', 12)));
+    }
 }
 
 //=============================================================================================================
