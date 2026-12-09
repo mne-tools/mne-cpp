@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "process.h"
+#include "string_utils.h"
 
 #if defined(_WIN32)
 #include <cwchar>
@@ -517,6 +518,28 @@ Expected<std::int64_t> mne::start_detached_process(const std::filesystem::path& 
     }).detach();
     return static_cast<std::int64_t>(pid);
 #endif
+}
+
+//=============================================================================================================
+
+Expected<void> mne::open_with_default_application(const std::filesystem::path& path)
+{
+    std::error_code error;
+    if (!std::filesystem::exists(path, error)) {
+        return fail(ErrorCode::NotFound, "cannot open {}: it does not exist", path.string());
+    }
+#if defined(__APPLE__)
+    const std::filesystem::path opener = "/usr/bin/open";
+#elif defined(_WIN32)
+    const std::filesystem::path opener = "explorer.exe";
+#else
+    const std::filesystem::path opener = "xdg-open";
+#endif
+    const std::array<std::string, 1> args{utf8_from_path(std::filesystem::absolute(path, error))};
+    if (const Expected<std::int64_t> started = start_detached_process(opener, args); !started) {
+        return std::unexpected(started.error());
+    }
+    return {};
 }
 
 //=============================================================================================================

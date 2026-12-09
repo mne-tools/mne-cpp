@@ -68,6 +68,7 @@ set(SOURCES
   sha256.cpp
   shared_memory.cpp
   string_utils.cpp
+  temporary_directory.cpp
   thread_pool.cpp
 )
 
@@ -94,6 +95,7 @@ set(HEADERS
   sha256.h
   shared_memory.h
   string_utils.h
+  temporary_directory.h
   thread_pool.h
 )
 

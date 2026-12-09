@@ -140,6 +140,7 @@ private slots:
     void reportsAMissingDetachedProgram();
     void knowsWhichProcessesRun();
     void findsTheSettingsFolder();
+    void opensOnlyAPathThatExists();
     void describesTheHostLikeQSysInfo();
     void listsTheHardwareAddressesTheSystemReports();
 };
@@ -312,6 +313,19 @@ void TestBaseProcess::findsTheSettingsFolder()
     if (!previous.isEmpty()) {
         qputenv("MNE_CPP_SETTINGS_DIR", previous);
     }
+}
+
+//=============================================================================================================
+
+void TestBaseProcess::opensOnlyAPathThatExists()
+{
+    // Opening an existing path would show it on the desktop of the machine running the test; a missing one fails
+    // before any program starts
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const Expected<void> opened = open_with_default_application(path_from_utf8(dir.path().toStdString()) / "missing" / "file.fif");
+    QVERIFY(!opened);
+    QVERIFY(opened.error().code == ErrorCode::NotFound);
 }
 
 //=============================================================================================================

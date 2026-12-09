@@ -40,6 +40,7 @@
 #include "sha256.h"
 #include "shared_memory.h"
 #include "string_utils.h"
+#include "temporary_directory.h"
 #include "thread_pool.h"
 #include "xml.h"
 

@@ -123,6 +123,21 @@ BASESHARED_EXPORT Expected<std::int64_t> start_detached_process(const std::files
 
 //=============================================================================================================
 /**
+ * Opens a file or directory with the application the desktop associates with it, a directory in the file manager,
+ * like QDesktopServices::openUrl(QUrl::fromLocalFile(path)): with @c open on macOS, @c explorer on Windows and
+ * @c xdg-open elsewhere, started detached. Returns at once.
+ *
+ * @param[in] path   An existing file or directory.
+ *
+ * @return Nothing, or NotFound (@p path does not exist), Io (the opener could not be started) or Unsupported
+ *         (WebAssembly).
+ *
+ * @since 3.0.0
+ */
+BASESHARED_EXPORT Expected<void> open_with_default_application(const std::filesystem::path& path);
+
+//=============================================================================================================
+/**
  * @return The id of this process.
  *
  * @since 3.0.0
