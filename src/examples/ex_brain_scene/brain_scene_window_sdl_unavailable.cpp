@@ -26,8 +26,8 @@
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-int show_surface_sdl(mne::viz::RenderSurfaceClient& /*client*/, const char* /*title*/, int /*frames*/)
+std::unique_ptr<mne::viz::WorkbenchHost> make_sdl_window_host(const mne::viz::WorkbenchHostOptions& /*options*/)
 {
     std::fputs("the example window was built without mne_viz_sdl\n", stderr);
-    return 1;
+    return nullptr;
 }

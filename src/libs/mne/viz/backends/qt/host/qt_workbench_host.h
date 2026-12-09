@@ -44,7 +44,7 @@ class WorkbenchWindow;
  * @brief Runs an application drawn by mne_viz in Qt: a WorkbenchWindow with native menus and file dialogs,
  * top-level windows for detached tiles and the Qt event loop. Makes the QApplication if there is none yet.
  *
- * @snippet ex_viz_workbench/qt_window.cpp qt_workbench_host_usage
+ * @snippet ex_brain_scene/brain_scene_window_qt.cpp qt_workbench_host_usage
  *
  * @since 3.0.0
  */

@@ -78,7 +78,7 @@ class RenderSurfaceView;
  * window.show();
  * @endcode
  *
- * @snippet ex_viz_workbench/qt_window.cpp workbench_window_usage
+ * @snippet ex_brain_scene/brain_scene_window_qt.cpp qt_workbench_host_usage
  *
  * @since 3.0.0
  */

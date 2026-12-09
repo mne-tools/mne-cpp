@@ -12,11 +12,10 @@
  *
  * Without arguments the Record screen is drawn headless, its frame times are measured and the picture is published
  * through FigureWriter (MNE_CPP_FIGURE_DIR). --mockups DIR renders every screen in both themes at 1600 x 1000 with a
- * device pixel ratio of 2 into DIR. --window shows a screen in SDL windows (--screen welcome|devices|record|palette|
- * mri|fnirs, --dark, --frames N); detaching a tile opens a second window and closing it docks the tile again
- * (--detach TILE detaches one at the start, e.g. --detach hpi). --qt shows the screen in a Qt window with native menus
- * (qt::WorkbenchWindow) instead; --qt-host runs the same code as --window in Qt (qt::QtWorkbenchHost): both hosts are
- * a viz::WorkbenchHost.
+ * device pixel ratio of 2 into DIR. --backend sdl (or --window) shows a screen in SDL windows (--screen welcome|devices|
+ * record|palette|mri|fnirs, --dark, --frames N); detaching a tile opens a second window and closing it docks the tile
+ * again (--detach TILE detaches one at the start, e.g. --detach hpi). --backend qt (or --qt, --qt-host) runs the same
+ * code in Qt windows with native menus: both hosts are a viz::WorkbenchHost, made by the examples' window library.
  * --data DIR names the MNE-sample-data directory (default resources/data/MNE-sample-data).
  */
 
@@ -24,10 +23,8 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "brain_scene_window.h"
 #include "mockups.h"
-#ifdef MNE_WORKBENCH_QT
-#include "qt_window.h"
-#endif
 
 #include <mne/base/base.h>
 #include <mne/viz/viz.h>
@@ -389,23 +386,16 @@ int run_headless(const std::filesystem::path& data)
     return first.width == 3200 && first.height == 2000 ? 0 : 1;
 }
 
-#ifdef MNE_WORKBENCH_SDL
-/** Shows a screen in SDL windows (sdl::SDLHost); detached tiles get windows of their own. */
-int run_window(Screen which, bool dark, int frames, const std::filesystem::path& data, const std::string& detach)
+/** Shows a screen in a window of the backend (viz::WorkbenchHost); detached tiles get windows of their own. */
+int show_screen(const std::string& backend, Screen which, bool dark, int frames, const std::filesystem::path& data, const std::string& detach)
 {
-    sdl::SDLHost::Options options;
-    options.title = "MNE Scan";
-    options.width = 1600;
-    options.height = 1000;
-    sdl::SDLHost host(options);
-    if (!host.is_open()) {
-        std::fprintf(stderr, "No window: %s\n", host.error().c_str());
-        return frames < 0 ? 1 : 0;
+    const std::unique_ptr<WorkbenchHost> host = make_window_host(backend, "MNE Scan", 1600, 1000);
+    if (!host) {
+        return frames < 0 ? 1 : 0; // no window here, e.g. without a display
     }
-    // ex_viz_workbench --window ends with Escape when nothing else takes it
-    return workbench_example::run_in_host(host, which, dark, frames, data, detach);
+    // ex_viz_workbench --backend sdl ends with Escape when nothing else takes it
+    return workbench_example::run_in_host(*host, which, dark, frames, data, detach);
 }
-#endif
 
 Screen screen_from(std::string_view name)
 {
@@ -503,14 +493,12 @@ int main(int argc, char* argv[])
 {
     std::filesystem::path data = std::filesystem::path(MNE_SOURCE_DIR) / "resources" / "data" / "MNE-sample-data";
     std::filesystem::path mockups;
-    bool window = false;
-    bool qt = false;
-    bool qtHost = false;
-    [[maybe_unused]] bool dark = false; // only read with a window host (SDL or Qt)
+    std::string backend; // the window host, qt or sdl; none draws headless
+    bool dark = false;
     int frames = -1;
     bool bench = false;
     std::string detach;
-    [[maybe_unused]] Screen screen = Screen::Record; // only read with a window host (SDL or Qt)
+    Screen screen = Screen::Record;
     for (int i = 1; i < argc; ++i) {
         const std::string_view arg = argv[i];
         const bool hasValue = i + 1 < argc;
@@ -518,12 +506,12 @@ int main(int argc, char* argv[])
             mockups = argv[++i];
         } else if (arg == "--data" && hasValue) {
             data = argv[++i];
-        } else if (arg == "--qt") {
-            qt = true;
-        } else if (arg == "--qt-host") {
-            qtHost = true;
+        } else if (arg == "--backend" && hasValue) {
+            backend = argv[++i];
+        } else if (arg == "--qt" || arg == "--qt-host") {
+            backend = "qt";
         } else if (arg == "--window") {
-            window = true;
+            backend = "sdl";
         } else if (arg == "--bench") {
             bench = true;
         } else if (arg == "--dark") {
@@ -545,29 +533,8 @@ int main(int argc, char* argv[])
     if (bench) {
         return run_bench(data, frames > 0 ? frames : 120);
     }
-    if (qtHost) {
-#ifdef MNE_WORKBENCH_QT
-        return run_qt_host(screen, dark, frames, data, detach);
-#else
-        std::fprintf(stderr, "Built without Qt\n");
-        return 1;
-#endif
-    }
-    if (qt) {
-#ifdef MNE_WORKBENCH_QT
-        return run_qt_window(screen, dark, frames, data);
-#else
-        std::fprintf(stderr, "Built without Qt\n");
-        return 1;
-#endif
-    }
-    if (window) {
-#ifdef MNE_WORKBENCH_SDL
-        return run_window(screen, dark, frames, data, detach);
-#else
-        std::fprintf(stderr, "Built without SDL\n");
-        return 1;
-#endif
+    if (!backend.empty()) {
+        return show_screen(backend, screen, dark, frames, data, detach);
     }
     return run_headless(data);
 }
