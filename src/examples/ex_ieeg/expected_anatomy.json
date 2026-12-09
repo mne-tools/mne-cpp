@@ -1,0 +1,27 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "figures": {
+    "lead_on_surface": {
+      "why": "A synthetic lead beside a sphere that stands in for the cortex (no anatomy): the largest painted value lies within the 10 mm reach of the contact with the largest value.",
+      "expect": [
+        {
+          "points": "painted_peak",
+          "count": [
+            1,
+            1
+          ],
+          "distance_mm": {
+            "to": "points:strongest_contact",
+            "range": [
+              0,
+              10
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "no_expectation": {
+    "bipolar_traces": "Time courses of the contacts and their bipolar derivations; they place nothing in space."
+  }
+}

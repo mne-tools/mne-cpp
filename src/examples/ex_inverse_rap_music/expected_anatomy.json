@@ -1,0 +1,53 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+  },
+  "figures": {
+    "dipole_pairs": {
+      "why": "RAP-MUSIC on the whitened 'Right Auditory' response, 50 to 150 ms, finds its best pair, as mne.beamformer.rap_music does, on the auditory cortex of both hemispheres (within 0 to 15 mm of MNE-Python's dipoles, T19.1).",
+      "expect": [
+        {
+          "points": "dipole",
+          "name": "pair 1",
+          "hemi": "lh",
+          "count": [
+            1,
+            1
+          ],
+          "label": {
+            "atlas": "aparc",
+            "in": [
+              "superiortemporal",
+              "transversetemporal",
+              "bankssts"
+            ]
+          }
+        },
+        {
+          "points": "dipole",
+          "name": "pair 1",
+          "hemi": "rh",
+          "count": [
+            1,
+            1
+          ],
+          "label": {
+            "atlas": "aparc",
+            "in": [
+              "superiortemporal",
+              "transversetemporal",
+              "bankssts"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "warnings": {
+    "empty-cluster": "The aparc.a2009s Medial_wall label holds no source of the oct-6 source space, which leaves out the medial wall, so clustering skips it in both hemispheres."
+  }
+}

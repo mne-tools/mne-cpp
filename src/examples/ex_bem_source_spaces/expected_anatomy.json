@@ -1,0 +1,50 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+  },
+  "figures": {
+    "bem_source_space": {
+      "why": "filter_source_spaces() keeps the sources inside the inner skull and at least 5 mm from its nearest vertex - mne's mindist=5, which measures to the vertices, so a kept source may lie 4 mm from a triangle - and drops the others; the sources lie on their vertices of the white surface.",
+      "expect": [
+        {
+          "points": "kept",
+          "count": [
+            600,
+            800
+          ],
+          "inside": "bem/sample-inner_skull-5120.surf",
+          "distance_mm": {
+            "to": "bem/sample-inner_skull-5120.surf",
+            "to_vertex": true,
+            "range": [
+              5,
+              200
+            ]
+          }
+        },
+        {
+          "points": "dropped",
+          "count": [
+            600,
+            800
+          ],
+          "distance_mm": {
+            "to": "bem/sample-inner_skull-5120.surf",
+            "to_vertex": true,
+            "range": [
+              0,
+              5
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "no_expectation": {
+    "icp_convergence": "A chart of the ICP error per iteration; it places nothing in space."
+  }
+}

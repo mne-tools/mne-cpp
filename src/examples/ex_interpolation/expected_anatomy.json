@@ -1,0 +1,61 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+  },
+  "figures": {
+    "field_on_head": {
+      "why": "The magnetometers, moved from device to MRI coordinates, lie over the helmet region of the scalp, 2 to 4 cm from it (MNE-Python: 23.6 to 38.6 mm), never on the face; the 'Left Auditory' field at 90 ms has its extrema over the temporal lobes (MNE-Python: |x| 85 to 112 mm in head coordinates).",
+      "expect": [
+        {
+          "points": "sensor",
+          "count": [
+            102,
+            102
+          ],
+          "outside": "bem/outer_skin.surf",
+          "distance_mm": {
+            "to": "bem/outer_skin.surf",
+            "range": [
+              15,
+              50
+            ]
+          }
+        },
+        {
+          "points": "field_max",
+          "count": [
+            1,
+            1
+          ],
+          "head_mm": {
+            "abs_x": [
+              60,
+              140
+            ]
+          },
+          "time_ms": [
+            80,
+            120
+          ]
+        },
+        {
+          "points": "field_min",
+          "count": [
+            1,
+            1
+          ],
+          "head_mm": {
+            "abs_x": [
+              60,
+              140
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

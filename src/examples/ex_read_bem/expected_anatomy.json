@@ -1,0 +1,31 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+  },
+  "figures": {
+    "bem_surfaces": {
+      "why": "The inner skull read back from the copy lies on the subject's inner skull, inside its outer skull.",
+      "expect": [
+        {
+          "points": "inner_skull",
+          "count": [
+            40,
+            60
+          ],
+          "distance_mm": {
+            "to": "bem/sample-inner_skull-5120.surf",
+            "range": [
+              0,
+              0.5
+            ]
+          },
+          "inside": "bem/outer_skull.surf"
+        }
+      ]
+    }
+  }
+}

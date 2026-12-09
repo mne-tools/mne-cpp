@@ -101,6 +101,9 @@ void write_grad_amp_figure(const EvokedSet& set, const MatrixXi& pairs, int npai
     std::vector<double> values;
     sensors.reserve(good.size());
     values.reserve(good.size());
+    // Where the figure puts the gradiometer pairs, on the map relative to its centre, and the strongest one
+    viz::FigurePlacement placement;
+    placement.set_time(evoked.times(peak));
     for (const int p : good) {
         const Vector3d r = info.chs[static_cast<std::size_t>(pairs(p, 0))].chpos.r0.cast<double>() - center;
         const double polar = std::acos(r.z() / r.norm());
@@ -110,9 +113,11 @@ void write_grad_amp_figure(const EvokedSet& set, const MatrixXi& pairs, int npai
         name.back() = 'x';
         sensors.push_back({name, {center.x() + distance * std::cos(azimuth), center.y() + distance * std::sin(azimuth)}});
         values.push_back(std::sqrt(evoked.data(pairs(p, 0), peak)) * 1e13); // T/m -> fT/cm
+        placement.add("sensor").at_channel(info.ch_names[static_cast<std::size_t>(pairs(p, 0))]).on_layout(distance * std::cos(azimuth), distance * std::sin(azimuth)).with_value(values.back());
     }
 
     const auto strongest = static_cast<std::size_t>(std::ranges::max_element(values) - values.begin());
+    placement.add("peak").at_channel(info.ch_names[static_cast<std::size_t>(pairs(good[strongest], 0))]).with_value(values[strongest]);
     const std::string strongestName = sensors[strongest].name;
     const double strongestValue = values[strongest];
     const char* side = sensors[strongest].position.x > center.x() ? "right" : "left";
@@ -130,10 +135,11 @@ void write_grad_amp_figure(const EvokedSet& set, const MatrixXi& pairs, int npai
     map.set_colorbar_label("fT/cm");
     map.set_title(std::format("{}: tangential gradient amplitude at {:.0f} ms", evoked.comment, 1000.0 * evoked.times(peak)));
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
-    viz::FigureWriter::save(map.picture(800, 640, metrics, viz::Font{"", 0.0, 13.0}), "grad_amp",
-                            std::format("Tangential gradient amplitude sqrt(b1^2 + b2^2) of the {} good gradiometer pairs in the '{}' response "
-                                        "{:.0f} ms after the stimulus, when it peaks: {:.0f} fT/cm at {} over the {} hemisphere.",
-                                        good.size(), evoked.comment, 1000.0 * evoked.times(peak), strongestValue, strongestName, side));
+    const std::filesystem::path figure = viz::FigureWriter::save(map.picture(800, 640, metrics, viz::Font{"", 0.0, 13.0}), "grad_amp",
+                                                                 std::format("Tangential gradient amplitude sqrt(b1^2 + b2^2) of the {} good gradiometer pairs in the '{}' response "
+                                                                             "{:.0f} ms after the stimulus, when it peaks: {:.0f} fT/cm at {} over the {} hemisphere.",
+                                                                             good.size(), evoked.comment, 1000.0 * evoked.times(peak), strongestValue, strongestName, side));
+    placement.save(figure);
 }
 
 } // namespace

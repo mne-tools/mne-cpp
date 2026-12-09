@@ -1,0 +1,28 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "figures": {
+    "dipole_fit_over_time": {
+      "why": "A simulated dipole in a sphere model: from 85 to 115 ms, around the peak of its response, the fit lies on it.",
+      "expect": [
+        {
+          "points": "fit",
+          "at_ms": [
+            85,
+            115
+          ],
+          "count": [
+            5,
+            7
+          ],
+          "distance_mm": {
+            "to": "points:true_dipole",
+            "range": [
+              0,
+              5
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+  },
+  "figures": {
+    "orthogonal_slices": {
+      "why": "The cursor's voxel is the voxel of T1.mgz at its surface RAS position (the volume's tkr transform), so the slices cut through the point the caption names.",
+      "expect": [
+        {
+          "points": "cursor",
+          "count": [
+            1,
+            1
+          ],
+          "voxel_matches": "mri/T1.mgz"
+        }
+      ]
+    }
+  }
+}

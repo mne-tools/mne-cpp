@@ -1,0 +1,16 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+  },
+  "no_expectation": {
+    "dipole_pairs": "No ground truth: RAP-MUSIC on short windows of raw MEG data without a known source; the record is still checked for vertices on the surface (T19.1 open item).",
+    "correlation_per_window": "A chart of subspace correlations per window; it places nothing in space."
+  },
+  "warnings": {
+    "empty-cluster": "The aparc.a2009s Medial_wall label holds no source of the oct-6 source space, which leaves out the medial wall, so clustering skips it in both hemispheres."
+  }
+}

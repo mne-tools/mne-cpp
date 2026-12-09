@@ -1,0 +1,6 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "no_expectation": {
+    "scene_data": "A synthetic scene of the toolkit-free brain view (a 4 x 4 grid, a four-contact lead, a phantom volume) whose values the example checks itself; there is no anatomy."
+  }
+}

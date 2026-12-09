@@ -1,0 +1,30 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+  },
+  "figures": {
+    "networks": {
+      "why": "Each node stands on the vertex of its source - for the clustered forward solution the centroid of its cluster - at its drawn position on the inflated surface, in the aparc.a2009s label of its cluster.",
+      "expect": [
+        {
+          "points": "node",
+          "count": [
+            200,
+            500
+          ],
+          "label_is_name": "aparc.a2009s"
+        }
+      ]
+    }
+  },
+  "no_expectation": {
+    "matrices": "Connectivity matrices over node indices; where the nodes lie is checked on the networks figure."
+  },
+  "warnings": {
+    "empty-cluster": "The aparc.a2009s Medial_wall label holds no source of the oct-6 source space, which leaves out the medial wall, so clustering skips it in both hemispheres."
+  }
+}

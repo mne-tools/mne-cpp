@@ -147,6 +147,19 @@ and the explorer thumbnail are drawn. In CI the `ExampleFigures` job
 has none. `scripts/quality/audit_example_figures.py --check` keeps the list of
 examples without a figure from growing.
 
+`--check` also checks where the figures place their data (T19.4, T19.6) with
+`placement.py`: an example writes a placement record
+(`NN_<name>.placement.json`, `mne::viz::FigurePlacement`) next to every figure
+that places data in space, and declares in
+`src/examples/<name>/expected_anatomy.json` what must hold for it - labels of
+peak vertices, distances to the scalp, sides of the head, positions of
+MNE-Python's results - each with its reason. The checker reads the subject's
+FreeSurfer surfaces and annotations, the BEM surfaces, the head to MRI transform
+and the channels of the recording itself. Warnings tagged
+`[placement/<code>]` in the output fail the run unless the example lists the
+code with a reason. `scripts/quality/tests/test_placement.py` shows that each
+check fails on broken input.
+
 ## Acquisition error page
 
 `generate_acq_errors.py` writes `doc/website/docs/manual/acq-errors.mdx` from the

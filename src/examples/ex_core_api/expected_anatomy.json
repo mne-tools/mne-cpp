@@ -1,0 +1,88 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+  },
+  "figures": {
+    "sensors_head": {
+      "why": "In head coordinates the magnetometers (moved with dev_head_t) lie 2 to 4 cm over the scalp of 'sample' (MNE-Python: 23.6 to 38.6 mm), the EEG electrodes, HPI coils, fiducials and head shape points on it.",
+      "expect": [
+        {
+          "points": "magnetometer",
+          "count": [
+            102,
+            102
+          ],
+          "outside": "bem/outer_skin.surf",
+          "distance_mm": {
+            "to": "bem/outer_skin.surf",
+            "range": [
+              15,
+              50
+            ]
+          }
+        },
+        {
+          "points": "electrode",
+          "count": [
+            59,
+            60
+          ],
+          "distance_mm": {
+            "to": "bem/outer_skin.surf",
+            "range": [
+              0,
+              10
+            ]
+          }
+        },
+        {
+          "points": "hpi",
+          "count": [
+            4,
+            4
+          ],
+          "distance_mm": {
+            "to": "bem/outer_skin.surf",
+            "range": [
+              0,
+              10
+            ]
+          }
+        },
+        {
+          "points": "cardinal",
+          "count": [
+            3,
+            3
+          ],
+          "distance_mm": {
+            "to": "bem/outer_skin.surf",
+            "range": [
+              0,
+              10
+            ]
+          }
+        },
+        {
+          "points": "head_shape",
+          "count": [
+            50,
+            200
+          ],
+          "distance_mm": {
+            "to": "bem/outer_skin.surf",
+            "range": [
+              0,
+              10
+            ]
+          },
+          "min_fraction": 0.95
+        }
+      ]
+    }
+  }
+}

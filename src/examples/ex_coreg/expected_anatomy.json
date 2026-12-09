@@ -1,0 +1,61 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"
+  },
+  "figures": {
+    "coregistration": {
+      "why": "After ICP the digitizer points lie on the scalp of 'sample' and where the reference transform sample_audvis_raw-trans.fif puts them; after aligning the fiducials alone they lie near it.",
+      "expect": [
+        {
+          "points": "after_icp",
+          "count": [
+            100,
+            200
+          ],
+          "distance_mm": {
+            "to": "bem/outer_skin.surf",
+            "range": [
+              0,
+              8
+            ]
+          },
+          "min_fraction": 0.95
+        },
+        {
+          "points": "after_icp",
+          "count": [
+            100,
+            200
+          ],
+          "distance_mm": {
+            "to": "dig:all",
+            "range": [
+              0,
+              6
+            ]
+          },
+          "min_fraction": 0.95
+        },
+        {
+          "points": "fiducials_aligned",
+          "count": [
+            100,
+            200
+          ],
+          "distance_mm": {
+            "to": "bem/outer_skin.surf",
+            "range": [
+              0,
+              15
+            ]
+          },
+          "min_fraction": 0.9
+        }
+      ]
+    }
+  }
+}

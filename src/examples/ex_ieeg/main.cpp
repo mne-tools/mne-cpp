@@ -140,11 +140,24 @@ void writeSurfaceFigure(const IEEGImplantation& implantation, const Eigen::Vecto
         canvas.draw_text(Rect{left, 0.0, kSize, kTitle}, Align::HCenter | Align::VCenter, std::get<2>(views[i]));
     }
     const auto reached = std::ranges::count_if(painted, [](double v) { return v > 0.0; });
-    FigureWriter::save(canvas.take(), "lead_on_surface",
-                       std::format("Depth lead {} with its {} contacts coloured by value ({:g} to {:g}) and the values painted onto the {} vertices within "
-                                   "{:g} mm (weights summed, up to {:.1f}) of a sphere standing in for the cortex.",
-                                   implantation.leads().front().name, implantation.contacts().size(), data.minCoeff(), data.maxCoeff(), reached,
-                                   1000.0 * reach, painted.maxCoeff()));
+    // Where the figure puts the contacts and the largest painted value; the sphere has no anatomy, so the record keeps
+    // the frame of the implantation and is checked by the distances between its points
+    FigurePlacement placement(FigurePlacement::Frame::Head);
+    Eigen::Index strongest = 0;
+    data.maxCoeff(&strongest);
+    for (std::size_t c = 0; c < implantation.contacts().size(); ++c) {
+        const Eigen::Vector3d position = implantation.positions().row(static_cast<Eigen::Index>(c)).transpose().cast<double>();
+        const auto index = static_cast<Eigen::Index>(c);
+        placement.add(index == strongest ? "strongest_contact" : "contact").at(position).with_name(implantation.contacts()[c].name).with_value(data(index));
+    }
+    Eigen::Index brightest = 0;
+    painted.maxCoeff(&brightest);
+    placement.add("painted_peak").at(vertices.row(brightest).transpose().cast<double>()).with_value(painted(brightest));
+    placement.save(FigureWriter::save(canvas.take(), "lead_on_surface",
+                                      std::format("Depth lead {} with its {} contacts coloured by value ({:g} to {:g}) and the values painted onto the {} vertices within "
+                                                  "{:g} mm (weights summed, up to {:.1f}) of a sphere standing in for the cortex.",
+                                                  implantation.leads().front().name, implantation.contacts().size(), data.minCoeff(), data.maxCoeff(), reached,
+                                                  1000.0 * reach, painted.maxCoeff())));
 }
 
 //=============================================================================================================

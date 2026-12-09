@@ -1,0 +1,24 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+  },
+  "figures": {
+    "layout": {
+      "why": "The layout keeps each gradiometer on its side of the head and at the front or back.",
+      "expect": [
+        {
+          "points": "sensor",
+          "count": [
+            200,
+            204
+          ],
+          "layout_matches_channel": true
+        }
+      ]
+    }
+  }
+}

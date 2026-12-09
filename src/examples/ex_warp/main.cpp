@@ -231,11 +231,24 @@ void write_warp_figure(const MatrixXf& sourceLm, const MatrixXf& destLm, const M
     }
     draw_projection(canvas, viz::Rect{0.0, kLegend, kPanel, kPanel}, 0, 2, "from the front (x, z)", layers, metrics, font);
     draw_projection(canvas, viz::Rect{kPanel, kLegend, kPanel, kPanel}, 0, 1, "from above (x, y)", layers, metrics, font);
-    viz::FigureWriter::save(canvas.take(), "warp",
-                            std::format("Thin-plate-spline warp of a {0} x {0} x {0} grid on the unit cube (grey): the {1} source landmarks at the "
-                                        "cube corners map onto the stretched and lifted destination landmarks (red), and the warped grid (blue) "
-                                        "passes through every one of them, largest error {2:.1e}.",
-                                        n, sourceLm.rows(), error));
+    // Where the figure puts the destination landmarks and the corners of the warped grid; the cube has no anatomy, so
+    // the record is checked by the distances between its points
+    viz::FigurePlacement placement(viz::FigurePlacement::Frame::Head);
+    for (Index l = 0; l < destLm.rows(); ++l) {
+        placement.add("landmark").at(destLm.row(l).transpose().cast<double>());
+    }
+    for (const int ix : {0, n - 1}) {
+        for (const int iy : {0, n - 1}) {
+            for (const int iz : {0, n - 1}) {
+                placement.add("warped_corner").at(warpedVert.row((ix * n + iy) * n + iz).transpose().cast<double>());
+            }
+        }
+    }
+    placement.save(viz::FigureWriter::save(canvas.take(), "warp",
+                                           std::format("Thin-plate-spline warp of a {0} x {0} x {0} grid on the unit cube (grey): the {1} source landmarks at the "
+                                                       "cube corners map onto the stretched and lifted destination landmarks (red), and the warped grid (blue) "
+                                                       "passes through every one of them, largest error {2:.1e}.",
+                                                       n, sourceLm.rows(), error)));
 }
 
 } // namespace

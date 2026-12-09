@@ -74,6 +74,8 @@ bool writeSourceSpaceFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotation
     }
     const std::string type = surfaces.surf();
     BrainSnapshot snapshot;
+    // Where the figure puts the source points: as drawn on the surfaces, in MRI coordinates, named by the parcel they are drawn as
+    FigurePlacement placement;
     int sources = 0;
     int parcels = 0;
     for (auto& [hemi, surface] : surfaces.data()) {
@@ -92,8 +94,12 @@ bool writeSourceSpaceFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotation
         // Colour of each parcel by label id, and the source points of each parcel
         const FreeSurferColorTable& table = annotation->second.getColortable();
         std::map<int, Color> colors;
+        std::map<int, std::string> names;
         for (int c = 0; c < table.numEntries; ++c) {
             colors.emplace(table.table(c, 4), Color{static_cast<std::uint8_t>(table.table(c, 0)), static_cast<std::uint8_t>(table.table(c, 1)), static_cast<std::uint8_t>(table.table(c, 2))});
+            if (c < std::ssize(table.getNames())) {
+                names.emplace(table.table(c, 4), table.getNames()[static_cast<std::size_t>(c)]);
+            }
         }
         const Eigen::VectorXi& labelIds = annotation->second.getLabelIds();
         const SourceSpace& space = sourceSpace[hemi];
@@ -106,6 +112,9 @@ bool writeSourceSpaceFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotation
             const int label = vertex < labelIds.size() ? labelIds(vertex) : -1;
             byParcel[colors.contains(label) ? label : -1].emplace_back(space.rr.row(vertex).transpose());
             ++sources;
+            if (names.contains(label)) {
+                placement.add("source").on_vertex(hemi, vertex).at(space.rr.row(vertex).transpose().cast<double>()).with_name(names.at(label));
+            }
         }
         for (const auto& [label, positions] : byParcel) {
             const auto color = colors.find(label);
@@ -171,6 +180,7 @@ bool writeSourceSpaceFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotation
         std::format("The {} parcellation on the {} surfaces (left) and the {} source points of the forward solution, each coloured by the parcel of its "
                     "vertex ({} parcels with sources), the left hemisphere from the left and both from above.",
                     atlas, type, sources, parcels));
+    placement.save(written);
     return !written.empty();
 }
 

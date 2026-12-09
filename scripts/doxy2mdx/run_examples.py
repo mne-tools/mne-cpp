@@ -29,7 +29,14 @@ results and is reported. The examples need the MNE sample dataset in
 each figure decodes, is at least 400 x 300 pixels, is not of one colour and has
 a caption; an example that is not listed in
 ``scripts/quality/example_figures_policy.json`` (the examples without a figure
-yet) writes at least one figure, and a skipped example has to be listed.
+yet) writes at least one figure, and a skipped example has to be listed. It
+also checks where the figures place their data (T19.4) and the placement
+warnings of the run (T19.6) with ``placement.py``: the placement records an
+example writes next to its figures (``NN_<name>.placement.json``) must meet the
+expectations of ``src/examples/<name>/expected_anatomy.json``, every figure of
+an example that places data in space is listed there, and a warning tagged
+``[placement/<code>]`` fails the run unless the example lists its code with a
+reason.
 
 Usage
 -----
@@ -53,6 +60,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import generate_examples as gen  # noqa: E402
+import placement  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "quality"))
 
@@ -144,8 +152,8 @@ def run(name: str, binary: Path, root: Path, out: Path | None = None) -> tuple[b
         target = (out if out is not None else root / gen.GALLERY) / name
         shutil.rmtree(target, ignore_errors=True)
         target.mkdir(parents=True)
-        for png in sorted(figures.glob("*.png")):
-            shutil.move(png, target / png.name)
+        for result in sorted([*figures.glob("*.png"), *figures.glob(f"*{placement.RECORD_SUFFIX}")]):
+            shutil.move(result, target / result.name)
         (target / "output.txt").write_text(output.strip() + "\n", encoding="utf-8")
         return True, f"{len(list(target.glob('*.png')))} figure(s), {len(output.splitlines())} output line(s)"
 
@@ -184,6 +192,8 @@ def main(argv: list[str] | None = None) -> int:
             problems = [p for png in pngs for p in figure_problems(png)]
             if not pngs and name not in without:
                 problems.append("wrote no figure")
+            output = (out / name / "output.txt").read_text(encoding="utf-8")
+            problems += placement.check_example(name, out / name, output, root)
             if problems:
                 ok, message = False, "\n    ".join([message, *problems])
         print(f"{'ok  ' if ok else 'FAIL'} {name}: {message}", flush=True)

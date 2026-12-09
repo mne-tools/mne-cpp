@@ -1,0 +1,24 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "figures": {
+    "fiducials": {
+      "why": "A simulated stylus: the registration maps each captured fiducial onto its model position.",
+      "expect": [
+        {
+          "points": "registered",
+          "count": [
+            3,
+            3
+          ],
+          "distance_mm": {
+            "to": "points:model_fiducial",
+            "range": [
+              0,
+              0.1
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

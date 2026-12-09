@@ -144,6 +144,14 @@ int main(int argc, char* argv[])
     }
     viz::SensorLayout layout;
     layout.set_sensors(std::move(sensors));
+    // Where the figure puts the sensors: each channel at its box centre, relative to the centre of the layout
+    const viz::Rect extent = layout.bounds();
+    viz::FigurePlacement placement;
+    for (const auto& [position, here] : places) {
+        for (const std::string& name : here) {
+            placement.add("sensor").at_channel(name).on_layout(position.first - extent.center().x, position.second - extent.center().y);
+        }
+    }
 
     // The dots fitted into the figure below a title, the labels above them in the figure's font size
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
@@ -172,9 +180,9 @@ int main(int argc, char* argv[])
         const viz::Point dot = toFigure.map(layout.scene_position(i));
         canvas.draw_text(viz::Rect{dot.x - 60, dot.y - 11 - line, 120, line}, viz::Align::HCenter | viz::Align::Bottom, labels[i]);
     }
-    viz::FigureWriter::save(canvas.take(), "layout",
-                            std::format("The 2-D layout written to {}: the {} sensors of {} projected onto a disk of radius {:g}, one dot per position, "
-                                        "labelled with the channel names there.",
-                                        options["--fileOut"], positions.size(), input.filename().string(), layoutOptions.radius));
+    placement.save(viz::FigureWriter::save(canvas.take(), "layout",
+                                           std::format("The 2-D layout written to {}: the {} sensors of {} projected onto a disk of radius {:g}, one dot per position, "
+                                                       "labelled with the channel names there.",
+                                                       options["--fileOut"], positions.size(), input.filename().string(), layoutOptions.radius)));
     return EXIT_SUCCESS;
 }

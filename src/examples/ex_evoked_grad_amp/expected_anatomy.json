@@ -1,0 +1,49 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"
+  },
+  "figures": {
+    "grad_amp": {
+      "why": "The map keeps each gradiometer pair on its side of the head and at the front or back; the 'Left Auditory' amplitude peaks at 82 ms at MEG 1332/1333 over the right temporal lobe with 228 fT/cm, as in MNE-Python with the baseline -200 to 0 ms (without the baseline: 279 fT/cm at MEG 1322, 78 ms).",
+      "expect": [
+        {
+          "points": "sensor",
+          "count": [
+            100,
+            102
+          ],
+          "layout_matches_channel": true
+        },
+        {
+          "points": "peak",
+          "count": [
+            1,
+            1
+          ],
+          "channel_in": [
+            "MEG 1332",
+            "MEG 1333"
+          ],
+          "value": [
+            220,
+            236
+          ],
+          "head_mm": {
+            "x": [
+              50,
+              140
+            ]
+          },
+          "time_ms": [
+            78,
+            86
+          ]
+        }
+      ]
+    }
+  }
+}

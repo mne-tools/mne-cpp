@@ -133,6 +133,36 @@ std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, F
 
 //=============================================================================================================
 /**
+ * @param[in] network    The network.
+ * @param[in] surfaces   The inflated surfaces the nodes lie on, or none for sensor-level networks.
+ * @param[in] src        The source spaces of the nodes, or none for sensor-level networks.
+ *
+ * @return Where the figure puts the nodes, for the check against the expected anatomy: each on the vertex of its
+ *         source, at its drawn position on the inflated surface, named by the label of its cluster.
+ */
+FigurePlacement nodePlacement(const ConnectivityNetwork& network, const FreeSurferSurfaceSet* surfaces, const SourceSpaces* src)
+{
+    FigurePlacement placement;
+    placement.set_surface("inflated");
+    if (!surfaces || !src) {
+        return placement;
+    }
+    for (Eigen::Index k = 0; k < std::ssize(network.nodes()); ++k) {
+        const auto located = src->locate(k);
+        if (!located) {
+            Log::warning("Cannot locate node {}: {}", k, located.error().what());
+            continue;
+        }
+        // The nodes lie on the inflated surfaces moved by their offset, as the hemispheres are drawn
+        const Eigen::Vector3f position = network.nodes()[static_cast<std::size_t>(k)].position() + (*surfaces)[located->hemi].offset();
+        const std::string& name = located->name;
+        placement.add("node").on_vertex(located->hemi, located->vertex).at(position.cast<double>()).with_name(name.substr(name.find(' ') + 1));
+    }
+    return placement;
+}
+
+//=============================================================================================================
+/**
  * @param[in] network   The network.
  * @param[in] title     Title above the matrix.
  *
@@ -160,10 +190,11 @@ ImagePlot matrixPlot(const ConnectivityNetwork& network, const std::string& titl
  * @param[in] network     The network, normalized.
  * @param[in] surfaces    The inflated surfaces the nodes lie on, or none for sensor-level networks.
  * @param[in] trials      Number of trials it was computed from.
+ * @param[in] src         The source spaces of the nodes, or none for sensor-level networks.
  *
  * @return Whether the figure was written.
  */
-bool writeNetworkFigure(const ConnectivityNetwork& network, FreeSurferSurfaceSet* surfaces, int trials)
+bool writeNetworkFigure(const ConnectivityNetwork& network, FreeSurferSurfaceSet* surfaces, int trials, const SourceSpaces* src)
 {
     constexpr double kThreshold = 0.9;
     constexpr double kWidth = 480.0;
@@ -189,6 +220,7 @@ bool writeNetworkFigure(const ConnectivityNetwork& network, FreeSurferSurfaceSet
                     "from above (left) and all node pairs (right).",
                     network.method(), network.nodes().size(), surfaces ? "source" : "sensor", trials, lower, upper, strong, strong == 1 ? "edge" : "edges",
                     kThreshold));
+    nodePlacement(network, surfaces, src).save(written);
     return !written.empty();
 }
 
@@ -471,7 +503,8 @@ int main(int argc, char* argv[])
         pConnectivitySettingsManager->onNumberTrialsChanged(iNumTrials);
         pConnectivitySettingsManager->onFreqBandChanged(7.0f, 13.0f);
         const bool written = !pConnectivitySettingsManager->m_networkData.empty() &&
-            writeNetworkFigure(pConnectivitySettingsManager->m_networkData.front(), bDoSourceLoc ? &tSurfSetInflated : nullptr, iNumTrials);
+            writeNetworkFigure(pConnectivitySettingsManager->m_networkData.front(), bDoSourceLoc ? &tSurfSetInflated : nullptr, iNumTrials,
+                               bDoSourceLoc ? &t_clusteredFwd.src : nullptr);
         return written ? 0 : 1;
     }
 

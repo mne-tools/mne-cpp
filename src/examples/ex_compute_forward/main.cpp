@@ -202,6 +202,9 @@ void write_sensitivity_figure(const Forward& fwd, const std::filesystem::path& s
     constexpr double kBar = 110.0;
     viz::Canvas canvas(2.0 * kView + kBar, 2.0 * (kRowTitle + kViewHeight), viz::Color::white());
     canvas.set_antialiasing(true);
+    // Where the figure puts the most sensitive source of each sensor type and hemisphere
+    constexpr std::array<const char*, 2> kPeakRoles{"grad_peak", "eeg_peak"};
+    viz::FigurePlacement placement;
     for (std::size_t t = 0; t < kTypes.size(); ++t) {
         const double low = std::floor(10.0 * sensitivity[t].minCoeff()) / 10.0;
         for (int h = 0; h < 2; ++h) {
@@ -211,6 +214,7 @@ void write_sensitivity_figure(const Forward& fwd, const std::filesystem::path& s
                 Log::warning("Cannot show the sensitivity: {}", spread.error().what());
                 return;
             }
+            placement.add_peak(kPeakRoles[t], h, *spread);
             hemispheres[hemi]->applySourceEstimateColors(hot_colors(*spread, static_cast<float>(low), 1.0f));
         }
         const double top = static_cast<double>(t) * (kRowTitle + kViewHeight);
@@ -226,11 +230,12 @@ void write_sensitivity_figure(const Forward& fwd, const std::filesystem::path& s
         }
         draw_colorbar(canvas, viz::Rect{2.0 * kView + 20.0, top + kRowTitle + 40.0, 18.0, kViewHeight - 70.0}, low, 1.0, "relative", font);
     }
-    viz::FigureWriter::save(canvas.take(), "sensitivity",
-                            std::format("Sensitivity of the gradiometers and of the EEG to each of the {} sources, the norm of its three "
-                                        "gain-matrix columns relative to the largest, on the inflated hemispheres seen from the side: the "
-                                        "gradiometers see little of the deep and radial sources at the bottom of sulci, the EEG sensitivity varies less.",
-                                        fwd.nsource));
+    const std::filesystem::path figure = viz::FigureWriter::save(canvas.take(), "sensitivity",
+                                                                 std::format("Sensitivity of the gradiometers and of the EEG to each of the {} sources, the norm of its three "
+                                                                             "gain-matrix columns relative to the largest, on the inflated hemispheres seen from the side: the "
+                                                                             "gradiometers see little of the deep and radial sources at the bottom of sulci, the EEG sensitivity varies less.",
+                                                                             fwd.nsource));
+    placement.save(figure);
 }
 
 //=============================================================================================================
@@ -301,6 +306,9 @@ void write_dipole_field_figure(const Forward& fwd, const Info& info)
     constexpr double kMap = 480.0;
     constexpr double kHeight = 420.0;
     viz::Canvas canvas(2.0 * kMap, kHeight, viz::Color::white());
+    // Where the figure puts the dipole and the sensors, in head coordinates, with the extrema of each map
+    viz::FigurePlacement placement(viz::FigurePlacement::Frame::Head);
+    placement.add("dipole").on_vertex(left ? 0 : 1, vertex).at(position.cast<double>());
     const std::array<std::pair<const std::vector<Index>*, bool>, 2> panels{{{&magnetometers, true}, {&electrodes, false}}};
     for (std::size_t p = 0; p < panels.size(); ++p) {
         const bool meg = panels[p].second;
@@ -313,7 +321,13 @@ void write_dipole_field_figure(const Forward& fwd, const Info& info)
             const ChannelInfo& ch = fwd.info.chs[static_cast<std::size_t>(row)];
             sensors.push_back({ch.ch_name, viz::topomap_position(ch.chpos.r0.cast<double>() - center, {center.x(), center.y()})});
             values.push_back(field(row) * (meg ? 1e15 : 1e6)); // T -> fT, V -> uV
+            const auto& [x, y] = sensors.back().position;
+            placement.add(meg ? "magnetometer" : "electrode").at_channel(ch.ch_name).on_layout(x - center.x(), y - center.y()).with_value(values.back());
         }
+        const auto [smallest, largest] = std::ranges::minmax_element(values);
+        const std::string kind = meg ? "magnetometer" : "electrode";
+        placement.add(kind + "_max").at_channel(sensors[static_cast<std::size_t>(largest - values.begin())].name).with_value(*largest);
+        placement.add(kind + "_min").at_channel(sensors[static_cast<std::size_t>(smallest - values.begin())].name).with_value(*smallest);
         viz::TopoMapFigure map;
         viz::TopoInterpolatorOptions options;
         options.extrapolation = meg ? viz::TopoExtrapolation::Local : viz::TopoExtrapolation::Head;
@@ -330,11 +344,12 @@ void write_dipole_field_figure(const Forward& fwd, const Info& info)
         map.draw(canvas, metrics, font);
         canvas.restore();
     }
-    viz::FigureWriter::save(canvas.take(), "dipole_field",
-                            std::format("Magnetometer field and EEG potential of a 10 nAm dipole normal to the cortex at source {} of the "
-                                        "{} hemisphere, ({:.0f}, {:.0f}, {:.0f}) mm in head coordinates, the source whose field the "
-                                        "magnetometers see best: a dipolar field pattern on the magnetometers, a broad potential on the EEG.",
-                                        source, left ? "left" : "right", 1000.0f * position.x(), 1000.0f * position.y(), 1000.0f * position.z()));
+    const std::filesystem::path figure = viz::FigureWriter::save(canvas.take(), "dipole_field",
+                                                                 std::format("Magnetometer field and EEG potential of a 10 nAm dipole normal to the cortex at source {} of the "
+                                                                             "{} hemisphere, ({:.0f}, {:.0f}, {:.0f}) mm in head coordinates, the source whose field the "
+                                                                             "magnetometers see best: a dipolar field pattern on the magnetometers, a broad potential on the EEG.",
+                                                                             source, left ? "left" : "right", 1000.0f * position.x(), 1000.0f * position.y(), 1000.0f * position.z()));
+    placement.save(figure);
 }
 
 } // namespace

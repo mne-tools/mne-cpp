@@ -1,0 +1,77 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+  },
+  "figures": {
+    "source_estimate": {
+      "why": "The 'Left Auditory' dSPM response peaks on the auditory cortex of both hemispheres within the N100m window (MNE-Python's peak of the same data, scripts/parity/check_example_placement.py, lies there too).",
+      "expect": [
+        {
+          "points": "peak",
+          "hemi": "lh",
+          "count": [
+            1,
+            1
+          ],
+          "label": {
+            "atlas": "aparc",
+            "in": [
+              "superiortemporal",
+              "transversetemporal",
+              "bankssts"
+            ]
+          },
+          "time_ms": [
+            60,
+            160
+          ]
+        },
+        {
+          "points": "peak",
+          "hemi": "rh",
+          "count": [
+            1,
+            1
+          ],
+          "label": {
+            "atlas": "aparc",
+            "in": [
+              "superiortemporal",
+              "transversetemporal",
+              "bankssts"
+            ]
+          },
+          "time_ms": [
+            60,
+            160
+          ]
+        },
+        {
+          "points": "peak_source",
+          "count": [
+            1,
+            1
+          ],
+          "label": {
+            "atlas": "aparc",
+            "in": [
+              "superiortemporal",
+              "transversetemporal",
+              "bankssts"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "no_expectation": {
+    "peak_time_course": "A time course of the source the caption names; where that source lies is checked on the source_estimate figure."
+  },
+  "warnings": {
+    "empty-cluster": "The aparc.a2009s Medial_wall label holds no source of the oct-6 source space, which leaves out the medial wall, so clustering skips it in both hemispheres."
+  }
+}

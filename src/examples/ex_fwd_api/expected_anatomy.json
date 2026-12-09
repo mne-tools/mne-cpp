@@ -1,0 +1,89 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif"
+  },
+  "figures": {
+    "models": {
+      "why": "In head coordinates the inner skull of the BEM, moved from MRI coordinates, lies on the subject's inner skull, the dipole inside it and the magnetometers over the scalp.",
+      "expect": [
+        {
+          "points": "inner_skull",
+          "count": [
+            40,
+            60
+          ],
+          "distance_mm": {
+            "to": "bem/sample-inner_skull-5120.surf",
+            "range": [
+              0,
+              0.5
+            ]
+          }
+        },
+        {
+          "points": "dipole",
+          "count": [
+            1,
+            1
+          ],
+          "inside": "bem/inner_skull.surf"
+        },
+        {
+          "points": "magnetometer",
+          "count": [
+            102,
+            102
+          ],
+          "outside": "bem/outer_skin.surf",
+          "distance_mm": {
+            "to": "bem/outer_skin.surf",
+            "range": [
+              15,
+              50
+            ]
+          }
+        }
+      ]
+    },
+    "field_maps": {
+      "why": "The map keeps each magnetometer on its side of the head and at the front or back; the BEM field of the dipole peaks at the magnetometers where mne.make_forward_dipole with the same BEM, sensors and transform has its extrema (+21.6 fT at MEG 1931/1941/1921, -25.1 fT at MEG 2611, 9 Dec 2026).",
+      "expect": [
+        {
+          "points": "magnetometer",
+          "count": [
+            100,
+            102
+          ],
+          "layout_matches_channel": true
+        },
+        {
+          "points": "field_max",
+          "count": [
+            1,
+            1
+          ],
+          "channel_in": [
+            "MEG 1931",
+            "MEG 1941",
+            "MEG 1921"
+          ]
+        },
+        {
+          "points": "field_min",
+          "count": [
+            1,
+            1
+          ],
+          "channel_in": [
+            "MEG 2611",
+            "MEG 1331"
+          ]
+        }
+      ]
+    }
+  }
+}

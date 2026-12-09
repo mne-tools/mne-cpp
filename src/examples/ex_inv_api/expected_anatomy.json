@@ -1,0 +1,63 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+  },
+  "figures": {
+    "dspm_v1": {
+      "why": "The estimate is restricted to the sources of lh.V1.label, which lies on the calcarine, cuneus, lingual and lateral occipital cortex; the drawn peak is one of them.",
+      "expect": [
+        {
+          "points": "source",
+          "hemi": "lh",
+          "count": [
+            60,
+            80
+          ],
+          "label": {
+            "atlas": "aparc",
+            "in": [
+              "pericalcarine",
+              "cuneus",
+              "lingual",
+              "lateraloccipital"
+            ]
+          }
+        },
+        {
+          "points": "peak",
+          "hemi": "lh",
+          "count": [
+            1,
+            1
+          ],
+          "label": {
+            "atlas": "aparc",
+            "in": [
+              "pericalcarine",
+              "cuneus",
+              "lingual",
+              "lateraloccipital"
+            ]
+          },
+          "distance_mm": {
+            "to": "points:source",
+            "range": [
+              0,
+              5
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "no_expectation": {
+    "label_time_courses": "Time courses of the V1 label; where its sources lie is checked on the dspm_v1 figure."
+  },
+  "warnings": {
+    "empty-cluster": "The forward solution is cut to the V1 label, so clustering it by the parcellation finds no source in the other labels."
+  }
+}

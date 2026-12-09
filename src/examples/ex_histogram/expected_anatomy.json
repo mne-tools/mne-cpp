@@ -1,0 +1,9 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "no_expectation": {
+    "histogram": "A histogram of source-estimate values; it places nothing in space."
+  },
+  "warnings": {
+    "empty-cluster": "The aparc.a2009s Medial_wall label holds no source of the oct-6 source space, which leaves out the medial wall, so clustering skips it in both hemispheres."
+  }
+}

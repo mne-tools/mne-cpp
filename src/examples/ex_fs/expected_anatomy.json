@@ -1,0 +1,27 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+  },
+  "figures": {
+    "parcellation": {
+      "why": "Every parcel is painted on its own vertices: the first, middle and last vertex of each colour lie in the aparc label of that colour.",
+      "expect": [
+        {
+          "points": "parcel",
+          "count": [
+            150,
+            250
+          ],
+          "label_is_name": "aparc"
+        }
+      ]
+    }
+  },
+  "no_expectation": {
+    "curvature": "A histogram of curvature values; it places nothing in space."
+  }
+}

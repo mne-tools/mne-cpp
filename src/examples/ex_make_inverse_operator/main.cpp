@@ -156,6 +156,9 @@ void write_operator_figure(const std::vector<OperatorEstimate>& estimates, const
         }
     }
 
+    // Where the figure puts each estimate (its role is the operator's name), for the check against the expected anatomy
+    viz::FigurePlacement placement;
+    placement.set_time(first.times(peak));
     viz::BrainSnapshot snapshot;
     std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
     std::array<FreeSurferSurface, 2> surfaces;
@@ -198,6 +201,7 @@ void write_operator_figure(const std::vector<OperatorEstimate>& estimates, const
                 Log::warning("Cannot show the estimates: {}", spread.error().what());
                 return;
             }
+            placement.add_peak(estimates[e].name, h, *spread);
             hemispheres[hemi]->applySourceEstimateColors(hot_colors(*spread, static_cast<float>(low), static_cast<float>(high)));
         }
         const double top = static_cast<double>(e) * (kRowTitle + kViewHeight);
@@ -213,11 +217,12 @@ void write_operator_figure(const std::vector<OperatorEstimate>& estimates, const
         }
         draw_colorbar(canvas, viz::Rect{2.0 * kView + 20.0, top + kRowTitle + 40.0, 18.0, kViewHeight - 70.0}, low, high, method, font);
     }
-    viz::FigureWriter::save(canvas.take(), "operators",
-                            std::format("{} estimate of the '{}' response {:.0f} ms after the stimulus with the MEG+EEG, the MEG and the EEG "
-                                        "inverse operator on the inflated hemispheres seen from the side, each coloured from 40 % of its largest "
-                                        "value: the EEG estimate spreads widest, the MEG estimate is the most focal.",
-                                        method, condition, 1000.0f * first.times(peak)));
+    const std::filesystem::path figure = viz::FigureWriter::save(canvas.take(), "operators",
+                                                                 std::format("{} estimate of the '{}' response {:.0f} ms after the stimulus with the MEG+EEG, the MEG and the EEG "
+                                                                             "inverse operator on the inflated hemispheres seen from the side, each coloured from 40 % of its largest "
+                                                                             "value: the EEG estimate spreads widest, the MEG estimate is the most focal.",
+                                                                             method, condition, 1000.0f * first.times(peak)));
+    placement.save(figure);
 }
 
 } // namespace

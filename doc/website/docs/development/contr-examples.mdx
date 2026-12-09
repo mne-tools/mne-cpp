@@ -96,7 +96,9 @@ applies the G11 rules. The build fails when an example:
 - writes no figure,
 - writes a PNG that does not decode or is smaller than 400 x 300 pixels,
 - writes a figure of one colour only,
-- writes a figure without a caption.
+- writes a figure without a caption,
+- places data where its expected anatomy says it must not be, or emits a placement warning it does not expect (see
+  below).
 
 The example runs with its default options and without a display. So give every option a default, for example a
 file from `resources/data/mne-cpp-test-data` or `resources/data/MNE-sample-data` next to the binary
@@ -124,6 +126,37 @@ saved. The caption is stored in the PNG and shown below the figure. Write a capt
 
 - **Qt examples** draw the same charts and save them with `FigureWriter` too; to show them on screen, a
   `viz::ChartFigure` puts a chart into a `viz::FigureView`, which `qt::RenderSurfaceView` or the SDL host shows.
+
+### Expected anatomy
+
+A figure that places data in space - a source estimate on the cortex, dipoles, sensors on the head, a field map, a
+layout - declares where its data must land (T19.4). The example writes next to the figure what it places where, with
+`viz::FigurePlacement`: the peak vertex of each hemisphere, the dipoles, the sensors in the frame they are drawn in.
+
+```cpp
+viz::FigurePlacement placement; // MRI coordinates, vertices of the subject's surfaces
+placement.set_time(peakTime);
+placement.add_peak("peak", hemi, activity); // the values drawn on the surface of one hemisphere
+placement.save(viz::FigureWriter::save(canvas.take(), "source_estimate", caption));
+```
+
+`src/examples/ex_<topic>/expected_anatomy.json` says what must hold, for each figure by its name, with the reason
+(`why`): for example that the auditory peak of both hemispheres lies on the superior or transverse temporal gyrus
+within the response window, or that the sensors lie 15 to 50 mm over the scalp. A figure without anything placed in
+space is listed under `no_expectation`, with the reason. `run_examples.py --check` looks the anatomy up itself - the
+FreeSurfer surfaces and annotations, the BEM, the head to MRI transform, the channels of the recording - and fails
+when an expectation does not hold, when a figure that places data has no expectation, and when an example that uses
+a spatial API (`BrainSnapshot`, `TopoMapFigure`, `map_source_values`, ...) has no `expected_anatomy.json`.
+[`placement.py`](https://github.com/mne-tools/mne-cpp/blob/staging/scripts/doxy2mdx/placement.py) lists the checks.
+Take the expected places from MNE-Python where it has a counterpart, not from the example's own output.
+
+### Placement warnings
+
+The library tags every warning that data may land in the wrong place with a stable code, for example
+`[placement/source-off-mesh]`, `[placement/empty-cluster]`, `[placement/missing-transform]` or
+`[placement/frame-mismatch]` (`mne::PlacementIssue`, `mne::placement_issue_tag`). `run_examples.py --check` counts
+them in the example's output and fails on every code the example does not list under `warnings` in its
+`expected_anatomy.json`, with the reason it is expected (T19.6), and on a listed code the example no longer emits.
 
 ## Run it locally
 
@@ -197,5 +230,7 @@ Then name it in the class entry in `classes`: set `"example": "ex_<topic>"` and 
   `src/examples/CMakeLists.txt`.
 - The file comment has a `@brief` and a description.
 - The example runs without options and writes at least one captioned figure.
+- A figure that places data in space writes a `FigurePlacement`, and `expected_anatomy.json` declares its expected
+  anatomy; every placement warning of the run is listed there with its reason.
 - `run_examples.py --check ex_<topic>` and `audit_example_figures.py --check` pass.
 - `doc/api_registry.json` has an entry for the example, and the generated page is committed.

@@ -1,0 +1,38 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+  },
+  "figures": {
+    "dipole_pairs": {
+      "why": "The forward solution is cut to four aparc.a2009s labels per hemisphere (G_precentral, G_precuneus, S_cingul-Marginalis, S_postcentral), so every dipole RAP-MUSIC finds lies in one of them; raw data without a known source give no further truth.",
+      "expect": [
+        {
+          "points": "dipole",
+          "count": [
+            2,
+            100
+          ],
+          "label": {
+            "atlas": "aparc.a2009s",
+            "in": [
+              "G_precentral",
+              "G_precuneus",
+              "S_cingul-Marginalis",
+              "S_postcentral"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "no_expectation": {
+    "correlation_per_window": "A chart of subspace correlations per window; it places nothing in space."
+  },
+  "warnings": {
+    "empty-cluster": "The forward solution is cut to eight labels, so clustering finds no source in every other label."
+  }
+}

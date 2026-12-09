@@ -171,6 +171,14 @@ void write_dspm_figure(const SourceEstimate& stc, const SourceSpaces& src, const
         return;
     }
     lh->applySourceEstimateColors(hot_colors(*spread, static_cast<float>(0.2 * high), static_cast<float>(high)));
+    // Where the figure puts the estimate, for the check against the expected anatomy: the V1 sources at their positions
+    // on the white surface and the drawn peak
+    viz::FigurePlacement placement;
+    placement.set_time(stc.times(peak));
+    for (Index k = 0; k < stc.vertices.size(); ++k) {
+        placement.add("source").on_vertex(0, stc.vertices(k)).at(white.rr().row(stc.vertices(k)).transpose().cast<double>()).with_value(values(k));
+    }
+    placement.add_peak("peak", 0, *spread);
     viz::BrainSnapshot snapshot;
     snapshot.set_surface("lh_white", lh);
     snapshot.view().surfaceType = "white";
@@ -205,10 +213,11 @@ void write_dspm_figure(const SourceEstimate& stc, const SourceSpaces& src, const
         canvas.draw_text(viz::Rect{static_cast<double>(i) * kView, 0.0, kView, kTitle}, viz::Align::Center, i == 0 ? "left hemisphere, medial" : "around V1");
     }
     draw_colorbar(canvas, viz::Rect{2.0 * kView + 20.0, kTitle + 50.0, 18.0, kHeight - 100.0}, 0.2 * high, high, "dSPM", font);
-    viz::FigureWriter::save(canvas.take(), "dspm_v1",
-                            std::format("dSPM estimate of the 'Left Auditory' response on the {} sources of the left V1 label {:.0f} ms after the "
-                                        "stimulus, when it peaks, spread over the white matter surface around each source.",
-                                        stc.vertices.size(), 1000.0f * stc.times(peak)));
+    const std::filesystem::path figure = viz::FigureWriter::save(canvas.take(), "dspm_v1",
+                                                                 std::format("dSPM estimate of the 'Left Auditory' response on the {} sources of the left V1 label {:.0f} ms after the "
+                                                                             "stimulus, when it peaks, spread over the white matter surface around each source.",
+                                                                             stc.vertices.size(), 1000.0f * stc.times(peak)));
+    placement.save(figure);
 }
 
 //=============================================================================================================

@@ -1,0 +1,144 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/mne-cpp-test-data/MEG/sample/all-trans.fif",
+    "info": "resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif"
+  },
+  "figures": {
+    "sensitivity": {
+      "why": "The most sensitive source per sensor type and hemisphere is where mne.sensitivity_map(mode='free') of MNE-Python's forward solution of the same subject has it (8 Dec 2026); the left gradiometer maximum is flat (0.84 at both places), so it may move by 2 cm.",
+      "expect": [
+        {
+          "points": "grad_peak",
+          "hemi": "lh",
+          "count": [
+            1,
+            1
+          ],
+          "distance_mm": {
+            "to": {
+              "mri_mm": [
+                -10.0,
+                -68.8,
+                70.3
+              ]
+            },
+            "range": [
+              0,
+              25
+            ]
+          }
+        },
+        {
+          "points": "grad_peak",
+          "hemi": "rh",
+          "count": [
+            1,
+            1
+          ],
+          "distance_mm": {
+            "to": {
+              "mri_mm": [
+                57.8,
+                -32.5,
+                60.6
+              ]
+            },
+            "range": [
+              0,
+              5
+            ]
+          }
+        },
+        {
+          "points": "eeg_peak",
+          "hemi": "lh",
+          "count": [
+            1,
+            1
+          ],
+          "distance_mm": {
+            "to": {
+              "mri_mm": [
+                -42.3,
+                -2.0,
+                82.3
+              ]
+            },
+            "range": [
+              0,
+              12
+            ]
+          }
+        },
+        {
+          "points": "eeg_peak",
+          "hemi": "rh",
+          "count": [
+            1,
+            1
+          ],
+          "distance_mm": {
+            "to": {
+              "mri_mm": [
+                47.1,
+                6.7,
+                76.0
+              ]
+            },
+            "range": [
+              0,
+              5
+            ]
+          }
+        }
+      ]
+    },
+    "dipole_field": {
+      "why": "The dipole stands on its source vertex in head coordinates; both maps keep each sensor on its side of the head and at the front or back, and the magnetometer field of the dipole peaks on its side of the head.",
+      "expect": [
+        {
+          "points": "dipole",
+          "count": [
+            1,
+            1
+          ]
+        },
+        {
+          "points": "magnetometer",
+          "count": [
+            100,
+            102
+          ],
+          "layout_matches_channel": true
+        },
+        {
+          "points": "electrode",
+          "count": [
+            55,
+            60
+          ],
+          "layout_matches_channel": true
+        },
+        {
+          "points": "magnetometer_max",
+          "count": [
+            1,
+            1
+          ],
+          "same_side_as": "dipole"
+        },
+        {
+          "points": "magnetometer_min",
+          "count": [
+            1,
+            1
+          ],
+          "same_side_as": "dipole"
+        }
+      ]
+    }
+  }
+}

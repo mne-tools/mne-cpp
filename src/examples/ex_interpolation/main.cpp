@@ -70,12 +70,19 @@ namespace
  * @param[in] values      Interpolated value per vertex, in tesla.
  * @param[in] projected   Vertex each sensor was projected onto.
  * @param[in] caption     Caption of the figure.
+ * @param[in] placement   Where the figure puts the sensors; the extrema of the field are added and it is written next to the figure.
  */
-void writeFieldFigure(const BEMSurface& head, const VectorXf& values, const VectorXi& projected, const std::string& caption)
+void writeFieldFigure(const BEMSurface& head, const VectorXf& values, const VectorXi& projected, const std::string& caption, FigurePlacement placement)
 {
     if (values.size() == 0) {
         return;
     }
+    Index largest = 0;
+    Index smallest = 0;
+    values.maxCoeff(&largest);
+    values.minCoeff(&smallest);
+    placement.add("field_max").at(head.rr.row(largest).transpose().cast<double>()).with_value(values(largest));
+    placement.add("field_min").at(head.rr.row(smallest).transpose().cast<double>()).with_value(values(smallest));
     // The colour range is the 95th percentile of the magnitudes, so the values next to the sensors saturate
     std::vector<float> magnitudes(values.data(), values.data() + values.size());
     std::ranges::transform(magnitudes, magnitudes.begin(), [](float v) { return std::abs(v); });
@@ -142,7 +149,7 @@ void writeFieldFigure(const BEMSurface& head, const VectorXf& values, const Vect
     canvas.draw_text(Rect{barLeft - 110.0, barTop - 4.0, 100.0, 22.0}, Align::Right | Align::VCenter, std::format("<= {:.0f} fT", -femto));
     canvas.draw_text(Rect{barLeft + kBarWidth + 10.0, barTop - 4.0, 100.0, 22.0}, Align::Left | Align::VCenter, std::format(">= {:.0f} fT", femto));
     canvas.draw_text(Rect{barLeft, barTop + 16.0, kBarWidth, 24.0}, Align::HCenter | Align::VCenter, "interpolated magnetometer field (dots: projected sensors)");
-    FigureWriter::save(canvas.take(), "field_on_head", caption);
+    placement.save(FigureWriter::save(canvas.take(), "field_on_head", caption));
 }
 
 } // namespace
@@ -257,13 +264,20 @@ int main(int argc, char* argv[])
             measured(i) = static_cast<float>(evoked.data(magnetometers[static_cast<std::size_t>(i)], peak));
         }
         const VectorXf field = MeshInterpolation::interpolateSignal(*interpolationMatrix, measured);
+        // Where the figure puts the sensors: the magnetometers in MRI coordinates, as drawn on the head surface
+        FigurePlacement placement(FigurePlacement::Frame::Mri);
+        placement.set_time(evoked.times(peak));
+        for (Index i = 0; i < megSensors.rows(); ++i) {
+            placement.add("sensor").at(megSensors.row(i).transpose().cast<double>()).at_channel(evoked.info.chs[static_cast<std::size_t>(magnetometers[static_cast<std::size_t>(i)])].ch_name);
+        }
         if (field.size() == t_sensorSurfaceVV[0].rr.rows()) {
             writeFieldFigure(t_sensorSurfaceVV[0], field, mappedSubSet,
                              std::format("'{}' at {:.0f} ms, baseline -200 to 0 ms: the {} magnetometer values, moved from device to MRI coordinates, "
                                          "interpolated onto the {} vertices of the head surface by inverse surface-constrained distance; from the left (anterior "
                                          "on the left), the right (anterior on the right) and above (anterior up, the left hemisphere on the left). The colour range is the 95th percentile, "
                                          "so the values at the projected sensors saturate; the face and the neck, far from every sensor, are extrapolated.",
-                                         evoked.comment, 1000.0 * evoked.times(peak), measured.size(), field.size()));
+                                         evoked.comment, 1000.0 * evoked.times(peak), measured.size(), field.size()),
+                             std::move(placement));
         }
     }
 

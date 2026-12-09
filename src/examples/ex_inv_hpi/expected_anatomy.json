@@ -1,0 +1,27 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "info": "resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif"
+  },
+  "figures": {
+    "hpi_coils": {
+      "why": "The coils fitted from 200 ms of data, moved into head coordinates with the fitted dev_head_t, lie on the coils digitised on the head (the recording has no MRI; that HPI coils lie on the scalp is checked with the MRI of 'sample' in ex_core_api).",
+      "expect": [
+        {
+          "points": "fitted_coil",
+          "count": [
+            4,
+            4
+          ],
+          "distance_mm": {
+            "to": "dig:hpi",
+            "range": [
+              0,
+              5
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "figures": {
+    "layout": {
+      "why": "Both the montage seen from above and the layout put each 10-20 electrode where its name says: odd numbers left, even right, z on the midline, Fp/AF/F in front, P/PO/O at the back.",
+      "expect": [
+        {
+          "points": "electrode",
+          "count": [
+            21,
+            21
+          ],
+          "layout_matches_1020_name": true
+        },
+        {
+          "points": "box",
+          "count": [
+            21,
+            21
+          ],
+          "layout_matches_1020_name": true
+        }
+      ]
+    }
+  }
+}

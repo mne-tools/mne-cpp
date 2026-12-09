@@ -12,7 +12,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import os
 import struct
 import sys
@@ -40,6 +42,28 @@ class RunTests(unittest.TestCase):
             self.assertTrue(ok, message)
             output = (root / "out" / "ex_order" / "output.txt").read_text(encoding="utf-8")
             self.assertEqual(output, "one\ntwo\nthree\n")
+
+    @unittest.skipIf(os.name == "nt", "pseudo-terminals are POSIX only")
+    def test_check_fails_on_placement_records_and_warnings(self):
+        """--check runs placement.py: a record without expected anatomy and an unlisted placement warning fail the run."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _png(root / "figure.png", 400, 300, "A caption", gradient=True)
+            binary = root / "ex_placement_fixture"
+            binary.write_text(f"#!{sys.executable}\nimport os, shutil\nout = os.environ['MNE_CPP_FIGURE_DIR']\n"
+                              f"shutil.copy({str(root / 'figure.png')!r}, os.path.join(out, '01_field.png'))\n"
+                              "open(os.path.join(out, '01_field.placement.json'), 'w').write('{\"frame\": \"mri\", \"points\": []}')\n"
+                              "print('[placement/missing-transform] MEG/head coordinate transformation not found.')\n", encoding="utf-8")
+            binary.chmod(0o755)
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                result = runner.main(["ex_placement_fixture", "--bin", str(root), "--out", str(root / "out"), "--check"])
+            self.assertEqual(result, 1)
+            report = stdout.getvalue()
+            self.assertIn("FAIL ex_placement_fixture", report)
+            self.assertIn("has a placement record but no expectation", report)
+            self.assertIn("[placement/missing-transform], not expected", report)
+            self.assertTrue((root / "out" / "ex_placement_fixture" / "01_field.placement.json").is_file())
 
     def test_figure_rules_of_g11(self):
         with tempfile.TemporaryDirectory() as tmp:

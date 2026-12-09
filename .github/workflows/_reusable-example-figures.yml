@@ -7,9 +7,12 @@
 # Builds the examples, runs them with the MNE sample data and mne-cpp-test-data
 # (cached), checks the G11 rules (run_examples.py --check: exit 0, figures that
 # decode, are at least 400 x 300, not of one colour and captioned, at least one
-# per example not listed in example_figures_policy.json) and uploads the
-# figures and console output as the `example-figures` artifact for the website
-# jobs. Nothing of it is committed. Called by _reusable-docs.yml.
+# per example not listed in example_figures_policy.json), checks where every
+# spatial figure places its data against the expected anatomy of its example
+# (expected_anatomy.json, T19.4) and fails on placement warnings the example
+# does not expect (T19.6), and uploads the figures, placement records and
+# console output as the `example-figures` artifact for the website jobs.
+# Nothing of it is committed. Called by _reusable-docs.yml.
 # ---------------------------------------------------------------------------
 name: Reusable Example Figures
 
@@ -127,7 +130,8 @@ jobs:
         # shellcheck disable=SC2086
         cmake --build build --parallel "$(nproc)" --target $targets
 
-    # Gate G11 on every example; the figures go to the website, not into the repository.
+    # Gate G11, the expected anatomy (T19.4) and the placement warnings (T19.6) on every example; the figures go to the
+    # website, not into the repository.
     - name: Run the examples
       env:
         QT_QPA_PLATFORM: offscreen

@@ -1,0 +1,104 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+  },
+  "figures": {
+    "lcmv_power": {
+      "why": "Two simulated V1 sources (20 and 30 nAm): the unit-noise-gain LCMV power peaks at the 20 nAm source, as mne.beamformer.apply_lcmv_cov does (source 10), on the occipital cortex.",
+      "expect": [
+        {
+          "points": "peak",
+          "count": [
+            1,
+            1
+          ],
+          "label": {
+            "atlas": "aparc",
+            "in": [
+              "pericalcarine",
+              "cuneus",
+              "lingual",
+              "lateraloccipital"
+            ]
+          },
+          "distance_mm": {
+            "to": "points:true_source",
+            "range": [
+              0,
+              6
+            ]
+          }
+        },
+        {
+          "points": "true_source",
+          "count": [
+            2,
+            2
+          ],
+          "label": {
+            "atlas": "aparc",
+            "in": [
+              "pericalcarine",
+              "cuneus",
+              "lingual",
+              "lateraloccipital"
+            ]
+          }
+        }
+      ]
+    },
+    "rap_music_dipoles": {
+      "why": "In the noise-free field of the two V1 sources the exhaustive RAP-MUSIC scan and TRAP-MUSIC find both sources exactly; Powell's coordinate search stops at a local optimum, a pair on V1 too.",
+      "expect": [
+        {
+          "points": "rap_music",
+          "count": [
+            2,
+            2
+          ],
+          "distance_mm": {
+            "to": "points:true_source",
+            "range": [
+              0,
+              0.5
+            ]
+          }
+        },
+        {
+          "points": "trap_music",
+          "count": [
+            2,
+            2
+          ],
+          "distance_mm": {
+            "to": "points:true_source",
+            "range": [
+              0,
+              0.5
+            ]
+          }
+        },
+        {
+          "points": "powell_rap_music",
+          "count": [
+            2,
+            2
+          ],
+          "label": {
+            "atlas": "aparc",
+            "in": [
+              "pericalcarine",
+              "cuneus",
+              "lingual",
+              "lateraloccipital"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

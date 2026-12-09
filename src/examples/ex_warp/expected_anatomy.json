@@ -1,0 +1,24 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "figures": {
+    "warp": {
+      "why": "A thin-plate spline through landmarks: the corners of the warped grid are the destination landmarks.",
+      "expect": [
+        {
+          "points": "warped_corner",
+          "count": [
+            8,
+            8
+          ],
+          "distance_mm": {
+            "to": "points:landmark",
+            "range": [
+              0,
+              0.01
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

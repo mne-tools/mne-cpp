@@ -117,12 +117,17 @@ void write_source_space_figure(const BEMSurface& skull, const SourceSpaces& src,
 {
     std::vector<Vector3f> inside;
     std::vector<Vector3f> dropped;
+    // Where the figure puts the sources, in MRI coordinates: every dropped one and every tenth kept one
+    viz::FigurePlacement placement;
     for (int h = 0; h < src.size() && h < static_cast<int>(kept.size()); ++h) {
         const SourceSpace& space = src[h];
         inside.reserve(inside.size() + static_cast<std::size_t>(space.nuse));
         for (const int vertex : space.vertno) {
             const bool keep = vertex < kept[static_cast<std::size_t>(h)]->inuse.size() && kept[static_cast<std::size_t>(h)]->inuse(vertex) != 0;
             (keep ? inside : dropped).push_back(space.rr.row(vertex).transpose());
+            if (!keep || inside.size() % 10 == 0) {
+                placement.add(keep ? "kept" : "dropped").on_vertex(h, vertex).at(space.rr.row(vertex).transpose().cast<double>());
+            }
         }
     }
     viz::BrainSnapshot snapshot;
@@ -167,11 +172,12 @@ void write_source_space_figure(const BEMSurface& skull, const SourceSpaces& src,
         canvas.set_pen(text);
         canvas.draw_text(viz::Rect{static_cast<double>(v) * kView, kLegend + 4.0, kView, 24.0}, viz::Align::Center, views[v].second);
     }
-    viz::FigureWriter::save(canvas.take(), "bem_source_space",
-                            std::format("The inner skull of the BEM and the {} sources of the oct-6 source space in MRI coordinates: "
-                                        "filter_source_spaces() keeps the {} inside the skull and at least 5 mm from it (blue) and drops "
-                                        "{} (red), as mne does for mindist=5.",
-                                        inside.size() + dropped.size(), inside.size(), dropped.size()));
+    const std::filesystem::path figure = viz::FigureWriter::save(canvas.take(), "bem_source_space",
+                                                                 std::format("The inner skull of the BEM and the {} sources of the oct-6 source space in MRI coordinates: "
+                                                                             "filter_source_spaces() keeps the {} inside the skull and at least 5 mm from it (blue) and drops "
+                                                                             "{} (red), as mne does for mindist=5.",
+                                                                             inside.size() + dropped.size(), inside.size(), dropped.size()));
+    placement.save(figure);
 }
 
 //=============================================================================================================

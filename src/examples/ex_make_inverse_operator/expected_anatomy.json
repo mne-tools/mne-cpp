@@ -1,0 +1,220 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "anatomy": {
+    "subjects_dir": "resources/data/MNE-sample-data/subjects",
+    "subject": "sample",
+    "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+    "info": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+  },
+  "figures": {
+    "operators": {
+      "why": "At the peak (103 ms) of 'Left Auditory' each operator's largest value per hemisphere is where MNE-Python's apply_inverse of the same operator has it (make_inverse_operator, loose 0.2, depth 0.8, SNR 3, dSPM; positions of MNE-Python's peak vertices on the white surface, 8 Dec 2026), on the perisylvian auditory cortex; the drawn values are spread over 12 mm, so the EEG peak, the broadest, may move by a centimetre.",
+      "expect": [
+        {
+          "points": "MEG+EEG",
+          "hemi": "lh",
+          "count": [
+            1,
+            1
+          ],
+          "label": {
+            "atlas": "aparc",
+            "in": [
+              "superiortemporal",
+              "transversetemporal",
+              "bankssts"
+            ]
+          },
+          "distance_mm": {
+            "to": {
+              "mri_mm": [
+                -40.9,
+                -24.5,
+                31.6
+              ]
+            },
+            "range": [
+              0,
+              5
+            ]
+          },
+          "time_ms": [
+            90,
+            115
+          ]
+        },
+        {
+          "points": "MEG+EEG",
+          "hemi": "rh",
+          "count": [
+            1,
+            1
+          ],
+          "label": {
+            "atlas": "aparc",
+            "in": [
+              "superiortemporal",
+              "transversetemporal",
+              "bankssts"
+            ]
+          },
+          "distance_mm": {
+            "to": {
+              "mri_mm": [
+                40.3,
+                -19.6,
+                33.4
+              ]
+            },
+            "range": [
+              0,
+              5
+            ]
+          },
+          "time_ms": [
+            90,
+            115
+          ]
+        },
+        {
+          "points": "MEG",
+          "hemi": "lh",
+          "count": [
+            1,
+            1
+          ],
+          "label": {
+            "atlas": "aparc",
+            "in": [
+              "superiortemporal",
+              "transversetemporal",
+              "bankssts"
+            ]
+          },
+          "distance_mm": {
+            "to": {
+              "mri_mm": [
+                -42.7,
+                -20.7,
+                29.9
+              ]
+            },
+            "range": [
+              0,
+              5
+            ]
+          },
+          "time_ms": [
+            90,
+            115
+          ]
+        },
+        {
+          "points": "MEG",
+          "hemi": "rh",
+          "count": [
+            1,
+            1
+          ],
+          "label": {
+            "atlas": "aparc",
+            "in": [
+              "superiortemporal",
+              "transversetemporal",
+              "bankssts",
+              "supramarginal",
+              "insula"
+            ]
+          },
+          "distance_mm": {
+            "to": {
+              "mri_mm": [
+                45.3,
+                -21.3,
+                36.7
+              ]
+            },
+            "range": [
+              0,
+              5
+            ]
+          },
+          "time_ms": [
+            90,
+            115
+          ]
+        },
+        {
+          "points": "EEG",
+          "hemi": "lh",
+          "count": [
+            1,
+            1
+          ],
+          "label": {
+            "atlas": "aparc",
+            "in": [
+              "superiortemporal",
+              "transversetemporal",
+              "bankssts",
+              "supramarginal",
+              "insula"
+            ]
+          },
+          "distance_mm": {
+            "to": {
+              "mri_mm": [
+                -31.8,
+                -17.2,
+                33.1
+              ]
+            },
+            "range": [
+              0,
+              15
+            ]
+          },
+          "time_ms": [
+            90,
+            115
+          ]
+        },
+        {
+          "points": "EEG",
+          "hemi": "rh",
+          "count": [
+            1,
+            1
+          ],
+          "label": {
+            "atlas": "aparc",
+            "in": [
+              "superiortemporal",
+              "transversetemporal",
+              "bankssts",
+              "supramarginal",
+              "insula"
+            ]
+          },
+          "distance_mm": {
+            "to": {
+              "mri_mm": [
+                36.2,
+                -26.6,
+                33.0
+              ]
+            },
+            "range": [
+              0,
+              5
+            ]
+          },
+          "time_ms": [
+            90,
+            115
+          ]
+        }
+      ]
+    }
+  }
+}

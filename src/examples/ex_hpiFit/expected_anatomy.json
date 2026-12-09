@@ -1,0 +1,6 @@
+{
+  "$comment": "Expected anatomy of the figures of this example (T19.4, T19.6), checked by scripts/doxy2mdx/run_examples.py --check; see scripts/doxy2mdx/placement.py.",
+  "no_expectation": {
+    "head_position": "Head translation and rotation over time; where the fitted coils lie on the head is checked by ex_inv_hpi."
+  }
+}
