@@ -36,6 +36,9 @@ foreach(_dir ${_acq_tests})
         # mne_acq_fiff brings mne_acq and mne_io; listing them again duplicates the static archives.
         target_link_libraries(${_name} PRIVATE Qt6::Core Qt6::Test mne_acq_fiff Eigen3::Eigen)
         target_compile_definitions(${_name} PRIVATE ACQ_RECORDER_CHECK_SCRIPT="${_dir}/check_recording.py")
+    elseif(_name STREQUAL "test_acq_fiff_head_digitization")
+        target_link_libraries(${_name} PRIVATE mne_acq_fiff Eigen3::Eigen)
+        target_compile_definitions(${_name} PRIVATE DATA_DIR="${_dir}/data" CHECK_SCRIPT="${_dir}/check_digitization.py")
     elseif(_name STREQUAL "test_acq_devices")
         # The stand-ins for the eego SDK and BrainFlow libraries the drivers load at run time
         target_link_libraries(${_name} PRIVATE Qt6::Core Qt6::Test mne_acq mne_base)

@@ -47,7 +47,7 @@
     },
     {
       "name": "acquisition",
-      "description": "The bridge of the standard-C++ acquisition library to FIFF and BIDS (measurement-info conversion, recording, replay).",
+      "description": "The bridge of the standard-C++ acquisition library to FIFF and BIDS (measurement-info conversion, recording, replay, head digitization).",
       "libraries": [
         "mne_acq_fiff"
       ]

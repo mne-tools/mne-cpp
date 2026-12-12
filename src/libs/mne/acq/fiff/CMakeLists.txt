@@ -2,13 +2,15 @@
 # Copyright (c) 2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
-# mne_acq_fiff: the FIFF and BIDS bridge of mne_acq (Info conversion, FIFFRecorder).
+# mne_acq_fiff: the FIFF and BIDS bridge of mne_acq (Info conversion, FIFFRecorder, head digitization).
 cmake_minimum_required(VERSION 3.14)
 project(mne_acq_fiff
   LANGUAGES CXX
 )
 
 set(SOURCES
+  head_digitization.cpp
+  simulated_digitizer.cpp
   stream_info_conversion.cpp
   fiff_replay_backend.cpp
   fiff_recorder.cpp
@@ -22,6 +24,8 @@ set(PRIVATE_HEADERS
 set(HEADERS
   acq_fiff.h
   acq_fiff_global.h
+  head_digitization.h
+  simulated_digitizer.h
   stream_info_conversion.h
   fiff_replay_backend.h
   fiff_recorder.h

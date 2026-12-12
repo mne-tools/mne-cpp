@@ -523,6 +523,9 @@
       "test_acq_dlpack_export": {
         "qt_free": true
       },
+      "test_acq_fiff_head_digitization": {
+        "qt_free": true
+      },
       "test_acq_fiff_recorder": {
         "qt_free": true
       },
