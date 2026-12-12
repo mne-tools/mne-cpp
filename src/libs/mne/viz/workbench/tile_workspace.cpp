@@ -164,12 +164,39 @@ void TileWorkspace::set_callbacks(Callbacks callbacks)
 
 //=============================================================================================================
 
+const Theme& TileWorkspace::theme() const
+{
+    return m_theme;
+}
+
+//=============================================================================================================
+
+const TileWorkspace::Callbacks& TileWorkspace::callbacks() const
+{
+    return m_callbacks;
+}
+
+//=============================================================================================================
+
+const TileLayout& TileWorkspace::layout() const
+{
+    return m_layout;
+}
+
+//=============================================================================================================
+
 void TileWorkspace::invalidate()
 {
     ++m_revision;
     m_laidOut = false;
     if (RenderSurface* s = surface()) {
         s->request_update();
+    }
+    // The windows of detached tiles show the headers in the workspace's theme
+    for (auto& [id, s] : m_tiles) {
+        if (RenderSurface* window = s.detached ? s.detached->surface() : nullptr) {
+            window->request_update();
+        }
     }
 }
 
@@ -243,7 +270,7 @@ bool TileWorkspace::remove_tile(const std::string& id)
     if (!s) {
         return false;
     }
-    s->detached.reset();
+    close_window(*s);
     detach_child(*s);
     m_compositor.forget_layer("qc:" + id);
     m_compositor.forget_layer("corner:" + id);
@@ -271,15 +298,35 @@ bool TileWorkspace::update_tile(WorkbenchTile tile)
         return false;
     }
     const bool clientChanged = s->tile.client != tile.client;
-    if (clientChanged) {
+    // The window of an undocked tile lets go of the old view and shows the new one
+    RenderSurface* window = s->detached ? s->detached->surface() : nullptr;
+    if (clientChanged && s->detached) {
+        s->detached->attach(nullptr);
+    } else if (clientChanged) {
         detach_child(*s);
     }
     s->tile = std::move(tile);
-    if (clientChanged) {
+    if (clientChanged && s->detached) {
+        s->detached->attach(window);
+    } else if (clientChanged) {
         attach_child(*s);
     }
     invalidate();
     return true;
+}
+
+//=============================================================================================================
+
+void TileWorkspace::close_window(TileState& s)
+{
+    if (!s.detached) {
+        return;
+    }
+    // The host closes the window that shows the view before it goes
+    if (m_callbacks.redock_requested) {
+        m_callbacks.redock_requested(s.tile.id);
+    }
+    s.detached.reset();
 }
 
 //=============================================================================================================
@@ -294,6 +341,17 @@ bool TileWorkspace::set_layout(TileLayout layout)
     for (const TileLayout::ParkedTile& hidden : layout.hidden()) {
         if (!m_tiles.contains(hidden.tile)) {
             return false;
+        }
+    }
+    // Detached tiles are those with windows: a layout that docks one closes its window, one that names a tile
+    // without a window as detached docks it
+    for (auto& [id, s] : m_tiles) {
+        const bool detached = std::ranges::any_of(layout.detached(), [&id](const TileLayout::ParkedTile& d) { return d.tile == id; });
+        if (s.detached && !detached) {
+            close_window(s);
+            attach_child(s);
+        } else if (!s.detached && detached) {
+            layout.redock(id);
         }
     }
     m_layout = std::move(layout);
@@ -429,6 +487,35 @@ RenderSurfaceClient* TileWorkspace::detached_view(const std::string& id)
 {
     TileState* s = state(id);
     return s ? s->detached.get() : nullptr;
+}
+
+//=============================================================================================================
+
+void TileWorkspace::request_dock(const std::string& id)
+{
+    const TileState* s = state(id);
+    if (!s || !s->detached) {
+        return;
+    }
+    // The callbacks may destroy the detached view that asks: nothing of it is used afterwards
+    if (m_callbacks.dock_requested) {
+        m_callbacks.dock_requested(id);
+    } else if (m_callbacks.redock_requested) {
+        m_callbacks.redock_requested(id);
+    } else {
+        redock(id);
+    }
+}
+
+//=============================================================================================================
+
+void TileWorkspace::request_undock(const std::string& id)
+{
+    if (m_callbacks.undock_requested) {
+        m_callbacks.undock_requested(id);
+    } else {
+        detach(id);
+    }
 }
 
 //=============================================================================================================
@@ -622,7 +709,7 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
     canvas.set_pen(Pen{t.separator, 1.0});
     canvas.draw_line({r.x + 1.0, header.bottom() - 0.5}, {r.right() - 1.0, header.bottom() - 0.5});
 
-    // The overflow menu is always there; hide, maximise and the view kinds only with room
+    // The overflow menu is always there; undock, hide, maximise and the view kinds only with room
     const double by = header.center().y - kHeaderButton / 2.0;
     const Rect menu{header.right() - 6.0 - kHeaderButton, by, kHeaderButton, kHeaderButton};
     painter.icon_button(menu, Icon::More, control_state("tile:" + activeId + ":menu"));
@@ -637,7 +724,7 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
     }
     const double kindsWidth = std::ceil(kindCell * static_cast<double>(tile.view_kinds.size()) + 4.0);
     const bool kindsFit = tile.view_kinds.size() > 1 && kindsWidth < r.width * 0.45;
-    // Buttons: 2 for hide and maximise, 1 for maximise alone, 0 for none
+    // Buttons: 3 for undock, hide and maximise, 2 for hide and maximise, 1 for maximise alone, 0 for none
     const auto furniture_right = [&](int buttons, bool withKinds) {
         const double room = buttons > 0 ? menu.x - 2.0 - buttons * kHeaderButton - (buttons - 1) * 2.0 - 8.0 : menu.x - 6.0;
         return room - (withKinds ? kindsWidth + 10.0 : 0.0);
@@ -657,7 +744,8 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
         (tile.status_text.empty() ? 0.0 : painter.chip_width(tile.status_text) + 1.0);
     const bool tabs = stack.tiles.size() > 1 && left + tabsRoom <= furniture_right(2, kindsFit);
 
-    // The header that keeps the most, by the cost of what it gives up: the hide button first, the maximise button, then the title
+    // The header that keeps the most, by the cost of what it gives up: the undock button first (the overflow menu
+    // undocks too), the hide button, the maximise button, then the title
     // (to its first part, its short title, a few letters, nothing), the badge (to its short form, then nothing) and
     // the view kinds
     struct Level
@@ -702,7 +790,7 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
     };
     // A maximised tile keeps its restore button
     const int least = maximised ? 1 : 0;
-    std::vector<Furniture> furnitures{{2, kindsFit, 0.0}, {1, kindsFit, 0.25}};
+    std::vector<Furniture> furnitures{{3, kindsFit, 0.0}, {2, kindsFit, 0.15}, {1, kindsFit, 0.25}};
     furnitures.push_back({least, kindsFit, 0.5});
     if (kindsFit) {
         furnitures.push_back({least, false, 7.0});
@@ -716,7 +804,7 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
         return text.empty() ? 0.0 : painter.text_width(font, text) + 1.0;
     };
     double best = std::numeric_limits<double>::infinity();
-    Furniture chosenFurniture{2, kindsFit, 0.0};
+    Furniture chosenFurniture{3, kindsFit, 0.0};
     std::string shown;
     std::string badge;
     std::string chip;
@@ -763,7 +851,7 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
         chip.clear();
     }
 
-    // Right side: hide, maximise, view kinds
+    // Right side: undock, hide, maximise, view kinds
     double right = menu.x - 2.0;
     if (chosenFurniture.buttons > 0) {
         const Rect maximise{right - kHeaderButton, by, kHeaderButton, kHeaderButton};
@@ -775,6 +863,12 @@ void TileWorkspace::draw_header(const ChromePainter& painter, const TileStackSlo
             painter.icon_button(hide, Icon::EyeOff, control_state("tile:" + activeId + ":hide"));
             m_regions.add(HitRegion{hide, "tile:" + activeId + ":hide", "Hide", true});
             right = hide.x - 8.0;
+            if (chosenFurniture.buttons > 2) {
+                const Rect undock{hide.x - 2.0 - kHeaderButton, by, kHeaderButton, kHeaderButton};
+                painter.icon_button(undock, Icon::Detach, control_state("tile:" + activeId + ":undock"));
+                m_regions.add(HitRegion{undock, "tile:" + activeId + ":undock", "Undock into a window of its own, e.g. on another screen", true});
+                right = undock.x - 8.0;
+            }
         }
     } else {
         right = menu.x - 6.0;
@@ -1239,6 +1333,8 @@ void TileWorkspace::activate_region(const std::string& id)
         const std::string& tile = parts[1];
         if (parts[2] == "maximise") {
             toggle_maximised(tile);
+        } else if (parts[2] == "undock") {
+            request_undock(tile);
         } else if (parts[2] == "hide") {
             request_hide(tile);
         } else if (parts[2] == "menu") {
@@ -1331,7 +1427,7 @@ void TileWorkspace::open_tile_menu(const std::string& id, const Rect& anchor)
     const bool maximised = m_layout.maximised() == id;
     items.push_back(menu_item("@hide", "Hide", Icon::EyeOff));
     items.push_back(menu_item("@maximise", maximised ? "Restore" : "Maximise", maximised ? Icon::Restore : Icon::Maximize));
-    items.push_back(menu_item("@detach", "Open in new window", Icon::Detach));
+    items.push_back(menu_item("@undock", "Undock into a window", Icon::Detach));
     items.push_back(menu_item("@split_right", "Move to the right", Icon::SplitHorizontal));
     items.push_back(menu_item("@split_down", "Move down", Icon::SplitVertical));
     if (s->tile.closable) {
@@ -1376,8 +1472,8 @@ void TileWorkspace::choose_menu_item(const std::string& chosen)
         toggle_maximised(tile);
     } else if (chosen == "@hide") {
         request_hide(tile);
-    } else if (chosen == "@detach") {
-        detach(tile);
+    } else if (chosen == "@undock") {
+        request_undock(tile);
     } else if (chosen == "@close") {
         close_tile(tile);
     } else if (chosen == "@split_right" || chosen == "@split_down") {
@@ -1777,6 +1873,27 @@ DetachedTileView::~DetachedTileView()
 
 //=============================================================================================================
 
+const std::string& DetachedTileView::id() const
+{
+    return m_id;
+}
+
+//=============================================================================================================
+
+Rect DetachedTileView::dock_button() const
+{
+    return m_dockButton;
+}
+
+//=============================================================================================================
+
+Rect DetachedTileView::menu_button() const
+{
+    return m_menuButton;
+}
+
+//=============================================================================================================
+
 RenderSurfaceClient* DetachedTileView::client() const
 {
     const WorkbenchTile* tile = m_workspace.tile(m_id);
@@ -1785,12 +1902,27 @@ RenderSurfaceClient* DetachedTileView::client() const
 
 //=============================================================================================================
 
+void DetachedTileView::request_frame()
+{
+    ++m_revision;
+    if (RenderSurface* s = surface()) {
+        s->request_update();
+    }
+}
+
+//=============================================================================================================
+
 void DetachedTileView::attach(RenderSurface* s)
 {
     RenderSurfaceClient::attach(s);
     if (RenderSurfaceClient* c = client()) {
+        if (!s) {
+            m_compositor.forget(*c);
+        }
         c->attach(s ? &m_surface : nullptr);
     }
+    // The view is sized to the window's content in the next frame
+    m_content = Rect{};
 }
 
 //=============================================================================================================
@@ -1803,9 +1935,68 @@ void DetachedTileView::resize(const RenderSurfaceSize& size)
 
 //=============================================================================================================
 
+void DetachedTileView::open_menu()
+{
+    const WorkbenchTile* tile = m_workspace.tile(m_id);
+    if (!tile) {
+        return;
+    }
+    // The tile's view kinds and own entries, as in its menu in the workspace, then Dock
+    std::vector<MenuItemDescription> items;
+    if (tile->view_kinds.size() > 1) {
+        for (std::size_t i = 0; i < tile->view_kinds.size(); ++i) {
+            MenuItemDescription kind;
+            kind.id = "@kind:" + std::to_string(i);
+            kind.label = tile->view_kinds[i];
+            kind.checkable = true;
+            kind.checked = static_cast<int>(i) == tile->view_kind;
+            items.push_back(std::move(kind));
+        }
+        items.push_back(menu_separator());
+    }
+    if (!tile->menu.empty()) {
+        items.insert(items.end(), tile->menu.begin(), tile->menu.end());
+        items.push_back(menu_separator());
+    }
+    items.push_back(menu_item("@dock", "Dock into the main window", Icon::Dock));
+    const double width = m_size.width > 0 ? static_cast<double>(m_size.width) : m_content.width;
+    const double height = m_size.height > 0 ? static_cast<double>(m_size.height) : m_content.bottom();
+    m_menu.open(items, m_menuButton, Rect{0.0, 0.0, width, height}, m_workspace.theme(), *m_workspace.m_metrics);
+    request_frame();
+}
+
+//=============================================================================================================
+
+void DetachedTileView::choose(const std::string& item)
+{
+    const std::string id = m_id;
+    TileWorkspace& workspace = m_workspace;
+    if (item == "@dock") {
+        // Docking may destroy this view: nothing of it is used afterwards
+        workspace.request_dock(id);
+    } else if (starts_with(item, "@kind:")) {
+        workspace.activate_region("tile:" + id + ":kind:" + item.substr(6));
+    } else if (workspace.m_callbacks.menu_item) {
+        workspace.m_callbacks.menu_item(id, item);
+    }
+}
+
+//=============================================================================================================
+
 bool DetachedTileView::handle_pointer(const PointerEvent& event)
 {
     const Point p{event.x, event.y};
+    if (m_menu.is_open()) {
+        const std::string chosen = m_menu.handle_pointer(event);
+        request_frame();
+        if (!chosen.empty()) {
+            choose(chosen);
+            return true;
+        }
+        if (m_menu.is_open() || event.type != PointerEvent::Type::Press) {
+            return true;
+        }
+    }
     if (m_childPressed || m_content.contains(p)) {
         if (event.type == PointerEvent::Type::Press) {
             m_childPressed = true;
@@ -1817,31 +2008,34 @@ bool DetachedTileView::handle_pointer(const PointerEvent& event)
         }
         return false;
     }
-    const bool over = m_dockButton.contains(p);
-    if (over != m_dockHovered) {
-        m_dockHovered = over;
-        ++m_revision;
-        if (RenderSurface* s = surface()) {
-            s->request_update();
-        }
+    const bool overDock = m_dockButton.contains(p);
+    const bool overMenu = m_menuButton.contains(p);
+    if (overDock != m_dockHovered || overMenu != m_menuHovered) {
+        m_dockHovered = overDock;
+        m_menuHovered = overMenu;
+        request_frame();
     }
-    if (over && event.type == PointerEvent::Type::Release) {
-        const std::string id = m_id;
-        TileWorkspace& workspace = m_workspace;
-        if (workspace.m_callbacks.redock_requested) {
-            workspace.m_callbacks.redock_requested(id);
-        } else {
-            workspace.redock(id);
-        }
+    if (overMenu && event.type == PointerEvent::Type::Press) {
+        open_menu();
         return true;
     }
-    return over;
+    if (overDock && event.type == PointerEvent::Type::Release) {
+        choose("@dock");
+        return true;
+    }
+    return overDock || overMenu;
 }
 
 //=============================================================================================================
 
 bool DetachedTileView::handle_wheel(const WheelEvent& event)
 {
+    if (m_menu.is_open()) {
+        if (m_menu.handle_wheel(event)) {
+            request_frame();
+        }
+        return true;
+    }
     RenderSurfaceClient* c = client();
     if (!c || !m_content.contains({event.x, event.y})) {
         return false;
@@ -1856,6 +2050,14 @@ bool DetachedTileView::handle_wheel(const WheelEvent& event)
 
 bool DetachedTileView::handle_key(const KeyEvent& event)
 {
+    if (m_menu.is_open()) {
+        const std::string chosen = m_menu.handle_key(event);
+        request_frame();
+        if (!chosen.empty()) {
+            choose(chosen);
+        }
+        return true;
+    }
     RenderSurfaceClient* c = client();
     return c && c->handle_key(event);
 }
@@ -1878,45 +2080,90 @@ bool DetachedTileView::tick(std::int64_t now_ms)
 
 //=============================================================================================================
 
+std::string DetachedTileView::tooltip(double x, double y) const
+{
+    const Point p{x, y};
+    if (m_menu.is_open() && m_menu.rect().contains(p)) {
+        return {};
+    }
+    if (m_dockButton.contains(p)) {
+        return "Dock: back into the main window where it was";
+    }
+    if (m_menuButton.contains(p)) {
+        return "More";
+    }
+    RenderSurfaceClient* c = client();
+    return c && m_content.contains(p) ? c->tooltip(x - m_content.x, y - m_content.y) : std::string();
+}
+
+//=============================================================================================================
+
 GPUFrame DetachedTileView::frame(const GPUFrameTarget& target)
 {
     const double ratio = target.device_pixel_ratio > 0.0 ? target.device_pixel_ratio : 1.0;
     const double width = target.pixel_width / ratio;
     const double height = target.pixel_height / ratio;
     const Theme& t = m_workspace.theme();
-    const Rect content{0.0, kHeader + 4.0, width, std::max(0.0, height - kHeader - 4.0)};
+    const double bar = kHeader + 4.0;
+    const Rect content{0.0, bar, width, std::max(0.0, height - bar)};
     RenderSurfaceClient* c = client();
     if (c && (content.width != m_content.width || content.height != m_content.height)) {
         c->resize(size_of(content, ratio));
     }
     m_content = content;
-    m_dockButton = Rect{width - 112.0, 7.0, 104.0, 28.0};
+    // The title bar of the tile: icon, title, badge and status at the left, Dock and the menu at the right
+    m_menuButton = Rect{width - 8.0 - kHeaderButton, bar / 2.0 - kHeaderButton / 2.0, kHeaderButton, kHeaderButton};
+    m_dockButton = Rect{m_menuButton.x - 8.0 - 92.0, bar / 2.0 - 14.0, 92.0, 28.0};
 
     m_compositor.begin(target, t.background);
-    m_compositor.add_layer("header", Rect{0.0, 0.0, width, kHeader + 4.0}, m_revision + m_workspace.m_revision, [&]() {
-        Canvas canvas(width, kHeader + 4.0, t.chrome);
+    m_compositor.add_layer("header", Rect{0.0, 0.0, width, bar}, m_revision + m_workspace.m_revision, [&]() {
+        Canvas canvas(width, bar, t.chrome);
         const ChromePainter painter(canvas, t, *m_workspace.m_metrics);
         canvas.set_antialiasing(true);
         canvas.set_pen(Pen{t.border, 1.0});
-        canvas.draw_line({0.0, kHeader + 3.5}, {width, kHeader + 3.5});
-        const WorkbenchTile* tile = m_workspace.tile(m_id);
-        if (tile) {
-            painter.icon(tile->icon, Rect{14.0, (kHeader + 4.0) / 2.0 - 8.0, 16.0, 16.0}, t.accent_foreground);
+        canvas.draw_line({0.0, bar - 0.5}, {width, bar - 0.5});
+        if (const WorkbenchTile* tile = m_workspace.tile(m_id)) {
+            painter.icon(tile->icon, Rect{14.0, bar / 2.0 - t.icon_size / 2.0, t.icon_size, t.icon_size}, t.accent_foreground);
             const Font font = t.font(t.label_font_size, true);
-            const double titleWidth = painter.text_width(font, tile->title) + 1.0;
-            painter.text(Rect{38.0, 0.0, titleWidth, kHeader + 4.0}, tile->title, font, t.text);
-            double x = 38.0 + titleWidth + 10.0;
+            const double room = std::max(0.0, m_dockButton.x - 10.0 - 40.0);
+            const std::string title = painter.elided(tile->title, font, room);
+            const double titleWidth = painter.text_width(font, title) + 1.0;
+            painter.text(Rect{40.0, 0.0, titleWidth, bar}, title, font, t.text);
+            double x = 40.0 + titleWidth + 10.0;
             if (!tile->badge.empty()) {
-                painter.text(Rect{x, 0.0, std::max(0.0, m_dockButton.x - x - 8.0), kHeader + 4.0}, tile->badge, t.mono_font(t.caption_font_size), t.muted_text);
+                const Font badgeFont = t.mono_font(t.caption_font_size);
+                const double w = painter.text_width(badgeFont, tile->badge) + 14.0;
+                if (x + w <= m_dockButton.x - 10.0) {
+                    const Rect box{x, bar / 2.0 - 10.0, w, 20.0};
+                    canvas.set_pen(Pen{t.separator, 1.0});
+                    canvas.set_brush(Brush::solid(t.surface_sunken));
+                    canvas.draw_rounded_rect(box.adjusted(0.5, 0.5, -0.5, -0.5), t.radius_small, t.radius_small);
+                    painter.text(box.adjusted(6.0, 0.0, -6.0, 0.0), tile->badge, badgeFont, t.muted_text, Align::Center);
+                    x = box.right() + 8.0;
+                }
+            }
+            if (!tile->status_text.empty()) {
+                const double w = painter.chip_width(tile->status_text);
+                if (x + w <= m_dockButton.x - 10.0) {
+                    painter.chip(Rect{x, bar / 2.0 - 11.0, w, 22.0}, tile->status_text, tile->status);
+                }
             }
         }
-        ControlState state;
-        state.hovered = m_dockHovered;
-        painter.button(m_dockButton, "Dock", ButtonKind::Secondary, state, Icon::Dock);
+        ControlState dock;
+        dock.hovered = m_dockHovered;
+        painter.button(m_dockButton, "Dock", ButtonKind::Secondary, dock, Icon::Dock);
+        ControlState more;
+        more.hovered = m_menuHovered;
+        more.pressed = m_menu.is_open();
+        painter.icon_button(m_menuButton, Icon::More, more);
         return canvas.take();
     });
     if (c) {
         m_compositor.add_client(*c, content);
+    }
+    if (m_menu.is_open()) {
+        const Rect layer = m_menu.layer_rect();
+        m_compositor.add_layer("menu", layer, m_menu.revision() + m_workspace.m_revision, [&]() { return m_menu.draw(t, *m_workspace.m_metrics); });
     }
     return m_compositor.finish();
 }

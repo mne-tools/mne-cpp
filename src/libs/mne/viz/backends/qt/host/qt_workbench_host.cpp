@@ -201,6 +201,27 @@ void QtWorkbenchHost::close_window(int id)
 
 //=============================================================================================================
 
+std::vector<std::string> QtWorkbenchHost::screens() const
+{
+    return m_impl->window->screens();
+}
+
+//=============================================================================================================
+
+std::optional<WindowPlacement> QtWorkbenchHost::window_placement(int id) const
+{
+    return m_impl->window->windowPlacement(id);
+}
+
+//=============================================================================================================
+
+bool QtWorkbenchHost::place_window(int id, const WindowPlacement& placement)
+{
+    return m_impl->window->placeWindow(id, placement);
+}
+
+//=============================================================================================================
+
 void QtWorkbenchHost::post(std::function<void()> task)
 {
     QMetaObject::invokeMethod(

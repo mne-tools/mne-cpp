@@ -24,6 +24,7 @@
 
 #include <mne/viz/backends/qt/viz_qt_global.h>
 #include <mne/viz/workbench/popup_menu.h>
+#include <mne/viz/workbench/workbench_host.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -257,6 +258,25 @@ public:
      */
     void setCloseHandler(std::function<bool()> handler);
 
+    /** @return The names of the screens of the desktop the window is on, unique among them. @since 3.0.0 */
+    std::vector<std::string> screens() const;
+
+    /** @param[in] id A window of openWindow(), also one closed since. @return Where it lies, or lay when it closed; nothing for an unknown window. @since 3.0.0 */
+    std::optional<viz::WindowPlacement> windowPlacement(int id) const;
+
+    //=========================================================================================================
+    /**
+     * Moves and resizes a window of openWindow() onto a screen, kept inside the screen's available area.
+     *
+     * @param[in] id            The window.
+     * @param[in] placement     Where it goes.
+     *
+     * @return Whether the window and the screen exist.
+     *
+     * @since 3.0.0
+     */
+    bool placeWindow(int id, const viz::WindowPlacement& placement);
+
 protected:
     //=========================================================================================================
     /**
@@ -292,6 +312,7 @@ private:
     std::function<void(const std::string&)> m_previousRedock;
     std::map<std::string, int> m_detached;
     std::map<int, RenderSurfaceView*> m_windows;
+    std::map<int, viz::WindowPlacement> m_closedPlacements; /**< Where windows lay when they closed. */
     int m_nextWindow = 1;
     std::function<void(int)> m_windowClosed;
     std::function<bool()> m_closeHandler;

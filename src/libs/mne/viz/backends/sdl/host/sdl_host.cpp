@@ -31,6 +31,7 @@
 #include <format>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -50,6 +51,40 @@ using mne::viz::sdl::detail::code_points_of;
 
 namespace
 {
+
+/** A display of SDL with the name the host gives it, unique among the displays, and its bounds on the desktop. */
+struct NamedDisplay
+{
+    SDL_DisplayID id = 0;
+    std::string name;
+    SDL_Rect bounds{};
+};
+
+/** @return The displays connected now; two of the same model are told apart by their number. */
+std::vector<NamedDisplay> named_displays()
+{
+    std::vector<NamedDisplay> displays;
+    int count = 0;
+    SDL_DisplayID* ids = SDL_GetDisplays(&count);
+    if (ids == nullptr) {
+        return displays;
+    }
+    for (int i = 0; i < count; ++i) {
+        SDL_Rect bounds{};
+        if (!SDL_GetDisplayBounds(ids[i], &bounds)) {
+            continue;
+        }
+        const char* raw = SDL_GetDisplayName(ids[i]);
+        std::string name = raw != nullptr && raw[0] != '\0' ? std::string(raw) : std::format("Display {}", i + 1);
+        const auto same = std::ranges::count_if(displays, [&name](const NamedDisplay& d) { return d.name == name || d.name.starts_with(name + " ("); });
+        if (same > 0) {
+            name += std::format(" ({})", same + 1);
+        }
+        displays.push_back(NamedDisplay{ids[i], std::move(name), bounds});
+    }
+    SDL_free(ids);
+    return displays;
+}
 
 Modifier modifiers_of(SDL_Keymod mod)
 {
@@ -829,6 +864,67 @@ void SDLHost::close_window(int id)
             extra->closed = true;
         }
     }
+}
+
+//=============================================================================================================
+
+std::vector<std::string> SDLHost::screens() const
+{
+    std::vector<std::string> names;
+    if (!is_open()) {
+        return names;
+    }
+    for (NamedDisplay& display : named_displays()) {
+        names.push_back(std::move(display.name));
+    }
+    return names;
+}
+
+//=============================================================================================================
+
+std::optional<WindowPlacement> SDLHost::window_placement(int id) const
+{
+    // Also a window closed in this event, which SDL destroys afterwards
+    const auto extra = std::ranges::find_if(m_extraWindows, [id](const std::unique_ptr<ExtraWindow>& e) { return e->id == id; });
+    if (extra == m_extraWindows.end() || (*extra)->output.window == nullptr) {
+        return std::nullopt;
+    }
+    SDL_Window* window = (*extra)->output.window;
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+    if (!SDL_GetWindowPosition(window, &x, &y) || !SDL_GetWindowSize(window, &width, &height)) {
+        return std::nullopt;
+    }
+    const SDL_DisplayID own = SDL_GetDisplayForWindow(window);
+    for (const NamedDisplay& display : named_displays()) {
+        if (display.id == own) {
+            return WindowPlacement{display.name, x - display.bounds.x, y - display.bounds.y, width, height};
+        }
+    }
+    return WindowPlacement{std::string(), x, y, width, height};
+}
+
+//=============================================================================================================
+
+bool SDLHost::place_window(int id, const WindowPlacement& placement)
+{
+    const auto extra = std::ranges::find_if(m_extraWindows, [id](const std::unique_ptr<ExtraWindow>& e) { return e->id == id && !e->closed; });
+    const std::vector<NamedDisplay> displays = named_displays();
+    const auto display = std::ranges::find_if(displays, [&placement](const NamedDisplay& d) { return d.name == placement.screen; });
+    if (extra == m_extraWindows.end() || display == displays.end() || placement.width <= 0 || placement.height <= 0) {
+        return false;
+    }
+    // Inside the display's usable area, so a window of a larger display that is now smaller stays reachable
+    SDL_Rect area = display->bounds;
+    SDL_GetDisplayUsableBounds(display->id, &area);
+    const int width = std::min(placement.width, area.w);
+    const int height = std::min(placement.height, area.h);
+    const int x = std::clamp(display->bounds.x + placement.x, area.x, area.x + area.w - width);
+    const int y = std::clamp(display->bounds.y + placement.y, area.y, area.y + area.h - height);
+    SDL_Window* window = (*extra)->output.window;
+    return SDL_SetWindowSize(window, width, height) && SDL_SetWindowPosition(window, x, y);
 }
 
 //=============================================================================================================

@@ -939,6 +939,11 @@ void WorkbenchShell::trigger(const std::string& command)
         set_layout_popover_open(!m_arrangeOpen);
     } else if (command == "arrange.close") {
         set_layout_popover_open(false);
+    } else if (starts_with(command, "arrange.dock.")) {
+        // The owner of the layout docks it (TileWorkspace::Callbacks::dock_requested), else the host
+        m_workspace.request_dock(command.substr(13));
+        ++m_overlayRevision;
+        return;
     } else if (starts_with(command, "arrange.tile.")) {
         const std::string tile = command.substr(13);
         if (m_workspace.is_hidden(tile)) {
@@ -2912,9 +2917,23 @@ DisplayList WorkbenchShell::draw_arrange(const Rect& layer, const Rect& card)
         if (tile == nullptr) {
             continue;
         }
-        const bool detached = std::ranges::any_of(m_workspace.layout().detached(), [&id](const TileLayout::ParkedTile& d) { return d.tile == id; });
-        row("arrange.tile." + id, tile->icon, tile->title, detached ? std::string("In a window of its own") : std::string(), !m_workspace.is_hidden(id), !detached,
-            kArrangeTileRow);
+        const bool undocked = std::ranges::any_of(m_workspace.layout().detached(), [&id](const TileLayout::ParkedTile& d) { return d.tile == id; });
+        if (!undocked) {
+            row("arrange.tile." + id, tile->icon, tile->title, std::string(), !m_workspace.is_hidden(id), true, kArrangeTileRow);
+            continue;
+        }
+        // An undocked tile: its own window, with a button that docks it
+        const Rect r{card.x + 8.0, y, card.width - 16.0, kArrangeTileRow};
+        const std::string dockId = "arrange.dock." + id;
+        const ControlState s = control_state(dockId);
+        const Rect dock{r.right() - 6.0 - 86.0, r.center().y - 13.0, 86.0, 26.0};
+        painter.icon(tile->icon, Rect{r.x + 10.0, r.center().y - 9.0, 18.0, 18.0}, t.muted_text);
+        const double textW = dock.x - 8.0 - (r.x + 38.0);
+        painter.text(Rect{r.x + 38.0, r.y + 1.0, textW, 18.0}, painter.elided(tile->title, rowFont, textW), rowFont, t.text);
+        painter.text(Rect{r.x + 38.0, r.y + 18.0, textW, 15.0}, "Undocked \xC2\xB7 own window", detailFont, t.subtle_text);
+        painter.button(dock, "Dock", ButtonKind::Secondary, s, Icon::Dock);
+        m_arrangeRegions.add(HitRegion{dock, dockId, "Dock " + tile->title + " into the main window where it was", true});
+        y += kArrangeTileRow;
     }
     y += 8.0;
     section("SIDE PANELS");

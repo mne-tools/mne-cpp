@@ -23,6 +23,8 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <memory>
+#include <optional>
 #include <set>
 #include <system_error>
 #include <utility>
@@ -63,6 +65,28 @@ bool is_detached(const TileLayout& layout, const std::string& tile)
     return std::ranges::any_of(layout.detached(), [&tile](const TileLayout::ParkedTile& d) { return d.tile == tile; });
 }
 
+/** @return Whether a window's screen is connected; a host that cannot tell its screens opens the window where it likes. */
+bool on_screen(const WorkbenchHost* host, const WindowPlacement& placement)
+{
+    if (placement.screen.empty() || host == nullptr) {
+        return true;
+    }
+    const std::vector<std::string> screens = host->screens();
+    return screens.empty() || std::ranges::find(screens, placement.screen) != screens.end();
+}
+
+/** Closes the window of an undocked tile and docks it now; a tile without a window (no host) is docked in the layout. */
+bool dock_now(WorkbenchHost* host, TileWorkspace& workspace, const std::string& tile)
+{
+    return (host != nullptr && host->dock_tile(tile)) || workspace.redock(tile);
+}
+
+/** @return Where a window lies as JSON. */
+JSONObject placement_json(const WindowPlacement& window)
+{
+    return JSONObject{{"screen", window.screen}, {"x", window.x}, {"y", window.y}, {"width", window.width}, {"height", window.height}};
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -87,6 +111,21 @@ WindowLayout::WindowLayout(WorkbenchShell& shell, std::filesystem::path file)
     callbacks.hide_requested = [this](const std::string& tile) {
         hide(tile);
     };
+    callbacks.undock_requested = [this](const std::string& tile) {
+        undock(tile);
+    };
+    callbacks.dock_requested = [this](const std::string& tile) {
+        // The request may come from the event handler of the tile's window, which docking destroys: dock afterwards
+        if (m_host) {
+            m_host->post([this, alive = std::weak_ptr<bool>(m_alive), tile]() {
+                if (!alive.expired()) {
+                    dock(tile);
+                }
+            });
+        } else {
+            dock(tile);
+        }
+    };
     workspace.set_callbacks(std::move(callbacks));
 }
 
@@ -94,10 +133,13 @@ WindowLayout::WindowLayout(WorkbenchShell& shell, std::filesystem::path file)
 
 WindowLayout::~WindowLayout()
 {
+    set_host(nullptr);
     // The workspace may outlive the layout: it calls nothing of it any more
     TileWorkspace::Callbacks callbacks = m_shell.workspace().callbacks();
     callbacks.arranged = {};
     callbacks.hide_requested = {};
+    callbacks.undock_requested = {};
+    callbacks.dock_requested = {};
     m_shell.workspace().set_callbacks(std::move(callbacks));
 }
 
@@ -184,13 +226,29 @@ TileLayout WindowLayout::declared() const
 
 void WindowLayout::enter(const std::string& step)
 {
+    // Where the windows of the step left are, for when it comes back
+    if (!m_step.empty() && m_step != step) {
+        Memory& left = m_memory[m_step];
+        if (keep_windows(left)) {
+            save();
+        } else if (left == Memory{}) {
+            m_memory.erase(m_step);
+        }
+    }
     m_step = step;
-    apply();
+    arrange(true);
 }
 
 //=============================================================================================================
 
 void WindowLayout::apply()
+{
+    arrange(true);
+}
+
+//=============================================================================================================
+
+void WindowLayout::arrange(bool carry)
 {
     TileWorkspace& workspace = m_shell.workspace();
     const std::vector<std::string> ids = workspace.tile_ids();
@@ -199,8 +257,16 @@ void WindowLayout::apply()
     m_applying = true;
     if (!ids.empty()) {
         TileLayout layout = declared();
+        std::set<std::string> wanted;
         if (memory.layout) {
             if (std::optional<TileLayout> saved = TileLayout::from_json(*memory.layout)) {
+                for (const TileLayout::ParkedTile& undocked : saved->detached()) {
+                    // A window on a screen that is gone is not opened: the tile stays docked
+                    const auto window = memory.windows.find(undocked.tile);
+                    if (can_undock() && (window == memory.windows.end() || on_screen(m_host, window->second))) {
+                        wanted.insert(undocked.tile);
+                    }
+                }
                 if (names_every_tile(*saved, ids)) {
                     layout = std::move(*saved);
                 } else {
@@ -213,21 +279,207 @@ void WindowLayout::apply()
                     }
                 }
             }
+        } else if (carry) {
+            // Entering a step keeps the windows of the tiles it shows
+            const StepLayout* step = declaration();
+            for (const TileLayout::ParkedTile& undocked : workspace.layout().detached()) {
+                if (step == nullptr || step->tiles.empty() || std::ranges::find(step->tiles, undocked.tile) != step->tiles.end()) {
+                    wanted.insert(undocked.tile);
+                }
+            }
         }
-        // Tiles in windows of their own stay there
-        for (const TileLayout::ParkedTile& detached : workspace.layout().detached()) {
-            layout.show(detached.tile);
-            layout.detach(detached.tile);
+        // The windows the step does not keep close first
+        for (const TileLayout::ParkedTile& undocked : std::vector<TileLayout::ParkedTile>(workspace.layout().detached())) {
+            if (!wanted.contains(undocked.tile)) {
+                dock_now(m_host, m_shell.workspace(), undocked.tile);
+            }
         }
-        for (const TileLayout::ParkedTile& detached : std::vector<TileLayout::ParkedTile>(layout.detached())) {
-            if (!is_detached(workspace.layout(), detached.tile)) {
-                layout.redock(detached.tile);
+        // Tiles in windows of their own stay there; the others are docked in the layout and undocked below
+        std::set<std::string> open;
+        for (const TileLayout::ParkedTile& undocked : workspace.layout().detached()) {
+            open.insert(undocked.tile);
+        }
+        for (const TileLayout::ParkedTile& undocked : std::vector<TileLayout::ParkedTile>(layout.detached())) {
+            if (!open.contains(undocked.tile)) {
+                layout.redock(undocked.tile);
+            }
+        }
+        for (const std::string& tile : open) {
+            if (!is_detached(layout, tile)) {
+                layout.show(tile);
+                layout.detach(tile);
             }
         }
         workspace.set_layout(std::move(layout));
+        for (const std::string& tile : wanted) {
+            if (!open.contains(tile) && workspace.layout().contains(tile) && workspace.detach(tile)) {
+                place(tile);
+            }
+        }
     }
     m_shell.set_side_collapsed(memory.side_panel.has_value() && !*memory.side_panel);
     m_applying = false;
+}
+
+//=============================================================================================================
+
+void WindowLayout::set_host(WorkbenchHost* host, const TextMetrics* metrics)
+{
+    if (host == m_host) {
+        if (host) {
+            host->show_detached_tiles(&m_shell.workspace(), metrics);
+        }
+        return;
+    }
+    if (m_host) {
+        // Where the windows are, for the next start; closing them docks their tiles, which the step does not keep
+        if (!m_step.empty()) {
+            Memory& memory = m_memory[m_step];
+            if (keep_windows(memory)) {
+                save();
+            } else if (memory == Memory{}) {
+                m_memory.erase(m_step);
+            }
+        }
+        m_applying = true;
+        m_host->show_detached_tiles(nullptr);
+        m_applying = false;
+    }
+    m_host = host;
+    if (host) {
+        host->show_detached_tiles(&m_shell.workspace(), metrics);
+        restore_windows();
+    }
+}
+
+//=============================================================================================================
+
+void WindowLayout::restore_windows()
+{
+    const auto found = m_step.empty() ? m_memory.end() : m_memory.find(m_step);
+    if (found == m_memory.end() || !found->second.layout || !can_undock()) {
+        return;
+    }
+    const std::optional<TileLayout> saved = TileLayout::from_json(*found->second.layout);
+    if (!saved) {
+        return;
+    }
+    TileWorkspace& workspace = m_shell.workspace();
+    m_applying = true;
+    for (const TileLayout::ParkedTile& undocked : saved->detached()) {
+        const auto window = found->second.windows.find(undocked.tile);
+        // Only on a screen that is still connected; else the tile stays docked
+        if ((window == found->second.windows.end() || on_screen(m_host, window->second)) && workspace.layout().contains(undocked.tile) && workspace.detach(undocked.tile)) {
+            place(undocked.tile);
+        }
+    }
+    m_applying = false;
+}
+
+//=============================================================================================================
+
+bool WindowLayout::can_undock() const noexcept
+{
+    return m_host != nullptr;
+}
+
+//=============================================================================================================
+
+bool WindowLayout::is_undocked(const std::string& tile) const
+{
+    return is_detached(m_shell.workspace().layout(), tile);
+}
+
+//=============================================================================================================
+
+void WindowLayout::place(const std::string& tile)
+{
+    const int window = m_host ? m_host->detached_tile_window(tile) : 0;
+    if (window <= 0) {
+        return;
+    }
+    // Where the step had the window, else another step, else where it was in this session
+    std::optional<WindowPlacement> where;
+    if (const auto found = m_memory.find(m_step); found != m_memory.end() && found->second.windows.contains(tile)) {
+        where = found->second.windows.at(tile);
+    }
+    for (auto memory = m_memory.begin(); !where && memory != m_memory.end(); ++memory) {
+        if (const auto kept = memory->second.windows.find(tile); kept != memory->second.windows.end()) {
+            where = kept->second;
+        }
+    }
+    if (!where) {
+        where = m_host->tile_window_placement(tile);
+    }
+    if (where && on_screen(m_host, *where)) {
+        static_cast<void>(m_host->place_window(window, *where));
+    }
+}
+
+//=============================================================================================================
+
+bool WindowLayout::keep_windows(Memory& memory) const
+{
+    if (m_host == nullptr) {
+        return false;
+    }
+    bool changed = false;
+    for (const TileLayout::ParkedTile& undocked : m_shell.workspace().layout().detached()) {
+        if (std::optional<WindowPlacement> where = m_host->tile_window_placement(undocked.tile)) {
+            auto [it, inserted] = memory.windows.try_emplace(undocked.tile, *where);
+            if (!inserted && it->second != *where) {
+                it->second = std::move(*where);
+                changed = true;
+            }
+            changed = changed || inserted;
+        }
+    }
+    return changed;
+}
+
+//=============================================================================================================
+
+bool WindowLayout::undock(const std::string& tile)
+{
+    TileWorkspace& workspace = m_shell.workspace();
+    const WorkbenchTile* shown = workspace.tile(tile);
+    if (shown == nullptr || !can_undock() || !workspace.layout().contains(tile)) {
+        return false;
+    }
+    const Memory before = m_memory.contains(m_step) ? m_memory.at(m_step) : Memory{};
+    const std::string title = shown->title;
+    if (!workspace.detach(tile)) {
+        return false;
+    }
+    if (m_host->detached_tile_window(tile) <= 0) {
+        // The host could not open a window: the tile stays docked
+        workspace.redock(tile);
+        return false;
+    }
+    place(tile);
+    remember();
+    note("Undock " + title, m_step, before);
+    return true;
+}
+
+//=============================================================================================================
+
+bool WindowLayout::dock(const std::string& tile)
+{
+    const WorkbenchTile* undocked = m_shell.workspace().tile(tile);
+    if (undocked == nullptr || !is_undocked(tile)) {
+        return false;
+    }
+    if (!m_step.empty()) {
+        // Where its window is, for the next time it is undocked and for undoing the docking
+        keep_windows(m_memory[m_step]);
+    }
+    const Memory before = m_memory.contains(m_step) ? m_memory.at(m_step) : Memory{};
+    const std::string title = undocked->title;
+    dock_now(m_host, m_shell.workspace(), tile);
+    remember();
+    note("Dock " + title, m_step, before);
+    return true;
 }
 
 //=============================================================================================================
@@ -239,6 +491,7 @@ void WindowLayout::remember()
         return;
     }
     Memory& memory = m_memory[m_step];
+    keep_windows(memory);
     const std::string layout = workspace.layout().to_json();
     // A layout as declared is no change of the person
     if (layout == declared().to_json()) {
@@ -292,7 +545,7 @@ void WindowLayout::note(const std::string& label, const std::string& step, const
         }
         save();
         if (step == m_step) {
-            apply();
+            arrange(false);
         }
     };
     m_undo(label, [restore, before]() { restore(before); }, [restore, after]() { restore(after); });
@@ -354,7 +607,7 @@ void WindowLayout::reset()
     const Memory before = m_memory.contains(m_step) ? m_memory.at(m_step) : Memory{};
     m_memory.erase(m_step);
     save();
-    apply();
+    arrange(false);
     note("Reset the layout", m_step, before);
 }
 
@@ -446,6 +699,12 @@ void WindowLayout::load()
         if (member.value()["side_panel"].is_bool()) {
             memory.side_panel = member.value()["side_panel"].to_bool();
         }
+        for (const auto& window : member.value()["windows"].to_object(JSONObject())) {
+            const JSONValue& w = window.value();
+            if (w["width"].to_int(0) > 0 && w["height"].to_int(0) > 0) {
+                memory.windows[window.key()] = WindowPlacement{w["screen"].to_std_string(), w["x"].to_int(0), w["y"].to_int(0), w["width"].to_int(0), w["height"].to_int(0)};
+            }
+        }
         if (memory != Memory{}) {
             m_memory[member.key()] = std::move(memory);
         }
@@ -467,6 +726,13 @@ void WindowLayout::save() const
         }
         if (memory.side_panel) {
             entry.insert("side_panel", *memory.side_panel);
+        }
+        if (!memory.windows.empty()) {
+            JSONObject windows;
+            for (const auto& [tile, window] : memory.windows) {
+                windows.insert(tile, placement_json(window));
+            }
+            entry.insert("windows", std::move(windows));
         }
         steps.insert(step, std::move(entry));
     }
@@ -498,22 +764,29 @@ JSONObject WindowLayout::to_json() const
             continue;
         }
         const bool inStep = step == nullptr || step->tiles.empty() || std::ranges::find(step->tiles, id) != step->tiles.end();
-        tiles.append(JSONObject{{"id", id},
-                                {"title", tile->title},
-                                {"visible", layout.contains(id)},
-                                {"front", front.contains(id)},
-                                {"hidden", layout.is_hidden(id)},
-                                {"detached", is_detached(layout, id)},
-                                {"focused", layout.focused_tile() == id},
-                                {"maximised", layout.maximised() == id},
-                                {"in_step", inStep}});
+        const bool undocked = is_detached(layout, id);
+        JSONObject entry{{"id", id},
+                         {"title", tile->title},
+                         {"visible", layout.contains(id)},
+                         {"front", front.contains(id)},
+                         {"hidden", layout.is_hidden(id)},
+                         {"undocked", undocked},
+                         {"focused", layout.focused_tile() == id},
+                         {"maximised", layout.maximised() == id},
+                         {"in_step", inStep}};
+        if (const std::optional<WindowPlacement> window = undocked && m_host ? m_host->tile_window_placement(id) : std::nullopt) {
+            entry.insert("window", placement_json(*window));
+        }
+        tiles.append(std::move(entry));
     }
     const auto found = m_memory.find(m_step);
+    const bool changed = found != m_memory.end() && (found->second.layout || found->second.side_panel);
     return JSONObject{{"step", m_step},
                       {"tiles", tiles},
+                      {"can_undock", can_undock()},
                       {"side_panel", JSONObject{{"available", m_shell.has_side_panel()}, {"shown", m_shell.side_panel_shown()}, {"title", m_shell.side_panel_title()}}},
                       {"inspector", JSONObject{{"mode", std::string(inspector_mode_name(m_shell.inspector_mode()))}, {"shown", m_shell.inspector_shown()}, {"title", m_shell.inspector_title()}}},
-                      {"changed", found != m_memory.end()},
+                      {"changed", changed},
                       {"layout", JSONDocument::from_json(layout.to_json()).object()}};
 }
 

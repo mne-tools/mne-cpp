@@ -19,6 +19,7 @@
 //=============================================================================================================
 
 #include "tile_layout.h"
+#include "workbench_host.h"
 #include "workbench_shell.h"
 #include <mne/base/json.h>
 #include <mne/viz/viz_global.h>
@@ -41,6 +42,8 @@
 
 namespace mne::viz
 {
+
+class TextMetrics;
 
 //=============================================================================================================
 /**
@@ -68,15 +71,22 @@ struct StepLayout
  *
  * @code
  * {"schema": "mne-cpp.window-layout/1", "inspector": "automatic",
- *  "steps": {"labels": {"layout": {"version": 1, "root": ..., "hidden": [...]}, "side_panel": false}}}
+ *  "steps": {"labels": {"layout": {"version": 1, "root": ..., "hidden": [...], "detached": [...]}, "side_panel": false,
+ *                       "windows": {"brain": {"screen": "DELL U2720Q", "x": 40, "y": 30, "width": 900, "height": 600}}}}}
  * @endcode
+ *
+ * A tile the person undocks (undock(), the Undock button of its header) is shown in a window of the host
+ * (set_host()) that can go to any screen; the step remembers it undocked with the screen, position and size of its
+ * window and opens the window there again - on start only on a screen that is still connected, else the tile stays
+ * docked. Closing the window docks the tile where it was (dock()). Entering a step keeps the windows of the tiles it
+ * shows unless the step remembers otherwise.
  *
  * The application gives the base layout of every tile (set_base()), declares its steps (set_steps()) and enters
  * a step whenever it changes (enter()); a step without a declaration shows every tile. reset() forgets the person's
- * changes of the current step. The shell's layout popover and the hide buttons of the tiles end here through
- * handle_command() and the workspace's callbacks; hide(), show(), reset(), set_inspector_mode() and
- * set_side_panel_shown() are what the ui.tiles.*, ui.layout.reset, ui.inspector.mode and ui.sidebar.toggle commands
- * run. Each of them, also from the popover, is handed to the undo hook with how to take it back.
+ * changes of the current step. The shell's layout popover and the hide, undock and dock buttons of the tiles end here
+ * through handle_command() and the workspace's callbacks; hide(), show(), undock(), dock(), reset(),
+ * set_inspector_mode() and set_side_panel_shown() are what the ui.tiles.*, ui.layout.reset, ui.inspector.mode and
+ * ui.sidebar.toggle commands run. Each of them, also from the popover, is handed to the undo hook with how to take it back.
  *
  * @snippet ex_viz_application/main.cpp window_layout_usage
  *
@@ -103,6 +113,7 @@ public:
      */
     explicit WindowLayout(WorkbenchShell& shell, std::filesystem::path file = {});
 
+    /** Disconnects the host (set_host(nullptr)). @since 3.0.0 */
     ~WindowLayout();
 
     WindowLayout(const WindowLayout&) = delete;
@@ -181,6 +192,26 @@ public:
     /** Shows the current step as declared, forgetting the person's changes of it. @since 3.0.0 */
     void reset();
 
+    /**
+     * Shows the tiles the person undocks in windows of @p host (WorkbenchHost::show_detached_tiles()) and opens the
+     * windows the current step remembers on screens that are still connected; nullptr remembers where the windows
+     * are, closes them and docks their tiles. Disconnect before the host goes.
+     * @param[in] host The host, not owned. @param[in] metrics Text metrics of the windows; nullptr keeps theirs. @since 3.0.0
+     */
+    void set_host(WorkbenchHost* host, const TextMetrics* metrics = nullptr);
+
+    /** @return Whether tiles can be undocked: a host shows windows (set_host()). @since 3.0.0 */
+    [[nodiscard]] bool can_undock() const noexcept;
+
+    /** @param[in] tile A tile. @return Whether it is undocked, in a window of its own. @since 3.0.0 */
+    [[nodiscard]] bool is_undocked(const std::string& tile) const;
+
+    /** Undocks a tile of the layout into a window of its own, where the step last had it if that screen is connected. @param[in] tile The tile. @return Whether it got a window. @since 3.0.0 */
+    bool undock(const std::string& tile);
+
+    /** Docks an undocked tile where it was; the step keeps where its window was. @param[in] tile The tile. @return Whether it was undocked. @since 3.0.0 */
+    bool dock(const std::string& tile);
+
     //=========================================================================================================
     /**
      * @param[in] mode  When the inspector opens; kept in the settings.
@@ -224,8 +255,9 @@ public:
 
     //=========================================================================================================
     /**
-     * @return The window's layout as JSON: {"step", "tiles": [{"id", "title", "visible", "hidden", "detached",
-     *         "focused", "maximised", "in_step"}], "side_panel": {"available", "shown", "title"}, "inspector":
+     * @return The window's layout as JSON: {"step", "tiles": [{"id", "title", "visible", "hidden", "undocked",
+     *         "window" ({"screen", "x", "y", "width", "height"} of an undocked tile, if the host tells), "focused",
+     *         "maximised", "in_step"}], "can_undock", "side_panel": {"available", "shown", "title"}, "inspector":
      *         {"mode", "shown", "title"}, "changed" (whether the person changed the step), "layout"}.
      *
      * @since 3.0.0
@@ -237,11 +269,16 @@ private:
     {
         std::optional<std::string> layout;
         std::optional<bool> side_panel;
+        std::map<std::string, WindowPlacement> windows;
         bool operator==(const Memory&) const = default;
     };
 
     TileLayout declared() const;
     const StepLayout* declaration() const;
+    void arrange(bool carry);
+    void restore_windows();
+    void place(const std::string& tile);
+    bool keep_windows(Memory& memory) const;
     void remember();
     void remember_side_panel();
     void load();
@@ -257,6 +294,7 @@ private:
     std::map<std::string, Memory> m_memory;
     InspectorMode m_mode = InspectorMode::Automatic;
     UndoHook m_undo;
+    WorkbenchHost* m_host = nullptr;
     std::shared_ptr<bool> m_alive;
     bool m_applying = false;
 };

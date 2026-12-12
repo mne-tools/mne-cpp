@@ -70,7 +70,14 @@ std::optional<Image> mne::viz::render_window_image(RenderSurfaceClient& root, Ti
 {
     RenderSurfaceClient* client = &root;
     std::optional<Rect> restore;
-    if (!tile.empty()) {
+    if (RenderSurfaceClient* undocked = tile.empty() ? nullptr : workspace.detached_view(tile)) {
+        // An undocked tile as its window shows it, with its title bar; the window's next frame sizes it back
+        client = undocked;
+        if (width <= 0 || height <= 0) {
+            width = 900;
+            height = 600;
+        }
+    } else if (!tile.empty()) {
         const WorkbenchTile* t = workspace.tile(tile);
         if (t == nullptr || t->client == nullptr) {
             return std::nullopt;

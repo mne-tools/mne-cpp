@@ -28,6 +28,7 @@
 
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/viz/workbench/tile_layout.h>
 #include <mne/viz/workbench/tile_workspace.h>
 #include <mne/viz/workbench/workbench_shell.h>
 
@@ -91,6 +92,9 @@ std::optional<CommandError> hidden_tile(const TileWorkspace& workspace, const st
 {
     if (workspace.tile(tile) != nullptr && workspace.is_hidden(tile)) {
         return CommandError{"hidden", std::format("the tile '{}' is hidden in this step", tile), "ui.tiles.show shows it"};
+    }
+    if (std::ranges::any_of(workspace.layout().detached(), [&tile](const TileLayout::ParkedTile& d) { return d.tile == tile; })) {
+        return CommandError{"undocked", std::format("the tile '{}' is undocked, in a window of its own", tile), "ui.tiles.dock docks it"};
     }
     return std::nullopt;
 }

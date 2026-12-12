@@ -129,16 +129,17 @@ struct WorkbenchTile
  * @brief Shows child render-surface clients as tiles of a TileLayout: splits with draggable dividers, tab stacks
  * whose tabs are reordered and docked by dragging, maximise and restore, close, and detach into a window of the host.
  *
- * Every tile has a header (icon, title, stream badge, status chip, view-kind switcher, hide, maximise and overflow
- * menu) and optional quick-control groups floating over its content. A hidden tile stays in the workspace and returns
- * where it was (show_tile()). A narrow header keeps the icon and gives up the rest in order of importance: the hide
- * button, the maximise button (the overflow menu hides and maximises too), the title (to its first part, its
+ * Every tile has a header (icon, title, stream badge, status chip, view-kind switcher, undock, hide, maximise and
+ * overflow menu) and optional quick-control groups floating over its content. A hidden tile stays in the workspace and
+ * returns where it was (show_tile()). A narrow header keeps the icon and gives up the rest in order of importance: the
+ * undock button, the hide button, the maximise button (the overflow menu undocks, hides and maximises too), the title (to its first part, its
  * short title, a few letters, then the tooltip), the badge (to its short form; a tile with a short badge keeps it
  * before its title) and last the view-kind switcher, whose kinds the overflow menu then lists. A tab stack whose tabs do not fit shows its active tile with a switcher that
  * lists the others. The workspace composes the frames of its children
  * with a SurfaceCompositor, routes input to the tile under the pointer (or the focused tile for keys) and gives each
- * child an EmbeddedSurface. Detaching asks the host (Callbacks::detach_requested) to show detached_view() in a
- * window of its own; docking asks it (Callbacks::redock_requested) to close that window.
+ * child an EmbeddedSurface. Undocking (detaching) asks the host (Callbacks::detach_requested) to show detached_view()
+ * in a window of its own; docking asks it (Callbacks::redock_requested) to close that window. An owner of the layout,
+ * e.g. WindowLayout, takes both requests of the person first (Callbacks::undock_requested, dock_requested).
  *
  * @snippet ex_viz_workbench/mockups.cpp tile_workspace_usage
  *
@@ -164,6 +165,8 @@ public:
         std::function<void()> layout_changed;                                                                                         /**< Tiles were moved, resized, maximised, hidden or closed. */
         std::function<void(const std::string& tile)> hide_requested;                                                                  /**< The hide button or menu entry of a tile was used; without it the tile hides at once. @since 3.0.0 */
         std::function<void()> arranged;                                                                                               /**< The person changed the layout with the workspace's controls (after layout_changed). @since 3.0.0 */
+        std::function<void(const std::string& tile)> undock_requested;                                                                /**< The Undock button or menu entry of a tile was used; without it the tile is detached at once. @since 3.0.0 */
+        std::function<void(const std::string& tile)> dock_requested;                                                                  /**< The Dock button or menu entry of a detached tile, the layout popover or the closed window asks to dock it; without it redock_requested, else redock(), docks it. @since 3.0.0 */
     };
 
     //=========================================================================================================
@@ -197,16 +200,8 @@ public:
      */
     void set_theme(Theme theme);
 
-    //=========================================================================================================
-    /**
-     * @return The design tokens.
-     *
-     * @since 3.0.0
-     */
-    const Theme& theme() const
-    {
-        return m_theme;
-    }
+    /** @return The design tokens. @since 3.0.0 */
+    const Theme& theme() const;
 
     //=========================================================================================================
     /**
@@ -218,16 +213,8 @@ public:
      */
     void set_callbacks(Callbacks callbacks);
 
-    //=========================================================================================================
-    /**
-     * @return The callbacks, so a host can chain its own to them.
-     *
-     * @since 3.0.0
-     */
-    const Callbacks& callbacks() const
-    {
-        return m_callbacks;
-    }
+    /** @return The callbacks, so a host can chain its own to them. @since 3.0.0 */
+    const Callbacks& callbacks() const;
 
     //=========================================================================================================
     /**
@@ -277,16 +264,8 @@ public:
      */
     bool update_tile(WorkbenchTile tile);
 
-    //=========================================================================================================
-    /**
-     * @return The layout; change it through the workspace so that it redraws.
-     *
-     * @since 3.0.0
-     */
-    const TileLayout& layout() const
-    {
-        return m_layout;
-    }
+    /** @return The layout; change it through the workspace so that it redraws. @since 3.0.0 */
+    const TileLayout& layout() const;
 
     //=========================================================================================================
     /**
@@ -405,15 +384,11 @@ public:
      */
     bool redock(const std::string& id);
 
-    //=========================================================================================================
-    /**
-     * @param[in] id    A detached tile.
-     *
-     * @return The client that shows the tile with its header in a window of its own, or nullptr if it is not detached.
-     *
-     * @since 3.0.0
-     */
+    /** @param[in] id A detached tile. @return The client that shows the tile with its header in a window of its own, or nullptr if it is not detached. @since 3.0.0 */
     RenderSurfaceClient* detached_view(const std::string& id);
+
+    /** @param[in] id A detached tile. Asks to dock it as its Dock button does: Callbacks::dock_requested, else redock_requested, else redock(). @since 3.0.0 */
+    void request_dock(const std::string& id);
 
     //=========================================================================================================
     /**
@@ -539,6 +514,8 @@ private:
     ControlState control_state(const std::string& id, bool enabled = true) const;
     void activate_region(const std::string& id);
     void request_hide(const std::string& tile);
+    void request_undock(const std::string& tile);
+    void close_window(TileState& state);
     void open_tile_menu(const std::string& tile, const Rect& anchor);
     void open_stack_menu(const std::string& tile, const Rect& anchor);
     void choose_menu_item(const std::string& chosen);
@@ -577,7 +554,8 @@ private:
 
 //=============================================================================================================
 /**
- * @brief A detached tile in a window of its own: the tile's header with a Dock button over its content.
+ * @brief A detached (undocked) tile in a window of its own: the tile's title bar - icon, title, badge, status, a Dock
+ * button and its menu - over its content, the same view as in the workspace, in the workspace's theme.
  *
  * Made and owned by TileWorkspace::detached_view(); hosts show it like any other client.
  *
@@ -610,27 +588,14 @@ public:
     DetachedTileView(const DetachedTileView&) = delete;
     DetachedTileView& operator=(const DetachedTileView&) = delete;
 
-    //=========================================================================================================
-    /**
-     * @return The tile's id.
-     *
-     * @since 3.0.0
-     */
-    const std::string& id() const
-    {
-        return m_id;
-    }
+    /** @return The tile's id. @since 3.0.0 */
+    const std::string& id() const;
 
-    //=========================================================================================================
-    /**
-     * @return Where the Dock button was drawn last.
-     *
-     * @since 3.0.0
-     */
-    Rect dock_button() const
-    {
-        return m_dockButton;
-    }
+    /** @return Where the Dock button was drawn last. @since 3.0.0 */
+    Rect dock_button() const;
+
+    /** @return Where the button of the tile's menu (view kinds, the tile's own entries, Dock) was drawn last. @since 3.0.0 */
+    Rect menu_button() const;
 
     void attach(RenderSurface* surface) override;
     void resize(const RenderSurfaceSize& size) override;
@@ -639,11 +604,15 @@ public:
     bool handle_key(const KeyEvent& event) override;
     bool handle_text_editing(const TextEditingEvent& event) override;
     bool tick(std::int64_t now_ms) override;
+    std::string tooltip(double x, double y) const override;
     GPUFrame frame(const GPUFrameTarget& target) override;
     const GPUResources& resources() const override;
 
 private:
     RenderSurfaceClient* client() const;
+    void open_menu();
+    void choose(const std::string& item);
+    void request_frame();
 
     TileWorkspace& m_workspace;
     std::string m_id;
@@ -652,7 +621,10 @@ private:
     RenderSurfaceSize m_size;
     Rect m_content;
     Rect m_dockButton;
+    Rect m_menuButton;
+    PopupMenu m_menu;
     bool m_dockHovered = false;
+    bool m_menuHovered = false;
     bool m_childPressed = false;
     std::uint64_t m_revision = 1;
 };

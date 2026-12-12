@@ -968,7 +968,7 @@ void test_window_layout(const std::filesystem::path& dir)
         CHECK(application.run("ui.inspector.mode", JSONObject{{"mode", "sometimes"}}).error().code == "invalid_params");
         // A detached tile is shown and hidden in its own window
         CHECK(workspace.detach("a"));
-        CHECK(application.run("ui.tiles.hide", JSONObject{{"tile", "a"}}).error().code == "detached");
+        CHECK(application.run("ui.tiles.hide", JSONObject{{"tile", "a"}}).error().code == "undocked");
         CHECK(workspace.redock("a"));
         // ui.tiles.show brings a tile of another step into this one
         const CommandOutcome shown = application.run("ui.tiles.show", JSONObject{{"tile", "c"}});

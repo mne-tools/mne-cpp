@@ -175,7 +175,7 @@ public:
     /**
      * Draws the window or a tile offscreen through the software renderer.
      *
-     * @param[in] tile      A tile; empty for the whole window.
+     * @param[in] tile      A tile, an undocked one as its window with its title bar; empty for the whole window.
      * @param[in] width     Width in logical units; 0 for the current size.
      * @param[in] height    Height in logical units; 0 for the current size.
      * @param[in] ratio     Device pixels per logical unit.
@@ -228,8 +228,8 @@ public:
  * @param[in] workspace     Its workspace, for a tile.
  * @param[in] metrics       The text metrics the window draws with.
  * @param[in] host          The size the host gave the root; empty before the window was shown.
- * @param[in] tile          A tile; empty for the whole window.
- * @param[in] width         Width in logical units; 0 for the host's (the tile's) size, else 1600 (800).
+ * @param[in] tile          A tile, an undocked one as its window with its title bar; empty for the whole window.
+ * @param[in] width         Width in logical units; 0 for the host's (the tile's) size, else 1600 (800, 900 undocked).
  * @param[in] height        Height in logical units; 0 for the host's (the tile's) size, else 1000 (600).
  * @param[in] ratio         Device pixels per logical unit.
  *

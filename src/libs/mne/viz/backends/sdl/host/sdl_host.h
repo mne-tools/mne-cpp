@@ -38,6 +38,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -222,6 +223,15 @@ public:
      * @since 3.0.0
      */
     void close_window(int id) override;
+
+    /** @return The names of the displays of SDL, unique among them; empty before the window opened. @since 3.0.0 */
+    [[nodiscard]] std::vector<std::string> screens() const override;
+
+    /** @param[in] id A window of open_window(), also one closed in this event. @return Its display, position and size. @since 3.0.0 */
+    [[nodiscard]] std::optional<WindowPlacement> window_placement(int id) const override;
+
+    /** @param[in] id A window of open_window(). @param[in] placement Where it goes. @return Whether SDL moved it. @since 3.0.0 */
+    bool place_window(int id, const WindowPlacement& placement) override;
 
     //=========================================================================================================
     /**

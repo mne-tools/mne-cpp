@@ -29,6 +29,14 @@
 #include <QKeySequence>
 #include <QMenu>
 #include <QMenuBar>
+#include <QScreen>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <algorithm>
+#include <format>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -209,12 +217,87 @@ void WorkbenchWindow::closeWindow(int id)
     if (it == m_windows.end()) {
         return;
     }
+    if (std::optional<viz::WindowPlacement> placement = windowPlacement(id)) {
+        m_closedPlacements[id] = std::move(*placement);
+    }
     RenderSurfaceView* view = it->second;
     m_windows.erase(it);
     view->removeEventFilter(this);
     view->setClient(nullptr);
     view->hide();
     view->deleteLater();
+}
+
+//=============================================================================================================
+
+std::vector<std::string> WorkbenchWindow::screens() const
+{
+    // The screens of the desktop the main window is on, in their order
+    std::vector<std::string> names;
+    const auto* own = m_view->screen();
+    if (own == nullptr) {
+        return names;
+    }
+    for (const auto* screen : own->virtualSiblings()) {
+        // Two monitors of the same model have the same name: the second is told apart by its number
+        std::string name = screen->name().isEmpty() ? std::format("Screen {}", names.size() + 1) : screen->name().toStdString();
+        const auto same = std::ranges::count_if(names, [&name](const std::string& n) { return n == name || n.starts_with(name + " ("); });
+        if (same > 0) {
+            name += std::format(" ({})", same + 1);
+        }
+        names.push_back(std::move(name));
+    }
+    return names;
+}
+
+//=============================================================================================================
+
+std::optional<mne::viz::WindowPlacement> WorkbenchWindow::windowPlacement(int id) const
+{
+    const RenderSurfaceView* view = windowView(id);
+    if (!view) {
+        const auto closed = m_closedPlacements.find(id);
+        return closed == m_closedPlacements.end() ? std::nullopt : std::optional<viz::WindowPlacement>(closed->second);
+    }
+    const auto geometry = view->geometry();
+    const auto* own = view->screen();
+    const auto* main = m_view->screen();
+    if (own != nullptr && main != nullptr) {
+        const auto index = main->virtualSiblings().indexOf(own);
+        const std::vector<std::string> names = screens();
+        if (index >= 0 && static_cast<std::size_t>(index) < names.size()) {
+            const auto area = own->geometry();
+            return viz::WindowPlacement{names[static_cast<std::size_t>(index)], geometry.x() - area.x(), geometry.y() - area.y(), geometry.width(), geometry.height()};
+        }
+    }
+    return viz::WindowPlacement{std::string(), geometry.x(), geometry.y(), geometry.width(), geometry.height()};
+}
+
+//=============================================================================================================
+
+bool WorkbenchWindow::placeWindow(int id, const mne::viz::WindowPlacement& placement)
+{
+    RenderSurfaceView* view = windowView(id);
+    const std::vector<std::string> names = screens();
+    const auto found = std::ranges::find(names, placement.screen);
+    if (!view || m_view->screen() == nullptr || found == names.end() || placement.width <= 0 || placement.height <= 0) {
+        return false;
+    }
+    const auto all = m_view->screen()->virtualSiblings();
+    const auto index = found - names.begin();
+    if (index >= static_cast<std::ptrdiff_t>(all.size())) {
+        return false;
+    }
+    // Inside the screen's available area, so a window of a larger screen that is now smaller stays reachable
+    const auto* screen = all[index];
+    const auto whole = screen->geometry();
+    const auto area = screen->availableGeometry();
+    const int width = std::min(placement.width, area.width());
+    const int height = std::min(placement.height, area.height());
+    const int x = std::clamp(whole.x() + placement.x, area.left(), area.left() + area.width() - width);
+    const int y = std::clamp(whole.y() + placement.y, area.top(), area.top() + area.height() - height);
+    view->setGeometry(x, y, width, height);
+    return true;
 }
 
 //=============================================================================================================

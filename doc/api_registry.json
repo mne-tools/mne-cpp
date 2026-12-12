@@ -15087,6 +15087,27 @@
       ]
     },
     {
+      "name": "WindowPlacement",
+      "module": "viz",
+      "header": "viz/workbench/workbench_host.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_workbench",
+      "example": "ex_viz_workbench",
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 293,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "example_snippet": [
+        "ex_viz_workbench/main.cpp#window_placement_usage"
+      ]
+    },
+    {
       "name": "PaletteEntry",
       "module": "viz",
       "header": "viz/workbench/command_palette.h",

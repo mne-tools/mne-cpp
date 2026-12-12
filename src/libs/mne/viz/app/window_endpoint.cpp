@@ -55,8 +55,8 @@ using namespace mne::viz;
 namespace
 {
 
-constexpr const char* kIds[] = {"ui.inspect", "ui.screenshot", "ui.invoke", "ui.commands", "ui.menus", "ui.tiles.list",
-                                "ui.tiles.show", "ui.tiles.hide", "ui.layout.reset", "ui.inspector.mode", "ui.sidebar.toggle"};
+constexpr const char* kIds[] = {"ui.inspect", "ui.screenshot", "ui.invoke", "ui.commands", "ui.menus", "ui.tiles.list", "ui.tiles.show",
+                                "ui.tiles.hide", "ui.tiles.undock", "ui.tiles.dock", "ui.layout.reset", "ui.inspector.mode", "ui.sidebar.toggle"};
 
 JSONObject object_schema(JSONObject properties, const std::vector<std::string>& required = {})
 {
@@ -85,9 +85,23 @@ std::optional<CommandError> tile_error(const TileWorkspace& workspace, const std
         return CommandError{"unknown_tile", std::format("the window has no tile '{}'", tile), "ui.tiles.list lists the tiles of the window"};
     }
     if (std::ranges::any_of(workspace.layout().detached(), [&tile](const TileLayout::ParkedTile& d) { return d.tile == tile; })) {
-        return CommandError{"detached", std::format("the tile '{}' is in a window of its own", tile), "dock it first: the Dock button of its window"};
+        return CommandError{"undocked", std::format("the tile '{}' is undocked, in a window of its own", tile), "dock it first: ui.tiles.dock or the Dock button of its window"};
     }
     return std::nullopt;
+}
+
+/** @return The result of ui.tiles.undock and ui.tiles.dock: the tile, whether it is undocked, its window and the step. */
+JSONValue dock_result(const WindowLayout& layout, const std::string& tile)
+{
+    JSONObject result{{"tile", tile}, {"undocked", layout.is_undocked(tile)}, {"step", layout.step()}};
+    const JSONObject listed = layout.to_json();
+    const JSONArray tiles = listed["tiles"].to_array();
+    for (const JSONValue& entry : tiles) {
+        if (entry["id"].to_string() == tile && entry["window"].is_object()) {
+            result.insert("window", entry["window"]);
+        }
+    }
+    return JSONValue(result);
 }
 
 /** @return The menu bar as JSON. */
@@ -289,7 +303,8 @@ void WindowEndpoint::register_commands()
         .id = "ui.screenshot",
         .label = "Screenshot",
         .group = "Window",
-        .description = "Draws the window or one of its tiles offscreen through mne_viz and returns it as PNG (base64), or writes it to a file.",
+        .description = "Draws the window or one of its tiles offscreen through mne_viz and returns it as PNG (base64), or writes it to a file; an undocked tile "
+                       "is drawn as its window, with its title bar.",
         .kind = CommandKind::Command,
         .params = object_schema(JSONObject{{"tile", JSONObject{{"type", "string"}, {"description", "A tile; empty for the whole window."}}},
                                            {"width", JSONObject{{"type", "integer"}, {"minimum", 0}, {"maximum", 8192}, {"default", 0}}},
@@ -399,12 +414,13 @@ void WindowEndpoint::register_commands()
         .id = "ui.tiles.list",
         .label = "Window tiles",
         .group = "Window",
-        .description = "Every tile of the window - shown, hidden by the step or the person, or in a window of its own - with the step, the side panel, the "
-                       "inspector and its mode, and the layout (stacks, splits, the focused and the maximised tile).",
+        .description = "Every tile of the window - shown, hidden by the step or the person, or undocked in a window of its own (with its screen, position "
+                       "and size) - with the step, the side panel, the inspector and its mode, and the layout (stacks, splits, the focused and the maximised tile).",
         .kind = CommandKind::Status,
         .params = object_schema(JSONObject()),
-        .result = result_schema("{\"step\", \"tiles\": [{\"id\", \"title\", \"visible\", \"front\", \"hidden\", \"detached\", \"focused\", \"maximised\", \"in_step\"}], "
-                                "\"side_panel\": {\"available\", \"shown\", \"title\"}, \"inspector\": {\"mode\", \"shown\", \"title\"}, \"changed\", \"layout\"}"),
+        .result = result_schema("{\"step\", \"tiles\": [{\"id\", \"title\", \"visible\", \"front\", \"hidden\", \"undocked\", \"window\", \"focused\", \"maximised\", "
+                                "\"in_step\"}], \"can_undock\", \"side_panel\": {\"available\", \"shown\", \"title\"}, \"inspector\": {\"mode\", \"shown\", \"title\"}, \"changed\", "
+                                "\"layout\"}"),
         .effects = EffectObserve,
         .handler = [this](const JSONObject&) -> CommandOutcome {
             return on_window([this]() -> CommandOutcome { return JSONValue(m_window.window_layout().to_json()); });
@@ -455,6 +471,68 @@ void WindowEndpoint::register_commands()
                     layout.shell().workspace().focus_tile(tile);
                 }
                 return JSONValue(JSONObject{{"tile", tile}, {"visible", true}, {"changed", changed}, {"step", layout.step()}});
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.tiles.undock",
+        .label = "Undock a view",
+        .group = "Layout",
+        .description = "Undocks a tile into a window of its own, as its Undock button does: the same view, live, with the tile's title bar, that can be moved "
+                       "to another screen; the step remembers its screen, position and size and closing the window docks it where it was. Needs a window "
+                       "(the Qt or SDL host); in WebAssembly maximise the tile instead. Undoable.",
+        .kind = CommandKind::Command,
+        .params = tile_params(),
+        .result = result_schema("{\"tile\", \"undocked\": true, \"window\": {\"screen\", \"x\", \"y\", \"width\", \"height\"}, \"step\"}"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"tile", "brain"}}},
+        .handler = [this](const JSONObject& params) -> CommandOutcome {
+            const std::string tile = params["tile"].to_std_string();
+            return on_window([this, tile]() -> CommandOutcome {
+                WindowLayout& layout = m_window.window_layout();
+                const TileWorkspace& workspace = layout.shell().workspace();
+                if (workspace.tile(tile) != nullptr && layout.is_undocked(tile)) {
+                    return std::unexpected(CommandError{"already_undocked", std::format("the tile '{}' is already in a window of its own", tile), "ui.tiles.dock docks it"});
+                }
+                if (const std::optional<CommandError> error = tile_error(workspace, tile)) {
+                    return std::unexpected(*error);
+                }
+                if (!layout.can_undock()) {
+                    return std::unexpected(CommandError{"no_window_support", "this window cannot open windows of its own (headless)",
+                                                        "run the application with a window (--backend qt or sdl), or maximise the tile instead"});
+                }
+                if (workspace.is_hidden(tile)) {
+                    return std::unexpected(CommandError{"hidden", std::format("the tile '{}' is hidden in this step", tile), "show it first: ui.tiles.show"});
+                }
+                if (!layout.undock(tile)) {
+                    return std::unexpected(CommandError{"failed", std::format("the host opened no window for the tile '{}'", tile), "maximise the tile instead"});
+                }
+                return dock_result(layout, tile);
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.tiles.dock",
+        .label = "Dock a view",
+        .group = "Layout",
+        .description = "Docks an undocked tile back where it was, as the Dock button of its window or closing the window does; the step remembers where the "
+                       "window was for the next time. Undoable.",
+        .kind = CommandKind::Command,
+        .params = tile_params(),
+        .result = result_schema("{\"tile\", \"undocked\": false, \"step\"}"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"tile", "brain"}}},
+        .handler = [this](const JSONObject& params) -> CommandOutcome {
+            const std::string tile = params["tile"].to_std_string();
+            return on_window([this, tile]() -> CommandOutcome {
+                WindowLayout& layout = m_window.window_layout();
+                if (layout.shell().workspace().tile(tile) == nullptr) {
+                    return std::unexpected(CommandError{"unknown_tile", std::format("the window has no tile '{}'", tile), "ui.tiles.list lists the tiles of the window"});
+                }
+                if (!layout.dock(tile)) {
+                    return std::unexpected(CommandError{"not_undocked", std::format("the tile '{}' is not undocked", tile), "ui.tiles.list reports \"undocked\" per tile"});
+                }
+                return dock_result(layout, tile);
             });
         },
     });

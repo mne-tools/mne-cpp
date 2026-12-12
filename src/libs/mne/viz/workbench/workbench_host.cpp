@@ -27,7 +27,10 @@
 //=============================================================================================================
 
 #include <cstdint>
+#include <map>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -35,6 +38,23 @@
 //=============================================================================================================
 
 using namespace mne::viz;
+
+//=============================================================================================================
+// DEFINE STATICS AND LOCAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+/** Keeps where the window of a tile lies, for when it is undocked again. */
+void keep_placement(const WorkbenchHost& host, std::map<std::string, WindowPlacement>& placements, const std::string& tile, int id)
+{
+    if (std::optional<WindowPlacement> placement = host.window_placement(id)) {
+        placements[tile] = std::move(*placement);
+    }
+}
+
+} // namespace
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
@@ -97,6 +117,7 @@ void WorkbenchHost::show_detached_tiles(TileWorkspace* workspace, const TextMetr
     if (m_workspace) {
         while (!m_tileWindows.empty()) {
             const auto [tile, id] = *m_tileWindows.begin();
+            keep_placement(*this, m_tilePlacements, tile, id);
             m_tileWindows.erase(m_tileWindows.begin());
             close_window(id);
             m_workspace->redock(tile);
@@ -141,6 +162,7 @@ void WorkbenchHost::show_detached_tiles(TileWorkspace* workspace, const TextMetr
     callbacks.redock_requested = [this](const std::string& tile) {
         if (const auto it = m_tileWindows.find(tile); it != m_tileWindows.end()) {
             const int id = it->second;
+            keep_placement(*this, m_tilePlacements, tile, id);
             m_tileWindows.erase(it);
             close_window(id);
         }
@@ -167,6 +189,58 @@ int WorkbenchHost::detached_tile_window(const std::string& tile) const
 
 //=============================================================================================================
 
+std::vector<std::string> WorkbenchHost::screens() const
+{
+    return {};
+}
+
+//=============================================================================================================
+
+std::optional<WindowPlacement> WorkbenchHost::window_placement(int /*id*/) const
+{
+    return std::nullopt;
+}
+
+//=============================================================================================================
+
+bool WorkbenchHost::place_window(int /*id*/, const WindowPlacement& /*placement*/)
+{
+    return false;
+}
+
+//=============================================================================================================
+
+std::optional<WindowPlacement> WorkbenchHost::tile_window_placement(const std::string& tile) const
+{
+    if (const int id = detached_tile_window(tile); id > 0) {
+        if (std::optional<WindowPlacement> placement = window_placement(id)) {
+            return placement;
+        }
+    }
+    const auto it = m_tilePlacements.find(tile);
+    return it == m_tilePlacements.end() ? std::nullopt : std::optional<WindowPlacement>(it->second);
+}
+
+//=============================================================================================================
+
+bool WorkbenchHost::dock_tile(const std::string& tile)
+{
+    const auto it = m_tileWindows.find(tile);
+    if (it == m_tileWindows.end()) {
+        return false;
+    }
+    const int id = it->second;
+    keep_placement(*this, m_tilePlacements, tile, id);
+    m_tileWindows.erase(it);
+    close_window(id);
+    if (m_workspace) {
+        m_workspace->redock(tile);
+    }
+    return true;
+}
+
+//=============================================================================================================
+
 void WorkbenchHost::run_command(const std::string& id)
 {
     if (m_commandHandler) {
@@ -188,8 +262,12 @@ void WorkbenchHost::window_closed(int id)
     for (auto it = m_tileWindows.begin(); it != m_tileWindows.end(); ++it) {
         if (it->second == id) {
             const std::string tile = it->first;
+            keep_placement(*this, m_tilePlacements, tile, id);
             m_tileWindows.erase(it);
-            if (m_workspace) {
+            if (m_workspace && m_workspace->callbacks().dock_requested) {
+                // The owner of the layout docks it, e.g. to remember and undo it
+                m_workspace->callbacks().dock_requested(tile);
+            } else if (m_workspace) {
                 m_workspace->redock(tile);
             }
             return;

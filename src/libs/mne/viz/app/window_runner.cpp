@@ -20,7 +20,7 @@
 
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/workbench/tile_workspace.h>
+#include <mne/viz/workbench/window_layout.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -60,28 +60,28 @@ std::string backend_names(std::span<const ApplicationBackend> backends)
     return names;
 }
 
-/** Shows the detached tiles of a workspace while it lives: disconnects them before the window goes. */
-class DetachedTiles
+/** Shows the undocked tiles of a window in windows of the host while it runs: remembers and closes them before the window goes. */
+class UndockedTiles
 {
 public:
-    DetachedTiles(WorkbenchHost& host, TileWorkspace& workspace, const TextMetrics& metrics)
-    : m_host(host)
+    UndockedTiles(WorkbenchHost& host, WindowLayout& layout, const TextMetrics& metrics)
+    : m_layout(layout)
     {
-        m_host.show_detached_tiles(&workspace, &metrics);
+        m_layout.set_host(&host, &metrics);
     }
 
-    ~DetachedTiles()
+    ~UndockedTiles()
     {
-        m_host.show_detached_tiles(nullptr);
+        m_layout.set_host(nullptr);
     }
 
-    DetachedTiles(const DetachedTiles&) = delete;
-    DetachedTiles& operator=(const DetachedTiles&) = delete;
-    DetachedTiles(DetachedTiles&&) = delete;
-    DetachedTiles& operator=(DetachedTiles&&) = delete;
+    UndockedTiles(const UndockedTiles&) = delete;
+    UndockedTiles& operator=(const UndockedTiles&) = delete;
+    UndockedTiles(UndockedTiles&&) = delete;
+    UndockedTiles& operator=(UndockedTiles&&) = delete;
 
 private:
-    WorkbenchHost& m_host;
+    WindowLayout& m_layout;
 };
 
 } // namespace
@@ -231,7 +231,6 @@ std::string FrameStatistics::summary(const std::string& application, const std::
 int mne::viz::run_application_window(WorkbenchHost& host, ApplicationWindow& window, const WindowArguments& arguments)
 {
     const FontTextMetrics metrics(FontLibrary::shared());
-    const DetachedTiles detached(host, window.workspace(), metrics);
     host.set_menus(window.menus());
     host.set_command_handler([&window](const std::string& id) {
         window.trigger(id);
@@ -249,6 +248,8 @@ int mne::viz::run_application_window(WorkbenchHost& host, ApplicationWindow& win
     };
     window.set_host(hooks);
     window.start();
+    // After start: the windows the current step remembers open on the screens that are still connected
+    const UndockedTiles undocked(host, window.window_layout(), metrics);
 
     int ticks = 0;
     std::int64_t counted = host.frame_count();

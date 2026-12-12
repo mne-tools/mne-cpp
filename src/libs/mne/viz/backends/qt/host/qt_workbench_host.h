@@ -27,6 +27,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -169,6 +170,15 @@ public:
      * @since 3.0.0
      */
     void close_window(int id) override;
+
+    /** @return The names of the screens of the desktop (QGuiApplication::screens()), unique among them. @since 3.0.0 */
+    [[nodiscard]] std::vector<std::string> screens() const override;
+
+    /** @param[in] id A window of open_window(), also one just closed. @return Its screen, position and size. @since 3.0.0 */
+    [[nodiscard]] std::optional<WindowPlacement> window_placement(int id) const override;
+
+    /** @param[in] id A window of open_window(). @param[in] placement Where it goes. @return Whether it was moved. @since 3.0.0 */
+    bool place_window(int id, const WindowPlacement& placement) override;
 
     //=========================================================================================================
     /**

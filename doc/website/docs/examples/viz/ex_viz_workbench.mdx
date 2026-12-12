@@ -168,6 +168,7 @@ The documented classes this example uses most:
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -563,6 +564,13 @@ int workbench_example::run_in_host(WorkbenchHost& host, Screen which, bool dark,
         return 1;
     }
     //! [detached_tiles_usage]
+    //! [window_placement_usage]
+    // Where the window of the detached tile lies - its screen, its corner on the screen and its size - to open it there
+    // again; WindowLayout keeps it per step with the layout
+    if (const std::optional<WindowPlacement> placement = detach.empty() ? std::nullopt : host.tile_window_placement(detach)) {
+        std::printf("Tile %s on screen '%s' at %d, %d, %d x %d\n", detach.c_str(), placement->screen.c_str(), placement->x, placement->y, placement->width, placement->height);
+    }
+    //! [window_placement_usage]
     WorkbenchShell::Callbacks commands;
     commands.command = [&](const std::string& command) {
         std::printf("command %s\n", command.c_str());

@@ -34,6 +34,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -63,6 +64,26 @@ struct WorkbenchHostOptions
     int width = 1600;                   /**< Initial width of the main window in logical units. */
     int height = 1000;                  /**< Initial height of the main window in logical units. */
     std::filesystem::path icon{};       /**< A PNG for the application's icon; empty, or ignored by hosts that cannot read it. */
+};
+
+//=============================================================================================================
+/**
+ * @brief Where a window lies: its screen, its top left corner relative to the screen's and its size, in logical
+ * units. A WindowLayout keeps it for the windows of undocked tiles per step and opens them there again on a screen
+ * that is still connected.
+ *
+ * @snippet ex_viz_workbench/main.cpp window_placement_usage
+ *
+ * @since 3.0.0
+ */
+struct WindowPlacement
+{
+    std::string screen; /**< The name of its screen (WorkbenchHost::screens()), e.g. "DELL U2720Q"; empty if unknown. */
+    int x = 0;          /**< Left edge from the screen's left edge. */
+    int y = 0;          /**< Top edge from the screen's top edge. */
+    int width = 0;      /**< Width. */
+    int height = 0;     /**< Height. */
+    bool operator==(const WindowPlacement&) const = default;
 };
 
 //=============================================================================================================
@@ -204,6 +225,15 @@ public:
      */
     virtual void close_window(int id) = 0;
 
+    /** @return The names of the screens connected now, unique among them (a second monitor of a model gets " (2)"); empty if the host cannot tell (the default). @since 3.0.0 */
+    [[nodiscard]] virtual std::vector<std::string> screens() const;
+
+    /** @param[in] id A window of open_window(), also one just closed. @return Where it lies; nothing if the host cannot tell (the default). @since 3.0.0 */
+    [[nodiscard]] virtual std::optional<WindowPlacement> window_placement(int id) const;
+
+    /** Moves and resizes a window of open_window(), kept on its screen. @param[in] id The window. @param[in] placement Where it goes, on one of screens(). @return Whether the host moved it; false where it cannot (the default). @since 3.0.0 */
+    virtual bool place_window(int id, const WindowPlacement& placement);
+
     //=========================================================================================================
     /**
      * Runs @p task on the host's thread after the current event, e.g. to destroy the view whose event handler asked
@@ -286,6 +316,12 @@ public:
      */
     [[nodiscard]] int detached_tile_window(const std::string& tile) const;
 
+    /** @param[in] tile A tile id. @return Where the window of the detached tile lies, else where it lay when it closed last; nothing if unknown. @since 3.0.0 */
+    [[nodiscard]] std::optional<WindowPlacement> tile_window_placement(const std::string& tile) const;
+
+    /** Closes the window of a detached tile and docks it now; not from the window's own event handler (redock_requested docks afterwards there). @param[in] tile The tile. @return Whether it had a window. @since 3.0.0 */
+    bool dock_tile(const std::string& tile);
+
 protected:
     //=========================================================================================================
     /**
@@ -326,6 +362,7 @@ private:
     std::function<void(const std::string&)> m_previousDetach;
     std::function<void(const std::string&)> m_previousRedock;
     std::map<std::string, int> m_tileWindows;
+    std::map<std::string, WindowPlacement> m_tilePlacements; /**< Where windows of tiles lay when they closed. */
 };
 
 } // namespace mne::viz
