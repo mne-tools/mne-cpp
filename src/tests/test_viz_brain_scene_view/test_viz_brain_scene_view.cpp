@@ -848,6 +848,45 @@ void test_view_loads_while_hemispheres_move(const ScratchFolder& folder)
     CHECK(view.stcNumTimePoints() == 3);
 }
 
+//=============================================================================================================
+
+void test_view_shows_the_estimate_asked_for_last(const ScratchFolder& folder)
+{
+    // A subject opened while an estimate is shown loads it; an estimate opened right after must replace that loading
+    BrainSceneTree tree;
+    TaskQueue queue;
+    BrainSceneView view(queue.dispatcher());
+    view.setTree(&tree);
+    const mne::FreeSurferSurface surface = octahedron(folder.path() / "lh.pial");
+    tree.addSurface("sample", "lh", "pial", surface);
+    tree.addSurface("sample", "rh", "pial", surface);
+    view.setActiveSurface("pial");
+    const auto write = [&folder](const std::string& stem, Eigen::Index samples) {
+        const Eigen::MatrixXd data = Eigen::MatrixXd::Constant(2, samples, 1.0);
+        CHECK(mne::SourceEstimate(data, {mne::VertexIndex(0), mne::VertexIndex(4)}, 0.0f, 0.01f).write(folder.path() / (stem + "-lh.stc")).has_value());
+        CHECK(mne::SourceEstimate(data, {mne::VertexIndex(1), mne::VertexIndex(5)}, 0.0f, 0.01f).write(folder.path() / (stem + "-rh.stc")).has_value());
+    };
+    write("first", 3);
+    write("last", 5);
+    int loaded = -1;
+    view.callbacks().source_estimate_loaded = [&loaded](int numTimePoints) {
+        loaded = numTimePoints;
+    };
+    CHECK(view.loadSourceEstimate(folder.path() / "first-lh.stc", folder.path() / "first-rh.stc"));
+    CHECK(view.loadSourceEstimate(folder.path() / "last-lh.stc", folder.path() / "last-rh.stc"));
+    CHECK(view.finishSourceEstimateLoading());
+    queue.pump();
+    CHECK(loaded == 5);
+    CHECK(view.stcNumTimePoints() == 5);
+    // An estimate cleared while it loads does not appear afterwards
+    loaded = -1;
+    CHECK(view.loadSourceEstimate(folder.path() / "first-lh.stc", folder.path() / "first-rh.stc"));
+    view.clearSourceEstimate();
+    static_cast<void>(view.finishSourceEstimateLoading());
+    queue.pump();
+    CHECK(loaded == -1);
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -866,6 +905,7 @@ int main()
     test_overlay_labels();
     test_source_estimate_while_surfaces_move(folder);
     test_view_loads_while_hemispheres_move(folder);
+    test_view_shows_the_estimate_asked_for_last(folder);
     if (g_failures > 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);
         return 1;

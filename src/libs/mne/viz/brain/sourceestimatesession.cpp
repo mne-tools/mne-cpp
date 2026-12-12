@@ -98,11 +98,6 @@ bool SourceEstimateSession::load(const mne::SourceEstimate& lhEstimate, const mn
 bool SourceEstimateSession::startLoading(const std::map<std::string, std::shared_ptr<BrainSurface>>& surfaces, const std::string& activeSurfaceType,
                                          const std::function<std::unique_ptr<STCLoadingWorker>(std::shared_ptr<const SurfaceGeometry>, std::shared_ptr<const SurfaceGeometry>)>& makeWorker)
 {
-    if (m_isLoading) {
-        mne::Log::warning("SourceEstimateSession: STC loading already in progress");
-        return false;
-    }
-
     // Find surfaces for the active surface type
     BrainSurface* lhSurface = nullptr;
     BrainSurface* rhSurface = nullptr;
@@ -138,7 +133,7 @@ bool SourceEstimateSession::startLoading(const std::map<std::string, std::shared
         return false;
     }
 
-    // Clean up any previous loading thread and worker
+    // A loading in progress is cancelled: the estimate asked for last is the one shown
     cancelLoading();
 
     // Create overlay for results

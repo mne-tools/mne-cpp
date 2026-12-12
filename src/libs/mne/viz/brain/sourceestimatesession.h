@@ -117,7 +117,7 @@ public:
     /**
      * Start async STC file loading on a background thread. The thread maps the estimate on a copy of the geometry
      * of the surfaces as they were loaded, so the surfaces may move meanwhile and their display transforms do not
-     * change where the estimate lands.
+     * change where the estimate lands. A loading in progress is cancelled, so the estimate asked for last is shown.
      *
      * @param[in] lhPath             Path to left-hemisphere STC file.
      * @param[in] rhPath             Path to right-hemisphere STC file.
@@ -131,7 +131,7 @@ public:
 
     /**
      * Start the interpolation of estimates in memory on a background thread, on a copy of the geometry of the
-     * surfaces as they were loaded.
+     * surfaces as they were loaded. A loading in progress is cancelled, so the estimate asked for last is shown.
      *
      * @param[in] lhEstimate         Estimate of the left hemisphere, its vertices rows of the left surface; empty for none.
      * @param[in] rhEstimate         Estimate of the right hemisphere, its vertices rows of the right surface; empty for none.

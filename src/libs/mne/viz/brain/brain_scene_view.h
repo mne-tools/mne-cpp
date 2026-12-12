@@ -640,7 +640,7 @@ public:
     /** Removes the BEM surfaces. @since 3.0.0 */
     void clearBem();
 
-    /** Removes the colours of the source estimate and stops its stream. @since 3.0.0 */
+    /** Removes the colours of the source estimate, cancels one still loading and stops its stream. @since 3.0.0 */
     void clearSourceEstimate();
 
     /** Removes the dipoles. @since 3.0.0 */

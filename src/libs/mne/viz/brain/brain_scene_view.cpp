@@ -2789,6 +2789,8 @@ void BrainSceneView::setElectrodeValues(const std::map<std::string, float>& valu
 
 void BrainSceneView::clearSourceEstimate()
 {
+    // An estimate still loading must not appear after it was cleared
+    m_sourceSession.cancelLoading();
     m_sourceSession.stopStreaming();
     for (const auto& [key, surface] : m_surfaces) {
         if (key.starts_with("lh_") || key.starts_with("rh_")) {
