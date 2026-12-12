@@ -245,6 +245,11 @@ bool equal(const A& actual, const E& expected)
     if constexpr (Integer<A> && Integer<E>) {
         // By value, so -1 never equals the largest unsigned value (and no sign-compare warning)
         return std::cmp_equal(actual, expected);
+    } else if constexpr (std::same_as<A, bool> && Integer<E>) {
+        // A flag against 0 or 1, as Qt Test compared it (MSVC warns about mixing bool and int in ==)
+        return std::cmp_equal(static_cast<int>(actual), expected);
+    } else if constexpr (Integer<A> && std::same_as<E, bool>) {
+        return std::cmp_equal(actual, static_cast<int>(expected));
     } else if constexpr (std::is_floating_point_v<A> && std::is_floating_point_v<E>) {
         using T = std::conditional_t<std::same_as<A, float> && std::same_as<E, float>, float, double>;
         return floating_equal<T>(static_cast<T>(actual), static_cast<T>(expected));

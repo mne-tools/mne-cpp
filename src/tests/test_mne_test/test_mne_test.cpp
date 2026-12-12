@@ -125,6 +125,10 @@ public:
         // Integers of different signedness compare by value
         MNE_COMPARE(text.size(), 3);
         MNE_VERIFY(!mne::test::detail::equal(-1, static_cast<std::size_t>(-1)));
+        // A flag compares with 0 and 1 by value
+        MNE_COMPARE(false, 0);
+        MNE_COMPARE(1, true);
+        MNE_VERIFY(!mne::test::detail::equal(true, 2) && !mne::test::detail::equal(0u, true));
         MNE_VERIFY2(text.size() == 3, "three letters");
         MNE_VERIFY2(text.size() == 3, std::string("three letters"));
     }
