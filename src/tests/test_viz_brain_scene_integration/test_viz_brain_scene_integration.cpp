@@ -2021,7 +2021,8 @@ void TestVizBrainSceneIntegration::sourceEstimateSession_basics()
 
     MNE_VERIFY(manager.load(lhPath, {}, surfaces, "pial"));
     MNE_VERIFY(manager.isLoading());
-    MNE_VERIFY(!manager.load(lhPath, {}, surfaces, "pial"));
+    // A load while one is in progress replaces it: the estimate asked for last is shown, once
+    MNE_VERIFY(manager.load(lhPath, {}, surfaces, "pial"));
     MNE_TRY_COMPARE((receiver.process(), loadedSpy.size()), 1);
     MNE_VERIFY(!manager.isLoading());
     MNE_VERIFY(manager.isLoaded());
