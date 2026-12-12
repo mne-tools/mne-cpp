@@ -34,6 +34,7 @@
 #include <cmath>
 #include <format>
 #include <limits>
+#include <string_view>
 #include <utility>
 #include <variant>
 
@@ -782,6 +783,19 @@ void AnalyzeBrainScene::apply_view()
                     continue;
                 }
                 if (const auto found = m_view->surfaces().find("bem_" + name); found != m_view->surfaces().end() && found->second) {
+                    Eigen::Vector3f a;
+                    Eigen::Vector3f b;
+                    found->second->boundingBox(a, b);
+                    low = low.cwiseMin(a);
+                    high = high.cwiseMax(b);
+                }
+            }
+        }
+        // A field is framed whole: the helmet or the scalp it lies on
+        if (fieldShown && m_hasField) {
+            for (const char* key : {"sens_surface_meg", "bem_head"}) {
+                const bool on = std::string_view(key) == "bem_head" ? scalpField : state.field_meg && !megOnScalp;
+                if (const auto found = m_view->surfaces().find(key); on && found != m_view->surfaces().end() && found->second) {
                     Eigen::Vector3f a;
                     Eigen::Vector3f b;
                     found->second->boundingBox(a, b);
