@@ -1,0 +1,490 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-digitize/digitize-head",
+  "title": "Digitize the head of the MNE sample subject with the simulated stylus",
+  "description": "MNE Digitize (T25.2) with the simulated digitizer around the digitization of sample_audvis_raw.fif, placed in front of the transmitter by a seeded rigid transform: the fiducials, the four HPI coils, the 61 EEG electrodes of the recording and its 78 head shape points are taken relative to the head reference sensor, and each lands in head coordinates where mne.channels.read_dig_fif puts it (within 1 um); a point is taken again, the head is shown on the subject's scalp from the front and from the left, the digitization is saved as -dig.fif and BIDS, and the reference check finds a sensor that slipped 8 mm.",
+  "application": {
+    "name": "mne_digitize",
+    "theme": "light",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  "data": {
+    "requires": [
+      "MNE-sample-data"
+    ],
+    "files": {
+      "raw": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif",
+      "scalp": "resources/data/MNE-sample-data/subjects/sample/bem/sample-head.fif",
+      "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif"
+    }
+  },
+  "oracles": {
+    "digitize": {
+      "file": "src/tests/test_acq_fiff_head_digitization/data/digitize_oracle.json",
+      "generator": "src/tests/test_acq_fiff_head_digitization/data/make_digitize_oracle.py",
+      "mne_python": "1.11.0"
+    }
+  },
+  "agent": {
+    "goal": "Digitize the head of the sample subject with the simulated stylus around the digitization of the sample recording: its fiducials, HPI coils, EEG electrodes and head shape, check the points, look at them on the subject's scalp, save them as FIFF and BIDS, and check whether the head reference sensor stayed in place."
+  },
+  "steps": [
+    {
+      "id": "connect",
+      "goal": "Connect the simulated digitizer around the head of the sample recording",
+      "command": "digitize.connect",
+      "params": {
+        "device": "simulated",
+        "head": "${data:raw}",
+        "seed": 7
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/device",
+          "equals": "simulated"
+        },
+        {
+          "kind": "ui",
+          "step": "fiducials",
+          "tiles_visible": [
+            "head",
+            "next",
+            "points"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "montage",
+      "goal": "Take the EEG electrodes of the sample recording, in its order",
+      "command": "digitize.montage",
+      "params": {
+        "file": "${data:raw}"
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/status/electrodes",
+          "equals": 61
+        },
+        {
+          "kind": "value",
+          "pointer": "/status/montage",
+          "equals": "sample_audvis_raw.fif"
+        },
+        {
+          "kind": "undo_redo"
+        }
+      ]
+    },
+    {
+      "id": "fiducials",
+      "goal": "Take the left preauricular point, the nasion and the right preauricular point",
+      "command": "digitize.take",
+      "params": {
+        "count": 3
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "placement",
+          "pointer": "/taken/0",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/LPA/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/taken/1",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/Nasion/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/point",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/RPA/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/next/label",
+          "equals": "HPI 1"
+        },
+        {
+          "kind": "ui",
+          "step": "hpi"
+        },
+        {
+          "kind": "undo_redo"
+        }
+      ]
+    },
+    {
+      "id": "coils",
+      "goal": "Take the four HPI coils",
+      "command": "digitize.take",
+      "params": {
+        "count": 4
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "placement",
+          "pointer": "/taken/0",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/HPI 1/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/point",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/HPI 4/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/next/label",
+          "equals": "EEG000"
+        }
+      ]
+    },
+    {
+      "id": "electrodes",
+      "goal": "Take the 61 EEG electrodes, the reference first",
+      "command": "digitize.take",
+      "params": {
+        "count": 61
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/taken",
+          "length": 61
+        },
+        {
+          "kind": "placement",
+          "pointer": "/taken/0",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/EEG000/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/taken/1",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/EEG001/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/point",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/EEG060/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "undo_redo"
+        }
+      ]
+    },
+    {
+      "id": "head-shape",
+      "goal": "Take the 78 head shape points over the scalp, the forehead and the nose",
+      "command": "digitize.take",
+      "params": {
+        "count": 78
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "placement",
+          "pointer": "/taken/0",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/Extra 1/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/point",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/Extra 78/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/complete",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/warnings",
+          "length": 0
+        },
+        {
+          "kind": "ui",
+          "step": "head_shape"
+        }
+      ]
+    },
+    {
+      "id": "repeat-nasion",
+      "goal": "Take the nasion once more, it slipped",
+      "command": "digitize.repeat",
+      "params": {
+        "label": "Nasion"
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/status/next/label",
+          "equals": "Nasion"
+        },
+        {
+          "kind": "value",
+          "pointer": "/status/next/repeat",
+          "equals": true
+        },
+        {
+          "kind": "error",
+          "params": {
+            "label": "Nowhere"
+          },
+          "code": "not_found",
+          "hint_contains": "digitize.points"
+        },
+        {
+          "kind": "undo_redo"
+        }
+      ]
+    },
+    {
+      "id": "retake-nasion",
+      "goal": "Touch the nasion again and take it",
+      "command": "digitize.take",
+      "params": {},
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "placement",
+          "pointer": "/point",
+          "frame": "head",
+          "position_mm": {
+            "oracle": "digitize:/labels/Nasion/position_mm"
+          },
+          "position_tol_mm": 0.001
+        },
+        {
+          "kind": "value",
+          "pointer": "/next/label",
+          "equals": "Extra 79"
+        }
+      ]
+    },
+    {
+      "id": "points",
+      "goal": "List the points with their distances from the head shape",
+      "command": "digitize.points",
+      "params": {},
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/count",
+          "equals": 146
+        },
+        {
+          "kind": "value",
+          "pointer": "/head_frame",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/points/1/head_shape_mm",
+          "max": 40
+        }
+      ]
+    },
+    {
+      "id": "scalp",
+      "goal": "Show the points on the subject's own scalp",
+      "command": "digitize.surface",
+      "params": {
+        "surface": "${data:scalp}",
+        "trans": "${data:trans}"
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/surface",
+          "contains": "sample-head.fif"
+        },
+        {
+          "kind": "screenshot",
+          "name": "sample-head",
+          "expected_anatomy": "The sample subject's scalp from the front: the green nasion at the bridge of the nose, the teal EEG electrodes and the grey head shape points on the scalp, the amber HPI coils on the forehead and behind the ears; one head shape point on the right cheek (Extra 64) lies 33 mm off the MRI scalp, as in the recording."
+        }
+      ]
+    },
+    {
+      "id": "view-left",
+      "goal": "Look at the head from the left to see the left ear",
+      "command": "digitize.view",
+      "params": {
+        "direction": "left"
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/direction",
+          "equals": "left"
+        },
+        {
+          "kind": "screenshot",
+          "name": "left-ear",
+          "tile": "head",
+          "expected_anatomy": "The left side of the sample subject's head: the red LPA at the tragus in front of the left ear canal, the green nasion at the bridge of the nose, electrodes and head shape points on the scalp."
+        }
+      ]
+    },
+    {
+      "id": "save",
+      "goal": "Save the digitization as a FIFF file",
+      "command": "digitize.save",
+      "params": {
+        "file": "${out}/sample-dig.fif"
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/points",
+          "equals": 146
+        }
+      ]
+    },
+    {
+      "id": "save-bids",
+      "goal": "Save the electrodes and coordinate system into a BIDS dataset",
+      "command": "digitize.save_bids",
+      "params": {
+        "root": "${out}/bids",
+        "subject": "01",
+        "session": "01",
+        "datatype": "eeg"
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/files",
+          "length": 2
+        },
+        {
+          "kind": "value",
+          "pointer": "/files/0",
+          "contains": "sub-01_ses-01_space-CapTrak_electrodes.tsv"
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "goal": "Check that the head reference sensor stayed in place",
+      "command": "digitize.verify",
+      "params": {
+        "label": "Nasion"
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/moved",
+          "equals": false
+        },
+        {
+          "kind": "value",
+          "pointer": "/distance_mm",
+          "max": 0.001
+        }
+      ]
+    },
+    {
+      "id": "slip",
+      "goal": "Let the head reference sensor slip 8 mm on the forehead",
+      "command": "digitize.simulate",
+      "params": {
+        "reference_slip_mm": [
+          0,
+          8,
+          0
+        ]
+      },
+      "budget_s": 10
+    },
+    {
+      "id": "verify-moved",
+      "goal": "Check the head reference sensor again",
+      "command": "digitize.verify",
+      "params": {
+        "label": "Nasion"
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/moved",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/distance_mm",
+          "equals": 8.0,
+          "abs_tol": 0.01
+        },
+        {
+          "kind": "value",
+          "pointer": "/warnings/0/code",
+          "equals": "reference_moved"
+        },
+        {
+          "kind": "screenshot",
+          "name": "reference-moved",
+          "expected_anatomy": "The window warns that the nasion taken again lies 8.0 mm from where it was taken: the head reference sensor moved; the nasion is ringed in the head view."
+        }
+      ]
+    }
+  ]
+}
