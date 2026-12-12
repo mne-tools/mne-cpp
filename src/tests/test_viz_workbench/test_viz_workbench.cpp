@@ -153,6 +153,12 @@ public:
         return event.key == Key::Character;
     }
 
+    bool handle_wheel(const WheelEvent& event) override
+    {
+        wheels.push_back(event);
+        return true;
+    }
+
     GPUFrame frame(const GPUFrameTarget& target) override
     {
         GPUFrame frame;
@@ -176,6 +182,7 @@ public:
     int frames = 0;
     std::vector<PointerEvent> pointers;
     std::vector<KeyEvent> keys;
+    std::vector<WheelEvent> wheels;
 
     void set_color(Color color)
     {
@@ -543,6 +550,20 @@ void test_detach_and_redock()
     view->resize(RenderSurfaceSize{600, 400, 600, 400, 1.0});
     const Image image = renderer.render(view->frame(target_of(600, 400)), view->resources());
     CHECK(image.pixel(300, 300) == (Color{40, 50, 60, 255}));
+    // The wheel reaches the view in the window in its own coordinates, and not over the title bar
+    WheelEvent wheel;
+    wheel.x = 300.0;
+    wheel.y = 300.0;
+    wheel.angle_delta_y = 120.0;
+    CHECK(view->handle_wheel(wheel) && b.wheels.size() == 1 && b.wheels.back().y < 300.0 && b.wheels.back().x <= 300.0);
+    wheel.y = 2.0;
+    CHECK(!view->handle_wheel(wheel) && b.wheels.size() == 1);
+    // ... and over a docked tile the view of that tile
+    WheelEvent overA;
+    overA.x = 500.0;
+    overA.y = 150.0;
+    overA.angle_delta_y = -120.0;
+    CHECK(workspace.handle_wheel(overA) && a.wheels.size() == 1 && a.wheels.back().angle_delta_y == -120.0);
     // The Dock button asks the host to close the window
     click(*view, view->dock_button().center());
     CHECK(redockRequests == std::vector<std::string>{"b"});

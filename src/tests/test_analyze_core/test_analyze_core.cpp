@@ -20,6 +20,7 @@
 
 #include <analyze_anatomy.h>
 #include <analyze_commands.h>
+#include <analyze_coreg.h>
 #include <analyze_file_content.h>
 #include <analyze_file_kind.h>
 #include <analyze_mri_planes.h>
@@ -893,6 +894,41 @@ void test_sample(const std::filesystem::path& dir)
     CHECK(application.run("edit.undo").has_value() && !session.coregistration().active() && session.coregistration().transform.has_value());
     // (analyze.coreg.save opened the transform it wrote)
     CHECK(application.run("analyze.coreg.reset").has_value() && !session.coregistration().transform && session.head_to_mri_source() == "taken-trans.fif");
+
+    // A project keeps the coregistration and gives it back: the fit with its omitted points and the MRI fiducials
+    const std::filesystem::path subjectsDir = session.subject().subjects_dir;
+    CHECK(application.run("analyze.coreg.digitization", JSONObject{{"file", utf8_from_path(data("MNE-sample-data") / "MEG" / "sample" / "sample_audvis_raw.fif")}}).has_value());
+    CHECK(application.run("analyze.coreg.fit_fiducials").has_value());
+    const CommandOutcome omitted = application.run("analyze.coreg.omit", JSONObject{{"distance", 2.0}});
+    CHECK(omitted && !(*omitted)["omitted"].is_null());
+    const JSONObject saved = session.coregistration().to_json();
+    const Expected<AnalyzeCoregistration> restored = analyze_coreg_from_json(subjectsDir, "sample", saved);
+    CHECK(restored && restored->fit && session.coregistration().fit);
+    if (restored && restored->fit && session.coregistration().fit) {
+        CHECK((restored->fit->headToMri() - session.coregistration().fit->headToMri()).cwiseAbs().maxCoeff() < 1e-12);
+        CHECK(restored->fit->omittedHeadShapePoints() == session.coregistration().fit->omittedHeadShapePoints());
+        CHECK(!restored->fit->omittedHeadShapePoints().empty() && near(restored->omit_distance, session.coregistration().omit_distance, 1e-12));
+        CHECK(restored->mri_fiducials && session.coregistration().mri_fiducials &&
+              (*restored->mri_fiducials - *session.coregistration().mri_fiducials).cwiseAbs().maxCoeff() < 1e-12);
+        CHECK(restored->fiducials_source == session.coregistration().fiducials_source);
+    }
+    // A transform taken before any points comes back on its own
+    JSONObject transformOnly = saved;
+    transformOnly.insert("digitization", "");
+    transformOnly.insert("head_to_mri", JSONArray{JSONArray{1.0, 0.0, 0.0, 0.01}, JSONArray{0.0, 1.0, 0.0, 0.02}, JSONArray{0.0, 0.0, 1.0, 0.03}, JSONArray{0.0, 0.0, 0.0, 1.0}});
+    const Expected<AnalyzeCoregistration> seeded = analyze_coreg_from_json(subjectsDir, "sample", transformOnly);
+    CHECK(seeded && !seeded->fit && seeded->transform && near((*seeded->transform)(2, 3), 0.03, 1e-15) && seeded->mri_fiducials);
+    // Points from a file that cannot be read are refused
+    JSONObject missing = saved;
+    missing.insert("digitization", utf8_from_path(dir / "nowhere_raw.fif"));
+    CHECK(!analyze_coreg_from_json(subjectsDir, "sample", missing));
+    const CommandOutcome noPoints = application.run("analyze.coreg.digitization", JSONObject{{"file", utf8_from_path(dir / "nowhere_raw.fif")}});
+    CHECK(!noPoints && noPoints.error().code == "io_error" && noPoints.error().message.contains("nowhere_raw.fif"));
+    // Reset takes the identity and every point again, as mne.coreg.Coregistration.reset
+    CHECK(application.run("analyze.coreg.reset").has_value() && session.coregistration().fit);
+    if (session.coregistration().fit) {
+        CHECK(session.coregistration().fit->omittedHeadShapePoints().empty() && session.coregistration().fit->headToMri().isIdentity(1e-15));
+    }
 }
 
 //=============================================================================================================
