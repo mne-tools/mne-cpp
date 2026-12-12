@@ -329,6 +329,8 @@ void SurfaceCompositor::add_client(RenderSurfaceClient& client, const Rect& rect
     if (auto* embedded = dynamic_cast<EmbeddedSurface*>(client.surface())) {
         embedded->set_offset(Point{rect.x, rect.y});
     }
+    // The part of the child that is seen, in its units, e.g. for the lists it opens
+    client.set_visible_rect(Rect{shown.x / ratio - rect.x, shown.y / ratio - rect.y, shown.width / ratio, shown.height / ratio});
     GPUFrameTarget target = m_target;
     target.pixel_width = area.width;
     target.pixel_height = area.height;

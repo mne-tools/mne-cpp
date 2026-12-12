@@ -267,6 +267,11 @@ bool BrainSceneView::handle_pointer(const PointerEvent& event)
 
 bool BrainSceneView::handle_wheel(const WheelEvent& event)
 {
+    if (m_presetMenu.is_open() && m_presetMenu.handle_wheel(event)) {
+        markOverlayDirty();
+        requestUpdate();
+        return true;
+    }
     syncInteraction();
     m_interaction.handle_wheel(event);
     return true;

@@ -71,7 +71,8 @@ struct MenuItemDescription
 /**
  * @brief A drawn popup menu: a raised list of commands below an anchor, chosen by pointer or keyboard (arrows,
  * Home, End, Return, Escape). Used for overflow menus and select boxes; hosts with native menus show the same
- * descriptions natively.
+ * descriptions natively. A list that does not fit below its anchor opens above it; one that fits on neither side
+ * takes the larger side and scrolls (wheel, arrows), with its checked entry in view.
  *
  * @since 3.0.0
  */
@@ -94,61 +95,29 @@ public:
     void open(const std::vector<MenuItemDescription>& items, const Rect& anchor, const Rect& bounds, const Theme& theme, const TextMetrics& metrics,
               double min_width = 0.0);
 
-    //=========================================================================================================
-    /**
-     * Closes the menu.
-     *
-     * @since 3.0.0
-     */
+    /** Closes the menu. @since 3.0.0 */
     void close();
 
-    //=========================================================================================================
-    /**
-     * @return Whether the menu is open.
-     *
-     * @since 3.0.0
-     */
+    /** @return Whether the menu is open. @since 3.0.0 */
     bool is_open() const;
 
-    //=========================================================================================================
-    /**
-     * @return The menu's outline.
-     *
-     * @since 3.0.0
-     */
+    /** @return The menu's outline, the visible part of a scrolling list. @since 3.0.0 */
     const Rect& rect() const;
 
-    //=========================================================================================================
-    /**
-     * @return The rectangle of the menu with room for its shadow: the rectangle of the layer it is drawn into.
-     *
-     * @since 3.0.0
-     */
+    /** @return The rectangle of the menu with room for its shadow: the rectangle of the layer it is drawn into. @since 3.0.0 */
     Rect layer_rect() const;
 
-    //=========================================================================================================
-    /**
-     * @return The entries.
-     *
-     * @since 3.0.0
-     */
+    /** @return The entries. @since 3.0.0 */
     const std::vector<MenuItemDescription>& items() const;
 
-    //=========================================================================================================
-    /**
-     * @return Index of the highlighted entry, -1 for none.
-     *
-     * @since 3.0.0
-     */
+    /** @return Index of the highlighted entry, -1 for none. @since 3.0.0 */
     int highlighted() const;
 
-    //=========================================================================================================
-    /**
-     * @return Changes whenever the drawn menu changes.
-     *
-     * @since 3.0.0
-     */
+    /** @return Changes whenever the drawn menu changes. @since 3.0.0 */
     std::uint64_t revision() const;
+
+    /** @return How far a list taller than its outline is scrolled, 0 at its top. @since 3.0.0 */
+    double scroll_offset() const;
 
     //=========================================================================================================
     /**
@@ -189,6 +158,18 @@ public:
 
     //=========================================================================================================
     /**
+     * The wheel over the open menu scrolls a list taller than its outline.
+     *
+     * @param[in] event     The wheel in the coordinates of open()'s rectangles.
+     *
+     * @return Whether the wheel was over the menu; it does not reach what lies below then.
+     *
+     * @since 3.0.0
+     */
+    bool handle_wheel(const WheelEvent& event);
+
+    //=========================================================================================================
+    /**
      * A key while the menu is open.
      *
      * @param[in] event     The key.
@@ -202,11 +183,14 @@ public:
 private:
     int item_at(Point p) const;
     void move_highlight(int step);
+    void scroll_to(double offset);
     std::string choose(int index);
 
     std::vector<MenuItemDescription> m_items;
-    std::vector<Rect> m_itemRects;
+    std::vector<Rect> m_itemRects; /**< The entries in the list's own coordinates, unscrolled. */
     Rect m_rect;
+    double m_contentHeight = 0.0;
+    double m_scroll = 0.0;
     bool m_open = false;
     int m_highlighted = -1;
     std::uint64_t m_revision = 0;

@@ -160,7 +160,13 @@ bool WorkbenchRoot::handle_pointer(const PointerEvent& event)
 
 bool WorkbenchRoot::handle_wheel(const WheelEvent& event)
 {
-    return !m_menu.is_open() && m_shell.handle_wheel(event);
+    if (m_menu.is_open()) {
+        if (m_menu.handle_wheel(event)) {
+            request();
+        }
+        return false;
+    }
+    return m_shell.handle_wheel(event);
 }
 
 //=============================================================================================================

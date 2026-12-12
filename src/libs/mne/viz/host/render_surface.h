@@ -304,6 +304,9 @@ public:
      */
     virtual void set_text_metrics(const TextMetrics* metrics);
 
+    /** Tells the client which part of it its owner shows, in its logical units, e.g. of a form taller than the panel that shows it; the default ignores it. @param[in] visible The part shown. @since 3.0.0 */
+    virtual void set_visible_rect(const Rect& visible);
+
     //=========================================================================================================
     /**
      * Describes what lies under the pointer, for a host that shows tooltips.

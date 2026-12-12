@@ -1552,6 +1552,12 @@ bool TileWorkspace::handle_pointer_event(const PointerEvent& event)
 
 bool TileWorkspace::handle_wheel(const WheelEvent& event)
 {
+    if (m_menu.is_open()) {
+        if (m_menu.handle_wheel(event)) {
+            invalidate();
+        }
+        return true;
+    }
     layout_children();
     const std::string child = child_at({event.x, event.y});
     TileState* s = state(child);

@@ -100,11 +100,23 @@ void PopupMenu::open(const std::vector<MenuItemDescription>& items, const Rect& 
     if (anchor.right() - width >= bounds.x && anchor.x + width > bounds.right() - 4.0) {
         x = anchor.right() - width;
     }
+    // Below the anchor, else above it; a list that fits on neither side takes the larger one and scrolls
+    const double below = bounds.bottom() - 4.0 - (anchor.bottom() + 4.0);
+    const double above = anchor.y - 4.0 - (bounds.y + 4.0);
+    double shown = height;
     double y = anchor.bottom() + 4.0;
-    if (y + height > bounds.bottom() - 4.0 && anchor.y - height - 4.0 >= bounds.y) {
+    if (height > below && height <= above) {
         y = anchor.y - height - 4.0;
+    } else if (height > below) {
+        // At least a few entries, even where the anchor leaves less room on both sides
+        const double least = std::min(height, 2.0 * kPadding + 4.0 * itemHeight);
+        shown = std::min(height, std::max({below, above, least}));
+        y = above > below ? anchor.y - shown - 4.0 : anchor.bottom() + 4.0;
+        y = std::clamp(y, bounds.y + 4.0, std::max(bounds.y + 4.0, bounds.bottom() - shown - 4.0));
     }
-    m_rect = Rect{std::round(x), std::round(y), width, height};
+    m_rect = Rect{std::round(x), std::round(y), width, std::floor(shown)};
+    m_contentHeight = height;
+    m_scroll = 0.0;
     m_itemRects.clear();
     double top = m_rect.y + kPadding;
     for (const MenuItemDescription& item : m_items) {
@@ -114,7 +126,30 @@ void PopupMenu::open(const std::vector<MenuItemDescription>& items, const Rect& 
     }
     m_open = true;
     m_highlighted = -1;
+    // The checked entry, e.g. the current colour map, is in view
+    if (const auto checked = std::ranges::find_if(m_items, [](const MenuItemDescription& item) { return item.checkable && item.checked; }); checked != m_items.end()) {
+        const Rect& r = m_itemRects[static_cast<std::size_t>(checked - m_items.begin())];
+        scroll_to(r.center().y - m_rect.y - m_rect.height / 2.0);
+    }
     ++m_revision;
+}
+
+//=============================================================================================================
+
+double PopupMenu::scroll_offset() const
+{
+    return m_scroll;
+}
+
+//=============================================================================================================
+
+void PopupMenu::scroll_to(double offset)
+{
+    const double scroll = std::clamp(offset, 0.0, std::max(0.0, m_contentHeight - m_rect.height));
+    if (scroll != m_scroll) {
+        m_scroll = scroll;
+        ++m_revision;
+    }
 }
 
 //=============================================================================================================
@@ -199,9 +234,16 @@ void PopupMenu::paint(Canvas& canvas, const Theme& theme, const TextMetrics& met
     const double lead = (icons || checks) ? 30.0 : 12.0;
     const Font font = theme.font(theme.font_size);
     const Font shortcutFont = theme.font(theme.caption_font_size + 0.5);
+    const bool scrolls = m_contentHeight > m_rect.height + 0.5;
+    if (scrolls) {
+        canvas.clip_rect(m_rect.adjusted(1.0, 1.0, -1.0, -1.0));
+    }
     for (std::size_t i = 0; i < m_items.size(); ++i) {
         const MenuItemDescription& item = m_items[i];
-        const Rect& r = m_itemRects[i];
+        const Rect r{m_itemRects[i].x, m_itemRects[i].y - m_scroll, m_itemRects[i].width - (scrolls ? 6.0 : 0.0), m_itemRects[i].height};
+        if (r.bottom() < m_rect.y || r.y > m_rect.bottom()) {
+            continue;
+        }
         if (item.separator) {
             canvas.set_pen(Pen{theme.separator, 1.0});
             canvas.draw_line({r.x + 6.0, r.center().y}, {r.right() - 6.0, r.center().y});
@@ -237,6 +279,16 @@ void PopupMenu::paint(Canvas& canvas, const Theme& theme, const TextMetrics& met
         }
         canvas.restore();
     }
+    if (scrolls) {
+        // Where the visible part lies in the whole list
+        const double track = m_rect.height - 2.0 * kPadding;
+        const double thumb = std::max(24.0, track * m_rect.height / m_contentHeight);
+        const double travel = std::max(1.0, m_contentHeight - m_rect.height);
+        const Rect bar{m_rect.right() - 6.0, m_rect.y + kPadding + (track - thumb) * m_scroll / travel, 3.0, thumb};
+        canvas.set_pen(Pen::none());
+        canvas.set_brush(Brush::solid(theme.subtle_text));
+        canvas.draw_rounded_rect(bar, 1.5, 1.5);
+    }
     canvas.restore();
 }
 
@@ -244,8 +296,12 @@ void PopupMenu::paint(Canvas& canvas, const Theme& theme, const TextMetrics& met
 
 int PopupMenu::item_at(Point p) const
 {
+    if (!m_rect.contains(p)) {
+        return -1;
+    }
+    const Point content{p.x, p.y + m_scroll};
     for (std::size_t i = 0; i < m_itemRects.size(); ++i) {
-        if (m_itemRects[i].contains(p) && !m_items[i].separator) {
+        if (m_itemRects[i].contains(content) && !m_items[i].separator) {
             return static_cast<int>(i);
         }
     }
@@ -302,10 +358,31 @@ void PopupMenu::move_highlight(int step)
         index = index < 0 ? (step > 0 ? 0 : n - 1) : ((index + step) % n + n) % n;
         if (selectable(m_items[static_cast<std::size_t>(index)])) {
             m_highlighted = index;
+            // The highlighted entry comes into view
+            const Rect& r = m_itemRects[static_cast<std::size_t>(index)];
+            const double top = r.y - m_rect.y - kPadding;
+            const double bottom = r.bottom() - m_rect.y + kPadding;
+            if (top < m_scroll) {
+                scroll_to(top);
+            } else if (bottom > m_scroll + m_rect.height) {
+                scroll_to(bottom - m_rect.height);
+            }
             ++m_revision;
             return;
         }
     }
+}
+
+//=============================================================================================================
+
+bool PopupMenu::handle_wheel(const WheelEvent& event)
+{
+    if (!m_open || !m_rect.contains(Point{event.x, event.y})) {
+        return false;
+    }
+    // A notch (120 eighths of a degree) scrolls three entries
+    scroll_to(m_scroll - event.angle_delta_y / 120.0 * 3.0 * kItemHeight);
+    return true;
 }
 
 //=============================================================================================================

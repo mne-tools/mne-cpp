@@ -279,27 +279,11 @@ public:
         return m_keyFocus;
     }
 
-    //=========================================================================================================
-    /**
-     * @return Key of the select box whose list is open, empty for none.
-     *
-     * @since 3.0.0
-     */
-    const std::string& open_select() const
-    {
-        return m_selectKey;
-    }
+    /** @return Key of the select box whose list is open, empty for none. @since 3.0.0 */
+    const std::string& open_select() const;
 
-    //=========================================================================================================
-    /**
-     * @return The list of an open select box, in view coordinates.
-     *
-     * @since 3.0.0
-     */
-    const PopupMenu& select_list() const
-    {
-        return m_select;
-    }
+    /** @return The list of an open select box, in view coordinates, inside the part of the view that is seen. @since 3.0.0 */
+    const PopupMenu& select_list() const;
 
     //=========================================================================================================
     /**
@@ -328,6 +312,7 @@ public:
     bool handle_wheel(const WheelEvent& event) override;
     bool handle_key(const KeyEvent& event) override;
     bool handle_text_editing(const TextEditingEvent& event) override;
+    void set_visible_rect(const Rect& visible) override;
     GPUFrame frame(const GPUFrameTarget& target) override;
     const GPUResources& resources() const override;
 
@@ -374,6 +359,7 @@ private:
     void move_key_focus(bool backward);
     bool activate_key_focus(const KeyEvent& event);
     void open_select_list(const Row& row);
+    Rect select_bounds() const;
     void step(const SettingField& field, int steps);
     void focus(const std::string& key);
     void commit();
@@ -417,6 +403,8 @@ private:
     std::string m_sliderKey;
     std::string m_selectKey;
     PopupMenu m_select;
+    Rect m_selectBounds; /**< The part of the view the open list was fitted into. */
+    Rect m_visible;      /**< The part of the view its owner shows; empty for all of it. */
     GPUResources m_resources;
     GpuHandle m_pipeline = 0;
     GpuHandle m_quad = 0;

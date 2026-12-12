@@ -705,6 +705,41 @@ void FormView::set_from_track(const Row& r, double x)
 
 //=============================================================================================================
 
+const std::string& FormView::open_select() const
+{
+    return m_selectKey;
+}
+
+//=============================================================================================================
+
+const PopupMenu& FormView::select_list() const
+{
+    return m_select;
+}
+
+//=============================================================================================================
+
+Rect FormView::select_bounds() const
+{
+    // The part of the view that is seen, e.g. of a form taller than the inspector that shows it
+    Rect bounds{0.0, 0.0, m_width, m_height};
+    const double top = std::max(bounds.y, m_visible.y);
+    const double bottom = std::min(bounds.bottom(), m_visible.bottom());
+    if (!m_visible.empty() && bottom > top) {
+        bounds = Rect{bounds.x, top, bounds.width, bottom - top};
+    }
+    return bounds;
+}
+
+//=============================================================================================================
+
+void FormView::set_visible_rect(const Rect& visible)
+{
+    m_visible = visible;
+}
+
+//=============================================================================================================
+
 bool FormView::show_select_list(const std::string& key)
 {
     layout();
@@ -740,7 +775,8 @@ void FormView::open_select_list(const Row& r)
         items.push_back(std::move(item));
     }
     const Rect anchor{r.editor.x, r.editor.y - m_scroll, r.editor.width, r.editor.height};
-    m_select.open(items, anchor, Rect{0.0, 0.0, m_width, m_height}, m_theme, *m_metrics, r.editor.width);
+    m_selectBounds = select_bounds();
+    m_select.open(items, anchor, m_selectBounds, m_theme, *m_metrics, r.editor.width);
     m_selectKey = f->key;
     update();
 }
@@ -875,6 +911,13 @@ void FormView::step(const SettingField& field, int steps)
 
 bool FormView::handle_wheel(const WheelEvent& event)
 {
+    if (m_select.is_open()) {
+        // An open list takes the wheel over it; elsewhere the wheel does not move the select box from under it
+        if (m_select.handle_wheel(event)) {
+            update();
+        }
+        return true;
+    }
     Part part = Part::Editor;
     const Row* r = hit(event.x, event.y, &part);
     const SettingField* f = r ? m_form.field(r->key) : nullptr;
@@ -1594,6 +1637,15 @@ GPUFrame FormView::frame(const GPUFrameTarget& target)
     const double ratio = target.device_pixel_ratio > 0.0 ? target.device_pixel_ratio : 1.0;
     if (m_width <= 0.0 || m_height <= 0.0) {
         set_view_size(target.pixel_width / ratio, target.pixel_height / ratio);
+    }
+    // An open list fits the part of the view that is seen now, e.g. after the inspector scrolled or the window was
+    // drawn first after the list opened
+    if (m_select.is_open() && select_bounds() != m_selectBounds) {
+        layout();
+        if (const auto open = std::ranges::find_if(m_rows, [this](const Row& r) { return r.type == Row::Type::Field && r.key == m_selectKey && r.select; }); open != m_rows.end()) {
+            const Row openRow = *open;
+            open_select_list(openRow);
+        }
     }
 
     GPUFrame frame;

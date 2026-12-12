@@ -1969,6 +1969,77 @@ void test_window_layout()
 
 //=============================================================================================================
 
+void test_popup_lists()
+{
+    // A long list (every colour map) fits on neither side of its anchor: it takes the larger side and scrolls,
+    // with the checked entry in view
+    std::vector<MenuItemDescription> items;
+    for (int i = 0; i < 30; ++i) {
+        MenuItemDescription item;
+        item.id = "map" + std::to_string(i);
+        item.label = "Map " + std::to_string(i);
+        item.checkable = true;
+        item.checked = i == 25;
+        items.push_back(item);
+    }
+    const ApproximateTextMetrics metrics;
+    const Theme theme = Theme::light();
+    const Rect bounds{0.0, 0.0, 400.0, 500.0};
+    PopupMenu menu;
+    menu.open(items, Rect{20.0, 380.0, 200.0, 28.0}, bounds, theme, metrics);
+    CHECK(menu.rect().y >= bounds.y && menu.rect().bottom() <= 380.0);
+    CHECK(menu.rect().height > 300.0 && menu.scroll_offset() > 0.0);
+    // The wheel over the list scrolls it, up to its top
+    WheelEvent up;
+    up.x = menu.rect().center().x;
+    up.y = menu.rect().center().y;
+    up.angle_delta_y = 120.0 * 50.0;
+    CHECK(menu.handle_wheel(up) && menu.scroll_offset() == 0.0);
+    WheelEvent outside = up;
+    outside.x = bounds.right() - 2.0;
+    outside.y = bounds.bottom() - 2.0;
+    CHECK(!menu.handle_wheel(outside));
+    // The keyboard brings the highlighted entry into view, where a click chooses it
+    menu.handle_key(key(Key::End));
+    CHECK(menu.highlighted() == 29 && menu.scroll_offset() > 0.0);
+    const Point last{menu.rect().center().x, menu.rect().bottom() - 12.0};
+    menu.handle_pointer(pointer(PointerEvent::Type::Press, last, MouseButtons::Left));
+    CHECK(menu.handle_pointer(pointer(PointerEvent::Type::Release, last)) == "map29");
+    // A short list without room below opens above its anchor, whole
+    const std::vector<MenuItemDescription> few(items.begin(), items.begin() + 5);
+    menu.open(few, Rect{20.0, 440.0, 200.0, 28.0}, bounds, theme, metrics);
+    CHECK(menu.rect().bottom() <= 440.0 && menu.rect().height >= 5.0 * 26.0 && menu.scroll_offset() == 0.0);
+
+    // A select box of a form the window shows in part (the inspector's View section): its list stays in the part
+    // that is seen
+    std::vector<ControlDescription> controls(1);
+    controls[0].id = "colormap";
+    controls[0].kind = ControlDescription::Kind::Choice;
+    controls[0].label = "Colour map";
+    for (int i = 0; i < 30; ++i) {
+        controls[0].choices.push_back(SettingChoice{"map" + std::to_string(i), "Map " + std::to_string(i)});
+    }
+    controls[0].value = std::string("map0");
+    SettingsForm form;
+    add_controls(form, controls);
+    FormView view(form);
+    view.set_view_size(360.0, 900.0);
+    const auto compose = [&view](double shown) {
+        SurfaceCompositor compositor;
+        compositor.begin(target_of(360, 900), Color::white());
+        compositor.add_client(view, Rect{0.0, 0.0, 360.0, 900.0}, Rect{0.0, 0.0, 360.0, shown});
+        static_cast<void>(compositor.finish());
+    };
+    compose(260.0);
+    click(view, view.editor_rect("colormap")->center());
+    CHECK(view.open_select() == "colormap" && view.select_list().rect().bottom() <= 260.0 && view.select_list().rect().height > 100.0);
+    // Shown taller, e.g. after the window grew, the open list takes the room
+    compose(700.0);
+    CHECK(view.open_select() == "colormap" && view.select_list().rect().bottom() > 600.0 && view.select_list().rect().bottom() <= 700.0);
+}
+
+//=============================================================================================================
+
 int main()
 {
     test_layout_operations();
@@ -1995,6 +2066,7 @@ int main()
     test_workspace_hide();
     test_shell_window_management();
     test_window_layout();
+    test_popup_lists();
     test_goldens();
     if (g_failures != 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);
