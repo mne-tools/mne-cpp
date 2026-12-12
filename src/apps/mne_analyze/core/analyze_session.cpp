@@ -35,8 +35,12 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <initializer_list>
 #include <limits>
+#include <optional>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -133,6 +137,58 @@ const std::vector<AnalyzeStep>& mne::analyze_steps()
 
 //=============================================================================================================
 
+Expected<BEMSurface> mne::read_analyze_head_surface(const std::filesystem::path& subjects_dir, const std::string& subject)
+{
+    const std::filesystem::path bem = subjects_dir / path_from_utf8(subject) / "bem";
+    const auto head_of = [](const std::filesystem::path& file) -> std::optional<BEMSurface> {
+        Expected<BEMSurfaceSet> surfaces = BEMSurfaceSet::read(file);
+        if (!surfaces) {
+            return std::nullopt;
+        }
+        for (const BEMSurface& surface : *surfaces) {
+            if (surface.id == FIFFV_BEM_SURF_ID_HEAD) {
+                return surface;
+            }
+        }
+        return std::nullopt;
+    };
+    std::error_code error;
+    for (const char* source : {"bem", "head"}) {
+        // The file of that name, else every <subject>*<source>.fif in sorted order, as MNE-Python's glob
+        const std::filesystem::path named = bem / path_from_utf8(std::format("{}-{}.fif", subject, source));
+        if (std::filesystem::exists(named, error)) {
+            if (std::optional<BEMSurface> head = head_of(named)) {
+                return *head;
+            }
+            continue;
+        }
+        std::vector<std::filesystem::path> matches;
+        for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(bem, error)) {
+            const std::string file = utf8_from_path(entry.path().filename());
+            if (file.starts_with(subject) && file.ends_with(std::format("{}.fif", source))) {
+                matches.push_back(entry.path());
+            }
+        }
+        std::ranges::sort(matches);
+        for (const std::filesystem::path& match : matches) {
+            if (std::optional<BEMSurface> head = head_of(match)) {
+                return *head;
+            }
+        }
+    }
+    return fail(ErrorCode::NotFound, "{} has no head surface (<subject>-head.fif or a BEM with the head)", utf8_from_path(bem));
+}
+
+//=============================================================================================================
+
+const std::vector<std::string>& mne::analyze_surface_types()
+{
+    static const std::vector<std::string> types{"pial", "white", "inflated", "sphere", "orig", "smoothwm"};
+    return types;
+}
+
+//=============================================================================================================
+
 AnalyzePlaybackStep mne::analyze_playback_step(const AnalyzeViewState& view, const AnalyzeTimeline& timeline, double elapsed)
 {
     const double span = timeline.tmax - timeline.tmin;
@@ -182,7 +238,7 @@ Expected<AnalyzeSubject> mne::load_analyze_subject(const std::filesystem::path& 
     opened.name = subject;
     for (int hemi = 0; hemi < 2; ++hemi) {
         const std::string prefix = hemi == 0 ? "lh" : "rh";
-        for (const char* type : {"pial", "white", "inflated"}) {
+        for (const std::string& type : analyze_surface_types()) {
             const std::filesystem::path file = folder / "surf" / path_from_utf8(prefix + "." + type);
             if (!std::filesystem::exists(file, error)) {
                 continue;
@@ -199,7 +255,7 @@ Expected<AnalyzeSubject> mne::load_analyze_subject(const std::filesystem::path& 
         }
     }
     if (opened.surfaces.empty()) {
-        return fail(ErrorCode::NotFound, "{} has no pial, white or inflated surface", utf8_from_path(folder / "surf"));
+        return fail(ErrorCode::NotFound, "{} has no pial, white, inflated, sphere, orig or smoothwm surface", utf8_from_path(folder / "surf"));
     }
     // The views face the subject's Talairach-aligned axes, as mne.viz.Brain's; the MRI axes without talairach.xfm
     if (const Expected<Eigen::Matrix4d> rigid = estimate_talairach_rigid(subjects_dir, subject)) {
@@ -252,16 +308,29 @@ AnalyzeViewState::AnalyzeViewState()
     for (const auto& [name, shown] : layer_defaults()) {
         layers[name] = shown;
     }
+    for (const char* layer : {"head", "outer_skull", "inner_skull"}) {
+        bem_layers[layer] = true;
+    }
+    for (const char* type : {"meg", "eeg"}) {
+        sensor_types[type] = true;
+    }
+    for (const char* kind : {"cardinal", "hpi", "eeg", "extra"}) {
+        digitizer_kinds[kind] = true;
+    }
 }
 
 //=============================================================================================================
 
 JSONObject AnalyzeViewState::to_json() const
 {
-    JSONObject layerJson;
-    for (const auto& [name, shown] : layers) {
-        layerJson.insert(name, shown);
-    }
+    const auto flags = [](const std::map<std::string, bool>& map) {
+        JSONObject json;
+        for (const auto& [name, shown] : map) {
+            json.insert(name, shown);
+        }
+        return json;
+    };
+    const JSONObject layerJson = flags(layers);
     return JSONObject{{"surface", surface},
                       {"hemisphere", hemisphere},
                       {"preset", preset},
@@ -275,7 +344,17 @@ JSONObject AnalyzeViewState::to_json() const
                       {"playing", playing},
                       {"speed", speed},
                       {"realtime", realtime},
-                      {"loop", loop}};
+                      {"loop", loop},
+                      {"cortex_shading", cortex_shading},
+                      {"bem_shading", bem_shading},
+                      {"bem_color", bem_color},
+                      {"bem_layers", flags(bem_layers)},
+                      {"sensor_types", flags(sensor_types)},
+                      {"digitizer_kinds", flags(digitizer_kinds)},
+                      {"field_meg", field_meg},
+                      {"field_eeg", field_eeg},
+                      {"field_meg_surface", field_meg_surface},
+                      {"field_contours", field_contours}};
 }
 
 //=============================================================================================================
@@ -305,10 +384,33 @@ void AnalyzeViewState::merge(const JSONObject& json)
     for (std::size_t i = 0; i < 3 && i < point.size(); ++i) {
         crosshair.at(i) = point.at(i).to_double(crosshair.at(i));
     }
-    for (const auto& [name, shown] : json["layers"].to_object(JSONObject())) {
-        if (layers.contains(name)) {
-            layers[name] = shown.to_bool(layers[name]);
+    // Known flags only, each keeping its value when missing
+    const auto merge_flags = [](std::map<std::string, bool>& map, const JSONObject& json) {
+        for (const auto& [name, shown] : json) {
+            if (map.contains(name)) {
+                map[name] = shown.to_bool(map[name]);
+            }
         }
+    };
+    merge_flags(layers, json["layers"].to_object(JSONObject()));
+    merge_flags(bem_layers, json["bem_layers"].to_object(JSONObject()));
+    merge_flags(sensor_types, json["sensor_types"].to_object(JSONObject()));
+    merge_flags(digitizer_kinds, json["digitizer_kinds"].to_object(JSONObject()));
+    const auto one_of = [&json](const char* key, std::string& value, std::initializer_list<std::string_view> names) {
+        const std::string read(json[key].to_string(value));
+        if (std::ranges::find(names, std::string_view(read)) != names.end()) {
+            value = read;
+        }
+    };
+    one_of("cortex_shading", cortex_shading, {"standard", "holographic", "anatomical", "xray"});
+    one_of("bem_shading", bem_shading, {"standard", "holographic", "anatomical", "xray"});
+    one_of("bem_color", bem_color, {"layers", "fixed"});
+    one_of("field_meg_surface", field_meg_surface, {"helmet", "scalp"});
+    field_meg = json["field_meg"].to_bool(field_meg);
+    field_eeg = json["field_eeg"].to_bool(field_eeg);
+    field_contours = json["field_contours"].to_bool(field_contours);
+    if (std::ranges::find(analyze_surface_types(), surface) == analyze_surface_types().end()) {
+        surface = "inflated";
     }
 }
 

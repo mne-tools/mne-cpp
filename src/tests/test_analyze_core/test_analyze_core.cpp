@@ -796,7 +796,7 @@ void test_sample(const std::filesystem::path& dir)
     CHECK(application.run("analyze.view.condition", JSONObject{{"condition", 2}}).has_value());
     CHECK(application.run("analyze.view.condition", JSONObject{{"condition", 9}}).error().code == "invalid_params");
     CHECK(application.run("analyze.view.crosshair", JSONObject{{"x", 10.0}, {"y", 20.0}, {"z", 30.0}}).has_value());
-    CHECK(application.run("analyze.view.surface", JSONObject{{"surface", "sphere"}}).error().code == "invalid_params");
+    CHECK(application.run("analyze.view.surface", JSONObject{{"surface", "flat"}}).error().code == "invalid_params");
     const AnalyzeViewState& view = session.view();
     CHECK(view.surface == "pial" && view.preset == "medial" && view.hemisphere == "rh" && view.colormap == "MNE" && near(view.time, 0.05, 1e-12));
     CHECK(view.layers.at("annotation") && !view.auto_thresholds && session.effective_thresholds()[1] == 5.0 && view.condition == 2);

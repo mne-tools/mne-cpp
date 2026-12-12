@@ -110,7 +110,38 @@ constexpr std::array<const char*, 6> kViewCommands = {"analyze.view.surface", "a
                                                       "analyze.view.colormap", "analyze.view.time", "analyze.view.condition"};
 
 /** The layers the view form switches. */
-constexpr std::array<const char*, 10> kFormLayers = {"annotation", "estimate", "dipoles", "sensors", "digitizer", "helmet", "bem", "source_space", "mri", "electrodes"};
+constexpr std::array<const char*, 11> kFormLayers = {"annotation", "estimate", "dipoles", "sensors", "digitizer", "helmet", "bem", "source_space", "field", "mri", "electrodes"};
+
+/** A switch of the view form for a flag of a map of the view state: its key, label, group, command and parameter. */
+struct ViewFlag
+{
+    const char* key;       /**< The form's key, e.g. "bem_layer:head". */
+    const char* label;     /**< Shown name. */
+    const char* group;     /**< The form's group. */
+    const char* command;   /**< The command it runs, e.g. "analyze.view.bem_layer". */
+    const char* parameter; /**< The command's parameter naming it, e.g. "layer". */
+    const char* name;      /**< Its value of that parameter, e.g. "head". */
+};
+
+/** The switches of each BEM layer, sensor type and digitizer kind. */
+constexpr std::array<ViewFlag, 9> kViewFlags = {{{"bem_layer:head", "Head (scalp)", "BEM layers", "analyze.view.bem_layer", "layer", "head"},
+                                                 {"bem_layer:outer_skull", "Outer skull", "BEM layers", "analyze.view.bem_layer", "layer", "outer_skull"},
+                                                 {"bem_layer:inner_skull", "Inner skull", "BEM layers", "analyze.view.bem_layer", "layer", "inner_skull"},
+                                                 {"sensors:meg", "MEG sensors", "Sensors and digitizer points", "analyze.view.sensors", "type", "meg"},
+                                                 {"sensors:eeg", "EEG sensors", "Sensors and digitizer points", "analyze.view.sensors", "type", "eeg"},
+                                                 {"digitizer:cardinal", "Cardinal points", "Sensors and digitizer points", "analyze.view.digitizer", "kind", "cardinal"},
+                                                 {"digitizer:hpi", "HPI coils", "Sensors and digitizer points", "analyze.view.digitizer", "kind", "hpi"},
+                                                 {"digitizer:eeg", "EEG electrodes", "Sensors and digitizer points", "analyze.view.digitizer", "kind", "eeg"},
+                                                 {"digitizer:extra", "Head shape points", "Sensors and digitizer points", "analyze.view.digitizer", "kind", "extra"}}};
+
+/** @return The flag of a switch of kViewFlags in the view state. */
+bool view_flag(const AnalyzeViewState& view, const ViewFlag& flag)
+{
+    const std::string_view command = flag.command;
+    const std::map<std::string, bool>& map = command == "analyze.view.bem_layer" ? view.bem_layers : (command == "analyze.view.sensors" ? view.sensor_types : view.digitizer_kinds);
+    const auto found = map.find(flag.name);
+    return found == map.end() || found->second;
+}
 
 std::string layer_label(const std::string& layer)
 {
@@ -125,6 +156,9 @@ std::string layer_label(const std::string& layer)
     }
     if (layer == "annotation") {
         return "Parcellation (aparc)";
+    }
+    if (layer == "field") {
+        return "Sensor field";
     }
     if (layer == "estimate") {
         return "Source estimate";
@@ -827,6 +861,22 @@ void AnalyzeWindow::build_view_form()
             controls.push_back(std::move(control));
         }
     }
+    // How the surfaces are shaded and the BEM coloured
+    const auto choice = [](std::string id, std::string label, std::string group, std::vector<std::pair<std::string, std::string>> options) {
+        ControlDescription control;
+        control.id = std::move(id);
+        control.kind = ControlDescription::Kind::Choice;
+        control.label = std::move(label);
+        control.group = std::move(group);
+        for (auto& [value, text] : options) {
+            control.choices.push_back(SettingChoice{std::move(value), std::move(text)});
+        }
+        return control;
+    };
+    const std::vector<std::pair<std::string, std::string>> shadings{{"standard", "Standard"}, {"holographic", "Glass"}, {"anatomical", "Anatomical"}, {"xray", "X-ray"}};
+    controls.push_back(choice("shading:cortex", "Cortex shading", "Surfaces", shadings));
+    controls.push_back(choice("shading:bem", "BEM shading", "Surfaces", shadings));
+    controls.push_back(choice("bem_color", "BEM colour", "Surfaces", {{"layers", "By layer"}, {"fixed", "Fixed"}}));
     for (const char* layer : kFormLayers) {
         ControlDescription control;
         control.id = std::string(kLayerPrefix) + layer;
@@ -835,6 +885,25 @@ void AnalyzeWindow::build_view_form()
         control.group = "Layers";
         controls.push_back(std::move(control));
     }
+    for (const ViewFlag& flag : kViewFlags) {
+        ControlDescription control;
+        control.id = flag.key;
+        control.kind = ControlDescription::Kind::Bool;
+        control.label = flag.label;
+        control.group = flag.group;
+        controls.push_back(std::move(control));
+    }
+    // The field: which, where and with contour lines
+    for (const auto& [id, label] : {std::pair<const char*, const char*>{"field:meg", "MEG field"}, std::pair<const char*, const char*>{"field:eeg", "EEG field (on the scalp)"},
+                                    std::pair<const char*, const char*>{"field:contours", "Contour lines"}}) {
+        ControlDescription control;
+        control.id = id;
+        control.kind = ControlDescription::Kind::Bool;
+        control.label = label;
+        control.group = "Sensor field";
+        controls.push_back(std::move(control));
+    }
+    controls.push_back(choice("field:meg_surface", "MEG field on", "Sensor field", {{"helmet", "Helmet"}, {"scalp", "Scalp"}}));
     add_controls(*m_viewForm, controls);
     m_viewForm->add_listener([this](const std::string& key, const std::optional<SettingValue>& value) {
         if (m_applyingForm || !value) {
@@ -843,6 +912,30 @@ void AnalyzeWindow::build_view_form()
         if (key.starts_with(kLayerPrefix)) {
             if (const bool* visible = std::get_if<bool>(&*value)) {
                 run("analyze.view.layer", JSONObject{{"layer", key.substr(std::string_view(kLayerPrefix).size())}, {"visible", *visible}});
+            }
+            return;
+        }
+        if (const auto flag = std::ranges::find(kViewFlags, key, &ViewFlag::key); flag != kViewFlags.end()) {
+            if (const bool* visible = std::get_if<bool>(&*value)) {
+                run(flag->command, JSONObject{{flag->parameter, std::string(flag->name)}, {"visible", *visible}});
+            }
+            return;
+        }
+        if (key.starts_with("shading:") || key == "bem_color" || key == "field:meg_surface") {
+            if (const std::string* chosen = std::get_if<std::string>(&*value)) {
+                if (key == "bem_color") {
+                    run("analyze.view.bem_color", JSONObject{{"color", *chosen}});
+                } else if (key == "field:meg_surface") {
+                    run("analyze.view.field", JSONObject{{"meg_surface", *chosen}});
+                } else {
+                    run("analyze.view.shading", JSONObject{{"target", key.substr(8)}, {"shading", *chosen}});
+                }
+            }
+            return;
+        }
+        if (key.starts_with("field:")) {
+            if (const bool* on = std::get_if<bool>(&*value)) {
+                run("analyze.view.field", JSONObject{{key.substr(6), *on}});
             }
             return;
         }
@@ -904,6 +997,29 @@ void AnalyzeWindow::read_view_form()
     for (const char* layer : kFormLayers) {
         const auto found = view.layers.find(layer);
         m_viewForm->set_value(std::string(kLayerPrefix) + layer, found != view.layers.end() && found->second);
+    }
+    for (const ViewFlag& flag : kViewFlags) {
+        m_viewForm->set_value(flag.key, view_flag(view, flag));
+    }
+    m_viewForm->set_value("shading:cortex", view.cortex_shading);
+    m_viewForm->set_value("shading:bem", view.bem_shading);
+    m_viewForm->set_value("bem_color", view.bem_color);
+    m_viewForm->set_value("field:meg", view.field_meg);
+    m_viewForm->set_value("field:eeg", view.field_eeg);
+    m_viewForm->set_value("field:contours", view.field_contours);
+    m_viewForm->set_value("field:meg_surface", view.field_meg_surface);
+    // What a layer holds is chosen while the layer is shown
+    const auto layer_on = [&view](const char* layer) {
+        const auto found = view.layers.find(layer);
+        return found != view.layers.end() && found->second;
+    };
+    for (const ViewFlag& flag : kViewFlags) {
+        const std::string_view command = flag.command;
+        m_viewForm->set_enabled(flag.key, command == "analyze.view.bem_layer" ? layer_on("bem") : command == "analyze.view.sensors" ? layer_on("sensors")
+                                                                                                                                    : layer_on("digitizer"));
+    }
+    for (const char* key : {"field:meg", "field:eeg", "field:contours", "field:meg_surface"}) {
+        m_viewForm->set_enabled(key, layer_on("field"));
     }
     m_applyingForm = false;
 }
@@ -1852,7 +1968,9 @@ void AnalyzeWindow::update_inspector()
         section.title = "View";
         section.chip = m_session.view().surface;
         section.client = m_viewFormView.get();
-        section.client_height = 16.0 + 46.0 * static_cast<double>(m_viewForm->fields().size());
+        // As tall as its laid out rows and group titles at the inspector's width (327 logical pixels inside its edge)
+        m_viewFormView->set_view_size(327.0, std::max(m_viewFormView->content_height(), 1.0));
+        section.client_height = std::ceil(m_viewFormView->content_height()) + 8.0;
         sections.push_back(std::move(section));
     }
     // Where objects are placed: the frames and what stays out (D45)

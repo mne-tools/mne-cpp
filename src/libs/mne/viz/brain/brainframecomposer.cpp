@@ -350,9 +350,11 @@ void BrainFrameComposer::draw_pane(const BrainScene& scene, const BrainScenePane
                 drawSurface(*surface, view.brainShader, scientific);
             }
         } else if (key.starts_with("sens_") || key.starts_with("bem_")) {
-            // A field map surface shows plain colours while its field map is hidden
+            // A field map surface shows plain colours while no field map on it is shown (MEG and EEG may share the head)
             float overlay = scientific;
-            if ((key == scene.meg_field_key && !view.visibility.megFieldMap) || (key == scene.eeg_field_key && !view.visibility.eegFieldMap)) {
+            const bool megHere = key == scene.meg_field_key;
+            const bool eegHere = key == scene.eeg_field_key;
+            if ((megHere || eegHere) && !(megHere && view.visibility.megFieldMap) && !(eegHere && view.visibility.eegFieldMap)) {
                 overlay = static_cast<float>(ModeSurface);
             }
             translucent.push_back({surface.get(), key.starts_with("bem_") ? view.bemShader : ShaderMode::Holographic, overlay, distanceTo(*surface)});

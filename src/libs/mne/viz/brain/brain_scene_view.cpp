@@ -984,25 +984,25 @@ bool BrainSceneView::megFieldMapOnHeadForTarget(int target) const
 
 void BrainSceneView::updateInflatedSurfaceTransforms()
 {
-    const bool needsInflated = (m_singleView.surfaceType == "inflated") ||
-        std::ranges::any_of(m_subViews, [](const SubView& sv) { return sv.surfaceType == "inflated"; });
-
-    const auto lhIt = m_surfaces.find("lh_inflated");
-    const auto rhIt = m_surfaces.find("rh_inflated");
-    if (lhIt == m_surfaces.end() || rhIt == m_surfaces.end()) {
-        return;
+    // The inflated hemispheres and the spheres overlap; while one of them is shown, they move apart with a 5 mm gap
+    for (const char* type : {"inflated", "sphere"}) {
+        const bool shown = (m_singleView.surfaceType == type) || std::ranges::any_of(m_subViews, [type](const SubView& sv) { return sv.surfaceType == type; });
+        const auto lhIt = m_surfaces.find(std::string("lh_") + type);
+        const auto rhIt = m_surfaces.find(std::string("rh_") + type);
+        if (lhIt == m_surfaces.end() || rhIt == m_surfaces.end()) {
+            continue;
+        }
+        const std::shared_ptr<BrainSurface> lhSurf = lhIt->second;
+        const std::shared_ptr<BrainSurface> rhSurf = rhIt->second;
+        lhSurf->applyTransform(nodeTransform(nodeForSurface(lhSurf)));
+        rhSurf->applyTransform(nodeTransform(nodeForSurface(rhSurf)));
+        if (!shown) {
+            continue;
+        }
+        constexpr float kGap = 0.005f;
+        lhSurf->translateX(-kGap / 2.0f - lhSurf->maxX());
+        rhSurf->translateX(kGap / 2.0f - rhSurf->minX());
     }
-    const std::shared_ptr<BrainSurface> lhSurf = lhIt->second;
-    const std::shared_ptr<BrainSurface> rhSurf = rhIt->second;
-    lhSurf->applyTransform(nodeTransform(nodeForSurface(lhSurf)));
-    rhSurf->applyTransform(nodeTransform(nodeForSurface(rhSurf)));
-    if (!needsInflated) {
-        return;
-    }
-    // The inflated hemispheres overlap; move them apart with a 5 mm gap
-    constexpr float kGap = 0.005f;
-    lhSurf->translateX(-kGap / 2.0f - lhSurf->maxX());
-    rhSurf->translateX(kGap / 2.0f - rhSurf->minX());
 }
 
 //=============================================================================================================

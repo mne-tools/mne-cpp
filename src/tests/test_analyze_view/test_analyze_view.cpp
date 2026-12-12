@@ -7,7 +7,12 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    Tests the view of MNE Analyze that MNE Inspect had: playback through time and several estimates.
+ * @brief    Tests the view of MNE Analyze that MNE Inspect had: playback through time, several estimates, the surfaces,
+ *           the BEM layers, sensors and digitizer points by kind, and the MEG and EEG fields on the helmet and the scalp.
+ *
+ * The fields are checked against mne.make_field_map(origin="auto", mode="accurate"): the expected values were generated
+ * with MNE-Python 1.11 (data/make_field_oracle.py) on the surfaces MNE-Python takes, in the frames MNE Analyze places
+ * them in.
  */
 
 //=============================================================================================================
@@ -20,14 +25,24 @@
 
 #include <mne/base/json.h>
 #include <mne/engine/command_registry.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/viz/app/application.h>
+#include <mne/viz/brain/brain_data_loader.h>
+#include <mne/viz/brain/brainsurface.h>
+#include <mne/viz/brain/sensorfieldmapper.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -45,6 +60,29 @@ std::filesystem::path data(const std::string& relative)
     return resource_path("data") / path_from_utf8(relative);
 }
 
+JSONDocument read_json(const std::filesystem::path& path)
+{
+    std::ifstream in(path);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    return JSONDocument::from_json(text);
+}
+
+/** @return The largest difference of a field from MNE-Python's, relative to the largest value of MNE-Python's. */
+double relative_error(const Eigen::VectorXf& field, const JSONArray& expected)
+{
+    if (field.size() != std::ssize(expected)) {
+        return 1e9;
+    }
+    double largest = 0.0;
+    double error = 0.0;
+    for (Eigen::Index i = 0; i < field.size(); ++i) {
+        const double value = expected.at(static_cast<std::size_t>(i)).to_double();
+        largest = std::max(largest, std::abs(value));
+        error = std::max(error, std::abs(static_cast<double>(field(i)) - value));
+    }
+    return largest > 0.0 ? error / largest : 1e9;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -57,6 +95,8 @@ public:
     void testPlaybackSteps();
     void testPlaybackCommand();
     void testEstimatesSwitch();
+    void testFieldMatchesMakeFieldMap();
+    void testViewCommands();
 };
 
 //=============================================================================================================
@@ -166,7 +206,108 @@ void TestAnalyzeView::testEstimatesSwitch()
 }
 
 //=============================================================================================================
+
+void TestAnalyzeView::testFieldMatchesMakeFieldMap()
+{
+    const std::filesystem::path meg = data("MNE-sample-data/MEG/sample");
+    const std::filesystem::path subjects = data("MNE-sample-data/subjects");
+    if (!std::filesystem::exists(meg / "sample_audvis-ave.fif") || !std::filesystem::exists(subjects / "sample" / "bem" / "sample-5120-5120-5120-bem.fif")) {
+        MNE_SKIP("the MNE sample data is not in resources/data");
+    }
+    const JSONDocument oracle = read_json(DATA_DIR "/field_oracle.json");
+    const int sample = static_cast<int>(oracle["sample"].to_integer());
+    // As the brain scene of MNE Analyze: the evoked responses, the head surface mne.get_head_surf takes in MRI
+    // coordinates, the helmet of the measurement moved to MRI with the head to MRI transform
+    const Evoked evoked = viz::BrainDataLoader::loadEvoked(meg / "sample_audvis-ave.fif", 0);
+    MNE_VERIFY(!evoked.empty() && std::abs(evoked.times(sample) - oracle["time"].to_double()) < 1e-6);
+    const Expected<BEMSurface> head = read_analyze_head_surface(subjects, "sample");
+    MNE_VERIFY(head.has_value());
+    MNE_COMPARE(static_cast<std::int64_t>(head->rr.rows()), oracle["head_vertices"].to_integer());
+    MNE_COMPARE(head->coord_frame, FIFFV_COORD_MRI);
+    const Expected<Transform> headToMri = read_trans(meg / "sample_audvis_raw-trans.fif", FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    MNE_VERIFY(headToMri.has_value());
+    auto scalp = std::make_shared<viz::BrainSurface>();
+    scalp->fromBemSurface(*head);
+    viz::BrainDataLoader::SensorLoadResult sensors = viz::BrainDataLoader::loadSensors(meg / "sample_audvis-ave.fif");
+    MNE_VERIFY(sensors.helmetSurface != nullptr);
+    // The helmet of MNE-Python's get_meg_helmet_surf, vertex for vertex, where it lies in the MRI
+    sensors.helmetSurface->applyTransform(headToMri->trans);
+    const Eigen::MatrixX3f helmetMri = sensors.helmetSurface->vertexPositions();
+    MNE_COMPARE(oracle["helmet_frame"].to_integer(), static_cast<std::int64_t>(FIFFV_COORD_MRI));
+    const JSONArray helmetRr = oracle["helmet_rr_mri"].to_array();
+    MNE_COMPARE(static_cast<std::size_t>(helmetMri.rows()), helmetRr.size());
+    double helmetOffset = 0.0;
+    for (std::size_t v = 0; v < helmetRr.size() && static_cast<Eigen::Index>(v) < helmetMri.rows(); ++v) {
+        const JSONArray xyz = helmetRr.at(v).to_array();
+        helmetOffset = std::max(helmetOffset, (Eigen::Vector3d(xyz.at(0).to_double(), xyz.at(1).to_double(), xyz.at(2).to_double()) - helmetMri.row(static_cast<Eigen::Index>(v)).transpose().cast<double>()).norm());
+    }
+    MNE_VERIFY2(helmetOffset < 1e-5, std::format("the helmet lies up to {:.2e} m from MNE-Python's", helmetOffset).c_str());
+    const std::map<std::string, std::shared_ptr<viz::BrainSurface>> surfaces{{"bem_head", scalp}, {"sens_surface_meg", sensors.helmetSurface}};
+    const auto mapped = [&evoked, sample](const std::shared_ptr<Eigen::MatrixXf>& mapping, const Eigen::VectorXi& pick) {
+        Eigen::VectorXf measured(pick.size());
+        for (Eigen::Index i = 0; i < pick.size(); ++i) {
+            measured(i) = static_cast<float>(evoked.data(pick(i), sample));
+        }
+        return Eigen::VectorXf(*mapping * measured);
+    };
+    for (const bool onScalp : {false, true}) {
+        viz::SensorFieldMapper mapper;
+        mapper.setEvoked(evoked);
+        mapper.setMegFieldMapOnHead(onScalp);
+        MNE_VERIFY(mapper.buildMapping(surfaces, *headToMri, true));
+        MNE_COMPARE(static_cast<std::int64_t>(mapper.megPick().size()), oracle["meg_channels"].to_integer());
+        const double meg_error = relative_error(mapped(mapper.megMapping(), mapper.megPick()), oracle[onScalp ? "meg_on_head" : "meg_on_helmet"].to_array());
+        MNE_VERIFY2(meg_error < 1e-3, std::format("MEG on the {}: {:.2e} of the largest value off MNE-Python", onScalp ? "scalp" : "helmet", meg_error).c_str());
+        if (!onScalp) {
+            MNE_COMPARE(static_cast<std::int64_t>(mapper.eegPick().size()), oracle["eeg_channels"].to_integer());
+            const double eeg_error = relative_error(mapped(mapper.eegMapping(), mapper.eegPick()), oracle["eeg_on_head"].to_array());
+            MNE_VERIFY2(eeg_error < 1e-3, std::format("EEG on the scalp: {:.2e} of the largest value off MNE-Python", eeg_error).c_str());
+        }
+    }
+}
+
+//=============================================================================================================
+
+void TestAnalyzeView::testViewCommands()
+{
+    viz::Application application(analyze_application_description());
+    AnalyzeSession session;
+    const AnalyzeCommands commands(application, session);
+    // Every surface, the shadings, BEM layers and colour, sensors and digitizer points by kind, and the fields
+    MNE_COMPARE(analyze_surface_types().size(), std::size_t(6));
+    for (const std::string& surface : analyze_surface_types()) {
+        MNE_VERIFY(application.run("analyze.view.surface", JSONObject{{"surface", surface}}).has_value());
+    }
+    MNE_VERIFY(!application.run("analyze.view.surface", JSONObject{{"surface", "flat"}}).has_value());
+    MNE_VERIFY(application.run("analyze.view.shading", JSONObject{{"target", "bem"}, {"shading", "xray"}}).has_value());
+    MNE_VERIFY(application.run("analyze.view.bem_layer", JSONObject{{"layer", "outer_skull"}, {"visible", false}}).has_value());
+    MNE_VERIFY(application.run("analyze.view.bem_color", JSONObject{{"color", "fixed"}}).has_value());
+    MNE_VERIFY(application.run("analyze.view.sensors", JSONObject{{"type", "meg"}, {"visible", false}}).has_value());
+    MNE_VERIFY(application.run("analyze.view.digitizer", JSONObject{{"kind", "extra"}, {"visible", false}}).has_value());
+    const AnalyzeViewState& view = session.view();
+    MNE_VERIFY(view.surface == "smoothwm" && view.bem_shading == "xray" && view.cortex_shading == "standard" && view.bem_color == "fixed");
+    MNE_VERIFY(!view.bem_layers.at("outer_skull") && view.bem_layers.at("head") && !view.sensor_types.at("meg") && view.sensor_types.at("eeg"));
+    MNE_VERIFY(!view.digitizer_kinds.at("extra") && view.digitizer_kinds.at("cardinal"));
+    // The scalp shows one field: the EEG field moves the MEG field to the helmet, and the other way round
+    MNE_VERIFY(application.run("analyze.view.field", JSONObject{{"meg_surface", "scalp"}}).has_value());
+    MNE_VERIFY(application.run("analyze.view.field", JSONObject{{"eeg", true}}).has_value());
+    MNE_VERIFY(view.field_eeg && view.field_meg_surface == "helmet");
+    MNE_VERIFY(application.run("analyze.view.field", JSONObject{{"meg_surface", "scalp"}, {"contours", false}}).has_value());
+    MNE_VERIFY(!view.field_eeg && view.field_meg_surface == "scalp" && !view.field_contours);
+    MNE_VERIFY(!application.run("analyze.view.field", JSONObject{{"eeg", true}, {"meg_surface", "scalp"}}).has_value());
+    // A session keeps them, and undo takes each back
+    AnalyzeViewState read;
+    read.merge(view.to_json());
+    MNE_VERIFY(read.to_json() == view.to_json());
+    for (int i = 0; i < 14; ++i) {
+        MNE_VERIFY(application.run("edit.undo").has_value());
+    }
+    MNE_VERIFY(session.view().to_json() == AnalyzeViewState().to_json());
+}
+
+//=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestAnalyzeView, MNE_TEST(testPlaybackSteps), MNE_TEST(testPlaybackCommand), MNE_TEST(testEstimatesSwitch))
+MNE_TEST_MAIN(TestAnalyzeView, MNE_TEST(testPlaybackSteps), MNE_TEST(testPlaybackCommand), MNE_TEST(testEstimatesSwitch), MNE_TEST(testFieldMatchesMakeFieldMap),
+              MNE_TEST(testViewCommands))

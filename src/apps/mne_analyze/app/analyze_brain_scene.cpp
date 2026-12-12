@@ -17,6 +17,7 @@
 #include "analyze_brain_scene.h"
 
 #include <mne/base/base.h>
+#include <mne/fwd/fwd.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -29,10 +30,12 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <format>
 #include <limits>
 #include <utility>
+#include <variant>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -70,6 +73,39 @@ int preset_of(const std::string& direction, const std::string& hemisphere)
         return static_cast<int>(viz::ViewPreset::Back);
     }
     return static_cast<int>(viz::ViewPreset::Perspective);
+}
+
+/** @return The shader of a shading of the view state. */
+std::string shader_name(const std::string& shading)
+{
+    if (shading == "holographic") {
+        return "Holographic";
+    }
+    if (shading == "anatomical") {
+        return "Anatomical";
+    }
+    if (shading == "xray") {
+        return "XRay";
+    }
+    return "Standard";
+}
+
+/** @return The colour of a BEM layer: each its own, as MNE's BEM plots tell them apart, or one fixed bone colour. */
+viz::Color bem_color(const std::string& layer, bool fixed)
+{
+    if (fixed) {
+        return viz::Color{226, 218, 198};
+    }
+    if (layer == "head") {
+        return viz::Color{128, 77, 77};
+    }
+    if (layer == "outer_skull") {
+        return viz::Color{77, 128, 77};
+    }
+    if (layer == "inner_skull") {
+        return viz::Color{77, 77, 128};
+    }
+    return viz::Color{100, 100, 100};
 }
 
 std::string bem_name(int id)
@@ -203,6 +239,10 @@ void AnalyzeBrainScene::rebuild()
     m_notes.clear();
     m_placed.clear();
     m_bemNames.clear();
+    m_bemNodes.clear();
+    m_bemColors.clear();
+    m_scalpForField = false;
+    m_fieldMegSurface.clear();
     m_coregMarkers.clear();
     m_dipoleMarkers.clear();
     m_dipoleNode = -1;
@@ -224,8 +264,8 @@ void AnalyzeBrainScene::rebuild()
     for (const auto& [key, surface] : subject.surfaces) {
         const std::string hemi = key.substr(0, 2);
         const std::string type = key.substr(3);
-        // The multimodal scene lies in the MRI: no inflated surface there
-        if (m_mode == Mode::Multimodal && type == "inflated") {
+        // The multimodal scene lies in the MRI: no inflated or sphere surface there
+        if (m_mode == Mode::Multimodal && (type == "inflated" || type == "sphere")) {
             continue;
         }
         m_tree->addSurface(name, hemi, type, *surface);
@@ -301,6 +341,7 @@ void AnalyzeBrainScene::place_subject_data(const std::string& name)
                 const int node = m_tree->addBemSurface(name, bemName, surface);
                 m_headNode = bemName == "head" ? node : m_headNode;
                 m_bemNames.push_back(bemName);
+                m_bemNodes[bemName] = node;
             }
         }
         if (std::ranges::find(m_placed, "bem") == m_placed.end()) {
@@ -313,8 +354,20 @@ void AnalyzeBrainScene::place_subject_data(const std::string& name)
         if (std::ranges::find(m_bemNames, "head") == m_bemNames.end()) {
             m_headNode = m_tree->addBemSurface(name, "head", *coreg.head);
             m_bemNames.emplace_back("head");
+            m_bemNodes["head"] = m_headNode;
         }
         m_placed.emplace_back("scalp");
+    }
+    // The EEG field (and the MEG field on the scalp) lies on the subject's head surface, the one mne.make_field_map
+    // takes (read_analyze_head_surface()), in MRI coordinates; without it the EEG field is not shown
+    if (m_mode == Mode::Cortex && headToMri && std::ranges::find(m_bemNames, "head") == m_bemNames.end() && m_session.latest(AnalyzeFileKind::Evoked) != nullptr &&
+        !m_session.subject().empty()) {
+        if (Expected<BEMSurface> head = read_analyze_head_surface(m_session.subject().subjects_dir, m_session.subject().name); head && head->coord_frame == FIFFV_COORD_MRI) {
+            m_headNode = m_tree->addBemSurface(name, "head", *head);
+            m_bemNames.emplace_back("head");
+            m_bemNodes["head"] = m_headNode;
+            m_scalpForField = true;
+        }
     }
     if (const AnalyzeSession::File* spaces = m_session.latest(AnalyzeFileKind::SourceSpace)) {
         const SourceSpaceHemisphere* first = spaces->content->source_spaces->hemisphereAt(0);
@@ -571,9 +624,11 @@ void AnalyzeBrainScene::apply_view()
     const bool forward = m_mode == Mode::Cortex && m_session.step() == "forward";
     // The Dipoles step shows the arrows inside a glass cortex: the inflated surface has no place in the head
     const bool dipoleStep = m_mode == Mode::Cortex && m_session.step() == "dipoles";
-    const std::string surface = m_mode == Mode::Multimodal ? (state.surface == "white" ? "white" : "pial")
+    // The inflated and sphere surfaces lie outside the head; the others lie in the MRI
+    const bool anatomical = state.surface != "inflated" && state.surface != "sphere";
+    const std::string surface = m_mode == Mode::Multimodal ? (anatomical ? state.surface : std::string("pial"))
         : forward                                          ? std::string("white")
-        : dipoleStep && state.surface == "inflated"        ? std::string("pial")
+        : dipoleStep && !anatomical                        ? std::string("pial")
                                                            : state.surface;
     m_view->setActiveSurface(surface);
     // The Alignment step shows the scalp with the digitized points, the helmet and the sensors: the cortex lies hidden
@@ -596,15 +651,25 @@ void AnalyzeBrainScene::apply_view()
     if (m_estimateShown && m_view->stcNumTimePoints() > 0) {
         m_view->setTimePoint(m_view->closestStcIndex(static_cast<float>(state.time)));
     }
-    // The inflated cortex has no place in the head: what lies in the MRI is shown with the pial and white surfaces only
-    const bool inHead = (alignment || surface != "inflated") && !cortex;
+    // The inflated cortex and the sphere have no place in the head: what lies in the MRI is shown with the others only
+    const bool inHead = (alignment || (surface != "inflated" && surface != "sphere")) && !cortex;
     m_view->setDipoleVisible(!anatomy && !alignment && !forward && inHead && shown("dipoles"));
-    // The Dipoles step shows the dipoles in the brain alone, without the sensors and points of the measurement
-    m_view->setSensorVisible("MEG", forward || (!anatomy && !dipoleStep && inHead && shown("sensors")));
-    m_view->setSensorVisible("EEG", forward || (!anatomy && !dipoleStep && inHead && shown("sensors")));
+    // The Dipoles step shows the dipoles in the brain alone, without the sensors and points of the measurement; each
+    // type of sensor and kind of digitized point can be hidden on its own
+    const auto flag = [](const std::map<std::string, bool>& map, const std::string& name) {
+        const auto found = map.find(name);
+        return found == map.end() || found->second;
+    };
+    const bool sensors = forward || (!anatomy && !dipoleStep && inHead && shown("sensors"));
+    m_view->setSensorVisible("MEG", sensors && flag(state.sensor_types, "meg"));
+    m_view->setSensorVisible("EEG", sensors && flag(state.sensor_types, "eeg"));
     // The coregistration draws the digitized points itself, coloured by their distance to the scalp
-    m_view->setSensorVisible("Digitizer", !anatomy && !forward && !dipoleStep && inHead && shown("digitizer") && !coreg.active());
-    m_view->setSensorVisible("MEG Helmet", forward || (!anatomy && !dipoleStep && inHead && shown("helmet")));
+    const bool digitizer = !anatomy && !forward && !dipoleStep && inHead && shown("digitizer") && !coreg.active();
+    m_view->setSensorVisible("Digitizer", digitizer);
+    for (const auto& [kind, type] : {std::pair<std::string, std::string>{"cardinal", "Digitizer/Cardinal"}, std::pair<std::string, std::string>{"hpi", "Digitizer/HPI"},
+                                     std::pair<std::string, std::string>{"eeg", "Digitizer/EEG"}, std::pair<std::string, std::string>{"extra", "Digitizer/Extra"}}) {
+        m_view->setSensorVisible(type, digitizer && flag(state.digitizer_kinds, kind));
+    }
     const bool dipolesShown = !anatomy && !alignment && !forward && inHead && shown("dipoles") && m_dipoleNode >= 0;
     if (!anatomy && !forward && !dipoleStep && inHead && shown("digitizer") && !m_coregMarkers.empty()) {
         m_view->setStaticMarkers(m_coregMarkers);
@@ -616,9 +681,17 @@ void AnalyzeBrainScene::apply_view()
         m_view->clearStaticMarkers();
         m_view->setLegend({});
     }
-    // The dipoles of the step lie inside the inner skull: its glass is shown with them
+    // The field of the evoked responses at the time shown: MEG on the helmet or the scalp, EEG on the scalp
+    const AnalyzeSession::File* evoked = m_session.latest(AnalyzeFileKind::Evoked);
+    const bool fieldShown = !anatomy && !cortex && shown("field") && evoked != nullptr && m_session.head_to_mri() && m_mode == Mode::Cortex;
+    const bool hasScalp = m_bemNodes.contains("head");
+    const bool megOnScalp = state.field_meg_surface == "scalp" && hasScalp;
+    const bool scalpField = fieldShown && ((state.field_eeg && hasScalp) || (state.field_meg && megOnScalp));
+    // The dipoles of the step lie inside the inner skull: its glass is shown with them; the scalp a field lies on is
+    // shown with it, each layer of the BEM can be hidden on its own
     for (const std::string& name : m_bemNames) {
-        m_view->setBemVisible(name, (alignment && name == "head") || (!forward && inHead && shown("bem")) || (dipoleStep && name == "inner_skull"));
+        const bool layer = !forward && inHead && shown("bem") && flag(state.bem_layers, name);
+        m_view->setBemVisible(name, (alignment && name == "head") || layer || (dipoleStep && name == "inner_skull") || (name == "head" && scalpField));
     }
     m_view->setSourceSpaceVisible(forward || (inHead && shown("source_space")));
     m_view->setMriSlicesVisible(m_mode == Mode::Multimodal && shown("mri"));
@@ -626,27 +699,45 @@ void AnalyzeBrainScene::apply_view()
         m_electrodes->setVisible(shown("electrodes"));
     }
     m_view->setVideoOverlayEnabled(m_hasVideo && shown("video"));
-    // The field of the evoked responses on the helmet, at the time shown
-    const AnalyzeSession::File* evoked = m_session.latest(AnalyzeFileKind::Evoked);
-    if (!anatomy && !cortex && shown("field") && evoked != nullptr && m_session.head_to_mri() && m_mode == Mode::Cortex) {
+    // The helmet a field lies on is shown with it
+    m_view->setSensorVisible("MEG Helmet", forward || (!anatomy && !dipoleStep && inHead && shown("helmet")) || (fieldShown && state.field_meg && !megOnScalp));
+    // The BEM surfaces are glass around the brain by default; the scalp of the Alignment step is skin the points sit on,
+    // and a field on the scalp is drawn on opaque skin, as MNE-Python's plot_field draws it. A new colour repaints the
+    // surface, so it is set before the field paints it (in every update) and only when it changes
+    m_view->setBemShaderMode(alignment || scalpField ? "Standard" : shader_name(state.bem_shading));
+    for (const auto& [name, node] : m_bemNodes) {
+        const viz::Color color = alignment && name == "head" ? viz::Color{214, 176, 152} : bem_color(name, state.bem_color == "fixed");
+        if (const auto painted = m_bemColors.find(name); painted == m_bemColors.end() || painted->second != color) {
+            m_tree->setColor(node, color);
+            m_bemColors[name] = color;
+        }
+    }
+    if (fieldShown) {
+        // The mapping is made for the surface the MEG field lies on, before the field is read
+        const std::string megSurface = megOnScalp ? "scalp" : "helmet";
+        if (m_fieldMegSurface != megSurface) {
+            m_view->setMegFieldMapOnHead(megOnScalp);
+            m_fieldMegSurface = megSurface;
+        }
         if (m_fieldCondition != state.condition) {
             m_hasField = m_view->loadSensorField(evoked->content->path, state.condition);
             m_fieldCondition = state.condition;
         }
         if (m_hasField) {
-            m_view->setSensorFieldVisible("MEG", true);
+            m_view->setSensorFieldVisible("MEG", state.field_meg);
+            m_view->setSensorFieldVisible("EEG", state.field_eeg && hasScalp);
+            m_view->setSensorFieldContourVisible("MEG", state.field_meg && state.field_contours);
+            m_view->setSensorFieldContourVisible("EEG", state.field_eeg && hasScalp && state.field_contours);
             const int index = m_view->closestSensorFieldIndex(static_cast<float>(state.time));
             if (index >= 0) {
                 m_view->setSensorFieldTimePoint(index);
             }
         }
     } else if (m_hasField) {
-        m_view->setSensorFieldVisible("MEG", false);
-    }
-    // The BEM surfaces are glass around the brain; the scalp of the Alignment step is skin the points sit on
-    m_view->setBemShaderMode(alignment ? "Standard" : "Holographic");
-    if (m_headNode >= 0) {
-        m_tree->setColor(m_headNode, alignment ? viz::Color{214, 176, 152} : viz::Color{128, 77, 77});
+        for (const char* type : {"MEG", "EEG"}) {
+            m_view->setSensorFieldVisible(type, false);
+            m_view->setSensorFieldContourVisible(type, false);
+        }
     }
     // The multimodal scene shows the cortex as a glass shell around the slices and contacts
     if (m_mode == Mode::Multimodal) {
@@ -658,7 +749,7 @@ void AnalyzeBrainScene::apply_view()
     }
     // The Dipoles step sees through the cortex to the dipoles in its sulci
     if (m_mode == Mode::Cortex) {
-        m_view->setShaderMode(dipoleStep && dipolesShown ? "XRay" : "Standard");
+        m_view->setShaderMode(dipoleStep && dipolesShown ? "XRay" : shader_name(state.cortex_shading));
     }
     // The camera frames the hemispheres shown of the surface shown
     if (alignment) {
@@ -687,6 +778,9 @@ void AnalyzeBrainScene::apply_view()
         // The BEM surfaces shown are framed with the cortex
         if (inHead && shown("bem")) {
             for (const std::string& name : m_bemNames) {
+                if (!flag(state.bem_layers, name)) {
+                    continue;
+                }
                 if (const auto found = m_view->surfaces().find("bem_" + name); found != m_view->surfaces().end() && found->second) {
                     Eigen::Vector3f a;
                     Eigen::Vector3f b;
@@ -721,8 +815,40 @@ JSONObject AnalyzeBrainScene::inspect() const
     for (const std::string& note : m_notes) {
         notes.append(note);
     }
+    // The points and sensors of the scene by kind, with whether each is drawn, and the BEM layers and fields shown
+    JSONObject digitizer;
+    JSONObject sensors;
+    for (const int id : m_tree->nodes()) {
+        const viz::BrainSceneTree::Node& node = m_tree->node(id);
+        if (node.kind == viz::BrainSceneTree::Kind::Digitizer) {
+            const auto* points = std::get_if<viz::BrainSceneTree::PointData>(&node.payload);
+            std::string kind = m_tree->text(id);
+            std::ranges::transform(kind, kind.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            digitizer.insert(kind, JSONObject{{"points", points != nullptr ? static_cast<std::int64_t>(points->positions.size()) : 0}, {"shown", m_view->objectVisibleForTarget("dig", -1) && m_view->objectVisibleForTarget("dig_" + kind, -1)}});
+        } else if (node.kind == viz::BrainSceneTree::Kind::Group && m_tree->parent(id) < 0 && (m_tree->text(id).starts_with("MEG") || m_tree->text(id) == "EEG")) {
+            const std::string type = m_tree->text(id);
+            const std::string key = type == "EEG" ? "eeg" : (type == "MEG/Grad" ? "meg_grad" : "meg_mag");
+            sensors.insert(key, JSONObject{{"sensors", static_cast<std::int64_t>(m_tree->children(id).size())}, {"shown", m_view->objectVisibleForTarget(type == "EEG" ? "sens_eeg" : (type == "MEG/Grad" ? "sens_meg_grad" : "sens_meg_mag"), -1)}});
+        }
+    }
+    JSONArray bem;
+    for (const std::string& name : m_bemNames) {
+        if (m_view->objectVisibleForTarget("bem_" + name, -1)) {
+            bem.append(name);
+        }
+    }
+    const JSONObject field{{"meg", m_hasField && m_view->objectVisibleForTarget("field_meg", -1)},
+                           {"eeg", m_hasField && m_view->objectVisibleForTarget("field_eeg", -1)},
+                           {"contours", m_hasField && (m_view->objectVisibleForTarget("contour_meg", -1) || m_view->objectVisibleForTarget("contour_eeg", -1))},
+                           {"meg_surface", m_fieldMegSurface},
+                           {"helmet", m_view->objectVisibleForTarget("sens_meg_helmet", -1)}};
     return JSONObject{{"mode", std::string(m_mode == Mode::Cortex ? "cortex" : "multimodal")},
                       {"placed", JSONArray::from_string_list(m_placed)},
+                      {"surface", m_view->activeSurfaceForTarget(-1)},
+                      {"digitizer", digitizer},
+                      {"sensors", sensors},
+                      {"bem_shown", bem},
+                      {"field", field},
                       {"estimate_shown", m_estimateShown},
                       {"slices", static_cast<std::int64_t>(m_slices.size())},
                       {"electrodes", m_electrodes ? m_electrodes->totalContactCount() : 0},

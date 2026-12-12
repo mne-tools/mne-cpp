@@ -167,6 +167,10 @@ private:
     std::vector<std::string> m_notes;
     std::vector<std::string> m_placed;
     std::vector<std::string> m_bemNames;
+    std::map<std::string, int> m_bemNodes;         /**< The tree node of each BEM layer by name. */
+    bool m_scalpForField = false;                  /**< Whether the head surface was read from the subject for the field alone. */
+    std::string m_fieldMegSurface;                 /**< Where the field shown maps the MEG field: "helmet" or "scalp". */
+    std::map<std::string, viz::Color> m_bemColors; /**< The colour each BEM layer was painted in. */
     std::vector<viz::BrainMarker> m_coregMarkers;
     std::vector<viz::BrainMarker> m_dipoleMarkers;
     int m_dipoleNode = -1;

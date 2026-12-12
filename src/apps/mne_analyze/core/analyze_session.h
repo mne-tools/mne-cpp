@@ -84,20 +84,30 @@ const std::vector<AnalyzeStep>& analyze_steps();
  */
 struct AnalyzeViewState
 {
-    std::string surface = "inflated";          /**< "pial", "white" or "inflated". */
-    std::string hemisphere = "both";           /**< "both", "lh" or "rh". */
-    std::string preset = "lateral";            /**< "lateral", "medial", "dorsal", "ventral", "rostral" or "caudal". */
-    double time = 0.0;                         /**< Time shown, in seconds. */
-    bool auto_thresholds = true;               /**< Thresholds at the 96th, 97.5th and 99.95th percentile of |estimate|, as MNE-Python's clim "auto". */
-    std::array<double, 3> thresholds{0, 0, 0}; /**< Colour thresholds of the estimate: lower, middle, upper. */
-    std::string colormap = "Hot";              /**< The colour map of the estimate, a name of viz::colormap_names(). */
-    std::map<std::string, bool> layers;        /**< Shown layers by name (analyze_layer_names()). */
-    std::array<double, 3> crosshair{0, 0, 0};  /**< MRI crosshair in surface RAS, metres. */
-    int condition = 0;                         /**< Condition of the evoked responses shown. */
-    bool playing = false;                      /**< Whether the time runs (analyze.view.playback). @since 3.0.0 */
-    double speed = 1.0;                        /**< Playback speed, 0.25 to 4. @since 3.0.0 */
-    bool realtime = false;                     /**< Real time: the time runs at speed seconds a second, in fractions of a sample; else it steps kAnalyzePlaybackSamplesPerSecond samples a second times speed. @since 3.0.0 */
-    bool loop = true;                          /**< Whether playback starts over at the end; else it stops there. @since 3.0.0 */
+    std::string surface = "inflated";            /**< A surface of analyze_surface_types(): "pial", "white", "inflated", "sphere", "orig" or "smoothwm". */
+    std::string hemisphere = "both";             /**< "both", "lh" or "rh". */
+    std::string preset = "lateral";              /**< "lateral", "medial", "dorsal", "ventral", "rostral" or "caudal". */
+    double time = 0.0;                           /**< Time shown, in seconds. */
+    bool auto_thresholds = true;                 /**< Thresholds at the 96th, 97.5th and 99.95th percentile of |estimate|, as MNE-Python's clim "auto". */
+    std::array<double, 3> thresholds{0, 0, 0};   /**< Colour thresholds of the estimate: lower, middle, upper. */
+    std::string colormap = "Hot";                /**< The colour map of the estimate, a name of viz::colormap_names(). */
+    std::map<std::string, bool> layers;          /**< Shown layers by name (analyze_layer_names()). */
+    std::array<double, 3> crosshair{0, 0, 0};    /**< MRI crosshair in surface RAS, metres. */
+    int condition = 0;                           /**< Condition of the evoked responses shown. */
+    bool playing = false;                        /**< Whether the time runs (analyze.view.playback). @since 3.0.0 */
+    double speed = 1.0;                          /**< Playback speed, 0.25 to 4. @since 3.0.0 */
+    bool realtime = false;                       /**< Real time: the time runs at speed seconds a second, in fractions of a sample; else it steps kAnalyzePlaybackSamplesPerSecond samples a second times speed. @since 3.0.0 */
+    bool loop = true;                            /**< Whether playback starts over at the end; else it stops there. @since 3.0.0 */
+    std::string cortex_shading = "standard";     /**< Shading of the cortex: "standard", "holographic", "anatomical" or "xray". @since 3.0.0 */
+    std::string bem_shading = "holographic";     /**< Shading of the BEM surfaces, as cortex_shading. @since 3.0.0 */
+    std::string bem_color = "layers";            /**< "layers": each BEM layer its colour; "fixed": one colour for all. @since 3.0.0 */
+    std::map<std::string, bool> bem_layers;      /**< Shown BEM layers: "head", "outer_skull" and "inner_skull". @since 3.0.0 */
+    std::map<std::string, bool> sensor_types;    /**< Shown sensors by type: "meg" and "eeg". @since 3.0.0 */
+    std::map<std::string, bool> digitizer_kinds; /**< Shown digitizer points by kind: "cardinal", "hpi", "eeg" and "extra". @since 3.0.0 */
+    bool field_meg = true;                       /**< Whether the field layer shows the MEG field. @since 3.0.0 */
+    bool field_eeg = false;                      /**< Whether the field layer shows the EEG field (on the scalp). @since 3.0.0 */
+    std::string field_meg_surface = "helmet";    /**< Where the MEG field is shown: "helmet" or "scalp". @since 3.0.0 */
+    bool field_contours = true;                  /**< Whether the fields have contour lines. @since 3.0.0 */
 
     /** A view state with every layer of analyze_layer_names() at its default. */
     AnalyzeViewState();
@@ -108,6 +118,15 @@ struct AnalyzeViewState
     /** @param[in] json State as to_json() writes it; missing keys keep their value. */
     void merge(const JSONObject& json);
 };
+
+//=============================================================================================================
+/**
+ * @return The FreeSurfer surfaces of a subject MNE Analyze reads and shows, as MNE Inspect did: "pial", "white",
+ *         "inflated", "sphere", "orig" and "smoothwm".
+ *
+ * @since 3.0.0
+ */
+const std::vector<std::string>& analyze_surface_types();
 
 //=============================================================================================================
 /**
@@ -205,6 +224,22 @@ struct AnalyzeSubject
  * @since 3.0.0
  */
 Expected<AnalyzeSubject> load_analyze_subject(const std::filesystem::path& subjects_dir, const std::string& subject);
+
+//=============================================================================================================
+/**
+ * Reads the head surface of a subject as mne.get_head_surf(subject, source=("bem", "head")) finds it, the surface
+ * mne.make_field_map maps the EEG field (and the MEG field with meg_surf="head") onto: bem/<subject>-bem.fif, else the
+ * first of bem/<subject>*bem.fif in sorted order with a head surface, then the same for "head" (<subject>-head.fif).
+ * For the MNE sample subject that is the head of sample-5120-5120-5120-bem.fif, 2562 vertices.
+ *
+ * @param[in] subjects_dir  SUBJECTS_DIR.
+ * @param[in] subject       The subject.
+ *
+ * @return The head surface (FIFFV_BEM_SURF_ID_HEAD), or NotFound.
+ *
+ * @since 3.0.0
+ */
+Expected<BEMSurface> read_analyze_head_surface(const std::filesystem::path& subjects_dir, const std::string& subject);
 
 //=============================================================================================================
 /**

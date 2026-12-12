@@ -16,6 +16,14 @@
         "src/tests/test_analyze_core/data/sample_audvis_set1.bdip": "a7b3679def60edbc4efc3fef066493be44cfd21fc7b762c8bcc7be88d9c1276a"
       }
     },
+    "test_analyze_view": {
+      "generators": [
+        "src/tests/test_analyze_view/data/make_field_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_analyze_view/data/field_oracle.json": "24e76714d8fe42b3886c9e76db75240b52d2d4a7b82d690dc18fbac835cc915f"
+      }
+    },
     "test_browse_core": {
       "generators": [
         "src/tests/test_browse_core/data/make_browse_oracle.py"
@@ -507,6 +515,14 @@
         "src/tests/test_viz_brain_view/data/brain_view_overlay.svg": "026f3d6e401752ae57e9d14519d4d9b753f0a8bef62a77680c710fe6b8d46b06"
       }
     },
+    "test_viz_colormap_python": {
+      "generators": [
+        "src/tests/test_viz_colormap_python/data/make_colormap_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_viz_colormap_python/data/colormap_oracle.json": "6bd58e09baf6f5cece3afd8db6e565978f56f8dd79a52b6e7ad225ac34325a1d"
+      }
+    },
     "test_viz_figure_view": {
       "generators": [],
       "fixtures": {
@@ -543,8 +559,8 @@
         "src/tests/test_viz_render/data/butterfly_plot.svg": "fc42e41ebe9f6b5368fdf4fd0008de54783a886fbb5f84a4b2df6497408a1a0a",
         "src/tests/test_viz_render/data/filter_response_plot.png": "821b0f20ab5463238b9830ab52af643466a2a5310e519e1e31b48233552bcbac",
         "src/tests/test_viz_render/data/filter_response_plot.svg": "41cd1410ba9fb0d7aa2d88b189cf4d54024996c14e426036b27e7ee414ee1f7c",
-        "src/tests/test_viz_render/data/image_plot.png": "e3d6c2fa92684e47d3e8d613c6280d8fbe5b0d02a1548d601606e6b120c5baf3",
-        "src/tests/test_viz_render/data/image_plot.svg": "a3850c1399187015e71e5a61692fd1d3097eec3160a738a3334752624053413a",
+        "src/tests/test_viz_render/data/image_plot.png": "897e984c21a03eed9ae4982189f1a42adc02ef34d070a782a6ae8bfe1f340f4e",
+        "src/tests/test_viz_render/data/image_plot.svg": "dd4e8e151c8e0f65a25387c20195376fa6294501537e651474676b148d854406",
         "src/tests/test_viz_render/data/line_chart.png": "d008d8a0026b5854c619dd46f3dc28c942153abdc70cff2e2aa9fd540c14fc0e",
         "src/tests/test_viz_render/data/line_chart.svg": "64666ad026e6946cb74bee9deb81a59a585b9a385a0b8ae581806efdeb6e76ef",
         "src/tests/test_viz_render/data/sample.png": "967dba01d3666923715e336766c74da20f50723b878c3b98966525e20375a4c6",

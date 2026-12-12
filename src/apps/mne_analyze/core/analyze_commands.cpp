@@ -24,7 +24,9 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <expected>
 #include <format>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string_view>
@@ -148,7 +150,26 @@ JSONObject open_hints()
 
 std::string surface_label(const std::string& surface)
 {
-    return surface == "pial" ? "pial" : (surface == "white" ? "white matter" : "inflated");
+    if (surface == "white") {
+        return "white matter";
+    }
+    if (surface == "orig") {
+        return "original white matter";
+    }
+    if (surface == "smoothwm") {
+        return "smoothed white matter";
+    }
+    return surface;
+}
+
+/** The view command of a flag of a map in the view state, e.g. which BEM layers or digitizer kinds are shown. */
+std::expected<AnalyzeViewState, CommandError> set_flag(AnalyzeViewState view, std::map<std::string, bool> AnalyzeViewState::* map, const std::string& name, bool shown)
+{
+    if (!(view.*map).contains(name)) {
+        return std::unexpected(CommandError{"invalid_params", std::format("'{}' is none of them", name), {}});
+    }
+    (view.*map)[name] = shown;
+    return view;
 }
 
 } // namespace
@@ -669,9 +690,11 @@ void AnalyzeCommands::register_view_commands()
     add_view(CommandEntry{.id = "analyze.view.surface",
                           .label = "Cortical surface",
                           .menu_path = "View/Surface",
-                          .description = "Shows the cortex as the pial, white matter or inflated surface.",
+                          .description = "Shows the cortex as one of the subject's FreeSurfer surfaces: pial, white matter, inflated, sphere, orig "
+                                         "(the white matter before smoothing) or smoothwm. The inflated and sphere surfaces lie outside the head: what is "
+                                         "placed in the MRI is shown with the others.",
                           .kind = CommandKind::Command,
-                          .params = object_schema(JSONObject{{"surface", enum_schema({"pial", "white", "inflated"}, "The surface.")}}, {"surface"}),
+                          .params = object_schema(JSONObject{{"surface", enum_schema(analyze_surface_types(), "The surface.")}}, {"surface"}),
                           .examples = {JSONObject{{"surface", "pial"}}}},
              [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
                  view.surface = params["surface"].to_std_string();
@@ -799,6 +822,100 @@ void AnalyzeCommands::register_view_commands()
                           .examples = {JSONObject{{"layer", "annotation"}, {"visible", true}}}},
              [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
                  view.layers[params["layer"].to_std_string()] = params["visible"].to_bool(true);
+                 return view;
+             });
+    const std::vector<std::string> shadings{"standard", "holographic", "anatomical", "xray"};
+    add_view(CommandEntry{.id = "analyze.view.shading",
+                          .label = "Surface shading",
+                          .menu_path = "View/Shading",
+                          .description = "Shades the cortex or the BEM surfaces: standard (lit), holographic (glass with bright edges), anatomical "
+                                         "(curvature) or xray (see-through).",
+                          .kind = CommandKind::Command,
+                          .params = object_schema(JSONObject{{"target", enum_schema({"cortex", "bem"}, "What is shaded.")}, {"shading", enum_schema(shadings, "The shading.")}},
+                                                  {"target", "shading"}),
+                          .examples = {JSONObject{{"target", "cortex"}, {"shading", "anatomical"}}, JSONObject{{"target", "bem"}, {"shading", "standard"}}}},
+             [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
+                 (params["target"].to_std_string() == "bem" ? view.bem_shading : view.cortex_shading) = params["shading"].to_std_string();
+                 return view;
+             });
+    add_view(CommandEntry{.id = "analyze.view.bem_layer",
+                          .label = "BEM layer",
+                          .description = "Shows or hides one layer of the BEM: the head (scalp), the outer skull or the inner skull. The bem layer "
+                                         "(analyze.view.layer) shows or hides them all.",
+                          .kind = CommandKind::Command,
+                          .params = object_schema(JSONObject{{"layer", enum_schema({"head", "outer_skull", "inner_skull"}, "The layer.")},
+                                                             {"visible", JSONObject{{"type", "boolean"}, {"description", "Whether it is shown."}}}},
+                                                  {"layer", "visible"}),
+                          .examples = {JSONObject{{"layer", "head"}, {"visible", false}}}},
+             [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
+                 return set_flag(std::move(view), &AnalyzeViewState::bem_layers, params["layer"].to_std_string(), params["visible"].to_bool(true));
+             });
+    add_view(CommandEntry{.id = "analyze.view.bem_color",
+                          .label = "BEM colour",
+                          .description = "Colours the BEM layers each in its own colour (head red-brown, outer skull green, inner skull blue) or all in "
+                                         "one fixed bone colour.",
+                          .kind = CommandKind::Command,
+                          .params = object_schema(JSONObject{{"color", enum_schema({"layers", "fixed"}, "Each layer its colour, or one fixed colour.")}}, {"color"}),
+                          .examples = {JSONObject{{"color", "fixed"}}}},
+             [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
+                 view.bem_color = params["color"].to_std_string();
+                 return view;
+             });
+    add_view(CommandEntry{.id = "analyze.view.sensors",
+                          .label = "Sensors by type",
+                          .description = "Shows or hides the MEG or the EEG sensors of the measurement; the sensors layer (analyze.view.layer) shows "
+                                         "or hides them all.",
+                          .kind = CommandKind::Command,
+                          .params = object_schema(JSONObject{{"type", enum_schema({"meg", "eeg"}, "The sensor type.")},
+                                                             {"visible", JSONObject{{"type", "boolean"}, {"description", "Whether it is shown."}}}},
+                                                  {"type", "visible"}),
+                          .examples = {JSONObject{{"type", "eeg"}, {"visible", false}}}},
+             [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
+                 return set_flag(std::move(view), &AnalyzeViewState::sensor_types, params["type"].to_std_string(), params["visible"].to_bool(true));
+             });
+    add_view(CommandEntry{.id = "analyze.view.digitizer",
+                          .label = "Digitizer points by kind",
+                          .description = "Shows or hides the digitized points of one kind: the cardinal points (nasion, LPA, RPA), the HPI coils, the "
+                                         "EEG electrodes or the extra head shape points; the digitizer layer (analyze.view.layer) shows or hides them all.",
+                          .kind = CommandKind::Command,
+                          .params = object_schema(JSONObject{{"kind", enum_schema({"cardinal", "hpi", "eeg", "extra"}, "The kind.")},
+                                                             {"visible", JSONObject{{"type", "boolean"}, {"description", "Whether it is shown."}}}},
+                                                  {"kind", "visible"}),
+                          .examples = {JSONObject{{"kind", "extra"}, {"visible", false}}}},
+             [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
+                 return set_flag(std::move(view), &AnalyzeViewState::digitizer_kinds, params["kind"].to_std_string(), params["visible"].to_bool(true));
+             });
+    add_view(CommandEntry{.id = "analyze.view.field",
+                          .label = "Sensor field",
+                          .description = "What the field layer shows of the evoked responses at the time shown, interpolated as "
+                                         "mne.make_field_map(origin=\"auto\", mode=\"accurate\") onto the surfaces it takes: the MEG field on the helmet "
+                                         "or on the subject's scalp, the EEG field on the scalp (one field at a time on the scalp), with the 21 contour "
+                                         "lines of MNE-Python or without. Each parameter given changes; the field layer (analyze.view.layer) shows or hides it.",
+                          .kind = CommandKind::Command,
+                          .params = object_schema(JSONObject{{"meg", JSONObject{{"type", "boolean"}, {"description", "Whether the MEG field is shown."}}},
+                                                             {"eeg", JSONObject{{"type", "boolean"}, {"description", "Whether the EEG field is shown (on the scalp)."}}},
+                                                             {"meg_surface", enum_schema({"helmet", "scalp"}, "Where the MEG field is shown.")},
+                                                             {"contours", JSONObject{{"type", "boolean"}, {"description", "Whether contour lines are drawn."}}}}),
+                          .examples = {JSONObject{{"eeg", true}}, JSONObject{{"meg_surface", "scalp"}, {"contours", false}}}},
+             [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
+                 if (params.empty()) {
+                     return std::unexpected(CommandError{"invalid_params", "give meg, eeg, meg_surface or contours", {}});
+                 }
+                 view.field_meg = params["meg"].to_bool(view.field_meg);
+                 view.field_eeg = params["eeg"].to_bool(view.field_eeg);
+                 view.field_meg_surface = std::string(params["meg_surface"].to_string(view.field_meg_surface));
+                 view.field_contours = params["contours"].to_bool(view.field_contours);
+                 // The scalp shows one field: what was asked for now takes it from the other
+                 if (view.field_meg && view.field_eeg && view.field_meg_surface == "scalp") {
+                     if (params.contains("eeg") && params.contains("meg_surface")) {
+                         return std::unexpected(CommandError{"invalid_params", "the MEG and the EEG field cannot both lie on the scalp", "show the MEG field on the helmet"});
+                     }
+                     if (params.contains("meg_surface")) {
+                         view.field_eeg = false;
+                     } else {
+                         view.field_meg_surface = "helmet";
+                     }
+                 }
                  return view;
              });
     add_view(CommandEntry{.id = "analyze.view.condition",
