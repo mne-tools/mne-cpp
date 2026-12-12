@@ -1890,7 +1890,9 @@ void AnalyzeWindow::show_side_panel(const std::string& id)
                 entry.tooltip = command->description;
                 entry.group = "Continue with";
                 form->add(std::move(entry));
-                form->set_enabled("action." + action, command->enabled);
+                // Whether it applies now, not when the commands were last read
+                const std::optional<CommandEntry> registered = m_application.registry().find(action);
+                form->set_enabled("action." + action, registered && (!registered->enabled || registered->enabled()));
             }
         }
         form->add_listener([this](const std::string& key, const std::optional<SettingValue>&) {
