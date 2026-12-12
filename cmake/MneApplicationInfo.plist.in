@@ -40,5 +40,5 @@
     <string>NSApplication</string>
     <key>NSSupportsAutomaticGraphicsSwitching</key>
     <true/>
-</dict>
+${MNE_APPLICATION_DOCUMENT_TYPES}</dict>
 </plist>

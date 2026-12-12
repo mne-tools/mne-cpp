@@ -52,15 +52,27 @@ FORMATS = ("deb", "rpm", "appimage")
 MAINTAINER = "MNE-CPP <christoph.dinh@mne-cpp.org>"
 HOMEPAGE = "https://mne-cpp.github.io"
 SUMMARY = "MEG and EEG acquisition, analysis and source localization"
-DESCRIPTION = ("MNE-CPP: MNE Scan, MNE Analyze, MNE Browse and MNE Anonymize, the command-line tools and the C++ SDK "
+DESCRIPTION = ("MNE-CPP: MNE Scan, MNE Analyze, MNE Inspect, MNE Browse and MNE Anonymize, the command-line tools and the C++ SDK "
                "for magnetoencephalography and electroencephalography.")
 APPLICATIONS = {
     "mne_scan": ("MNE Scan", "Real-time MEG and EEG acquisition and processing"),
     "mne_analyze": ("MNE Analyze", "MEG and EEG analysis and source localization"),
+    "mne_inspect": ("MNE Inspect", "Quick viewer of MEG, EEG and MRI files"),
     "mne_browse": ("MNE Browse", "Browse and filter MEG and EEG recordings"),
     "mne_anonymize_gui": ("MNE Anonymize", "Remove personal data from FIFF recordings"),
 }
 DEFAULT_PROGRAM = "mne_scan"
+# The files MNE Inspect, the quick viewer, opens on a double click: MIME type, description, glob
+MIME_TYPES = [
+    ("application/x-fiff", "MEG and EEG data (FIFF)", "*.fif"),
+    ("application/x-mne-stc", "MNE source estimate", "*.stc"),
+    ("application/x-freesurfer-mgz", "FreeSurfer MRI volume", "*.mgz"),
+    ("application/x-freesurfer-mgh", "FreeSurfer MRI volume", "*.mgh"),
+    ("application/x-mne-dip", "MNE dipoles", "*.dip"),
+    ("application/x-mne-bdip", "MNE dipoles (xfit)", "*.bdip"),
+    ("application/x-mne-mna", "MNA project", "*.mna"),
+]
+MIME_HANDLER = "mne_inspect"
 # The system libraries the bundled Qt needs; the archive brings every other library
 DEB_DEPENDS = ["libc6 (>= 2.35)", "libstdc++6", "libgl1", "libegl1", "libfontconfig1", "libfreetype6", "libdbus-1-3",
                "libxkbcommon0", "libxkbcommon-x11-0", "libx11-xcb1", "libxcb-cursor0", "libxcb-icccm4", "libxcb-image0",
@@ -104,9 +116,18 @@ def programs(payload: Path) -> list[str]:
             and entry.name not in stage_installer.EXCLUDED]
 
 
-def desktop_entry(name: str, comment: str, exec_line: str, icon: str) -> str:
+def desktop_entry(name: str, comment: str, exec_line: str, icon: str, mime_types: list[str] | None = None) -> str:
+    mime = f"MimeType={';'.join(mime_types)};\n" if mime_types else ""
     return (f"[Desktop Entry]\nType=Application\nName={name}\nComment={comment}\nExec={exec_line}\nIcon={icon}\n"
-            "Terminal=false\nCategories=Science;MedicalSoftware;\n")
+            f"Terminal=false\nCategories=Science;MedicalSoftware;\n{mime}")
+
+
+def mime_package() -> str:
+    """The shared-mime-info package of the files MNE-CPP reads, so the desktop opens them in MNE Inspect."""
+    types = "".join(f'  <mime-type type="{mime}">\n    <comment>{comment}</comment>\n    <glob pattern="{glob}"/>\n  </mime-type>\n'
+                    for mime, comment, glob in MIME_TYPES)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">\n' + types + "</mime-info>\n")
 
 
 def icon_source(program: str) -> Path:
@@ -133,12 +154,16 @@ def system_tree(payload: Path, root: Path, channel: str, version: str) -> None:
         (usr_bin / program).symlink_to(f"{PREFIX}/bin/{program}")
     applications = root / "usr" / "share" / "applications"
     icons = root / "usr" / "share" / "icons" / "hicolor" / "256x256" / "apps"
+    mime = root / "usr" / "share" / "mime" / "packages"
     applications.mkdir(parents=True)
     icons.mkdir(parents=True)
+    mime.mkdir(parents=True)
+    (mime / "org.mnecpp.mne-cpp.xml").write_text(mime_package(), encoding="utf-8")
     for program, (name, comment) in APPLICATIONS.items():
         if (target / "bin" / program).is_file():
+            types = [entry[0] for entry in MIME_TYPES] if program == MIME_HANDLER else None
             (applications / f"org.mnecpp.{program}.desktop").write_text(
-                desktop_entry(name, comment, f"{PREFIX}/bin/{program} %F", f"org.mnecpp.{program}"), encoding="utf-8")
+                desktop_entry(name, comment, f"{PREFIX}/bin/{program} %F", f"org.mnecpp.{program}", types), encoding="utf-8")
             shutil.copy2(icon_source(program), icons / f"org.mnecpp.{program}.png")
 
 
@@ -176,6 +201,7 @@ cp -a "{tree}/." %{{buildroot}}/
 /usr/bin/*
 /usr/share/applications/*.desktop
 /usr/share/icons/hicolor/256x256/apps/*.png
+/usr/share/mime/packages/*.xml
 """
 
 

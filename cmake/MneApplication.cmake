@@ -18,6 +18,7 @@ run time (``--backend qt|sdl``, D43).
         SOURCES <file>...
         [WINDOWS_ICON <file.ico>] [MACOS_ICON <file.icns>]
         [BUNDLE_NAME <name> BUNDLE_IDENTIFIER <id>]
+        [DOCUMENT_NAME <name> DOCUMENT_EXTENSIONS <ext>...]
         [INSTALL_DESTINATION <dir> | NO_INSTALL])
 
   Makes the console executable ``<target>`` from ``SOURCES``, links ``mne_viz``
@@ -37,7 +38,11 @@ run time (``--backend qt|sdl``, D43).
   ``BUNDLE_NAME`` and ``BUNDLE_IDENTIFIER``, an application built with Qt is the
   app bundle ``<target>.app`` on macOS (``BUILD_MAC_APP_BUNDLE``) with the
   Info.plist of ``MneApplicationInfo.plist.in``, and ``bin/<target>`` links to
-  its executable, also when installed. The executable is installed into
+  its executable, also when installed. With ``DOCUMENT_NAME`` and
+  ``DOCUMENT_EXTENSIONS`` (e.g. ``fif stc mgz``) the bundle declares itself the
+  default viewer of these files (``CFBundleDocumentTypes``), so Finder opens them
+  in it on a double click; the files reach the window as dropped files. The
+  executable is installed into
   ``INSTALL_DESTINATION`` (``bin`` by default) unless ``NO_INSTALL`` is given.
   The target property ``MNE_APPLICATION_BACKENDS`` lists the backends built.
 
@@ -58,7 +63,7 @@ run time (``--backend qt|sdl``, D43).
 set(_MNE_APPLICATION_TEMPLATES "${CMAKE_CURRENT_LIST_DIR}")
 
 function(mne_add_application target)
-    cmake_parse_arguments(APP "NO_INSTALL" "WINDOWS_ICON;MACOS_ICON;BUNDLE_NAME;BUNDLE_IDENTIFIER;INSTALL_DESTINATION" "SOURCES" ${ARGN})
+    cmake_parse_arguments(APP "NO_INSTALL" "WINDOWS_ICON;MACOS_ICON;BUNDLE_NAME;BUNDLE_IDENTIFIER;INSTALL_DESTINATION;DOCUMENT_NAME" "SOURCES;DOCUMENT_EXTENSIONS" ${ARGN})
     if(NOT APP_SOURCES)
         message(FATAL_ERROR "mne_add_application(${target}): SOURCES are missing")
     endif()
@@ -120,6 +125,15 @@ function(mne_add_application target)
         set(MACOSX_BUNDLE_BUNDLE_VERSION ${MNE_CPP_VERSION})
         set(MACOSX_BUNDLE_COPYRIGHT "Copyright (c) MNE-CPP Authors. BSD-3-Clause.")
         set(MACOSX_BUNDLE_ICON_FILE "")
+        # The files the bundle opens on a double click in Finder, as their default viewer
+        set(MNE_APPLICATION_DOCUMENT_TYPES "")
+        if(APP_DOCUMENT_NAME AND APP_DOCUMENT_EXTENSIONS)
+            set(extensions "")
+            foreach(extension IN LISTS APP_DOCUMENT_EXTENSIONS)
+                string(APPEND extensions "                <string>${extension}</string>\n")
+            endforeach()
+            set(MNE_APPLICATION_DOCUMENT_TYPES "    <key>CFBundleDocumentTypes</key>\n    <array>\n        <dict>\n            <key>CFBundleTypeName</key>\n            <string>${APP_DOCUMENT_NAME}</string>\n            <key>CFBundleTypeRole</key>\n            <string>Viewer</string>\n            <key>LSHandlerRank</key>\n            <string>Default</string>\n            <key>CFBundleTypeExtensions</key>\n            <array>\n${extensions}            </array>\n        </dict>\n    </array>\n")
+        endif()
         if(APP_MACOS_ICON)
             get_filename_component(MACOSX_BUNDLE_ICON_FILE "${APP_MACOS_ICON}" NAME)
             target_sources(${target} PRIVATE "${APP_MACOS_ICON}")

@@ -265,7 +265,8 @@ public:
     /**
      * Lets the window take files dropped on it, e.g. from the file manager.
      *
-     * @param[in] handler   Receives the local files dropped, in their order; empty: the window takes no drops.
+     * @param[in] handler   Receives the local files dropped, in their order, and a file the desktop opens with the
+     *                      application (a double click in Finder); empty: the window takes no drops.
      * @param[in] accepts   Whether drops are taken now; empty: always while there is a handler.
      *
      * @since 3.0.0

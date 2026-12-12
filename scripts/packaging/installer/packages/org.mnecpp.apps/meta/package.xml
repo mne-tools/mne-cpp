@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Package>
     <DisplayName>Applications</DisplayName>
-    <Description>MNE Scan, MNE Analyze, MNE Browse and MNE Anonymize, with menu entries.</Description>
+    <Description>MNE Scan, MNE Analyze, MNE Inspect, MNE Browse and MNE Anonymize, with menu entries; MNE Inspect opens MEG, EEG and MRI files on a double click.</Description>
     <Version>@MNE_CPP_VERSION@</Version>
     <ReleaseDate>@MNE_CPP_RELEASE_DATE@</ReleaseDate>
     <Default>true</Default>

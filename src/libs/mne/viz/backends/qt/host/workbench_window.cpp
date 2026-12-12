@@ -23,10 +23,12 @@
 //=============================================================================================================
 
 #include <QAction>
+#include <QApplication>
 #include <QCloseEvent>
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QEvent>
+#include <QFileOpenEvent>
 #include <QFileDialog>
 #include <QKeySequence>
 #include <QMenu>
@@ -326,6 +328,8 @@ void WorkbenchWindow::setDropHandler(std::function<void(const std::vector<std::f
     m_dropHandler = std::move(handler);
     m_acceptsDrops = std::move(accepts);
     setAcceptDrops(static_cast<bool>(m_dropHandler));
+    // The desktop hands files opened with the application (a double click in Finder) to the application object
+    qApp->installEventFilter(this);
 }
 
 //=============================================================================================================
@@ -385,6 +389,11 @@ std::optional<std::string> WorkbenchWindow::saveFile(const std::string& title, c
 
 bool WorkbenchWindow::eventFilter(QObject* watched, QEvent* event)
 {
+    // A file opened with the application by the desktop arrives as a dropped one
+    if (event->type() == QEvent::FileOpen && m_dropHandler) {
+        m_dropHandler({std::filesystem::path(static_cast<QFileOpenEvent*>(event)->file().toStdU16String())});
+        return true;
+    }
     if (event->type() == QEvent::Close) {
         for (const auto& [id, view] : m_windows) {
             if (view != watched) {

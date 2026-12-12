@@ -27,7 +27,7 @@ SPEC = importlib.util.spec_from_file_location("build_linux_packages", REPO_ROOT 
 packages = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(packages)
 
-PAYLOAD = {"bin/mne_scan": True, "bin/mne_analyze": True, "bin/mne_show_fiff": True, "bin/qt.conf": False,
+PAYLOAD = {"bin/mne_scan": True, "bin/mne_analyze": True, "bin/mne_inspect": True, "bin/mne_show_fiff": True, "bin/qt.conf": False,
            "bin/mne_rt_server_plugins/libplugin.so": False, "lib/libmne_fiff.so.3": False, "resources/mne_scan/x.json": False,
            "plugins/platforms/libqxcb.so": False}
 
@@ -70,12 +70,19 @@ class LinuxPackagesTest(unittest.TestCase):
             opt = tree / "opt" / "mne-cpp"
             self.assertTrue((opt / "lib" / "libmne_fiff.so.3").is_file())
             self.assertTrue((opt / "plugins" / "platforms" / "libqxcb.so").is_file())
-            self.assertEqual(sorted(p.name for p in (tree / "usr" / "bin").iterdir()), ["mne_analyze", "mne_scan", "mne_show_fiff"])
+            self.assertEqual(sorted(p.name for p in (tree / "usr" / "bin").iterdir()), ["mne_analyze", "mne_inspect", "mne_scan", "mne_show_fiff"])
             self.assertEqual(os.readlink(tree / "usr" / "bin" / "mne_scan"), "/opt/mne-cpp/bin/mne_scan")
             desktop = sorted(p.name for p in (tree / "usr" / "share" / "applications").iterdir())
-            self.assertEqual(desktop, ["org.mnecpp.mne_analyze.desktop", "org.mnecpp.mne_scan.desktop"])
+            self.assertEqual(desktop, ["org.mnecpp.mne_analyze.desktop", "org.mnecpp.mne_inspect.desktop", "org.mnecpp.mne_scan.desktop"])
             entry = (tree / "usr" / "share" / "applications" / "org.mnecpp.mne_scan.desktop").read_text()
             self.assertIn("Exec=/opt/mne-cpp/bin/mne_scan %F", entry)
+            self.assertNotIn("MimeType=", entry)
+            # MNE Inspect opens the files MNE reads on a double click, by the MIME types the package defines
+            inspect = (tree / "usr" / "share" / "applications" / "org.mnecpp.mne_inspect.desktop").read_text()
+            self.assertIn("MimeType=application/x-fiff;application/x-mne-stc;application/x-freesurfer-mgz;", inspect)
+            mime = (tree / "usr" / "share" / "mime" / "packages" / "org.mnecpp.mne-cpp.xml").read_text()
+            self.assertIn('<mime-type type="application/x-fiff">', mime)
+            self.assertIn('<glob pattern="*.fif"/>', mime)
             self.assertTrue((tree / "usr" / "share" / "icons" / "hicolor" / "256x256" / "apps" / "org.mnecpp.mne_scan.png").is_file())
             installation = json.loads((opt / "resources" / "installation.json").read_text())
             self.assertEqual(installation, {"kind": "package", "channel": "dev", "version": f"{version}-202612110900",
@@ -91,6 +98,7 @@ class LinuxPackagesTest(unittest.TestCase):
             self.assertIn(f"Version:        {version}\n", spec)
             self.assertIn("Release:        202612110900\n", spec)
             self.assertIn(f'cp -a "{tree}/." %{{buildroot}}/', spec)
+            self.assertIn("/usr/share/mime/packages/*.xml", spec)
 
             # AppImage: the archive with AppRun, its desktop entry, icon and installation
             appdir = work / "MNE-CPP.AppDir"

@@ -236,6 +236,12 @@ if [[ ${LinkOption} == "dynamic" ]]; then
         ${MockText}cp -a ${BasePath}/out/${BuildName}/resources/. ${BasePath}/out/${BuildName}/bin/mne_analyze.app/Contents/Resources/
     fi
 
+    # mne_inspect.app — resources, as MNE Analyze, whose core and views it runs
+    if [ -d "${BasePath}/out/${BuildName}/bin/mne_inspect.app" ]; then
+        ${MockText}mkdir -p ${BasePath}/out/${BuildName}/bin/mne_inspect.app/Contents/Resources
+        ${MockText}cp -a ${BasePath}/out/${BuildName}/resources/. ${BasePath}/out/${BuildName}/bin/mne_inspect.app/Contents/Resources/
+    fi
+
     # mne_rt_server.app — resources (if it exists as a .app bundle)
     if [ -d "${BasePath}/out/${BuildName}/bin/mne_rt_server.app" ]; then
         ${MockText}mkdir -p ${BasePath}/out/${BuildName}/bin/mne_rt_server.app/Contents/Resources
@@ -464,6 +470,9 @@ elif [[ ${LinkOption} == "static" ]]; then
     # This script needs to be run from the top level mne-cpp repo folder
     # Solve for dependencies for mne_analyze.app bundle
     ${MockText}cp -a ${BasePath}/out/${BuildName}/resources ${BasePath}/out/${BuildName}/bin/mne_analyze.app/Contents/MacOS/resources
+
+    # Solve for dependencies for mne_inspect.app bundle
+    ${MockText}cp -a ${BasePath}/out/${BuildName}/resources ${BasePath}/out/${BuildName}/bin/mne_inspect.app/Contents/MacOS/resources
 
     # Solve for dependencies for mne_rt_server.app bundle
     ${MockText}cp -a ${BasePath}/out/${BuildName}/resources ${BasePath}/out/${BuildName}/bin/mne_rt_server.app/Contents/MacOS/resources

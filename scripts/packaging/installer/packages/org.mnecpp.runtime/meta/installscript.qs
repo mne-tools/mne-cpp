@@ -15,7 +15,8 @@ var profiles = {
 var launchers = {
     launchScan: "mne_scan",
     launchBrowse: "mne_browse",
-    launchAnalyze: "mne_analyze"
+    launchAnalyze: "mne_analyze",
+    launchInspect: "mne_inspect"
 };
 
 function Component()

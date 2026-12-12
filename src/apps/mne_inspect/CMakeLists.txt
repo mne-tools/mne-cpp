@@ -19,11 +19,14 @@ if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(mne_inspect_profile PUBLIC STATICBUILD)
 endif()
 
-# With Qt on macOS the bundle mne_inspect.app, bin/mne_inspect links to its executable
+# With Qt on macOS the bundle mne_inspect.app, bin/mne_inspect links to its executable; it is the default viewer of the
+# files MNE reads (the installers register them on Windows and Linux)
 mne_add_application(${PROJECT_NAME}
     SOURCES main.cpp
     WINDOWS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/icon_mne_inspect.ico
     MACOS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/mne_inspect.icns
     BUNDLE_NAME "MNE Inspect"
-    BUNDLE_IDENTIFIER org.mne-cpp.mne-inspect)
+    BUNDLE_IDENTIFIER org.mne-cpp.mne-inspect
+    DOCUMENT_NAME "MEG, EEG and MRI files"
+    DOCUMENT_EXTENSIONS fif stc mgz mgh dip bdip mna)
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_inspect_profile)

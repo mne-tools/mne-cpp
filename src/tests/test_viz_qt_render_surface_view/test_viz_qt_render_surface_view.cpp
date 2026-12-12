@@ -43,13 +43,18 @@
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
+#include <QDragEnterEvent>
+#include <QDropEvent>
+#include <QFileOpenEvent>
 #include <QFontDatabase>
 #include <QFileDialog>
 #include <QHelpEvent>
 #include <QInputMethodEvent>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMimeData>
 #include <QToolTip>
+#include <QUrl>
 #include <QWheelEvent>
 #include <QtTest>
 
@@ -68,6 +73,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <memory>
 #include <span>
 #include <string>
@@ -296,6 +302,7 @@ private slots:
     void view_offersHostServices();
     void window_buildsNativeMenus();
     void window_hostsDetachedTiles();
+    void window_takesDroppedFiles();
     void host_runsTheWindow();
     void renderer_drawsOnlyDamage();
     void renderer_matchesSoftware();
@@ -652,6 +659,40 @@ void TestVizQtSurfaceView::window_buildsNativeMenus()
     window.setMenus({view});
     QCOMPARE(window.menuBar()->actions().size(), 1);
     QVERIFY(window.menuAction("file.open") == nullptr);
+}
+
+//=============================================================================================================
+
+void TestVizQtSurfaceView::window_takesDroppedFiles()
+{
+    // Without a drop handler the window refuses a drag of files; with one it takes it and hands the local files over
+    WorkbenchWindow window;
+    QMimeData files;
+    files.setUrls({QUrl::fromLocalFile(QStringLiteral("/data/sample_audvis-ave.fif")), QUrl(QStringLiteral("https://mne.tools/x.fif"))});
+    QDragEnterEvent refused(QPoint(10, 10), Qt::CopyAction, &files, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&window, &refused);
+    QVERIFY(!refused.isAccepted());
+    std::vector<std::filesystem::path> dropped;
+    bool accepts = true;
+    window.setDropHandler([&dropped](const std::vector<std::filesystem::path>& paths) { dropped.insert(dropped.end(), paths.begin(), paths.end()); },
+                          [&accepts]() { return accepts; });
+    QVERIFY(window.acceptDrops());
+    QDragEnterEvent taken(QPoint(10, 10), Qt::CopyAction, &files, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&window, &taken);
+    QVERIFY(taken.isAccepted());
+    QDropEvent drop(QPointF(10, 10), Qt::CopyAction, &files, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&window, &drop);
+    QVERIFY((dropped == std::vector<std::filesystem::path>{"/data/sample_audvis-ave.fif"}));
+    // A file the desktop opens with the application (a double click in Finder) arrives the same way
+    QFileOpenEvent opened(QStringLiteral("/data/T1.mgz"));
+    QApplication::sendEvent(QApplication::instance(), &opened);
+    QCOMPARE(dropped.size(), std::size_t(2));
+    QVERIFY(dropped.back() == std::filesystem::path("/data/T1.mgz"));
+    // The handler says when it takes none
+    accepts = false;
+    QDragEnterEvent later(QPoint(10, 10), Qt::CopyAction, &files, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&window, &later);
+    QVERIFY(!later.isAccepted());
 }
 
 //=============================================================================================================
