@@ -651,6 +651,14 @@ void test_overlay()
     CHECK(svg.find(">Vertices: 327680<") != std::string::npos);
     CHECK(matches_golden(svg, GOLDEN_DIR "/brain_view_overlay.svg"));
 
+    // A pane turned to a direction of its own is named by it instead of its preset; an empty name keeps the preset's
+    const std::array<std::string, 4> names = {"", "Lateral", "", ""};
+    input.names = names;
+    overlay.update_layout(input, metrics);
+    CHECK(overlay.item(BrainViewOverlay::Item::ViewportNameLabel, 1)->text == "Lateral");
+    CHECK(overlay.item(BrainViewOverlay::Item::ViewportNameLabel, 3)->text == "Left");
+    input.names = {};
+
     // Without the info panel only the pane names, separators and region remain
     input.info_visible = false;
     overlay.update_layout(input, metrics);

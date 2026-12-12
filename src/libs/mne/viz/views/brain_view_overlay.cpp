@@ -249,7 +249,8 @@ void BrainViewOverlay::update_layout(const LayoutInput& input, const TextMetrics
         Label& info = m_infos[static_cast<std::size_t>(vp)];
 
         const int preset = vp < static_cast<int>(input.presets.size()) ? input.presets[static_cast<std::size_t>(vp)] : 0;
-        name.text = std::string(view_preset_name(clamp_view_preset(preset)));
+        const bool named = vp < std::ssize(input.names) && !input.names[static_cast<std::size_t>(vp)].empty();
+        name.text = named ? input.names[static_cast<std::size_t>(vp)] : std::string(view_preset_name(clamp_view_preset(preset)));
 
         const PixelRect pane = layout.slot_rect(slot, pane_count, area);
         const PixelSize name_size = label_size(style(Item::ViewportNameLabel, name.selected), name.text, metrics);

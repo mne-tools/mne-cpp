@@ -261,6 +261,7 @@ void AnalyzeBrainScene::rebuild()
     m_headToMri = m_session.head_to_mri().has_value();
     m_preset.clear();
     m_hemisphere.clear();
+    m_viewportDirections.clear();
     m_electrodes.reset();
 
     const AnalyzeSubject& subject = m_session.subject();
@@ -655,16 +656,28 @@ void AnalyzeBrainScene::apply_view()
     if (views != m_views) {
         m_view->setViewCount(views);
         m_views = views;
+        m_viewportDirections.clear();
     }
     if (views == 1) {
         m_view->setVisualizationEditTarget(-1);
         apply_view_target();
         return;
     }
+    // Each view looks from its direction along the subject's Talairach axes, as the single view; it is turned only when
+    // its direction changes, so a user's turn stays until the next direction
+    m_viewportDirections.resize(4);
     for (int i = 0; i < views; ++i) {
         m_view->setVisualizationEditTarget(i);
         apply_view_target();
-        m_view->setViewportCameraPreset(i, preset_of(state.viewport_presets.at(static_cast<std::size_t>(i)), state.hemisphere));
+        const std::string& direction = state.viewport_presets.at(static_cast<std::size_t>(i));
+        std::string& last = m_viewportDirections[static_cast<std::size_t>(i)];
+        if (last != direction + "/" + state.hemisphere) {
+            last = direction + "/" + state.hemisphere;
+            const Eigen::Quaternionf target = analyze_view_rotation(direction, state.hemisphere, m_session.subject().talairach_rotation);
+            // Named by the side it looks from (the medial view of both hemispheres sees the right one from the right)
+            const std::string name(viz::view_preset_name(preset_of(direction, state.hemisphere)));
+            m_view->setViewportCameraRotation(i, target * viz::perspective_preset_rotation().inverse(), name);
+        }
     }
     // A drag turns the view under the pointer; the first is the one the controls name
     m_view->setVisualizationEditTarget(0);

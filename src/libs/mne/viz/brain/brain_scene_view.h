@@ -387,6 +387,12 @@ public:
     /** @param[in] index Pane. @param[in] preset Camera preset (0 top ... 6 right). @since 3.0.0 */
     void setViewportCameraPreset(int index, int preset);
 
+    /**
+     * Turns a pane as setInitialCameraRotation() turns the single view: in perspective, with @p rotation applied to the
+     * perspective preset, e.g. for a direction along a subject's own axes; @p name labels the pane. @since 3.0.0
+     */
+    void setViewportCameraRotation(int index, const Eigen::Quaternionf& rotation, const std::string& name);
+
     /** Resets the camera of the single view. @since 3.0.0 */
     void resetSingleViewCameraState();
 
@@ -874,6 +880,7 @@ private:
     static constexpr int kDefaultViewportCount = 4;      /**< Number of panes. */
     SubView m_singleView;                                /**< Render state of the single view. */
     std::vector<SubView> m_subViews;                     /**< Render state of each pane. */
+    std::vector<std::string> m_viewportNames;            /**< Label of each pane turned by setViewportCameraRotation(). */
     int m_visualizationEditTarget = -1;                  /**< Pane the setters act on, -1 for the single view. */
     ShaderMode m_brainShaderMode = ShaderMode::Standard; /**< Brain shader of the edited pane. */
     ShaderMode m_bemShaderMode = ShaderMode::Standard;   /**< BEM shader of the edited pane. */

@@ -114,6 +114,7 @@ public:
         bool multi_view = false;            /**< Whether the view is split into panes. */
         std::span<const int> viewports;     /**< Viewport index of each pane, in slot order (multi view). */
         std::span<const int> presets;       /**< View preset of each viewport. */
+        std::span<const std::string> names; /**< Name of each viewport instead of its preset's, where not empty. @since 3.0.0 */
         int edit_target = -1;               /**< Viewport being edited, -1 for the single view. */
         bool info_visible = true;           /**< Whether the FPS and info labels are shown. */
         const PaneLayout* layout = nullptr; /**< Pane layout; nullptr for a default layout. */

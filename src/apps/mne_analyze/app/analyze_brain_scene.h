@@ -193,6 +193,7 @@ private:
     bool m_headToMri = false;
     int m_fieldCondition = -1;
     int m_views = 1;                                     /**< The views of the brain tile shown. */
+    std::vector<std::string> m_viewportDirections;       /**< The direction and hemisphere each view was last turned to. */
     const ConnectivityNetwork* m_networkShown = nullptr; /**< The session's network the view holds. */
     double m_networkMax = 0.0;                           /**< Its largest |weight| between two nodes. */
 };

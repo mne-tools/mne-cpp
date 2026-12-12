@@ -1343,6 +1343,7 @@ void BrainSceneView::updateOverlayLayout()
     input.multi_view = m_viewMode == MultiView;
     input.viewports = viewports;
     input.presets = presets;
+    input.names = m_viewportNames;
     input.edit_target = m_visualizationEditTarget;
     input.info_visible = m_infoPanelVisible;
     input.layout = &m_interaction.layout();
@@ -1444,11 +1445,31 @@ void BrainSceneView::setViewportCameraPreset(int index, int preset)
         return;
     }
     preset = clamp_view_preset(preset);
+    if (index < std::ssize(m_viewportNames)) {
+        m_viewportNames[static_cast<std::size_t>(index)].clear();
+    }
     SubView& subView = m_subViews[static_cast<std::size_t>(index)];
     if (subView.preset == preset) {
         return;
     }
     subView.preset = preset;
+    saveMultiViewSettings();
+    updateOverlayLayout();
+    requestUpdate();
+}
+
+//=============================================================================================================
+
+void BrainSceneView::setViewportCameraRotation(int index, const Eigen::Quaternionf& rotation, const std::string& name)
+{
+    if (index < 0 || index >= std::ssize(m_subViews)) {
+        return;
+    }
+    SubView& subView = m_subViews[static_cast<std::size_t>(index)];
+    subView.preset = static_cast<int>(ViewPreset::Perspective);
+    subView.rotation = rotation;
+    m_viewportNames.resize(m_subViews.size());
+    m_viewportNames[static_cast<std::size_t>(index)] = name;
     saveMultiViewSettings();
     updateOverlayLayout();
     requestUpdate();
