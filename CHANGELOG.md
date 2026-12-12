@@ -3232,6 +3232,35 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 | Qt usage `mne_browse` | 4,180 tokens | `qt_free` |
 | coverage floor `src/apps/mne_browse` | 64 % | 80 % (measured 90.9 % locally) |
 
+### MNE Analyze has every capability of MNE Inspect, inspected beautifully (T16.3; N11)
+
+- Views: every FreeSurfer surface (pial, white, inflated, sphere, orig, smoothwm) and shading; each BEM layer on its
+  own and in a fixed colour; sensors by type and digitizer points by kind; the MEG field on the helmet and the MEG and
+  EEG field on the scalp with contour lines of both signs, equal to `mne.make_field_map(mode="accurate")` within
+  0.1 % of the largest value; playback of the estimate (0.25 to 4 times, real time, loop) with a scrubbable timeline
+  and switching between opened estimates; up to four views, each looking along the subject's Talairach axes; the
+  functional connectivity network of the label time courses (`mne_connectivity`, checked against the Pearson
+  correlation). New commands: `analyze.view.playback`, `shading`, `bem_layer`, `bem_color`, `sensors`, `digitizer`,
+  `field`, `views`, `viewport`, `network`, `analyze.results.show_estimate`, `analyze.connectivity.compute`.
+- Colour maps: one list in `mne_viz` (`colormap_names()`) for every selector and command, with a gradient swatch per
+  map; MNE-Python's figure maps added (`RdBu_r`, `coolwarm`, `magma`, `inferno`, `plasma`, `cividis`, `Reds`,
+  `Blues`) and every map equal to matplotlib's table at its 256 points, blended linearly between them.
+  **Breaking:** the maps are named as MNE-Python users know them (`hot`, `mne`, `viridis`, `viridis_r`, `jet`, `bone`,
+  `cool`, `red_blue`, `hot_negative_1`, `hot_negative_2`); `hot`, `mne` and `jet` now give matplotlib's colours (the
+  old `jet` differed by up to 33 levels) and values above the range white instead of wrapped colours.
+- Design pass of every inspection view: empty states with a hint, a wider file inspector and tag tree, opened files as
+  a full-width list, no peak position without a subject.
+- Workflow scenario `mne-analyze/inspect-files` (43 steps, a file of every kind); tests `test_viz_colormap_python`,
+  `test_analyze_view`.
+
+### Tests without Qt Test (TASK 26, D60; N11)
+
+Every test of Qt-free code runs on `mne_test.h`: tests on Qt Test 285 -> 10 (the doc shots, the resumed layout and
+the eight `test_viz_qt_*` tests test Qt code), Qt tokens in tests 40,304 -> 3,059. `mne::run_process` writes a
+program's standard input (`ProcessOptions::input`), removes environment variables and reports the process id;
+`common/child_process.h`, `common/call_recorder.h` and `common/test_files.h` help the tests; `port_qtest.py`
+converts what is left; `audit_tests.py` finds tests that start programs without `QProcess`.
+
 ### MNE Analyze: the Dipoles step; the mne_dipole_fit GUI retired (TASK 16, A5; N11)
 
 - The Dipoles step (`analyze.dipoles.fit`, `list`, `inspect`, `select`, `save`, `load`; the fit a background job with
