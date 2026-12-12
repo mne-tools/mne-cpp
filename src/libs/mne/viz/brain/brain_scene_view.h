@@ -388,8 +388,14 @@ public:
     void setViewportCameraPreset(int index, int preset);
 
     /**
-     * Turns a pane as setInitialCameraRotation() turns the single view: in perspective, with @p rotation applied to the
-     * perspective preset, e.g. for a direction along a subject's own axes; @p name labels the pane. @since 3.0.0
+     * Turns a pane as setInitialCameraRotation() turns the single view: in perspective, with the rotation applied to
+     * the perspective preset, e.g. for a direction along a subject's own axes.
+     *
+     * @param[in] index      Pane.
+     * @param[in] rotation   Camera rotation on top of the perspective preset.
+     * @param[in] name       Label of the pane instead of the preset's.
+     *
+     * @since 3.0.0
      */
     void setViewportCameraRotation(int index, const Eigen::Quaternionf& rotation, const std::string& name);
 
