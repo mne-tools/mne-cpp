@@ -56,7 +56,7 @@ Destructor.
 
 Start async STC file loading on a background thread.
 
-The thread maps the estimate on a copy of the geometry of the surfaces as they were loaded, so the surfaces may move meanwhile and their display transforms do not change where the estimate lands.
+The thread maps the estimate on a copy of the geometry of the surfaces as they were loaded, so the surfaces may move meanwhile and their display transforms do not change where the estimate lands. A loading in progress is cancelled, so the estimate asked for last is shown.
 
 **Parameters:**
 
@@ -81,6 +81,8 @@ The thread maps the estimate on a copy of the geometry of the surfaces as they w
 ### load(lhEstimate, rhEstimate, surfaces, activeSurfaceType, builder)
 
 Start the interpolation of estimates in memory on a background thread, on a copy of the geometry of the surfaces as they were loaded.
+
+A loading in progress is cancelled, so the estimate asked for last is shown.
 
 **Parameters:**
 

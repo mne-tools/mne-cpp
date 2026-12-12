@@ -133,6 +133,32 @@ all controls of a device; all or none.
 
 ---
 
+### set_admission(admission)
+
+Sets which entries the registry takes, for every entry added from now on and those it has: an entry the admission withholds is removed, or skipped by `add()` and `add_all()`, which succeed for the others; `find()`, `list()` and `to_json()` do not see it, and `invoke()` answers with the admission's error instead of unknown_command.
+
+So a profile of an application (e.g. one that only reads files) is a registry of fewer commands, whatever registers them and whenever.
+
+**Parameters:**
+
+- **admission** : *Admission*
+  Decides for each entry; empty admits every entry again (withheld ones stay gone).
+
+---
+
+### withheld(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  An entry id.
+
+**Returns:**
+
+- *std::optional&lt; [CommandError](/docs/api/engine/command-error) &gt;* — The error the admission gave the entry of this id when it withheld it; nullopt for an entry it took or one never added.
+
+---
+
 ### remove(id)
 
 **Parameters:**

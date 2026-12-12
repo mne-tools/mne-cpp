@@ -2,14 +2,15 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_visual_assets.py",
   "summary": {
-    "manifest_shots": 85,
-    "referenced_images": 85,
+    "manifest_shots": 91,
+    "referenced_images": 91,
     "referenced_without_producer": 0,
     "produced_without_consumer": 0,
     "implemented_kinds": [
       "mne_analyze_window",
       "mne_anonymize_window",
       "mne_browse_window",
+      "mne_inspect_window",
       "mne_scan_window",
       "widget_mockup"
     ],
@@ -912,6 +913,78 @@
       "producer": "implemented",
       "consumers": [
         "doc/website/docs/manual/browse-raw.mdx"
+      ]
+    },
+    {
+      "id": "mne-inspect/dspm",
+      "kind": "mne_inspect_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/inspect.mdx"
+      ]
+    },
+    {
+      "id": "mne-inspect/files",
+      "kind": "mne_inspect_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/inspect.mdx"
+      ]
+    },
+    {
+      "id": "mne-inspect/mri-dark",
+      "kind": "mne_inspect_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/inspect.mdx"
+      ]
+    },
+    {
+      "id": "mne-inspect/quick-view",
+      "kind": "mne_inspect_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/inspect.mdx"
+      ]
+    },
+    {
+      "id": "mne-inspect/raw",
+      "kind": "mne_inspect_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/inspect.mdx"
+      ]
+    },
+    {
+      "id": "mne-inspect/welcome",
+      "kind": "mne_inspect_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/inspect.mdx"
       ]
     },
     {

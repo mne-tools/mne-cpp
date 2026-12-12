@@ -286,6 +286,27 @@ Sets a handler called when the user closes a window of `open_window()` that is n
 
 ---
 
+### set_drop_handler(handler)
+
+Sets what runs when the user drops files on the main window, e.g.
+
+from the file manager.
+
+**Parameters:**
+
+- **handler** : *std::function&lt; void(const std::vector&lt; std::filesystem::path &gt; &files)&gt;*
+  Receives the files in the order dropped; empty: the window takes no drops.
+
+---
+
+### accepts_drops()
+
+**Returns:**
+
+- *bool* — Whether a drop handler is set, so the window takes files dropped on it.
+
+---
+
 ### show_detached_tiles(workspace, metrics)
 
 Shows the tiles that `workspace` detaches in windows of their own and docks a tile again when its window closes or its header asks for it.

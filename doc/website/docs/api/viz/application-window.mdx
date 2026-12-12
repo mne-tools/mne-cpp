@@ -230,6 +230,31 @@ Runs a task on the window's thread at its next `update()`; any thread may call i
 
 ---
 
+### accepts_drops()
+
+**Returns:**
+
+- *bool* — Whether the window takes files dropped on it (`drop_files()`); false by default.
+
+---
+
+### drop_files(files)
+
+The user dropped files on the window, e.g.
+
+from the file manager; ui.drop does it for scripts and agents.
+
+**Parameters:**
+
+- **files** : *const std::vector&lt; std::filesystem::path &gt; &*
+  The files in the order dropped.
+
+**Returns:**
+
+- *bool* — Whether the window took them; false by default.
+
+---
+
 ### last_frame_unchanged()
 
 **Returns:**

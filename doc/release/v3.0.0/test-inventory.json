@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 344,
+    "directories": 345,
     "registration": {
-      "unconditional": 337,
+      "unconditional": 338,
       "conditional": 4,
       "unregistered": 3
     },
@@ -19,8 +19,8 @@
     "requirements": {
       "freesurfer": 4,
       "python": 14,
-      "sample-data": 36,
-      "test-data": 124
+      "sample-data": 37,
+      "test-data": 125
     },
     "gui": 6,
     "with_qskip": 101,
@@ -133,6 +133,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -461,6 +462,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -789,6 +791,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -1117,6 +1120,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -1445,6 +1449,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -1773,6 +1778,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -8681,6 +8687,48 @@
       "registry_classes": [
         "ICALabel"
       ]
+    },
+    {
+      "name": "test_inspect_profile",
+      "cmake": "src/tests/test_inspect_profile/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "mne_inspect_registry",
+        "mne_inspect_headless",
+        "mne_inspect_qt",
+        "mne_inspect_sdl",
+        "mne_inspect_files",
+        "test_inspect_profile"
+      ],
+      "labels": [
+        "integration",
+        "requires-data",
+        "unit"
+      ],
+      "timeout": 300,
+      "requirements": [
+        "sample-data",
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
     },
     {
       "name": "test_inv_channel_selection",

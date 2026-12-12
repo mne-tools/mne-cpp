@@ -7,6 +7,7 @@
   ],
   "kept": {
     "viz/backends/qt": {
+      "Files dropped on the window": "WorkbenchWindow takes local files dropped on it from the file manager (dragEnterEvent, dropEvent) for viz::WorkbenchHost::set_drop_handler(), so MNE Inspect and MNE Analyze open what is dropped on them (D62, T27.1); this raised the viz/backends/qt ceilings once (tokens 1384 -> 1390, other 430 -> 436). The file a double click in Finder opens with the application (QFileOpenEvent to the application object) arrives the same way, so MNE Inspect is the default viewer of the files MNE reads; this raised them once more (tokens 1390 -> 1393, files 40 -> 41, global 271 -> 272, objects_signals 153 -> 154); test_viz_qt_render_surface_view, which sends drags, drops and file-open events to the window, 272 -> 313 tokens, one of them the Qt version check that picks the QPointF drag constructor of Qt 6.12 (the QPoint one is deprecated) over the QPoint one of Qt 6.10 and 6.11).",
       "Generic surface host (trace browser)": "RenderSurfaceView (kit/render_surface_view.h) hosts any Qt-free viz::RenderSurfaceClient in a QRhiWidget (events, ticks, tooltips, RhiFrameRenderer), so the raw data browsers can drop their Qt label, ruler and overview widgets for viz::TraceBrowserClient; it raises the viz/backends/qt ceilings once (tokens 4060 -> 4145, public header includes 113 -> 114); removing ChannelDataView with its label, ruler-free overview and RHI view widgets then lowered them to 3535 tokens, and removing RtFiffRawView with its table model and delegate to 3127.",
       "SVGWriter (QPaintEngine)": "Replaces QSvgGenerator so the vector export of widgets needs Qt Gui only; dropping the Qt Svg module raised the disp ceilings once (tokens 6025 -> 6159, public header includes 110 -> 112).",
       "QWindow hosts and scene viewports (phase 3)": "ChannelWindow (QWindow + QRhi swap chain) next to the ChannelRhiView QRhiWidget host, and SceneViewport replacing the QGraphicsView scenes, raised the disp ceilings once (tokens 4846 -> 4885, public header includes 82 -> 89); the QRhiWidget hosts go with phase 4.",
@@ -54,7 +55,7 @@
       "viz",
       "viz/backends/sdl"
     ],
-    "tokens": 1384,
+    "tokens": 1393,
     "gui_outside_design": []
   },
   "libraries": {
@@ -227,13 +228,13 @@
       "modules": []
     },
     "viz/backends/qt": {
-      "tokens": 1384,
+      "tokens": 1393,
       "by_category": {
-        "files": 40,
-        "global": 271,
+        "files": 41,
+        "global": 272,
         "gui": 362,
-        "objects_signals": 153,
-        "other": 430,
+        "objects_signals": 154,
+        "other": 436,
         "strings": 126,
         "time": 2
       },
@@ -1159,14 +1160,14 @@
       }
     },
     "summary": {
-      "units": 4,
+      "units": 5,
       "with_qt": [],
       "tokens": 0,
       "non_ui_tokens": 0,
       "ui_replaceable_tokens": 0,
       "ui_files": 0,
       "non_ui_files": 0,
-      "files": 94
+      "files": 99
     },
     "units": {
       "mne_analyze": {
@@ -1174,7 +1175,7 @@
         "by_category": {},
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
-        "files": 31,
+        "files": 33,
         "ui_files": 0,
         "non_ui_files": 0,
         "modules": []
@@ -1195,6 +1196,16 @@
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
         "files": 9,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "mne_inspect": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 3,
         "ui_files": 0,
         "non_ui_files": 0,
         "modules": []
@@ -2196,7 +2207,7 @@
       "test_wasm_multi_pass": "QRhi on WebAssembly (WebGL)"
     },
     "summary": {
-      "units": 344,
+      "units": 345,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -2225,8 +2236,8 @@
         "test_viz_qt_viewers3",
         "test_viz_qt_viewstate"
       ],
-      "tokens": 3059,
-      "testing_tokens": 1440
+      "tokens": 3103,
+      "testing_tokens": 1447
     },
     "units": {
       "test_acq_acquisition_device": {
@@ -2854,15 +2865,15 @@
         "modules": []
       },
       "test_doc_shots": {
-        "tokens": 236,
+        "tokens": 239,
         "by_category": {
           "containers": 2,
           "files": 29,
           "global": 29,
           "gui": 19,
           "objects_signals": 4,
-          "other": 10,
-          "strings": 80,
+          "other": 11,
+          "strings": 82,
           "testing": 56,
           "threads": 2,
           "time": 5
@@ -3718,6 +3729,14 @@
         "modules": []
       },
       "test_ica_label": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_inspect_profile": {
         "tokens": 0,
         "by_category": {},
         "files": 1,
@@ -4892,17 +4911,17 @@
         ]
       },
       "test_viz_qt_render_surface_view": {
-        "tokens": 272,
+        "tokens": 313,
         "by_category": {
           "containers": 1,
-          "files": 7,
-          "global": 26,
+          "files": 8,
+          "global": 40,
           "gui": 46,
           "logging": 2,
           "objects_signals": 4,
-          "other": 30,
-          "strings": 24,
-          "testing": 132
+          "other": 46,
+          "strings": 27,
+          "testing": 139
         },
         "files": 1,
         "qt_files": 1,

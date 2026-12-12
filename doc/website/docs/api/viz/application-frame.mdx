@@ -141,6 +141,15 @@ Shows a short message in the window.
 
 ---
 
+### set_drop_handler(handler)
+
+**Parameters:**
+
+- **handler** : *std::function&lt; void(const std::vector&lt; std::filesystem::path &gt; &files)&gt;*
+  Opens the files the user drops on the window (or ui.drop drops), e.g. with the application's command that opens a file; empty: the window takes no drops.
+
+---
+
 ### set_inspect_handler(handler)
 
 **Parameters:**
@@ -434,6 +443,31 @@ Runs a task on the window's thread at its next `update()`; any thread may call i
 **Returns:**
 
 - *bool* — Whether the last frame the root drew had no damage; false by default.
+
+---
+
+### accepts_drops()
+
+**Returns:**
+
+- *bool* — Whether the window takes files dropped on it (`drop_files()`); false by default.
+
+---
+
+### drop_files(files)
+
+The user dropped files on the window, e.g.
+
+from the file manager; ui.drop does it for scripts and agents.
+
+**Parameters:**
+
+- **files** : *const std::vector&lt; std::filesystem::path &gt; &*
+  The files in the order dropped.
+
+**Returns:**
+
+- *bool* — Whether the window took them; false by default.
 
 ---
 

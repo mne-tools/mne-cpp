@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 341,
+      "registered": 342,
       "conditional": 4,
       "unregistered": 3,
       "without_labels": 0,
@@ -138,6 +138,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -292,6 +293,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -446,6 +448,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -600,6 +603,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -754,6 +758,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -908,6 +913,7 @@
           "test_hpi_fit_integration",
           "test_hpi_model_parameters",
           "test_hpi_sensor_set",
+          "test_inspect_profile",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -990,7 +996,7 @@
       "registered_test_percent": 88.98
     },
     "G4_screenshots": {
-      "referenced_images": 85,
+      "referenced_images": 91,
       "referenced_without_producer": 0,
       "doc_shots_run_in_ci": true,
       "placeholder_workflows": 0,
@@ -1041,7 +1047,7 @@
         "qt_by_design": [
           "viz/backends/qt"
         ],
-        "tokens_by_design": 1384,
+        "tokens_by_design": 1393,
         "with_qt_outside_design": []
       },
       "tools": {
@@ -1056,7 +1062,7 @@
         "with_qt_outside_window": []
       },
       "applications": {
-        "count": 4,
+        "count": 5,
         "tokens": 0,
         "non_ui_tokens": 0,
         "ui_files": 0,

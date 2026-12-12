@@ -255,6 +255,22 @@ to ask before a recording would end.
 
 ---
 
+### setDropHandler(handler, accepts)
+
+Lets the window take files dropped on it, e.g.
+
+from the file manager.
+
+**Parameters:**
+
+- **handler** : *std::function&lt; void(const std::vector&lt; std::filesystem::path &gt; &files)&gt;*
+  Receives the local files dropped, in their order, and a file the desktop opens with the application (a double click in Finder); empty: the window takes no drops.
+
+- **accepts** : *std::function&lt; bool()&gt;*
+  Whether drops are taken now; empty: always while there is a handler.
+
+---
+
 ### screens()
 
 **Returns:**
