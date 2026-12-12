@@ -1427,12 +1427,13 @@ void test_control_channel(const std::filesystem::path& dir)
 
 void test_jobs(const std::filesystem::path& dir)
 {
-    // A long command plans on the application's thread, works on its own and applies its result on the application's thread
+    // A long command plans on the application's thread, works on its own and applies its result on the application's thread.
+    // The state the work reads is declared before the application, so it outlives the job the application joins at the end.
+    std::atomic<bool> release{false};
+    std::atomic<std::thread::id> workedOn;
+    std::thread::id finishedOn;
     CounterApplication counter(dir / "jobs");
     Application& application = counter.application;
-    std::atomic<bool> release{false};
-    std::thread::id workedOn;
-    std::thread::id finishedOn;
     CommandEntry entry;
     entry.id = "example.count_slowly";
     entry.label = "Count slowly";
