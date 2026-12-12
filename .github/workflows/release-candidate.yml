@@ -10,6 +10,7 @@ name: Release Candidate
 # G8 from the pinned onboarding results. The evidence bundle of a GO is kept as
 # an artifact, and the Approve job records who released which commit. Only then
 # is main fast-forwarded to exactly that commit and tagged (Release-Process.md).
+# Agents run the workflow scenarios alongside (not a gate, TASK 23).
 
 on:
   workflow_dispatch:
@@ -118,6 +119,22 @@ jobs:
         else
           echo "## NO-GO: a release gate failed for $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
         fi
+
+  # Agents on the workflow scenarios before the release (TASK 23, T23.3): 2 runs
+  # per scenario; the report is compared with the previous release's baseline
+  # and becomes doc/release/v<version>/agent-baseline.json
+  # (scripts/workflows/compare_agent_report.py --write-baseline). Not a gate.
+  WorkflowAgent:
+    if: github.ref == 'refs/heads/staging'
+    uses: ./.github/workflows/_reusable-workflow-agent.yml
+    permissions:
+      contents: read
+      models: read
+      issues: write
+    with:
+      runs: 2
+      file_issues: true
+    secrets: inherit
 
   Approve:
     needs: Gates

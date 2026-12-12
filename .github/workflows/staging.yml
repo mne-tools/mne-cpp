@@ -569,6 +569,23 @@ jobs:
     uses: ./.github/workflows/_reusable-workflow-scenarios.yml
     secrets: inherit
 
+  # ── Agents on the workflow scenarios (TASK 23, T23.3) ─────────────────────
+  # Nightly, when staging moved: a model of GitHub Models reaches every
+  # scenario's goals over MCP from the registry alone (1 run per scenario);
+  # the replay expectations decide. Stuck points become issues (agent-workflow).
+  WorkflowAgent:
+    needs: Changes
+    if: ${{ github.event_name == 'schedule' && needs.Changes.outputs.release == 'true' }}
+    uses: ./.github/workflows/_reusable-workflow-agent.yml
+    permissions:
+      contents: read
+      models: read
+      issues: write
+    with:
+      runs: 1
+      file_issues: true
+    secrets: inherit
+
   # ── Website deployment (dev) ──────────────────────────────────────
   # Not tied to dev_build: a push that changes only sources or docs updates the site too.
   Website:
