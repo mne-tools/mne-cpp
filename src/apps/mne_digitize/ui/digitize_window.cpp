@@ -171,7 +171,7 @@ EngineExpected<void> mne::register_digitize_commands(viz::Application& applicati
                                      [&session](viz::ApplicationSession& document) {
                                          const JSONObject section = document.section("digitize");
                                          if (!section.empty()) {
-                                             (void)session.from_json(section);
+                                             static_cast<void>(session.from_json(section));
                                          }
                                      });
     return {};

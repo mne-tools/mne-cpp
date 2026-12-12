@@ -354,13 +354,13 @@ void DigitizeSession::poll()
     std::vector<StylusSample> pressed = std::exchange(m_pressed, {});
     for (const StylusSample& sample : pressed) {
         const DigitizationTarget target = m_digitization.next_target();
-        (void)edit("digitize.take", std::format("Take {}", target.label), [&sample](HeadDigitization& digitization) -> Expected<void> {
+        static_cast<void>(edit("digitize.take", std::format("Take {}", target.label), [&sample](HeadDigitization& digitization) -> Expected<void> {
             Expected<std::size_t> taken = digitization.take(sample);
             if (!taken) {
                 return std::unexpected(taken.error());
             }
             return {};
-        });
+        }));
     }
     if (m_stylus && (!before || before->stylus != m_stylus->stylus)) {
         notify(Change::Stylus);

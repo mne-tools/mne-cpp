@@ -569,7 +569,7 @@ std::vector<CommandEntry> mne::digitize_commands(DigitizeSession& session)
         Isometry3d motion = Isometry3d::Identity();
         motion.translate(vector_of("head_motion_mm", 1e-3));
         motion.rotate(AngleAxisd(degrees.z(), Vector3d::UnitZ()) * AngleAxisd(degrees.y(), Vector3d::UnitY()) * AngleAxisd(degrees.x(), Vector3d::UnitX()));
-        (void)s->move_simulated_head(motion, vector_of("reference_slip_mm", 1e-3));
+        static_cast<void>(s->move_simulated_head(motion, vector_of("reference_slip_mm", 1e-3)));
         const SimulatedDigitizer* simulated = s->simulated();
         const auto flat = [](const Isometry3d& transform) {
             JSONArray values;
