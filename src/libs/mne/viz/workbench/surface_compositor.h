@@ -141,10 +141,7 @@ public:
      *
      * @since 3.0.0
      */
-    void set_offset(const Point& offset)
-    {
-        m_offset = offset;
-    }
+    void set_offset(const Point& offset);
 
     //=========================================================================================================
     /**
@@ -160,10 +157,7 @@ public:
      *
      * @since 3.0.0
      */
-    CursorShape cursor() const
-    {
-        return m_cursor;
-    }
+    CursorShape cursor() const;
 
 private:
     const RenderSurfaceClient& m_owner;
@@ -278,10 +272,7 @@ public:
      *
      * @since 3.0.0
      */
-    const GPUResources& resources() const
-    {
-        return m_resources;
-    }
+    const GPUResources& resources() const;
 
     //=========================================================================================================
     /**
@@ -319,10 +310,7 @@ public:
      *
      * @since 3.0.0
      */
-    std::uint64_t layer_draws() const
-    {
-        return m_layerDraws;
-    }
+    std::uint64_t layer_draws() const;
 
     //=========================================================================================================
     /**

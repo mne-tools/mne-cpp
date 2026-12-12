@@ -752,3 +752,31 @@ const std::vector<TileLayout::ParkedTile>& TileLayout::hidden() const
 {
     return m_hidden;
 }
+
+//=============================================================================================================
+
+const std::string& TileLayout::focused_tile() const
+{
+    return m_focus;
+}
+
+//=============================================================================================================
+
+bool TileLayout::empty() const
+{
+    return !m_root.has_value();
+}
+
+//=============================================================================================================
+
+const std::string& TileLayout::maximised() const
+{
+    return m_maximised;
+}
+
+//=============================================================================================================
+
+const std::vector<TileLayout::ParkedTile>& TileLayout::detached() const
+{
+    return m_detached;
+}

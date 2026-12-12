@@ -109,10 +109,7 @@ public:
      *
      * @since 3.0.0
      */
-    const std::vector<PaletteEntry>& entries() const
-    {
-        return m_entries;
-    }
+    const std::vector<PaletteEntry>& entries() const;
 
     //=========================================================================================================
     /**
@@ -130,10 +127,7 @@ public:
      *
      * @since 3.0.0
      */
-    const std::vector<std::string>& recent() const
-    {
-        return m_recent;
-    }
+    const std::vector<std::string>& recent() const;
 
     //=========================================================================================================
     /**
@@ -157,10 +151,7 @@ public:
      *
      * @since 3.0.0
      */
-    bool is_open() const
-    {
-        return m_open;
-    }
+    bool is_open() const;
 
     //=========================================================================================================
     /**
@@ -178,10 +169,7 @@ public:
      *
      * @since 3.0.0
      */
-    const std::string& query() const
-    {
-        return m_query;
-    }
+    const std::string& query() const;
 
     //=========================================================================================================
     /**
@@ -199,10 +187,7 @@ public:
      *
      * @since 3.0.0
      */
-    const std::string& composition() const
-    {
-        return m_composition;
-    }
+    const std::string& composition() const;
 
     //=========================================================================================================
     /**
@@ -219,10 +204,7 @@ public:
      *
      * @since 3.0.0
      */
-    const std::vector<int>& results() const
-    {
-        return m_results;
-    }
+    const std::vector<int>& results() const;
 
     //=========================================================================================================
     /**
@@ -230,10 +212,7 @@ public:
      *
      * @since 3.0.0
      */
-    int selected() const
-    {
-        return m_selected;
-    }
+    int selected() const;
 
     //=========================================================================================================
     /**
@@ -296,10 +275,7 @@ public:
      *
      * @since 3.0.0
      */
-    const Rect& card_rect() const
-    {
-        return m_card;
-    }
+    const Rect& card_rect() const;
 
     //=========================================================================================================
     /**
@@ -307,10 +283,7 @@ public:
      *
      * @since 3.0.0
      */
-    std::uint64_t revision() const
-    {
-        return m_revision;
-    }
+    std::uint64_t revision() const;
 
     //=========================================================================================================
     /**

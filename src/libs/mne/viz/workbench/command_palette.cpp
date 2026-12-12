@@ -588,3 +588,66 @@ DisplayList CommandPalette::draw(const Rect& layer, const Theme& theme, const Te
     painter.text(Rect{footer.right() - 200.0, footer.y, 184.0, footer.height}, count, hintFont, t.subtle_text, Align::Right | Align::VCenter);
     return canvas.take();
 }
+
+//=============================================================================================================
+
+const std::vector<PaletteEntry>& CommandPalette::entries() const
+{
+    return m_entries;
+}
+
+//=============================================================================================================
+
+const std::vector<std::string>& CommandPalette::recent() const
+{
+    return m_recent;
+}
+
+//=============================================================================================================
+
+bool CommandPalette::is_open() const
+{
+    return m_open;
+}
+
+//=============================================================================================================
+
+const std::string& CommandPalette::query() const
+{
+    return m_query;
+}
+
+//=============================================================================================================
+
+const std::string& CommandPalette::composition() const
+{
+    return m_composition;
+}
+
+//=============================================================================================================
+
+const std::vector<int>& CommandPalette::results() const
+{
+    return m_results;
+}
+
+//=============================================================================================================
+
+int CommandPalette::selected() const
+{
+    return m_selected;
+}
+
+//=============================================================================================================
+
+const Rect& CommandPalette::card_rect() const
+{
+    return m_card;
+}
+
+//=============================================================================================================
+
+std::uint64_t CommandPalette::revision() const
+{
+    return m_revision;
+}

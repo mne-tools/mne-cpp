@@ -210,10 +210,7 @@ public:
      *
      * @since 3.0.0
      */
-    const std::string& focused_tile() const
-    {
-        return m_focus;
-    }
+    const std::string& focused_tile() const;
 
     //=========================================================================================================
     /**
@@ -239,10 +236,7 @@ public:
      *
      * @since 3.0.0
      */
-    bool empty() const
-    {
-        return !m_root.has_value();
-    }
+    bool empty() const;
 
     //=========================================================================================================
     /**
@@ -270,10 +264,7 @@ public:
      *
      * @since 3.0.0
      */
-    const std::string& maximised() const
-    {
-        return m_maximised;
-    }
+    const std::string& maximised() const;
 
     //=========================================================================================================
     /**
@@ -305,10 +296,7 @@ public:
      *
      * @since 3.0.0
      */
-    const std::vector<ParkedTile>& detached() const
-    {
-        return m_detached;
-    }
+    const std::vector<ParkedTile>& detached() const;
 
     //=========================================================================================================
     /**

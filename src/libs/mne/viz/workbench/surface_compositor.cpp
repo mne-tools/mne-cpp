@@ -120,6 +120,13 @@ void EmbeddedSurface::set_text_input(bool active, const Rect& caret)
 
 //=============================================================================================================
 
+void EmbeddedSurface::set_offset(const Point& offset)
+{
+    m_offset = offset;
+}
+
+//=============================================================================================================
+
 bool EmbeddedSurface::take_update()
 {
     return std::exchange(m_update, false);
@@ -527,4 +534,25 @@ void SurfaceCompositor::forget_layer(std::string_view key)
         m_resources.release(it->second.texture);
         m_layers.erase(it);
     }
+}
+
+//=============================================================================================================
+
+CursorShape EmbeddedSurface::cursor() const
+{
+    return m_cursor;
+}
+
+//=============================================================================================================
+
+const GPUResources& SurfaceCompositor::resources() const
+{
+    return m_resources;
+}
+
+//=============================================================================================================
+
+std::uint64_t SurfaceCompositor::layer_draws() const
+{
+    return m_layerDraws;
 }
