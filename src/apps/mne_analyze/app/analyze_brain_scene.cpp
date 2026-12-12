@@ -753,8 +753,10 @@ void AnalyzeBrainScene::apply_view_target()
         m_view->setBemVisible(name, (alignment && name == "head") || layer || (dipoleStep && name == "inner_skull") || (name == "head" && scalpField));
     }
     m_view->setSourceSpaceVisible(forward || (inHead && shown("source_space")));
-    // The network of the labels: the edges of at least a fraction of the strongest, in the cortex in the head
-    const bool networkShown = m_networkShown != nullptr && !anatomy && !alignment && !forward && !dipoleStep && inHead && shown("network");
+    // The network of the labels: the edges of at least a fraction of the strongest. It lies in the brain, so it is shown in
+    // the Labels step too (which hides what lies in the head), on every surface but the inflated one and the sphere
+    const bool inBrain = surface != "inflated" && surface != "sphere";
+    const bool networkShown = m_networkShown != nullptr && !anatomy && !alignment && !forward && !dipoleStep && inBrain && shown("network");
     if (m_networkShown != nullptr) {
         m_view->setNetworkVisible(networkShown);
         m_view->setNetworkThreshold(state.network_threshold * m_networkMax);
