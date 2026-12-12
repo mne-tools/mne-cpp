@@ -42,9 +42,11 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <mutex>
+#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -120,6 +122,32 @@ inline std::filesystem::path sibling_executable(std::string_view name)
 }
 
 //=============================================================================================================
+/**
+ * Runs a program and waits for it, as QProcess with QProcess::MergedChannels: its standard output and error arrive
+ * in one text, in the order the program wrote them.
+ *
+ * @param[in] program   The program; a bare name is looked up in PATH.
+ * @param[in] args      The arguments, passed verbatim.
+ * @param[in] options   Working directory, environment, timeout and standard input; ProcessOptions::on_output is
+ *                      replaced.
+ *
+ * @return What run_process() returned, with the merged output in ProcessResult::std_out.
+ *
+ * @since 3.0.0
+ */
+inline mne::ProcessResult run_process_merged(const std::filesystem::path& program, std::span<const std::string> args, mne::ProcessOptions options = {})
+{
+    std::string merged;
+    options.on_output = [&merged](mne::ProcessChannel, std::string_view data) {
+        merged.append(data);
+    };
+    mne::ProcessResult result = mne::run_process(program, args, options);
+    result.std_out = std::move(merged);
+    result.std_err.clear();
+    return result;
+}
+
+//=============================================================================================================
 /** The standard input of a ChildProcess. */
 enum class ChildInput
 {
@@ -171,6 +199,17 @@ public:
                 forward(channel, data);
             }
         };
+        auto started = std::move(own.on_started);
+        own.on_started = [this, started](std::int64_t pid) {
+            {
+                const std::scoped_lock lock(m_mutex);
+                m_pid = pid;
+            }
+            m_changed.notify_all();
+            if (started) {
+                started(pid);
+            }
+        };
         auto cancelled = std::move(own.cancelled);
         own.cancelled = [this, cancelled] {
             return m_kill.load() || (cancelled && cancelled());
@@ -219,6 +258,19 @@ public:
         std::unique_lock lock(m_mutex);
         m_changed.wait_for(lock, std::min(timeout, std::chrono::milliseconds(200)), [this] { return m_finished; });
         return !m_finished || m_result.started;
+    }
+
+    //=========================================================================================================
+    /**
+     * Waits until the program has started, as QProcess::processId() after waitForStarted().
+     *
+     * @return The process id, or 0 if it could not be started.
+     */
+    [[nodiscard]] std::int64_t process_id()
+    {
+        std::unique_lock lock(m_mutex);
+        m_changed.wait(lock, [this] { return m_pid != 0 || m_finished; });
+        return m_pid;
     }
 
     //=========================================================================================================
@@ -358,6 +410,7 @@ private:
     std::condition_variable m_changed;
     std::atomic<bool> m_kill = false;
     bool m_finished = false;
+    std::int64_t m_pid = 0;
     mne::ProcessResult m_result;
     std::string m_stdOut;
     std::string m_stdErr;

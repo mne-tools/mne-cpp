@@ -126,16 +126,24 @@ void append_quoted(std::wstring& line, const std::wstring& arg)
     line += L'"';
 }
 
-/** The caller's environment with @p overrides applied, as a CreateProcess block; empty when nothing changes. */
-std::wstring environment_block(const std::vector<std::pair<std::string, std::string>>& overrides)
+/** The caller's environment without @p removed and with @p overrides applied, as a CreateProcess block; empty when
+ *  nothing changes. */
+std::wstring environment_block(const std::vector<std::pair<std::string, std::string>>& overrides, const std::vector<std::string>& removed)
 {
-    if (overrides.empty())
+    if (overrides.empty() && removed.empty())
         return {};
     std::vector<std::wstring> entries;
     if (wchar_t* strings = GetEnvironmentStringsW()) {
         for (const wchar_t* p = strings; *p != L'\0'; p += std::wcslen(p) + 1)
             entries.emplace_back(p);
         FreeEnvironmentStringsW(strings);
+    }
+    for (const std::string& key : removed) {
+        const std::wstring wkey = widen(key);
+        std::erase_if(entries, [&](const std::wstring& entry) {
+            return entry.size() > wkey.size() && entry[wkey.size()] == L'=' &&
+                CompareStringOrdinal(entry.data(), static_cast<int>(wkey.size()), wkey.data(), static_cast<int>(wkey.size()), TRUE) == CSTR_EQUAL;
+        });
     }
     for (const auto& [key, value] : overrides) {
         const std::wstring wkey = widen(key);
@@ -349,7 +357,7 @@ ProcessResult mne::run_process(const std::filesystem::path& program, std::span<c
         line += L' ';
         append_quoted(line, widen(arg));
     }
-    std::wstring environment = environment_block(options.environment);
+    std::wstring environment = environment_block(options.environment, options.removed_environment);
 
     SECURITY_ATTRIBUTES inherit{sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
     HANDLE outRead = nullptr;
@@ -416,6 +424,8 @@ ProcessResult mne::run_process(const std::filesystem::path& program, std::span<c
     }
     CloseHandle(info.hThread);
     result.started = true;
+    if (options.on_started)
+        options.on_started(static_cast<std::int64_t>(info.dwProcessId));
 
     for (;;) {
         stdIn.feed(options);
@@ -490,12 +500,14 @@ ProcessResult mne::run_process(const std::filesystem::path& program, std::span<c
     std::vector<std::string> environment;
     std::vector<char*> envp;
     char** env = environ;
-    if (!options.environment.empty()) {
+    if (!options.environment.empty() || !options.removed_environment.empty()) {
         for (char** p = environ; *p != nullptr; ++p) {
             const std::string_view entry(*p);
-            const bool replaced = std::ranges::any_of(options.environment, [&](const auto& kv) {
-                return entry.size() > kv.first.size() && entry.starts_with(kv.first) && entry[kv.first.size()] == '=';
-            });
+            const auto named = [&entry](std::string_view key) {
+                return entry.size() > key.size() && entry.starts_with(key) && entry[key.size()] == '=';
+            };
+            const bool replaced = std::ranges::any_of(options.environment, [&](const auto& kv) { return named(kv.first); }) ||
+                std::ranges::any_of(options.removed_environment, named);
             if (!replaced)
                 environment.emplace_back(entry);
         }
@@ -523,6 +535,8 @@ ProcessResult mne::run_process(const std::filesystem::path& program, std::span<c
         return result;
     }
     result.started = true;
+    if (options.on_started)
+        options.on_started(static_cast<std::int64_t>(pid));
 
     std::array<int, 2> fds{out[0], err[0]};
     int status = 0;

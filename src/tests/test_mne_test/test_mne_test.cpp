@@ -214,6 +214,7 @@ public:
         options.environment = {{"MNE_TEST_RUN_CHILD", "1"}};
         mne::test::ChildProcess child(mne::test::sibling_executable("test_mne_test"), {}, options);
         MNE_VERIFY(child.wait_for_started());
+        MNE_VERIFY(child.process_id() > 0);
         MNE_VERIFY2(child.wait_for_output("ready", std::chrono::seconds(30)), child.output());
         MNE_VERIFY(child.running());
         MNE_VERIFY(child.wait_for_more_output(0, std::chrono::milliseconds(10)));

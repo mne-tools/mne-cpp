@@ -64,9 +64,11 @@ struct BASESHARED_EXPORT ProcessOptions
 {
     std::filesystem::path working_dir;                               /**< Working directory; empty keeps the caller's. */
     std::vector<std::pair<std::string, std::string>> environment;    /**< Variables added to or replacing the caller's. */
+    std::vector<std::string> removed_environment;                    /**< Variables of the caller's left out (since 3.0.0). */
     std::optional<std::chrono::milliseconds> timeout;                /**< Kill the program after this long; none waits. */
     std::function<void(ProcessChannel, std::string_view)> on_output; /**< Receives output as it arrives instead of the result. */
     std::function<bool()> cancelled;                                 /**< Asked while the program runs; true kills it (since 3.0.0). */
+    std::function<void(std::int64_t)> on_started;                    /**< Receives the process id once the program runs (since 3.0.0). */
 
     /**
      * The program's standard input, asked while it runs: appends what to write next to its argument and returns

@@ -497,6 +497,22 @@ inline std::string home_path()
 
 //=============================================================================================================
 /**
+ * An environment variable of this process, as Qt's qEnvironmentVariable().
+ *
+ * @param[in] name   The variable.
+ *
+ * @return Its value, or an empty string if it is not set.
+ *
+ * @since 3.0.0
+ */
+inline std::string environment_variable(const std::string& name)
+{
+    const char* value = std::getenv(name.c_str()); // NOLINT(concurrency-mt-unsafe): read-only, tests change it before threads start
+    return value != nullptr ? value : "";
+}
+
+//=============================================================================================================
+/**
  * Sets an environment variable of this process, as Qt's qputenv(); for the settings folder or the data a test points
  * the code under test to.
  *

@@ -130,6 +130,8 @@ int child(int argc, char* argv[])
             std::fflush(stdout);
         }
         put(stdout, "end\n");
+    } else if (mode == "pid") {
+        put(stdout, std::to_string(current_process_id()));
     } else if (mode == "args") {
         for (int i = 3; i < argc; ++i) {
             put(stdout, argv[i]);
@@ -178,6 +180,8 @@ public:
     void capturesBothStreamsAndTheExitCode();
     void passesArgumentsVerbatim();
     void setsEnvironmentAndWorkingDirectory();
+    void removesEnvironmentVariables();
+    void reportsTheProcessId();
     void streamsOutputToTheCallback();
     void killsAProgramThatTimesOut();
     void killsAProgramThatIsCancelled();
@@ -243,6 +247,36 @@ void TestBaseProcess::setsEnvironmentAndWorkingDirectory()
     const ProcessResult result = runChild({"cwd"}, options);
     MNE_VERIFY(result.ok());
     MNE_COMPARE(std::filesystem::canonical(path_from_utf8(result.std_out)), expected);
+}
+
+//=============================================================================================================
+
+void TestBaseProcess::removesEnvironmentVariables()
+{
+    set_environment("MNE_TEST_PROCESS_REMOVED", "inherited");
+    MNE_COMPARE(runChild({"env", "MNE_TEST_PROCESS_REMOVED"}).std_out, std::string("inherited"));
+    ProcessOptions options;
+    options.removed_environment = {"MNE_TEST_PROCESS_REMOVED"};
+    MNE_COMPARE(runChild({"env", "MNE_TEST_PROCESS_REMOVED"}, options).std_out, std::string("<unset>"));
+    // A variable removed and set again has the new value
+    options.environment = {{"MNE_TEST_PROCESS_REMOVED", "replaced"}};
+    MNE_COMPARE(runChild({"env", "MNE_TEST_PROCESS_REMOVED"}, options).std_out, std::string("replaced"));
+    set_environment("MNE_TEST_PROCESS_REMOVED", "");
+}
+
+//=============================================================================================================
+
+void TestBaseProcess::reportsTheProcessId()
+{
+    std::int64_t started = 0;
+    ProcessOptions options;
+    options.on_started = [&started](std::int64_t pid) {
+        started = pid;
+    };
+    const ProcessResult result = runChild({"pid"}, options);
+    MNE_VERIFY(result.ok());
+    MNE_VERIFY(started > 0);
+    MNE_COMPARE(result.std_out, std::to_string(started));
 }
 
 //=============================================================================================================
@@ -564,7 +598,7 @@ int main(int argc, char* argv[])
     if (argc > 1 && std::string_view(argv[1]) == kChild)
         return child(argc, argv);
     using MneTestSuite = TestBaseProcess;
-    return mne::test::run<TestBaseProcess>("TestBaseProcess", {MNE_TEST(capturesBothStreamsAndTheExitCode), MNE_TEST(passesArgumentsVerbatim), MNE_TEST(setsEnvironmentAndWorkingDirectory), MNE_TEST(streamsOutputToTheCallback), MNE_TEST(killsAProgramThatTimesOut), MNE_TEST(killsAProgramThatIsCancelled), MNE_TEST(reportsAMissingProgram), MNE_TEST(reportsACrash), MNE_TEST(writesTheStandardInput), MNE_TEST(startsADetachedProgram), MNE_TEST(reportsAMissingDetachedProgram), MNE_TEST(knowsWhichProcessesRun), MNE_TEST(terminatesAProcess), MNE_TEST(findsTheSettingsFolder), MNE_TEST(opensOnlyAPathThatExists), MNE_TEST(describesTheHostLikeQSysInfo), MNE_TEST(measuresThePeakMemory), MNE_TEST(listsTheHardwareAddressesTheSystemReports)}, argc, argv);
+    return mne::test::run<TestBaseProcess>("TestBaseProcess", {MNE_TEST(capturesBothStreamsAndTheExitCode), MNE_TEST(passesArgumentsVerbatim), MNE_TEST(setsEnvironmentAndWorkingDirectory), MNE_TEST(removesEnvironmentVariables), MNE_TEST(reportsTheProcessId), MNE_TEST(streamsOutputToTheCallback), MNE_TEST(killsAProgramThatTimesOut), MNE_TEST(killsAProgramThatIsCancelled), MNE_TEST(reportsAMissingProgram), MNE_TEST(reportsACrash), MNE_TEST(writesTheStandardInput), MNE_TEST(startsADetachedProgram), MNE_TEST(reportsAMissingDetachedProgram), MNE_TEST(knowsWhichProcessesRun), MNE_TEST(terminatesAProcess), MNE_TEST(findsTheSettingsFolder), MNE_TEST(opensOnlyAPathThatExists), MNE_TEST(describesTheHostLikeQSysInfo), MNE_TEST(measuresThePeakMemory), MNE_TEST(listsTheHardwareAddressesTheSystemReports)}, argc, argv);
 }
 
 //=============================================================================================================

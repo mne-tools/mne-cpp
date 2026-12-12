@@ -893,7 +893,9 @@ void TestScanWindow::opensInItsHosts()
     }
     // The window attaches to the running service in each backend built, draws a few frames and quits; the service
     // keeps running
-    const ProcessOptions offscreen{.working_dir = {}, .environment = {{"QT_QPA_PLATFORM", "offscreen"}, {"SDL_VIDEODRIVER", "dummy"}}, .timeout = 120s, .on_output = {}, .cancelled = {}};
+    ProcessOptions offscreen;
+    offscreen.environment = {{"QT_QPA_PLATFORM", "offscreen"}, {"SDL_VIDEODRIVER", "dummy"}};
+    offscreen.timeout = 120s;
     const ProcessResult usage = run_process(mne_scan(), std::vector<std::string>{"--size", "1x1"}, offscreen);
     QCOMPARE(usage.exit_code, int(ScanExitUsage));
     QCOMPARE(run_process(mne_scan(), std::vector<std::string>{"--backend", "gtk"}, offscreen).exit_code, int(ScanExitUsage));
