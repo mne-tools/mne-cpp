@@ -567,8 +567,8 @@
         "src/tests/test_viz_render/data/sample.svg": "65c2237c92e95888bfc92b20bf3acc2f8a8e24123fd2a98ef27662671e0265ae",
         "src/tests/test_viz_render/data/sensor_layout.png": "fc09054d0743b037c1d078fb006eb8b335fed3d6fba418971c36326eaec9786e",
         "src/tests/test_viz_render/data/sensor_layout.svg": "d51aebfab510b4b32580ea5dc29b88765b4cda5e8e7396399d7cefa6214142d3",
-        "src/tests/test_viz_render/data/spline_plot.png": "72c57e8a260600838aded39adc739d76aa8188e5bf235bbcb1a02e0b2cd0b3b4",
-        "src/tests/test_viz_render/data/spline_plot.svg": "2b1ea4c4f13bfef529d0e40a21fc03c57e39a93815b3b66dcd8290acc4189f5a",
+        "src/tests/test_viz_render/data/spline_plot.png": "fd5b2b13e6a17ffddc3e521b2a2460e196636dc55ee6cc70fc07826b97aa8c57",
+        "src/tests/test_viz_render/data/spline_plot.svg": "0773987510e2ff45bc29876b57e762a19c213b6a1a89447432bee4ea1600d3d4",
         "src/tests/test_viz_render/data/vector_plot.png": "2541122b219b9b8b270ababab4d880f84c473551ceeb5c6a25eb6910110ede8b",
         "src/tests/test_viz_render/data/vector_plot.svg": "f4d3fc30fcb7a12d0868364ae0e27bb0187220085c7f1cacd75d38227423a20b"
       }

@@ -94,11 +94,13 @@ Color table_color(const std::array<std::uint32_t, 256>& table, double x)
     }
     const double position = std::clamp(x, 0.0, 1.0) * 255.0;
     const std::size_t index = std::min<std::size_t>(static_cast<std::size_t>(position), 254);
-    const double weight = position - static_cast<double>(index);
+    // The blend is in 16-bit fixed point, so that every platform rounds a channel the same way (a fused multiply-add
+    // in floating point rounds half-way colours differently)
+    const auto weight = static_cast<std::int64_t>(std::lround((position - static_cast<double>(index)) * 65536.0));
     const auto channel = [&table, index, weight](int shift) {
-        const double low = (table[index] >> shift) & 0xffu;
-        const double high = (table[index + 1] >> shift) & 0xffu;
-        return static_cast<std::uint8_t>(std::lround(low + (high - low) * weight));
+        const auto low = static_cast<std::int64_t>((table[index] >> shift) & 0xffu);
+        const auto high = static_cast<std::int64_t>((table[index + 1] >> shift) & 0xffu);
+        return static_cast<std::uint8_t>((low * 65536 + (high - low) * weight + 32768) >> 16);
     };
     return {channel(16), channel(8), channel(0)};
 }

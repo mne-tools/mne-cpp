@@ -3251,10 +3251,10 @@ void TestAcqDevices::testStreamingBoardMatchesBrainFlow_data()
 
 void TestAcqDevices::testStreamingBoardMatchesBrainFlow()
 {
-    MNE_FETCH(std::string, address);
 #if defined(_WIN32)
     MNE_SKIP("the free port is found with POSIX sockets");
 #else
+    MNE_FETCH(std::string, address);
     // BrainFlow's synthetic board streams to us while BrainFlow keeps its own copy: both must agree sample by sample
     const std::filesystem::path python = mne::test::find_executable("python3");
     if (python.empty()) {
