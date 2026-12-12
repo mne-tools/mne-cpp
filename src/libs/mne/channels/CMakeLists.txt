@@ -39,11 +39,14 @@ add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 include(${CMAKE_CURRENT_LIST_DIR}/../../../../cmake/MneWarnings.cmake)
 mne_warn_on_narrowing(${PROJECT_NAME})
 
-# MNE-Python's standard_1005 electrode table, behind make_standard_montage(), embedded as a string literal
-set(_elc "${CMAKE_CURRENT_SOURCE_DIR}/data/standard_1005.elc")
-file(READ "${_elc}" STANDARD_1005_ELC)
-file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/standard_1005_elc.inc" CONTENT "R\"elc(@STANDARD_1005_ELC@)elc\"\n" @ONLY)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_elc}")
+# MNE-Python's standard_1005 and standard_1020 electrode tables, behind make_standard_montage(), embedded as string
+# literals
+foreach(_table 1005 1020)
+    set(_elc "${CMAKE_CURRENT_SOURCE_DIR}/data/standard_${_table}.elc")
+    file(READ "${_elc}" STANDARD_ELC)
+    file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/standard_${_table}_elc.inc" CONTENT "R\"elc(@STANDARD_ELC@)elc\"\n" @ONLY)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_elc}")
+endforeach()
 
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../..> $<INSTALL_INTERFACE:include>)
 target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")

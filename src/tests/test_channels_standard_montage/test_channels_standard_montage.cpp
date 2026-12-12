@@ -64,7 +64,8 @@ class TestStandardMontage
 public:
     void testMontage1020Count()
     {
-        MNE_COMPARE(montage("standard_1020").ch_names.size(), std::size_t(21));
+        // mne.channels.make_standard_montage("standard_1020") of MNE-Python 1.11 holds 94 electrodes
+        MNE_COMPARE(montage("standard_1020").ch_names.size(), std::size_t(94));
     }
 
     void testMontage1010Count()
@@ -78,6 +79,8 @@ public:
         MNE_COMPARE(names.front(), std::string("Fp1"));
         MNE_VERIFY(std::ranges::find(names, "Cz") != names.end());
         MNE_VERIFY(std::ranges::find(names, "A2") != names.end());
+        MNE_VERIFY(std::ranges::find(names, "T3") != names.end());
+        MNE_COMPARE(names.back(), std::string("A2"));
     }
 
     void testFiducialsAreCardinalPoints()
@@ -91,6 +94,11 @@ public:
         }
         MNE_VERIFY(find("Nz") && find("LPA") && find("RPA"));
         MNE_VERIFY(find("LPA")->x() < 0.0 && find("RPA")->x() > 0.0);
+        // As in MNE-Python, the cardinal points are the fiducials of fsaverage (mne.coreg.get_mni_fiducials), not the
+        // Nz, LPA and RPA of the table
+        MNE_VERIFY((*find("Nz") - Vector3d(0.0014676303835585713, 0.08506715297698975, -0.03483611345291138)).norm() < 1e-9);
+        MNE_VERIFY((*find("LPA") - Vector3d(-0.08061611652374268, -0.02908875234425068, -0.04131076857447624)).norm() < 1e-9);
+        MNE_VERIFY((*find("RPA") - Vector3d(0.08436284959316254, -0.02850276418030262, -0.041277434676885605)).norm() < 1e-9);
         // In standard_1005 the fiducials are not electrodes
         const StringList names = montage("standard_1005").ch_names;
         MNE_VERIFY(std::ranges::find(names, "LPA") == names.end());
@@ -141,12 +149,24 @@ public:
             MNE_VERIFY(pos);
             MNE_VERIFY2((*pos - position).norm() < 1e-7, name.c_str());
         }
-        // The smaller systems are subsets of the same table
+        // The smaller systems share the positions of the same table; standard_1020 adds O9 and O10 of its own, at the
+        // positions of MNE-Python's standard_1020.elc
         for (const std::string_view kind : {"standard_1020", "standard_1010"}) {
             const DigMontage subset = montage(kind);
             const std::vector<Vector3d> positions = electrode_positions(subset);
             for (std::size_t k = 0; k < subset.ch_names.size(); ++k) {
                 const auto pos = find(subset.ch_names[k]);
+                if (kind == "standard_1020" && (subset.ch_names[k] == "O9" || subset.ch_names[k] == "O10")) {
+                    MNE_VERIFY(!pos);
+                    const Vector3d want = subset.ch_names[k] == "O9" ? Vector3d(-0.0298184, -0.11457, -0.029216) : Vector3d(0.0297416, -0.11426, -0.029256);
+                    MNE_VERIFY2((positions[k] - want).norm() < 1e-7, subset.ch_names[k].c_str());
+                    continue;
+                }
+                if (subset.ch_names[k] == "Nz") {
+                    // The electrode Nz of standard_1010 is the table's, not the cardinal point of fsaverage
+                    MNE_VERIFY((positions[k] - Vector3d(0.0000083, 0.086811, -0.039983)).norm() < 1e-7);
+                    continue;
+                }
                 MNE_VERIFY(pos);
                 MNE_COMPARE(positions[k], *pos);
             }

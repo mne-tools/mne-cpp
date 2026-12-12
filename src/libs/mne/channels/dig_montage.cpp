@@ -277,13 +277,14 @@ std::optional<Vector3d> recordPosition(const XmlRecord& record, const std::array
     return r;
 }
 
-// MNE-Python's standard_1005.elc, embedded by CMake from data/standard_1005.elc
+// MNE-Python's standard_1005.elc and standard_1020.elc, embedded by CMake from data/
 constexpr std::string_view standard1005Elc =
 #include "standard_1005_elc.inc"
     ;
 
-constexpr auto names1020 = std::to_array<std::string_view>({"Fp1", "Fp2", "F7", "F3", "Fz", "F4", "F8", "T7", "C3", "Cz", "C4",
-                                                            "T8", "P7", "P3", "Pz", "P4", "P8", "O1", "O2", "A1", "A2"});
+constexpr std::string_view standard1020Elc =
+#include "standard_1020_elc.inc"
+    ;
 
 constexpr auto names1010 = std::to_array<std::string_view>({"Fp1", "Fp2", "F7", "F3", "Fz", "F4", "F8", "T7", "C3", "Cz", "C4", "T8", "P7", "P3", "Pz", "P4", "P8", "O1", "O2",
                                                             "A1", "A2", "AF7", "AF3", "AFz", "AF4", "AF8", "F5", "F1", "F2", "F6", "FT7", "FC5", "FC3", "FC1", "FCz", "FC2",
@@ -291,21 +292,40 @@ constexpr auto names1010 = std::to_array<std::string_view>({"Fp1", "Fp2", "F7", 
                                                             "P1", "P2", "P6", "PO7", "PO3", "POz", "PO4", "PO8", "Oz", "FT9", "FT10", "TP9", "TP10", "Fpz", "Iz", "Nz", "F9",
                                                             "F10", "P9", "P10"});
 
-// Every position of standard_1005.elc in metres, fiducials included, read as mne's _mgh_or_standard does.
+// Every position of an embedded .elc table in metres, fiducials included, read as mne's _mgh_or_standard does.
+Montage elcTable(std::string_view elc, std::string_view name)
+{
+    Montage positions;
+    const auto montage = ASAElectrodeReader::parse_elc(elc);
+    if (!montage) {
+        Log::warning("[DigMontage] the built-in {} table is malformed", name);
+        return positions;
+    }
+    const std::vector<Vector3d> electrodes = mne::electrode_positions(*montage);
+    for (std::size_t k = 0; k < montage->ch_names.size(); ++k)
+        positions.addElectrode(montage->ch_names[k], electrodes[k]);
+    return positions;
+}
+
+// The fiducials of fsaverage in MNI coordinates (mne.coreg.get_mni_fiducials("fsaverage"), float32 in
+// mne/data/fsaverage/fsaverage-fiducials.fif): MNE-Python's standard montages take them as their cardinal points
+// instead of the Nz, LPA and RPA of their tables, so the montages fit trans="fsaverage"
+void useMniFiducials(Montage& montage)
+{
+    montage.lpa = Vector3d(-0.08061611652374268, -0.02908875234425068, -0.04131076857447624);
+    montage.nasion = Vector3d(0.0014676303835585713, 0.08506715297698975, -0.03483611345291138);
+    montage.rpa = Vector3d(0.08436284959316254, -0.02850276418030262, -0.041277434676885605);
+}
+
 const Montage& standard1005Table()
 {
-    static const Montage table = [] {
-        Montage positions;
-        const auto montage = ASAElectrodeReader::parse_elc(standard1005Elc);
-        if (!montage) {
-            Log::warning("[DigMontage] the built-in standard_1005 table is malformed");
-            return positions;
-        }
-        const std::vector<Vector3d> electrodes = mne::electrode_positions(*montage);
-        for (std::size_t k = 0; k < montage->ch_names.size(); ++k)
-            positions.addElectrode(montage->ch_names[k], electrodes[k]);
-        return positions;
-    }();
+    static const Montage table = elcTable(standard1005Elc, "standard_1005");
+    return table;
+}
+
+const Montage& standard1020Table()
+{
+    static const Montage table = elcTable(standard1020Elc, "standard_1020");
     return table;
 }
 
@@ -366,16 +386,21 @@ Expected<DigMontage> mne::make_standard_montage(std::string_view kind)
         }
         return picked;
     };
+    if (kind == "standard_1010") {
+        Montage picked = pick(names1010);
+        useMniFiducials(picked);
+        return makeDigMontage(std::move(picked));
+    }
     if (kind == "standard_1020")
-        return makeDigMontage(pick(names1020));
-    if (kind == "standard_1010")
-        return makeDigMontage(pick(names1010));
-    if (kind != "standard_1005")
+        montage = standard1020Table();
+    else if (kind != "standard_1005")
         return fail(ErrorCode::NotFound, "unknown standard montage {} (use standard_1020, standard_1010 or standard_1005)", kind);
-    // mne's standard_1005 montage: every electrode, the fiducials are the cardinal points
+    // mne's standard_1005 and standard_1020 montages: every electrode of the table but its fiducials, which give way to
+    // those of fsaverage
     montage.takeFiducial("Nz", montage.nasion);
     montage.takeFiducial("LPA", montage.lpa);
     montage.takeFiducial("RPA", montage.rpa);
+    useMniFiducials(montage);
     return makeDigMontage(std::move(montage));
 }
 

@@ -252,7 +252,7 @@ int main()
     const std::vector<Vector3d> positions = electrode_positions(montage1020);      // one per name of montage1020.ch_names
     //! [standard_montage_usage]
     const Vector3d cz = positions[static_cast<std::size_t>(index_of(montage1020.ch_names, "Cz"))];
-    ok &= expect(montage1020.ch_names.size() == 21 && montage1020.dig.size() == 24 && (cz - Vector3d(0.0004009, -0.009167, 0.100244)).norm() < 1e-7,
+    ok &= expect(montage1020.ch_names.size() == 94 && montage1020.dig.size() == 97 && (cz - Vector3d(0.0004009, -0.009167, 0.100244)).norm() < 1e-7,
                  std::format("10-20 montage: {} electrodes and 3 fiducials, Cz at (0.4, -9.2, 100.2) mm", montage1020.ch_names.size()));
 
     //! [layout_maker_usage]
