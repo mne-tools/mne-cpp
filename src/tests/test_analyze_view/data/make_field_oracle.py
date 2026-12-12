@@ -28,11 +28,9 @@ import mne
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parents[3] / "resources" / "data" / "MNE-sample-data"
 sys.path.insert(0, str(HERE.parents[3] / "scripts" / "parity"))
-from reference import check_reference  # noqa: E402
+from reference import require_reference  # noqa: E402
 
-errors, notes = check_reference()
-for line in errors + notes:
-    print(f"note: {line}")
+require_reference()
 
 mne.set_log_level("error")
 evoked = mne.read_evokeds(DATA / "MEG" / "sample" / "sample_audvis-ave.fif", condition=0, baseline=None, proj=True)

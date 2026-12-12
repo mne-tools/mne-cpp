@@ -11,13 +11,14 @@ Reds and Blues) the expected values are generated with matplotlib, as MNE-Python
 of matplotlib's table and a value just below each, and -0.25 and 1.25 (the colours of the ends; mne_viz's Viridis is
 transparent there and has no such points).
 
-The colours depend on matplotlib and MNE-Python alone (no computation of numpy or scipy enters them), so the file is
-generated with any numpy; the versions are recorded in it.
+The colours depend on matplotlib and MNE-Python alone (no computation of numpy or scipy enters them); the versions are
+recorded in the file.
 
 Run from this directory: python3 make_colormap_oracle.py
 """
 
 import json
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -26,6 +27,11 @@ from matplotlib import colormaps
 
 import mne
 from mne.viz.utils import mne_analyze_colormap
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts" / "parity"))
+from reference import require_reference  # noqa: E402
+
+require_reference()
 
 # The name of each map in mne_viz and the matplotlib map it is checked against
 MAPS = {
