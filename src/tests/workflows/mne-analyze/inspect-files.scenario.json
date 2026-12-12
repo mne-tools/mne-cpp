@@ -1,0 +1,1155 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-analyze/inspect-files",
+  "title": "Open and inspect a file of every kind MNE Analyze reads",
+  "description": "The file inspector of MNE Analyze, which replaced MNE Inspect (T16.3): raw, evoked, covariance, forward, inverse, source space, source estimate, BEM and BEM solution, transform, digitizer, dipoles (.dip and .bdip), surface, parcellation, label, MRI, electrodes and an MNA project of them all, each with what MNE-Python reads of it (the values are those of the file oracle of test_analyze_core), then the subject with the BEM around its cortex.",
+  "application": {
+    "name": "mne_analyze",
+    "theme": "light",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  "data": {
+    "requires": [
+      "MNE-sample-data",
+      "mne-cpp-test-data"
+    ],
+    "files": {
+      "raw": "resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif",
+      "evoked": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif",
+      "covariance": "resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-cov.fif",
+      "forward": "resources/data/mne-cpp-test-data/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif",
+      "inverse": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif",
+      "source_space": "resources/data/mne-cpp-test-data/subjects/sample/bem/sample-oct-6-src.fif",
+      "estimate": "resources/data/mne-cpp-test-data/Result/parity/compute_raw_inverse/ref-lh.stc",
+      "bem": "resources/data/mne-cpp-test-data/subjects/sample/bem/sample-1280-1280-1280-bem.fif",
+      "bem_solution": "resources/data/mne-cpp-test-data/subjects/sample/bem/sample-5120-bem-sol.fif",
+      "transform": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+      "dipoles": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_set1.dip",
+      "dipoles_xfit": "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
+      "surface": "resources/data/mne-cpp-test-data/subjects/sample/surf/lh.white",
+      "parcellation": "resources/data/mne-cpp-test-data/subjects/sample/label/lh.aparc.annot",
+      "label": "resources/data/mne-cpp-test-data/subjects/sample/label/lh.V1.label",
+      "mri": "resources/data/MNE-sample-data/subjects/sample/mri/T1.mgz",
+      "electrodes": "resources/data/mne-cpp-test-data/BIDS/sub-01/ses-01/ieeg/sub-01_ses-01_electrodes.tsv",
+      "subjects": "resources/data/MNE-sample-data/subjects"
+    }
+  },
+  "oracles": {
+    "files": {
+      "file": "src/tests/test_analyze_core/data/file_oracle.json",
+      "generator": "src/tests/test_analyze_core/data/make_file_oracle.py",
+      "mne_python": "1.11.0"
+    }
+  },
+  "agent": {
+    "goal": "Open one file of every kind MNE Analyze reads from the MNE sample data and the test data, check what each holds against what MNE-Python reads, keep them as a project, and look at the BEM around the sample subject's cortex."
+  },
+  "steps": [
+    {
+      "id": "open-raw",
+      "goal": "Open the truncated raw recording of the sample data",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:raw}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "raw"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "tiles_visible": [
+            "files"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inspect-raw",
+      "goal": "See what the raw recording holds: channels, samples, rate and digitized points",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "raw"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/2/value",
+          "contains": "6007 samples"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "12900"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/4/value",
+          "contains": "376"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/5/value",
+          "contains": "300.307 Hz"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/7/value",
+          "contains": "MEG 2443, EEG 053"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/9/value",
+          "contains": "146"
+        },
+        {
+          "kind": "value",
+          "pointer": "/frames/2/frame",
+          "contains": "head"
+        },
+        {
+          "kind": "value",
+          "pointer": "/frames/0/frame",
+          "contains": "device"
+        }
+      ]
+    },
+    {
+      "id": "open-evoked",
+      "goal": "Open the evoked responses of the sample data",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:evoked}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "evoked"
+        }
+      ]
+    },
+    {
+      "id": "inspect-evoked",
+      "goal": "See the conditions of the evoked responses with their averages and times",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "evoked"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/2/value",
+          "contains": "4"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "55 averaged, -200 to 499 ms"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/4/value",
+          "contains": "61 averaged"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/5/value",
+          "contains": "67 averaged"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/6/value",
+          "contains": "58 averaged"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/7/value",
+          "contains": "376"
+        },
+        {
+          "kind": "screenshot",
+          "name": "evoked-butterfly",
+          "tile": "evoked",
+          "expected_anatomy": "Butterfly plot of the 203 good gradiometers of Left Auditory in fT/cm, the baseline shaded before 0 ms and the N100m deflection at about 90 ms after the stimulus"
+        }
+      ]
+    },
+    {
+      "id": "open-covariance",
+      "goal": "Open the noise covariance of the sample data",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:covariance}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "covariance"
+        }
+      ]
+    },
+    {
+      "id": "inspect-covariance",
+      "goal": "See the size and degrees of freedom of the noise covariance",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "covariance"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/2/value",
+          "contains": "366"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "15972"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/6/value",
+          "contains": "MEG 2443, EEG 053"
+        }
+      ]
+    },
+    {
+      "id": "open-forward",
+      "goal": "Open the reference forward solution",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:forward}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "forward"
+        }
+      ]
+    },
+    {
+      "id": "inspect-forward",
+      "goal": "See the sources and channels of the forward solution and its frame",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "forward"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/2/value",
+          "contains": "7928"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "366"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/7/value",
+          "contains": "3956 of 155407"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/8/value",
+          "contains": "3972 of 156866"
+        },
+        {
+          "kind": "value",
+          "pointer": "/frames/0/frame",
+          "contains": "head"
+        }
+      ]
+    },
+    {
+      "id": "open-inverse",
+      "goal": "Open the MEG inverse operator of the sample data",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:inverse}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "inspect-inverse",
+      "goal": "See the channels, sources and methods of the inverse operator",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "inverse"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/2/value",
+          "contains": "305"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "7498"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/7/value",
+          "contains": "dSPM"
+        },
+        {
+          "kind": "value",
+          "pointer": "/frames/1/frame",
+          "contains": "MRI (surface RAS)"
+        }
+      ]
+    },
+    {
+      "id": "open-source-space",
+      "goal": "Open the oct-6 source space of the sample subject",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:source_space}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "source_space"
+        }
+      ]
+    },
+    {
+      "id": "inspect-source-space",
+      "goal": "See how many sources each hemisphere has and where they lie",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "source_space"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/2/value",
+          "contains": "4098 of 155407"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "4098 of 156866"
+        },
+        {
+          "kind": "value",
+          "pointer": "/frames/0/frame",
+          "contains": "MRI (surface RAS)"
+        }
+      ]
+    },
+    {
+      "id": "open-estimate",
+      "goal": "Open a source estimate, both hemispheres",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:estimate}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "source_estimate"
+        },
+        {
+          "kind": "value",
+          "pointer": "/ids",
+          "length": 2
+        }
+      ]
+    },
+    {
+      "id": "inspect-estimate",
+      "goal": "See the sources, samples and times of the estimate",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "source_estimate"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "3732"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/4/value",
+          "contains": "421"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/5/value",
+          "contains": "-199.8 to 499.5 ms, step 1.66 ms"
+        }
+      ]
+    },
+    {
+      "id": "open-bem",
+      "goal": "Open the three-layer BEM of the sample subject",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:bem}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "bem"
+        }
+      ]
+    },
+    {
+      "id": "inspect-bem",
+      "goal": "See the three BEM surfaces and their frame",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "bem"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/2/value",
+          "contains": "3"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "642 vertices, 1280 triangles"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/5/value",
+          "contains": "642 vertices"
+        },
+        {
+          "kind": "value",
+          "pointer": "/frames/0/frame",
+          "contains": "MRI (surface RAS)"
+        }
+      ]
+    },
+    {
+      "id": "open-bem-solution",
+      "goal": "Open the one-layer BEM solution",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:bem_solution}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "bem_solution"
+        }
+      ]
+    },
+    {
+      "id": "inspect-bem-solution",
+      "goal": "See the surface and the solution the BEM holds",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "bem_solution"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "2562 vertices, 5120 triangles"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/4/value",
+          "contains": "linear collocation"
+        }
+      ]
+    },
+    {
+      "id": "open-transform",
+      "goal": "Open the head to MRI transform of the sample data",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:transform}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "transform"
+        }
+      ]
+    },
+    {
+      "id": "inspect-transform",
+      "goal": "See which frames the transform connects and how far it moves",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "transform"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/2/value",
+          "contains": "head"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "MRI (surface RAS)"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/4/value",
+          "contains": "(2.1, 11.3, -27.6) mm"
+        },
+        {
+          "kind": "value",
+          "pointer": "/frames/0/frame",
+          "contains": "head → MRI (surface RAS)"
+        }
+      ]
+    },
+    {
+      "id": "open-digitizer",
+      "goal": "Open the digitized points of the raw recording alone",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:raw}",
+        "kind": "digitizer"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "digitizer"
+        }
+      ]
+    },
+    {
+      "id": "inspect-digitizer",
+      "goal": "See the digitized points by kind",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "digitizer"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/2/value",
+          "contains": "146"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "3"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/4/value",
+          "contains": "4"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/5/value",
+          "contains": "61"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/6/value",
+          "contains": "78"
+        },
+        {
+          "kind": "value",
+          "pointer": "/frames/0/frame",
+          "contains": "head"
+        }
+      ]
+    },
+    {
+      "id": "open-dipoles",
+      "goal": "Open the dipoles fitted to the sample data",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:dipoles}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "dipoles"
+        }
+      ]
+    },
+    {
+      "id": "inspect-dipoles",
+      "goal": "See how many dipoles there are, when and how good their fit is",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "dipoles"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/2/value",
+          "contains": "34"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "40.0 to 94.9 ms"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/4/value",
+          "contains": "60.9 %"
+        },
+        {
+          "kind": "value",
+          "pointer": "/frames/0/frame",
+          "contains": "head"
+        }
+      ]
+    },
+    {
+      "id": "open-dipoles-xfit",
+      "goal": "Open the same dipoles in xfit's binary format",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:dipoles_xfit}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "dipoles"
+        }
+      ]
+    },
+    {
+      "id": "inspect-dipoles-xfit",
+      "goal": "See that the binary dipoles are the same",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "dipoles"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/2/value",
+          "contains": "34"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "40.0 to 94.9 ms"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/4/value",
+          "contains": "60.9 %"
+        }
+      ]
+    },
+    {
+      "id": "open-surface",
+      "goal": "Open the left white matter surface of the sample subject",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:surface}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "surface"
+        }
+      ]
+    },
+    {
+      "id": "inspect-surface",
+      "goal": "See the vertices and triangles of the surface",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "surface"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/2/value",
+          "contains": "155407"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "310810"
+        },
+        {
+          "kind": "value",
+          "pointer": "/frames/0/frame",
+          "contains": "MRI (surface RAS)"
+        }
+      ]
+    },
+    {
+      "id": "open-parcellation",
+      "goal": "Open the aparc parcellation of the left hemisphere",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:parcellation}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "annotation"
+        }
+      ]
+    },
+    {
+      "id": "inspect-parcellation",
+      "goal": "See how many vertices and labels the parcellation has",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "annotation"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/2/value",
+          "contains": "155407"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "36"
+        }
+      ]
+    },
+    {
+      "id": "open-label",
+      "goal": "Open the V1 label of the left hemisphere",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:label}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "label"
+        }
+      ]
+    },
+    {
+      "id": "inspect-label",
+      "goal": "See the name, hemisphere and size of the label",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "label"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/2/value",
+          "contains": "V1"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "left"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/4/value",
+          "contains": "5638"
+        },
+        {
+          "kind": "value",
+          "pointer": "/frames/0/frame",
+          "contains": "MRI (surface RAS)"
+        }
+      ]
+    },
+    {
+      "id": "open-mri",
+      "goal": "Open the T1 MRI of the sample subject",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:mri}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "mri"
+        }
+      ]
+    },
+    {
+      "id": "inspect-mri",
+      "goal": "See the dimensions, voxels and frames of the MRI",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "mri"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/2/value",
+          "contains": "256 × 256 × 256 × 1"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "1.00 × 1.00 × 1.00 mm"
+        },
+        {
+          "kind": "value",
+          "pointer": "/frames/0/frame",
+          "contains": "vox2ras-tkr"
+        },
+        {
+          "kind": "screenshot",
+          "name": "mri-planes",
+          "tile": "mri",
+          "expected_anatomy": "Axial, coronal and sagittal slices of the sample T1 with the crosshair at the origin of MRI surface RAS on the midbrain, the axial plane through the cerebral peduncles, L and R, A and P, S labelled"
+        }
+      ]
+    },
+    {
+      "id": "open-electrodes",
+      "goal": "Open the intracranial electrodes of the BIDS example",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:electrodes}"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "electrodes"
+        }
+      ]
+    },
+    {
+      "id": "inspect-electrodes",
+      "goal": "See the contacts, leads and coordinate system of the electrodes",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "electrodes"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/2/value",
+          "contains": "ACPC"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/3/value",
+          "contains": "10"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/4/value",
+          "contains": "6"
+        },
+        {
+          "kind": "value",
+          "pointer": "/frames/0/frame",
+          "contains": "scanner RAS"
+        }
+      ]
+    },
+    {
+      "id": "write-project",
+      "goal": "Keep everything that is open as one MNA project",
+      "command": "analyze.project.write",
+      "params": {
+        "file": "${out}/inspected.mna"
+      },
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/files",
+          "min": 19
+        }
+      ]
+    },
+    {
+      "id": "open-project",
+      "goal": "Open the project again",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${out}/inspected.mna"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "project"
+        }
+      ]
+    },
+    {
+      "id": "inspect-project",
+      "goal": "See the project's document: its subjects, sessions and files",
+      "command": "analyze.file.inspect",
+      "params": {
+        "structure": false
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "project"
+        },
+        {
+          "kind": "value",
+          "pointer": "/facts/0/value",
+          "equals": "inspected.mna"
+        },
+        {
+          "kind": "screenshot",
+          "name": "project-tree",
+          "tile": "files",
+          "expected_anatomy": "The file inspector's tree of the MNA project: the document with its name, schema, subjects and sessions, readable without truncation of the first level"
+        }
+      ]
+    },
+    {
+      "id": "open-subject",
+      "goal": "Open the sample subject so the files land on its anatomy",
+      "command": "analyze.subject.open",
+      "params": {
+        "subjects_dir": "${data:subjects}",
+        "subject": "sample"
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/subject",
+          "equals": "sample"
+        },
+        {
+          "kind": "value",
+          "pointer": "/surfaces",
+          "equals": 12
+        },
+        {
+          "kind": "value",
+          "pointer": "/parcellation",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "show-bem",
+      "goal": "Show the BEM surfaces around the cortex",
+      "command": "analyze.view.layer",
+      "params": {
+        "layer": "bem",
+        "visible": true
+      },
+      "budget_s": 20,
+      "expect": [
+        {
+          "kind": "undo_redo",
+          "state_command": "analyze.view.state"
+        }
+      ]
+    },
+    {
+      "id": "pial",
+      "goal": "Look at the pial surface instead of the inflated one",
+      "command": "analyze.view.surface",
+      "params": {
+        "surface": "pial"
+      },
+      "budget_s": 20,
+      "expect": [
+        {
+          "kind": "undo_redo",
+          "state_command": "analyze.view.state"
+        },
+        {
+          "kind": "screenshot",
+          "name": "bem-cortex",
+          "tile": "brain",
+          "expected_anatomy": "The pial cortex of the sample subject seen from the left inside the glass inner skull, outer skull and scalp of the three-layer BEM, the digitized head shape points and HPI coils around the scalp, the estimate of the opened .stc on the left hemisphere"
+        }
+      ]
+    },
+    {
+      "id": "colormap",
+      "goal": "Colour the estimate with MNE-Python's diverging red and blue map",
+      "command": "analyze.view.colormap",
+      "params": {
+        "colormap": "RdBu_r"
+      },
+      "budget_s": 20,
+      "expect": [
+        {
+          "kind": "undo_redo",
+          "state_command": "analyze.view.state"
+        },
+        {
+          "kind": "error",
+          "params": {
+            "colormap": "rainbow"
+          },
+          "code": "invalid_params",
+          "hint_contains": "params"
+        }
+      ]
+    }
+  ]
+}
