@@ -451,6 +451,10 @@ std::optional<JSONObject> ControlServer::Impl::invoke(Connection& /*connection*/
 {
     const std::optional<CommandEntry> entry = registry.find(method);
     if (!entry) {
+        // A command the registry withholds (a read-only profile) answers with the registry's reason
+        if (std::optional<CommandError> withheld = registry.withheld(method)) {
+            return error_message(id, *withheld);
+        }
         return error_message(id, {"unknown_command", std::format("no method '{}'", method), "control.registry lists the methods"});
     }
     // Reading a parameter (no "value") only observes

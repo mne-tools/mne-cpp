@@ -45,6 +45,7 @@
 #include <format>
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <mutex>
 #include <span>
 #include <string>
@@ -275,6 +276,14 @@ void TestEngineControlChannel::callsTheRegistry()
     MNE_COMPARE(failed.error().code, std::string("busy"));
     MNE_COMPARE(failed.error().hint, std::string("later"));
     MNE_VERIFY((*client)->call("test.set"));
+    // A command the registry's admission withholds answers with its reason, not as unknown
+    registry.set_admission([](const CommandEntry& entry) -> std::optional<CommandError> {
+        return entry.id == "test.set" ? std::optional<CommandError>(CommandError{"read_only", "a viewer", "use the full application"}) : std::nullopt;
+    });
+    const CommandOutcome withheld = (*client)->call("test.set");
+    MNE_VERIFY(!withheld);
+    MNE_COMPARE(withheld.error().code, std::string("read_only"));
+    MNE_COMPARE(withheld.error().hint, std::string("use the full application"));
 
     const CommandOutcome described = (*client)->call("control.registry");
     MNE_VERIFY(described);

@@ -205,6 +205,14 @@ public:
     /** Called after the registry changed, with its new version; on the thread that changed it, outside the lock. */
     using Listener = std::function<void(std::uint64_t version)>;
 
+    /**
+     * Decides whether the registry takes an entry: nothing admits it, an error withholds it and is the answer to
+     * invoking it, e.g. the read-only profile of an application that withholds every command writing files.
+     *
+     * @since 3.0.0
+     */
+    using Admission = std::function<std::optional<CommandError>(const CommandEntry& entry)>;
+
     /** An empty registry. */
     CommandRegistry();
     ~CommandRegistry();
@@ -235,6 +243,31 @@ public:
      * @return Nothing, or the first entry's error.
      */
     EngineExpected<void> add_all(std::vector<CommandEntry> entries, bool replace = false);
+
+    //=========================================================================================================
+    /**
+     * Sets which entries the registry takes, for every entry added from now on and those it has: an entry the
+     * admission withholds is removed, or skipped by add() and add_all(), which succeed for the others; find(),
+     * list() and to_json() do not see it, and invoke() answers with the admission's error instead of
+     * unknown_command. So a profile of an application (e.g. one that only reads files) is a registry of fewer
+     * commands, whatever registers them and whenever.
+     *
+     * @param[in] admission     Decides for each entry; empty admits every entry again (withheld ones stay gone).
+     *
+     * @since 3.0.0
+     */
+    void set_admission(Admission admission);
+
+    //=========================================================================================================
+    /**
+     * @param[in] id    An entry id.
+     *
+     * @return The error the admission gave the entry of this id when it withheld it; nullopt for an entry it took
+     *         or one never added.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::optional<CommandError> withheld(std::string_view id) const;
 
     /** @param[in] id   An entry id. @return Whether an entry was removed. */
     bool remove(std::string_view id);
@@ -300,6 +333,8 @@ private:
 
     mutable std::mutex m_mutex;
     std::map<std::string, CommandEntry, std::less<>> m_entries;
+    Admission m_admission;
+    std::map<std::string, CommandError, std::less<>> m_withheld; /**< The entries the admission withheld, with its error. */
     std::map<std::uint64_t, Listener> m_listeners;
     std::uint64_t m_version = 0;
     std::uint64_t m_nextListener = 1;

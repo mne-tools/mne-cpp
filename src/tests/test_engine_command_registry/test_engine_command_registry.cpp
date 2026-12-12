@@ -39,7 +39,9 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <format>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -152,6 +154,7 @@ public:
     void schemaValidation();
     void entriesAndNotifications();
     void invocation();
+    void admission();
     void operationsAdapter();
     void deviceControlsAdapter();
     void nodeParametersAdapter();
@@ -282,6 +285,53 @@ void TestEngineCommandRegistry::invocation()
     MNE_COMPARE(command_error(EngineError{.code = EngineErrorCode::InvalidParameter, .message = ""}).code, std::string("invalid_parameter"));
     MNE_COMPARE(effect_names(EffectObserve | EffectWriteFile), (std::vector<std::string>{"observe", "write_file"}));
     MNE_COMPARE(to_string(CommandKind::Job), std::string_view("job"));
+}
+
+//=============================================================================================================
+
+void TestEngineCommandRegistry::admission()
+{
+    // A read-only profile: entries that write files are withheld, those there and those added later
+    CommandRegistry registry;
+    CommandEntry writes = echo_entry("app.write");
+    writes.effects = EffectWriteFile;
+    MNE_VERIFY(registry.add(echo_entry("app.echo")));
+    MNE_VERIFY(registry.add(writes));
+    std::uint64_t notified = 0;
+    registry.subscribe([&notified](std::uint64_t version) { notified = version; });
+    registry.set_admission([](const CommandEntry& entry) -> std::optional<CommandError> {
+        if ((entry.effects & ~static_cast<std::uint32_t>(EffectObserve)) != 0U) {
+            return CommandError{"read_only", std::format("'{}' writes", entry.id), "Open the file in the full application."};
+        }
+        return std::nullopt;
+    });
+    MNE_VERIFY(!registry.find("app.write"));
+    MNE_VERIFY(registry.find("app.echo"));
+    MNE_COMPARE(notified, registry.version());
+    // add_all() takes the others and succeeds; nothing withheld is listed or exported
+    CommandEntry later = echo_entry("app.save");
+    later.effects = EffectObserve | EffectWriteFile;
+    std::vector<CommandEntry> entries;
+    entries.push_back(later);
+    entries.push_back(echo_entry("app.look"));
+    MNE_VERIFY(registry.add_all(std::move(entries)));
+    MNE_COMPARE(registry.size(), std::size_t(2));
+    MNE_COMPARE(registry.list("app.").size(), std::size_t(2));
+    const std::string json = JSONDocument(registry.to_json()).to_json();
+    MNE_VERIFY(json.find("app.save") == std::string::npos && json.find("app.write") == std::string::npos);
+    // Invoking a withheld entry answers with the admission's error, an entry never added with unknown_command
+    const CommandOutcome refused = registry.invoke("app.save", JSONObject{{"mode", "a"}});
+    MNE_COMPARE(refused.error().code, std::string("read_only"));
+    MNE_COMPARE(refused.error().hint, std::string("Open the file in the full application."));
+    MNE_COMPARE(registry.withheld("app.write")->message, std::string("'app.write' writes"));
+    MNE_VERIFY(!registry.withheld("app.echo"));
+    MNE_COMPARE(registry.invoke("app.nothing").error().code, std::string("unknown_command"));
+    // Without an admission every entry is taken again; one added again is no longer withheld
+    registry.set_admission({});
+    MNE_VERIFY(registry.add(writes));
+    MNE_VERIFY(registry.find("app.write"));
+    MNE_VERIFY(!registry.withheld("app.write"));
+    MNE_VERIFY(registry.invoke("app.write", JSONObject{{"mode", "a"}}));
 }
 
 //=============================================================================================================
@@ -441,4 +491,4 @@ void TestEngineCommandRegistry::jsonExport()
 
 //=============================================================================================================
 
-MNE_TEST_MAIN(TestEngineCommandRegistry, MNE_TEST(schemaValidation), MNE_TEST(entriesAndNotifications), MNE_TEST(invocation), MNE_TEST(operationsAdapter), MNE_TEST(deviceControlsAdapter), MNE_TEST(nodeParametersAdapter), MNE_TEST(jsonExport))
+MNE_TEST_MAIN(TestEngineCommandRegistry, MNE_TEST(schemaValidation), MNE_TEST(entriesAndNotifications), MNE_TEST(invocation), MNE_TEST(admission), MNE_TEST(operationsAdapter), MNE_TEST(deviceControlsAdapter), MNE_TEST(nodeParametersAdapter), MNE_TEST(jsonExport))

@@ -703,9 +703,28 @@ EngineExpected<void> CommandRegistry::add_all(std::vector<CommandEntry> entries,
             }
         }
     }
+    // The entries the admission withholds are left out, with its answer kept for invoke()
+    Admission admission;
+    {
+        std::lock_guard lock(m_mutex);
+        admission = m_admission;
+    }
+    std::vector<std::pair<std::string, CommandError>> withheld;
+    if (admission) {
+        std::erase_if(entries, [&admission, &withheld](const CommandEntry& entry) {
+            std::optional<CommandError> refusal = admission(entry);
+            if (refusal) {
+                withheld.emplace_back(entry.id, std::move(*refusal));
+            }
+            return refusal.has_value();
+        });
+    }
     std::uint64_t version = 0;
     {
         std::lock_guard lock(m_mutex);
+        for (auto& [id, refusal] : withheld) {
+            m_withheld.insert_or_assign(std::move(id), std::move(refusal));
+        }
         for (std::size_t i = 0; i < entries.size(); ++i) {
             const bool twice = std::any_of(entries.begin(), entries.begin() + static_cast<std::ptrdiff_t>(i), [&entries, i](const CommandEntry& other) {
                 return other.id == entries[i].id;
@@ -719,12 +738,61 @@ EngineExpected<void> CommandRegistry::add_all(std::vector<CommandEntry> entries,
         }
         for (CommandEntry& entry : entries) {
             std::string id = entry.id;
+            if (const auto refused = m_withheld.find(id); refused != m_withheld.end()) {
+                m_withheld.erase(refused);
+            }
             m_entries.insert_or_assign(std::move(id), std::move(entry));
         }
         version = ++m_version;
     }
     notify(version);
     return {};
+}
+
+//=============================================================================================================
+
+void CommandRegistry::set_admission(Admission admission)
+{
+    std::vector<CommandEntry> entries;
+    {
+        std::lock_guard lock(m_mutex);
+        m_admission = admission;
+        if (!admission) {
+            return;
+        }
+        for (const auto& [id, entry] : m_entries) {
+            entries.push_back(entry);
+        }
+    }
+    // Decided outside the lock, as for add(): the admission may look at anything
+    std::vector<std::pair<std::string, CommandError>> withheld;
+    for (const CommandEntry& entry : entries) {
+        if (std::optional<CommandError> refusal = admission(entry)) {
+            withheld.emplace_back(entry.id, std::move(*refusal));
+        }
+    }
+    if (withheld.empty()) {
+        return;
+    }
+    std::uint64_t version = 0;
+    {
+        std::lock_guard lock(m_mutex);
+        for (auto& [id, refusal] : withheld) {
+            m_entries.erase(id);
+            m_withheld.insert_or_assign(std::move(id), std::move(refusal));
+        }
+        version = ++m_version;
+    }
+    notify(version);
+}
+
+//=============================================================================================================
+
+std::optional<CommandError> CommandRegistry::withheld(std::string_view id) const
+{
+    std::lock_guard lock(m_mutex);
+    const auto it = m_withheld.find(id);
+    return it == m_withheld.end() ? std::nullopt : std::optional<CommandError>(it->second);
 }
 
 //=============================================================================================================
@@ -817,6 +885,9 @@ CommandOutcome CommandRegistry::invoke(std::string_view id, const JSONObject& pa
         std::lock_guard lock(m_mutex);
         const auto it = m_entries.find(id);
         if (it == m_entries.end()) {
+            if (const auto refused = m_withheld.find(id); refused != m_withheld.end()) {
+                return std::unexpected(refused->second);
+            }
             return std::unexpected(make_error("unknown_command", std::format("there is no command '{}'", id), "List the registry's commands."));
         }
         handler = it->second.handler;
