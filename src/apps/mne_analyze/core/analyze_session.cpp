@@ -20,6 +20,7 @@
 #include <mne/fwd/fwd.h>
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -257,7 +258,10 @@ void AnalyzeViewState::merge(const JSONObject& json)
     preset = std::string(json["preset"].to_string(preset));
     time = json["time"].to_double(time);
     auto_thresholds = json["auto_thresholds"].to_bool(auto_thresholds);
-    colormap = std::string(json["colormap"].to_string(colormap));
+    // A map mne_viz does not have keeps the one shown
+    if (const std::string map(json["colormap"].to_string(colormap)); viz::colormap_from_name(map)) {
+        colormap = map;
+    }
     condition = static_cast<int>(json["condition"].to_integer(condition));
     const JSONArray limits = json["thresholds"].to_array(JSONArray());
     for (std::size_t i = 0; i < 3 && i < limits.size(); ++i) {

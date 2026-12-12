@@ -90,7 +90,7 @@ struct AnalyzeViewState
     double time = 0.0;                         /**< Time shown, in seconds. */
     bool auto_thresholds = true;               /**< Thresholds at the 96th, 97.5th and 99.95th percentile of |estimate|, as MNE-Python's clim "auto". */
     std::array<double, 3> thresholds{0, 0, 0}; /**< Colour thresholds of the estimate: lower, middle, upper. */
-    std::string colormap = "hot";              /**< "hot", "mne", "viridis", "jet", "cool", "bone" or "redblue". */
+    std::string colormap = "Hot";              /**< The colour map of the estimate, a name of viz::colormap_names(). */
     std::map<std::string, bool> layers;        /**< Shown layers by name (analyze_layer_names()). */
     std::array<double, 3> crosshair{0, 0, 0};  /**< MRI crosshair in surface RAS, metres. */
     int condition = 0;                         /**< Condition of the evoked responses shown. */

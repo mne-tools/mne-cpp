@@ -436,15 +436,28 @@ public:
 
     //=========================================================================================================
     /**
-     * Draws a select box: the value and a chevron.
+     * Draws a select box: the value and a chevron, with the gradient swatch of the value before it if it has one.
      *
      * @param[in] rect      The box.
      * @param[in] value     The shown value.
      * @param[in] state     Its state.
+     * @param[in] swatch    The colours of the value's swatch, e.g. of a colour map; none if empty.
      *
      * @since 3.0.0
      */
-    void select_box(const Rect& rect, std::string_view value, const ControlState& state) const;
+    void select_box(const Rect& rect, std::string_view value, const ControlState& state, std::span<const Color> swatch = {}) const;
+
+    //=========================================================================================================
+    /**
+     * Draws a gradient swatch, e.g. of a colour map: the colours evenly from left to right in a rounded bar with a
+     * hairline edge, so light and dark ends stand out on light and dark surfaces.
+     *
+     * @param[in] rect      The swatch.
+     * @param[in] colors    The colours, at least one.
+     *
+     * @since 3.0.0
+     */
+    void gradient_swatch(const Rect& rect, std::span<const Color> colors) const;
 
     //=========================================================================================================
     /**

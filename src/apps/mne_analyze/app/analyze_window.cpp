@@ -321,6 +321,10 @@ bool AnalyzeWindow::chrome_command(const std::string& command)
         show_side_panel(command.substr(5));
         return true;
     }
+    if (command.starts_with("view.select.")) {
+        // The list of a select box of the inspector's View section, e.g. "view.select.analyze.view.colormap"
+        return m_viewFormView && m_viewFormView->show_select_list(command.substr(12));
+    }
     if (command == "status.theme") {
         run("view.theme");
         return true;

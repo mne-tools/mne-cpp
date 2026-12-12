@@ -143,7 +143,8 @@ public:
     /**
      * Runs a command of the window's chrome that is no registry command.
      *
-     * @param[in] command   E.g. "step.results", "welcome.preset.sample", "rail.files", "status.theme".
+     * @param[in] command   E.g. "step.results", "welcome.preset.sample", "rail.files", "status.theme", or "view.select.<id>", which
+     *                      opens the list of the select box of a command of the inspector's View section.
      *
      * @return Whether it is one of the window's.
      */

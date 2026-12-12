@@ -303,6 +303,18 @@ public:
 
     //=========================================================================================================
     /**
+     * Opens the list of a select box, as a click on it does.
+     *
+     * @param[in] key   The key of a Choice field shown as a select box.
+     *
+     * @return Whether the list opened.
+     *
+     * @since 3.0.0
+     */
+    bool show_select_list(const std::string& key);
+
+    //=========================================================================================================
+    /**
      * Draws the view as it is now.
      *
      * @return The figure of the view's logical size.

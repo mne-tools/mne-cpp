@@ -788,7 +788,7 @@ void test_sample(const std::filesystem::path& dir)
     CHECK(application.run("analyze.view.surface", JSONObject{{"surface", "pial"}}).has_value());
     CHECK(application.run("analyze.view.preset", JSONObject{{"preset", "medial"}}).has_value());
     CHECK(application.run("analyze.view.hemisphere", JSONObject{{"hemisphere", "rh"}}).has_value());
-    CHECK(application.run("analyze.view.colormap", JSONObject{{"colormap", "mne"}}).has_value());
+    CHECK(application.run("analyze.view.colormap", JSONObject{{"colormap", "MNE"}}).has_value());
     CHECK(application.run("analyze.view.time", JSONObject{{"time", 0.05}}).has_value());
     CHECK(application.run("analyze.view.layer", JSONObject{{"layer", "annotation"}, {"visible", true}}).has_value());
     CHECK(application.run("analyze.view.thresholds", JSONObject{{"min", 2.0}, {"mid", 5.0}, {"max", 10.0}}).has_value());
@@ -798,7 +798,7 @@ void test_sample(const std::filesystem::path& dir)
     CHECK(application.run("analyze.view.crosshair", JSONObject{{"x", 10.0}, {"y", 20.0}, {"z", 30.0}}).has_value());
     CHECK(application.run("analyze.view.surface", JSONObject{{"surface", "sphere"}}).error().code == "invalid_params");
     const AnalyzeViewState& view = session.view();
-    CHECK(view.surface == "pial" && view.preset == "medial" && view.hemisphere == "rh" && view.colormap == "mne" && near(view.time, 0.05, 1e-12));
+    CHECK(view.surface == "pial" && view.preset == "medial" && view.hemisphere == "rh" && view.colormap == "MNE" && near(view.time, 0.05, 1e-12));
     CHECK(view.layers.at("annotation") && !view.auto_thresholds && session.effective_thresholds()[1] == 5.0 && view.condition == 2);
     CHECK(near(view.crosshair[2], 0.03, 1e-12));
     for (int i = 0; i < 9; ++i) {

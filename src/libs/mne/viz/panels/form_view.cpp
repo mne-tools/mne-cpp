@@ -705,6 +705,20 @@ void FormView::set_from_track(const Row& r, double x)
 
 //=============================================================================================================
 
+bool FormView::show_select_list(const std::string& key)
+{
+    layout();
+    const auto row = std::ranges::find_if(m_rows, [&key](const Row& r) { return r.type == Row::Type::Field && r.key == key && r.select; });
+    if (row == m_rows.end() || !m_form.is_enabled(key)) {
+        return false;
+    }
+    const Row target = *row;
+    open_select_list(target);
+    return m_selectKey == key;
+}
+
+//=============================================================================================================
+
 void FormView::open_select_list(const Row& r)
 {
     const SettingField* f = m_form.field(r.key);
@@ -720,6 +734,9 @@ void FormView::open_select_list(const Row& r)
         item.label = choice.label;
         item.checkable = true;
         item.checked = choice.value == current;
+        if (const auto swatch = f->swatches.find(choice.value); swatch != f->swatches.end()) {
+            item.swatch = swatch->second;
+        }
         items.push_back(std::move(item));
     }
     const Rect anchor{r.editor.x, r.editor.y - m_scroll, r.editor.width, r.editor.height};
@@ -1397,7 +1414,8 @@ void FormView::draw_editor(Canvas& canvas, const Row& r, const SettingField& f) 
     if (f.kind == SettingField::Kind::Choice && r.select) {
         ControlState selectState = state;
         selectState.active = m_selectKey == f.key;
-        painter.select_box(e, value_text(f), selectState);
+        const auto swatch = f.swatches.find(m_form.get<std::string>(f.key));
+        painter.select_box(e, value_text(f), selectState, swatch != f.swatches.end() ? std::span<const Color>(swatch->second) : std::span<const Color>());
         return;
     }
     if (state.focused && !is_text_kind(f.kind) && f.kind != SettingField::Kind::Info && f.kind != SettingField::Kind::Custom) {

@@ -441,13 +441,14 @@ void SettingsForm::set_range(const std::string& key, double minimum, double maxi
 
 //=============================================================================================================
 
-void SettingsForm::set_choices(const std::string& key, std::vector<SettingChoice> choices)
+void SettingsForm::set_choices(const std::string& key, std::vector<SettingChoice> choices, std::map<std::string, std::vector<Color>> swatches)
 {
     SettingField* f = find(key);
     if (!f || f->kind != SettingField::Kind::Choice) {
         return;
     }
     f->choices = std::move(choices);
+    f->swatches = std::move(swatches);
     notify_structure(key);
     const auto it = m_values.find(key);
     if (it == m_values.end() || !valid_value(*f, it->second)) {

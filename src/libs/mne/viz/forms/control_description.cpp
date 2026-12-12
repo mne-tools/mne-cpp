@@ -94,6 +94,7 @@ SettingField mne::viz::setting_field_of(const ControlDescription& control)
         case ControlDescription::Kind::Choice:
             field.kind = SettingField::Kind::Choice;
             field.choices = control.choices;
+            field.swatches = control.swatches;
             field.style = control.choices.size() <= kMaxSegments ? SettingField::Style::Segmented : SettingField::Style::Select;
             field.default_value = std::holds_alternative<std::string>(control.value) ? control.value
                 : control.choices.empty()                                            ? SettingValue(std::string())
@@ -141,8 +142,8 @@ bool mne::viz::update_control(SettingsForm& form, const ControlDescription& cont
     if (field->label != updated.label) {
         form.set_label(control.id, updated.label);
     }
-    if (control.kind == ControlDescription::Kind::Choice && field->choices != updated.choices) {
-        form.set_choices(control.id, updated.choices);
+    if (control.kind == ControlDescription::Kind::Choice && (field->choices != updated.choices || field->swatches != updated.swatches)) {
+        form.set_choices(control.id, updated.choices, updated.swatches);
     }
     if ((control.kind == ControlDescription::Kind::Int || control.kind == ControlDescription::Kind::Double) &&
         (field->minimum != updated.minimum || field->maximum != updated.maximum)) {

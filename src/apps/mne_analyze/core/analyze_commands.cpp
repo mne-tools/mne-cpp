@@ -702,10 +702,12 @@ void AnalyzeCommands::register_view_commands()
     add_view(CommandEntry{.id = "analyze.view.colormap",
                           .label = "Colour map",
                           .menu_path = "View/Colour Map",
-                          .description = "The colour map of the source estimate.",
+                          .description = "The colour map of the source estimate: every map of mne_viz, MNE-Python's first (Hot, MNE, RdBu_r, coolwarm, "
+                                         "Viridis, magma, inferno, plasma, cividis, Reds and Blues, with matplotlib's colours).",
                           .kind = CommandKind::Command,
-                          .params = object_schema(JSONObject{{"colormap", enum_schema({"hot", "mne", "viridis", "jet", "cool", "bone", "redblue"}, "The colour map.")}}, {"colormap"}),
-                          .examples = {JSONObject{{"colormap", "mne"}}}},
+                          .params = object_schema(JSONObject{{"colormap", enum_schema(viz::colormap_names(), "The colour map.")}}, {"colormap"}),
+                          .ui_hints = JSONObject{{"colormap", JSONObject{{"widget", "colormap"}}}},
+                          .examples = {JSONObject{{"colormap", "MNE"}}, JSONObject{{"colormap", "RdBu_r"}}}},
              [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
                  view.colormap = params["colormap"].to_std_string();
                  return view;

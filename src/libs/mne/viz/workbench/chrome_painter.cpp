@@ -559,7 +559,7 @@ void ChromePainter::slider(const Rect& rect, double fraction, const ControlState
 
 //=============================================================================================================
 
-void ChromePainter::select_box(const Rect& rect, std::string_view value, const ControlState& state) const
+void ChromePainter::select_box(const Rect& rect, std::string_view value, const ControlState& state, std::span<const Color> swatch) const
 {
     const Theme& t = m_theme;
     m_canvas.save();
@@ -571,11 +571,51 @@ void ChromePainter::select_box(const Rect& rect, std::string_view value, const C
     m_canvas.set_brush(Brush::solid(t.field));
     m_canvas.draw_rounded_rect(rect.adjusted(0.5, 0.5, -0.5, -0.5), t.radius_medium, t.radius_medium);
     const double chevron = t.icon_size_small;
-    text(Rect{rect.x + t.space(3), rect.y, rect.width - t.space(5) - chevron, rect.height}, value, t.font(t.font_size), t.text);
+    double left = rect.x + t.space(3);
+    if (!swatch.empty()) {
+        // The swatch before the name: what is chosen is seen before it is read
+        const double width = std::min(40.0, std::round(rect.width * 0.3));
+        gradient_swatch(Rect{rect.x + t.space(2), rect.center().y - 6.0, width, 12.0}, swatch);
+        left = rect.x + t.space(2) + width + t.space(2);
+    }
+    text(Rect{left, rect.y, rect.right() - t.space(2) - chevron - left, rect.height}, value, t.font(t.font_size), t.text);
     icon(Icon::ChevronDown, Rect{rect.right() - t.space(2) - chevron, rect.center().y - chevron / 2.0, chevron, chevron}, t.muted_text);
     if (state.focused) {
         focus_ring(rect, t.radius_medium);
     }
+    m_canvas.restore();
+}
+
+//=============================================================================================================
+
+void ChromePainter::gradient_swatch(const Rect& rect, std::span<const Color> colors) const
+{
+    if (colors.empty()) {
+        return;
+    }
+    m_canvas.save();
+    m_canvas.set_antialiasing(true);
+    Brush brush;
+    brush.style = Brush::Style::LinearGradient;
+    brush.start = Point{rect.x, rect.center().y};
+    brush.end = Point{rect.right(), rect.center().y};
+    const std::size_t last = std::max<std::size_t>(colors.size(), 2) - 1;
+    for (std::size_t i = 0; i < colors.size(); ++i) {
+        brush.stops.push_back(GradientStop{static_cast<double>(i) / static_cast<double>(last), colors[i]});
+    }
+    if (colors.size() == 1) {
+        brush.stops.push_back(GradientStop{1.0, colors.front()});
+    }
+    const double radius = std::min(m_theme.radius_small, rect.height / 2.0);
+    m_canvas.set_pen(Pen::none());
+    m_canvas.set_brush(brush);
+    m_canvas.draw_rounded_rect(rect, radius, radius);
+    // A hairline edge in the ink of the text at low opacity: white ends on a light surface and black ends on a dark one
+    Color edge = m_theme.text;
+    edge.a = m_theme.is_dark ? 70 : 50;
+    m_canvas.set_pen(Pen{edge, 1.0});
+    m_canvas.set_brush(Brush());
+    m_canvas.draw_rounded_rect(rect.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius);
     m_canvas.restore();
 }
 

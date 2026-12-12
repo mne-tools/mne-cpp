@@ -72,29 +72,6 @@ int preset_of(const std::string& direction, const std::string& hemisphere)
     return static_cast<int>(viz::ViewPreset::Perspective);
 }
 
-std::string colormap_name(const std::string& colormap)
-{
-    if (colormap == "mne") {
-        return "MNE";
-    }
-    if (colormap == "viridis") {
-        return "Viridis";
-    }
-    if (colormap == "jet") {
-        return "Jet";
-    }
-    if (colormap == "cool") {
-        return "Cool";
-    }
-    if (colormap == "bone") {
-        return "Bone";
-    }
-    if (colormap == "redblue") {
-        return "RedBlue";
-    }
-    return "Hot";
-}
-
 std::string bem_name(int id)
 {
     switch (id) {
@@ -611,7 +588,7 @@ void AnalyzeBrainScene::apply_view()
     const bool cortex = m_mode == Mode::Cortex && (m_session.step() == "labels" || m_session.step() == "morph" || m_session.step() == "movie");
     const bool estimate = !anatomy && !alignment && !forward && !dipoleStep && shown("estimate") && m_session.estimate() != nullptr;
     m_view->setVisualizationMode(estimate ? "Source Estimate" : (shown("annotation") ? "Annotation" : "Surface"));
-    m_view->setSourceColormap(colormap_name(state.colormap));
+    m_view->setSourceColormap(state.colormap);
     const std::array<double, 3> limits = m_session.effective_thresholds();
     if (limits[2] > 0.0) {
         m_view->setSourceThresholds(static_cast<float>(limits[0]), static_cast<float>(limits[1]), static_cast<float>(limits[2]));

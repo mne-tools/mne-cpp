@@ -38,6 +38,9 @@ namespace
 constexpr double kItemHeight = 30.0;
 constexpr double kSeparatorHeight = 9.0;
 constexpr double kPadding = 6.0;
+constexpr double kSwatchWidth = 112.0;
+// Lists of swatches (every colour map) are long: their entries are a little denser
+constexpr double kSwatchItemHeight = 26.0;
 constexpr double kShadowMargin = 28.0;
 
 void flatten(const std::vector<MenuItemDescription>& items, std::vector<MenuItemDescription>& out)
@@ -78,16 +81,21 @@ void PopupMenu::open(const std::vector<MenuItemDescription>& items, const Rect& 
     bool checks = false;
     double labels = 0.0;
     double shortcuts = 0.0;
-    double height = 2.0 * kPadding;
+    bool swatches = false;
     for (const MenuItemDescription& item : m_items) {
         icons = icons || item.icon.has_value();
         checks = checks || item.checkable;
+        swatches = swatches || !item.swatch.empty();
         labels = std::max(labels, metrics.advance(font, item.label));
         shortcuts = std::max(shortcuts, metrics.advance(shortcutFont, item.shortcut));
-        height += item.separator ? kSeparatorHeight : kItemHeight;
+    }
+    const double itemHeight = swatches ? kSwatchItemHeight : kItemHeight;
+    double height = 2.0 * kPadding;
+    for (const MenuItemDescription& item : m_items) {
+        height += item.separator ? kSeparatorHeight : itemHeight;
     }
     const double lead = (icons || checks) ? 30.0 : 12.0;
-    const double width = std::ceil(std::max({min_width, 180.0, lead + labels + (shortcuts > 0.0 ? 28.0 + shortcuts : 0.0) + 16.0}));
+    const double width = std::ceil(std::max({min_width, 180.0, lead + labels + (shortcuts > 0.0 ? 28.0 + shortcuts : 0.0) + (swatches ? kSwatchWidth + 20.0 : 0.0) + 16.0}));
     double x = std::clamp(anchor.x, bounds.x + 4.0, std::max(bounds.x + 4.0, bounds.right() - width - 4.0));
     if (anchor.right() - width >= bounds.x && anchor.x + width > bounds.right() - 4.0) {
         x = anchor.right() - width;
@@ -100,7 +108,7 @@ void PopupMenu::open(const std::vector<MenuItemDescription>& items, const Rect& 
     m_itemRects.clear();
     double top = m_rect.y + kPadding;
     for (const MenuItemDescription& item : m_items) {
-        const double h = item.separator ? kSeparatorHeight : kItemHeight;
+        const double h = item.separator ? kSeparatorHeight : itemHeight;
         m_itemRects.push_back(Rect{m_rect.x + kPadding, top, m_rect.width - 2.0 * kPadding, h});
         top += h;
     }
@@ -182,7 +190,12 @@ void PopupMenu::paint(Canvas& canvas, const Theme& theme, const TextMetrics& met
             painter.icon(*item.icon, Rect{r.x + 7.0, r.center().y - iconSize / 2.0, iconSize, iconSize}, item.destructive ? theme.negative : theme.muted_text);
         }
         const double shortcutWidth = item.shortcut.empty() ? 0.0 : metrics.advance(shortcutFont, item.shortcut) + 16.0;
-        painter.text(Rect{r.x + lead, r.y, r.width - lead - shortcutWidth - 8.0, r.height}, item.label, font, ink);
+        // A gradient swatch at the end of the entry, as wide in every entry so the maps compare at a glance
+        const double swatchWidth = item.swatch.empty() ? 0.0 : kSwatchWidth + 12.0;
+        if (!item.swatch.empty()) {
+            painter.gradient_swatch(Rect{r.right() - shortcutWidth - kSwatchWidth - 8.0, r.center().y - 7.0, kSwatchWidth, 14.0}, item.swatch);
+        }
+        painter.text(Rect{r.x + lead, r.y, r.width - lead - shortcutWidth - swatchWidth - 8.0, r.height}, item.label, font, ink);
         if (!item.shortcut.empty()) {
             painter.text(Rect{r.right() - shortcutWidth, r.y, shortcutWidth - 10.0, r.height}, item.shortcut, shortcutFont, theme.subtle_text,
                          Align::Right | Align::VCenter);

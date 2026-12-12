@@ -25,6 +25,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <map>
 #include <span>
 #include <string>
 #include <vector>
@@ -75,6 +76,7 @@ struct ControlDescription
     int decimals = 2;                                         /**< Decimals of Double controls. */
     std::string unit;                                         /**< Unit of numbers, e.g. "Hz". */
     std::vector<SettingChoice> choices;                       /**< Options of Choice controls. */
+    std::map<std::string, std::vector<Color>> swatches;       /**< Colours of the gradient swatch of a choice, by its value, e.g. of a colour map (since 3.0.0). */
     SettingField::Tone severity = SettingField::Tone::Normal; /**< Severity of Status controls. */
     bool enabled = true;                                      /**< Whether it takes input now. */
 };

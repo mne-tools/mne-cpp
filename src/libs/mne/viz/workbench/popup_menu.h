@@ -63,6 +63,7 @@ struct MenuItemDescription
     bool checked = false;                      /**< Whether its check mark is set. */
     bool separator = false;                    /**< Whether it is a separator line. */
     bool destructive = false;                  /**< Whether it destroys data (drawn in red). */
+    std::vector<Color> swatch;                 /**< Colours of a gradient swatch after the label in drawn menus, e.g. of a colour map; none if empty. @since 3.0.0 */
     std::vector<MenuItemDescription> children; /**< Entries of a submenu or of a top-level menu. */
 };
 

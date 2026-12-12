@@ -108,30 +108,31 @@ struct SettingField
         WhenFinished /**< When editing finishes, e.g. on Enter or when the spin box loses the focus. */
     };
 
-    std::string key;                     /**< Unique key; also the persisted name. */
-    Kind kind = Kind::Bool;              /**< What the field edits. */
-    std::string label;                   /**< Label in front of the editor, or the text of check boxes and buttons. */
-    std::string tooltip;                 /**< Longer explanation. */
-    SettingValue default_value;          /**< Value before anything is set. */
-    double minimum = 0.0;                /**< Lowest number. */
-    double maximum = 100.0;              /**< Highest number. */
-    double step = 1.0;                   /**< Step of spin boxes and sliders. */
-    int decimals = 2;                    /**< Decimals of Double fields. */
-    std::string prefix;                  /**< Text before a number, e.g. "-". */
-    std::string unit;                    /**< Text after a number, e.g. " Hz". */
-    Style style = Style::Default;        /**< How a number is edited. */
-    Commit commit = Commit::Immediately; /**< When spin boxes and line edits hand their value to the form. */
-    std::vector<SettingChoice> choices;  /**< Options of Choice fields. */
-    std::string file_filter;             /**< File dialog filter of Path fields, e.g. "FIFF files (*.fif)". */
-    bool save_path = false;              /**< Whether a Path field names a file to write, so dialogs ask where to save. */
-    std::string group;                   /**< Title of the group the field is shown in; empty for none. */
-    std::string enabled_if;              /**< Key of a Bool field the field needs on ("!key": off); empty for always. */
-    std::string visible_if;              /**< Key of a Bool field the field is shown with ("!key": without). */
-    bool hidden = false;                 /**< Never shown, e.g. a mode flag of the host that conditions refer to. */
-    bool persistent = true;              /**< Whether hosts store the value with the other settings. */
-    Tone tone = Tone::Normal;            /**< Emphasis of Info fields. */
-    bool enabled = true;                 /**< Whether the field takes input, on top of enabled_if (since 3.0.0). */
-    bool secondary = false;              /**< Action: an outlined button, not one filled with the accent (since 3.0.0). */
+    std::string key;                                    /**< Unique key; also the persisted name. */
+    Kind kind = Kind::Bool;                             /**< What the field edits. */
+    std::string label;                                  /**< Label in front of the editor, or the text of check boxes and buttons. */
+    std::string tooltip;                                /**< Longer explanation. */
+    SettingValue default_value;                         /**< Value before anything is set. */
+    double minimum = 0.0;                               /**< Lowest number. */
+    double maximum = 100.0;                             /**< Highest number. */
+    double step = 1.0;                                  /**< Step of spin boxes and sliders. */
+    int decimals = 2;                                   /**< Decimals of Double fields. */
+    std::string prefix;                                 /**< Text before a number, e.g. "-". */
+    std::string unit;                                   /**< Text after a number, e.g. " Hz". */
+    Style style = Style::Default;                       /**< How a number is edited. */
+    Commit commit = Commit::Immediately;                /**< When spin boxes and line edits hand their value to the form. */
+    std::vector<SettingChoice> choices;                 /**< Options of Choice fields. */
+    std::map<std::string, std::vector<Color>> swatches; /**< Colours of the gradient swatch shown with a choice, by its value, e.g. of a colour map; @since 3.0.0 */
+    std::string file_filter;                            /**< File dialog filter of Path fields, e.g. "FIFF files (*.fif)". */
+    bool save_path = false;                             /**< Whether a Path field names a file to write, so dialogs ask where to save. */
+    std::string group;                                  /**< Title of the group the field is shown in; empty for none. */
+    std::string enabled_if;                             /**< Key of a Bool field the field needs on ("!key": off); empty for always. */
+    std::string visible_if;                             /**< Key of a Bool field the field is shown with ("!key": without). */
+    bool hidden = false;                                /**< Never shown, e.g. a mode flag of the host that conditions refer to. */
+    bool persistent = true;                             /**< Whether hosts store the value with the other settings. */
+    Tone tone = Tone::Normal;                           /**< Emphasis of Info fields. */
+    bool enabled = true;                                /**< Whether the field takes input, on top of enabled_if (since 3.0.0). */
+    bool secondary = false;                             /**< Action: an outlined button, not one filled with the accent (since 3.0.0). */
 };
 
 /**
@@ -394,8 +395,9 @@ public:
      *
      * @param[in] key       Field key.
      * @param[in] choices   New options.
+     * @param[in] swatches  The gradient swatches of the options by value (since 3.0.0); none if empty.
      */
-    void set_choices(const std::string& key, std::vector<SettingChoice> choices);
+    void set_choices(const std::string& key, std::vector<SettingChoice> choices, std::map<std::string, std::vector<Color>> swatches = {});
 
     /**
      * Changes the label of a field.

@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "command_model.h"
+#include <mne/viz/figures/colormap.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -42,6 +43,9 @@ using namespace mne::viz;
 
 namespace
 {
+
+/** The colours of a colour map's swatch: enough for the bends of every map at the width of a swatch. */
+constexpr int kSwatchStops = 32;
 
 /** @return The value of a JSON number as a double, also for integers. */
 double number_of(const JSONValue& value, double fallback)
@@ -362,8 +366,13 @@ ControlDescription CommandModel::control_of(const RegistryCommand& command, cons
         }
     } else if (schema.contains("enum")) {
         control.kind = ControlDescription::Kind::Choice;
+        // The options of a colour map (ui_hints {"widget": "colormap"}) show the gradient of their map
+        const bool colormaps = command.ui_hints["widget"].to_string() == "colormap";
         for (const std::string& option : schema["enum"].to_array().to_string_list()) {
             control.choices.push_back(SettingChoice{option, option});
+            if (colormaps) {
+                control.swatches[option] = colormap_stops(option, kSwatchStops);
+            }
         }
         control.value = std::string(value.to_string(schema["default"].to_string()));
     } else {
@@ -455,6 +464,7 @@ std::vector<ControlDescription> CommandModel::argument_controls(const RegistryCo
         parameter.description = std::string(properties[key]["description"].to_string());
         parameter.kind = "parameter";
         parameter.params = JSONObject{{"properties", JSONObject{{"value", properties[key]}}}};
+        parameter.ui_hints = command.ui_hints[key].to_object(JSONObject());
         ControlDescription control = control_of(parameter, JSONValue(nullptr));
         if (control.kind == ControlDescription::Kind::Status) {
             control.kind = ControlDescription::Kind::Text;
