@@ -384,6 +384,53 @@
             }
         },
         {
+            "id": "mne-analyze/undocked-brain",
+            "kind": "mne_analyze_window",
+            "size": [1600, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "windows": true,
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "ui.tiles.undock", "params": {"tile": "brain"}},
+                    {"wait_s": 0.5}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/undocked-brain-dark",
+            "kind": "mne_analyze_window",
+            "size": [1600, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "dark": true,
+                "windows": true,
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "ui.tiles.undock", "params": {"tile": "brain"}},
+                    {"wait_s": 0.5}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/layout-popover-undocked",
+            "kind": "mne_analyze_window",
+            "size": [1600, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "windows": true,
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "ui.tiles.undock", "params": {"tile": "brain"}},
+                    {"wait_s": 0.5},
+                    {"trigger": "arrange.open"}
+                ]
+            }
+        },
+        {
             "id": "mne-analyze/step-morph",
             "kind": "mne_analyze_window",
             "size": [1440, 900],

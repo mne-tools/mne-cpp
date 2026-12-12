@@ -36,10 +36,14 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <cstdlib>
 #include <functional>
+#include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace DOCSHOTS
@@ -96,6 +100,175 @@ mne::JSONObject json_of(QJsonObject object, const QString& temporary)
     return mne::JSONDocument::from_json(QJsonDocument(object).toJson(QJsonDocument::Compact).toStdString()).object();
 }
 
+/** A host without a toolkit for undocked tiles: its windows are drawn offscreen, beside the main window, on a
+ *  second screen. */
+class OffscreenWindows : public mne::viz::WorkbenchHost
+{
+public:
+    /** The surface of a window; the shots draw it when they are taken. */
+    struct Surface : public mne::viz::RenderSurface
+    {
+        void request_update() override
+        {
+        }
+
+        std::int64_t now_ms() const override
+        {
+            return DOCSHOTS::now_ms();
+        }
+    };
+
+    ~OffscreenWindows() override
+    {
+        for (auto& [id, window] : m_windows) {
+            window.first->attach(nullptr);
+        }
+    }
+
+    bool is_open() const override
+    {
+        return true;
+    }
+
+    const std::string& error() const override
+    {
+        return m_error;
+    }
+
+    std::string renderer_name() const override
+    {
+        return "offscreen";
+    }
+
+    bool native_menus() const override
+    {
+        return false;
+    }
+
+    void set_menus(const std::vector<mne::viz::MenuItemDescription>& /*menus*/) override
+    {
+    }
+
+    int run(mne::viz::RenderSurfaceClient& /*root*/, const std::function<void(std::int64_t)>& /*tick*/) override
+    {
+        return 0;
+    }
+
+    void close() override
+    {
+    }
+
+    int open_window(mne::viz::RenderSurfaceClient& client, const std::string& /*title*/, int /*width*/, int /*height*/) override
+    {
+        const int id = m_next++;
+        auto& window = m_windows[id];
+        window = {&client, std::make_unique<Surface>()};
+        client.attach(window.second.get());
+        return id;
+    }
+
+    void close_window(int id) override
+    {
+        if (const auto it = m_windows.find(id); it != m_windows.end()) {
+            it->second.first->attach(nullptr);
+            m_windows.erase(it);
+        }
+    }
+
+    std::vector<std::string> screens() const override
+    {
+        return {"Built-in Display", "Studio Display"};
+    }
+
+    void post(std::function<void()> task) override
+    {
+        task();
+    }
+
+    double last_frame_ms() const override
+    {
+        return 0.0;
+    }
+
+    std::int64_t frame_count() const override
+    {
+        return 0;
+    }
+
+    /** @return Whether a tile is in a window. */
+    bool has_windows() const
+    {
+        return !m_windows.empty();
+    }
+
+private:
+    std::string m_error;
+    std::map<int, std::pair<mne::viz::RenderSurfaceClient*, std::unique_ptr<Surface>>> m_windows;
+    int m_next = 1;
+};
+
+/** Copies @p image into @p canvas at (@p x, @p y) with a thin frame, as a window on a screen. */
+void place_window(mne::viz::Image& canvas, const mne::viz::Image& image, int x, int y, mne::viz::Color frame)
+{
+    const auto put = [&canvas](int px, int py, std::uint8_t r, std::uint8_t g, std::uint8_t b) {
+        if (px < 0 || py < 0 || px >= canvas.width || py >= canvas.height) {
+            return;
+        }
+        const std::size_t at = (static_cast<std::size_t>(py) * static_cast<std::size_t>(canvas.width) + static_cast<std::size_t>(px)) * 4;
+        canvas.rgba[at] = r;
+        canvas.rgba[at + 1] = g;
+        canvas.rgba[at + 2] = b;
+        canvas.rgba[at + 3] = 255;
+    };
+    for (int py = -1; py <= image.height; ++py) {
+        for (int px = -1; px <= image.width; ++px) {
+            if (px < 0 || py < 0 || px == image.width || py == image.height) {
+                put(x + px, y + py, frame.r, frame.g, frame.b);
+                continue;
+            }
+            const std::size_t at = (static_cast<std::size_t>(py) * static_cast<std::size_t>(image.width) + static_cast<std::size_t>(px)) * 4;
+            put(x + px, y + py, image.rgba[at], image.rgba[at + 1], image.rgba[at + 2]);
+        }
+    }
+}
+
+/** @return The main window and the windows of the undocked tiles side by side, as on two screens. */
+std::optional<mne::viz::Image> desktop_shot(mne::viz::ApplicationFrame& frame, int width, int height)
+{
+    const bool dark = frame.theme().is_dark;
+    const mne::viz::Color desk = dark ? mne::viz::Color{14, 18, 26} : mne::viz::Color{196, 204, 214};
+    const mne::viz::Color bezel = dark ? mne::viz::Color{4, 6, 10} : mne::viz::Color{120, 128, 140};
+    const mne::viz::Color border = dark ? mne::viz::Color{70, 80, 96} : mne::viz::Color{150, 158, 170};
+    mne::viz::Image canvas = mne::viz::Image::transparent(width, height);
+    const int split = width * 64 / 100;
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            const mne::viz::Color c = std::abs(x - split) <= 5 ? bezel : desk;
+            const std::size_t at = (static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x)) * 4;
+            canvas.rgba[at] = c.r;
+            canvas.rgba[at + 1] = c.g;
+            canvas.rgba[at + 2] = c.b;
+            canvas.rgba[at + 3] = 255;
+        }
+    }
+    const int margin = 20;
+    const std::optional<mne::viz::Image> main = frame.screenshot({}, split - 6 - 2 * margin, height - 2 * margin, 1.0);
+    if (!main) {
+        return std::nullopt;
+    }
+    place_window(canvas, *main, margin, margin, border);
+    int y = margin + 40;
+    for (const mne::viz::TileLayout::ParkedTile& undocked : frame.workspace().layout().detached()) {
+        const int w = width - split - 6 - 2 * margin;
+        const int h = std::min(height - y - margin, w * 5 / 4);
+        if (const std::optional<mne::viz::Image> window = frame.screenshot(undocked.tile, w, h, 1.0)) {
+            place_window(canvas, *window, split + 6 + margin, y, border);
+            y += h + margin;
+        }
+    }
+    return canvas;
+}
+
 } // namespace
 
 bool renderMneAnalyzeWindow(const ShotSpec& spec, const QString& outPath, bool& skipped, QString& err)
@@ -120,6 +293,11 @@ bool renderMneAnalyzeWindow(const ShotSpec& spec, const QString& outPath, bool& 
         owner = std::make_unique<mne::AnalyzeWindow>(frame, application, session);
         mne::AnalyzeWindow& window = *owner;
         frame.start();
+        // Windows for undocked tiles (ui.tiles.undock), drawn beside the main window
+        OffscreenWindows windows;
+        if (spec.setup.value(QStringLiteral("windows")).toBool(false)) {
+            frame.window_layout().set_host(&windows);
+        }
         pump(frame, []() { return false; }, std::chrono::milliseconds(100));
 
         for (const QJsonValue& value : spec.setup.value(QStringLiteral("actions")).toArray()) {
@@ -181,7 +359,8 @@ bool renderMneAnalyzeWindow(const ShotSpec& spec, const QString& outPath, bool& 
             // Panels slide in and toasts out with the frame clock
             pump(frame, []() { return false; }, std::chrono::milliseconds(600));
             const std::string tile = spec.setup.value(QStringLiteral("tile")).toString().toStdString();
-            const std::optional<mne::viz::Image> image = frame.screenshot(tile, spec.size.width(), spec.size.height(), 1.0);
+            const std::optional<mne::viz::Image> image = tile.empty() && windows.has_windows() ? desktop_shot(frame, spec.size.width(), spec.size.height())
+                                                                                               : frame.screenshot(tile, spec.size.width(), spec.size.height(), 1.0);
             const std::vector<std::uint8_t> png = image ? mne::viz::png_of(*image, "MNE Analyze") : std::vector<std::uint8_t>{};
             QFile file(outPath);
             if (png.empty() || !file.open(QIODevice::WriteOnly) ||
@@ -190,6 +369,8 @@ bool renderMneAnalyzeWindow(const ShotSpec& spec, const QString& outPath, bool& 
                 ok = false;
             }
         }
+        // The windows close and their tiles dock before the window goes
+        frame.window_layout().set_host(nullptr);
     }
     return ok;
 }

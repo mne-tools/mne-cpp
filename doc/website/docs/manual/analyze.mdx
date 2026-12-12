@@ -480,8 +480,8 @@ The command-line tool [`mne_dipole_fit`](tools-dipole-fit.mdx) fits the same dip
 ## Commands, scripts and agents
 
 Every action of the window is a command of the registry (`analyze.*` and the common `app.*`, `edit.*`, `view.*` and
-`ui.*`, with the layout commands `ui.tiles.list`, `ui.tiles.show`, `ui.tiles.hide`, `ui.layout.reset`,
-`ui.inspector.mode` and `ui.sidebar.toggle` of [the application window](app-window.mdx#commands)); the menus, the
+`ui.*`, with the layout commands `ui.tiles.list`, `ui.tiles.show`, `ui.tiles.hide`, `ui.tiles.undock`, `ui.tiles.dock`,
+`ui.layout.reset`, `ui.inspector.mode` and `ui.sidebar.toggle` of [the application window](app-window.mdx#commands)); the menus, the
 palette, the panels and the picks run them, and so can scripts and agents. Started with
 `--control`, MNE Analyze opens the control channel; `mne_analyze --headless --control` runs without a window, and
 agents reach it through the MCP gateway [`mne_mcp`](tools-mcp.mdx). `ui.screenshot` draws the window or a tile, also

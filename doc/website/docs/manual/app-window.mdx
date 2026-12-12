@@ -11,7 +11,7 @@ same controls and the same commands, in the colours of each application's icon.
 |---|---|
 | **Top bar** | The application and the subject, the **steps** of its workflow (a click goes there), the **layout button**, the command search (`Ctrl+K`, `⌘K` on macOS) and the health chips. |
 | **Rail and side panel** (left) | The icons of the side panels; the panel of the active one opens beside the rail. **Step** holds the controls of the current step. |
-| **Tiles** (centre) | The views of the current step, split, tabbed, maximised or in windows of their own. |
+| **Tiles** (centre) | The views of the current step, split, tabbed, maximised or undocked into windows of their own. |
 | **Inspector** (right) | Details of what is picked or of the step, named by what it shows. |
 | **Status bar** | What the application works on, its jobs, the theme (**Light** or **Dark**) and the alerts. |
 
@@ -36,6 +36,34 @@ step and the application, also after the application is closed (in `layout.json`
 e.g. `~/Library/Application Support/MNE-CPP/mne_analyze/` on macOS, `%APPDATA%\MNE-CPP\mne_analyze\` on Windows,
 `~/.config/mne-cpp/mne_analyze/` on Linux). **Reset layout** in the popover (also in the **View** menu and the palette)
 shows the step as the application arranges it. Every change can be undone with `Ctrl+Z`.
+
+## Undock a tile into a window of its own
+
+Every tile can leave the main window, e.g. to show the brain large on a second screen while the inspector and the
+other views stay on the first:
+
+- **Undock** a tile with the button left of the eye in its header (a box with an arrow), or with **Undock into a window**
+  in its **⋯** menu. A narrow header gives the button up first; the menu always has it.
+- The window shows the **same view**, live: what you change in the session - the time point, the colour map, a pick -
+  appears there at once. It has the tile's title bar in the window's theme (it turns **Dark** with the main window), can
+  be resized and moved to any screen.
+- **Dock** it with the **Dock** button of its title bar, **Dock into the main window** in its **⋯** menu, the **Dock**
+  button of the tile in the layout popover, or by closing the window: the tile returns where it was, and **Hide** and
+  **Maximise** work on it again.
+
+![MNE Analyze with the brain undocked into a window of its own on a second screen](/img/manual/auto/mne-analyze/undocked-brain.png)
+
+The layout popover lists an undocked tile with its **Dock** button:
+
+![The layout popover with the brain undocked](/img/manual/auto/mne-analyze/layout-popover-undocked.png)
+
+The step remembers its undocked tiles with the screen, position and size of their windows, as everything else of the
+layout (`layout.json`); undocking a tile again opens its window where it was. At the next start a window opens again
+only on a screen that is still connected - a tile whose screen is gone stays docked. Entering another step keeps the
+windows of the tiles it shows, unless that step remembers otherwise. Undocking and docking are undone with `Ctrl+Z`.
+In the browser (WebAssembly) there are no windows of their own: maximise the tile instead.
+
+![An undocked tile follows the theme: the brain in Dark](/img/manual/auto/mne-analyze/undocked-brain-dark.png)
 
 ## Side panel
 
@@ -69,13 +97,17 @@ The same operations are commands of the window's control endpoint, for scripts, 
 
 | Command | Does |
 |---|---|
-| `ui.tiles.list` | Every tile with whether it is shown, hidden or in a window of its own and whether the step declares it; the step, the side panel, the inspector and its mode, the layout |
+| `ui.tiles.list` | Every tile with whether it is shown, hidden or undocked (with the screen, position and size of its window) and whether the step declares it; the step, the side panel, the inspector and its mode, the layout |
 | `ui.tiles.hide`, `ui.tiles.show` | Hides or shows a tile (`{"tile": "brain"}`) in the current step; undoable |
+| `ui.tiles.undock`, `ui.tiles.dock` | Undocks a tile into a window of its own or docks it back (`{"tile": "brain"}`); undoable |
 | `ui.layout.reset` | The current step as the application arranges it; undoable |
 | `ui.inspector.mode` | `{"mode": "automatic"}`, `"always"` or `"hidden"`; undoable |
 | `ui.sidebar.toggle` | Collapses or opens the side panel, or sets it (`{"shown": false}`); undoable |
 | `ui.inspect` | The window as JSON, with `"layout"` as `ui.tiles.list` reports it |
 
-A command for a tile the window does not have fails with `unknown_tile`, one for a tile in a window of its own with
-`detached`, `ui.sidebar.toggle` without a side panel with `no_side_panel`; `view.focus` and `view.maximise` of a hidden
-tile fail with `hidden`. Each error says how to go on.
+A command for a tile the window does not have fails with `unknown_tile`, `ui.tiles.hide`, `ui.tiles.show`,
+`view.focus` and `view.maximise` of an undocked tile with `undocked`, `ui.tiles.undock` of an undocked tile with
+`already_undocked`, of a hidden one with `hidden` and without windows (`--headless`) with `no_window_support`,
+`ui.tiles.dock` of a docked tile with `not_undocked`, `ui.sidebar.toggle` without a side panel with `no_side_panel`;
+`view.focus` and `view.maximise` of a hidden tile fail with `hidden`. Each error says how to go on. `ui.screenshot`
+draws an undocked tile as its window, with its title bar.
