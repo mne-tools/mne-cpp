@@ -86,7 +86,17 @@ The mode is kept for every step and the next start. The **×** of the inspector 
 ## Light and Dark
 
 Every application has two themes, **Light** and **Dark** (for dim MEG and MR rooms), in the accent colour of its icon:
-the field in the status bar, **View › Toggle Theme**, `view.theme` or `--dark` at the start switch them.
+the field in the status bar, **View › Toggle Theme**, `view.theme` or `--dark` at the start switch them. Each
+application has a hue of its own (`ThemeAccent`), so its windows are told apart at a glance:
+
+| Application | Hue | Accent (Light) |
+|---|---|---|
+| MNE Scan | MNE blue, with ice and lime | `#014CA3` |
+| MNE Analyze | magenta: Pantone Rubine Red C and 218 C, with 347 C green | `#CE0058` |
+| MNE Browse | the green of its icon | `#21762C` |
+| MNE Anonymize | the violet of its icon | `#5E35B1` |
+| MNE Inspect | the gold of 2.x (D62) | planned |
+| MNE Digitize | teal, greener and deeper than the teal of low-priority alarms | `#007A74` |
 
 ![The layout popover in Dark](/img/manual/auto/mne-analyze/layout-popover-dark.png)
 

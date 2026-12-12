@@ -1,0 +1,154 @@
+---
+title: MNE Digitize
+sidebar_label: MNE Digitize
+---
+# MNE Digitize
+
+MNE Digitize digitizes a head before a measurement: with the stylus of a Polhemus Fastrak you touch the fiducials, the
+HPI coils, the EEG electrodes of a montage and points on the scalp, and MNE Digitize keeps each point relative to a
+head reference sensor fixed on the head, so the head may move while you work. The points are in head coordinates as
+soon as the fiducials are taken, checked as you go, and saved as a `-dig.fif` file and into a BIDS dataset.
+
+MNE Digitize has two faces that run the same commands, `digitize.*`:
+
+- the window, `mne_digitize`, described on this page;
+- agents and scripts, through the control channel and the MCP gateway `mne_mcp` (see
+  [Agents and scripts](#agents-and-scripts)). MNE Scan's *Digitize* step runs the same commands.
+
+![MNE Digitize during the EEG electrodes: the next point on the scalp of fsaverage, the stylus beside it](/img/manual/auto/mne-digitize/next-point.png)
+
+## Starting MNE Digitize
+
+```bash
+mne_digitize                          # the window, with a welcome screen
+mne_digitize --dark                   # Dark instead of Light
+mne_digitize --backend sdl            # the window drawn through SDL instead of Qt
+mne_digitize --headless --control     # no window: the commands over the control channel
+mne_digitize --registry-json          # the commands as JSON
+```
+
+The window is the [application window](app-window.mdx) of MNE Scan and MNE Analyze, in the teal of the MNE Digitize
+icon, Light or Dark: the steps **Connect**, **Fiducials**, **HPI coils**, **EEG**, **Head shape** and **Save** across the
+top, the head in 3-D on the left, the next point and the list of points on the right, and the inspector with the
+digitizer, the montage and the checks. Every action is also in the command palette (Ctrl+K).
+
+![The welcome screen](/img/manual/auto/mne-digitize/welcome.png)
+
+## Connecting a digitizer
+
+**Digitizer › Connect** (or the card *Connect a Polhemus Fastrak*) asks for the digitizer:
+
+| Device | What it is |
+|---|---|
+| `polhemus://<serial port>` | A Polhemus Fastrak with the **stylus on station 1** and the **head reference sensor on station 2**, e.g. `polhemus:///dev/cu.usbserial-1`; `polhemus://` takes the first USB-serial adapter. |
+| `simulated` | A stylus without hardware. It touches the points of a head of known points: the digitization of a FIFF file (*head*), or a head made of the montage. Its head sits in front of the transmitter at a place drawn from *seed*. |
+
+Fix the head reference sensor on the forehead before you start: every point is taken in the frame of that sensor,
+so the subject may move the head between points. With the Fastrak, pressing the stylus button takes the next point;
+**Take point** in the inspector (or Space) takes it where the stylus is.
+
+## Taking the points
+
+MNE Digitize asks for the points in a fixed order; the **Next point** tile names the point, says where to put the
+stylus and, once the fiducials are taken, how far the stylus is from where the point should be:
+
+1. **Fiducials**: the left preauricular point (LPA), the nasion and the right preauricular point (RPA). They define
+   the head frame as `mne.transforms.get_ras_to_neuromag_trans` does: x from the LPA through the RPA, the origin where
+   the nasion projects onto that line, y to the nasion, z up.
+2. **HPI coils**: four by default (**HPI coils** in the inspector, `digitize.hpi_coils`).
+3. **EEG electrodes** of the montage, in its order: MNE-Python's `standard_1020` (94 electrodes), `standard_1005`,
+   MNE-CPP's `standard_1010` (73), none, or the EEG electrodes of a FIFF file's digitization (`digitize.montage file=`,
+   named `EEG000` ... as `mne.channels.read_dig_fif` names them). An electrode that is not on the head is skipped.
+4. **Head shape**: points on the scalp, the forehead and the nose, as many as you like.
+
+The head view shows the scalp of fsaverage, fitted to the fiducials and then to the points taken, or the subject's own
+scalp (**Head Surface**, `digitize.surface` with a BEM head surface and the `-trans.fif` of a recording); the
+fiducials as large red (LPA), green (nasion) and blue (RPA) spheres, the HPI coils amber, the electrodes teal, the head
+shape points grey, where the next point should be as a glass sphere and the stylus as a white one. **View From**
+(`digitize.view`) looks from the front, the left, the right, the top or the back.
+
+![The MNE sample subject on its own scalp, from the left: the LPA at the tragus in front of the left ear, the nasion at the bridge of the nose](/img/manual/auto/mne-digitize/sample-head-tile.png)
+
+The **Points** tile lists the points, newest first, with their head coordinates in millimetres, their distance from
+the head shape of the other points and, for an electrode, from its place in the montage. A click selects a point; the
+inspector then takes it **again** (it is the next point until it is taken) or **removes** it (a fiducial, coil or
+electrode is then asked for again in its order).
+
+![The 10-20 electrodes on the scalp of fsaverage, Cz selected](/img/manual/auto/mne-digitize/standard-1020.png)
+
+Every change of the points - a point taken, taken again, removed or skipped, the montage, the coils, the checks - is
+undone with **Edit › Undo** (Ctrl+Z) and redone with **Edit › Redo**; the points one command takes are undone together.
+
+## Checks
+
+MNE Digitize checks the points as they are taken; a check that finds something is shown in the **Next point** tile, the
+inspector and the status bar, and the point is ringed in red in the head view:
+
+| Check | Finds | Threshold |
+|---|---|---|
+| `fiducial_asymmetry` | The LPA and RPA lie at different distances from the origin. | 20 mm |
+| `far_from_head_shape` | A point lies away from the sphere fitted to the other points (from ten points on). | 40 mm |
+| `far_from_montage` | An electrode lies away from its montage position, scaled to this head by the fiducials. | 30 mm |
+| `reference_moved` | A fiducial taken again (**Check reference sensor**, `digitize.verify`) lies away from where it was taken: the head reference sensor moved on the head. | 5 mm |
+
+The thresholds are set with `digitize.thresholds`. The MNE sample subject's digitization passes every check; its
+head shape points on the nose lie up to 35 mm from the sphere of the others.
+
+![The reference check after the sensor slipped 8 mm](/img/manual/auto/mne-digitize/reference-check.png)
+
+## Saving
+
+**File › Save Digitization** (Ctrl+S, `digitize.save`) writes the points in head coordinates to a FIFF file as
+`mne.io.write_dig` does, in the order of `mne.channels.make_dig_montage`: LPA, nasion, RPA, the HPI coils, the head shape
+points and the EEG electrodes. `mne.channels.read_dig_fif` reads it, and `mne_analyze` uses it for the coregistration.
+
+**File › Save into BIDS** (`digitize.save_bids`) writes into a BIDS dataset what MNE-BIDS writes for a recording:
+
+| Datatype | Files |
+|---|---|
+| `eeg` | `sub-<label>[_ses-<label>]_space-CapTrak_electrodes.tsv` (every electrode of the montage, `n/a` for one skipped) and `..._space-CapTrak_coordsystem.json` with the fiducials |
+| `meg` | `sub-<label>[_ses-<label>]_coordsystem.json` in ElektaNeuromag with the HPI coils and the fiducials, and the head shape points in `..._headshape.pos` (a CTF `.pos` file in centimetres) |
+
+![The sample subject's digitization in Dark](/img/manual/auto/mne-digitize/sample-head.png)
+
+## Agents and scripts
+
+The commands of the window are those of the control channel and of agents through `mne_mcp` (tool
+`mne_app_digitize`). A digitization of the sample subject with the simulated stylus:
+
+```json
+{"command": "digitize.connect", "params": {"device": "simulated", "head": "sample_audvis_raw.fif", "seed": 7}}
+{"command": "digitize.montage", "params": {"file": "sample_audvis_raw.fif"}}
+{"command": "digitize.take", "params": {"count": 146}}
+{"command": "digitize.save", "params": {"file": "sample-dig.fif"}}
+```
+
+| Command | Does |
+|---|---|
+| `digitize.connect`, `digitize.disconnect` | Connects `simulated` or `polhemus://<port>`; closes it |
+| `digitize.montage`, `digitize.hpi_coils`, `digitize.thresholds` | The electrodes, the number of coils, the checks |
+| `digitize.take` | Takes the next point, or `count` points in a row; returns them in head coordinates, the next point and the checks |
+| `digitize.repeat`, `digitize.remove`, `digitize.skip`, `digitize.clear` | Takes a point again, removes it, skips an electrode, removes every point |
+| `digitize.verify` | Takes a fiducial again to check the head reference sensor |
+| `digitize.points`, `digitize.status`, `digitize.stylus` | The points with their distances, the session in short, the live stylus |
+| `digitize.surface`, `digitize.view` | The head surface shown, the direction it is seen from |
+| `digitize.save`, `digitize.save_bids` | `-dig.fif`, BIDS |
+| `digitize.simulate` | Moves the simulated head or lets its reference sensor slip |
+
+An invalid point gives a structured error with a hint, e.g. `digitize.repeat` with an unknown label gives `not_found`
+and names `digitize.points`. The workflow scenario `mne-digitize/digitize-head` (in `src/tests/workflows`) digitizes the
+sample subject this way and checks every point against MNE-Python.
+
+## Correctness
+
+MNE Digitize is checked against MNE-Python and MNE-BIDS (oracle written by
+`src/tests/test_acq_fiff_head_digitization/data/make_digitize_oracle.py` in the pinned reference environment):
+
+- the simulated stylus digitizes the MNE sample subject while the head moves; all 146 points come back in head
+  coordinates within 7.3e-9 m of `mne.channels.read_dig_fif`, in the order and with the idents of
+  `mne.channels.make_dig_montage`;
+- the saved `-dig.fif` reads with `mne.channels.read_dig_fif` as the sample's digitization, the head shape `.pos` with
+  MNE-Python's CTF `.pos` reader, and the BIDS electrodes and coordinate systems hold MNE-BIDS' values within 8.3e-9 m;
+- the standard montages in their head frame equal `mne.channels.make_standard_montage` followed by
+  `transform_to_head` within 7.4e-9 m;
+- every check fires on a constructed head and none on the sample subject.

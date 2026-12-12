@@ -100,6 +100,7 @@ const sidebars: SidebarsConfig = {
                             link: { type: 'doc', id: 'manual/anonymize' },
                             items: ['manual/anonymize-migration'],
                         },
+                        'manual/digitize',
                         'manual/dipole-fit',
                         'manual/analyze-studio',
                         'manual/online',
