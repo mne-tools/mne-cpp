@@ -85,6 +85,14 @@ class WorkflowTests(unittest.TestCase):
 
 
 class JunitTests(unittest.TestCase):
+    def test_a_test_that_starts_programs_is_found_with_or_without_qt(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, line in (("qt", "QProcess process;"), ("base", "const ProcessResult r = mne::run_process(tool, args);"),
+                               ("child", "ChildProcess child(tool, args);"), ("none", "int x = 1;")):
+                directory = Path(tmp) / name
+                _write(directory, "test.cpp", line + "\n")
+                self.assertEqual(audit.source_signals(directory)["spawns_processes"], name != "none", name)
+
     def test_failures_and_skips_are_counted(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             path = _write(Path(temp), "results.xml", "\n".join([

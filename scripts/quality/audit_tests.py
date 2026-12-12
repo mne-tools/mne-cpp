@@ -75,7 +75,7 @@ _REQUIREMENT_SIGNALS = {
 }
 _GUI_RE = re.compile(r"\bQTEST_MAIN\s*\(")
 _QSKIP_RE = re.compile(r"\b(?:QSKIP|MNE_SKIP)\s*\(")
-_PROCESS_RE = re.compile(r"\bQProcess\b")
+_PROCESS_RE = re.compile(r"\b(?:QProcess|run_process|run_process_merged|ChildProcess|start_detached_process)\b")
 
 
 def conditional_subdirectories(cmake: Path) -> dict[str, list[str]]:
