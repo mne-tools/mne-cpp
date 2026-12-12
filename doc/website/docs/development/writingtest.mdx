@@ -148,3 +148,75 @@ words). With the registries of the built applications it also checks the command
 mne_analyze --registry-json > analyze.json
 python3 scripts/quality/validate_workflow_scenarios.py --registry mne_analyze=analyze.json
 ```
+
+### Replay Runner
+
+`scripts/workflows/run_scenarios.py` starts each application headless through `mne_mcp`, runs every step's reference
+command exactly and checks its expectations; it writes `report.json` and `report.md` with the screenshots for the
+figure review. The `WorkflowScenarios` job of every Staging run does this and uploads the report as an artifact.
+
+```bash
+python3 scripts/workflows/run_scenarios.py --bin out/Release/bin --out build/workflows --scenario mne-analyze/dipole-fitting
+```
+
+### Agent Runner
+
+`scripts/workflows/run_agent.py` tests the same workflows for agents (T23.3, D50): an LLM agent gets only what a
+person would say, the task of the scenario (`agent.goal`), the goal of each step and the files of `data.files`, never
+the reference commands. It reaches the goals with the tools of `mne_mcp`: `mne_command` (`search` the registry by
+words, `describe` a command with its parameters) and the application's tool (`mne_app_analyze`, which runs any
+command, the palette `ui.commands` included), and calls `step_done` when a goal is reached. A step ends there, or after
+`--max-turns` model turns (10) or `--max-calls` tool calls (16); then the replay expectations of the step decide.
+
+How each expectation is judged in agent mode:
+
+| Expectation | Judged on |
+|---|---|
+| `value`, `placement` | If the reference command only reads (registry effects `observe`, e.g. a file report), the runner runs it again with the reference parameters on the state the agent left. Otherwise the result of the agent's last successful call of the reference command (the result of its job for a job; the runner waits for jobs the agent did not wait for). If the agent reached the goal another way, or ran no command at all in a reading step, the value is **not judged**. |
+| `ui`, `screenshot`, `error` | As in the replay, on the state the agent left. |
+| `undo_redo` | As in the replay when the agent made exactly one change in the step; after more or fewer changes one undo is not comparable: **not judged**. |
+| `budget_s` | The time the application worked for the step (the agent's MCP calls and its jobs, not the model's time); not judged if the agent did not run the reference command. |
+| `[placement/...]` warnings | Logged during the step: the step fails. |
+
+A step **passes** only when every expectation was judged and met; *not judged* is reported as such and never counted
+as passed (the run of the reference commands, `--model reference`, passes every step).
+
+Each run measures per step: the verdict, tool calls against the shortest path (one reference command per step;
+`agent.shortest_path` of the scenario for the whole), rejected commands (structured errors) and whether the next call
+recovered, registry searches and describes, palette lookups, the time (model and application) and the tokens. The
+runner writes `report.json`, `report.md` with the screenshots and `summary.md` (the same without them, for the job
+summary). Every place where agents got stuck (a step budget ran out, a repeated call, a goal not reached, a rejected
+command not recovered) is written under *Stuck points* as a ready-to-file issue: the goal, the last calls with their
+errors and hints, the unmet expectations and the reference command for the maintainer. With `--file-issues` they are
+filed with `gh issue create` and the label `agent-workflow`, skipping titles that are open already.
+
+```bash
+# No model: the reference commands through the agent's tools; checks the runner and the judging
+python3 scripts/workflows/run_agent.py --bin out/Release/bin --out build/agent --model reference
+
+# GitHub Models (GITHUB_TOKEN, else `gh auth token`; a fine-grained token needs the models:read permission)
+python3 scripts/workflows/run_agent.py --bin out/Release/bin --out build/agent --scenario mne-analyze/dipole-fitting --runs 2
+```
+
+The model is `openai/gpt-4.1` of GitHub Models (`--model` for another, `--endpoint` for another OpenAI-compatible
+chat completions URL). The free tiers of GitHub Models take 8000 input tokens per request and a few dozen requests a
+day, so the runner lists the application's commands by id and label (`--catalog compact`; `full` sends their
+descriptions as `mne_mcp` does), shortens long results, omits old tool results of a step before a request would get
+too large (`--max-input-tokens`, 7000), waits for rate limits up to `--max-wait` seconds and stops a run with *not
+run* steps when the model stops answering or `--max-requests` is spent. A network proxy that answers in place of the
+endpoint is reported as such.
+
+The `WorkflowAgent` job (`_reusable-workflow-agent.yml`, `permissions: models: read`) runs it with the workflow's
+`GITHUB_TOKEN`: nightly on `staging` when it moved (1 run per scenario), in the Release Candidate workflow and on
+manual dispatch (2 runs). It uploads the `workflow-agent` artifact, writes the summary to the job summary, and a
+separate job with `issues: write` files the stuck points of nightly and release runs.
+
+Per release, `scripts/workflows/compare_agent_report.py` compares a report with the baseline of the previous release
+(the newest `doc/release/v<version>/agent-baseline.json`; `run_agent.py` adds the comparison to its report) and
+prints the change of every number. After the release candidate's agent runs, keep its report as the baseline of the
+release:
+
+```bash
+python3 scripts/workflows/compare_agent_report.py --report build/agent/report.json
+python3 scripts/workflows/compare_agent_report.py --report workflow-agent/report.json --write-baseline doc/release/v3.0.0/agent-baseline.json
+```
