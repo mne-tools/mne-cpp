@@ -593,6 +593,230 @@
             }
         },
         {
+            "id": "mne-analyze/colormap-selector",
+            "kind": "mne_analyze_window",
+            "size": [1440, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "analyze.view.colormap", "params": {"colormap": "RdBu_r"}},
+                    {"trigger": "inspector.toggle.file"},
+                    {"trigger": "inspector.toggle.estimate"},
+                    {"trigger": "inspector.toggle.playback"},
+                    {"chrome": "view.select.analyze.view.colormap"}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/colormap-selector-dark",
+            "kind": "mne_analyze_window",
+            "size": [1440, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "dark": true,
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "analyze.view.colormap", "params": {"colormap": "magma"}},
+                    {"trigger": "inspector.toggle.file"},
+                    {"trigger": "inspector.toggle.estimate"},
+                    {"trigger": "inspector.toggle.playback"},
+                    {"chrome": "view.select.analyze.view.colormap"}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/playback",
+            "kind": "mne_analyze_window",
+            "size": [1440, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "analyze.view.playback", "params": {"speed": 0.5, "realtime": true}},
+                    {"run": "analyze.view.time", "params": {"time": 0.08}},
+                    {"trigger": "inspector.toggle.file"}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/surface-sphere",
+            "kind": "mne_analyze_window",
+            "size": [900, 700],
+            "requires_sample_data": true,
+            "setup": {
+                "tile": "brain",
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "analyze.view.surface", "params": {"surface": "sphere"}}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/surface-anatomical",
+            "kind": "mne_analyze_window",
+            "size": [900, 700],
+            "requires_sample_data": true,
+            "setup": {
+                "tile": "brain",
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "analyze.view.surface", "params": {"surface": "smoothwm"}},
+                    {"run": "analyze.view.layer", "params": {"layer": "estimate", "visible": false}},
+                    {"run": "analyze.view.layer", "params": {"layer": "digitizer", "visible": false}},
+                    {"run": "analyze.view.shading", "params": {"target": "cortex", "shading": "anatomical"}}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/bem-layers",
+            "kind": "mne_analyze_window",
+            "size": [900, 700],
+            "requires_sample_data": true,
+            "setup": {
+                "tile": "brain",
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "analyze.file.open", "params": {"file": "resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif"}},
+                    {"run": "analyze.view.surface", "params": {"surface": "pial"}},
+                    {"run": "analyze.view.layer", "params": {"layer": "bem", "visible": true}},
+                    {"run": "analyze.view.layer", "params": {"layer": "digitizer", "visible": false}},
+                    {"run": "analyze.view.bem_layer", "params": {"layer": "head", "visible": false}},
+                    {"run": "analyze.view.bem_color", "params": {"color": "fixed"}}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/digitizer-kinds",
+            "kind": "mne_analyze_window",
+            "size": [900, 700],
+            "requires_sample_data": true,
+            "setup": {
+                "tile": "brain",
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "analyze.view.surface", "params": {"surface": "pial"}},
+                    {"run": "analyze.view.preset", "params": {"preset": "rostral"}},
+                    {"run": "analyze.view.digitizer", "params": {"kind": "extra", "visible": false}},
+                    {"run": "analyze.view.layer", "params": {"layer": "sensors", "visible": true}},
+                    {"run": "analyze.view.sensors", "params": {"type": "meg", "visible": false}}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/field-helmet",
+            "kind": "mne_analyze_window",
+            "size": [900, 700],
+            "requires_sample_data": true,
+            "setup": {
+                "tile": "brain",
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "analyze.view.surface", "params": {"surface": "pial"}},
+                    {"run": "analyze.view.time", "params": {"time": 0.1}},
+                    {"run": "analyze.view.layer", "params": {"layer": "digitizer", "visible": false}},
+                    {"run": "analyze.view.layer", "params": {"layer": "field", "visible": true}},
+                    {"run": "analyze.view.preset", "params": {"preset": "dorsal"}}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/field-scalp-eeg",
+            "kind": "mne_analyze_window",
+            "size": [900, 700],
+            "requires_sample_data": true,
+            "setup": {
+                "tile": "brain",
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "analyze.view.surface", "params": {"surface": "pial"}},
+                    {"run": "analyze.view.time", "params": {"time": 0.1}},
+                    {"run": "analyze.view.layer", "params": {"layer": "digitizer", "visible": false}},
+                    {"run": "analyze.view.layer", "params": {"layer": "field", "visible": true}},
+                    {"run": "analyze.view.field", "params": {"meg": false, "eeg": true}},
+                    {"run": "analyze.view.preset", "params": {"preset": "dorsal"}}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/field-scalp-meg",
+            "kind": "mne_analyze_window",
+            "size": [900, 700],
+            "requires_sample_data": true,
+            "setup": {
+                "tile": "brain",
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "analyze.view.surface", "params": {"surface": "pial"}},
+                    {"run": "analyze.view.time", "params": {"time": 0.1}},
+                    {"run": "analyze.view.layer", "params": {"layer": "digitizer", "visible": false}},
+                    {"run": "analyze.view.layer", "params": {"layer": "field", "visible": true}},
+                    {"run": "analyze.view.field", "params": {"meg_surface": "scalp"}},
+                    {"run": "analyze.view.preset", "params": {"preset": "lateral"}}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/inspect-raw",
+            "kind": "mne_analyze_window",
+            "size": [1440, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "actions": [
+                    {"run": "analyze.file.open", "params": {"file": "resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif"}},
+                    {"chrome": "rail.files"}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/inspect-mri",
+            "kind": "mne_analyze_window",
+            "size": [1440, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "actions": [
+                    {"run": "analyze.file.open", "params": {"file": "resources/data/MNE-sample-data/subjects/sample/mri/T1.mgz"}},
+                    {"chrome": "rail.files"}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/inspect-bem-dark",
+            "kind": "mne_analyze_window",
+            "size": [1440, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "dark": true,
+                "actions": [
+                    {"run": "analyze.file.open", "params": {"file": "resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif"}},
+                    {"chrome": "rail.files"}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/inspect-electrodes-dark",
+            "kind": "mne_analyze_window",
+            "size": [1440, 900],
+            "requires_sample_data": true,
+            "setup": {
+                "dark": true,
+                "actions": [
+                    {"run": "analyze.file.open", "params": {"file": "resources/data/mne-cpp-test-data/BIDS/sub-01/ses-01/ieeg/sub-01_ses-01_electrodes.tsv"}},
+                    {"chrome": "rail.files"}
+                ]
+            }
+        },
+        {
             "id": "mne-scan/session",
             "kind": "mne_scan_window",
             "size": [1440, 900],

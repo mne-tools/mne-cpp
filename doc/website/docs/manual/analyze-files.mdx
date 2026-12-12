@@ -29,7 +29,7 @@ file, from the blocks it holds. The file inspector then shows
 | Coordinate transform | `-trans.fif` | From, to, translation, rotation | Places sensors, digitizer points and dipoles on the MRI |
 | Digitizer points | FIFF with an Isotrak block | Points: cardinal, HPI coils, EEG, extra | Digitizer points in the brain |
 | Dipoles | `.dip` (text), `.bdip` (binary of xfit) | Dipoles, time range, best goodness of fit; positions in head coordinates | Dipoles in the brain |
-| FreeSurfer surface | `lh.pial`, `rh.white`, `*.inflated`, `*.orig`, `*.surf` | Vertices, triangles, extent, curvature; MRI coordinates | The cortex in the brain |
+| FreeSurfer surface | `lh.pial`, `rh.white`, `*.inflated`, `*.sphere`, `*.orig`, `*.smoothwm`, `*.surf` | Vertices, triangles, extent, curvature; MRI coordinates | The cortex in the brain; a subject's six surfaces are `analyze.view.surface` |
 | Parcellation | `lh.aparc.annot`, `*.annot` | Vertices, labels | The parcellation on the cortex |
 | Label | `lh.V1.label`, `*.label` | Name, hemisphere, vertices, extent | File inspector |
 | MRI volume | `T1.mgz`, `.mgh`, `.nii`, `.nii.gz` | Dimensions, voxel size, field of view; surface RAS by vox2ras-tkr, scanner RAS by vox2ras | MRI tile; slices in the multimodal scene |
@@ -38,6 +38,22 @@ file, from the blocks it holds. The file inspector then shows
 | Camera frame | `.png` | Pixels | Video overlay of the multimodal scene |
 
 A FIFF file of another kind opens too, with its structure and the facts every file has (name, size).
+
+A view without content says what it shows and how to fill it: the brain without a subject, the MRI without a volume,
+the evoked responses without an `-ave.fif`, a layer that is hidden. The opened files are listed by kind in the
+**Files** panel of the rail, the file shown in the inspector marked; the inspector shows no position or label of a
+peak without the subject whose surfaces give them.
+
+![A raw recording in the file inspector: its tag tree, the raw data and the measurement info with the frames](/img/manual/auto/mne-analyze/inspect-raw.png)
+
+![The T1 of the sample subject: the MRI planes and the volume's dimensions, voxels and frames](/img/manual/auto/mne-analyze/inspect-mri.png)
+
+![The three-layer BEM in Dark: the surfaces in MRI coordinates, the brain saying how to show the hidden BEM](/img/manual/auto/mne-analyze/inspect-bem-dark.png)
+
+![The intracranial electrodes of the BIDS example in Dark: the contacts by lead in scanner RAS of the T1](/img/manual/auto/mne-analyze/inspect-electrodes-dark.png)
+
+The workflow scenario `mne-analyze/inspect-files` (`src/tests/workflows`) opens and inspects a file of every kind and
+checks what the inspector reports against what MNE-Python reads of it.
 
 ![The FIFF tag tree and the measurement info of the evoked responses of the sample data](/img/manual/auto/mne-analyze/data.png)
 

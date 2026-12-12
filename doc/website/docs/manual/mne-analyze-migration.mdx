@@ -44,17 +44,50 @@ agents. It grows package by package along the MNE cookbook; the [MNE Analyze](an
 
 ## MNE Inspect
 
-| MNE Inspect | MNE Analyze 3.0 |
-|---|---|
-| Surfaces, annotations, source estimates (both hemispheres) | **Brain** tile; the layers and the surface in the inspector's **View** section |
-| BEM, source spaces, sensors and digitizer points, the MEG helmet and the field on it | **Brain** tile, placed with the head to MRI transform of a `-trans.fif` file or of an inverse operator or forward solution; without one they stay out and the inspector says why |
-| Dipoles (`.dip`) | **Brain** tile; also xfit's `.bdip` |
-| MRI slices, sliders, crosshair | **MRI** tile (three planes, a click moves the crosshair) and the **Multimodal** tile (the slices in 3-D) |
-| sEEG/ECoG electrodes (BIDS `_electrodes.tsv`, CSV) and contact values | **Multimodal** tile; electrodes in scanner RAS are placed with the subject's T1 |
-| Video overlay | A `.png` camera frame in the **Multimodal** tile |
-| Pick dock | The inspector's **Pick** section: vertex, aparc label, MRI surface RAS, scanner RAS, T1 voxel, value |
-| **File › Import/Export MNA project** | `analyze.file.open` and `analyze.project.write` (`.mna` references the files, `.mnx` embeds them) |
-| Several viewports | Tiles: split, tab, maximise and detach |
+Every feature of the manual of MNE Inspect (2.x), with the command of MNE Analyze 3.0 that does it; the views are on
+the [MNE Analyze](analyze.mdx#inspecting-the-scene) page.
+
+| MNE Inspect | MNE Analyze 3.0 | |
+|---|---|---|
+| `--subjectPath`, `--subject` | **File › Open Subject** (`analyze.subject.open`) | done |
+| `--bem`, `--trans`, `--stc`, `--digitizer`, `--srcSpace`, `--atlas`, `--evoked` | **File › Open File** (`analyze.file.open`) for each; a session (`app.save`, `app.open`) or an MNA project keeps them together | done |
+| `run.sh`, `run.bat`: the sample data with every file | **File › Open the MNE Sample Data** (`analyze.sample.open`) | done |
+| Surfaces inflated, pial, white, sphere, ... switched at runtime | `analyze.view.surface`: pial, white, inflated, sphere, orig, smoothwm | done |
+| Shader modes of the surfaces | `analyze.view.shading` with target `cortex`: standard, holographic, anatomical, xray | done |
+| Left and right hemisphere on their own | `analyze.view.hemisphere` | done |
+| Atlas annotations (aparc, both hemispheres) with their colours | The aparc of the subject, both hemispheres, layer `annotation` (`analyze.view.layer`); other `.annot` files open in the file inspector and are the parcellations of the Labels step | done |
+| BEM: inner skull, outer skull, head | `analyze.file.open` of a `-bem.fif`, layer `bem` | done |
+| Each BEM layer on or off | `analyze.view.bem_layer` | done |
+| Separate shader of the BEM | `analyze.view.shading` with target `bem` | done |
+| Fixed-colour BEM | `analyze.view.bem_color` `fixed` | done |
+| Source estimates (MNE, dSPM, sLORETA) | `analyze.file.open` of an `.stc`, or computed: `analyze.results.apply_inverse` | done |
+| Playback 0.25x to 4x | `analyze.view.playback` `speed`, the **Playback** section of the inspector | done |
+| Real-time accurate playback with fractional samples | `analyze.view.playback` `realtime` | done |
+| Colour maps Hot, Hot Negative, Jet, Bone, Red-Blue, Cool-Warm | `analyze.view.colormap`: every map of `mne_viz` (HotNegative1, HotNegative2, Jet, Bone, RedBlue, coolwarm, ...) and those of MNE-Python's figures, with a swatch each | done |
+| Thresholds min, mid, max | `analyze.view.thresholds`, or automatic as MNE-Python's `clim="auto"` | done |
+| Timeline slider | The timeline of the **Playback** section (press and drag), `analyze.view.time` | done |
+| Several STC data sets to switch between | `analyze.results.show_estimate`, the **Source estimate** choice of the View section | done |
+| Sensors and digitizer points of a FIFF file | `analyze.file.open` of a raw, evoked or digitizer file; layers `sensors` and `digitizer` | done |
+| Sensors by type: MEG, EEG | `analyze.view.sensors` | done |
+| Digitizer points by kind: cardinal, HPI, EEG, extra | `analyze.view.digitizer` | done |
+| Head to MRI transform applied | A `-trans.fif`, an inverse operator or forward solution, or the [Alignment](analyze.mdx#alignment) step; without one what lies in the head stays out and the inspector says why | done |
+| Dipoles, on or off | `analyze.file.open` of a `.dip` or `.bdip`, layer `dipoles`; fitting is the Dipoles step | done |
+| Source space, on or off | `analyze.file.open` of a `-src.fif`, layer `source_space`; the sources of a forward solution are those of its `-src.fif` | done (from `-src.fif`) |
+| Functional connectivity networks with an edge threshold and a colour map | Not yet | open |
+| Evoked data | `analyze.file.open` of an `-ave.fif`, the **Evoked responses** tile, `analyze.view.condition` | done |
+| MEG and EEG field on the scalp | `analyze.view.field` (`eeg`, `meg_surface` `scalp`), layer `field`; as `mne.make_field_map` | done |
+| Contour lines of the fields | `analyze.view.field` `contours` | done |
+| MEG helmet | Layer `helmet`, and with the MEG field on it; as a surface (no point cloud) | done (surface) |
+| Field timeline synchronised with the STC | One time for the estimate and the field (`analyze.view.time`, playback) | done |
+| Sensor-field streaming with a modality, averaging window, loop and colour map | Playback of the evoked field with loop (`analyze.view.playback`); streaming with an averaging window not yet | partly |
+| 1 to 4 viewports, each with its own camera and preset, per-viewport editing | One brain view with the direction presets (`analyze.view.preset`) and the multimodal scene as a second tile; several viewports not yet | partly |
+| Camera presets anterior, posterior, left, right, dorsal, ventral | `analyze.view.preset`: lateral, medial, dorsal, ventral, rostral, caudal | done |
+| MRI slices, sliders, crosshair | **MRI** tile (three planes, a click moves the crosshair) and the **Multimodal** tile (the slices in 3-D) | done |
+| sEEG/ECoG electrodes (BIDS `_electrodes.tsv`, CSV) and contact values | **Multimodal** tile; electrodes in scanner RAS are placed with the subject's T1 | done |
+| Video overlay | A `.png` camera frame in the **Multimodal** tile | done |
+| Pick dock | The inspector's **Pick** section: vertex, aparc label, MRI surface RAS, scanner RAS, T1 voxel, value | done |
+| **File › Import/Export MNA project** | `analyze.file.open` and `analyze.project.write` (`.mna` references the files, `.mnx` embeds them) | done |
+| Online (WebAssembly) | The browser build of MNE Analyze without Qt (D51) follows in a later package | open |
 
 ## From MNE Align
 

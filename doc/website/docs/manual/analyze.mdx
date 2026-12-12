@@ -96,7 +96,7 @@ The panel of a step shows the last job of that step, or **Idle** if it ran none.
 | Tile | Shows |
 |---|---|
 | **File inspector** | The structure of the selected file: the FIFF block and tag tree, the MNA document, or the parts of a file. |
-| **Brain** | The cortex (inflated, pial or white, both hemispheres or one) with the aparc parcellation and the source estimate at the time shown, dipoles, sensors, digitizer points, the field on the helmet, BEM surfaces and the source space. |
+| **Brain** | The cortex (pial, white, inflated, sphere, orig or smoothwm, both hemispheres or one) with the aparc parcellation and the source estimate at the time shown, dipoles, sensors and digitizer points by kind, the MEG and EEG field on the helmet or the scalp, BEM surfaces layer by layer and the source space. Without anything to show it says what fills it. |
 | **Multimodal** | The scene of the former MNE Inspect: the pial surface around the three MRI slices through the crosshair, intracranial electrodes with their values and a camera frame. |
 | **Raw data** | The first minute of the raw file opened last. |
 | **MRI** | The axial, coronal and sagittal planes of the T1 through the crosshair, in the neurological convention with the directions at the edges, and the crosshair in MRI surface RAS, scanner RAS and voxels. A click moves the crosshair. |
@@ -111,6 +111,66 @@ The panel of a step shows the last job of that step, or **Idle** if it ran none.
 ![The multimodal scene: the pial surface with the estimate around the MRI slices through the peak, and the digitizer points](/img/manual/auto/mne-analyze/multimodal.png)
 
 ![The gradiometers of the left auditory response with the time shown and the peak of the estimate](/img/manual/auto/mne-analyze/evoked.png)
+
+### Inspecting the scene
+
+Everything the former MNE Inspect showed is a command of the **View** group (`analyze.view.*`), each undoable
+(**Edit › Undo**) and kept in the session, and a control of the inspector's **View** section, generated from the
+command:
+
+| What | Command | Choices |
+|---|---|---|
+| Cortical surface | `analyze.view.surface` | `pial`, `white`, `inflated`, `sphere`, `orig` (the white matter before smoothing), `smoothwm`; the inflated surfaces and the spheres are moved apart with a 5 mm gap, and what lies in the head is shown on the others only |
+| Shading | `analyze.view.shading` | Cortex or BEM: `standard`, `holographic` (glass), `anatomical`, `xray` |
+| BEM layers | `analyze.view.bem_layer`, `analyze.view.bem_color` | Head, outer skull and inner skull each on its own; each layer in its colour or all in one fixed colour |
+| Sensors and digitizer points | `analyze.view.sensors`, `analyze.view.digitizer` | MEG and EEG sensors; cardinal points, HPI coils, EEG electrodes and extra head shape points |
+| Sensor field | `analyze.view.field` | The MEG field on the helmet or the scalp, the EEG field on the scalp, with the 21 contour lines of MNE-Python or without |
+| Colour map | `analyze.view.colormap` | Every colour map of `mne_viz` (`colormap_names()`), the maps of MNE-Python's figures first |
+| Playback | `analyze.view.playback` | Play and pause, speed 0.25 to 4, real time or 30 samples a second, loop |
+| Several estimates | `analyze.results.show_estimate` | The opened `.stc` files |
+| Layers | `analyze.view.layer` | Cortex, parcellation, estimate, dipoles, sensors, digitizer, helmet, BEM, source space, field, MRI slices, electrodes, video |
+
+The **colour map** selector shows a gradient swatch with each map. The maps MNE-Python's figures use, `Hot`, `MNE`,
+`RdBu_r`, `coolwarm`, `Viridis`, `magma`, `inferno`, `plasma`, `cividis`, `Reds` and `Blues`, give matplotlib's colours
+(`cmap(x, bytes=True)`, checked at 1013 points each); `MNE` is `mne.viz.utils.mne_analyze_colormap` with the limits
+0.3, 0.9 and 1.0 of the field maps. MNE-CPP's own `Jet`, `Bone`, `Cool`, `RedBlue`, `HotNegative1`, `HotNegative2` and
+`ViridisNegated` follow.
+
+![The colour map selector with a swatch of each map](/img/manual/auto/mne-analyze/colormap-selector.png)
+
+![The colour map selector in Dark, the estimate in magma](/img/manual/auto/mne-analyze/colormap-selector-dark.png)
+
+The **Playback** section of the inspector plays the estimate shown (else the evoked responses with their field) through
+time: the play button, the time shown, the speed, **Real time** (the time runs at the speed in seconds a second, in
+fractions of a sample) or 30 samples a second times the speed, and **Loop**. Its timeline draws the largest |value| of
+the estimate at each time with the stimulus and the time shown; a press or drag moves the time, and its end is one step
+of the undo history. Playing is not: undo takes back the commands, not the time played. With several `.stc` files open
+the **Source estimate** choice of the View section switches between them.
+
+![Playback of the dSPM of the left auditory response with its timeline](/img/manual/auto/mne-analyze/playback.png)
+
+![The dSPM on the left sphere](/img/manual/auto/mne-analyze/surface-sphere.png)
+
+![The smoothed white matter surface in the anatomical shading](/img/manual/auto/mne-analyze/surface-anatomical.png)
+
+![The outer and inner skull of the three-layer BEM in one fixed colour around the pial cortex, the scalp hidden](/img/manual/auto/mne-analyze/bem-layers.png)
+
+![From the front: the cardinal points (green, the nasion below the frontal lobes, the LPA and RPA at the ears), the HPI coils (red) and the EEG electrodes with their sensors (cyan), the head shape points hidden](/img/manual/auto/mne-analyze/digitizer-kinds.png)
+
+The **field** of the evoked responses at the time shown is interpolated as
+`mne.make_field_map(evoked, trans, subject, origin="auto", mode="accurate")` onto the surfaces MNE-Python takes: the
+helmet of the MEG system and the subject's head (`mne.get_head_surf`: the head of `bem/<subject>-bem.fif`, else of the
+first `bem/<subject>*bem.fif`, else `bem/<subject>-head.fif`), in MRI coordinates with the head to MRI transform; at the
+peak of the left auditory response of the sample data it agrees with MNE-Python within 0.1 % of the largest value on
+the helmet and on the scalp, MEG and EEG (`test_analyze_view`). MNE-Python's default `mode="fast"` interpolates a table
+of the Legendre series and differs from the full series by up to 60 % of the largest MEG value at the edge of the
+helmet. The scalp shows one field at a time; the helmet is shown with the MEG field on it.
+
+![The MEG field of the left auditory N100m on the helmet from above: the dipolar patterns over both temporal lobes](/img/manual/auto/mne-analyze/field-helmet.png)
+
+![The EEG field of the N100 on the scalp from above: the fronto-central negativity](/img/manual/auto/mne-analyze/field-scalp-eeg.png)
+
+![The MEG field on the scalp from the left](/img/manual/auto/mne-analyze/field-scalp-meg.png)
 
 ### Coordinate frames
 
