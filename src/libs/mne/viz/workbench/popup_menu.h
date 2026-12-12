@@ -108,10 +108,7 @@ public:
      *
      * @since 3.0.0
      */
-    bool is_open() const
-    {
-        return m_open;
-    }
+    bool is_open() const;
 
     //=========================================================================================================
     /**
@@ -119,10 +116,7 @@ public:
      *
      * @since 3.0.0
      */
-    const Rect& rect() const
-    {
-        return m_rect;
-    }
+    const Rect& rect() const;
 
     //=========================================================================================================
     /**
@@ -138,10 +132,7 @@ public:
      *
      * @since 3.0.0
      */
-    const std::vector<MenuItemDescription>& items() const
-    {
-        return m_items;
-    }
+    const std::vector<MenuItemDescription>& items() const;
 
     //=========================================================================================================
     /**
@@ -149,10 +140,7 @@ public:
      *
      * @since 3.0.0
      */
-    int highlighted() const
-    {
-        return m_highlighted;
-    }
+    int highlighted() const;
 
     //=========================================================================================================
     /**
@@ -160,10 +148,7 @@ public:
      *
      * @since 3.0.0
      */
-    std::uint64_t revision() const
-    {
-        return m_revision;
-    }
+    std::uint64_t revision() const;
 
     //=========================================================================================================
     /**

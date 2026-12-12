@@ -558,6 +558,9 @@
       "test_analyze_headless": {
         "qt_free": true
       },
+      "test_analyze_view": {
+        "qt_free": true
+      },
       "test_analyze_window": {
         "qt_free": true
       },
@@ -1719,6 +1722,9 @@
         "qt_free": true
       },
       "test_viz_charts": {
+        "qt_free": true
+      },
+      "test_viz_colormap_python": {
         "qt_free": true
       },
       "test_viz_figure_view": {
