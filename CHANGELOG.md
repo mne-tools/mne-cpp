@@ -3327,6 +3327,23 @@ converts what is left; `audit_tests.py` finds tests that start programs without 
   ThreadSanitizer -> 0, and the mapping no longer depends on display transforms (on the inflated surface the 52 mm
   display shift changed two weights at the cutoff by up to 1.1e-4); the white surface is bitwise unchanged.
 
+### Agents on the workflow scenarios (TASK 23, T23.3; N11)
+
+- `scripts/workflows/run_agent.py` lets an LLM agent reach the goals of every workflow scenario over `mne_mcp` from
+  the goals and the files alone (`mne_command` search and describe, the application's tool, `step_done`), never the
+  reference commands; the replay expectations decide, judged on what the agent did (a reading reference command is
+  asked again, otherwise the agent's own result; *not judged* where neither exists, never counted as passed). It
+  reports per step the verdict, tool calls against the shortest path, rejected commands and whether the next call
+  recovered, registry searches, time and tokens, with the screenshots, and writes every stuck point as a ready-to-file
+  issue (`--file-issues`: label `agent-workflow`, deduplicated by title). The model is `openai/gpt-4.1` of GitHub
+  Models (`--model`, `--endpoint`), with `GITHUB_TOKEN` or `gh auth token` (a fine-grained token needs `models:read`);
+  `--model reference` runs the reference commands through the same tools.
+- `scripts/workflows/compare_agent_report.py` compares a report with the baseline of the previous release
+  (`doc/release/v<version>/agent-baseline.json`) and writes the baseline of a release.
+- The `WorkflowAgent` job (`_reusable-workflow-agent.yml`, `permissions: models: read`) runs it nightly on `staging`
+  (1 run per scenario), in the Release Candidate workflow and on dispatch (2 runs), uploads the `workflow-agent`
+  artifact with the job summary and files the stuck points.
+
 ### Workflow replay in Staging, and what it found in MNE Analyze (TASK 23, T23.2; N11)
 
 - `scripts/workflows/run_scenarios.py` replays the workflow scenarios headless through `mne_mcp` and checks every
