@@ -22,6 +22,8 @@
 #include <analyze_session.h>
 #include <analyze_window.h>
 
+#include "../common/fake_window_host.h"
+
 #include <mne/base/json.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
@@ -33,6 +35,7 @@
 #include <mne/viz/forms/settings_form.h>
 #include <mne/viz/panels/form_view.h>
 #include <mne/viz/workbench/tile_workspace.h>
+#include <mne/viz/workbench/window_layout.h>
 #include <mne/viz/workbench/workbench_shell.h>
 
 //=============================================================================================================
@@ -595,6 +598,35 @@ int main()
     CHECK(application.run("edit.undo").has_value() && !frame.workspace().is_hidden("brain"));
     shoot(application, frame, "mne_analyze_step_labels");
     shoot(application, frame, "mne_analyze_labels", "labels", 900, 520);
+    // The brain undocks into a window of its own, e.g. on a second screen (T18.12): the same view with the estimate,
+    // the tile's title bar in the window's theme; closing the window docks it where it was
+    CHECK(application.run("ui.tiles.undock", JSONObject{{"tile", "brain"}}).error().code == "no_window_support");
+    {
+        test::FakeWindowHost host;
+        const mne::test::HostConnection connection(frame.window_layout(), host);
+        const CommandOutcome undocked = application.run("ui.tiles.undock", JSONObject{{"tile", "brain"}});
+        CHECK(undocked && (*undocked)["undocked"].to_bool() && host.windows.size() == 1);
+        CHECK(frame.workspace().layout().tiles() == std::vector<std::string>{"labels"});
+        CHECK(host.windows.begin()->second.client == frame.workspace().detached_view("brain") && window.brain().estimate_shown());
+        CHECK(application.run("view.maximise", JSONObject{{"tile", "brain"}}).error().code == "undocked");
+        const std::optional<Image> light = frame.screenshot("brain", 900, 700);
+        CHECK(light && has_content(*light));
+        shoot(application, frame, "mne_analyze_undocked_brain", "brain", 900, 700);
+        // The window follows the theme
+        frame.set_dark(true);
+        const std::optional<Image> dark = frame.screenshot("brain", 900, 700);
+        CHECK(light && dark && light->pixel(6, 6) != dark->pixel(6, 6));
+        frame.set_dark(false);
+        const JSONObject layout = application.run("ui.inspect")->to_object()["layout"].to_object();
+        CHECK(std::ranges::any_of(layout["tiles"].to_array(), [](const JSONValue& t) { return t["id"].to_string() == "brain" && t["undocked"].to_bool() && t["window"].is_object(); }));
+        host.user_closes(host.detached_tile_window("brain"));
+        host.run_posted();
+        CHECK(frame.workspace().layout().tiles() == (std::vector<std::string>{"brain", "labels"}) && host.windows.empty());
+        CHECK(application.history().undo_label().starts_with("Dock "));
+        // Undone twice: undocked again, then docked as before
+        CHECK(application.run("edit.undo").has_value() && host.windows.size() == 1);
+        CHECK(application.run("edit.undo").has_value() && host.windows.empty() && frame.workspace().layout().contains("brain"));
+    }
     CHECK(application.run("edit.undo").has_value() && session.label_courses() == nullptr);
     // The Dipoles step (A5): its panel fits the dipoles of the left auditory N100 as a job, placed in the MRI by the
     // coregistration of the Alignment step; the step shows the brain, the MRI and the dipoles over time (D57)

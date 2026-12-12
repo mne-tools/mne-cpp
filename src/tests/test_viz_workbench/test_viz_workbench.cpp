@@ -16,6 +16,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/fake_window_host.h"
 #include "../common/scene_golden.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/temporary_directory.h>
@@ -2040,6 +2041,238 @@ void test_popup_lists()
 
 //=============================================================================================================
 
+void test_undock_controls()
+{
+    // The Undock button of a tile's header, next to Hide and Maximise, asks the owner of the layout; without one the
+    // tile is detached at once
+    SolidView a(Color{10, 20, 30});
+    SolidView b(Color{40, 50, 60});
+    TileWorkspace workspace;
+    CountingSurface surface;
+    workspace.attach(&surface);
+    workspace.set_view_size(1200.0, 700.0);
+    workspace.add_tile(tile("a", a));
+    workspace.add_tile(tile("b", b), "a", DockSide::Right);
+    static_cast<void>(workspace.frame(target_of(1200, 700)));
+    const std::optional<Rect> undock = workspace.region_rect("tile:a:undock");
+    const std::optional<Rect> hide = workspace.region_rect("tile:a:hide");
+    CHECK(undock && hide && undock->right() < hide->x && std::abs(undock->center().y - hide->center().y) < 0.5);
+    CHECK(workspace.tooltip(undock->center().x, undock->center().y).starts_with("Undock"));
+    click(workspace, undock->center());
+    CHECK(!workspace.layout().contains("a") && workspace.detached_view("a") != nullptr);
+    CHECK(workspace.redock("a"));
+
+    std::vector<std::string> undocks;
+    std::vector<std::string> docks;
+    TileWorkspace::Callbacks callbacks;
+    callbacks.undock_requested = [&](const std::string& id) {
+        undocks.push_back(id);
+        workspace.detach(id);
+    };
+    callbacks.dock_requested = [&](const std::string& id) {
+        docks.push_back(id);
+    };
+    workspace.set_callbacks(callbacks);
+    static_cast<void>(workspace.frame(target_of(1200, 700)));
+    click(workspace, workspace.region_rect("tile:b:undock")->center());
+    CHECK(undocks == std::vector<std::string>{"b"} && !workspace.layout().contains("b"));
+    // The overflow menu undocks too: its third entry after Hide and Maximise
+    static_cast<void>(workspace.frame(target_of(1200, 700)));
+    click(workspace, workspace.region_rect("tile:a:menu")->center());
+    workspace.handle_key(key(Key::Down));
+    workspace.handle_key(key(Key::Down));
+    workspace.handle_key(key(Key::Down));
+    workspace.handle_key(key(Key::Return));
+    CHECK((undocks == std::vector<std::string>{"b", "a"}));
+
+    // The window of an undocked tile: its title bar in the workspace's theme, the Dock button and its menu
+    auto* view = static_cast<DetachedTileView*>(workspace.detached_view("b"));
+    CHECK(view != nullptr);
+    if (view == nullptr) {
+        return;
+    }
+    CountingSurface window;
+    view->attach(&window);
+    view->resize(RenderSurfaceSize{700, 400, 700, 400, 1.0});
+    SoftwareRenderer renderer;
+    renderer.set_fonts(FontLibrary::shared());
+    Image image = renderer.render(view->frame(target_of(700, 400)), view->resources());
+    CHECK(image.pixel(350, 300) == (Color{40, 50, 60, 255}));
+    CHECK(image.pixel(4, 4) == Theme::light().chrome);
+    const int before = window.updates;
+    workspace.set_theme(Theme::dark());
+    CHECK(window.updates > before);
+    image = renderer.render(view->frame(target_of(700, 400)), view->resources());
+    CHECK(image.pixel(4, 4) == Theme::dark().chrome);
+    CHECK(view->tooltip(view->dock_button().center().x, view->dock_button().center().y).starts_with("Dock"));
+    // Its menu docks it, as the Dock button does
+    click(*view, view->menu_button().center());
+    view->handle_key(key(Key::End));
+    view->handle_key(key(Key::Return));
+    CHECK(docks == std::vector<std::string>{"b"});
+    click(*view, view->dock_button().center());
+    CHECK((docks == std::vector<std::string>{"b", "b"}));
+    // The layout popover docks it as well
+    workspace.request_dock("b");
+    workspace.request_dock("zz");
+    CHECK(docks.size() == 3);
+    view->attach(nullptr);
+    workspace.attach(nullptr);
+}
+
+//=============================================================================================================
+
+void test_undocked_windows()
+{
+    const mne::TemporaryDirectory dir("test_viz_workbench_undock");
+    const std::filesystem::path file = dir.path() / "app" / "layout.json";
+    SolidView va(Color{255, 255, 255});
+    SolidView vb(Color{200, 200, 200});
+    SolidView vc(Color{100, 100, 100});
+    const auto steps = []() {
+        StepLayout one;
+        one.step = "one";
+        one.tiles = {"a", "b"};
+        StepLayout two;
+        two.step = "two";
+        two.tiles = {"a", "c"};
+        return std::vector<StepLayout>{one, two};
+    };
+    const auto build = [&](TileWorkspace& workspace) {
+        workspace.set_view_size(1200.0, 700.0);
+        workspace.add_tile(tile("a", va));
+        workspace.add_tile(tile("b", vb), "a", DockSide::Right);
+        workspace.add_tile(tile("c", vc), "b", DockSide::Bottom);
+    };
+    const WindowPlacement dell{"DELL U2720Q", 300, 120, 1000, 700};
+    {
+        TileWorkspace workspace;
+        WorkbenchShell shell(workspace);
+        WindowLayout layout(shell, file);
+        std::vector<std::string> labels;
+        std::vector<std::function<void()>> undos;
+        std::vector<std::function<void()>> redos;
+        layout.set_undo_hook([&](const std::string& label, std::function<void()> undo, std::function<void()> redo) {
+            labels.push_back(label);
+            undos.push_back(std::move(undo));
+            redos.push_back(std::move(redo));
+        });
+        build(workspace);
+        layout.set_base(workspace.layout());
+        layout.set_steps(steps());
+        layout.enter("one");
+        // Without a host nothing can be undocked
+        CHECK(!layout.can_undock() && !layout.undock("b") && workspace.layout().contains("b") && !layout.to_json()["can_undock"].to_bool());
+
+        mne::test::FakeWindowHost host;
+        layout.set_host(&host);
+        CHECK(layout.can_undock() && layout.to_json()["can_undock"].to_bool());
+        CHECK(!layout.undock("zz") && !layout.undock("c") && !layout.dock("b"));
+        // The Undock button: the tile goes into a window of the host, the same view, and the step remembers it
+        static_cast<void>(workspace.frame(target_of(1200, 700)));
+        click(workspace, workspace.region_rect("tile:b:undock")->center());
+        CHECK(layout.is_undocked("b") && !workspace.layout().contains("b") && labels.back() == "Undock Tile b");
+        const int window = host.detached_tile_window("b");
+        CHECK(window > 0 && host.windows.size() == 1 && host.windows[window].client == workspace.detached_view("b"));
+        CHECK(vb.surface() != nullptr);
+        CHECK(layout.to_json()["changed"].to_bool());
+        mne::JSONValue listed = layout.to_json()["tiles"].to_array()[1];
+        CHECK(listed["undocked"].to_bool() && listed["window"]["screen"].to_string() == "Built-in Display");
+        CHECK(!layout.undock("b") && !layout.hide("b"));
+        // The person moves it onto the other screen and docks it with the Dock button of its window: after the event
+        host.move(window, dell);
+        auto* detached = static_cast<DetachedTileView*>(workspace.detached_view("b"));
+        detached->resize(RenderSurfaceSize{1000, 700, 1000, 700, 1.0});
+        static_cast<void>(detached->frame(target_of(1000, 700)));
+        click(*detached, detached->dock_button().center());
+        CHECK(layout.is_undocked("b"));
+        host.run_posted();
+        CHECK(!layout.is_undocked("b") && workspace.layout().contains("b") && host.windows.empty() && labels.back() == "Dock Tile b");
+        // Maximise and hide work again
+        static_cast<void>(workspace.frame(target_of(1200, 700)));
+        click(workspace, workspace.region_rect("tile:b:maximise")->center());
+        CHECK(workspace.layout().maximised() == "b");
+        CHECK(workspace.toggle_maximised("b") && workspace.layout().maximised().empty());
+        // Undo opens the window again where it was, redo docks it
+        undos.back()();
+        CHECK(layout.is_undocked("b") && host.windows.size() == 1 && host.windows.begin()->second.placement == dell);
+        redos.back()();
+        CHECK(!layout.is_undocked("b") && host.windows.empty());
+        // Undocked again, it goes where the step had it
+        CHECK(layout.undock("b") && host.windows.begin()->second.placement == dell);
+        // Closing the window docks the tile
+        host.user_closes(host.detached_tile_window("b"));
+        host.run_posted();
+        CHECK(!layout.is_undocked("b") && workspace.layout().contains("b") && labels.back() == "Dock Tile b");
+        // A step that does not show the tile closes its window; the step that undocked it opens it again
+        CHECK(layout.undock("b") && host.windows.size() == 1);
+        layout.enter("two");
+        CHECK(host.windows.empty() && workspace.is_hidden("b") && !layout.is_undocked("b"));
+        layout.enter("one");
+        CHECK(layout.is_undocked("b") && host.windows.size() == 1 && host.windows.begin()->second.placement == dell);
+        // Entering a step without changes keeps the windows of the tiles it shows
+        CHECK(layout.undock("a"));
+        layout.enter("two");
+        CHECK(layout.is_undocked("a") && !layout.is_undocked("b") && host.windows.size() == 1);
+        layout.enter("one");
+        CHECK(layout.is_undocked("a") && layout.is_undocked("b") && host.windows.size() == 2);
+        CHECK(layout.dock("a") && !layout.dock("a"));
+        // The layout popover lists the undocked tile with its Dock button
+        shell.set_view_size(1400.0, 900.0);
+        shell.trigger("arrange.open");
+        static_cast<void>(shell.frame(target_of(1400, 900)));
+        CHECK(shell.layout_popover_open());
+        shell.trigger("arrange.dock.b");
+        host.run_posted();
+        CHECK(!layout.is_undocked("b") && host.windows.empty());
+        undos.back()();
+        CHECK(layout.is_undocked("b"));
+        // A host that opens no window keeps the tile docked
+        host.refuse_windows = true;
+        CHECK(!layout.undock("a") && workspace.layout().contains("a"));
+        host.refuse_windows = false;
+        // The windows close with the host and the file keeps where they were
+        layout.set_host(nullptr);
+        CHECK(!layout.is_undocked("b") && workspace.layout().contains("b"));
+    }
+    const mne::Expected<std::string> saved = mne::read_text_file(file);
+    CHECK(saved.has_value() && saved->find("\"windows\"") != std::string::npos && saved->find("DELL U2720Q") != std::string::npos);
+    {
+        // The next start opens the window on its screen again
+        TileWorkspace workspace;
+        WorkbenchShell shell(workspace);
+        WindowLayout layout(shell, file);
+        build(workspace);
+        layout.set_base(workspace.layout());
+        layout.set_steps(steps());
+        layout.enter("one");
+        CHECK(!layout.is_undocked("b") && workspace.layout().contains("b"));
+        mne::test::FakeWindowHost host;
+        layout.set_host(&host);
+        CHECK(layout.is_undocked("b") && host.windows.size() == 1 && host.windows.begin()->second.placement == dell);
+        const mne::JSONValue listed = layout.to_json()["tiles"].to_array()[1];
+        CHECK(listed["window"]["screen"].to_string() == "DELL U2720Q" && listed["window"]["x"].to_int() == 300 && listed["window"]["width"].to_int() == 1000);
+        layout.set_host(nullptr);
+    }
+    {
+        // Without that screen the tile stays docked
+        TileWorkspace workspace;
+        WorkbenchShell shell(workspace);
+        WindowLayout layout(shell, file);
+        build(workspace);
+        layout.set_base(workspace.layout());
+        layout.set_steps(steps());
+        layout.enter("one");
+        mne::test::FakeWindowHost host;
+        host.connected.pop_back();
+        layout.set_host(&host);
+        CHECK(!layout.is_undocked("b") && workspace.layout().contains("b") && host.windows.empty());
+        layout.set_host(nullptr);
+    }
+}
+
+//=============================================================================================================
+
 int main()
 {
     test_layout_operations();
@@ -2067,6 +2300,8 @@ int main()
     test_shell_window_management();
     test_window_layout();
     test_popup_lists();
+    test_undock_controls();
+    test_undocked_windows();
     test_goldens();
     if (g_failures != 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);

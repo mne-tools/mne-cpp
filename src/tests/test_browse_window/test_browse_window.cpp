@@ -19,11 +19,15 @@
 #include <browse_session.h>
 #include <browse_window.h>
 
+#include "../common/fake_window_host.h"
+
 #include <mne/base/json.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
 #include <mne/viz/app/application.h>
 #include <mne/viz/app/application_frame.h>
+#include <mne/viz/workbench/tile_workspace.h>
+#include <mne/viz/workbench/window_layout.h>
 #include <mne/viz/workbench/workbench_shell.h>
 
 //=============================================================================================================
@@ -226,6 +230,27 @@ int main()
     CHECK(window.chrome_command("step.filter") && !frame.workspace().is_hidden("raw"));
     CHECK(window.chrome_command("step.average") && frame.workspace().is_hidden("raw") && !frame.workspace().is_hidden("averages"));
     CHECK(application.run("ui.layout.reset").has_value() && !frame.workspace().is_hidden("raw"));
+    // The averages undock into a window of their own and dock back when it closes (T18.12)
+    {
+        mne::test::FakeWindowHost host;
+        const mne::test::HostConnection connection(frame.window_layout(), host);
+        const CommandOutcome undocked = application.run("ui.tiles.undock", JSONObject{{"tile", "averages"}});
+        CHECK(undocked && (*undocked)["undocked"].to_bool() && host.windows.size() == 1 && !frame.workspace().layout().contains("averages"));
+        CHECK(frame.workspace().layout().tiles() == std::vector<std::string>{"raw"});
+        const std::optional<Image> undockedShot = frame.screenshot("averages", 900, 600);
+        CHECK(undockedShot && has_content(*undockedShot, 0.01));
+        // The view stays live: what the session shows reaches the window
+        CHECK(application.run("browse.average.show", JSONObject{{"type", "mag"}, {"layout", "butterfly"}, {"condition", "visual/left"}}).has_value());
+        frame.update(now_ms());
+        const std::optional<Image> changedShot = frame.screenshot("averages", 900, 600);
+        CHECK(changedShot && undockedShot && changedShot->rgba != undockedShot->rgba);
+        host.user_closes(host.detached_tile_window("averages"));
+        host.run_posted();
+        CHECK(frame.workspace().layout().contains("averages") && host.windows.empty());
+        // Maximise works on the docked tile again
+        CHECK(application.run("view.maximise", JSONObject{{"tile", "averages"}}).has_value() && frame.workspace().layout().maximised() == "averages");
+        CHECK(application.run("view.maximise", JSONObject{{"tile", "averages"}}).has_value() && frame.workspace().layout().maximised().empty());
+    }
     shoot(application, frame, "mne_browse_average");
     shoot(application, frame, "mne_browse_average_butterfly", "averages", 900, 600);
     for (const char* type : {"mag", "eeg"}) {

@@ -40,6 +40,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <optional>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -296,8 +297,20 @@ void test_host_on_dummy_driver()
     const int id = host.open_window(detached, "Detached", 200, 120);
     CHECK(id > 0 && host.window_count() == 1 && detached.surface() != nullptr);
     CHECK(host.run(client) == 3 && detached.frames >= 1);
+    // Its screen, position and size (T18.12): it goes onto a screen that is connected, not onto one that is gone
+    const std::vector<std::string> screens = host.screens();
+    const std::optional<WindowPlacement> placed = host.window_placement(id);
+    CHECK(placed.has_value() && placed->width > 0 && placed->height > 0);
+    if (!screens.empty() && placed) {
+        CHECK(std::ranges::find(screens, placed->screen) != screens.end());
+        CHECK(host.place_window(id, WindowPlacement{screens.front(), 20, 30, 180, 110}));
+        CHECK(host.window_placement(id).has_value() && host.window_placement(id)->screen == screens.front());
+    }
+    CHECK(!host.place_window(id, WindowPlacement{"No such screen", 0, 0, 100, 100}) && !host.place_window(id + 100, WindowPlacement{}));
     host.close_window(id);
     CHECK(host.window_count() == 0 && detached.surface() == nullptr);
+    // Where it was is known until the window goes after the event, so a closed tile's window is remembered
+    CHECK(host.window_placement(id).has_value());
 
     // As a WorkbenchHost: the application draws its menu, the close request may be refused, posted tasks run
     WorkbenchHost& workbench = host;

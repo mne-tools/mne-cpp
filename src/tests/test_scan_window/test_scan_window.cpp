@@ -21,6 +21,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/fake_window_host.h"
 #include "../common/mne_test.h"
 #include <scan_command_model.h>
 #include <scan_live_data.h>
@@ -38,11 +39,13 @@
 #include <mne/base/raster_image.h>
 #include <mne/base/string_utils.h>
 #include <mne/engine/application_instance.h>
+#include <mne/engine/command_registry.h>
 #include <mne/engine/control_channel.h>
 #include <mne/viz/app/application_window.h>
 #include <mne/viz/app/window_runner.h>
 #include <mne/viz/panels/form_view.h>
 #include <mne/viz/workbench/tile_workspace.h>
+#include <mne/viz/workbench/window_layout.h>
 #include <mne/viz/workbench/workbench_host.h>
 #include <mne/viz/workbench/workbench_shell.h>
 #include <mne/base/temporary_directory.h>
@@ -1014,6 +1017,32 @@ void TestScanWindow::walksTheWorkflowOnTheSampleReplay()
     MNE_VERIFY(m_window->workspace().is_hidden("topo"));
     m_window->trigger("layout.reset");
     MNE_VERIFY(!m_window->workspace().is_hidden("topo") && m_window->workspace().layout().contains("topo"));
+
+    // The topography undocks into a window of its own and docks back when it closes (T18.12); without windows the
+    // window says so. On the window's thread, between updates: the tiles are made anew when the service's workspace
+    // changes
+    MNE_VERIFY(m_window->endpoint() != nullptr);
+    CommandRegistry& registry = m_window->endpoint()->registry();
+    const CommandOutcome headless = registry.invoke("ui.tiles.undock", JSONObject{{"tile", "topo"}});
+    MNE_VERIFY(!headless.has_value());
+    MNE_COMPARE(headless.error().code, std::string("no_window_support"));
+    mne::test::FakeWindowHost host;
+    const mne::test::HostConnection connection(m_window->window_layout(), host);
+    const CommandOutcome undocked = registry.invoke("ui.tiles.undock", JSONObject{{"tile", "topo"}});
+    MNE_VERIFY2(undocked.has_value(), undocked ? "" : undocked.error().message.c_str());
+    MNE_VERIFY((*undocked)["undocked"].to_bool() && host.windows.size() == 1 && !m_window->workspace().layout().contains("topo"));
+    const std::optional<Image> window = m_window->screenshot("topo", 640, 400, 1.0);
+    MNE_VERIFY(window.has_value() && drawn(*window));
+    const CommandOutcome again = registry.invoke("ui.tiles.undock", JSONObject{{"tile", "topo"}});
+    MNE_VERIFY(!again.has_value());
+    MNE_COMPARE(again.error().code, std::string("already_undocked"));
+    host.user_closes(host.detached_tile_window("topo"));
+    host.run_posted();
+    MNE_VERIFY(m_window->workspace().layout().contains("topo") && host.windows.empty());
+    MNE_VERIFY(m_window->window_layout().undock("topo"));
+    const CommandOutcome docked = registry.invoke("ui.tiles.dock", JSONObject{{"tile", "topo"}});
+    MNE_VERIFY(docked.has_value() && !(*docked)["undocked"].to_bool() && host.windows.empty());
+    MNE_VERIFY(m_window->workspace().layout().contains("topo"));
 }
 
 //=============================================================================================================

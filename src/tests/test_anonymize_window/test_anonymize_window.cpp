@@ -22,6 +22,8 @@
 #include <anonymize_views.h>
 #include <anonymize_window.h>
 
+#include "../common/fake_window_host.h"
+
 #include <mne/base/json.h>
 #include <mne/base/sha256.h>
 #include <mne/base/string_utils.h>
@@ -34,6 +36,8 @@
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/workbench/tile_workspace.h>
+#include <mne/viz/workbench/window_layout.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -259,6 +263,24 @@ int main()
     settle(frame);
     CHECK(session.selected() == "1");
     CHECK(window.inspect()["fields_shown"].to_integer() > 15);
+
+    // The fields undock into a window of their own, e.g. on a second screen, and dock back when it closes (T18.12)
+    CHECK(application.run("ui.tiles.undock", JSONObject{{"tile", "fields"}}).error().code == "no_window_support");
+    {
+        test::FakeWindowHost host;
+        const mne::test::HostConnection connection(frame.window_layout(), host);
+        const CommandOutcome undocked = application.run("ui.tiles.undock", JSONObject{{"tile", "fields"}});
+        CHECK(undocked && (*undocked)["undocked"].to_bool() && host.windows.size() == 1 && !frame.workspace().layout().contains("fields"));
+        // The window shows the same view, with the tile's title bar
+        const std::optional<viz::Image> undockedShot = frame.screenshot("fields", 700, 500);
+        CHECK(undockedShot && undockedShot->width == 700);
+        CHECK(window.inspect()["fields_shown"].to_integer() > 15);
+        host.user_closes(host.detached_tile_window("fields"));
+        host.run_posted();
+        CHECK(frame.workspace().layout().contains("fields") && host.windows.empty() && application.history().undo_label().starts_with("Dock "));
+        CHECK(application.run("ui.tiles.undock", JSONObject{{"tile", "fields"}}).has_value() && application.run("ui.tiles.dock", JSONObject{{"tile", "fields"}}).has_value());
+        CHECK(frame.workspace().layout().contains("fields") && host.windows.empty());
+    }
 
     // The options generated from anonymize.options, with undo and redo
     CHECK(window.options_form().field("brute") != nullptr && window.options_form().field("measurement_date_offset") != nullptr);

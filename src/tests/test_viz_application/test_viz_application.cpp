@@ -17,6 +17,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/fake_window_host.h"
 #include <mne/base/json.h>
 #include <mne/base/process.h>
 #include <mne/base/raster_image.h>
@@ -973,6 +974,34 @@ void test_window_layout(const std::filesystem::path& dir)
         // ui.tiles.show brings a tile of another step into this one
         const CommandOutcome shown = application.run("ui.tiles.show", JSONObject{{"tile", "c"}});
         CHECK(shown && (*shown)["visible"].to_bool() && !workspace.is_hidden("c") && workspace.layout().focused_tile() == "c");
+
+        // ui.tiles.undock needs windows of a host: headless it says so
+        const CommandOutcome headless = application.run("ui.tiles.undock", JSONObject{{"tile", "a"}});
+        CHECK(!headless && headless.error().code == "no_window_support" && headless.error().hint.find("maximise") != std::string::npos);
+        CHECK(application.run("ui.tiles.dock", JSONObject{{"tile", "a"}}).error().code == "not_undocked");
+        {
+            mne::test::FakeWindowHost host;
+            const mne::test::HostConnection connection(layout, host);
+            CHECK(application.run("ui.tiles.undock", JSONObject{{"tile", "zz"}}).error().code == "unknown_tile");
+            CHECK(application.run("ui.tiles.undock", JSONObject{{"tile", "b"}}).error().code == "hidden");
+            const CommandOutcome undocked = application.run("ui.tiles.undock", JSONObject{{"tile", "a"}});
+            CHECK(undocked && (*undocked)["undocked"].to_bool() && (*undocked)["window"]["screen"].to_string() == "Built-in Display" && host.windows.size() == 1);
+            CHECK(application.run("ui.tiles.undock", JSONObject{{"tile", "a"}}).error().code == "already_undocked");
+            CHECK(application.history().undo_label() == "Undock First");
+            // ui.inspect reports the undocked tile with its window
+            const JSONObject undockedTile = application.run("ui.inspect")->to_object()["layout"]["tiles"].to_array()[0].to_object();
+            CHECK(undockedTile["undocked"].to_bool() && undockedTile["window"]["width"].to_int() > 0 && !undockedTile["visible"].to_bool());
+            // The layout popover docks it, undoably
+            frame.trigger("arrange.open");
+            frame.trigger("arrange.dock.a");
+            host.run_posted();
+            CHECK(!layout.is_undocked("a") && host.windows.empty() && application.history().undo_label() == "Dock First");
+            CHECK(application.run("edit.undo").has_value() && layout.is_undocked("a"));
+            frame.trigger("arrange.close");
+            const CommandOutcome docked = application.run("ui.tiles.dock", JSONObject{{"tile", "a"}});
+            CHECK(docked && !(*docked)["undocked"].to_bool() && host.windows.empty() && workspace.layout().contains("a"));
+            CHECK(application.run("ui.tiles.dock", JSONObject{{"tile", "zz"}}).error().code == "unknown_tile");
+        }
 
         // ui.inspect and ui.tiles.list report every tile shown or hidden, the side panel and the inspector
         const JSONObject inspected = application.run("ui.inspect")->to_object();
