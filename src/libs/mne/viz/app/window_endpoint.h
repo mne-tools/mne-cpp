@@ -71,6 +71,7 @@ class ApplicationWindow;
  * | ui.layout.reset | The current step's layout as the application declared it (View menu, palette) |
  * | ui.inspector.mode | When the inspector opens: automatic, always or hidden |
  * | ui.sidebar.toggle | Collapses or opens the side panel (View menu, palette) |
+ * | ui.drop | Drops files on the window, as the user drags them from the file manager |
  *
  * The endpoint either owns its registry (MNE Scan's window, whose application commands live in the acquisition
  * service) or adds the ui.* entries to the registry of an Application, which serves them with its own commands.

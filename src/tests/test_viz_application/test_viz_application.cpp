@@ -215,6 +215,12 @@ public:
         run_command(id);
     }
 
+    /** Drops files on the main window as the file manager would. */
+    void drop(const std::vector<std::filesystem::path>& files)
+    {
+        files_dropped(files);
+    }
+
     FakeSurface surface;
     std::vector<MenuItemDescription> menus;
     std::function<void(int)> before_tick;
@@ -867,6 +873,8 @@ void test_frame(const std::filesystem::path& dir)
     const JSONObject inspected = frame.inspect();
     CHECK(inspected["application"].to_string() == "test_viz_application" && inspected["host"].to_string() == "headless");
     CHECK(inspected["tiles"].to_array().size() == 2);
+    // The tile with the focus, e.g. the view of the file just opened
+    CHECK(inspected["focused"].to_std_string() == frame.workspace().layout().focused_tile());
     CHECK(!inspected["control"]["open"].to_bool(true));
     const std::optional<Image> window = frame.screenshot({}, 640, 400, 1.0);
     CHECK(window && window->width == 640 && window->height == 400);
@@ -1287,6 +1295,29 @@ void test_run_window(const std::filesystem::path& dir)
         CHECK(run_application_window(host, frame, WindowArguments{}) == ApplicationExitSuccess);
         CHECK(host.frames == 4);
         CHECK(host.surface.dialogs.size() == 1);
+    }
+
+    // Files dropped on the window reach the application's drop handler, in their order, while the window runs; a
+    // window without one takes no drops, and ui.drop says so
+    {
+        ApplicationFrame frame(application, ApplicationFrame::Options{});
+        FakeHost host(true);
+        CHECK(!frame.accepts_drops() && !frame.drop_files({dir / "a.fif"}));
+        CHECK(application.run("ui.drop", JSONObject{{"files", JSONArray{"a.fif"}}}).error().code == "no_drops");
+        std::vector<std::filesystem::path> dropped;
+        frame.set_drop_handler([&dropped](const std::vector<std::filesystem::path>& files) { dropped.insert(dropped.end(), files.begin(), files.end()); });
+        host.before_tick = [&host, &dir](int tick) {
+            if (tick == 1) {
+                CHECK(host.accepts_drops());
+                host.drop({dir / "a.fif", dir / "b.stc"});
+                host.choose("app.quit");
+            }
+        };
+        CHECK(run_application_window(host, frame, WindowArguments{}) == ApplicationExitSuccess);
+        CHECK(!host.accepts_drops());
+        const CommandOutcome viaCommand = application.run("ui.drop", JSONObject{{"files", JSONArray{utf8_from_path(dir / "c.mgz")}}});
+        CHECK(viaCommand && (*viaCommand)["files"].to_array().size() == 1);
+        CHECK(dropped == (std::vector<std::filesystem::path>{dir / "a.fif", dir / "b.stc", dir / "c.mgz"}));
     }
 
     // The frame's choice of the backend and the host, by the command line

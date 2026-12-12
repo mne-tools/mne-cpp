@@ -294,6 +294,19 @@ public:
 
     //=========================================================================================================
     /**
+     * Sets what runs when the user drops files on the main window, e.g. from the file manager.
+     *
+     * @param[in] handler   Receives the files in the order dropped; empty: the window takes no drops.
+     *
+     * @since 3.0.0
+     */
+    void set_drop_handler(std::function<void(const std::vector<std::filesystem::path>& files)> handler);
+
+    /** @return Whether a drop handler is set, so the window takes files dropped on it. @since 3.0.0 */
+    [[nodiscard]] bool accepts_drops() const noexcept;
+
+    //=========================================================================================================
+    /**
      * Shows the tiles that @p workspace detaches in windows of their own and docks a tile again when its window
      * closes or its header asks for it. Chains to the workspace's detach and redock callbacks, so set them first.
      *
@@ -345,6 +358,16 @@ protected:
 
     //=========================================================================================================
     /**
+     * Backends call it when the user dropped files on the main window.
+     *
+     * @param[in] files     The files, local paths, in the order dropped.
+     *
+     * @since 3.0.0
+     */
+    void files_dropped(const std::vector<std::filesystem::path>& files);
+
+    //=========================================================================================================
+    /**
      * Backends call it after the user closed a window of open_window(); a detached tile is docked again.
      *
      * @param[in] id    The window.
@@ -357,6 +380,7 @@ private:
     std::function<void(const std::string&)> m_commandHandler;
     std::function<bool()> m_closeHandler;
     std::function<void(int)> m_windowClosedHandler;
+    std::function<void(const std::vector<std::filesystem::path>&)> m_dropHandler;
     TileWorkspace* m_workspace = nullptr;
     const TextMetrics* m_tileMetrics = nullptr;
     std::function<void(const std::string&)> m_previousDetach;

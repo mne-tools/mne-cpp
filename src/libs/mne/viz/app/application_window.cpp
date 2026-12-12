@@ -49,6 +49,20 @@ bool ApplicationWindow::last_frame_unchanged() const
 
 //=============================================================================================================
 
+bool ApplicationWindow::accepts_drops() const
+{
+    return false;
+}
+
+//=============================================================================================================
+
+bool ApplicationWindow::drop_files(const std::vector<std::filesystem::path>& /*files*/)
+{
+    return false;
+}
+
+//=============================================================================================================
+
 std::vector<std::string> ApplicationWindow::frame_kinds() const
 {
     return {"unchanged", "other"};

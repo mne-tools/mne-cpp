@@ -24,12 +24,16 @@
 
 #include <QAction>
 #include <QCloseEvent>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QEvent>
 #include <QFileDialog>
 #include <QKeySequence>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMimeData>
 #include <QScreen>
+#include <QUrl>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -37,6 +41,7 @@
 
 #include <algorithm>
 #include <format>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -312,6 +317,41 @@ void WorkbenchWindow::setWindowClosedHandler(std::function<void(int id)> handler
 void WorkbenchWindow::setCloseHandler(std::function<bool()> handler)
 {
     m_closeHandler = std::move(handler);
+}
+
+//=============================================================================================================
+
+void WorkbenchWindow::setDropHandler(std::function<void(const std::vector<std::filesystem::path>& files)> handler, std::function<bool()> accepts)
+{
+    m_dropHandler = std::move(handler);
+    m_acceptsDrops = std::move(accepts);
+    setAcceptDrops(static_cast<bool>(m_dropHandler));
+}
+
+//=============================================================================================================
+
+void WorkbenchWindow::dragEnterEvent(QDragEnterEvent* event)
+{
+    const bool local = event->mimeData()->hasUrls() && std::ranges::any_of(event->mimeData()->urls(), [](const auto& url) { return url.isLocalFile(); });
+    if (m_dropHandler && (!m_acceptsDrops || m_acceptsDrops()) && local) {
+        event->acceptProposedAction();
+    }
+}
+
+//=============================================================================================================
+
+void WorkbenchWindow::dropEvent(QDropEvent* event)
+{
+    std::vector<std::filesystem::path> files;
+    for (const auto& url : event->mimeData()->urls()) {
+        if (url.isLocalFile()) {
+            files.emplace_back(url.toLocalFile().toStdU16String());
+        }
+    }
+    if (m_dropHandler && !files.empty()) {
+        event->acceptProposedAction();
+        m_dropHandler(files);
+    }
 }
 
 //=============================================================================================================

@@ -36,6 +36,7 @@
 //=============================================================================================================
 
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -370,6 +371,7 @@ private:
     bool m_updateRequested = true;
     bool m_closeRequested = false;
     std::vector<std::unique_ptr<ExtraWindow>> m_extraWindows;
+    std::vector<std::filesystem::path> m_dropped; /**< The files of a drop until it completes. */
     int m_nextWindow = 1;
     double m_lastFrameMs = 0.0;
     std::int64_t m_frameCount = 0;

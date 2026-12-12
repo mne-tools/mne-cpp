@@ -32,6 +32,7 @@
 //=============================================================================================================
 
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <optional>
 #include <string>
@@ -195,6 +196,22 @@ public:
      * @since 3.0.0
      */
     virtual void post(std::function<void()> task) = 0;
+
+    //=========================================================================================================
+    /** @return Whether the window takes files dropped on it (drop_files()); false by default. @since 3.0.0 */
+    [[nodiscard]] virtual bool accepts_drops() const;
+
+    //=========================================================================================================
+    /**
+     * The user dropped files on the window, e.g. from the file manager; ui.drop does it for scripts and agents.
+     *
+     * @param[in] files     The files in the order dropped.
+     *
+     * @return Whether the window took them; false by default.
+     *
+     * @since 3.0.0
+     */
+    virtual bool drop_files(const std::vector<std::filesystem::path>& files);
 
     //=========================================================================================================
     /** @return Whether the last frame the root drew had no damage; false by default. @since 3.0.0 */

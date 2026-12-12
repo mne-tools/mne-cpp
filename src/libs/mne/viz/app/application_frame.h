@@ -38,6 +38,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -149,6 +150,15 @@ public:
 
     //=========================================================================================================
     /**
+     * @param[in] handler   Opens the files the user drops on the window (or ui.drop drops), e.g. with the
+     *                      application's command that opens a file; empty: the window takes no drops.
+     *
+     * @since 3.0.0
+     */
+    void set_drop_handler(std::function<void(const std::vector<std::filesystem::path>& files)> handler);
+
+    //=========================================================================================================
+    /**
      * @param[in] handler   Adds the application's state to ui.inspect under "state"; empty for none.
      *
      * @since 3.0.0
@@ -242,6 +252,8 @@ public:
     [[nodiscard]] std::optional<Image> screenshot(const std::string& tile = {}, int width = 0, int height = 0, double ratio = 1.0) override;
     void post(std::function<void()> task) override;
     [[nodiscard]] bool last_frame_unchanged() const override;
+    [[nodiscard]] bool accepts_drops() const override;
+    bool drop_files(const std::vector<std::filesystem::path>& files) override;
 
 private:
     void on_command(const std::string& command);
@@ -268,6 +280,7 @@ private:
     std::function<void(const Theme&)> m_themeListener;
     std::function<bool(const std::string&)> m_chromeHandler;
     std::function<JSONObject()> m_inspectHandler;
+    std::function<void(const std::vector<std::filesystem::path>&)> m_dropHandler;
     std::function<void()> m_settleHandler;
     std::function<void(std::int64_t)> m_frameHandler;
     std::shared_ptr<std::atomic<bool>> m_commandsChanged;

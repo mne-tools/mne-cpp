@@ -11,6 +11,7 @@
   "kept": {
     "$comment": "Library -> { use: reason } for Qt kept by decision D16.",
     "viz/backends/qt": {
+      "Files dropped on the window": "WorkbenchWindow takes local files dropped on it from the file manager (dragEnterEvent, dropEvent) for viz::WorkbenchHost::set_drop_handler(), so MNE Inspect and MNE Analyze open what is dropped on them (D62, T27.1); this raised the viz/backends/qt ceilings once (tokens 1384 -> 1390, other 430 -> 436).",
       "Generic surface host (trace browser)": "RenderSurfaceView (kit/render_surface_view.h) hosts any Qt-free viz::RenderSurfaceClient in a QRhiWidget (events, ticks, tooltips, RhiFrameRenderer), so the raw data browsers can drop their Qt label, ruler and overview widgets for viz::TraceBrowserClient; it raises the viz/backends/qt ceilings once (tokens 4060 -> 4145, public header includes 113 -> 114); removing ChannelDataView with its label, ruler-free overview and RHI view widgets then lowered them to 3535 tokens, and removing RtFiffRawView with its table model and delegate to 3127.",
       "SVGWriter (QPaintEngine)": "Replaces QSvgGenerator so the vector export of widgets needs Qt Gui only; dropping the Qt Svg module raised the disp ceilings once (tokens 6025 -> 6159, public header includes 110 -> 112).",
       "QWindow hosts and scene viewports (phase 3)": "ChannelWindow (QWindow + QRhi swap chain) next to the ChannelRhiView QRhiWidget host, and SceneViewport replacing the QGraphicsView scenes, raised the disp ceilings once (tokens 4846 -> 4885, public header includes 82 -> 89); the QRhiWidget hosts go with phase 4.",
@@ -139,7 +140,7 @@
       "modules": []
     },
     "viz/backends/qt": {
-      "tokens": 1384,
+      "tokens": 1390,
       "public_header_includes": 30,
       "modules": [
         "Core",
@@ -152,7 +153,7 @@
         "global": 271,
         "gui": 362,
         "objects_signals": 153,
-        "other": 430,
+        "other": 436,
         "strings": 126,
         "time": 2
       }

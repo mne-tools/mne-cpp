@@ -34,6 +34,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <filesystem>
 #include <format>
 #include <future>
 #include <optional>
@@ -56,7 +57,7 @@ namespace
 {
 
 constexpr const char* kIds[] = {"ui.inspect", "ui.screenshot", "ui.invoke", "ui.commands", "ui.menus", "ui.tiles.list", "ui.tiles.show",
-                                "ui.tiles.hide", "ui.tiles.undock", "ui.tiles.dock", "ui.layout.reset", "ui.inspector.mode", "ui.sidebar.toggle"};
+                                "ui.tiles.hide", "ui.tiles.undock", "ui.tiles.dock", "ui.layout.reset", "ui.inspector.mode", "ui.sidebar.toggle", "ui.drop"};
 
 JSONObject object_schema(JSONObject properties, const std::vector<std::string>& required = {})
 {
@@ -605,6 +606,35 @@ void WindowEndpoint::register_commands()
                                                         "a rail entry opens one (ui.invoke \"rail.<id>\"); ui.tiles.list reports the side panel"});
                 }
                 return JSONValue(JSONObject{{"shown", shell.side_panel_shown()}, {"title", shell.side_panel_title()}});
+            });
+        },
+    });
+    entries.push_back(CommandEntry{
+        .id = "ui.drop",
+        .label = "Drop files",
+        .group = "Window",
+        .description = "Drops files on the window as the user drags them from the file manager onto it; the application opens them as it opens files "
+                       "dropped by hand, in the order given.",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject{{"files", JSONObject{{"type", "array"}, {"items", JSONObject{{"type", "string"}}}, {"minItems", 1}, {"description", "The files."}}}},
+                                {"files"}),
+        .result = result_schema("{\"files\"}: the files dropped"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"files", JSONArray{"sample_audvis-ave.fif"}}}},
+        .handler = [this](const JSONObject& params) -> CommandOutcome {
+            std::vector<std::filesystem::path> files;
+            for (const JSONValue& file : params["files"].to_array()) {
+                files.push_back(path_from_utf8(file.to_std_string()));
+            }
+            return on_window([this, files]() -> CommandOutcome {
+                if (!m_window.drop_files(files)) {
+                    return std::unexpected(CommandError{"no_drops", "the window takes no dropped files", "open them with the application's open command"});
+                }
+                JSONArray dropped;
+                for (const std::filesystem::path& file : files) {
+                    dropped.append(utf8_from_path(file));
+                }
+                return JSONValue(JSONObject{{"files", dropped}});
             });
         },
     });

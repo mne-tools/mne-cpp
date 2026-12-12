@@ -108,6 +108,29 @@ void WorkbenchHost::set_window_closed_handler(std::function<void(int id)> handle
 
 //=============================================================================================================
 
+void WorkbenchHost::set_drop_handler(std::function<void(const std::vector<std::filesystem::path>& files)> handler)
+{
+    m_dropHandler = std::move(handler);
+}
+
+//=============================================================================================================
+
+bool WorkbenchHost::accepts_drops() const noexcept
+{
+    return static_cast<bool>(m_dropHandler);
+}
+
+//=============================================================================================================
+
+void WorkbenchHost::files_dropped(const std::vector<std::filesystem::path>& files)
+{
+    if (m_dropHandler && !files.empty()) {
+        m_dropHandler(files);
+    }
+}
+
+//=============================================================================================================
+
 void WorkbenchHost::show_detached_tiles(TileWorkspace* workspace, const TextMetrics* metrics)
 {
     m_tileMetrics = metrics;

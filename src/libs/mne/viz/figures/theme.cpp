@@ -114,6 +114,31 @@ Theme Theme::light(ThemeAccent accent)
         theme.shadow_raised = ThemeShadow{{32, 16, 64, 24}, 1.0, 4.0};
         theme.shadow_overlay = ThemeShadow{{32, 16, 64, 32}, 6.0, 18.0};
         theme.shadow_modal = ThemeShadow{{32, 16, 64, 44}, 12.0, 32.0};
+    } else if (accent == ThemeAccent::Gold) {
+        // The icon's gold (2.2:1 on white) is the brand waves and the halo; darkened to an ochre of 5.7:1 on white it
+        // is the accent. The greys lean a little towards the gold.
+        theme.background = Color{242, 240, 233};
+        theme.surface_sunken = Color{248, 247, 242};
+        theme.border = Color{228, 224, 212};
+        theme.border_strong = Color{202, 195, 179};
+        theme.separator = Color{237, 234, 225};
+        theme.field_border = Color{206, 199, 183};
+        theme.hover = Color{64, 48, 0, 14};
+        theme.pressed = Color{64, 48, 0, 28};
+        theme.text = Color{36, 32, 22};
+        theme.muted_text = Color{100, 94, 78};
+        theme.subtle_text = Color{142, 136, 118};
+        theme.accent = Color{133, 96, 0};
+        theme.accent_hover = Color{150, 110, 0};
+        theme.accent_pressed = Color{112, 80, 0};
+        theme.accent_foreground = Color{133, 96, 0};
+        theme.accent_subtle = Color{252, 245, 220};
+        theme.ice = Color{219, 170, 0};
+        theme.selection = Color{250, 239, 202};
+        theme.focus_ring = Color{230, 190, 60};
+        theme.shadow_raised = ThemeShadow{{48, 36, 8, 24}, 1.0, 4.0};
+        theme.shadow_overlay = ThemeShadow{{48, 36, 8, 32}, 6.0, 18.0};
+        theme.shadow_modal = ThemeShadow{{48, 36, 8, 44}, 12.0, 32.0};
     }
     return theme;
 }
@@ -244,6 +269,33 @@ Theme Theme::dark(ThemeAccent accent)
         theme.ice = Color{168, 136, 230};
         theme.selection = Color{50, 38, 86};
         theme.focus_ring = Color{168, 136, 230};
+    } else if (accent == ThemeAccent::Gold) {
+        // The icon's gold itself fills the accent on warm dark surfaces, with dark text on it (8.3:1); a light gold
+        // is readable on the surfaces (10:1)
+        theme.background = Color{15, 14, 10};
+        theme.surface = Color{27, 25, 19};
+        theme.surface_sunken = Color{21, 19, 14};
+        theme.surface_raised = Color{36, 33, 25};
+        theme.chrome = Color{22, 20, 15};
+        theme.field = Color{19, 17, 12};
+        theme.field_border = Color{78, 72, 56};
+        theme.hover = Color{250, 235, 200, 16};
+        theme.pressed = Color{250, 235, 200, 30};
+        theme.border = Color{50, 46, 36};
+        theme.border_strong = Color{80, 74, 58};
+        theme.separator = Color{41, 38, 29};
+        theme.text = Color{236, 232, 220};
+        theme.muted_text = Color{176, 168, 148};
+        theme.subtle_text = Color{128, 121, 104};
+        theme.accent = Color{219, 170, 0};
+        theme.accent_hover = Color{232, 184, 20};
+        theme.accent_pressed = Color{190, 146, 0};
+        theme.accent_text = Color{30, 22, 0};
+        theme.accent_foreground = Color{236, 196, 64};
+        theme.accent_subtle = Color{60, 48, 12};
+        theme.ice = Color{219, 170, 0};
+        theme.selection = Color{68, 54, 16};
+        theme.focus_ring = Color{236, 196, 64};
     }
     return theme;
 }

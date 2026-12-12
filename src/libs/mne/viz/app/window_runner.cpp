@@ -31,8 +31,10 @@
 #include <charconv>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
 #include <format>
 #include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -247,6 +249,10 @@ int mne::viz::run_application_window(WorkbenchHost& host, ApplicationWindow& win
         host.close();
     };
     window.set_host(hooks);
+    // Files dropped on the main window open in the application, if it takes them
+    if (window.accepts_drops()) {
+        host.set_drop_handler([&window](const std::vector<std::filesystem::path>& files) { window.drop_files(files); });
+    }
     window.start();
     // After start: the windows the current step remembers open on the screens that are still connected
     const UndockedTiles undocked(host, window.window_layout(), metrics);
@@ -271,6 +277,7 @@ int mne::viz::run_application_window(WorkbenchHost& host, ApplicationWindow& win
         }
     });
     window.set_host({});
+    host.set_drop_handler({});
     host.set_close_handler({});
     host.set_command_handler({});
     if (arguments.stats) {

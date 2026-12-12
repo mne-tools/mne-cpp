@@ -58,7 +58,8 @@ enum class ThemeAccent
     Blue,    /**< MNE blue with brand ice and lime, the colours of MNE Scan and of the toolkit-free views. */
     Magenta, /**< The colours of the MNE Analyze icon: Pantone 218 C to 222 C and Rubine Red, with 347 C green. */
     Green,   /**< The green of the MNE Browse icon (88, 186, 71), darkened to a text-safe accent. @since 3.0.0 */
-    Violet   /**< The violet of the MNE Anonymize icon (94, 53, 177) with its lavender (168, 136, 230). @since 3.0.0 */
+    Violet,  /**< The violet of the MNE Anonymize icon (94, 53, 177) with its lavender (168, 136, 230). @since 3.0.0 */
+    Gold     /**< The gold of the MNE Inspect icon (219, 170, 0), darkened to a text-safe ochre in the Light theme. @since 3.0.0 */
 };
 
 //=============================================================================================================

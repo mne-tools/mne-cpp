@@ -36,6 +36,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <optional>
@@ -48,6 +49,8 @@
 
 class QAction;
 class QCloseEvent;
+class QDragEnterEvent;
+class QDropEvent;
 class QMenu;
 
 namespace mne::viz
@@ -258,6 +261,17 @@ public:
      */
     void setCloseHandler(std::function<bool()> handler);
 
+    //=========================================================================================================
+    /**
+     * Lets the window take files dropped on it, e.g. from the file manager.
+     *
+     * @param[in] handler   Receives the local files dropped, in their order; empty: the window takes no drops.
+     * @param[in] accepts   Whether drops are taken now; empty: always while there is a handler.
+     *
+     * @since 3.0.0
+     */
+    void setDropHandler(std::function<void(const std::vector<std::filesystem::path>& files)> handler, std::function<bool()> accepts = {});
+
     /** @return The names of the screens of the desktop the window is on, unique among them. @since 3.0.0 */
     std::vector<std::string> screens() const;
 
@@ -285,6 +299,22 @@ protected:
      * @param[in] event     The close event; ignored when the handler refuses.
      */
     void closeEvent(QCloseEvent* event) override;
+
+    //=========================================================================================================
+    /**
+     * Takes a drag of local files while there is a drop handler.
+     *
+     * @param[in] event     The event.
+     */
+    void dragEnterEvent(QDragEnterEvent* event) override;
+
+    //=========================================================================================================
+    /**
+     * Hands the local files dropped to the drop handler.
+     *
+     * @param[in] event     The event.
+     */
+    void dropEvent(QDropEvent* event) override;
 
     //=========================================================================================================
     /**
@@ -316,6 +346,8 @@ private:
     int m_nextWindow = 1;
     std::function<void(int)> m_windowClosed;
     std::function<bool()> m_closeHandler;
+    std::function<void(const std::vector<std::filesystem::path>&)> m_dropHandler;
+    std::function<bool()> m_acceptsDrops;
 };
 
 } // namespace mne::viz::qt

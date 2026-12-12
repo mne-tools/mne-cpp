@@ -32,6 +32,8 @@
 //=============================================================================================================
 
 #include <array>
+#include <filesystem>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -81,6 +83,7 @@ QtWorkbenchHost::QtWorkbenchHost(const WorkbenchHostOptions& options)
     window.setWindowClosedHandler([this](int id) {
         window_closed(id);
     });
+    window.setDropHandler([this](const std::vector<std::filesystem::path>& files) { files_dropped(files); }, [this]() { return accepts_drops(); });
     window.setCloseHandler([this]() {
         if (!m_impl->closing && !may_close()) {
             return false;

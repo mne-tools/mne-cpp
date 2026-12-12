@@ -18,6 +18,7 @@
 #include <mne/viz/backends/sdl/renderer/sdl_gpu_renderer.h>
 #include <mne/viz/backends/sdl/services/sdl_host_services.h>
 #include <mne/viz/gpu/software_renderer.h>
+#include <mne/base/string_utils.h>
 
 #include <SDL3/SDL.h>
 
@@ -28,6 +29,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <filesystem>
 #include <format>
 #include <memory>
 #include <mutex>
@@ -826,6 +828,18 @@ bool SDLHost::dispatch(RenderSurfaceClient& mainClient)
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
             case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
                 m_updateRequested = true;
+                break;
+            case SDL_EVENT_DROP_BEGIN:
+                m_dropped.clear();
+                break;
+            case SDL_EVENT_DROP_FILE:
+                // One event per file between the begin and the end of a drop; the path is UTF-8
+                if (event.drop.data != nullptr && accepts_drops()) {
+                    m_dropped.push_back(path_from_utf8(event.drop.data));
+                }
+                break;
+            case SDL_EVENT_DROP_COMPLETE:
+                files_dropped(std::exchange(m_dropped, {}));
                 break;
             default:
                 break;

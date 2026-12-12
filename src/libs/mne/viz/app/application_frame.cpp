@@ -244,6 +244,31 @@ void ApplicationFrame::set_chrome_handler(std::function<bool(const std::string& 
 
 //=============================================================================================================
 
+void ApplicationFrame::set_drop_handler(std::function<void(const std::vector<std::filesystem::path>& files)> handler)
+{
+    m_dropHandler = std::move(handler);
+}
+
+//=============================================================================================================
+
+bool ApplicationFrame::accepts_drops() const
+{
+    return static_cast<bool>(m_dropHandler);
+}
+
+//=============================================================================================================
+
+bool ApplicationFrame::drop_files(const std::vector<std::filesystem::path>& files)
+{
+    if (!m_dropHandler) {
+        return false;
+    }
+    m_dropHandler(files);
+    return true;
+}
+
+//=============================================================================================================
+
 void ApplicationFrame::set_inspect_handler(std::function<JSONObject()> handler)
 {
     m_inspectHandler = std::move(handler);
@@ -687,6 +712,7 @@ JSONObject ApplicationFrame::inspect()
                          {"host", m_options.host},
                          {"theme", std::string(m_theme.is_dark ? "dark" : "light")},
                          {"tiles", tiles},
+                         {"focused", m_workspace.layout().focused_tile()},
                          {"palette_open", m_shell.palette().is_open()},
                          {"menu_open", m_root->menu_open()},
                          {"dialog", dialog ? JSONValue(JSONObject{{"id", dialog->id}, {"title", dialog->title}}) : JSONValue(nullptr)},
