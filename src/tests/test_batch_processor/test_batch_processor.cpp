@@ -14,24 +14,25 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/mne_test.h"
 #include "../../tools/preprocessing/mne_process_raw/batchprocessor.h"
-
-
 #include <mne/core/events.h>
 #include <mne/io/fiff/fiff_events_io.h>
 #include <mne/core/evoked_set.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/base/string_utils.h>
+#include <mne/base/byte_stream.h>
+#include <mne/base/temporary_directory.h>
 
 //=============================================================================================================
-// QT INCLUDES
+// STL INCLUDES
 //=============================================================================================================
 
-#include <QtTest>
-#include <QCoreApplication>
-#include <QTemporaryDir>
-#include <QFile>
+#include <format>
+#include <string>
+#include <filesystem>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -44,11 +45,9 @@ using namespace mne;
 /**
  * @brief Tests for BatchProcessor: composeSaveNames, writeLog, and run pipeline.
  */
-class TestBatchProcessor : public QObject
+class TestBatchProcessor
 {
-    Q_OBJECT
-
-private slots:
+public:
     void initTestCase();
 
     // composeSaveNames tests
@@ -78,17 +77,17 @@ private slots:
     void cleanupTestCase();
 
 private:
-    QString m_sResourcePath;
-    QTemporaryDir m_tempDir;
+    std::string m_sResourcePath;
+    mne::TemporaryDirectory m_tempDir;
 };
 
 //=============================================================================================================
 
 void TestBatchProcessor::initTestCase()
 {
-    QString binDir = QCoreApplication::applicationDirPath();
+    std::string binDir = mne::utf8_from_path(mne::executable_dir());
     m_sResourcePath = binDir + "/../resources/data/mne-cpp-test-data/";
-    QVERIFY(m_tempDir.isValid());
+    MNE_VERIFY(m_tempDir.is_valid());
 }
 
 //=============================================================================================================
@@ -101,9 +100,9 @@ void TestBatchProcessor::testComposeSaveNamesBasic()
     bool ok = BatchProcessor::composeSaveNames(
         "/path/to/data.fif", "_processed", false, saveName, logName);
 
-    QVERIFY(ok);
-    QVERIFY(saveName.ends_with("_processed.fif"));
-    QVERIFY(logName.ends_with("_processed.log"));
+    MNE_VERIFY(ok);
+    MNE_VERIFY(saveName.ends_with("_processed.fif"));
+    MNE_VERIFY(logName.ends_with("_processed.log"));
 }
 
 void TestBatchProcessor::testComposeSaveNamesStripRawSuffix()
@@ -112,9 +111,9 @@ void TestBatchProcessor::testComposeSaveNamesStripRawSuffix()
     bool ok = BatchProcessor::composeSaveNames(
         "/path/to/data_raw.fif", "_ave", false, saveName, logName);
 
-    QVERIFY(ok);
-    QCOMPARE(saveName, std::string("/path/to/data_ave.fif"));
-    QCOMPARE(logName, std::string("/path/to/data_ave.log"));
+    MNE_VERIFY(ok);
+    MNE_COMPARE(saveName, std::string("/path/to/data_ave.fif"));
+    MNE_COMPARE(logName, std::string("/path/to/data_ave.log"));
 }
 
 void TestBatchProcessor::testComposeSaveNamesStripFifSuffix()
@@ -123,9 +122,9 @@ void TestBatchProcessor::testComposeSaveNamesStripFifSuffix()
     bool ok = BatchProcessor::composeSaveNames(
         "/path/to/sample.fif", "_cov", false, saveName, logName);
 
-    QVERIFY(ok);
-    QCOMPARE(saveName, std::string("/path/to/sample_cov.fif"));
-    QCOMPARE(logName, std::string("/path/to/sample_cov.log"));
+    MNE_VERIFY(ok);
+    MNE_COMPARE(saveName, std::string("/path/to/sample_cov.fif"));
+    MNE_COMPARE(logName, std::string("/path/to/sample_cov.log"));
 }
 
 void TestBatchProcessor::testComposeSaveNamesStripSssSuffix()
@@ -134,10 +133,10 @@ void TestBatchProcessor::testComposeSaveNamesStripSssSuffix()
     bool ok = BatchProcessor::composeSaveNames(
         "/path/to/data_sss_raw.fif", "_ave", false, saveName, logName);
 
-    QVERIFY(ok);
+    MNE_VERIFY(ok);
     // Both _sss and _raw.fif should be stripped
-    QCOMPARE(saveName, std::string("/path/to/data_ave.fif"));
-    QCOMPARE(logName, std::string("/path/to/data_ave.log"));
+    MNE_COMPARE(saveName, std::string("/path/to/data_ave.fif"));
+    MNE_COMPARE(logName, std::string("/path/to/data_ave.log"));
 }
 
 void TestBatchProcessor::testComposeSaveNamesStripDir()
@@ -146,10 +145,10 @@ void TestBatchProcessor::testComposeSaveNamesStripDir()
     bool ok = BatchProcessor::composeSaveNames(
         "/long/path/to/data_raw.fif", "_processed", true, saveName, logName);
 
-    QVERIFY(ok);
+    MNE_VERIFY(ok);
     // Directory should be stripped
-    QVERIFY(!saveName.contains("/long/path/"));
-    QCOMPARE(saveName, std::string("data_processed.fif"));
+    MNE_VERIFY(!saveName.contains("/long/path/"));
+    MNE_COMPARE(saveName, std::string("data_processed.fif"));
 }
 
 void TestBatchProcessor::testComposeSaveNamesEmptyTag()
@@ -158,7 +157,7 @@ void TestBatchProcessor::testComposeSaveNamesEmptyTag()
     bool ok = BatchProcessor::composeSaveNames(
         "/path/to/data.fif", "", false, saveName, logName);
 
-    QVERIFY(!ok);
+    MNE_VERIFY(!ok);
 }
 
 void TestBatchProcessor::testComposeSaveNamesEmptyRawName()
@@ -167,7 +166,7 @@ void TestBatchProcessor::testComposeSaveNamesEmptyRawName()
     bool ok = BatchProcessor::composeSaveNames(
         "", "_tag", false, saveName, logName);
 
-    QVERIFY(!ok);
+    MNE_VERIFY(!ok);
 }
 
 //=============================================================================================================
@@ -176,30 +175,30 @@ void TestBatchProcessor::testComposeSaveNamesEmptyRawName()
 
 void TestBatchProcessor::testWriteLogBasic()
 {
-    const QString logPath = m_tempDir.path() + "/test_log.log";
+    const std::string logPath = mne::utf8_from_path(m_tempDir.file_path("test_log.log"));
     const std::string logContent = "Test log content\nLine 2\n";
 
-    bool ok = BatchProcessor::writeLog(logPath.toStdString(), logContent);
-    QVERIFY(ok);
+    bool ok = BatchProcessor::writeLog(logPath, logContent);
+    MNE_VERIFY(ok);
 
-    QFile logFile(logPath);
-    QVERIFY(logFile.open(QIODevice::ReadOnly | QIODevice::Text));
-    QString readBack = logFile.readAll();
-    logFile.close();
+    const mne::Expected<std::string> read = mne::read_text_file(mne::path_from_utf8(logPath));
+    MNE_VERIFY(read.has_value());
+    std::string readBack = *read;
+    std::erase(readBack, '\r'); // read as text
 
-    QCOMPARE(readBack, QString::fromStdString(logContent));
+    MNE_COMPARE(readBack, logContent);
 }
 
 void TestBatchProcessor::testWriteLogEmptyParams()
 {
     // Empty log file path or content should return true (no-op)
-    QVERIFY(BatchProcessor::writeLog("", "content"));
-    QVERIFY(BatchProcessor::writeLog("/some/path.log", ""));
+    MNE_VERIFY(BatchProcessor::writeLog("", "content"));
+    MNE_VERIFY(BatchProcessor::writeLog("/some/path.log", ""));
 }
 
 void TestBatchProcessor::testWriteLogOpenFailure()
 {
-    QVERIFY(!BatchProcessor::writeLog(m_tempDir.path().toStdString(), "content"));
+    MNE_VERIFY(!BatchProcessor::writeLog(mne::utf8_from_path(m_tempDir.path()), "content"));
 }
 
 //=============================================================================================================
@@ -211,128 +210,123 @@ void TestBatchProcessor::testRunNoRawFiles()
     ProcessingSettings settings;
     // No raw files specified — should fail
     int result = BatchProcessor::run(settings);
-    QVERIFY(result != 0);
+    MNE_VERIFY(result != 0);
 }
 
 void TestBatchProcessor::testRunInvalidRawFile()
 {
-    QString rawPath = m_tempDir.path() + "/not_raw.fif";
-    QFile rawFile(rawPath);
-    QVERIFY(rawFile.open(QIODevice::WriteOnly | QIODevice::Text));
-    rawFile.write("not a FIFF file");
-    rawFile.close();
+    std::string rawPath = mne::utf8_from_path(m_tempDir.file_path("not_raw.fif"));
+    MNE_VERIFY(mne::write_text_file(mne::path_from_utf8(rawPath), "not a FIFF file").has_value());
 
     ProcessingSettings settings;
-    settings.rawFiles.push_back(rawPath.toStdString());
-    QVERIFY(BatchProcessor::run(settings) != 0);
+    settings.rawFiles.push_back(rawPath);
+    MNE_VERIFY(BatchProcessor::run(settings) != 0);
 }
 
 void TestBatchProcessor::testRunWithSampleData()
 {
-    QString rawPath = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-    if (!QFile::exists(rawPath))
-        QSKIP("Sample raw data not available");
+    std::string rawPath = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+    if (!std::filesystem::exists(mne::path_from_utf8(rawPath)))
+        MNE_SKIP("Sample raw data not available");
 
     ProcessingSettings settings;
-    settings.rawFiles.push_back(rawPath.toStdString());
+    settings.rawFiles.push_back(rawPath);
     // Default settings: no averaging, no covariance, just open and process
     int result = BatchProcessor::run(settings);
-    QCOMPARE(result, 0);
+    MNE_COMPARE(result, 0);
 }
 
 void TestBatchProcessor::testRunSaveFilteredData()
 {
-    QString rawPath = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-    if (!QFile::exists(rawPath))
-        QSKIP("Sample raw data not available");
+    std::string rawPath = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+    if (!std::filesystem::exists(mne::path_from_utf8(rawPath)))
+        MNE_SKIP("Sample raw data not available");
 
-    QString outPath = m_tempDir.path() + "/processed_raw.fif";
+    std::string outPath = mne::utf8_from_path(m_tempDir.file_path("processed_raw.fif"));
 
     ProcessingSettings settings;
-    settings.rawFiles.push_back(rawPath.toStdString());
-    settings.saveFiles.push_back(outPath.toStdString());
+    settings.rawFiles.push_back(rawPath);
+    settings.saveFiles.push_back(outPath);
     settings.decimation = 1;
 
     int result = BatchProcessor::run(settings);
-    QCOMPARE(result, 0);
+    MNE_COMPARE(result, 0);
 
     // Verify output file was created
-    QVERIFY(QFile::exists(outPath));
-    QFileInfo fi(outPath);
-    QVERIFY(fi.size() > 0);
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+    MNE_VERIFY(std::filesystem::file_size(mne::path_from_utf8(outPath)) > 0);
 }
 
 void TestBatchProcessor::testRunInvalidAverageDescription()
 {
-    QString rawPath = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-    if (!QFile::exists(rawPath))
-        QSKIP("Sample raw data not available");
+    std::string rawPath = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+    if (!std::filesystem::exists(mne::path_from_utf8(rawPath)))
+        MNE_SKIP("Sample raw data not available");
 
     ProcessingSettings settings;
-    settings.rawFiles.push_back(rawPath.toStdString());
-    settings.aveFiles.push_back((m_tempDir.path() + "/missing-average-description.txt").toStdString());
+    settings.rawFiles.push_back(rawPath);
+    settings.aveFiles.push_back((mne::utf8_from_path(m_tempDir.file_path("missing-average-description.txt"))));
 
-    QVERIFY(BatchProcessor::run(settings) != 0);
+    MNE_VERIFY(BatchProcessor::run(settings) != 0);
 }
 
 void TestBatchProcessor::testRunInvalidCovarianceDescription()
 {
-    QString rawPath = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-    if (!QFile::exists(rawPath))
-        QSKIP("Sample raw data not available");
+    std::string rawPath = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+    if (!std::filesystem::exists(mne::path_from_utf8(rawPath)))
+        MNE_SKIP("Sample raw data not available");
 
     ProcessingSettings settings;
-    settings.rawFiles.push_back(rawPath.toStdString());
-    settings.covFiles.push_back((m_tempDir.path() + "/missing-covariance-description.txt").toStdString());
+    settings.rawFiles.push_back(rawPath);
+    settings.covFiles.push_back((mne::utf8_from_path(m_tempDir.file_path("missing-covariance-description.txt"))));
 
-    QVERIFY(BatchProcessor::run(settings) != 0);
+    MNE_VERIFY(BatchProcessor::run(settings) != 0);
 }
 
 void TestBatchProcessor::testRunDetectsEventsWithoutMask()
 {
     // As in MNE-C (mne_raw_scan_triggers), a trigger mask of 0 means "no masking".
-    QString rawPath = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-    if (!QFile::exists(rawPath))
-        QSKIP("Sample raw data not available");
+    std::string rawPath = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+    if (!std::filesystem::exists(mne::path_from_utf8(rawPath)))
+        MNE_SKIP("Sample raw data not available");
 
     ProcessingSettings settings;
-    settings.rawFiles.push_back(rawPath.toStdString());
-    settings.eventsOutFiles.push_back((m_tempDir.path() + "/detected-eve.fif").toStdString());
-    QCOMPARE(BatchProcessor::run(settings), 0);
+    settings.rawFiles.push_back(rawPath);
+    settings.eventsOutFiles.push_back((mne::utf8_from_path(m_tempDir.file_path("detected-eve.fif"))));
+    MNE_COMPARE(BatchProcessor::run(settings), 0);
 
     const mne::Events events = mne::read_events_fif(settings.eventsOutFiles.front()).value();
-    QVERIFY2(events.num_events() > 0, "No events detected on STI 014");
+    MNE_VERIFY2(events.num_events() > 0, "No events detected on STI 014");
 }
 
 void TestBatchProcessor::testRunGrandAverageWeightsByNave()
 {
     // MNE-C mne_process_raw (mne_browse_raw/grand_average.c) weights every run by its
     // nave, sums the naves, keeps all channels and the category comments.
-    QString rawPath = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-    if (!QFile::exists(rawPath))
-        QSKIP("Sample raw data not available");
+    std::string rawPath = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+    if (!std::filesystem::exists(mne::path_from_utf8(rawPath)))
+        MNE_SKIP("Sample raw data not available");
 
-    const QString aveDesc = m_tempDir.path() + "/grand.ave";
+    const std::string aveDesc = mne::utf8_from_path(m_tempDir.file_path("grand.ave"));
     {
-        QFile f(aveDesc);
-        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Text));
-        f.write("average {\n    category {\n        name \"Auditory Left\"\n        event 1\n"
-                "        tmin -0.1\n        tmax 0.3\n    }\n}\n");
+        MNE_VERIFY(mne::write_text_file(mne::path_from_utf8(aveDesc), "average {\n    category {\n        name \"Auditory Left\"\n        event 1\n"
+                                                                      "        tmin -0.1\n        tmax 0.3\n    }\n}\n")
+                       .has_value());
     }
 
     ProcessingSettings settings;
-    settings.rawFiles = {rawPath.toStdString(), rawPath.toStdString()};
-    settings.aveFiles.push_back(aveDesc.toStdString());
-    settings.grandAveFile = (m_tempDir.path() + "/grand-ave.fif").toStdString();
-    QCOMPARE(BatchProcessor::run(settings), 0);
+    settings.rawFiles = {rawPath, rawPath};
+    settings.aveFiles.push_back(aveDesc);
+    settings.grandAveFile = (mne::utf8_from_path(m_tempDir.file_path("grand-ave.fif")));
+    MNE_COMPARE(BatchProcessor::run(settings), 0);
 
-    const mne::Raw raw = read_raw_fif(rawPath.toStdString()).value();
+    const mne::Raw raw = read_raw_fif(rawPath).value();
     const mne::EvokedSet grand = mne::read_evokeds(mne::path_from_utf8(settings.grandAveFile)).value();
-    QCOMPARE(grand.evoked.size(), 1);
+    MNE_COMPARE(grand.evoked.size(), 1);
     const mne::Evoked& g = grand.evoked.front();
-    QCOMPARE(g.comment, std::string("Auditory Left"));
-    QCOMPARE(g.info.nchan, raw.info.nchan);
-    QVERIFY2(g.nave > 2 && g.nave % 2 == 0, qPrintable(QString("nave %1").arg(g.nave)));
+    MNE_COMPARE(g.comment, std::string("Auditory Left"));
+    MNE_COMPARE(g.info.nchan, raw.info.nchan);
+    MNE_VERIFY2(g.nave > 2 && g.nave % 2 == 0, std::format("nave {}", g.nave));
 }
 
 //=============================================================================================================
@@ -343,5 +337,4 @@ void TestBatchProcessor::cleanupTestCase()
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestBatchProcessor)
-#include "test_batch_processor.moc"
+MNE_TEST_MAIN(TestBatchProcessor, MNE_TEST(testComposeSaveNamesBasic), MNE_TEST(testComposeSaveNamesStripRawSuffix), MNE_TEST(testComposeSaveNamesStripFifSuffix), MNE_TEST(testComposeSaveNamesStripSssSuffix), MNE_TEST(testComposeSaveNamesStripDir), MNE_TEST(testComposeSaveNamesEmptyTag), MNE_TEST(testComposeSaveNamesEmptyRawName), MNE_TEST(testWriteLogBasic), MNE_TEST(testWriteLogEmptyParams), MNE_TEST(testWriteLogOpenFailure), MNE_TEST(testRunNoRawFiles), MNE_TEST(testRunInvalidRawFile), MNE_TEST(testRunWithSampleData), MNE_TEST(testRunSaveFilteredData), MNE_TEST(testRunInvalidAverageDescription), MNE_TEST(testRunInvalidCovarianceDescription), MNE_TEST(testRunDetectsEventsWithoutMask), MNE_TEST(testRunGrandAverageWeightsByNave))

@@ -14,22 +14,24 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/mne_test.h"
 #include <mne/fs/label_utils.h>
 #include <mne/fs/label.h>
 #include <mne/fs/freesurfer_surface.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtTest>
-#include <QObject>
 
 //=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
 #include <Eigen/Core>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <vector>
+#include <cmath>
+#include <algorithm>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -40,11 +42,9 @@ using namespace Eigen;
 
 //=============================================================================================================
 
-class TestLabelUtils : public QObject
+class TestLabelUtils
 {
-    Q_OBJECT
-
-private slots:
+public:
     void initTestCase();
     void testBuildAdjacency();
     void testGrowLabelOneStep();
@@ -92,22 +92,22 @@ void TestLabelUtils::testBuildAdjacency()
 
     auto adj = LabelUtils::buildAdjacency(tris, 4);
 
-    QCOMPARE(adj.size(), 4);
+    MNE_COMPARE(adj.size(), 4);
 
     // Vertex 0 connects to 1 and 2
-    QVERIFY(std::ranges::contains(adj[0], 1));
-    QVERIFY(std::ranges::contains(adj[0], 2));
-    QVERIFY(!std::ranges::contains(adj[0], 3));
+    MNE_VERIFY(std::ranges::contains(adj[0], 1));
+    MNE_VERIFY(std::ranges::contains(adj[0], 2));
+    MNE_VERIFY(!std::ranges::contains(adj[0], 3));
 
     // Vertex 1 connects to 0, 2, 3
-    QVERIFY(std::ranges::contains(adj[1], 0));
-    QVERIFY(std::ranges::contains(adj[1], 2));
-    QVERIFY(std::ranges::contains(adj[1], 3));
+    MNE_VERIFY(std::ranges::contains(adj[1], 0));
+    MNE_VERIFY(std::ranges::contains(adj[1], 2));
+    MNE_VERIFY(std::ranges::contains(adj[1], 3));
 
     // Vertex 3 connects to 1 and 2 only
-    QVERIFY(std::ranges::contains(adj[3], 1));
-    QVERIFY(std::ranges::contains(adj[3], 2));
-    QVERIFY(!std::ranges::contains(adj[3], 0));
+    MNE_VERIFY(std::ranges::contains(adj[3], 1));
+    MNE_VERIFY(std::ranges::contains(adj[3], 2));
+    MNE_VERIFY(!std::ranges::contains(adj[3], 0));
 }
 
 //=============================================================================================================
@@ -136,7 +136,7 @@ void TestLabelUtils::testGrowLabelOneStep()
     Label result = LabelUtils::growLabel(seed, emptySurf, 1);
 
     // With an empty surface, should return the original label unchanged
-    QCOMPARE(result.vertices.size(), seed.vertices.size());
+    MNE_COMPARE(result.vertices.size(), seed.vertices.size());
 }
 
 //=============================================================================================================
@@ -154,7 +154,7 @@ void TestLabelUtils::testGrowLabelMultiStep()
 
     FreeSurferSurface emptySurf;
     Label result = LabelUtils::growLabel(seed, emptySurf, 5);
-    QCOMPARE(result.vertices.size(), seed.vertices.size());
+    MNE_COMPARE(result.vertices.size(), seed.vertices.size());
 }
 
 //=============================================================================================================
@@ -165,7 +165,7 @@ void TestLabelUtils::testGrowLabelEmpty()
     FreeSurferSurface emptySurf;
 
     Label result = LabelUtils::growLabel(emptyLabel, emptySurf, 1);
-    QVERIFY(result.empty());
+    MNE_VERIFY(result.empty());
 }
 
 //=============================================================================================================
@@ -186,7 +186,7 @@ void TestLabelUtils::testSplitLabelSingle()
 
     // With empty surface (no adjacency), each vertex becomes its own component
     // since there are no edges connecting them
-    QVERIFY(parts.size() >= 1);
+    MNE_VERIFY(parts.size() >= 1);
 }
 
 //=============================================================================================================
@@ -197,7 +197,7 @@ void TestLabelUtils::testSplitLabelTwo()
     Label emptyLabel;
     FreeSurferSurface emptySurf;
     std::vector<Label> parts = LabelUtils::splitLabel(emptyLabel, emptySurf);
-    QVERIFY(parts.empty());
+    MNE_VERIFY(parts.empty());
 }
 
 //=============================================================================================================
@@ -212,7 +212,7 @@ void TestLabelUtils::testStcToLabelBasic()
     std::vector<Label> labels = LabelUtils::stcToLabel(stcData, vertices, emptySurf, 0.0, 0);
 
     // Empty surface → returns empty
-    QVERIFY(labels.empty());
+    MNE_VERIFY(labels.empty());
 }
 
 //=============================================================================================================
@@ -225,7 +225,7 @@ void TestLabelUtils::testStcToLabelThreshold()
     FreeSurferSurface emptySurf;
 
     std::vector<Label> labels = LabelUtils::stcToLabel(emptyData, emptyVerts, emptySurf);
-    QVERIFY(labels.empty());
+    MNE_VERIFY(labels.empty());
 }
 
 //=============================================================================================================
@@ -248,18 +248,18 @@ void TestLabelUtils::testLabelsToStc()
     labels.push_back(label);
 
     MatrixXd mask = LabelUtils::labelsToStc(labels, stcVerts, nTimes);
-    QCOMPARE(static_cast<int>(mask.rows()), 10);
-    QCOMPARE(static_cast<int>(mask.cols()), nTimes);
+    MNE_COMPARE(static_cast<int>(mask.rows()), 10);
+    MNE_COMPARE(static_cast<int>(mask.cols()), nTimes);
 
     // Vertices 2, 5, 8 should be ones
-    QVERIFY(mask(2, 0) == 1.0);
-    QVERIFY(mask(5, 0) == 1.0);
-    QVERIFY(mask(8, 0) == 1.0);
+    MNE_VERIFY(mask(2, 0) == 1.0);
+    MNE_VERIFY(mask(5, 0) == 1.0);
+    MNE_VERIFY(mask(8, 0) == 1.0);
 
     // Others should be zero
-    QVERIFY(mask(0, 0) == 0.0);
-    QVERIFY(mask(1, 0) == 0.0);
-    QVERIFY(mask(3, 0) == 0.0);
+    MNE_VERIFY(mask(0, 0) == 0.0);
+    MNE_VERIFY(mask(1, 0) == 0.0);
+    MNE_VERIFY(mask(3, 0) == 0.0);
 }
 
 //=============================================================================================================
@@ -270,9 +270,9 @@ void TestLabelUtils::testLabelsToStcEmpty()
     VectorXi stcVerts = VectorXi::LinSpaced(5, 0, 4);
 
     MatrixXd mask = LabelUtils::labelsToStc(emptyLabels, stcVerts, 10);
-    QCOMPARE(static_cast<int>(mask.rows()), 5);
-    QCOMPARE(static_cast<int>(mask.cols()), 10);
-    QVERIFY(mask.norm() < 1e-15); // All zeros
+    MNE_COMPARE(static_cast<int>(mask.rows()), 5);
+    MNE_COMPARE(static_cast<int>(mask.cols()), 10);
+    MNE_VERIFY(mask.norm() < 1e-15); // All zeros
 }
 
 //=============================================================================================================
@@ -304,13 +304,13 @@ void TestLabelUtils::testRoundTrip()
     MatrixXd mask = LabelUtils::labelsToStc(labels, stcVerts, 3);
 
     // 4 vertices should be set
-    QVERIFY(mask(0, 0) == 1.0);
-    QVERIFY(mask(3, 0) == 1.0);
-    QVERIFY(mask(7, 0) == 1.0);
-    QVERIFY(mask(9, 0) == 1.0);
+    MNE_VERIFY(mask(0, 0) == 1.0);
+    MNE_VERIFY(mask(3, 0) == 1.0);
+    MNE_VERIFY(mask(7, 0) == 1.0);
+    MNE_VERIFY(mask(9, 0) == 1.0);
 
     // Total ones should be 4 * nTimes
-    QVERIFY(std::abs(mask.sum() - 12.0) < 1e-10);
+    MNE_VERIFY(std::abs(mask.sum() - 12.0) < 1e-10);
 }
 
 //=============================================================================================================
@@ -319,5 +319,4 @@ void TestLabelUtils::cleanupTestCase()
 {
 }
 
-QTEST_GUILESS_MAIN(TestLabelUtils)
-#include "test_label_utils.moc"
+MNE_TEST_MAIN(TestLabelUtils, MNE_TEST(testBuildAdjacency), MNE_TEST(testGrowLabelOneStep), MNE_TEST(testGrowLabelMultiStep), MNE_TEST(testGrowLabelEmpty), MNE_TEST(testSplitLabelSingle), MNE_TEST(testSplitLabelTwo), MNE_TEST(testStcToLabelBasic), MNE_TEST(testStcToLabelThreshold), MNE_TEST(testLabelsToStc), MNE_TEST(testLabelsToStcEmpty), MNE_TEST(testRoundTrip))

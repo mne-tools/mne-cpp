@@ -14,6 +14,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/mne_test.h"
 #include "../common/golden.h"
 #include <mne/viz/figures/average_layout.h>
 #include <mne/viz/figures/average_tile.h>
@@ -31,13 +32,8 @@
 #include <mne/viz/figures/spline_plot.h>
 #include <mne/viz/figures/ticks.h>
 #include <mne/viz/figures/vector_plot.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QTransform>
-#include <QtTest>
+#include <mne/base/byte_stream.h>
+#include <mne/base/temporary_directory.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -48,8 +44,11 @@
 #include <cmath>
 #include <functional>
 #include <memory>
+#include <numbers>
 #include <string>
 #include <vector>
+#include <filesystem>
+#include <optional>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -109,7 +108,7 @@ DisplayList sampleFigure()
 }
 
 // The plots of mne_scene with fixed data, as the disp widgets show them
-DisplayList plotFigure(const QString& name)
+DisplayList plotFigure(const std::string& name)
 {
     const ApproximateTextMetrics metrics;
     const Font font{"", 0.0, 13.0};
@@ -285,10 +284,49 @@ DisplayList plotFigure(const QString& name)
     return plot.render(480, 320, metrics);
 }
 
-QTransform qt(const Affine2D& t)
+/** A 2D affine transform as QTransform composes it: a point (x, y) maps to (m11 x + m21 y + dx, m12 x + m22 y + dy). */
+struct ReferenceTransform
 {
-    return QTransform(t.m11, t.m12, t.m21, t.m22, t.dx, t.dy);
-}
+    double m11 = 1;
+    double m12 = 0;
+    double m21 = 0;
+    double m22 = 1;
+    double dx = 0;
+    double dy = 0;
+
+    /** Applies the given transform to a point before this one, as QTransform::translate(), rotate() and scale() do. */
+    void prepend(double a11, double a12, double a21, double a22, double adx, double ady)
+    {
+        const ReferenceTransform old = *this;
+        m11 = a11 * old.m11 + a12 * old.m21;
+        m12 = a11 * old.m12 + a12 * old.m22;
+        m21 = a21 * old.m11 + a22 * old.m21;
+        m22 = a21 * old.m12 + a22 * old.m22;
+        dx = adx * old.m11 + ady * old.m21 + old.dx;
+        dy = adx * old.m12 + ady * old.m22 + old.dy;
+    }
+
+    void translate(double x, double y)
+    {
+        prepend(1, 0, 0, 1, x, y);
+    }
+
+    void rotate(double degrees)
+    {
+        const double a = degrees * std::numbers::pi / 180.0;
+        prepend(std::cos(a), std::sin(a), -std::sin(a), std::cos(a), 0, 0);
+    }
+
+    void scale(double sx, double sy)
+    {
+        prepend(sx, 0, 0, sy, 0, 0);
+    }
+
+    [[nodiscard]] Point map(Point p) const
+    {
+        return {(m11 * p.x) + (m21 * p.y) + dx, (m12 * p.x) + (m22 * p.y) + dy};
+    }
+};
 
 } // namespace
 
@@ -296,11 +334,9 @@ QTransform qt(const Affine2D& t)
 /**
  * @brief Tests mne_scene's canvas and renderers.
  */
-class TestVizRender : public QObject
+class TestVizRender
 {
-    Q_OBJECT
-
-private slots:
+public:
     void transformsComposeLikeQTransform();
     void canvasRecordsStateWithEachCommand();
     void invisibleDrawingRecordsNothing();
@@ -338,29 +374,29 @@ void TestVizRender::transformsComposeLikeQTransform()
     canvas.scale(2, 0.5);
     canvas.translate(-1, 3);
 
-    QTransform expected;
+    ReferenceTransform expected;
     expected.translate(5, 7);
     expected.rotate(30);
     expected.scale(2, 0.5);
     expected.translate(-1, 3);
 
     const Affine2D t = canvas.transform();
-    QCOMPARE(qt(t).m11(), expected.m11());
-    QVERIFY(qFuzzyCompare(qt(t).m12(), expected.m12()));
-    QVERIFY(qFuzzyCompare(qt(t).m21(), expected.m21()));
-    QVERIFY(qFuzzyCompare(qt(t).m22(), expected.m22()));
-    QVERIFY(qFuzzyCompare(qt(t).dx(), expected.dx()));
-    QVERIFY(qFuzzyCompare(qt(t).dy(), expected.dy()));
+    MNE_COMPARE(t.m11, expected.m11);
+    MNE_VERIFY(mne::test::fuzzy_compare(t.m12, expected.m12));
+    MNE_VERIFY(mne::test::fuzzy_compare(t.m21, expected.m21));
+    MNE_VERIFY(mne::test::fuzzy_compare(t.m22, expected.m22));
+    MNE_VERIFY(mne::test::fuzzy_compare(t.dx, expected.dx));
+    MNE_VERIFY(mne::test::fuzzy_compare(t.dy, expected.dy));
 
     const Point p = t.map({3, 4});
-    const QPointF q = expected.map(QPointF(3, 4));
-    QVERIFY(std::abs(p.x - q.x()) < 1e-12 && std::abs(p.y - q.y()) < 1e-12);
+    const Point q = expected.map(Point{3, 4});
+    MNE_VERIFY(std::abs(p.x - q.x) < 1e-12 && std::abs(p.y - q.y) < 1e-12);
     const Point back = t.inverted().map(p);
-    QVERIFY(std::abs(back.x - 3) < 1e-12 && std::abs(back.y - 4) < 1e-12);
+    MNE_VERIFY(std::abs(back.x - 3) < 1e-12 && std::abs(back.y - 4) < 1e-12);
 
     // Quarter turns are exact
-    QCOMPARE(Affine2D::rotation(-90).map({1, 0}), (Point{0, -1}));
-    QCOMPARE(Affine2D::rotation(180).map({1, 2}), (Point{-1, -2}));
+    MNE_COMPARE(Affine2D::rotation(-90).map({1, 0}), (Point{0, -1}));
+    MNE_COMPARE(Affine2D::rotation(180).map({1, 2}), (Point{-1, -2}));
 }
 
 //=============================================================================================================
@@ -379,28 +415,28 @@ void TestVizRender::canvasRecordsStateWithEachCommand()
     canvas.draw_text(Rect{0, 0, 10, 10}, Align::Right | Align::VCenter, "t");
 
     const DisplayList list = canvas.take();
-    QCOMPARE(list.width, 100.0);
-    QCOMPARE(list.commands.size(), std::size_t(2));
+    MNE_COMPARE(list.width, 100.0);
+    MNE_COMPARE(list.commands.size(), std::size_t(2));
 
     const Command& line = list.commands[0];
-    QCOMPARE(line.transform, Affine2D::translation(10, 20));
-    QCOMPARE(line.clips.size(), std::size_t(1));
-    QCOMPARE(line.clips[0].transform, Affine2D::translation(10, 20));
-    QVERIFY(line.antialias);
-    QCOMPARE(std::get<LineShape>(line.shape).pen.width, 3.0);
+    MNE_COMPARE(line.transform, Affine2D::translation(10, 20));
+    MNE_COMPARE(line.clips.size(), std::size_t(1));
+    MNE_COMPARE(line.clips[0].transform, Affine2D::translation(10, 20));
+    MNE_VERIFY(line.antialias);
+    MNE_COMPARE(std::get<LineShape>(line.shape).pen.width, 3.0);
 
     const Command& text = list.commands[1];
-    QVERIFY(text.transform.identity());
-    QVERIFY(text.clips.empty());
-    QVERIFY(!text.antialias);
+    MNE_VERIFY(text.transform.identity());
+    MNE_VERIFY(text.clips.empty());
+    MNE_VERIFY(!text.antialias);
     const TextShape& shape = std::get<TextShape>(text.shape);
-    QCOMPARE(shape.color, (Color{1, 2, 3}));
-    QVERIFY(has_flag(shape.align, Align::Right));
-    QVERIFY(!has_flag(shape.align, Align::HCenter));
+    MNE_COMPARE(shape.color, (Color{1, 2, 3}));
+    MNE_VERIFY(has_flag(shape.align, Align::Right));
+    MNE_VERIFY(!has_flag(shape.align, Align::HCenter));
 
     // take() leaves an empty canvas of the same size
-    QVERIFY(canvas.display_list().commands.empty());
-    QCOMPARE(canvas.width(), 100.0);
+    MNE_VERIFY(canvas.display_list().commands.empty());
+    MNE_COMPARE(canvas.width(), 100.0);
 }
 
 //=============================================================================================================
@@ -414,7 +450,7 @@ void TestVizRender::invisibleDrawingRecordsNothing()
     canvas.fill_rect({0, 0, 5, 5}, Brush{});
     canvas.draw_text(Rect{0, 0, 5, 5}, Align::Left, "");
     canvas.draw_image({0, 0, 5, 5}, nullptr);
-    QVERIFY(canvas.display_list().commands.empty());
+    MNE_VERIFY(canvas.display_list().commands.empty());
 }
 
 //=============================================================================================================
@@ -422,9 +458,9 @@ void TestVizRender::invisibleDrawingRecordsNothing()
 void TestVizRender::gradientInterpolatesBetweenStops()
 {
     const Brush brush = Brush::linear_gradient({0, 0}, {1, 0}, {{0.25, {0, 0, 0}}, {0.75, {200, 100, 50, 0}}});
-    QCOMPARE(brush.color_at(0.0), (Color{0, 0, 0}));
-    QCOMPARE(brush.color_at(0.5), (Color{100, 50, 25, 128}));
-    QCOMPARE(brush.color_at(2.0), (Color{200, 100, 50, 0}));
+    MNE_COMPARE(brush.color_at(0.0), (Color{0, 0, 0}));
+    MNE_COMPARE(brush.color_at(0.5), (Color{100, 50, 25, 128}));
+    MNE_COMPARE(brush.color_at(2.0), (Color{200, 100, 50, 0}));
 }
 
 //=============================================================================================================
@@ -432,29 +468,29 @@ void TestVizRender::gradientInterpolatesBetweenStops()
 void TestVizRender::approximateMetricsScaleWithTheFont()
 {
     const ApproximateTextMetrics metrics;
-    QCOMPARE(metrics.pixel_size(Font{}), 13.0);
-    QCOMPARE(metrics.pixel_size(Font{"", 9.0}), 12.0);
-    QCOMPARE(metrics.advance(Font{"", 0.0, 10.0}, "abcd"), 24.0);
-    QCOMPARE(metrics.advance(Font{"", 0.0, 10.0}, "äö"), 12.0);
-    QCOMPARE(metrics.ascent(Font{"", 0.0, 10.0}), 8.0);
-    QCOMPARE(metrics.height(Font{"", 0.0, 10.0}), 10.0);
+    MNE_COMPARE(metrics.pixel_size(Font{}), 13.0);
+    MNE_COMPARE(metrics.pixel_size(Font{"", 9.0}), 12.0);
+    MNE_COMPARE(metrics.advance(Font{"", 0.0, 10.0}, "abcd"), 24.0);
+    MNE_COMPARE(metrics.advance(Font{"", 0.0, 10.0}, "äö"), 12.0);
+    MNE_COMPARE(metrics.ascent(Font{"", 0.0, 10.0}), 8.0);
+    MNE_COMPARE(metrics.height(Font{"", 0.0, 10.0}), 10.0);
 }
 
 //=============================================================================================================
 
 void TestVizRender::ticksFallOnRoundNumbers()
 {
-    QCOMPARE(nice_ticks(0.0, 1.0, 5), (std::vector<double>{0.0, 0.2, 0.4, 0.6, 0.8, 1.0}));
-    QCOMPARE(nice_ticks(-200.0, 500.0, 8), (std::vector<double>{-200.0, -100.0, 0.0, 100.0, 200.0, 300.0, 400.0, 500.0}));
-    QCOMPARE(nice_ticks(-3.0, 17.0, 4), (std::vector<double>{0.0, 5.0, 10.0, 15.0}));
+    MNE_COMPARE(nice_ticks(0.0, 1.0, 5), (std::vector<double>{0.0, 0.2, 0.4, 0.6, 0.8, 1.0}));
+    MNE_COMPARE(nice_ticks(-200.0, 500.0, 8), (std::vector<double>{-200.0, -100.0, 0.0, 100.0, 200.0, 300.0, 400.0, 500.0}));
+    MNE_COMPARE(nice_ticks(-3.0, 17.0, 4), (std::vector<double>{0.0, 5.0, 10.0, 15.0}));
     // Index axes of a 3 x 3 image span [-0.5, 2.5]: whole numbers only
-    QCOMPARE(nice_ticks(-0.5, 2.5, 8, 1.0), (std::vector<double>{0.0, 1.0, 2.0}));
-    QCOMPARE(nice_ticks(0.0, 3.0, 10, 1.0), (std::vector<double>{0.0, 1.0, 2.0, 3.0}));
+    MNE_COMPARE(nice_ticks(-0.5, 2.5, 8, 1.0), (std::vector<double>{0.0, 1.0, 2.0}));
+    MNE_COMPARE(nice_ticks(0.0, 3.0, 10, 1.0), (std::vector<double>{0.0, 1.0, 2.0, 3.0}));
     // A step of 1 would put ticks closer than minStep: the next nice step up
-    QCOMPARE(nice_ticks(0.0, 10.0, 20, 1.43), (std::vector<double>{0.0, 2.0, 4.0, 6.0, 8.0, 10.0}));
-    QVERIFY(nice_ticks(1.0, 1.0, 5).empty());
-    QCOMPARE(tick_label(0.6), std::string("0.6"));
-    QCOMPARE(tick_label(1234567.0), std::string("1.23457e+06"));
+    MNE_COMPARE(nice_ticks(0.0, 10.0, 20, 1.43), (std::vector<double>{0.0, 2.0, 4.0, 6.0, 8.0, 10.0}));
+    MNE_VERIFY(nice_ticks(1.0, 1.0, 5).empty());
+    MNE_COMPARE(tick_label(0.6), std::string("0.6"));
+    MNE_COMPARE(tick_label(1234567.0), std::string("1.23457e+06"));
 }
 
 //=============================================================================================================
@@ -463,7 +499,7 @@ void TestVizRender::svgMatchesGoldenFile()
 {
     SVGOptions options;
     options.title = "Scene sample";
-    QVERIFY2(golden::matches_svg(to_svg(sampleFigure(), options), GOLDEN_DIR "/sample.svg"), golden::last_message().constData());
+    MNE_VERIFY2(golden::matches_svg(to_svg(sampleFigure(), options), GOLDEN_DIR "/sample.svg"), golden::last_message());
 }
 
 //=============================================================================================================
@@ -473,22 +509,22 @@ void TestVizRender::svgEscapesTextAndWritesFiles()
     Canvas canvas(10, 10);
     canvas.draw_text(Point{0, 5}, "<&\">");
     const std::string svg = to_svg(canvas.display_list());
-    QVERIFY(svg.find("&lt;&amp;&quot;&gt;") != std::string::npos);
+    MNE_VERIFY(svg.find("&lt;&amp;&quot;&gt;") != std::string::npos);
 
-    QTemporaryDir dir;
-    const std::filesystem::path path = dir.filePath("figure.svg").toStdU16String();
-    QVERIFY(write_svg(canvas.display_list(), path));
-    QFile file(dir.filePath("figure.svg"));
-    QVERIFY(file.open(QIODevice::ReadOnly));
-    QCOMPARE(file.readAll().toStdString(), svg);
-    QVERIFY(!write_svg(canvas.display_list(), std::filesystem::path(dir.path().toStdU16String()) / "missing" / "figure.svg"));
+    mne::TemporaryDirectory dir;
+    const std::filesystem::path path = dir.file_path("figure.svg");
+    MNE_VERIFY(write_svg(canvas.display_list(), path));
+    const mne::Expected<std::string> written = mne::read_text_file(dir.file_path("figure.svg"));
+    MNE_VERIFY(written.has_value());
+    MNE_COMPARE(*written, svg);
+    MNE_VERIFY(!write_svg(canvas.display_list(), std::filesystem::path(dir.path()) / "missing" / "figure.svg"));
 }
 
 //=============================================================================================================
 
 void TestVizRender::rasterMatchesGoldenFile()
 {
-    QVERIFY2(golden::matches_png(to_raster(sampleFigure()), GOLDEN_DIR "/sample.png"), golden::last_message().constData());
+    MNE_VERIFY2(golden::matches_png(to_raster(sampleFigure()), GOLDEN_DIR "/sample.png"), golden::last_message());
 }
 
 //=============================================================================================================
@@ -503,8 +539,8 @@ void TestVizRender::rasterFillsWholePixelsOfAlignedRects()
         for (int x = 0; x < 8; ++x) {
             const bool white = x >= 2 && x < 6 && y >= 3 && y < 5;
             const bool red = x < 2 && y < 2;
-            QCOMPARE(image.pixel(x, y), (white ? RGB{255, 255, 255} : red ? RGB{128, 0, 0}
-                                                                          : RGB{}));
+            MNE_COMPARE(image.pixel(x, y), (white ? RGB{255, 255, 255} : red ? RGB{128, 0, 0}
+                                                                             : RGB{}));
         }
     }
 }
@@ -520,8 +556,8 @@ void TestVizRender::rasterClipsShapesAndText()
     canvas.draw_text(Rect{0, 0, 20, 20}, Align::Left | Align::Top, "WW");
     const RasterImage image = to_raster(canvas.display_list());
     for (int y = 0; y < 20; ++y) {
-        QCOMPARE(image.pixel(5, y), (RGB{0, 0, 0}));
-        QCOMPARE(image.pixel(15, y), (RGB{255, 255, 255}));
+        MNE_COMPARE(image.pixel(5, y), (RGB{0, 0, 0}));
+        MNE_COMPARE(image.pixel(15, y), (RGB{255, 255, 255}));
     }
 }
 
@@ -534,11 +570,11 @@ void TestVizRender::rasterScalesTheFigure()
     RasterOptions options;
     options.scale = 2.0;
     const RasterImage image = to_raster(canvas.display_list(), options);
-    QCOMPARE(image.width(), 8);
-    QCOMPARE(image.height(), 6);
-    QCOMPARE(image.pixel(2, 2), (RGB{255, 255, 255}));
-    QCOMPARE(image.pixel(3, 3), (RGB{255, 255, 255}));
-    QCOMPARE(image.pixel(4, 4), (RGB{10, 20, 30}));
+    MNE_COMPARE(image.width(), 8);
+    MNE_COMPARE(image.height(), 6);
+    MNE_COMPARE(image.pixel(2, 2), (RGB{255, 255, 255}));
+    MNE_COMPARE(image.pixel(3, 3), (RGB{255, 255, 255}));
+    MNE_COMPARE(image.pixel(4, 4), (RGB{10, 20, 30}));
 }
 
 //=============================================================================================================
@@ -551,43 +587,43 @@ void TestVizRender::cubicPathsFlattenAndExport()
     canvas.draw_bezier(curve);
     // Not 3 n + 1 points: nothing drawn
     canvas.draw_bezier(std::span(curve).first(3));
-    QCOMPARE(canvas.display_list().commands.size(), std::size_t(1));
-    QVERIFY(to_svg(canvas.display_list()).find("<path d=\"M2,18 C12,-10 28,30 38,2\"") != std::string::npos);
+    MNE_COMPARE(canvas.display_list().commands.size(), std::size_t(1));
+    MNE_VERIFY(to_svg(canvas.display_list()).find("<path d=\"M2,18 C12,-10 28,30 38,2\"") != std::string::npos);
 
     // The curve passes through its midpoint B(0.5) = (20, 10)
     const RasterImage image = to_raster(canvas.display_list());
-    QVERIFY(image.pixel(20, 9).r < 128);
-    QCOMPARE(image.pixel(20, 18), (RGB{255, 255, 255}));
+    MNE_VERIFY(image.pixel(20, 9).r < 128);
+    MNE_COMPARE(image.pixel(20, 18), (RGB{255, 255, 255}));
 }
 
 //=============================================================================================================
 
 void TestVizRender::colormapsMatchTheirDefinition()
 {
-    QCOMPARE(map_color(Colormap::Jet, 0.5), (Color{127, 255, 127}));
-    QCOMPARE(map_color(Colormap::Jet, 0.0), (Color{0, 0, 127}));
-    QCOMPARE(map_color(Colormap::Hot, 1.0), (Color{255, 255, 255}));
-    QCOMPARE(map_color(Colormap::RedBlue, 0.0), (Color{255, 255, 255}));
-    QCOMPARE(map_color(Colormap::Viridis, 0.0), (Color{68, 1, 84}));
-    QCOMPARE(map_color(Colormap::ViridisNegated, 0.0), (Color{253, 231, 36}));
-    QCOMPARE(map_color(Colormap::Viridis, 1.5), Color::transparent());
+    MNE_COMPARE(map_color(Colormap::Jet, 0.5), (Color{127, 255, 127}));
+    MNE_COMPARE(map_color(Colormap::Jet, 0.0), (Color{0, 0, 127}));
+    MNE_COMPARE(map_color(Colormap::Hot, 1.0), (Color{255, 255, 255}));
+    MNE_COMPARE(map_color(Colormap::RedBlue, 0.0), (Color{255, 255, 255}));
+    MNE_COMPARE(map_color(Colormap::Viridis, 0.0), (Color{68, 1, 84}));
+    MNE_COMPARE(map_color(Colormap::ViridisNegated, 0.0), (Color{253, 231, 36}));
+    MNE_COMPARE(map_color(Colormap::Viridis, 1.5), Color::transparent());
     // MNE's diverging field map: cyan, blue, grey around zero, red, yellow (matplotlib's bytes, 0.5 * 255 rounded down)
-    QCOMPARE(map_color("MNE", 0.5), (Color{127, 127, 127}));
-    QCOMPARE(map_color("MNE", 0.0), (Color{0, 255, 255}));
-    QCOMPARE(map_color("MNE", 1.0), (Color{255, 255, 0}));
+    MNE_COMPARE(map_color("MNE", 0.5), (Color{127, 127, 127}));
+    MNE_COMPARE(map_color("MNE", 0.0), (Color{0, 255, 255}));
+    MNE_COMPARE(map_color("MNE", 1.0), (Color{255, 255, 0}));
     // By name: RedBlue takes [0, 1] like the others, unknown names are Jet
-    QCOMPARE(map_color("RedBlue", 0.5), (Color{255, 255, 255}));
-    QCOMPARE(map_color("Unknown", 0.5), map_color(Colormap::Jet, 0.5));
-    QVERIFY(!colormap_from_name("jet"));
+    MNE_COMPARE(map_color("RedBlue", 0.5), (Color{255, 255, 255}));
+    MNE_COMPARE(map_color("Unknown", 0.5), map_color(Colormap::Jet, 0.5));
+    MNE_VERIFY(!colormap_from_name("jet"));
 }
 
 //=============================================================================================================
 
 void TestVizRender::plotsMatchGoldenFiles_data()
 {
-    QTest::addColumn<QString>("name");
+    mne::test::add_column<std::string>("name");
     for (const char* name : {"line_chart", "bar_chart", "spline_plot", "image_plot", "vector_plot", "butterfly_plot", "average_tile", "filter_response_plot", "sensor_layout", "average_layout"}) {
-        QTest::newRow(name) << QString(name);
+        mne::test::new_row(name) << std::string(name);
     }
 }
 
@@ -595,11 +631,11 @@ void TestVizRender::plotsMatchGoldenFiles_data()
 
 void TestVizRender::plotsMatchGoldenFiles()
 {
-    QFETCH(QString, name);
+    MNE_FETCH(std::string, name);
     const DisplayList figure = plotFigure(name);
-    QVERIFY(!figure.commands.empty());
-    QVERIFY2(golden::matches_svg(to_svg(figure), QString(GOLDEN_DIR "/%1.svg").arg(name)), golden::last_message().constData());
-    QVERIFY2(golden::matches_png(to_raster(figure), QString(GOLDEN_DIR "/%1.png").arg(name)), golden::last_message().constData());
+    MNE_VERIFY(!figure.commands.empty());
+    MNE_VERIFY2(golden::matches_svg(to_svg(figure), std::string(GOLDEN_DIR "/") + name + ".svg"), golden::last_message());
+    MNE_VERIFY2(golden::matches_png(to_raster(figure), std::string(GOLDEN_DIR "/") + name + ".png"), golden::last_message());
 }
 
 //=============================================================================================================
@@ -610,13 +646,13 @@ void TestVizRender::linePlotPicksUnusedPaletteColors()
     plot.add_series({0, 1}, {0, 1}, "a", Color{70, 130, 180});
     plot.add_series({0, 1}, {1, 0}, "b");
     plot.add_series({0, 1, 2}, {1, 2});
-    QCOMPARE(plot.series().size(), std::size_t(3));
-    QCOMPARE(plot.series()[1].color, (Color{221, 132, 82}));
+    MNE_COMPARE(plot.series().size(), std::size_t(3));
+    MNE_COMPARE(plot.series()[1].color, (Color{221, 132, 82}));
     // The shorter of x and y sets the length
-    QCOMPARE(plot.series()[2].x.size(), std::size_t(2));
+    MNE_COMPARE(plot.series()[2].x.size(), std::size_t(2));
     plot.set_data({4, 5, 6});
-    QCOMPARE(plot.series().size(), std::size_t(1));
-    QCOMPARE(plot.series()[0].x, (std::vector<double>{0, 1, 2}));
+    MNE_COMPARE(plot.series().size(), std::size_t(1));
+    MNE_COMPARE(plot.series()[0].x, (std::vector<double>{0, 1, 2}));
 }
 
 //=============================================================================================================
@@ -626,14 +662,14 @@ void TestVizRender::filterResponseIsRelativeToItsMaximum()
     FilterResponsePlot plot;
     plot.set_response({2.0, 1.0, 0.02, 0.0}, 50.0);
     const std::vector<double> db = plot.magnitude_db();
-    QCOMPARE(db.size(), std::size_t{4});
-    QCOMPARE(db[0], 0.0);
-    QVERIFY(std::abs(db[1] + 20.0 * std::log10(2.0)) < 1e-12);
-    QVERIFY(std::abs(db[2] + 40.0) < 1e-9);
-    QCOMPARE(db[3], -100.0);
+    MNE_COMPARE(db.size(), std::size_t{4});
+    MNE_COMPARE(db[0], 0.0);
+    MNE_VERIFY(std::abs(db[1] + 20.0 * std::log10(2.0)) < 1e-12);
+    MNE_VERIFY(std::abs(db[2] + 40.0) < 1e-9);
+    MNE_COMPARE(db[3], -100.0);
     plot.set_floor_db(-30.0);
-    QCOMPARE(plot.magnitude_db()[2], -30.0);
-    QVERIFY(FilterResponsePlot{}.magnitude_db().empty());
+    MNE_COMPARE(plot.magnitude_db()[2], -30.0);
+    MNE_VERIFY(FilterResponsePlot{}.magnitude_db().empty());
 }
 
 //=============================================================================================================
@@ -662,16 +698,16 @@ void TestVizRender::filterResponseDrawsItsPhaseBesideTheMagnitude()
     // The magnitude alone fills the plot
     const DisplayList magnitude = plot.render(600, 300, metrics, font);
     std::vector<std::string> labels = textsOf(magnitude);
-    QVERIFY(has(labels, "Low pass 10 Hz") && has(labels, "0 dB") && !has(labels, "Phase") && !has(labels, "180°"));
+    MNE_VERIFY(has(labels, "Low pass 10 Hz") && has(labels, "0 dB") && !has(labels, "Phase") && !has(labels, "180°"));
 
     // With the phase a second panel from -180 to 180 degrees appears on the right, with the same cut-off
     plot.set_phase({0.0, -45.0, -90.0, -135.0, 170.0});
     plot.set_phase_color({0, 0, 255});
-    QCOMPARE(plot.phase().size(), std::size_t{5});
+    MNE_COMPARE(plot.phase().size(), std::size_t{5});
     const DisplayList both = plot.render(600, 300, metrics, font);
     labels = textsOf(both);
-    QVERIFY(has(labels, "Magnitude") && has(labels, "Phase") && has(labels, "-180°") && has(labels, "90°"));
-    QVERIFY(has(labels, "Low pass 10 Hz") && has(labels, "0 dB"));
+    MNE_VERIFY(has(labels, "Magnitude") && has(labels, "Phase") && has(labels, "-180°") && has(labels, "90°"));
+    MNE_VERIFY(has(labels, "Low pass 10 Hz") && has(labels, "0 dB"));
     int phaseLines = 0;
     int cutoffs = 0;
     for (const Command& command : both.commands) {
@@ -679,18 +715,18 @@ void TestVizRender::filterResponseDrawsItsPhaseBesideTheMagnitude()
             if (path->pen.color == Color{0, 0, 255}) {
                 ++phaseLines;
                 // Drawn in the right half
-                QVERIFY(command.clips.size() == 1 && command.clips[0].rect.x > 300.0);
+                MNE_VERIFY(command.clips.size() == 1 && command.clips[0].rect.x > 300.0);
             }
         } else if (const auto* line = std::get_if<LineShape>(&command.shape); line && line->pen.color == Color{220, 0, 0}) {
             ++cutoffs;
         }
     }
-    QCOMPARE(phaseLines, 1);
-    QCOMPARE(cutoffs, 2);
+    MNE_COMPARE(phaseLines, 1);
+    MNE_COMPARE(cutoffs, 2);
 
     // No phase again: the magnitude plot as before
     plot.set_phase({});
-    QCOMPARE(plot.render(600, 300, metrics, font).commands.size(), magnitude.commands.size());
+    MNE_COMPARE(plot.render(600, 300, metrics, font).commands.size(), magnitude.commands.size());
 }
 
 //=============================================================================================================
@@ -705,9 +741,9 @@ void TestVizRender::butterflyAxesMapTimeAndValue()
     plot.set_channels({channel});
 
     // Without axes the traces fill the plot, scaled like the first channel
-    QCOMPARE(plot.plot_area(400, 300), (Rect{0, 0, 400, 300}));
-    QVERIFY(std::abs(plot.value_at(150, 400, 300)) < 1e-24);
-    QVERIFY(std::abs(plot.value_at(0, 400, 300) - 2e-12) < 1e-24);
+    MNE_COMPARE(plot.plot_area(400, 300), (Rect{0, 0, 400, 300}));
+    MNE_VERIFY(std::abs(plot.value_at(150, 400, 300)) < 1e-24);
+    MNE_VERIFY(std::abs(plot.value_at(0, 400, 300) - 2e-12) < 1e-24);
 
     // With axes they leave room for the labels; time and value map back from the plot
     ButterflyPlot::Axes axes;
@@ -717,13 +753,13 @@ void TestVizRender::butterflyAxesMapTimeAndValue()
     axes.max_value = 4e-12;
     plot.set_axes(axes);
     const Rect area = plot.plot_area(400, 300);
-    QVERIFY(area.x > 0 && area.y > 0 && area.right() < 400 && area.bottom() < 300);
-    QVERIFY(std::abs(plot.time_at(area.x + 1.0, 400, 300) + 0.020) < 1e-9);
-    QVERIFY(std::abs(plot.time_at(area.right() - 1.0, 400, 300) - 0.080) < 1e-9);
+    MNE_VERIFY(area.x > 0 && area.y > 0 && area.right() < 400 && area.bottom() < 300);
+    MNE_VERIFY(std::abs(plot.time_at(area.x + 1.0, 400, 300) + 0.020) < 1e-9);
+    MNE_VERIFY(std::abs(plot.time_at(area.right() - 1.0, 400, 300) - 0.080) < 1e-9);
     const int zeroRow = static_cast<int>(area.height) / 2;
     const double zeroY = area.y + zeroRow;
-    QVERIFY(std::abs(plot.value_at(zeroY, 400, 300)) < 1e-24);
-    QVERIFY(std::abs(plot.value_at(zeroY - static_cast<int>(area.height) / 4.0, 400, 300) - 2e-12) < 1e-20);
+    MNE_VERIFY(std::abs(plot.value_at(zeroY, 400, 300)) < 1e-24);
+    MNE_VERIFY(std::abs(plot.value_at(zeroY - static_cast<int>(area.height) / 4.0, 400, 300) - 2e-12) < 1e-20);
 
     const Font font{"", 9.0};
     DisplayList list = plot.render(400, 300, font);
@@ -734,7 +770,7 @@ void TestVizRender::butterflyAxesMapTimeAndValue()
         }
     }
     for (const char* expected : {"aud", "fT", "Time (ms)", "0", "-20", "80", "4000", "-4000"}) {
-        QVERIFY2(std::ranges::find(labels, expected) != labels.end(), expected);
+        MNE_VERIFY2(std::ranges::find(labels, expected) != labels.end(), expected);
     }
 
     // The global field power is a filled band and two outlines in its colour
@@ -751,8 +787,8 @@ void TestVizRender::butterflyAxesMapTimeAndValue()
             }
         }
     }
-    QCOMPARE(bands, 1);
-    QCOMPARE(outlines, 2);
+    MNE_COMPARE(bands, 1);
+    MNE_COMPARE(outlines, 2);
 }
 
 //=============================================================================================================
@@ -760,11 +796,11 @@ void TestVizRender::butterflyAxesMapTimeAndValue()
 void TestVizRender::rectsContainIntersectAndUnite()
 {
     const Rect a{0, 0, 10, 10};
-    QVERIFY(a.contains({10, 10}) && !a.contains({10.5, 5}));
-    QVERIFY(a.intersects({10, 10, 5, 5}) && !a.intersects({11, 0, 5, 5}) && !a.intersects(Rect{}));
-    QCOMPARE(a.united({20, -5, 5, 5}), (Rect{0, -5, 25, 15}));
-    QCOMPARE(Rect{}.united(a), a);
-    QCOMPARE(a.united(Rect{}), a);
+    MNE_VERIFY(a.contains({10, 10}) && !a.contains({10.5, 5}));
+    MNE_VERIFY(a.intersects({10, 10, 5, 5}) && !a.intersects({11, 0, 5, 5}) && !a.intersects(Rect{}));
+    MNE_COMPARE(a.united({20, -5, 5, 5}), (Rect{0, -5, 25, 15}));
+    MNE_COMPARE(Rect{}.united(a), a);
+    MNE_COMPARE(a.united(Rect{}), a);
 }
 
 //=============================================================================================================
@@ -779,52 +815,52 @@ void TestVizRender::sensorLayoutSelectsLikeAGraphicsScene()
     }
     sensors[3].selectable = false;
     layout.set_sensors(sensors);
-    QCOMPARE(layout.scene_position(2), (Point{200, 0}));
-    QCOMPARE(layout.sensor_rect(0), (Rect{-25, -30, 50, 50}));
-    QCOMPARE(layout.bounds(), (Rect{-25, -30, 350, 50}));
+    MNE_COMPARE(layout.scene_position(2), (Point{200, 0}));
+    MNE_COMPARE(layout.sensor_rect(0), (Rect{-25, -30, 50, 50}));
+    MNE_COMPARE(layout.bounds(), (Rect{-25, -30, 350, 50}));
 
     // A click selects one sensor, Ctrl+click toggles, a click beside the sensors clears
-    QVERIFY(layout.click({100, 0}, false));
-    QCOMPARE(layout.selected(), std::vector<std::size_t>({1}));
-    QVERIFY(layout.click({0, 0}, true));
-    QCOMPARE(layout.selected(), std::vector<std::size_t>({0, 1}));
-    QVERIFY(layout.click({0, 0}, true));
-    QCOMPARE(layout.selected(), std::vector<std::size_t>({1}));
-    QVERIFY(!layout.click({100, 0}, false));
-    QCOMPARE(layout.sensor_at({300, 0}), -1); // not selectable
-    QVERIFY(layout.click({300, 0}, false));
-    QVERIFY(layout.selected().empty());
+    MNE_VERIFY(layout.click({100, 0}, false));
+    MNE_COMPARE(layout.selected(), std::vector<std::size_t>({1}));
+    MNE_VERIFY(layout.click({0, 0}, true));
+    MNE_COMPARE(layout.selected(), std::vector<std::size_t>({0, 1}));
+    MNE_VERIFY(layout.click({0, 0}, true));
+    MNE_COMPARE(layout.selected(), std::vector<std::size_t>({1}));
+    MNE_VERIFY(!layout.click({100, 0}, false));
+    MNE_COMPARE(layout.sensor_at({300, 0}), -1); // not selectable
+    MNE_VERIFY(layout.click({300, 0}, false));
+    MNE_VERIFY(layout.selected().empty());
 
     // A band replaces the selection, with Ctrl it adds; hidden and unselectable sensors stay out
-    QVERIFY(layout.select_in({90, -5, 200, 10}, false));
-    QCOMPARE(layout.selected(), std::vector<std::size_t>({1, 2}));
+    MNE_VERIFY(layout.select_in({90, -5, 200, 10}, false));
+    MNE_COMPARE(layout.selected(), std::vector<std::size_t>({1, 2}));
     layout.sensors()[1].visible = false;
-    QVERIFY(layout.select_in({-10, -5, 20, 10}, true));
-    QCOMPARE(layout.selected(), std::vector<std::size_t>({0, 1, 2}));
-    QVERIFY(layout.select_in({-10, -5, 400, 10}, false));
-    QCOMPARE(layout.selected(), std::vector<std::size_t>({0, 2}));
-    QCOMPARE(layout.bounds(), (Rect{-25, -30, 350, 50}));
+    MNE_VERIFY(layout.select_in({-10, -5, 20, 10}, true));
+    MNE_COMPARE(layout.selected(), std::vector<std::size_t>({0, 1, 2}));
+    MNE_VERIFY(layout.select_in({-10, -5, 400, 10}, false));
+    MNE_COMPARE(layout.selected(), std::vector<std::size_t>({0, 2}));
+    MNE_COMPARE(layout.bounds(), (Rect{-25, -30, 350, 50}));
 
-    QVERIFY(layout.select_names({"S3", "S1"}));
-    QCOMPARE(layout.selected(), std::vector<std::size_t>({1, 3}));
-    QVERIFY(!layout.select_names({"S3", "S1"}));
+    MNE_VERIFY(layout.select_names({"S3", "S1"}));
+    MNE_COMPARE(layout.selected(), std::vector<std::size_t>({1, 3}));
+    MNE_VERIFY(!layout.select_names({"S3", "S1"}));
 }
 
 //=============================================================================================================
 
 void TestVizRender::averageLayoutPlacesTilesOnTheLayout()
 {
-    QCOMPARE(AverageLayout::box_at({1.0, 0.5}), (Rect{100, -110, 120, 60}));
+    MNE_COMPARE(AverageLayout::box_at({1.0, 0.5}), (Rect{100, -110, 120, 60}));
     AverageLayout layout;
-    QVERIFY(layout.bounds().empty());
+    MNE_VERIFY(layout.bounds().empty());
     std::vector<AverageTile> tiles(2);
     tiles[0].box = AverageLayout::box_at({0, 0});
     tiles[1].box = AverageLayout::box_at({0.25, 0});
     layout.set_tiles(tiles);
-    QCOMPARE(layout.tile_at({-40, 0}), 0);
-    QCOMPARE(layout.tile_at({0, 0}), 1); // the later tile lies on top
-    QCOMPARE(layout.tile_at({0, 40}), -1);
-    QCOMPARE(layout.bounds(), (Rect{-60, -33, 160, 63}));
+    MNE_COMPARE(layout.tile_at({-40, 0}), 0);
+    MNE_COMPARE(layout.tile_at({0, 0}), 1); // the later tile lies on top
+    MNE_COMPARE(layout.tile_at({0, 40}), -1);
+    MNE_COMPARE(layout.bounds(), (Rect{-60, -33, 160, 63}));
 }
 
 //=============================================================================================================
@@ -833,14 +869,14 @@ void TestVizRender::splinePlotMapsPixelsAndData()
 {
     SplinePlot plot;
     plot.set_classes({{1, 4}, {3, 8}}, 0.0, 4.0);
-    QVERIFY(!plot.has_thresholds());
-    QCOMPARE(plot.middle_threshold(), 4.0);
+    MNE_VERIFY(!plot.has_thresholds());
+    MNE_COMPARE(plot.middle_threshold(), 4.0);
     // 400 pixels wide: the axis spans 60 to 380
-    QCOMPARE(plot.data_to_pixel_x(2.0, 400), 220.0);
-    QCOMPARE(plot.pixel_to_data_x(220.0, 400), 2.0);
+    MNE_COMPARE(plot.data_to_pixel_x(2.0, 400), 220.0);
+    MNE_COMPARE(plot.pixel_to_data_x(220.0, 400), 2.0);
     // 300 pixels high: 210 pixels of plot below a margin of 30, the largest count at 1 / 1.1 of it
-    QCOMPARE(plot.data_to_pixel_y(0.0, 300), 240.0);
-    QVERIFY(std::abs(plot.data_to_pixel_y(8.8, 300) - 30.0) < 1e-9);
+    MNE_COMPARE(plot.data_to_pixel_y(0.0, 300), 240.0);
+    MNE_VERIFY(std::abs(plot.data_to_pixel_y(8.8, 300) - 30.0) < 1e-9);
 }
 
 //=============================================================================================================
@@ -850,44 +886,43 @@ void TestVizRender::splinePlotPlacesAndMovesThresholds()
     SplinePlot plot;
     // No classes yet: thresholds are ignored
     plot.place_thresholds(1.0, 2.0, 3.0);
-    QVERIFY(!plot.has_thresholds());
-    QVERIFY(!plot.move_threshold(SplineThreshold::Left, 1.0));
+    MNE_VERIFY(!plot.has_thresholds());
+    MNE_VERIFY(!plot.move_threshold(SplineThreshold::Left, 1.0));
 
     // Class limits 0..4: in-range thresholds are sorted into left <= middle <= right
     plot.set_classes({{0.5, 10}, {1.5, 25}, {2.5, 15}, {3.5, 30}}, 0.0, 4.0);
     plot.place_thresholds(3.0, 1.0, 2.0);
-    QVERIFY(plot.has_thresholds());
-    QCOMPARE(plot.left_threshold(), 1.0);
-    QCOMPARE(plot.middle_threshold(), 2.0);
-    QCOMPARE(plot.right_threshold(), 3.0);
+    MNE_VERIFY(plot.has_thresholds());
+    MNE_COMPARE(plot.left_threshold(), 1.0);
+    MNE_COMPARE(plot.middle_threshold(), 2.0);
+    MNE_COMPARE(plot.right_threshold(), 3.0);
 
     // Out of range: 1 %, 50 % and 99 % of the axis span
     plot.place_thresholds(-5.0, 2.0, 3.0);
-    QCOMPARE(plot.left_threshold(), 0.04);
-    QCOMPARE(plot.middle_threshold(), 2.0);
-    QCOMPARE(plot.right_threshold(), 3.96);
+    MNE_COMPARE(plot.left_threshold(), 0.04);
+    MNE_COMPARE(plot.middle_threshold(), 2.0);
+    MNE_COMPARE(plot.right_threshold(), 3.96);
 
     // Negative limits: the fallback stays inside [-4, -1]
     SplinePlot negative;
     negative.set_classes({{-3.5, 1}, {-2.5, 2}, {-1.5, 3}}, -4.0, -1.0);
     negative.place_thresholds(10.0, 20.0, 30.0);
-    QVERIFY(negative.left_threshold() >= -4.0 && negative.left_threshold() < negative.middle_threshold() && negative.middle_threshold() < negative.right_threshold() && negative.right_threshold() <= -1.0);
+    MNE_VERIFY(negative.left_threshold() >= -4.0 && negative.left_threshold() < negative.middle_threshold() && negative.middle_threshold() < negative.right_threshold() && negative.right_threshold() <= -1.0);
 
     // A pick moves one threshold only where it keeps the order, and never outside the axis
     plot.place_thresholds(1.0, 2.0, 3.0);
-    QVERIFY(plot.move_threshold(SplineThreshold::Left, plot.pixel_to_data_x(60 + 320 / 4.0 * 0.5, 400)));
-    QCOMPARE(plot.left_threshold(), 0.5);
-    QVERIFY(!plot.move_threshold(SplineThreshold::Left, 2.5));
-    QVERIFY(plot.move_threshold(SplineThreshold::Middle, 2.5));
-    QVERIFY(!plot.move_threshold(SplineThreshold::Middle, 3.5));
-    QVERIFY(plot.move_threshold(SplineThreshold::Right, 3.5));
-    QVERIFY(!plot.move_threshold(SplineThreshold::Right, 4.5));
-    QCOMPARE(plot.right_threshold(), 3.5);
+    MNE_VERIFY(plot.move_threshold(SplineThreshold::Left, plot.pixel_to_data_x(60 + 320 / 4.0 * 0.5, 400)));
+    MNE_COMPARE(plot.left_threshold(), 0.5);
+    MNE_VERIFY(!plot.move_threshold(SplineThreshold::Left, 2.5));
+    MNE_VERIFY(plot.move_threshold(SplineThreshold::Middle, 2.5));
+    MNE_VERIFY(!plot.move_threshold(SplineThreshold::Middle, 3.5));
+    MNE_VERIFY(plot.move_threshold(SplineThreshold::Right, 3.5));
+    MNE_VERIFY(!plot.move_threshold(SplineThreshold::Right, 4.5));
+    MNE_COMPARE(plot.right_threshold(), 3.5);
 }
 
 //=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestVizRender)
-#include "test_viz_render.moc"
+MNE_TEST_MAIN(TestVizRender, MNE_TEST(transformsComposeLikeQTransform), MNE_TEST(canvasRecordsStateWithEachCommand), MNE_TEST(invisibleDrawingRecordsNothing), MNE_TEST(gradientInterpolatesBetweenStops), MNE_TEST(approximateMetricsScaleWithTheFont), MNE_TEST(ticksFallOnRoundNumbers), MNE_TEST(svgMatchesGoldenFile), MNE_TEST(svgEscapesTextAndWritesFiles), MNE_TEST(rasterMatchesGoldenFile), MNE_TEST(rasterFillsWholePixelsOfAlignedRects), MNE_TEST(rasterClipsShapesAndText), MNE_TEST(rasterScalesTheFigure), MNE_TEST(cubicPathsFlattenAndExport), MNE_TEST(colormapsMatchTheirDefinition), MNE_TEST_DATA(plotsMatchGoldenFiles), MNE_TEST(linePlotPicksUnusedPaletteColors), MNE_TEST(filterResponseIsRelativeToItsMaximum), MNE_TEST(filterResponseDrawsItsPhaseBesideTheMagnitude), MNE_TEST(butterflyAxesMapTimeAndValue), MNE_TEST(rectsContainIntersectAndUnite), MNE_TEST(sensorLayoutSelectsLikeAGraphicsScene), MNE_TEST(averageLayoutPlacesTilesOnTheLayout), MNE_TEST(splinePlotMapsPixelsAndData), MNE_TEST(splinePlotPlacesAndMovesThresholds))

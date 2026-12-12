@@ -505,7 +505,7 @@
       "test_wasm_multi_draw": "QRhi on WebAssembly (WebGL)",
       "test_wasm_multi_pass": "QRhi on WebAssembly (WebGL)"
     },
-    "max_qt_test": 58,
+    "max_qt_test": 45,
     "ceilings": {
       "test_acq_acquisition_device": {
         "qt_free": true
@@ -582,20 +582,10 @@
         "qt_free": true
       },
       "test_api_registry": {
-        "tokens": 42,
-        "modules": [
-          "Core",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_atlas_lookup": {
-        "tokens": 33,
-        "modules": [
-          "Core",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_base_byte_stream": {
         "qt_free": true
@@ -652,12 +642,7 @@
         "qt_free": true
       },
       "test_batch_processor": {
-        "tokens": 86,
-        "modules": [
-          "Core",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_beamformer": {
         "qt_free": true
@@ -753,12 +738,7 @@
         "qt_free": true
       },
       "test_description_parser": {
-        "tokens": 246,
-        "modules": [
-          "Core",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_dipole_fit": {
         "qt_free": true
@@ -959,12 +939,7 @@
         "qt_free": true
       },
       "test_epochs": {
-        "tokens": 58,
-        "modules": [
-          "Core",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_field_map": {
         "qt_free": true
@@ -1009,12 +984,7 @@
         "qt_free": true
       },
       "test_fiffsimulator_ssp": {
-        "tokens": 40,
-        "modules": [
-          "Core",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_filter_data": {
         "qt_free": true
@@ -1095,12 +1065,7 @@
         "qt_free": true
       },
       "test_geometryinfo": {
-        "tokens": 36,
-        "modules": [
-          "Core",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_hpi_data_updater": {
         "qt_free": true
@@ -1178,12 +1143,7 @@
         "qt_free": true
       },
       "test_label_utils": {
-        "tokens": 37,
-        "modules": [
-          "Core",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_lcmv_python": {
         "qt_free": true
@@ -1210,12 +1170,7 @@
         "qt_free": true
       },
       "test_mesh_interpolation": {
-        "tokens": 20,
-        "modules": [
-          "Core",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_ml_csp": {
         "qt_free": true
@@ -1440,12 +1395,7 @@
         "qt_free": true
       },
       "test_scan2x_references": {
-        "tokens": 71,
-        "modules": [
-          "Core",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_scan_headless": {
         "tokens": 44,
@@ -1489,12 +1439,7 @@
         "qt_test": true
       },
       "test_setup_forward_model": {
-        "tokens": 183,
-        "modules": [
-          "Core",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_signalModel": {
         "qt_free": true
@@ -1529,12 +1474,7 @@
         "qt_free": true
       },
       "test_surface_checks": {
-        "tokens": 22,
-        "modules": [
-          "Core",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_surface_laplacian": {
         "qt_free": true
@@ -1818,13 +1758,7 @@
         "qt_free": true
       },
       "test_viz_render": {
-        "tokens": 194,
-        "modules": [
-          "Core",
-          "Gui",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_viz_sdl": {
         "qt_free": true

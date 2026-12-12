@@ -14,19 +14,13 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/mne_test.h"
 #include "../../tools/forward/mne_surf2bem/surfacechecks.h"
-
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/fwd/bem/bem_surface.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_stream.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtTest>
-#include <QCoreApplication>
+#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -34,6 +28,15 @@
 
 #include <Eigen/Core>
 #include <Eigen/Geometry>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <vector>
+#include <string>
+#include <cmath>
+#include <filesystem>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -114,11 +117,9 @@ static BEMSurface createIcosahedron(float radius, int surfId)
 /**
  * @brief Test class for SurfaceChecks.
  */
-class TestSurfaceChecks : public QObject
+class TestSurfaceChecks
 {
-    Q_OBJECT
-
-private slots:
+public:
     void initTestCase();
 
     // getNameOf tests
@@ -147,14 +148,14 @@ private slots:
     void cleanupTestCase();
 
 private:
-    QString m_sResourcePath;
+    std::string m_sResourcePath;
 };
 
 //=============================================================================================================
 
 void TestSurfaceChecks::initTestCase()
 {
-    QString binDir = QCoreApplication::applicationDirPath();
+    std::string binDir = mne::utf8_from_path(mne::executable_dir());
     m_sResourcePath = binDir + "/../resources/data/mne-cpp-test-data/";
 }
 
@@ -163,25 +164,25 @@ void TestSurfaceChecks::initTestCase()
 void TestSurfaceChecks::testGetNameOfHead()
 {
     const std::string name = SurfaceChecks::getNameOf(FIFFV_BEM_SURF_ID_HEAD);
-    QVERIFY(name.find("skin") != std::string::npos);
+    MNE_VERIFY(name.find("skin") != std::string::npos);
 }
 
 void TestSurfaceChecks::testGetNameOfSkull()
 {
     const std::string name = SurfaceChecks::getNameOf(FIFFV_BEM_SURF_ID_SKULL);
-    QVERIFY(name.find("skull") != std::string::npos);
+    MNE_VERIFY(name.find("skull") != std::string::npos);
 }
 
 void TestSurfaceChecks::testGetNameOfBrain()
 {
     const std::string name = SurfaceChecks::getNameOf(FIFFV_BEM_SURF_ID_BRAIN);
-    QVERIFY(name.find("skull") != std::string::npos);
+    MNE_VERIFY(name.find("skull") != std::string::npos);
 }
 
 void TestSurfaceChecks::testGetNameOfUnknown()
 {
     const std::string name = SurfaceChecks::getNameOf(9999);
-    QVERIFY(name.find("unknown") != std::string::npos);
+    MNE_VERIFY(name.find("unknown") != std::string::npos);
 }
 
 //=============================================================================================================
@@ -190,21 +191,21 @@ void TestSurfaceChecks::testIsCompleteSurface()
 {
     // Create a closed icosahedron — solid angle from center must be 4*pi
     BEMSurface surf = createIcosahedron(0.1f, FIFFV_BEM_SURF_ID_HEAD);
-    QVERIFY(SurfaceChecks::isCompleteSurface(surf));
+    MNE_VERIFY(SurfaceChecks::isCompleteSurface(surf));
 }
 
 void TestSurfaceChecks::testIsCompleteWithRealBemData()
 {
     // Load a real BEM surface from test data
-    QString bemPath = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
-    if (!QFile::exists(bemPath))
-        QSKIP("BEM test data not available");
+    std::string bemPath = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
+    if (!std::filesystem::exists(mne::path_from_utf8(bemPath)))
+        MNE_SKIP("BEM test data not available");
 
-    const mne::BEMSurfaceSet bem(bemPath.toStdU16String());
+    const mne::BEMSurfaceSet bem(bemPath);
 
-    QVERIFY(bem.size() > 0);
+    MNE_VERIFY(bem.size() > 0);
     for (std::size_t i = 0; i < bem.size(); ++i) {
-        QVERIFY(SurfaceChecks::isCompleteSurface(bem[i]));
+        MNE_VERIFY(SurfaceChecks::isCompleteSurface(bem[i]));
     }
 }
 
@@ -220,7 +221,7 @@ void TestSurfaceChecks::testCheckSurfaces()
     std::vector<BEMSurface> surfs;
     surfs = {skin, skull, brain};
 
-    QVERIFY(SurfaceChecks::checkSurfaces(surfs));
+    MNE_VERIFY(SurfaceChecks::checkSurfaces(surfs));
 }
 
 void TestSurfaceChecks::testCheckSurfacesWrongOrder()
@@ -234,7 +235,7 @@ void TestSurfaceChecks::testCheckSurfacesWrongOrder()
     surfs = {skin, skull, brain};
 
     // This should fail because brain is not inside skull
-    QVERIFY(!SurfaceChecks::checkSurfaces(surfs));
+    MNE_VERIFY(!SurfaceChecks::checkSurfaces(surfs));
 }
 
 //=============================================================================================================
@@ -243,14 +244,14 @@ void TestSurfaceChecks::testCheckSurfaceSizeValid()
 {
     // Surface in meters (reasonable size, > 0.05m)
     BEMSurface surf = createIcosahedron(0.1f, FIFFV_BEM_SURF_ID_HEAD);
-    QVERIFY(SurfaceChecks::checkSurfaceSize(surf));
+    MNE_VERIFY(SurfaceChecks::checkSurfaceSize(surf));
 }
 
 void TestSurfaceChecks::testCheckSurfaceSizeTooSmall()
 {
     // Surface too small (< 0.05m in some dimension, as if given in meters for a very small head)
     BEMSurface surf = createIcosahedron(0.01f, FIFFV_BEM_SURF_ID_HEAD);
-    QVERIFY(!SurfaceChecks::checkSurfaceSize(surf));
+    MNE_VERIFY(!SurfaceChecks::checkSurfaceSize(surf));
 }
 
 //=============================================================================================================
@@ -264,7 +265,7 @@ void TestSurfaceChecks::testCheckThicknesses()
     surfs = {skin, skull};
 
     // checkThicknesses always returns true (just reports distances)
-    QVERIFY(SurfaceChecks::checkThicknesses(surfs));
+    MNE_VERIFY(SurfaceChecks::checkThicknesses(surfs));
 }
 
 //=============================================================================================================
@@ -277,5 +278,4 @@ void TestSurfaceChecks::cleanupTestCase()
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestSurfaceChecks)
-#include "test_surface_checks.moc"
+MNE_TEST_MAIN(TestSurfaceChecks, MNE_TEST(testGetNameOfHead), MNE_TEST(testGetNameOfSkull), MNE_TEST(testGetNameOfBrain), MNE_TEST(testGetNameOfUnknown), MNE_TEST(testIsCompleteSurface), MNE_TEST(testIsCompleteWithRealBemData), MNE_TEST(testCheckSurfaces), MNE_TEST(testCheckSurfacesWrongOrder), MNE_TEST(testCheckSurfaceSizeValid), MNE_TEST(testCheckSurfaceSizeTooSmall), MNE_TEST(testCheckThicknesses))

@@ -5,26 +5,12 @@
 cmake_minimum_required(VERSION 3.14)
 project(test_scan2x_references LANGUAGES CXX)
 
-set(CMAKE_AUTOMOC ON)
-
-set(QT_REQUIRED_COMPONENTS Core Test)
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
-
-if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
-    qt_add_executable(${PROJECT_NAME} MANUAL_FINALIZATION test_scan2x_references.cpp)
-else()
-    add_executable(${PROJECT_NAME} test_scan2x_references.cpp)
-endif()
-
-set(QT_REQUIRED_COMPONENT_LIBS ${QT_REQUIRED_COMPONENTS})
-list(TRANSFORM QT_REQUIRED_COMPONENT_LIBS PREPEND "Qt${QT_VERSION_MAJOR}::")
+add_executable(${PROJECT_NAME} test_scan2x_references.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    ${QT_REQUIRED_COMPONENT_LIBS}
-    mne_io
-    mne_core
     mne_base
+    mne_core
+    mne_io
     Eigen3::Eigen
 )
 
@@ -36,10 +22,6 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
     WIN32_EXECUTABLE FALSE
     MACOSX_BUNDLE FALSE
 )
-
-if(QT_VERSION_MAJOR EQUAL 6)
-    qt_finalize_executable(${PROJECT_NAME})
-endif()
 
 enable_testing()
 mne_add_test(${PROJECT_NAME}

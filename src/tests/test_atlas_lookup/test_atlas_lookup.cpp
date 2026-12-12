@@ -16,17 +16,11 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/mne_test.h"
 #include <mne/base/log.h>
 #include <mne/fs/atlas_lookup.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtTest>
-#include <QObject>
-#include <QDir>
-#include <QTemporaryDir>
+#include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -44,6 +38,9 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#include <filesystem>
+#include <utility>
+#include <cstdlib>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -58,11 +55,9 @@ using namespace Eigen;
  *
  * @brief Tests for AtlasLookup atlas region lookup.
  */
-class TestAtlasLookup : public QObject
+class TestAtlasLookup
 {
-    Q_OBJECT
-
-private slots:
+public:
     void initTestCase();
 
     void testDefaultNotLoaded();
@@ -76,7 +71,7 @@ private slots:
     void cleanupTestCase();
 
 private:
-    QString m_parcPath;
+    std::string m_parcPath;
     bool m_hasTestData = false;
 };
 
@@ -86,18 +81,19 @@ void TestAtlasLookup::initTestCase()
 {
     // Try to locate aparc+aseg.mgz from FreeSurfer test data
     // Check common locations relative to the build directory
-    QStringList candidates;
-    candidates << QDir::currentPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/mri/aparc+aseg.mgz"
-               << QDir::currentPath() + "/resources/data/mne-cpp-test-data/subjects/sample/mri/aparc+aseg.mgz";
+    mne::StringList candidates;
+    const std::string current = mne::utf8_from_path(std::filesystem::current_path());
+    candidates.push_back(current + "/../resources/data/mne-cpp-test-data/subjects/sample/mri/aparc+aseg.mgz");
+    candidates.push_back(current + "/resources/data/mne-cpp-test-data/subjects/sample/mri/aparc+aseg.mgz");
 
     // Also check MNE_DATA environment variable
-    QString mneData = qEnvironmentVariable("MNE_DATA");
-    if (!mneData.isEmpty()) {
-        candidates << mneData + "/MNE-sample-data/subjects/sample/mri/aparc+aseg.mgz";
+    const char* mneData = std::getenv("MNE_DATA");
+    if (mneData != nullptr && *mneData != '\0') {
+        candidates.push_back(std::string(mneData) + "/MNE-sample-data/subjects/sample/mri/aparc+aseg.mgz");
     }
 
     for (const auto& path : candidates) {
-        if (QFile::exists(path)) {
+        if (std::filesystem::exists(mne::path_from_utf8(path))) {
             m_parcPath = path;
             m_hasTestData = true;
             break;
@@ -110,7 +106,7 @@ void TestAtlasLookup::initTestCase()
 void TestAtlasLookup::testDefaultNotLoaded()
 {
     AtlasLookup lookup;
-    QVERIFY(!lookup.is_loaded());
+    MNE_VERIFY(!lookup.is_loaded());
 }
 
 //=============================================================================================================
@@ -119,8 +115,8 @@ void TestAtlasLookup::testLoadNonexistent()
 {
     AtlasLookup lookup;
     bool ok = lookup.load("/nonexistent/aparc+aseg.mgz");
-    QVERIFY(!ok);
-    QVERIFY(!lookup.is_loaded());
+    MNE_VERIFY(!ok);
+    MNE_VERIFY(!lookup.is_loaded());
 }
 
 //=============================================================================================================
@@ -128,7 +124,7 @@ void TestAtlasLookup::testLoadNonexistent()
 void TestAtlasLookup::testBatchLookupEmpty()
 {
     AtlasLookup lookup;
-    QVERIFY(lookup.labels_for_positions({}).empty());
+    MNE_VERIFY(lookup.labels_for_positions({}).empty());
 }
 
 //=============================================================================================================
@@ -141,14 +137,14 @@ void TestAtlasLookup::testLoadAndLookup()
     }
 
     AtlasLookup lookup;
-    QVERIFY(lookup.load(m_parcPath.toStdU16String()));
-    QVERIFY(lookup.is_loaded());
+    MNE_VERIFY(lookup.load(m_parcPath));
+    MNE_VERIFY(lookup.is_loaded());
 
     // RAS coordinate near the brain center — should return a recognized label
     Vector3f center(0.0f, 0.0f, 0.0f);
     const std::string& label = lookup.label_at_ras(center);
-    QVERIFY2(!label.empty(),
-             "Label at brain center should not be empty");
+    MNE_VERIFY2(!label.empty(),
+                "Label at brain center should not be empty");
 }
 
 //=============================================================================================================
@@ -161,11 +157,11 @@ void TestAtlasLookup::testOutsideBrainReturnsUnknown()
     }
 
     AtlasLookup lookup;
-    QVERIFY(lookup.load(m_parcPath.toStdU16String()));
+    MNE_VERIFY(lookup.load(m_parcPath));
 
     // RAS coordinate far outside the brain
     Vector3f farAway(500.0f, 500.0f, 500.0f);
-    QCOMPARE(lookup.label_at_ras(farAway), std::string("Unknown"));
+    MNE_COMPARE(lookup.label_at_ras(farAway), std::string("Unknown"));
 }
 
 //=============================================================================================================
@@ -178,16 +174,16 @@ void TestAtlasLookup::testBatchLookup()
     }
 
     AtlasLookup lookup;
-    QVERIFY(lookup.load(m_parcPath.toStdU16String()));
+    MNE_VERIFY(lookup.load(m_parcPath));
 
     const std::vector<Vector3f> positions{Vector3f(0.0f, 0.0f, 0.0f),        // center
                                           Vector3f(0.0f, -25.0f, -15.0f),    // near hippocampus
                                           Vector3f(500.0f, 500.0f, 500.0f)}; // outside
     const std::vector<std::string> labels = lookup.labels_for_positions(positions);
-    QCOMPARE(labels.size(), std::size_t{3});
+    MNE_COMPARE(labels.size(), std::size_t{3});
     // All entries are non-empty, "Unknown" outside the brain
     for (const std::string& label : labels) {
-        QVERIFY(!label.empty());
+        MNE_VERIFY(!label.empty());
     }
 }
 
@@ -234,26 +230,26 @@ void TestAtlasLookup::testSyntheticMghAndMgz()
         for (int k = 0; k < 4; ++k)
             mgz.push_back(static_cast<unsigned char>(v >> (8 * k)));
 
-    QTemporaryDir dir;
+    mne::TemporaryDirectory dir;
     for (const auto& [name, bytes] : {std::pair{"atlas.mgh", &mgh}, std::pair{"atlas.MGZ", &mgz}}) {
-        const std::filesystem::path path = dir.filePath(QString::fromLatin1(name)).toStdU16String();
+        const std::filesystem::path path = dir.file_path(name);
         std::ofstream(path, std::ios::binary).write(reinterpret_cast<const char*>(bytes->data()), static_cast<std::streamsize>(bytes->size()));
 
         AtlasLookup lookup;
-        QVERIFY2(lookup.load(path), name);
-        QCOMPARE(lookup.label_at_ras(Vector3f(-1.0f, 0.0f, 1.0f)), std::string("Left-Hippocampus"));
-        QCOMPARE(lookup.label_at_ras(Vector3f(1.0f, -2.0f, -2.0f)), std::string("Unknown"));
-        QCOMPARE(lookup.label_at_ras(Vector3f(0.0f, 0.0f, 0.0f)), std::string("Unknown"));
-        QCOMPARE(lookup.label_at_ras(Vector3f(9.0f, 0.0f, 0.0f)), std::string("Unknown"));
+        MNE_VERIFY2(lookup.load(path), name);
+        MNE_COMPARE(lookup.label_at_ras(Vector3f(-1.0f, 0.0f, 1.0f)), std::string("Left-Hippocampus"));
+        MNE_COMPARE(lookup.label_at_ras(Vector3f(1.0f, -2.0f, -2.0f)), std::string("Unknown"));
+        MNE_COMPARE(lookup.label_at_ras(Vector3f(0.0f, 0.0f, 0.0f)), std::string("Unknown"));
+        MNE_COMPARE(lookup.label_at_ras(Vector3f(9.0f, 0.0f, 0.0f)), std::string("Unknown"));
     }
 
     // Cut voxel data is rejected
     mgh.resize(300);
-    const std::filesystem::path cut = dir.filePath(QStringLiteral("cut.mgh")).toStdU16String();
+    const std::filesystem::path cut = dir.file_path("cut.mgh");
     std::ofstream(cut, std::ios::binary).write(reinterpret_cast<const char*>(mgh.data()), static_cast<std::streamsize>(mgh.size()));
     AtlasLookup lookup;
-    QVERIFY(!lookup.load(cut));
-    QVERIFY(!lookup.is_loaded());
+    MNE_VERIFY(!lookup.load(cut));
+    MNE_VERIFY(!lookup.is_loaded());
 }
 
 //=============================================================================================================
@@ -264,5 +260,4 @@ void TestAtlasLookup::cleanupTestCase()
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestAtlasLookup)
-#include "test_atlas_lookup.moc"
+MNE_TEST_MAIN(TestAtlasLookup, MNE_TEST(testDefaultNotLoaded), MNE_TEST(testLoadNonexistent), MNE_TEST(testBatchLookupEmpty), MNE_TEST(testLoadAndLookup), MNE_TEST(testOutsideBrainReturnsUnknown), MNE_TEST(testBatchLookup), MNE_TEST(testSyntheticMghAndMgz))

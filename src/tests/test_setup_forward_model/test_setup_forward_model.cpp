@@ -4,53 +4,65 @@
 
 // test_setup_forward_model.cpp - Pattern 2 test for mne_setup_forward_model
 
+#include "../common/mne_test.h"
+#include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
 #include "../../tools/forward/mne_setup_forward_model/mne_setup_forward_model_settings.h"
 #include "../../tools/forward/mne_setup_forward_model/setupforwardmodel.h"
+#include <algorithm>
+#include <format>
+#include <fstream>
+#include <string_view>
+#include <string>
+#include <filesystem>
 
-#include <QTest>
-#include <QDir>
-#include <QFile>
-#include <QTextStream>
-#include <QTemporaryDir>
-#include <QCoreApplication>
-#include <QFileInfo>
 
 using namespace MNESETUPFORWARDMODEL;
 
-class TestSetupForwardModel : public QObject
+class TestSetupForwardModel
 {
-    Q_OBJECT
-
 public:
     TestSetupForwardModel()
     {
     }
 
 private:
-    bool createSyntheticTriFile(const QString& filePath, float scale = 100.0f)
+    bool createSyntheticTriFile(const std::string& filePath, float scale = 100.0f)
     {
-        QFile file(filePath);
-        if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
+        std::ofstream out(mne::path_from_utf8(filePath));
+        if (!out)
             return false;
-        QTextStream out(&file);
         out << "4\n";
-        out << QString("%1 %2 %3\n").arg(0.0 * scale).arg(0.0 * scale).arg(1.0 * scale);
-        out << QString("%1 %2 %3\n").arg(1.0 * scale).arg(0.0 * scale).arg(0.0 * scale);
-        out << QString("%1 %2 %3\n").arg(0.0 * scale).arg(1.0 * scale).arg(0.0 * scale);
-        out << QString("%1 %2 %3\n").arg(0.0 * scale).arg(0.0 * scale).arg(0.0 * scale);
+        out << std::format("{} {} {}\n", 0.0 * scale, 0.0 * scale, 1.0 * scale);
+        out << std::format("{} {} {}\n", 1.0 * scale, 0.0 * scale, 0.0 * scale);
+        out << std::format("{} {} {}\n", 0.0 * scale, 1.0 * scale, 0.0 * scale);
+        out << std::format("{} {} {}\n", 0.0 * scale, 0.0 * scale, 0.0 * scale);
         out << "4\n";
         out << "1 2 3\n";
         out << "1 2 4\n";
         out << "1 3 4\n";
         out << "2 3 4\n";
-        file.close();
-        return true;
+        return static_cast<bool>(out);
     }
 
-    void createBemDirectory(const QString& subjectsDir, const QString& subject, bool homogeneous = false)
+    /** The names of the files in @p dir ending with @p suffix, sorted, as QDir::entryList({"*" + suffix}, QDir::Files). */
+    static mne::StringList filesEndingWith(const std::string& dir, std::string_view suffix)
     {
-        QString bemDir = subjectsDir + "/" + subject + "/bem";
-        QDir().mkpath(bemDir);
+        mne::StringList names;
+        for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(mne::path_from_utf8(dir))) {
+            const std::string name = mne::utf8_from_path(entry.path().filename());
+            if (entry.is_regular_file() && name.ends_with(suffix)) {
+                names.push_back(name);
+            }
+        }
+        std::ranges::sort(names);
+        return names;
+    }
+
+    void createBemDirectory(const std::string& subjectsDir, const std::string& subject, bool homogeneous = false)
+    {
+        std::string bemDir = subjectsDir + "/" + subject + "/bem";
+        std::filesystem::create_directories(mne::path_from_utf8(bemDir));
         createSyntheticTriFile(bemDir + "/inner_skull.tri");
         if (!homogeneous) {
             createSyntheticTriFile(bemDir + "/outer_skull.tri", 110.0f);
@@ -58,26 +70,26 @@ private:
         }
     }
 
-private slots:
+public:
     void testSettingsDefaults()
     {
         const char* argv[] = {"test"};
         int argc = 1;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
-        QCOMPARE(settings.scalpConductivity(), 0.3f);
-        QCOMPARE(settings.skullConductivity(), 0.006f);
-        QCOMPARE(settings.brainConductivity(), 0.3f);
-        QCOMPARE(settings.homogeneous(), false);
-        QCOMPARE(settings.useSurfFormat(), false);
-        QCOMPARE(settings.icoLevel(), -1);
-        QCOMPARE(settings.noSolution(), false);
-        QCOMPARE(settings.swap(), true);
-        QCOMPARE(settings.meters(), false);
-        QCOMPARE(settings.innerShift(), 0.0f);
-        QCOMPARE(settings.outerShift(), 0.0f);
-        QCOMPARE(settings.scalpShift(), 0.0f);
-        QCOMPARE(settings.overwrite(), false);
-        QVERIFY(settings.modelName().empty());
+        MNE_COMPARE(settings.scalpConductivity(), 0.3f);
+        MNE_COMPARE(settings.skullConductivity(), 0.006f);
+        MNE_COMPARE(settings.brainConductivity(), 0.3f);
+        MNE_COMPARE(settings.homogeneous(), false);
+        MNE_COMPARE(settings.useSurfFormat(), false);
+        MNE_COMPARE(settings.icoLevel(), -1);
+        MNE_COMPARE(settings.noSolution(), false);
+        MNE_COMPARE(settings.swap(), true);
+        MNE_COMPARE(settings.meters(), false);
+        MNE_COMPARE(settings.innerShift(), 0.0f);
+        MNE_COMPARE(settings.outerShift(), 0.0f);
+        MNE_COMPARE(settings.scalpShift(), 0.0f);
+        MNE_COMPARE(settings.overwrite(), false);
+        MNE_VERIFY(settings.modelName().empty());
     }
 
     void testSettingsSubject()
@@ -85,7 +97,7 @@ private slots:
         const char* argv[] = {"test", "--subject", "sample"};
         int argc = 3;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
-        QCOMPARE(settings.subject(), std::string("sample"));
+        MNE_COMPARE(settings.subject(), std::string("sample"));
     }
 
     void testSettingsSubjectsDir()
@@ -93,7 +105,7 @@ private slots:
         const char* argv[] = {"test", "--subjects-dir", "/tmp/subjects"};
         int argc = 3;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
-        QCOMPARE(settings.subjectsDir(), std::string("/tmp/subjects"));
+        MNE_COMPARE(settings.subjectsDir(), std::string("/tmp/subjects"));
     }
 
     void testSettingsConductivities()
@@ -101,9 +113,9 @@ private slots:
         const char* argv[] = {"test", "--scalpc", "0.5", "--skullc", "0.01", "--brainc", "0.4"};
         int argc = 7;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
-        QCOMPARE(settings.scalpConductivity(), 0.5f);
-        QCOMPARE(settings.skullConductivity(), 0.01f);
-        QCOMPARE(settings.brainConductivity(), 0.4f);
+        MNE_COMPARE(settings.scalpConductivity(), 0.5f);
+        MNE_COMPARE(settings.skullConductivity(), 0.01f);
+        MNE_COMPARE(settings.brainConductivity(), 0.4f);
     }
 
     void testSettingsModelName()
@@ -111,7 +123,7 @@ private slots:
         const char* argv[] = {"test", "--model", "mymodel"};
         int argc = 3;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
-        QCOMPARE(settings.modelName(), std::string("mymodel"));
+        MNE_COMPARE(settings.modelName(), std::string("mymodel"));
     }
 
     void testSettingsHomog()
@@ -119,7 +131,7 @@ private slots:
         const char* argv[] = {"test", "--homog"};
         int argc = 2;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
-        QCOMPARE(settings.homogeneous(), true);
+        MNE_COMPARE(settings.homogeneous(), true);
     }
 
     void testSettingsSurf()
@@ -127,7 +139,7 @@ private slots:
         const char* argv[] = {"test", "--surf"};
         int argc = 2;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
-        QCOMPARE(settings.useSurfFormat(), true);
+        MNE_COMPARE(settings.useSurfFormat(), true);
     }
 
     void testSettingsIco()
@@ -135,7 +147,7 @@ private slots:
         const char* argv[] = {"test", "--ico", "4"};
         int argc = 3;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
-        QCOMPARE(settings.icoLevel(), 4);
+        MNE_COMPARE(settings.icoLevel(), 4);
     }
 
     void testSettingsNosol()
@@ -143,7 +155,7 @@ private slots:
         const char* argv[] = {"test", "--nosol"};
         int argc = 2;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
-        QCOMPARE(settings.noSolution(), true);
+        MNE_COMPARE(settings.noSolution(), true);
     }
 
     void testSettingsNoswap()
@@ -151,7 +163,7 @@ private slots:
         const char* argv[] = {"test", "--noswap"};
         int argc = 2;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
-        QCOMPARE(settings.swap(), false);
+        MNE_COMPARE(settings.swap(), false);
     }
 
     void testSettingsMeters()
@@ -159,7 +171,7 @@ private slots:
         const char* argv[] = {"test", "--meters"};
         int argc = 2;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
-        QCOMPARE(settings.meters(), true);
+        MNE_COMPARE(settings.meters(), true);
     }
 
     void testSettingsShifts()
@@ -167,9 +179,9 @@ private slots:
         const char* argv[] = {"test", "--innershift", "2.5", "--outershift", "3.0", "--scalpshift", "1.5"};
         int argc = 7;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
-        QCOMPARE(settings.innerShift(), 2.5f);
-        QCOMPARE(settings.outerShift(), 3.0f);
-        QCOMPARE(settings.scalpShift(), 1.5f);
+        MNE_COMPARE(settings.innerShift(), 2.5f);
+        MNE_COMPARE(settings.outerShift(), 3.0f);
+        MNE_COMPARE(settings.scalpShift(), 1.5f);
     }
 
     void testSettingsOverwrite()
@@ -177,7 +189,7 @@ private slots:
         const char* argv[] = {"test", "--overwrite"};
         int argc = 2;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
-        QCOMPARE(settings.overwrite(), true);
+        MNE_COMPARE(settings.overwrite(), true);
     }
 
     void testSettingsCombined()
@@ -191,22 +203,22 @@ private slots:
                               "--ico", "5", "--surf"};
         int argc = 27;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
-        QCOMPARE(settings.subject(), std::string("sample"));
-        QCOMPARE(settings.subjectsDir(), std::string("/tmp/sub"));
-        QCOMPARE(settings.homogeneous(), true);
-        QCOMPARE(settings.noSolution(), true);
-        QCOMPARE(settings.swap(), false);
-        QCOMPARE(settings.meters(), true);
-        QCOMPARE(settings.overwrite(), true);
-        QCOMPARE(settings.scalpConductivity(), 0.5f);
-        QCOMPARE(settings.skullConductivity(), 0.01f);
-        QCOMPARE(settings.brainConductivity(), 0.4f);
-        QCOMPARE(settings.modelName(), std::string("mymodel"));
-        QCOMPARE(settings.innerShift(), 2.0f);
-        QCOMPARE(settings.outerShift(), 3.0f);
-        QCOMPARE(settings.scalpShift(), 1.0f);
-        QCOMPARE(settings.icoLevel(), 5);
-        QCOMPARE(settings.useSurfFormat(), true);
+        MNE_COMPARE(settings.subject(), std::string("sample"));
+        MNE_COMPARE(settings.subjectsDir(), std::string("/tmp/sub"));
+        MNE_COMPARE(settings.homogeneous(), true);
+        MNE_COMPARE(settings.noSolution(), true);
+        MNE_COMPARE(settings.swap(), false);
+        MNE_COMPARE(settings.meters(), true);
+        MNE_COMPARE(settings.overwrite(), true);
+        MNE_COMPARE(settings.scalpConductivity(), 0.5f);
+        MNE_COMPARE(settings.skullConductivity(), 0.01f);
+        MNE_COMPARE(settings.brainConductivity(), 0.4f);
+        MNE_COMPARE(settings.modelName(), std::string("mymodel"));
+        MNE_COMPARE(settings.innerShift(), 2.0f);
+        MNE_COMPARE(settings.outerShift(), 3.0f);
+        MNE_COMPARE(settings.scalpShift(), 1.0f);
+        MNE_COMPARE(settings.icoLevel(), 5);
+        MNE_COMPARE(settings.useSurfFormat(), true);
     }
 
     void testRunNoSubjectsDir()
@@ -215,19 +227,19 @@ private slots:
         int argc = 3;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 1);
+        MNE_COMPARE(model.run(), 1);
     }
 
     void testRunNoSubject()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        QByteArray dirBytes = tmpDir.path().toUtf8();
-        const char* argv[] = {"test", "--subjects-dir", dirBytes.constData()};
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
+        const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str()};
         int argc = 3;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 1);
+        MNE_COMPARE(model.run(), 1);
     }
 
     void testRunMissingSubjectDir()
@@ -236,273 +248,265 @@ private slots:
         int argc = 5;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 1);
+        MNE_COMPARE(model.run(), 1);
     }
 
     void testRunMissingBemDir()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        QDir().mkpath(tmpDir.path() + "/sample");
-        QByteArray dirBytes = tmpDir.path().toUtf8();
-        const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(), "--subject", "sample"};
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        std::filesystem::create_directories(tmpDir.file_path("sample"));
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
+        const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(), "--subject", "sample"};
         int argc = 5;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 1);
+        MNE_COMPARE(model.run(), 1);
     }
 
     void testRunMissingInnerSkull()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        QDir().mkpath(tmpDir.path() + "/sample/bem");
-        QByteArray dirBytes = tmpDir.path().toUtf8();
-        const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(), "--subject", "sample"};
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        std::filesystem::create_directories(tmpDir.file_path("sample/bem"));
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
+        const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(), "--subject", "sample"};
         int argc = 5;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 1);
+        MNE_COMPARE(model.run(), 1);
     }
 
     void testRunMissingOuterSkull()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        createBemDirectory(tmpDir.path(), "sample", true);
-        QByteArray dirBytes = tmpDir.path().toUtf8();
-        const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(), "--subject", "sample"};
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        createBemDirectory(mne::utf8_from_path(tmpDir.path()), "sample", true);
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
+        const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(), "--subject", "sample"};
         int argc = 5;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 1);
+        MNE_COMPARE(model.run(), 1);
     }
 
     void testRunHomogNoSol()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        createBemDirectory(tmpDir.path(), "sample", true);
-        QByteArray dirBytes = tmpDir.path().toUtf8();
-        const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(),
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        createBemDirectory(mne::utf8_from_path(tmpDir.path()), "sample", true);
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
+        const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(),
                               "--subject", "sample", "--homog", "--nosol", "--overwrite"};
         int argc = 8;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 0);
-        QString bemDir = tmpDir.path() + "/sample/bem";
-        QDir dir(bemDir);
-        QVERIFY(!dir.entryList(QStringList() << "*-bem.fif", QDir::Files).isEmpty());
-        QVERIFY(!dir.entryList(QStringList() << "*.pnt", QDir::Files).isEmpty());
-        QVERIFY(!dir.entryList(QStringList() << "*.surf", QDir::Files).isEmpty());
+        MNE_COMPARE(model.run(), 0);
+        std::string bemDir = mne::utf8_from_path(tmpDir.file_path("sample/bem"));
+        MNE_VERIFY(!filesEndingWith(bemDir, "-bem.fif").empty());
+        MNE_VERIFY(!filesEndingWith(bemDir, ".pnt").empty());
+        MNE_VERIFY(!filesEndingWith(bemDir, ".surf").empty());
     }
 
     void testRunThreeLayerNoSol()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        createBemDirectory(tmpDir.path(), "sample", false);
-        QByteArray dirBytes = tmpDir.path().toUtf8();
-        const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(),
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        createBemDirectory(mne::utf8_from_path(tmpDir.path()), "sample", false);
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
+        const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(),
                               "--subject", "sample", "--nosol", "--overwrite"};
         int argc = 7;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 0);
-        QString bemDir = tmpDir.path() + "/sample/bem";
-        QDir dir(bemDir);
-        QCOMPARE(dir.entryList(QStringList() << "*.pnt", QDir::Files).size(), 3);
-        QCOMPARE(dir.entryList(QStringList() << "*.surf", QDir::Files).size(), 3);
+        MNE_COMPARE(model.run(), 0);
+        std::string bemDir = mne::utf8_from_path(tmpDir.file_path("sample/bem"));
+        MNE_COMPARE(filesEndingWith(bemDir, ".pnt").size(), std::size_t(3));
+        MNE_COMPARE(filesEndingWith(bemDir, ".surf").size(), std::size_t(3));
     }
 
     void testRunWithModelName()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        createBemDirectory(tmpDir.path(), "sample", true);
-        QByteArray dirBytes = tmpDir.path().toUtf8();
-        const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(),
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        createBemDirectory(mne::utf8_from_path(tmpDir.path()), "sample", true);
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
+        const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(),
                               "--subject", "sample", "--homog", "--nosol", "--overwrite", "--model", "test_model"};
         int argc = 10;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 0);
-        QVERIFY(QFileInfo::exists(tmpDir.path() + "/sample/bem/test_model-bem.fif"));
+        MNE_COMPARE(model.run(), 0);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(mne::utf8_from_path(tmpDir.file_path("sample/bem/test_model-bem.fif")))));
     }
 
     void testRunOverwriteProtection()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        createBemDirectory(tmpDir.path(), "sample", true);
-        QByteArray dirBytes = tmpDir.path().toUtf8();
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        createBemDirectory(mne::utf8_from_path(tmpDir.path()), "sample", true);
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
         {
-            const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(),
+            const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(),
                                   "--subject", "sample", "--homog", "--nosol", "--overwrite", "--model", "ow_test"};
             int argc = 10;
             MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
             SetupForwardModel model(settings);
-            QCOMPARE(model.run(), 0);
+            MNE_COMPARE(model.run(), 0);
         }
         {
-            const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(),
+            const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(),
                                   "--subject", "sample", "--homog", "--nosol", "--model", "ow_test"};
             int argc = 9;
             MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
             SetupForwardModel model(settings);
-            QCOMPARE(model.run(), 1);
+            MNE_COMPARE(model.run(), 1);
         }
     }
 
     void testRunWithShift()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        createBemDirectory(tmpDir.path(), "sample", true);
-        QByteArray dirBytes = tmpDir.path().toUtf8();
-        const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(),
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        createBemDirectory(mne::utf8_from_path(tmpDir.path()), "sample", true);
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
+        const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(),
                               "--subject", "sample", "--homog", "--nosol", "--overwrite", "--innershift", "2.0"};
         int argc = 10;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 0);
+        MNE_COMPARE(model.run(), 0);
     }
 
     void testRunNoswap()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        createBemDirectory(tmpDir.path(), "sample", true);
-        QByteArray dirBytes = tmpDir.path().toUtf8();
-        const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(),
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        createBemDirectory(mne::utf8_from_path(tmpDir.path()), "sample", true);
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
+        const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(),
                               "--subject", "sample", "--homog", "--nosol", "--overwrite", "--noswap"};
         int argc = 9;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 0);
+        MNE_COMPARE(model.run(), 0);
     }
 
     void testRunWithMeters()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        QString bemDir = tmpDir.path() + "/sample/bem";
-        QDir().mkpath(bemDir);
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        std::string bemDir = mne::utf8_from_path(tmpDir.file_path("sample/bem"));
+        std::filesystem::create_directories(mne::path_from_utf8(bemDir));
         createSyntheticTriFile(bemDir + "/inner_skull.tri", 0.1f);
-        QByteArray dirBytes = tmpDir.path().toUtf8();
-        const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(),
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
+        const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(),
                               "--subject", "sample", "--homog", "--nosol", "--overwrite", "--meters"};
         int argc = 9;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 0);
+        MNE_COMPARE(model.run(), 0);
     }
 
     void testRunWithCustomConductivities()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        createBemDirectory(tmpDir.path(), "sample", false);
-        QByteArray dirBytes = tmpDir.path().toUtf8();
-        const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(),
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        createBemDirectory(mne::utf8_from_path(tmpDir.path()), "sample", false);
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
+        const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(),
                               "--subject", "sample", "--nosol", "--overwrite",
                               "--scalpc", "0.5", "--skullc", "0.01", "--brainc", "0.4"};
         int argc = 13;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 0);
+        MNE_COMPARE(model.run(), 0);
     }
 
     void testRunThreeLayerWithShifts()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        createBemDirectory(tmpDir.path(), "sample", false);
-        QByteArray dirBytes = tmpDir.path().toUtf8();
-        const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(),
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        createBemDirectory(mne::utf8_from_path(tmpDir.path()), "sample", false);
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
+        const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(),
                               "--subject", "sample", "--nosol", "--overwrite",
                               "--innershift", "1.0", "--outershift", "2.0", "--scalpshift", "3.0"};
         int argc = 13;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 0);
+        MNE_COMPARE(model.run(), 0);
     }
 
     void testRunSubjectNamedSurface()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        QString bemDir = tmpDir.path() + "/sample/bem";
-        QDir().mkpath(bemDir);
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        std::string bemDir = mne::utf8_from_path(tmpDir.file_path("sample/bem"));
+        std::filesystem::create_directories(mne::path_from_utf8(bemDir));
         createSyntheticTriFile(bemDir + "/sample-inner_skull.tri");
-        QByteArray dirBytes = tmpDir.path().toUtf8();
-        const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(),
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
+        const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(),
                               "--subject", "sample", "--homog", "--nosol", "--overwrite"};
         int argc = 8;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 0);
+        MNE_COMPARE(model.run(), 0);
     }
 
     void testPntFileContents()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        createBemDirectory(tmpDir.path(), "sample", true);
-        QByteArray dirBytes = tmpDir.path().toUtf8();
-        const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(),
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        createBemDirectory(mne::utf8_from_path(tmpDir.path()), "sample", true);
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
+        const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(),
                               "--subject", "sample", "--homog", "--nosol", "--overwrite"};
         int argc = 8;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 0);
-        QString bemDir = tmpDir.path() + "/sample/bem";
-        QDir dir(bemDir);
-        QStringList pntFiles = dir.entryList(QStringList() << "*.pnt", QDir::Files);
-        QVERIFY(!pntFiles.isEmpty());
-        QFile pntFile(bemDir + "/" + pntFiles.first());
-        QVERIFY(pntFile.open(QIODevice::ReadOnly | QIODevice::Text));
-        QTextStream in(&pntFile);
-        int nVerts;
+        MNE_COMPARE(model.run(), 0);
+        std::string bemDir = mne::utf8_from_path(tmpDir.file_path("sample/bem"));
+        mne::StringList pntFiles = filesEndingWith(bemDir, ".pnt");
+        MNE_VERIFY(!pntFiles.empty());
+        std::ifstream in(mne::path_from_utf8(bemDir + "/" + pntFiles.front()));
+        MNE_VERIFY(in.is_open());
+        int nVerts = 0;
         in >> nVerts;
-        QCOMPARE(nVerts, 4);
-        pntFile.close();
+        MNE_COMPARE(nVerts, 4);
     }
 
     void testRunHomogWithSolution()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        createBemDirectory(tmpDir.path(), "sample", true);
-        QByteArray dirBytes = tmpDir.path().toUtf8();
-        const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(),
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        createBemDirectory(mne::utf8_from_path(tmpDir.path()), "sample", true);
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
+        const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(),
                               "--subject", "sample", "--homog", "--overwrite"};
         int argc = 7;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 0);
-        QString bemDir = tmpDir.path() + "/sample/bem";
-        QDir dir(bemDir);
-        QVERIFY(!dir.entryList(QStringList() << "*-sol.fif", QDir::Files).isEmpty());
+        MNE_COMPARE(model.run(), 0);
+        std::string bemDir = mne::utf8_from_path(tmpDir.file_path("sample/bem"));
+        MNE_VERIFY(!filesEndingWith(bemDir, "-sol.fif").empty());
     }
 
     void testRunThreeLayerWithSolution()
     {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        createBemDirectory(tmpDir.path(), "sample", false);
-        QByteArray dirBytes = tmpDir.path().toUtf8();
-        const char* argv[] = {"test", "--subjects-dir", dirBytes.constData(),
+        mne::TemporaryDirectory tmpDir;
+        MNE_VERIFY(tmpDir.is_valid());
+        createBemDirectory(mne::utf8_from_path(tmpDir.path()), "sample", false);
+        const std::string dirBytes = mne::utf8_from_path(tmpDir.path());
+        const char* argv[] = {"test", "--subjects-dir", dirBytes.c_str(),
                               "--subject", "sample", "--overwrite"};
         int argc = 5;
         MNESetupForwardModelSettings settings(&argc, const_cast<char**>(argv));
         SetupForwardModel model(settings);
-        QCOMPARE(model.run(), 0);
-        QString bemDir = tmpDir.path() + "/sample/bem";
-        QDir dir(bemDir);
-        QVERIFY(!dir.entryList(QStringList() << "*-sol.fif", QDir::Files).isEmpty());
+        MNE_COMPARE(model.run(), 0);
+        std::string bemDir = mne::utf8_from_path(tmpDir.file_path("sample/bem"));
+        MNE_VERIFY(!filesEndingWith(bemDir, "-sol.fif").empty());
     }
 };
 
-QTEST_GUILESS_MAIN(TestSetupForwardModel)
-#include "test_setup_forward_model.moc"
+MNE_TEST_MAIN(TestSetupForwardModel, MNE_TEST(testSettingsDefaults), MNE_TEST(testSettingsSubject), MNE_TEST(testSettingsSubjectsDir), MNE_TEST(testSettingsConductivities), MNE_TEST(testSettingsModelName), MNE_TEST(testSettingsHomog), MNE_TEST(testSettingsSurf), MNE_TEST(testSettingsIco), MNE_TEST(testSettingsNosol), MNE_TEST(testSettingsNoswap), MNE_TEST(testSettingsMeters), MNE_TEST(testSettingsShifts), MNE_TEST(testSettingsOverwrite), MNE_TEST(testSettingsCombined), MNE_TEST(testRunNoSubjectsDir), MNE_TEST(testRunNoSubject), MNE_TEST(testRunMissingSubjectDir), MNE_TEST(testRunMissingBemDir), MNE_TEST(testRunMissingInnerSkull), MNE_TEST(testRunMissingOuterSkull), MNE_TEST(testRunHomogNoSol), MNE_TEST(testRunThreeLayerNoSol), MNE_TEST(testRunWithModelName), MNE_TEST(testRunOverwriteProtection), MNE_TEST(testRunWithShift), MNE_TEST(testRunNoswap), MNE_TEST(testRunWithMeters), MNE_TEST(testRunWithCustomConductivities), MNE_TEST(testRunThreeLayerWithShifts), MNE_TEST(testRunSubjectNamedSurface), MNE_TEST(testPntFileContents), MNE_TEST(testRunHomogWithSolution), MNE_TEST(testRunThreeLayerWithSolution))

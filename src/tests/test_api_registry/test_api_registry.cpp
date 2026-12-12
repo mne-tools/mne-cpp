@@ -18,125 +18,128 @@
  */
 //=============================================================================================================
 
-#include <QtTest/QtTest>
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "../common/mne_test.h"
+#include <mne/base/byte_stream.h>
+#include <mne/base/json.h>
 #include <mne/base/log.h>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QJsonArray>
-#include <QJsonValue>
-#include <QFile>
-#include <QDir>
+#include <mne/base/string_utils.h>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <filesystem>
+#include <string>
 
 //=============================================================================================================
 
-class TestApiRegistry : public QObject
+class TestApiRegistry
 {
-    Q_OBJECT
-
 private:
-    QString m_repoRoot;
-    QJsonDocument m_registry;
+    std::string m_repoRoot;
+    mne::JSONDocument m_registry;
 
     bool discoverRepoRoot()
     {
         // The source tree this test was configured from; the binary may be written anywhere.
-        m_repoRoot = QStringLiteral(MNE_REPO_ROOT);
-        return QFile::exists(m_repoRoot + "/doc/api_registry.json");
+        m_repoRoot = std::string(MNE_REPO_ROOT);
+        return std::filesystem::exists(mne::path_from_utf8(m_repoRoot + "/doc/api_registry.json"));
     }
 
     bool loadRegistry()
     {
-        const QString regPath = m_repoRoot + "/doc/api_registry.json";
-        QFile file(regPath);
-        if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-            mne::Log::warning("Failed to open registry: {}", regPath.toStdString());
+        const std::string regPath = m_repoRoot + "/doc/api_registry.json";
+        const mne::Expected<std::string> data = mne::read_text_file(mne::path_from_utf8(regPath));
+        if (!data) {
+            mne::Log::warning("Failed to open registry: {}", regPath);
             return false;
         }
-        const QByteArray data = file.readAll();
-        file.close();
 
-        QJsonParseError err{};
-        m_registry = QJsonDocument::fromJson(data, &err);
-        if (err.error != QJsonParseError::NoError) {
-            mne::Log::warning("JSON parse error: {} at offset {}", err.errorString().toStdString(), err.offset);
+        mne::JSONParseError err{};
+        m_registry = mne::JSONDocument::from_json(*data, &err);
+        if (err.error != mne::JSONParseError::NoError) {
+            mne::Log::warning("JSON parse error: {} at offset {}", err.error_string(), err.offset);
             return false;
         }
         return true;
     }
 
-private slots:
+public:
     void initTestCase()
     {
-        QVERIFY2(discoverRepoRoot(), "Could not locate mne-cpp repo root");
-        mne::Log::debug("Repo root: {}", m_repoRoot.toStdString());
-        QVERIFY2(loadRegistry(), "Failed to load doc/api_registry.json");
+        MNE_VERIFY2(discoverRepoRoot(), "Could not locate mne-cpp repo root");
+        mne::Log::debug("Repo root: {}", m_repoRoot);
+        MNE_VERIFY2(loadRegistry(), "Failed to load doc/api_registry.json");
     }
 
     void testJsonWellFormed()
     {
-        QVERIFY(m_registry.isObject());
-        const QJsonObject obj = m_registry.object();
-        QVERIFY(obj.contains("classes"));
-        QVERIFY(obj.value("classes").isArray());
+        MNE_VERIFY(m_registry.is_object());
+        const mne::JSONObject& obj = m_registry.object();
+        MNE_VERIFY(obj.contains("classes"));
+        MNE_VERIFY(obj.value("classes").is_array());
     }
 
     void testHeaderPathsExist()
     {
-        const QJsonArray classes = m_registry.object().value("classes").toArray();
+        const mne::JSONArray& classes = m_registry.object().value("classes").to_array();
         int missing = 0;
-        for (const QJsonValue& val : classes) {
-            if (!val.isObject())
+        for (const mne::JSONValue& val : classes) {
+            if (!val.is_object())
                 continue;
-            const QJsonObject cls = val.toObject();
+            const mne::JSONObject& cls = val.to_object();
             if (!cls.contains("header"))
                 continue;
-            const QString headerRel = cls.value("header").toString();
-            const QString headerFull = m_repoRoot + "/src/libs/mne/" + headerRel;
-            if (!QFile::exists(headerFull)) {
-                mne::Log::warning("Missing header: {} (class: {} )", headerRel.toStdString(), cls.value("name").toString().toStdString());
+            const std::string headerRel(cls.value("header").to_string());
+            const std::string headerFull = m_repoRoot + "/src/libs/mne/" + headerRel;
+            if (!std::filesystem::exists(mne::path_from_utf8(headerFull))) {
+                mne::Log::warning("Missing header: {} (class: {} )", headerRel, cls.value("name").to_string());
                 ++missing;
             }
         }
-        QCOMPARE(missing, 0);
+        MNE_COMPARE(missing, 0);
     }
 
     void testTestDirectoriesExist()
     {
-        const QJsonArray classes = m_registry.object().value("classes").toArray();
+        const mne::JSONArray& classes = m_registry.object().value("classes").to_array();
         int missing = 0;
-        for (const QJsonValue& val : classes) {
-            if (!val.isObject())
+        for (const mne::JSONValue& val : classes) {
+            if (!val.is_object())
                 continue;
-            const QJsonObject cls = val.toObject();
-            const QJsonValue tv = cls.value("test");
-            if (tv.isNull() || tv.toString().isEmpty())
+            const mne::JSONObject& cls = val.to_object();
+            const mne::JSONValue& tv = cls.value("test");
+            if (tv.is_null() || tv.to_string().empty())
                 continue;
-            const QString testName = tv.toString();
-            const QString testDir = m_repoRoot + "/src/tests/" + testName;
-            if (!QDir(testDir).exists()) {
-                mne::Log::warning("Missing test directory: {} (class: {} )", testName.toStdString(), cls.value("name").toString().toStdString());
+            const std::string testName(tv.to_string());
+            const std::string testDir = m_repoRoot + "/src/tests/" + testName;
+            if (!std::filesystem::is_directory(mne::path_from_utf8(testDir))) {
+                mne::Log::warning("Missing test directory: {} (class: {} )", testName, cls.value("name").to_string());
                 ++missing;
             }
         }
-        QCOMPARE(missing, 0);
+        MNE_COMPARE(missing, 0);
     }
 
     void testNoRetiredSkigenFields()
     {
-        const QJsonArray classes = m_registry.object().value("classes").toArray();
+        const mne::JSONArray& classes = m_registry.object().value("classes").to_array();
         int retired = 0;
-        for (const QJsonValue& val : classes) {
-            const QJsonObject cls = val.toObject();
+        for (const mne::JSONValue& val : classes) {
+            const mne::JSONObject& cls = val.to_object();
             for (const char* field : {"skigen_candidate", "skigen_target"}) {
-                if (cls.contains(QLatin1String(field))) {
-                    mne::Log::warning("{} carries the retired field {}", cls.value("name").toString().toStdString(), field);
+                if (cls.contains(field)) {
+                    mne::Log::warning("{} carries the retired field {}", cls.value("name").to_string(), field);
                     ++retired;
                 }
             }
         }
-        QCOMPARE(retired, 0);
+        MNE_COMPARE(retired, 0);
     }
 };
 
-QTEST_MAIN(TestApiRegistry)
-#include "test_api_registry.moc"
+MNE_TEST_MAIN(TestApiRegistry, MNE_TEST(testJsonWellFormed), MNE_TEST(testHeaderPathsExist), MNE_TEST(testTestDirectoriesExist), MNE_TEST(testNoRetiredSkigenFields))

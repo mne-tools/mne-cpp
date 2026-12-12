@@ -23,6 +23,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/mne_test.h"
 #include <mne/base/log.h>
 #include <mne/viz/brain/geometryinfo.h>
 #include <mne/viz/brain/mesh_interpolation.h>
@@ -32,12 +33,7 @@
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/core/position_set.h>
 #include <mne/base/strong_index.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtTest>
+#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -45,6 +41,9 @@
 
 #include <string>
 #include <vector>
+#include <utility>
+#include <memory>
+#include <cstdint>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -61,14 +60,12 @@ using namespace Eigen;
  * @brief The test_mesh_interpolation class provides basic verification tests
  *
  */
-class TestInterpolation : public QObject
+class TestInterpolation
 {
-    Q_OBJECT
-
 public:
     TestInterpolation();
 
-private slots:
+public:
     void initTestCase();
     void testDimensionsForInterpolation();
     void testSumOfRow();
@@ -96,11 +93,11 @@ TestInterpolation::TestInterpolation()
 void TestInterpolation::initTestCase()
 {
     //acquire real data
-    BEMSurfaceSet t_sensorSurfaceVV((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-5120-bem.fif").toStdU16String());
+    BEMSurfaceSet t_sensorSurfaceVV((mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-5120-bem.fif"));
     realSurface = t_sensorSurfaceVV[0];
     fiff_int_t setno = 0;
-    QPair<float, float> baseline(-1.0f, -1.0f);
-    evoked = read_evoked((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif").toStdU16String(), setno, baseline).value();
+    std::pair<float, float> baseline(-1.0f, -1.0f);
+    evoked = read_evoked((mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif"), setno, baseline).value();
     if (evoked.empty()) {
         return;
     }
@@ -111,13 +108,13 @@ void TestInterpolation::initTestCase()
         if (info.kind == FIFFV_MEG_CH && info.unit == FIFF_UNIT_T)
             magnetometers.push_back(ch);
     }
-    const auto headMri = read_trans((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
-    QVERIFY(headMri.has_value());
+    const auto headMri = read_trans((mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/MEG/sample/all-trans.fif"), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    MNE_VERIFY(headMri.has_value());
     megSensors = GeometryInfo::channelPositionsInMri(evoked.info, magnetometers, *headMri).value();
 
     // generate small test mesh with 100 vertices:
     MatrixX3f vVertPos(100, 3);
-    for (qint8 i = 0; i < 100; i++) {
+    for (std::int8_t i = 0; i < 100; i++) {
         float x = static_cast<float>(rand()) / static_cast<float>(RAND_MAX);
         float y = static_cast<float>(rand()) / static_cast<float>(RAND_MAX);
         float z = static_cast<float>(rand()) / static_cast<float>(RAND_MAX);
@@ -157,19 +154,19 @@ void TestInterpolation::testDimensionsForInterpolation()
                                                                                                        pDistTable,
                                                                                                        MeshInterpolation::linear);
 
-    QVERIFY(pTestWeightMatrix->rows() == pDistTable->rows());
-    QVERIFY(pTestWeightMatrix->cols() == pDistTable->cols());
+    MNE_VERIFY(pTestWeightMatrix->rows() == pDistTable->rows());
+    MNE_VERIFY(pTestWeightMatrix->cols() == pDistTable->cols());
 
     // random data set
     VectorXd testSignal = VectorXd::Random(std::ssize(vSmallSubset));
 
-    QVERIFY(pTestWeightMatrix->cols() == testSignal.rows());
+    MNE_VERIFY(pTestWeightMatrix->cols() == testSignal.rows());
 
     // interpolate with random data set
     VectorXf vTestInterpolatedSignal = MeshInterpolation::interpolateSignal(*pTestWeightMatrix, testSignal.cast<float>());
 
-    QVERIFY(vTestInterpolatedSignal.rows() == smallSurface.rr.rows());
-    QVERIFY(vTestInterpolatedSignal.cols() == 1);
+    MNE_VERIFY(vTestInterpolatedSignal.rows() == smallSurface.rr.rows());
+    MNE_VERIFY(vTestInterpolatedSignal.cols() == 1);
 }
 
 //=============================================================================================================
@@ -196,8 +193,8 @@ void TestInterpolation::testSumOfRow()
                                                                                         MeshInterpolation::linear,
                                                                                         0.20);
 
-    qint32 n = pW->rows();
-    qint32 m = pW->cols();
+    std::int32_t n = pW->rows();
+    std::int32_t m = pW->cols();
 
     const float LOWER_TRESH = 0.99999f;
     const float UPPER_TRESH = 1.00001f;
@@ -208,7 +205,7 @@ void TestInterpolation::testSumOfRow()
             fRowSum += pW->coeff(r, c);
         }
         // either 1.0 (within range of some sensors) or 0.0 (out of range for all sensors)
-        QVERIFY((fRowSum >= LOWER_TRESH && fRowSum <= UPPER_TRESH) || fRowSum == 0.0);
+        MNE_VERIFY((fRowSum >= LOWER_TRESH && fRowSum <= UPPER_TRESH) || fRowSum == 0.0);
     }
 }
 
@@ -221,11 +218,11 @@ void TestInterpolation::testEmptyInputsForWeightMatrix()
 
     // ---------- empty sensor indices ----------
     const std::vector<VertexIndex> vEmptySensors;
-    QVERIFY(MeshInterpolation::createInterpolationMat(vEmptySensors,
-                                                      pDistTable,
-                                                      MeshInterpolation::linear,
-                                                      0.03)
-                ->size() == 0);
+    MNE_VERIFY(MeshInterpolation::createInterpolationMat(vEmptySensors,
+                                                         pDistTable,
+                                                         MeshInterpolation::linear,
+                                                         0.03)
+                   ->size() == 0);
 
     // ---------- empty distance table ----------
     std::shared_ptr<MatrixXd> pEmptypDistTable = std::make_shared<MatrixXd>();
@@ -234,7 +231,7 @@ void TestInterpolation::testEmptyInputsForWeightMatrix()
                                                                                                 MeshInterpolation::linear,
                                                                                                 0.03);
 
-    QVERIFY((pResultMat->rows() == 0) && (pResultMat->cols() == 0));
+    MNE_VERIFY((pResultMat->rows() == 0) && (pResultMat->cols() == 0));
 }
 
 //=============================================================================================================
@@ -247,5 +244,4 @@ void TestInterpolation::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestInterpolation)
-#include "test_mesh_interpolation.moc"
+MNE_TEST_MAIN(TestInterpolation, MNE_TEST(testDimensionsForInterpolation), MNE_TEST(testSumOfRow), MNE_TEST(testEmptyInputsForWeightMatrix))

@@ -14,7 +14,7 @@
  * MNE_UPDATE_GOLDEN=1 the comparisons write the current output as the new golden files instead:
  *
  * @code
- * QVERIFY2(golden::matches_svg(mne::viz::to_svg(list), GOLDEN_DIR "/plot.svg"), golden::last_message());
+ * MNE_VERIFY2(golden::matches_svg(mne::viz::to_svg(list), GOLDEN_DIR "/plot.svg"), golden::last_message());
  * @endcode
  */
 
@@ -25,16 +25,9 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/byte_stream.h>
 #include <mne/base/raster_image.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QByteArray>
-#include <QFile>
-#include <QImage>
-#include <QString>
+#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -43,6 +36,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include <format>
 #include <string>
 #include <vector>
 
@@ -57,17 +51,16 @@ inline bool updating()
 }
 
 /** @return The explanation of the last failed comparison. */
-inline QByteArray& last_message()
+inline std::string& last_message()
 {
-    static QByteArray message;
+    static std::string message;
     return message;
 }
 
-inline bool write_file(const QString& path, const QByteArray& data)
+inline bool write_file(const std::string& path, std::string_view data)
 {
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) || file.write(data) != data.size()) {
-        last_message() = "cannot write " + path.toUtf8();
+    if (!mne::write_text_file(mne::path_from_utf8(path), data)) {
+        last_message() = "cannot write " + path;
         return false;
     }
     return true;
@@ -79,28 +72,27 @@ inline bool write_file(const QString& path, const QByteArray& data)
  *
  * @return Whether @p svg equals the golden file (always true while updating).
  */
-inline bool matches_svg(const std::string& svg, const QString& path)
+inline bool matches_svg(const std::string& svg, const std::string& path)
 {
-    const QByteArray actual = QByteArray::fromStdString(svg);
     if (updating()) {
-        return write_file(path, actual);
+        return write_file(path, svg);
     }
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
-        last_message() = "missing golden file " + path.toUtf8() + " (run with MNE_UPDATE_GOLDEN=1)";
+    const mne::Expected<std::string> file = mne::read_text_file(mne::path_from_utf8(path));
+    if (!file) {
+        last_message() = "missing golden file " + path + " (run with MNE_UPDATE_GOLDEN=1)";
         return false;
     }
-    const QByteArray expected = file.readAll();
-    if (expected == actual) {
+    const std::string& expected = *file;
+    if (expected == svg) {
         return true;
     }
-    qsizetype at = 0;
-    while (at < expected.size() && at < actual.size() && expected[at] == actual[at]) {
+    std::size_t at = 0;
+    while (at < expected.size() && at < svg.size() && expected[at] == svg[at]) {
         ++at;
     }
-    const qsizetype from = std::max<qsizetype>(0, at - 60);
-    last_message() = path.toUtf8() + " differs at byte " + QByteArray::number(at) + "\n expected: " + expected.mid(from, 160) +
-        "\n actual:   " + actual.mid(from, 160);
+    const std::size_t from = at > 60 ? at - 60 : 0;
+    last_message() = std::format("{} differs at byte {}\n expected: {}\n actual:   {}", path, at, expected.substr(std::min(from, expected.size()), 160),
+                                 svg.substr(std::min(from, svg.size()), 160));
     return false;
 }
 
@@ -112,35 +104,33 @@ inline bool matches_svg(const std::string& svg, const QString& path)
  *
  * @return Whether @p image matches the golden file (always true while updating).
  */
-inline bool matches_png(const mne::RasterImage& image, const QString& path, int tolerance = 8, double fraction = 0.002)
+inline bool matches_png(const mne::RasterImage& image, const std::string& path, int tolerance = 8, double fraction = 0.002)
 {
     if (updating()) {
         const std::vector<std::uint8_t> png = image.encode_png();
-        return write_file(path, QByteArray(reinterpret_cast<const char*>(png.data()), static_cast<qsizetype>(png.size())));
+        return write_file(path, std::string_view(reinterpret_cast<const char*>(png.data()), png.size()));
     }
-    QImage expected;
-    if (!expected.load(path, "PNG")) {
-        last_message() = "missing golden file " + path.toUtf8() + " (run with MNE_UPDATE_GOLDEN=1)";
+    const mne::Expected<mne::RasterImage> expected = mne::RasterImage::load_png(mne::path_from_utf8(path));
+    if (!expected) {
+        last_message() = "missing golden file " + path + " (run with MNE_UPDATE_GOLDEN=1)";
         return false;
     }
-    if (expected.width() != image.width() || expected.height() != image.height()) {
-        last_message() = path.toUtf8() + ": size " + QByteArray::number(image.width()) + "x" + QByteArray::number(image.height()) +
-            ", golden " + QByteArray::number(expected.width()) + "x" + QByteArray::number(expected.height());
+    if (expected->width() != image.width() || expected->height() != image.height()) {
+        last_message() = std::format("{}: size {}x{}, golden {}x{}", path, image.width(), image.height(), expected->width(), expected->height());
         return false;
     }
     long long beyond = 0;
     for (int y = 0; y < image.height(); ++y) {
         for (int x = 0; x < image.width(); ++x) {
-            const QRgb e = expected.pixel(x, y);
+            const mne::RGB e = expected->pixel(x, y);
             const mne::RGB a = image.pixel(x, y);
-            const int diff = std::max({std::abs(qRed(e) - a.r), std::abs(qGreen(e) - a.g), std::abs(qBlue(e) - a.b)});
+            const int diff = std::max({std::abs(e.r - a.r), std::abs(e.g - a.g), std::abs(e.b - a.b)});
             beyond += diff > tolerance ? 1 : 0;
         }
     }
     const long long allowed = static_cast<long long>(fraction * image.width() * image.height());
     if (beyond > allowed) {
-        last_message() = path.toUtf8() + ": " + QByteArray::number(beyond) + " pixels differ by more than " + QByteArray::number(tolerance) +
-            " (allowed " + QByteArray::number(allowed) + ")";
+        last_message() = std::format("{}: {} pixels differ by more than {} (allowed {})", path, beyond, tolerance, allowed);
         return false;
     }
     return true;
