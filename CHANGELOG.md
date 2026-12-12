@@ -3661,6 +3661,47 @@ MNE Scan, MNE Analyze and MNE Browse use it, Windows and Linux keep the square i
 - `.gitignore` ignores `src/3rdparty/qt`, `eigen` and `onnxruntime` also as links.
 - CI: the Windows Qt-free job extracts SDL3 with `7z`; the runner image no longer has `unzip`.
 
+### MNE Inspect 3.0, the quick viewer beside MNE Analyze (T27.1, D62)
+
+MNE Inspect comes back as the light application beside MNE Analyze (as Lightroom beside Photoshop): `mne_inspect`
+(`src/apps/mne_inspect`, a main and the profile) runs MNE Analyze's core, views and file inspector on the shared frame
+with its 2.x name, the gold icon and a gold scheme (`ThemeAccent::Gold`, Light and Dark). `mne_inspect <file>...`,
+files dropped on the window and a double click open every file kind MNE reads side by side, each in the view that suits
+it (raw and evoked in their signal views, estimates, anatomy, transforms and solutions in the 3-D scene, the MRI in its
+slices, the rest in the file inspector); a file in the MNE layout also opens its subject. It has no cookbook and writes
+nothing: its registry withholds every command that writes files or talks to the network (`read_only`) and the steps
+of the analysis (`analysis_only`), with a hint to continue in MNE Analyze. *Continue in MNE Analyze*
+(`inspect.handover.analyze`) and *Open in MNE Browse* (`inspect.handover.browse`) start the sibling program with the
+subject and the opened files. `mne_mcp` serves it as `mne_app_inspect`.
+
+- Every file kind of the inspect-files scenario opens in 0.03 to 0.48 s (budget 1 s each in the scenario
+  `mne-inspect/quick-view`); the dSPM of the sample data dropped on the window peaks at 100 ms on left vertex 70819,
+  superiortemporal, at the position MNE-Python reads (`test_inspect_profile/data/inspect_oracle.json`).
+- Engine: `CommandRegistry::set_admission()` withholds entries now and later; invoking one, also over the control
+  channel, answers with the admission's error (`withheld()`).
+- Shared frame: `WorkbenchHost::set_drop_handler()` (Qt: drag and drop and the file the desktop opens with the
+  application; SDL: drop events), `ApplicationFrame::set_drop_handler()`, `ui.drop`; `ui.inspect` reports the focused
+  tile.
+- MNE Analyze opens files and subject folders given on its command line (`analyze_command_line()`) and dropped on its
+  window, focuses the view of a file's kind (`analyze_view_of()`), and its window takes a profile
+  (`AnalyzeWindowProfile`). Its raw data tile uses the amplitude scales of MNE Browse (3 to 4 times larger than before).
+- Fixed: a source estimate opened while another was still loading on a newly opened subject was dropped
+  ("STC loading already in progress"), leaving the first on the cortex with the thresholds of the second.
+- Packaging: the IFW installer (menu entries, finish page, `RegisterFileType` on Windows), the Linux `.deb`/`.rpm`
+  (desktop entry with MIME types, `org.mnecpp.mne-cpp.xml`), the macOS bundle (`CFBundleDocumentTypes` through
+  `mne_add_application(DOCUMENT_NAME, DOCUMENT_EXTENSIONS)`) and the deploy scripts make MNE Inspect the default viewer
+  of `.fif`, `.stc`, `.mgz`, `.mgh`, `.dip`, `.bdip` and `.mna`.
+- Workflow scenarios: the runner checks the focused tile (`ui` `focused`) and drives `mne_inspect`; the validator checks
+  that a command an `error` expectation names as `withheld` is absent from the registry.
+- Docs: [MNE Inspect](doc/website/docs/manual/inspect.mdx) with six `mne-inspect/*` doc shots (`mne_inspect_window`).
+
+| Ratchet | Before | Now |
+|---|---|---|
+| Qt usage `viz/backends/qt` | 1384 tokens (other 430, files 40, global 271, objects_signals 153) | 1393 (436, 41, 272, 154): drop and file-open events of the Qt window |
+| Qt usage `test_viz_qt_render_surface_view` | 272 tokens | 312: drops and the file-open event tested on the Qt window |
+| Qt usage `test_doc_shots` | 236 tokens | 239: the MNE Inspect shot and its refused write |
+| Qt usage `mne_inspect`, `test_inspect_profile` | - | `qt_free` |
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
