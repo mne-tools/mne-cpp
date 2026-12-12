@@ -195,6 +195,7 @@ add_subdirectory(test_dsp_stim_artifact)
 add_subdirectory(test_dsp_streaming_kernels)
 add_subdirectory(test_dsp_xdawn)
 add_subdirectory(test_edf2fiff_rwr)
+add_subdirectory(test_electrode_object)
 add_subdirectory(test_engine_api)
 add_subdirectory(test_engine_command_registry)
 add_subdirectory(test_engine_control_channel)
@@ -328,6 +329,7 @@ add_subdirectory(test_pipeline_graph_execution)
 add_subdirectory(test_polhemus_coregistration)
 add_subdirectory(test_pybridge_python_runner)
 add_subdirectory(test_rap_music_truth)
+add_subdirectory(test_report)
 add_subdirectory(test_resolution_matrix)
 add_subdirectory(test_rtserver_commands)
 add_subdirectory(test_rtserver_observer_pattern)
@@ -335,11 +337,14 @@ add_subdirectory(test_scan2x_references)
 add_subdirectory(test_scan_headless)
 add_subdirectory(test_scan_session)
 add_subdirectory(test_scan_window)
+add_subdirectory(test_sensor_field_mapper)
+add_subdirectory(test_sensor_streaming)
 add_subdirectory(test_setup_forward_model)
 add_subdirectory(test_signalModel)
 add_subdirectory(test_source_estimate_io)
 add_subdirectory(test_source_estimate_types)
 add_subdirectory(test_source_morph)
+add_subdirectory(test_source_streaming)
 add_subdirectory(test_source_token)
 add_subdirectory(test_spectral_connectivity)
 add_subdirectory(test_stats_cluster_permutation_test)
@@ -366,6 +371,7 @@ add_subdirectory(test_tool_screenshot_regression)
 add_subdirectory(test_tool_show_fiff)
 add_subdirectory(test_tool_surface_math)
 add_subdirectory(test_trap_music)
+add_subdirectory(test_viz_brain_scene_integration)
 add_subdirectory(test_viz_colormap_python)
 add_subdirectory(test_viz_render)
 
@@ -408,9 +414,6 @@ add_subdirectory(test_viz_viewmodels)
 
 
 
-add_subdirectory(test_source_streaming)
-add_subdirectory(test_sensor_streaming)
-add_subdirectory(test_sensor_field_mapper)
 
 # New comprehensive coverage tests
 add_subdirectory(test_viz_qt_viewers)
@@ -438,7 +441,6 @@ add_subdirectory(test_dsp_display_preprocessing)
 add_subdirectory(test_viz_qt_svg_writer)
 add_subdirectory(test_viz_qt_viewstate)
 add_subdirectory(test_viz_qt_brainsurface)
-add_subdirectory(test_viz_brain_scene_integration)
 
 # v2.1.0 coverage gap-closing tests
 # Where the dSPM estimate of the auditory response peaks, unclustered and clustered, against MNE-Python
@@ -453,7 +455,6 @@ add_subdirectory(test_viz_brain_scene_integration)
 # v2.2.0 new library tests
 
 # v2.2.0 gap-closing tests
-add_subdirectory(test_electrode_object)
 
 # v2.3.0 DSP preprocessing tests
 
@@ -468,7 +469,6 @@ add_subdirectory(test_electrode_object)
 # v2.3.0 Fine calibration + Maxwell movement compensation tests
 
 # v2.3.0 TF-MxNE, source estimate I/O, report tests
-add_subdirectory(test_report)
 
 # Surface Laplacian, resolution matrix, label time course
 

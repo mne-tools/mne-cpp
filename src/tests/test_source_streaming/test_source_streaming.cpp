@@ -14,16 +14,11 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/call_recorder.h"
+#include "../common/mne_test.h"
 #include <mne/base/log.h>
 #include <mne/viz/brain/streams/source_data_worker.h>
 #include <mne/viz/brain/streams/source_stream.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtTest>
-#include <QVector>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -36,10 +31,14 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstddef>
 #include <memory>
 #include <mutex>
 #include <utility>
 #include <vector>
+#include <format>
+#include <thread>
+#include <chrono>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -57,15 +56,6 @@ using namespace Eigen;
 
 namespace
 {
-
-// Records each callback invocation as a row of QVariants, as QSignalSpy does for signals
-template<typename Calls>
-auto recordInto(Calls& calls)
-{
-    return [&calls](const auto&... args) {
-        calls.append(QList<QVariant>{QVariant::fromValue(args)...});
-    };
-}
 
 // Colour frames (left, right) a SourceStream hands over on its streaming thread, read on the test thread
 class ColorFrames
@@ -105,14 +95,12 @@ private:
 
 } // namespace
 
-class TestRtSourceStreaming : public QObject
+class TestRtSourceStreaming
 {
-    Q_OBJECT
-
 public:
     TestRtSourceStreaming();
 
-private slots:
+public:
     void initTestCase();
     void testWorkerAddDataAndQueue();
     void testWorkerStreamWithoutInterpolation();
@@ -156,9 +144,9 @@ void TestRtSourceStreaming::initTestCase()
 std::shared_ptr<SparseMatrix<float>> TestRtSourceStreaming::makeIdentityInterpMat(int nVerts, int nSources)
 {
     auto mat = std::make_shared<SparseMatrix<float>>(nVerts, nSources);
-    QVector<Triplet<float>> triplets;
+    std::vector<Triplet<float>> triplets;
     for (int s = 0; s < nSources && s < nVerts; ++s) {
-        triplets.append(Triplet<float>(s, s, 1.0f));
+        triplets.push_back(Triplet<float>(s, s, 1.0f));
     }
     mat->setFromTriplets(triplets.begin(), triplets.end());
     return mat;
@@ -181,13 +169,13 @@ void TestRtSourceStreaming::testWorkerAddDataAndQueue()
     worker.addData(data3);
 
     // streamData without interpolation matrices should still work (emit nothing or handle gracefully)
-    QList<QList<QVariant>> spy;
-    worker.setNewRtSmoothedDataCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtSmoothedDataCallback(mne::test::record_into(spy));
     worker.streamData();
 
     // Without interpolation matrices set, we don't expect color output
     // but the worker should not crash
-    QVERIFY2(true, "Worker did not crash when streaming without interpolation matrices.");
+    MNE_VERIFY2(true, "Worker did not crash when streaming without interpolation matrices.");
 }
 
 //=============================================================================================================
@@ -199,13 +187,13 @@ void TestRtSourceStreaming::testWorkerStreamWithoutInterpolation()
     int totalSources = m_iNumSourcesLh + m_iNumSourcesRh;
     worker.addData(VectorXd::Constant(totalSources, 0.3));
 
-    QList<QList<QVariant>> spy;
-    worker.setNewRtSmoothedDataCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtSmoothedDataCallback(mne::test::record_into(spy));
     worker.streamData();
 
     // Without interpolation matrices, the signal should not be emitted
     // (or emitted with empty arrays) — just verify no crash
-    QVERIFY(spy.count() >= 0);
+    MNE_VERIFY(static_cast<std::ptrdiff_t>(spy.size()) >= 0);
 }
 
 //=============================================================================================================
@@ -229,32 +217,32 @@ void TestRtSourceStreaming::testWorkerStreamWithIdentityInterpolation()
     worker.addData(data);
 
     // Stream
-    QList<QList<QVariant>> spy;
-    worker.setNewRtSmoothedDataCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtSmoothedDataCallback(mne::test::record_into(spy));
     worker.streamData();
 
     // Should have emitted exactly one frame
-    QCOMPARE(spy.count(), 1);
+    MNE_COMPARE(spy.size(), 1);
 
     // Extract arguments
-    QList<QVariant> args = spy.takeFirst();
-    std::vector<uint32_t> colorsLh = args.at(0).value<std::vector<uint32_t>>();
-    std::vector<uint32_t> colorsRh = args.at(1).value<std::vector<uint32_t>>();
+    const mne::test::Call args = mne::test::take_first(spy);
+    std::vector<uint32_t> colorsLh = args.at<std::vector<uint32_t>>(0);
+    std::vector<uint32_t> colorsRh = args.at<std::vector<uint32_t>>(1);
 
     // Color arrays should match vertex counts
-    QCOMPARE(colorsLh.size(), m_iNumVertsLh);
-    QCOMPARE(colorsRh.size(), m_iNumVertsRh);
+    MNE_COMPARE(colorsLh.size(), m_iNumVertsLh);
+    MNE_COMPARE(colorsRh.size(), m_iNumVertsRh);
 
     // Source-mapped vertices (first nSources) should have non-zero alpha (not fully transparent)
     for (int i = 0; i < m_iNumSourcesLh; ++i) {
         uint32_t c = colorsLh[i];
         uint8_t alpha = (c >> 24) & 0xFF;
-        QVERIFY2(alpha > 0, qPrintable(QString("LH vertex %1 has zero alpha").arg(i)));
+        MNE_VERIFY2(alpha > 0, std::format("LH vertex {} has zero alpha", i));
     }
     for (int i = 0; i < m_iNumSourcesRh; ++i) {
         uint32_t c = colorsRh[i];
         uint8_t alpha = (c >> 24) & 0xFF;
-        QVERIFY2(alpha > 0, qPrintable(QString("RH vertex %1 has zero alpha").arg(i)));
+        MNE_VERIFY2(alpha > 0, std::format("RH vertex {} has zero alpha", i));
     }
 }
 
@@ -277,37 +265,37 @@ void TestRtSourceStreaming::testWorkerThresholds()
     VectorXd dataLow = VectorXd::Constant(totalSources, 0.1);
     worker.addData(dataLow);
 
-    QList<QList<QVariant>> spy;
-    worker.setNewRtSmoothedDataCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtSmoothedDataCallback(mne::test::record_into(spy));
     worker.streamData();
 
-    QCOMPARE(spy.count(), 1);
-    QList<QVariant> args = spy.takeFirst();
-    std::vector<uint32_t> colorsLh = args.at(0).value<std::vector<uint32_t>>();
+    MNE_COMPARE(spy.size(), 1);
+    const mne::test::Call args = mne::test::take_first(spy);
+    std::vector<uint32_t> colorsLh = args.at<std::vector<uint32_t>>(0);
 
     // Values below min threshold should be transparent (alpha = 0)
     for (int i = 0; i < m_iNumSourcesLh; ++i) {
         uint32_t c = colorsLh[i];
         uint8_t alpha = (c >> 24) & 0xFF;
-        QCOMPARE(alpha, (uint8_t)0);
+        MNE_COMPARE(alpha, (uint8_t)0);
     }
 
     // Now test with value above threshold
     VectorXd dataHigh = VectorXd::Constant(totalSources, 0.98);
     worker.addData(dataHigh);
 
-    QList<QList<QVariant>> spy2;
-    worker.setNewRtSmoothedDataCallback(recordInto(spy2));
+    std::vector<mne::test::Call> spy2;
+    worker.setNewRtSmoothedDataCallback(mne::test::record_into(spy2));
     worker.streamData();
 
-    QCOMPARE(spy2.count(), 1);
-    QList<QVariant> args2 = spy2.takeFirst();
-    std::vector<uint32_t> colorsLh2 = args2.at(0).value<std::vector<uint32_t>>();
+    MNE_COMPARE(spy2.size(), 1);
+    const mne::test::Call args2 = mne::test::take_first(spy2);
+    std::vector<uint32_t> colorsLh2 = args2.at<std::vector<uint32_t>>(0);
 
     for (int i = 0; i < m_iNumSourcesLh; ++i) {
         uint32_t c = colorsLh2[i];
         uint8_t alpha = (c >> 24) & 0xFF;
-        QVERIFY2(alpha > 0, qPrintable(QString("LH vertex %1 should be visible above threshold").arg(i)));
+        MNE_VERIFY2(alpha > 0, std::format("LH vertex {} should be visible above threshold", i));
     }
 }
 
@@ -329,20 +317,20 @@ void TestRtSourceStreaming::testWorkerColormapSwitch()
     // Get colors with "Hot" colormap
     worker.setColormapType("Hot");
     worker.addData(data);
-    QList<QList<QVariant>> spyHot;
-    worker.setNewRtSmoothedDataCallback(recordInto(spyHot));
+    std::vector<mne::test::Call> spyHot;
+    worker.setNewRtSmoothedDataCallback(mne::test::record_into(spyHot));
     worker.streamData();
-    QCOMPARE(spyHot.count(), 1);
-    std::vector<uint32_t> colorsHot = spyHot.takeFirst().at(0).value<std::vector<uint32_t>>();
+    MNE_COMPARE(spyHot.size(), 1);
+    std::vector<uint32_t> colorsHot = mne::test::take_first(spyHot).at<std::vector<uint32_t>>(0);
 
     // Get colors with "Jet" colormap
     worker.setColormapType("Jet");
     worker.addData(data);
-    QList<QList<QVariant>> spyJet;
-    worker.setNewRtSmoothedDataCallback(recordInto(spyJet));
+    std::vector<mne::test::Call> spyJet;
+    worker.setNewRtSmoothedDataCallback(mne::test::record_into(spyJet));
     worker.streamData();
-    QCOMPARE(spyJet.count(), 1);
-    std::vector<uint32_t> colorsJet = spyJet.takeFirst().at(0).value<std::vector<uint32_t>>();
+    MNE_COMPARE(spyJet.size(), 1);
+    std::vector<uint32_t> colorsJet = mne::test::take_first(spyJet).at<std::vector<uint32_t>>(0);
 
     // Colors should differ between colormaps (at least for the first source-mapped vertex)
     bool bDiffer = false;
@@ -352,7 +340,7 @@ void TestRtSourceStreaming::testWorkerColormapSwitch()
             break;
         }
     }
-    QVERIFY2(bDiffer, "Hot and Jet colormaps should produce different colors for the same input.");
+    MNE_VERIFY2(bDiffer, "Hot and Jet colormaps should produce different colors for the same input.");
 }
 
 //=============================================================================================================
@@ -372,8 +360,8 @@ void TestRtSourceStreaming::testWorkerLooping()
     VectorXd data = VectorXd::Constant(totalSources, 0.6);
     worker.addData(data);
 
-    QList<QList<QVariant>> spy;
-    worker.setNewRtSmoothedDataCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtSmoothedDataCallback(mne::test::record_into(spy));
 
     // Stream multiple times — looping should allow replaying the same data
     for (int i = 0; i < 5; ++i) {
@@ -381,8 +369,8 @@ void TestRtSourceStreaming::testWorkerLooping()
     }
 
     // With looping enabled, all 5 calls should succeed and emit data
-    QVERIFY2(spy.count() == 5,
-             qPrintable(QString("Expected 5 emissions with looping, got %1").arg(spy.count())));
+    MNE_VERIFY2(spy.size() == 5,
+                std::format("Expected 5 emissions with looping, got {}", spy.size()));
 }
 
 //=============================================================================================================
@@ -392,16 +380,16 @@ void TestRtSourceStreaming::testStreamLifecycle()
     // Test that a stream can be created and destroyed without issues
     {
         SourceStream controller;
-        QVERIFY(!controller.isStreaming());
+        MNE_VERIFY(!controller.isStreaming());
 
         controller.setStreamingState(true);
-        QVERIFY(controller.isStreaming());
+        MNE_VERIFY(controller.isStreaming());
 
         controller.setStreamingState(false);
-        QVERIFY(!controller.isStreaming());
+        MNE_VERIFY(!controller.isStreaming());
     }
     // Destructor runs here — should not crash
-    QVERIFY2(true, "Stream lifecycle (create/start/stop/destroy) completed without crash.");
+    MNE_VERIFY2(true, "Stream lifecycle (create/start/stop/destroy) completed without crash.");
 }
 
 //=============================================================================================================
@@ -431,7 +419,7 @@ void TestRtSourceStreaming::testStreamStreaming()
     controller.setStreamingState(true);
 
     // Wait until we have received at least 2 color frames (CI runners may be slow)
-    QTRY_VERIFY_WITH_TIMEOUT(frames.count() >= 2, 2000);
+    MNE_TRY_VERIFY_WITH_TIMEOUT(frames.count() >= 2, 2000);
 
     controller.setStreamingState(false);
 
@@ -439,8 +427,8 @@ void TestRtSourceStreaming::testStreamStreaming()
 
     // Verify first frame has correct structure
     const auto [colorsLh, colorsRh] = frames.at(0);
-    QCOMPARE(colorsLh.size(), m_iNumVertsLh);
-    QCOMPARE(colorsRh.size(), m_iNumVertsRh);
+    MNE_COMPARE(colorsLh.size(), m_iNumVertsLh);
+    MNE_COMPARE(colorsRh.size(), m_iNumVertsRh);
 }
 
 //=============================================================================================================
@@ -468,7 +456,7 @@ void TestRtSourceStreaming::testStreamStreamingInterval()
     // and a generous wait window so the comparison is reliable.
     controller.setTimeInterval(500);
     controller.setStreamingState(true);
-    QTest::qWait(3000);
+    std::this_thread::sleep_for(std::chrono::milliseconds(3000));
     controller.setStreamingState(false);
     int count500 = frames.count();
 
@@ -482,14 +470,14 @@ void TestRtSourceStreaming::testStreamStreamingInterval()
     frames.clear();
     controller.setTimeInterval(100);
     controller.setStreamingState(true);
-    QTest::qWait(3000);
+    std::this_thread::sleep_for(std::chrono::milliseconds(3000));
     controller.setStreamingState(false);
     int count100 = frames.count();
 
     mne::Log::debug("Frames at 500ms interval: {} , at 100ms interval: {}", count500, count100);
     // 100ms interval should produce more frames than 500ms
-    QVERIFY2(count100 > count500,
-             qPrintable(QString("Expected more frames at 100ms (%1) than 500ms (%2)").arg(count100).arg(count500)));
+    MNE_VERIFY2(count100 > count500,
+                std::format("Expected more frames at 100ms ({}) than 500ms ({})", count100, count500));
 }
 
 //=============================================================================================================
@@ -503,5 +491,4 @@ void TestRtSourceStreaming::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestRtSourceStreaming)
-#include "test_source_streaming.moc"
+MNE_TEST_MAIN(TestRtSourceStreaming, MNE_TEST(testWorkerAddDataAndQueue), MNE_TEST(testWorkerStreamWithoutInterpolation), MNE_TEST(testWorkerStreamWithIdentityInterpolation), MNE_TEST(testWorkerThresholds), MNE_TEST(testWorkerColormapSwitch), MNE_TEST(testWorkerLooping), MNE_TEST(testStreamLifecycle), MNE_TEST(testStreamStreaming), MNE_TEST(testStreamStreamingInterval))

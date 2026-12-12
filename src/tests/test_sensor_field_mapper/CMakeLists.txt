@@ -5,23 +5,24 @@
 cmake_minimum_required(VERSION 3.14)
 project(test_sensor_field_mapper LANGUAGES CXX)
 
-set(CMAKE_AUTOMOC ON)
-
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Gui Test)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Test)
-
-if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
-    qt_add_executable(${PROJECT_NAME} MANUAL_FINALIZATION test_sensor_field_mapper.cpp)
-else()
-    add_executable(${PROJECT_NAME} test_sensor_field_mapper.cpp)
-endif()
+add_executable(${PROJECT_NAME} test_sensor_field_mapper.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    Qt${QT_VERSION_MAJOR}::Core
-    Qt${QT_VERSION_MAJOR}::Gui
-    Qt${QT_VERSION_MAJOR}::Test
-    mne_viz_qt
+    mne_base
+    mne_channels
+    mne_connectivity
+    mne_core
+    mne_dsp
+    mne_engine
+    mne_fs
+    mne_fwd
+    mne_inv
     mne_io
+    mne_ml
+    mne_mna
+    mne_mri
+    mne_pybridge
+    mne_viz
     Eigen3::Eigen
 )
 
@@ -29,10 +30,6 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
     WIN32_EXECUTABLE FALSE
     MACOSX_BUNDLE FALSE
 )
-
-if(QT_VERSION_MAJOR EQUAL 6)
-    qt_finalize_executable(${PROJECT_NAME})
-endif()
 
 enable_testing()
 mne_add_test(${PROJECT_NAME}

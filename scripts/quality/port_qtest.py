@@ -93,7 +93,7 @@ _UNSUPPORTED_RE = re.compile(r"\bQEXPECT_FAIL\b|\bQWARN\b|\bQFINDTESTDATA\b|\bQT
 _QT_TEST_INCLUDE_RE = re.compile(
     r"^[ \t]*#[ \t]*include[ \t]*<(?:QtTest(?:/\w+(?:\.h)?)?|QTest|QSignalSpy)>[^\n]*\n", re.MULTILINE)
 _QOBJECT_INCLUDE_RE = re.compile(r"^[ \t]*#[ \t]*include[ \t]*<(?:QtCore/)?QObject>[^\n]*\n", re.MULTILINE)
-_MOC_INCLUDE_RE = re.compile(r"^[ \t]*#[ \t]*include[ \t]*\"(?:moc_)?[\w.]+\.(?:moc|cpp)\"[^\n]*\n", re.MULTILINE)
+_MOC_INCLUDE_RE = re.compile(r"^[ \t]*#[ \t]*include[ \t]*\"(?:moc_)?[\w.]+\.(?:moc|cpp)\"[^\n]*(?:\n|\Z)", re.MULTILINE)
 _QOBJECT_BASE_RE = re.compile(r"\b(class|struct)(\s+\w+)\s*:\s*public\s+QObject\b(\s*)")
 _Q_OBJECT_LINE_RE = re.compile(r"^[ \t]*Q_OBJECT[ \t]*\n(?:[ \t]*\n)?", re.MULTILINE)
 _SLOTS_RE = re.compile(r"\b(?:private|public|protected)\s+(?:slots|Q_SLOTS)\s*:")

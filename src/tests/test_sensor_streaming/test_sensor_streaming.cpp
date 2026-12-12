@@ -14,17 +14,13 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/call_recorder.h"
+#include "../common/mne_test.h"
 #include <mne/viz/brain/streams/sensor_data_worker.h>
 #include <mne/viz/brain/streams/periodictask.h>
 #include <mne/viz/brain/streams/sensor_stream.h>
 #include <mne/viz/brain/rendertypes.h>
 #include <mne/viz/brain/viewstate.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtTest/QtTest>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -43,6 +39,7 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include <memory>
 
 using namespace mne::viz;
 
@@ -53,15 +50,6 @@ using namespace mne::viz;
 
 namespace
 {
-
-// Records each callback invocation as a row of QVariants, as QSignalSpy does for signals
-template<typename Calls>
-auto recordInto(Calls& calls)
-{
-    return [&calls](const auto&... args) {
-        calls.append(QList<QVariant>{QVariant::fromValue(args)...});
-    };
-}
 
 // Colour frames a SensorStream hands over on its streaming thread, read on the test thread
 class ColorFrames
@@ -101,11 +89,9 @@ private:
 
 } // namespace
 
-class TestSensorStreaming : public QObject
+class TestSensorStreaming
 {
-    Q_OBJECT
-
-private slots:
+public:
     // ── Worker tests ───────────────────────────────────────────────────
 
     void testWorkerAddData();
@@ -183,15 +169,15 @@ void TestSensorStreaming::testWorkerAddData()
     SensorDataWorker worker;
     worker.setStreamSmoothedData(false);
     worker.setLoopState(false);
-    QList<QList<QVariant>> spy;
-    worker.setNewRtRawSensorDataCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtRawSensorDataCallback(mne::test::record_into(spy));
     for (float v : {1.0f, 2.0f, 3.0f})
         worker.addData(Eigen::VectorXf::Constant(4, v));
     for (int i = 0; i < 4; ++i)
         worker.streamData();
-    QCOMPARE(spy.count(), 3);
+    MNE_COMPARE(spy.size(), 3);
     for (int i = 0; i < 3; ++i)
-        QCOMPARE(spy.at(i).at(0).value<Eigen::VectorXf>(), Eigen::VectorXf::Constant(4, i + 1.0f).eval());
+        MNE_COMPARE(spy.at(i).at<Eigen::VectorXf>(0), Eigen::VectorXf::Constant(4, i + 1.0f).eval());
 }
 
 //=============================================================================================================
@@ -207,10 +193,10 @@ void TestSensorStreaming::testWorkerClear()
     worker.clear();
 
     // After clear, streaming should produce no output (no data in queue)
-    QList<QList<QVariant>> spy;
-    worker.setNewRtSensorColorsCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtSensorColorsCallback(mne::test::record_into(spy));
     worker.streamData();
-    QCOMPARE(spy.count(), 0);
+    MNE_COMPARE(spy.size(), 0);
 }
 
 //=============================================================================================================
@@ -224,10 +210,10 @@ void TestSensorStreaming::testWorkerStreamDataNoMapping()
     worker.addData(data);
 
     // Without mapping matrix, streamData should not emit
-    QList<QList<QVariant>> spy;
-    worker.setNewRtSensorColorsCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtSensorColorsCallback(mne::test::record_into(spy));
     worker.streamData();
-    QCOMPARE(spy.count(), 0);
+    MNE_COMPARE(spy.size(), 0);
 }
 
 //=============================================================================================================
@@ -245,21 +231,21 @@ void TestSensorStreaming::testWorkerStreamDataWithMapping()
     data << 1.0f, 0.5f, -0.5f, -1.0f, 0.0f;
     worker.addData(data);
 
-    QList<QList<QVariant>> spy;
-    worker.setNewRtSensorColorsCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtSensorColorsCallback(mne::test::record_into(spy));
     worker.streamData();
 
-    QCOMPARE(spy.count(), 1);
+    MNE_COMPARE(spy.size(), 1);
 
-    QList<QVariant> args = spy.takeFirst();
-    QCOMPARE(args.at(0).value<std::string>(), std::string("head"));
-    std::vector<uint32_t> colors = args.at(1).value<std::vector<uint32_t>>();
-    QCOMPARE(colors.size(), nVertices);
+    const mne::test::Call args = mne::test::take_first(spy);
+    MNE_COMPARE(args.at<std::string>(0), std::string("head"));
+    std::vector<uint32_t> colors = args.at<std::vector<uint32_t>>(1);
+    MNE_COMPARE(colors.size(), nVertices);
 
     // All vertices should have full alpha (0xFF in high byte)
     for (int i = 0; i < std::ssize(colors); ++i) {
         uint32_t alpha = (colors[i] >> 24) & 0xFF;
-        QCOMPARE(alpha, 0xFFu);
+        MNE_COMPARE(alpha, 0xFFu);
     }
 }
 
@@ -287,23 +273,23 @@ void TestSensorStreaming::testWorkerAveraging()
     worker.addData(d2);
     worker.addData(d3);
 
-    QList<QList<QVariant>> spy;
-    worker.setNewRtSensorColorsCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtSensorColorsCallback(mne::test::record_into(spy));
 
     // First call: pops d1, starts accumulating (1/3) — no emission
     worker.streamData();
-    QCOMPARE(spy.count(), 0);
+    MNE_COMPARE(spy.size(), 0);
 
     // Second call: pops d2, accumulates (2/3) — no emission
     worker.streamData();
-    QCOMPARE(spy.count(), 0);
+    MNE_COMPARE(spy.size(), 0);
 
     // Third call: pops d3, accumulates (3/3) — should emit averaged result
     worker.streamData();
-    QCOMPARE(spy.count(), 1);
+    MNE_COMPARE(spy.size(), 1);
 
-    std::vector<uint32_t> colors = spy.takeFirst().at(1).value<std::vector<uint32_t>>();
-    QCOMPARE(colors.size(), nVertices);
+    std::vector<uint32_t> colors = mne::test::take_first(spy).at<std::vector<uint32_t>>(1);
+    MNE_COMPARE(colors.size(), nVertices);
 }
 
 //=============================================================================================================
@@ -322,19 +308,19 @@ void TestSensorStreaming::testWorkerLooping()
     data << 1.0f, 2.0f, 3.0f;
     worker.addData(data);
 
-    QList<QList<QVariant>> spy;
-    worker.setNewRtSensorColorsCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtSensorColorsCallback(mne::test::record_into(spy));
 
     // First call: takes from queue
     worker.streamData();
-    QCOMPARE(spy.count(), 1);
+    MNE_COMPARE(spy.size(), 1);
 
     // Queue is empty now, but loop queue should replay
     worker.streamData();
-    QCOMPARE(spy.count(), 2);
+    MNE_COMPARE(spy.size(), 2);
 
     worker.streamData();
-    QCOMPARE(spy.count(), 3);
+    MNE_COMPARE(spy.size(), 3);
 }
 
 //=============================================================================================================
@@ -346,14 +332,14 @@ void TestSensorStreaming::testWorkerQueueCap()
     worker.setStreamSmoothedData(false);
     worker.setLoopState(false);
     worker.setSFreq(10.0);
-    QList<QList<QVariant>> spy;
-    worker.setNewRtRawSensorDataCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtRawSensorDataCallback(mne::test::record_into(spy));
     for (int i = 0; i < 20; ++i)
         worker.addData(Eigen::VectorXf::Constant(3, i));
     for (int i = 0; i < 20; ++i)
         worker.streamData();
-    QCOMPARE(spy.count(), 10);
-    QCOMPARE(spy.first().at(0).value<Eigen::VectorXf>()(0), 0.0f);
+    MNE_COMPARE(spy.size(), 10);
+    MNE_COMPARE(spy.front().at<Eigen::VectorXf>(0)(0), 0.0f);
 }
 
 //=============================================================================================================
@@ -372,12 +358,12 @@ void TestSensorStreaming::testWorkerMappingMatrixDimensionMismatch()
     wrongData.setRandom();
     worker.addData(wrongData);
 
-    QList<QList<QVariant>> spy;
-    worker.setNewRtSensorColorsCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtSensorColorsCallback(mne::test::record_into(spy));
     worker.streamData();
 
     // Should not emit due to dimension mismatch
-    QCOMPARE(spy.count(), 0);
+    MNE_COMPARE(spy.size(), 0);
 }
 
 //=============================================================================================================
@@ -403,20 +389,20 @@ void TestSensorStreaming::testWorkerColorOutput()
     data << 1.0f, -1.0f;
     worker.addData(data);
 
-    QList<QList<QVariant>> spy;
-    worker.setNewRtSensorColorsCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtSensorColorsCallback(mne::test::record_into(spy));
     worker.streamData();
 
-    QCOMPARE(spy.count(), 1);
-    std::vector<uint32_t> colors = spy.takeFirst().at(1).value<std::vector<uint32_t>>();
-    QCOMPARE(colors.size(), nVertices);
+    MNE_COMPARE(spy.size(), 1);
+    std::vector<uint32_t> colors = mne::test::take_first(spy).at<std::vector<uint32_t>>(1);
+    MNE_COMPARE(colors.size(), nVertices);
 
     // Vertices 0,1 (sensor 0 = +1.0) should have opposite color to vertices 2,3 (sensor 1 = -1.0)
     // With symmetric normalization: +1.0/1.0 * 0.5 + 0.5 = 1.0, -1.0/1.0 * 0.5 + 0.5 = 0.0
     // So vertices 0,1 should be different from vertices 2,3
-    QVERIFY(colors[0] == colors[1]); // Same sensor
-    QVERIFY(colors[2] == colors[3]); // Same sensor
-    QVERIFY(colors[0] != colors[2]); // Different sensors, opposite values
+    MNE_VERIFY(colors[0] == colors[1]); // Same sensor
+    MNE_VERIFY(colors[2] == colors[3]); // Same sensor
+    MNE_VERIFY(colors[0] != colors[2]); // Different sensors, opposite values
 }
 
 //=============================================================================================================
@@ -439,21 +425,21 @@ void TestSensorStreaming::testWorkerSymmetricNormalization()
     data << 2.0f;
     worker.addData(data);
 
-    QList<QList<QVariant>> spy;
-    worker.setNewRtSensorColorsCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtSensorColorsCallback(mne::test::record_into(spy));
     worker.streamData();
 
-    QCOMPARE(spy.count(), 1);
-    std::vector<uint32_t> colors = spy.takeFirst().at(1).value<std::vector<uint32_t>>();
-    QCOMPARE(colors.size(), nVertices);
+    MNE_COMPARE(spy.size(), 1);
+    std::vector<uint32_t> colors = mne::test::take_first(spy).at<std::vector<uint32_t>>(1);
+    MNE_COMPARE(colors.size(), nVertices);
 
     // Mapped values: +2.0, 0.0, -2.0. maxAbs = 2.0
     // Normalized: (2.0/2.0)*0.5+0.5=1.0, (0/2.0)*0.5+0.5=0.5, (-2.0/2.0)*0.5+0.5=0.0
     // Vertex 1 (normalized=0.5) should be the mid-color
     // Vertex 0 (normalized=1.0) and vertex 2 (normalized=0.0) should be at the extremes
-    QVERIFY(colors[0] != colors[1]); // Extreme vs mid
-    QVERIFY(colors[1] != colors[2]); // Mid vs opposite extreme
-    QVERIFY(colors[0] != colors[2]); // Opposite extremes
+    MNE_VERIFY(colors[0] != colors[1]); // Extreme vs mid
+    MNE_VERIFY(colors[1] != colors[2]); // Mid vs opposite extreme
+    MNE_VERIFY(colors[0] != colors[2]); // Opposite extremes
 }
 
 //=============================================================================================================
@@ -476,20 +462,20 @@ void TestSensorStreaming::testWorkerColormapChange()
 
     // Get colors with default colormap (MNE)
     worker.addData(data);
-    QList<QList<QVariant>> spy1;
-    worker.setNewRtSensorColorsCallback(recordInto(spy1));
+    std::vector<mne::test::Call> spy1;
+    worker.setNewRtSensorColorsCallback(mne::test::record_into(spy1));
     worker.streamData();
-    QCOMPARE(spy1.count(), 1);
-    std::vector<uint32_t> colorsDefault = spy1.takeFirst().at(1).value<std::vector<uint32_t>>();
+    MNE_COMPARE(spy1.size(), 1);
+    std::vector<uint32_t> colorsDefault = mne::test::take_first(spy1).at<std::vector<uint32_t>>(1);
 
     // Change colormap and get new colors
     worker.setColormapType("Hot");
     worker.addData(data);
-    QList<QList<QVariant>> spy2;
-    worker.setNewRtSensorColorsCallback(recordInto(spy2));
+    std::vector<mne::test::Call> spy2;
+    worker.setNewRtSensorColorsCallback(mne::test::record_into(spy2));
     worker.streamData();
-    QCOMPARE(spy2.count(), 1);
-    std::vector<uint32_t> colorsHot = spy2.takeFirst().at(1).value<std::vector<uint32_t>>();
+    MNE_COMPARE(spy2.size(), 1);
+    std::vector<uint32_t> colorsHot = mne::test::take_first(spy2).at<std::vector<uint32_t>>(1);
 
     // Colors should differ between colormaps for at least some vertices
     bool anyDifferent = false;
@@ -499,7 +485,7 @@ void TestSensorStreaming::testWorkerColormapChange()
             break;
         }
     }
-    QVERIFY(anyDifferent);
+    MNE_VERIFY(anyDifferent);
 }
 
 //=============================================================================================================
@@ -511,13 +497,13 @@ void TestSensorStreaming::testWorkerSFreq()
     worker.setStreamSmoothedData(false);
     worker.setLoopState(false);
     worker.setSFreq(0.5);
-    QList<QList<QVariant>> spy;
-    worker.setNewRtRawSensorDataCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtRawSensorDataCallback(mne::test::record_into(spy));
     worker.addData(Eigen::VectorXf::Constant(3, 1.0f));
     worker.addData(Eigen::VectorXf::Constant(3, 2.0f));
     worker.streamData();
     worker.streamData();
-    QCOMPARE(spy.count(), 1);
+    MNE_COMPARE(spy.size(), 1);
 }
 
 //=============================================================================================================
@@ -527,7 +513,7 @@ void TestSensorStreaming::testWorkerSFreq()
 void TestSensorStreaming::testStreamConstruction()
 {
     SensorStream controller;
-    QVERIFY(!controller.isStreaming());
+    MNE_VERIFY(!controller.isStreaming());
 }
 
 //=============================================================================================================
@@ -536,13 +522,13 @@ void TestSensorStreaming::testStreamStreamingState()
 {
     SensorStream controller;
 
-    QVERIFY(!controller.isStreaming());
+    MNE_VERIFY(!controller.isStreaming());
 
     controller.setStreamingState(true);
-    QVERIFY(controller.isStreaming());
+    MNE_VERIFY(controller.isStreaming());
 
     controller.setStreamingState(false);
-    QVERIFY(!controller.isStreaming());
+    MNE_VERIFY(!controller.isStreaming());
 }
 
 //=============================================================================================================
@@ -567,12 +553,12 @@ void TestSensorStreaming::testStreamDeliversColors()
 
     // Start streaming and wait for at least one frame
     controller.setStreamingState(true);
-    QTRY_VERIFY_WITH_TIMEOUT(frames.count() >= 1, 2000);
+    MNE_TRY_VERIFY_WITH_TIMEOUT(frames.count() >= 1, 2000);
 
     controller.setStreamingState(false);
 
     // Verify the delivered data structure
-    QCOMPARE(frames.at(0).size(), nVertices);
+    MNE_COMPARE(frames.at(0).size(), nVertices);
 }
 
 //=============================================================================================================
@@ -589,9 +575,9 @@ void TestSensorStreaming::testStreamClearData()
     // Cleared data is never streamed
     controller.clearData();
     controller.setStreamingState(true);
-    QTest::qWait(300);
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
     controller.setStreamingState(false);
-    QCOMPARE(frames.count(), 0);
+    MNE_COMPARE(frames.count(), 0);
 }
 
 //=============================================================================================================
@@ -624,13 +610,13 @@ void TestSensorStreaming::testEndToEndStreaming()
     controller.setStreamingState(true);
 
     // Wait for several frames
-    QTRY_VERIFY_WITH_TIMEOUT(frames.count() >= 3, 2000);
+    MNE_TRY_VERIFY_WITH_TIMEOUT(frames.count() >= 3, 2000);
 
     controller.setStreamingState(false);
 
     // Each frame should have the right number of vertices
     for (int i = 0; i < frames.count(); ++i) {
-        QCOMPARE(frames.at(i).size(), nVertices);
+        MNE_COMPARE(frames.at(i).size(), nVertices);
     }
 }
 
@@ -656,13 +642,13 @@ void TestSensorStreaming::testMultipleStreamCycles()
 
     // First streaming cycle
     controller.setStreamingState(true);
-    QTRY_VERIFY_WITH_TIMEOUT(frames.count() >= 1, 2000);
+    MNE_TRY_VERIFY_WITH_TIMEOUT(frames.count() >= 1, 2000);
     controller.setStreamingState(false);
 
     // Second streaming cycle
     frames.clear();
     controller.setStreamingState(true);
-    QTRY_VERIFY_WITH_TIMEOUT(frames.count() >= 1, 2000);
+    MNE_TRY_VERIFY_WITH_TIMEOUT(frames.count() >= 1, 2000);
     controller.setStreamingState(false);
 }
 
@@ -684,11 +670,11 @@ void TestSensorStreaming::testEmptyQueueBehavior()
     // Don't add any data
 
     controller.setStreamingState(true);
-    QTest::qWait(100); // Wait 100ms
+    std::this_thread::sleep_for(std::chrono::milliseconds(100)); // Wait 100ms
     controller.setStreamingState(false);
 
     // Should not have delivered anything (empty queue, no looping)
-    QCOMPARE(frames.count(), 0);
+    MNE_COMPARE(frames.count(), 0);
 }
 
 //=============================================================================================================
@@ -699,23 +685,23 @@ void TestSensorStreaming::testPeriodicTaskTicksOnlyWhileRunning()
     PeriodicTask task([&ticks] { ++ticks; });
 
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    QCOMPARE(ticks.load(), 0);
-    QVERIFY(!task.isRunning());
+    MNE_COMPARE(ticks.load(), 0);
+    MNE_VERIFY(!task.isRunning());
 
     task.start(std::chrono::milliseconds(5));
-    QVERIFY(task.isRunning());
-    QTRY_VERIFY_WITH_TIMEOUT(ticks.load() >= 3, 2000);
+    MNE_VERIFY(task.isRunning());
+    MNE_TRY_VERIFY_WITH_TIMEOUT(ticks.load() >= 3, 2000);
 
     task.stop();
-    QVERIFY(!task.isRunning());
+    MNE_VERIFY(!task.isRunning());
     // A tick already in flight may still finish; afterwards the count must stay put.
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
     const int stopped = ticks.load();
     std::this_thread::sleep_for(std::chrono::milliseconds(60));
-    QCOMPARE(ticks.load(), stopped);
+    MNE_COMPARE(ticks.load(), stopped);
 
     task.start(std::chrono::milliseconds(5));
-    QTRY_VERIFY_WITH_TIMEOUT(ticks.load() > stopped, 2000);
+    MNE_TRY_VERIFY_WITH_TIMEOUT(ticks.load() > stopped, 2000);
 }
 
 //=============================================================================================================
@@ -731,10 +717,10 @@ void TestSensorStreaming::testPeriodicTaskDestroyDuringTick()
             tickFinished = true;
         });
         task.start(std::chrono::milliseconds(1));
-        QTRY_VERIFY_WITH_TIMEOUT(inTick.load(), 2000);
+        MNE_TRY_VERIFY_WITH_TIMEOUT(inTick.load(), 2000);
     }
     // The destructor joins: the running tick completed before it returned.
-    QVERIFY(tickFinished.load());
+    MNE_VERIFY(tickFinished.load());
 }
 
 //=============================================================================================================
@@ -758,8 +744,8 @@ void TestSensorStreaming::testStreamCallbacksWithoutEventLoop()
     for (int i = 0; i < 400 && delivered.load() == 0; ++i)
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     stream.setStreamingState(false);
-    QVERIFY(delivered.load() > 0);
-    QCOMPARE(vertexCount.load(), std::size_t(20));
+    MNE_VERIFY(delivered.load() > 0);
+    MNE_COMPARE(vertexCount.load(), std::size_t(20));
 }
 
 //=============================================================================================================
@@ -772,17 +758,15 @@ void TestSensorStreaming::testWorkerMneColormapIsDiverging()
     *mapping << 1.0f, 0.0f, -1.0f;
     worker.setMappingMatrix("head", mapping);
     worker.addData(Eigen::VectorXf::Constant(1, 1.0f));
-    QList<QList<QVariant>> spy;
-    worker.setNewRtSensorColorsCallback(recordInto(spy));
+    std::vector<mne::test::Call> spy;
+    worker.setNewRtSensorColorsCallback(mne::test::record_into(spy));
     worker.streamData();
-    QCOMPARE(spy.count(), 1);
-    const std::vector<uint32_t> colors = spy.takeFirst().at(1).value<std::vector<uint32_t>>();
+    MNE_COMPARE(spy.size(), 1);
+    const std::vector<uint32_t> colors = mne::test::take_first(spy).at<std::vector<uint32_t>>(1);
     const Color zero = mne_analyze_color(0.5);
-    QCOMPARE(colors.at(1), pack_abgr(zero.r, zero.g, zero.b));
+    MNE_COMPARE(colors.at(1), pack_abgr(zero.r, zero.g, zero.b));
 }
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestSensorStreaming)
-
-#include "test_sensor_streaming.moc"
+MNE_TEST_MAIN(TestSensorStreaming, MNE_TEST(testWorkerAddData), MNE_TEST(testWorkerClear), MNE_TEST(testWorkerStreamDataNoMapping), MNE_TEST(testWorkerStreamDataWithMapping), MNE_TEST(testWorkerAveraging), MNE_TEST(testWorkerLooping), MNE_TEST(testWorkerQueueCap), MNE_TEST(testWorkerMappingMatrixDimensionMismatch), MNE_TEST(testWorkerColorOutput), MNE_TEST(testWorkerSymmetricNormalization), MNE_TEST(testWorkerColormapChange), MNE_TEST(testWorkerMneColormapIsDiverging), MNE_TEST(testWorkerSFreq), MNE_TEST(testStreamConstruction), MNE_TEST(testStreamStreamingState), MNE_TEST(testStreamDeliversColors), MNE_TEST(testStreamClearData), MNE_TEST(testEndToEndStreaming), MNE_TEST(testMultipleStreamCycles), MNE_TEST(testEmptyQueueBehavior), MNE_TEST(testPeriodicTaskTicksOnlyWhileRunning), MNE_TEST(testPeriodicTaskDestroyDuringTick), MNE_TEST(testStreamCallbacksWithoutEventLoop))

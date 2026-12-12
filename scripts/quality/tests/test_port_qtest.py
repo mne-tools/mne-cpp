@@ -168,6 +168,11 @@ class ConversionTests(unittest.TestCase):
         self.assertTrue(result.qt_free)
         self.assertEqual(result.text.count('#include "../common/mne_test.h"'), 1)
 
+    def test_moc_include_on_the_last_line_without_a_newline(self) -> None:
+        result = port.convert_source(QT_FREE_TEST.rstrip("\n"))
+        self.assertNotIn(".moc", result.text)
+        self.assertTrue(result.qt_free)
+
     def test_messages_pass_std_string(self) -> None:
         self.assertEqual(port.as_std_string("qPrintable(name)"), "name.toStdString()")
         self.assertEqual(port.as_std_string(" qPrintable(a + b)"), " (a + b).toStdString()")

@@ -505,7 +505,7 @@
       "test_wasm_multi_draw": "QRhi on WebAssembly (WebGL)",
       "test_wasm_multi_pass": "QRhi on WebAssembly (WebGL)"
     },
-    "max_qt_test": 16,
+    "max_qt_test": 10,
     "ceilings": {
       "test_acq_acquisition_device": {
         "qt_free": true
@@ -851,13 +851,7 @@
         "qt_free": true
       },
       "test_electrode_object": {
-        "tokens": 58,
-        "modules": [
-          "Core",
-          "Gui",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_engine_api": {
         "qt_free": true
@@ -1325,12 +1319,7 @@
         "qt_free": true
       },
       "test_report": {
-        "tokens": 71,
-        "modules": [
-          "Core",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_resolution_matrix": {
         "qt_free": true
@@ -1357,21 +1346,10 @@
         "qt_free": true
       },
       "test_sensor_field_mapper": {
-        "tokens": 96,
-        "modules": [
-          "Core",
-          "Gui",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_sensor_streaming": {
-        "tokens": 112,
-        "modules": [
-          "Core",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_setup_forward_model": {
         "qt_free": true
@@ -1389,12 +1367,7 @@
         "qt_free": true
       },
       "test_source_streaming": {
-        "tokens": 75,
-        "modules": [
-          "Core",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_source_token": {
         "qt_free": true
@@ -1502,12 +1475,7 @@
         "qt_test": false
       },
       "test_viz_brain_scene_integration": {
-        "tokens": 502,
-        "modules": [
-          "Core",
-          "Test"
-        ],
-        "qt_test": true
+        "qt_free": true
       },
       "test_viz_brain_scene_view": {
         "qt_free": true

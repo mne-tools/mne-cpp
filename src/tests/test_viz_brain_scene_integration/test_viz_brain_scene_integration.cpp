@@ -10,14 +10,16 @@
  * @brief    Tests of the brain scene of mne_viz with the sample data: BrainSceneView and BrainSceneTree (loading,
  *           transforms, picking, panes, live overlays, streaming), the source estimate and sensor stream sessions,
  *           the interpolation and data workers, BrainSurface, DipoleObject, NetworkObject, SourceEstimateOverlay
- *           and PolylineObject. Everything runs on the CPU; QtTest only drives the tests and the event loop the
- *           worker results are delivered through.
+ *           and PolylineObject. Everything runs on the CPU; a task queue on the test thread stands in for the event
+ *           loop the worker results are delivered through.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/call_recorder.h"
+#include "../common/mne_test.h"
 #include <mne/base/log.h>
 #include <mne/channels/ieeg/ieeg_implantation.h>
 #include <mne/connectivity/network/connectivity_network.h>
@@ -60,12 +62,8 @@
 #include <mne/viz/brain/viewstate.h>
 #include <mne/viz/figures/colormap.h>
 #include <mne/viz/host/settings_store.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtTest>
+#include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -86,6 +84,12 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <format>
+#include <numbers>
+#include <utility>
+#include <cstdint>
+#include <system_error>
+#include <array>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -99,31 +103,16 @@ namespace
 
 constexpr Color kGray{128, 128, 128, 255};
 
-// Records each callback invocation as a row of QVariants, as QSignalSpy does for signals
-template<typename Calls>
-auto recordInto(Calls& calls)
+/** Runs worker results on the test thread when it processes @p receiver, as qt::queued_dispatcher does through the
+ *  event loop. */
+Dispatcher queuedOn(mne::test::TaskQueue& receiver)
 {
-    return [&calls](const auto&... args) {
-        calls.append(QList<QVariant>{QVariant::fromValue(args)...});
-    };
+    return receiver.dispatcher();
 }
 
-/** Runs worker results on the thread of @p receiver through its event loop, as qt::queued_dispatcher does. */
-Dispatcher queuedOn(QObject& receiver)
+std::filesystem::path dataPath(const std::string& relative)
 {
-    return [&receiver](std::function<void()> task) {
-        QMetaObject::invokeMethod(&receiver, std::move(task), Qt::QueuedConnection);
-    };
-}
-
-QString dataDir()
-{
-    return QCoreApplication::applicationDirPath() + QStringLiteral("/../resources/data/mne-cpp-test-data/");
-}
-
-std::filesystem::path dataPath(const QString& relative)
-{
-    return std::filesystem::path((dataDir() + relative).toStdU16String());
+    return mne::executable_dir() / ".." / "resources" / "data" / "mne-cpp-test-data" / mne::path_from_utf8(relative);
 }
 
 RenderSurfaceSize sizeOf(int width, int height)
@@ -201,11 +190,9 @@ mne::BEMSurface boxBem(int id, float half)
  *
  * @brief Tests the brain scene of mne_viz headlessly with the sample data.
  */
-class TestVizBrainSceneIntegration : public QObject
+class TestVizBrainSceneIntegration
 {
-    Q_OBJECT
-
-private slots:
+public:
     //=========================================================================================================
     /**
      * The view's setters and queries work without a host; loaders need a tree; dipoles, sensors and fiducials
@@ -291,29 +278,29 @@ void TestVizBrainSceneIntegration::brainView_constructAndSetters()
     BrainSceneView view;
     view.resize(sizeOf(800, 600));
 
-    QVERIFY(view.viewCount() > 0);
-    QVERIFY(view.isInfoPanelVisible());
-    view.setInitialCameraRotation(Eigen::Quaternionf(Eigen::AngleAxisf(static_cast<float>(M_PI / 2.0), Eigen::Vector3f::UnitY())));
+    MNE_VERIFY(view.viewCount() > 0);
+    MNE_VERIFY(view.isInfoPanelVisible());
+    view.setInitialCameraRotation(Eigen::Quaternionf(Eigen::AngleAxisf(static_cast<float>(std::numbers::pi / 2.0), Eigen::Vector3f::UnitY())));
     view.setVisualizationEditTarget(0);
     view.setInfoPanelVisible(false);
-    QVERIFY(!view.isInfoPanelVisible());
+    MNE_VERIFY(!view.isInfoPanelVisible());
     view.setInfoPanelVisible(true);
-    QVERIFY(view.isInfoPanelVisible());
+    MNE_VERIFY(view.isInfoPanelVisible());
 
     // Without surfaces the per-pane queries still answer
-    QVERIFY(!view.activeSurfaceForTarget(0).empty());
-    QVERIFY(!view.shaderModeForTarget(0).empty());
-    QVERIFY(!view.bemShaderModeForTarget(0).empty());
-    QVERIFY(!view.overlayModeForTarget(0).empty());
-    QVERIFY(!view.megFieldMapOnHeadForTarget(0));
+    MNE_VERIFY(!view.activeSurfaceForTarget(0).empty());
+    MNE_VERIFY(!view.shaderModeForTarget(0).empty());
+    MNE_VERIFY(!view.bemShaderModeForTarget(0).empty());
+    MNE_VERIFY(!view.overlayModeForTarget(0).empty());
+    MNE_VERIFY(!view.megFieldMapOnHeadForTarget(0));
 
     // A missing file and a FIFF file without averages hold no evoked sets
-    QVERIFY(BrainSceneView::probeEvokedSets("/nonexistent/path.fif").empty());
-    QVERIFY(BrainSceneView::probeEvokedSets(dataPath(QStringLiteral("subjects/sample/bem/sample-oct-6-src.fif"))).empty());
+    MNE_VERIFY(BrainSceneView::probeEvokedSets("/nonexistent/path.fif").empty());
+    MNE_VERIFY(BrainSceneView::probeEvokedSets(dataPath(std::string("subjects/sample/bem/sample-oct-6-src.fif"))).empty());
     view.setMegHelmetOverride("");
 
     // Loaders register their data in the tree: without a tree they refuse, a network still renders
-    QTemporaryDir dir;
+    mne::TemporaryDirectory dir;
     mne::ECD ecd;
     ecd.valid = true;
     ecd.time = 0.1f;
@@ -322,22 +309,22 @@ void TestVizBrainSceneIntegration::brainView_constructAndSetters()
     ecd.good = 0.9f;
     mne::Dipole dipoles;
     dipoles.push_back(ecd);
-    const std::filesystem::path dipPath(dir.filePath(QStringLiteral("one.dip")).toStdU16String());
-    QVERIFY(dipoles.save_dipoles_dip(dipPath));
+    const std::filesystem::path dipPath(dir.file_path("one.dip"));
+    MNE_VERIFY(dipoles.save_dipoles_dip(dipPath));
     mne::ConnectivityNetwork network("Coherence");
     network.add_node(Eigen::Vector3f::Zero());
     network.add_node(Eigen::Vector3f::Constant(0.01f));
     network.add_edge(mne::NetworkEdge(0, 1, Eigen::MatrixXd::Constant(1, 1, 0.5)));
     // Nodes of an unknown frame are not drawn; these stand on the surfaces, in MRI coordinates
-    QVERIFY(!view.loadNetwork(network, "Coherence"));
+    MNE_VERIFY(!view.loadNetwork(network, "Coherence"));
     network.set_frame(FIFFV_COORD_MRI);
-    const std::filesystem::path avePath = dataPath(QStringLiteral("MEG/sample/sample_audvis-ave.fif"));
-    const std::filesystem::path fwdPath = dataPath(QStringLiteral("Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif"));
-    const std::filesystem::path transPath = dataPath(QStringLiteral("MEG/sample/all-trans.fif"));
-    QVERIFY(!view.loadSensors(avePath));
-    QVERIFY(!view.loadDipoles(dipPath));
-    QVERIFY(!view.loadSourceSpace(fwdPath));
-    QVERIFY(view.loadNetwork(network, "Coherence"));
+    const std::filesystem::path avePath = dataPath(std::string("MEG/sample/sample_audvis-ave.fif"));
+    const std::filesystem::path fwdPath = dataPath(std::string("Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif"));
+    const std::filesystem::path transPath = dataPath(std::string("MEG/sample/all-trans.fif"));
+    MNE_VERIFY(!view.loadSensors(avePath));
+    MNE_VERIFY(!view.loadDipoles(dipPath));
+    MNE_VERIFY(!view.loadSourceSpace(fwdPath));
+    MNE_VERIFY(view.loadNetwork(network, "Coherence"));
 
     // Dipoles alone frame the camera: the view centre looks at an off-axis dipole
     {
@@ -345,53 +332,53 @@ void TestVizBrainSceneIntegration::brainView_constructAndSetters()
         offAxis.rd = Eigen::Vector3f(0.08f, 0.06f, 0.05f);
         mne::Dipole offAxisSet;
         offAxisSet.push_back(offAxis);
-        const std::filesystem::path offAxisPath(dir.filePath(QStringLiteral("off-axis.dip")).toStdU16String());
-        QVERIFY(offAxisSet.save_dipoles_dip(offAxisPath));
+        const std::filesystem::path offAxisPath(dir.file_path("off-axis.dip"));
+        MNE_VERIFY(offAxisSet.save_dipoles_dip(offAxisPath));
         BrainSceneTree dipTree;
         BrainSceneView dipView;
         dipView.setTree(&dipTree);
         dipView.resize(sizeOf(800, 600));
         dipView.showSingleView();
         dipView.setDipoleVisible(true);
-        QVERIFY(dipView.loadDipoles(offAxisPath));
+        MNE_VERIFY(dipView.loadDipoles(offAxisPath));
         std::string hovered;
         dipView.callbacks().hovered_region_changed = [&](const std::string& name) {
             hovered = name;
         };
         dipView.castRay(Point{400, 300});
-        QVERIFY(!hovered.empty());
+        MNE_VERIFY(!hovered.empty());
     }
 
     BrainSceneTree tree;
     BrainSceneView modelView;
     modelView.setTree(&tree);
     modelView.resize(sizeOf(800, 600));
-    QVERIFY(modelView.loadDipoles(dipPath));
-    QVERIFY(modelView.loadSensors(avePath));
-    QVERIFY(modelView.loadNetwork(network, "Coherence"));
-    QVERIFY(tree.children(-1).size() >= 3);
+    MNE_VERIFY(modelView.loadDipoles(dipPath));
+    MNE_VERIFY(modelView.loadSensors(avePath));
+    MNE_VERIFY(modelView.loadNetwork(network, "Coherence"));
+    MNE_VERIFY(tree.children(-1).size() >= 3);
 
     // Cardinal fiducials come in head coordinates, in MRI ones once the head <-> MRI transform is loaded
     // (MNE-Python: apply_trans(invert_transform(mri_head_t), dig[k]["r"]))
     std::map<int, mne::Position> fiducials = modelView.cardinalFiducials();
-    QCOMPARE(fiducials.size(), std::size_t(3));
-    QVERIFY(std::fabs(fiducials[FIFFV_POINT_LPA].r().x() + 0.07137661f) < 1e-6f);
-    QCOMPARE(fiducials[FIFFV_POINT_LPA].frame(), FIFFV_COORD_HEAD);
-    QVERIFY(!modelView.loadTransformation(std::filesystem::path(dir.filePath(QStringLiteral("missing-trans.fif")).toStdU16String())));
-    QVERIFY(modelView.loadTransformation(transPath));
+    MNE_COMPARE(fiducials.size(), std::size_t(3));
+    MNE_VERIFY(std::fabs(fiducials[FIFFV_POINT_LPA].r().x() + 0.07137661f) < 1e-6f);
+    MNE_COMPARE(fiducials[FIFFV_POINT_LPA].frame(), FIFFV_COORD_HEAD);
+    MNE_VERIFY(!modelView.loadTransformation(std::filesystem::path(dir.file_path("missing-trans.fif"))));
+    MNE_VERIFY(modelView.loadTransformation(transPath));
     // The helmet follows the transform in either order of loading, into MRI coordinates
     {
         BrainSceneTree laterTree;
         BrainSceneView later;
         later.setTree(&laterTree);
-        QVERIFY(later.loadTransformation(transPath));
-        QVERIFY(later.loadSensors(avePath));
+        MNE_VERIFY(later.loadTransformation(transPath));
+        MNE_VERIFY(later.loadSensors(avePath));
         const Eigen::MatrixX3f before = modelView.surfaces().at("sens_surface_meg")->vertexPositions();
         const Eigen::MatrixX3f after = later.surfaces().at("sens_surface_meg")->vertexPositions();
-        QCOMPARE(after.rows(), before.rows());
-        QVERIFY((after - before).cwiseAbs().maxCoeff() < 1e-6f);
+        MNE_COMPARE(after.rows(), before.rows());
+        MNE_VERIFY((after - before).cwiseAbs().maxCoeff() < 1e-6f);
         later.clearTransformation();
-        QVERIFY((later.surfaces().at("sens_surface_meg")->vertexPositions() - before).rowwise().norm().mean() > 0.01f);
+        MNE_VERIFY((later.surfaces().at("sens_surface_meg")->vertexPositions() - before).rowwise().norm().mean() > 0.01f);
     }
     // The dipole (head coordinates) follows the transform like the sensors: a ray through the view centre
     // picks it only where MNE-Python's apply_trans puts head (0, 0, 50) mm, 41 mm from the untransformed spot
@@ -406,31 +393,31 @@ void TestVizBrainSceneIntegration::brainView_constructAndSetters()
         modelView.castRay(Point{400, 300});
         return hovered.starts_with("Dipoles");
     };
-    QVERIFY(dipoleHitAt(Eigen::Vector3f(0.00381462f, -0.01784828f, 0.0130306f)));
-    QVERIFY(!dipoleHitAt(Eigen::Vector3f(0.0f, 0.0f, 0.05f)));
+    MNE_VERIFY(dipoleHitAt(Eigen::Vector3f(0.00381462f, -0.01784828f, 0.0130306f)));
+    MNE_VERIFY(!dipoleHitAt(Eigen::Vector3f(0.0f, 0.0f, 0.05f)));
     modelView.clearTransformation();
-    QVERIFY(dipoleHitAt(Eigen::Vector3f(0.0f, 0.0f, 0.05f)));
+    MNE_VERIFY(dipoleHitAt(Eigen::Vector3f(0.0f, 0.0f, 0.05f)));
     // Hiding the dipole set in the tree hides it
     const std::vector<int> dipoleNodes = nodesOf(tree, BrainSceneTree::Kind::Dipoles);
-    QCOMPARE(dipoleNodes.size(), std::size_t(1));
+    MNE_COMPARE(dipoleNodes.size(), std::size_t(1));
     const int dipoleNode = dipoleNodes.front();
-    QVERIFY(!dipoleHitAt(Eigen::Vector3f(0.00381462f, -0.01784828f, 0.0130306f)));
+    MNE_VERIFY(!dipoleHitAt(Eigen::Vector3f(0.00381462f, -0.01784828f, 0.0130306f)));
     tree.setVisible(dipoleNode, false);
-    QVERIFY(!dipoleHitAt(Eigen::Vector3f(0.0f, 0.0f, 0.05f)));
+    MNE_VERIFY(!dipoleHitAt(Eigen::Vector3f(0.0f, 0.0f, 0.05f)));
     tree.setVisible(dipoleNode, true);
-    QVERIFY(dipoleHitAt(Eigen::Vector3f(0.0f, 0.0f, 0.05f)));
+    MNE_VERIFY(dipoleHitAt(Eigen::Vector3f(0.0f, 0.0f, 0.05f)));
     // The node transform moves the dipoles in head coordinates, before head -> MRI:
     // MNE-Python apply_trans puts head (0, 0, 150) mm at MRI (7.3, -76.1, 94.2) mm
     Eigen::Matrix4f shift = Eigen::Matrix4f::Identity();
     shift(2, 3) = 0.1f;
     tree.setTransform(dipoleNode, shift);
-    QVERIFY(!dipoleHitAt(Eigen::Vector3f(0.0f, 0.0f, 0.05f)));
-    QVERIFY(dipoleHitAt(Eigen::Vector3f(0.0f, 0.0f, 0.15f)));
-    QVERIFY(modelView.loadTransformation(transPath));
-    QVERIFY(!dipoleHitAt(Eigen::Vector3f(0.00381462f, -0.01784828f, 0.0130306f)));
-    QVERIFY(dipoleHitAt(Eigen::Vector3f(0.00730404f, -0.07614912f, 0.09420224f)));
+    MNE_VERIFY(!dipoleHitAt(Eigen::Vector3f(0.0f, 0.0f, 0.05f)));
+    MNE_VERIFY(dipoleHitAt(Eigen::Vector3f(0.0f, 0.0f, 0.15f)));
+    MNE_VERIFY(modelView.loadTransformation(transPath));
+    MNE_VERIFY(!dipoleHitAt(Eigen::Vector3f(0.00381462f, -0.01784828f, 0.0130306f)));
+    MNE_VERIFY(dipoleHitAt(Eigen::Vector3f(0.00730404f, -0.07614912f, 0.09420224f)));
     tree.setTransform(dipoleNode, Eigen::Matrix4f::Identity());
-    QVERIFY(dipoleHitAt(Eigen::Vector3f(0.00381462f, -0.01784828f, 0.0130306f)));
+    MNE_VERIFY(dipoleHitAt(Eigen::Vector3f(0.00381462f, -0.01784828f, 0.0130306f)));
     modelView.clearCameraFocusOverride();
 
     fiducials = modelView.cardinalFiducials();
@@ -438,32 +425,32 @@ void TestVizBrainSceneIntegration::brainView_constructAndSetters()
                                                   {FIFFV_POINT_NASION, Eigen::Vector3f(0.00337909f, 0.09465942f, 0.03225918f)},
                                                   {FIFFV_POINT_RPA, Eigen::Vector3f(0.07728562f, 0.01205367f, -0.03024882f)}};
     for (const auto& [kind, position] : expected) {
-        QVERIFY2((fiducials[kind].r() - position).norm() < 1e-6f && fiducials[kind].frame() == FIFFV_COORD_MRI, qPrintable(QString::number(kind)));
+        MNE_VERIFY2((fiducials[kind].r() - position).norm() < 1e-6f && fiducials[kind].frame() == FIFFV_COORD_MRI, std::format("{}", kind));
     }
     modelView.clearTransformation();
-    QVERIFY(std::fabs(modelView.cardinalFiducials()[FIFFV_POINT_LPA].r().x() + 0.07137661f) < 1e-6f);
+    MNE_VERIFY(std::fabs(modelView.cardinalFiducials()[FIFFV_POINT_LPA].r().x() + 0.07137661f) < 1e-6f);
 
     // The head <-> MRI transform is found wherever it sits in the file; a file without one is refused
     mne::TransformSet allTrans;
-    QVERIFY(read_trans_chain(transPath, allTrans) > 0);
+    MNE_VERIFY(read_trans_chain(transPath, allTrans) > 0);
     const mne::Transform devHead(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, Eigen::Matrix3f::Identity(), Eigen::Vector3f(0.0f, 0.0f, 0.04f));
-    const QString reordered = dir.filePath(QStringLiteral("mri-head-first-trans.fif"));
-    const QString devOnly = dir.filePath(QStringLiteral("dev-head-trans.fif"));
-    for (const QString& path : {reordered, devOnly}) {
-        auto stream = mne::FIFFStream::start_file(path.toStdU16String());
-        QVERIFY(stream);
+    const std::string reordered = mne::utf8_from_path(dir.file_path("mri-head-first-trans.fif"));
+    const std::string devOnly = mne::utf8_from_path(dir.file_path("dev-head-trans.fif"));
+    for (const std::string& path : {reordered, devOnly}) {
+        auto stream = mne::FIFFStream::start_file(path);
+        MNE_VERIFY(stream);
         if (path == reordered) {
             stream->write_coord_trans(allTrans.head_surf_RAS_t.inverted());
         }
         stream->write_coord_trans(devHead);
         stream->end_file();
     }
-    QVERIFY(modelView.loadTransformation(std::filesystem::path(reordered.toStdU16String())));
+    MNE_VERIFY(modelView.loadTransformation(std::filesystem::path(reordered)));
     fiducials = modelView.cardinalFiducials();
     for (const auto& [kind, position] : expected) {
-        QVERIFY2((fiducials[kind].r() - position).norm() < 1e-6f && fiducials[kind].frame() == FIFFV_COORD_MRI, qPrintable(QString::number(kind)));
+        MNE_VERIFY2((fiducials[kind].r() - position).norm() < 1e-6f && fiducials[kind].frame() == FIFFV_COORD_MRI, std::format("{}", kind));
     }
-    QVERIFY(!modelView.loadTransformation(std::filesystem::path(devOnly.toStdU16String())));
+    MNE_VERIFY(!modelView.loadTransformation(std::filesystem::path(devOnly)));
 }
 
 //=============================================================================================================
@@ -478,14 +465,14 @@ void TestVizBrainSceneIntegration::brainView_multiViewApi()
     view.setViewCount(1);
     view.setViewCount(2);
     view.setViewCount(4);
-    QCOMPARE(view.viewCount(), 4);
+    MNE_COMPARE(view.viewCount(), 4);
     view.resetMultiViewLayout();
 
     view.setViewportEnabled(0, true);
     view.setViewportEnabled(0, false);
-    QVERIFY(!view.isViewportEnabled(0));
+    MNE_VERIFY(!view.isViewportEnabled(0));
     view.setViewportCameraPreset(0, 1);
-    QCOMPARE(view.viewportCameraPreset(0), 1);
+    MNE_COMPARE(view.viewportCameraPreset(0), 1);
 
     // Dragging the vertical splitter of the 2x2 layout from the centre to 500 px moves the pane boundary:
     // x = 450 then lies in the first pane instead of the second, also in a view opened afterwards
@@ -496,7 +483,7 @@ void TestVizBrainSceneIntegration::brainView_multiViewApi()
         click(target, x, y);
         return target.visualizationEditTarget();
     };
-    QCOMPARE(paneAt(view, 450, 100), 1);
+    MNE_COMPARE(paneAt(view, 450, 100), 1);
     int clicked = 0;
     view.callbacks().surface_point_clicked = [&](const Eigen::Vector3f&) {
         ++clicked;
@@ -504,13 +491,13 @@ void TestVizBrainSceneIntegration::brainView_multiViewApi()
     view.handle_pointer(pointer(PointerEvent::Type::Press, 400, 100, MouseButtons::Left));
     view.handle_pointer(pointer(PointerEvent::Type::Move, 500, 100, MouseButtons::Left));
     view.handle_pointer(pointer(PointerEvent::Type::Release, 500, 100, MouseButtons::None));
-    QCOMPARE(clicked, 0);
+    MNE_COMPARE(clicked, 0);
     BrainSceneView reopened(immediate_dispatcher(), &settings);
     reopened.resize(sizeOf(800, 600));
-    QCOMPARE(paneAt(reopened, 450, 100), 0);
-    QCOMPARE(paneAt(view, 450, 100), 0);
+    MNE_COMPARE(paneAt(reopened, 450, 100), 0);
+    MNE_COMPARE(paneAt(view, 450, 100), 0);
     view.resetMultiViewLayout();
-    QCOMPARE(paneAt(view, 450, 100), 1);
+    MNE_COMPARE(paneAt(view, 450, 100), 1);
     view.showSingleView();
 }
 
@@ -527,18 +514,18 @@ void TestVizBrainSceneIntegration::brainView_appearanceSetters()
 
     view.setShaderMode("Holographic");
     view.setShaderMode("Standard");
-    QCOMPARE(shaders.size(), std::size_t(2));
-    QCOMPARE(view.shaderModeForTarget(-1), std::string("Standard"));
+    MNE_COMPARE(shaders.size(), std::size_t(2));
+    MNE_COMPARE(view.shaderModeForTarget(-1), std::string("Standard"));
     view.setBemShaderMode("Holographic");
     view.syncBemShadersToBrainShaders();
-    QCOMPARE(view.bemShaderModeForTarget(-1), std::string("Standard"));
+    MNE_COMPARE(view.bemShaderModeForTarget(-1), std::string("Standard"));
 
     view.setActiveSurface("inflated");
-    QCOMPARE(view.activeSurfaceForTarget(-1), std::string("inflated"));
+    MNE_COMPARE(view.activeSurfaceForTarget(-1), std::string("inflated"));
     view.setActiveSurface("orig");
     view.setVisualizationMode("Annotation");
     view.setVisualizationMode("Surface");
-    QCOMPARE(view.overlayModeForTarget(-1), std::string("Surface"));
+    MNE_COMPARE(view.overlayModeForTarget(-1), std::string("Surface"));
 
     view.setHemiVisible(0, true);
     view.setHemiVisible(1, false);
@@ -548,23 +535,24 @@ void TestVizBrainSceneIntegration::brainView_appearanceSetters()
     view.setSensorTransEnabled(false);
     view.setDipoleVisible(false);
     view.setNetworkVisible(false);
-    QVERIFY(!view.objectVisibleForTarget("network", -1));
+    MNE_VERIFY(!view.objectVisibleForTarget("network", -1));
     view.setNetworkThreshold(0.5);
     view.setNetworkColormap("Jet");
     view.setLightingEnabled(true);
     view.setLightingEnabled(false);
 
     // Screenshots render on the CPU, so they are written without a GPU, creating missing folders
-    QTemporaryDir shots;
-    const QString shot = shots.filePath(QStringLiteral("sub/view.png"));
-    QVERIFY(view.takeScreenshot(std::filesystem::path(shot.toStdU16String())));
-    QVERIFY(QFileInfo::exists(shot));
-    QDir(shots.filePath(QStringLiteral("sub"))).removeRecursively();
-    const QString cwd = QDir::currentPath();
-    QDir::setCurrent(shots.path());
-    QVERIFY(view.saveSnapshot());
-    QVERIFY(!QDir(shots.path()).isEmpty());
-    QDir::setCurrent(cwd);
+    mne::TemporaryDirectory shots;
+    const std::filesystem::path shot = shots.file_path("sub/view.png");
+    MNE_VERIFY(view.takeScreenshot(shot));
+    MNE_VERIFY(std::filesystem::exists(shot));
+    std::error_code removed;
+    std::filesystem::remove_all(shots.file_path("sub"), removed);
+    const std::filesystem::path cwd = std::filesystem::current_path();
+    std::filesystem::current_path(shots.path());
+    MNE_VERIFY(view.saveSnapshot());
+    MNE_VERIFY(!std::filesystem::is_empty(shots.path()));
+    std::filesystem::current_path(cwd);
 }
 
 //=============================================================================================================
@@ -572,11 +560,11 @@ void TestVizBrainSceneIntegration::brainView_appearanceSetters()
 void TestVizBrainSceneIntegration::brainSceneTree_objects()
 {
     BrainSceneTree tree;
-    QCOMPARE(tree.count(), 0);
+    MNE_COMPARE(tree.count(), 0);
 
     // Empty input adds nothing
-    QCOMPARE(tree.addDigitizerData({}).value(), -1);
-    QCOMPARE(tree.count(), 0);
+    MNE_COMPARE(tree.addDigitizerData({}).value(), -1);
+    MNE_COMPARE(tree.count(), 0);
 
     // One point of each kind: a category node each, the points counted together
     std::vector<mne::DigPoint> points;
@@ -598,55 +586,55 @@ void TestVizBrainSceneIntegration::brainSceneTree_objects()
     // Points of another frame than head or MRI, or of two frames, are not placed
     std::vector<mne::DigPoint> mixed = points;
     mixed.back().coord_frame = FIFFV_COORD_MRI;
-    QVERIFY(!tree.addDigitizerData(mixed).has_value());
+    MNE_VERIFY(!tree.addDigitizerData(mixed).has_value());
     mixed.assign(1, points.front());
     mixed.front().coord_frame = FIFFV_COORD_DEVICE;
-    QVERIFY(!tree.addDigitizerData(mixed).has_value());
-    QCOMPARE(tree.count(), 0);
-    QVERIFY(tree.addDigitizerData(points).value() >= 0);
+    MNE_VERIFY(!tree.addDigitizerData(mixed).has_value());
+    MNE_COMPARE(tree.count(), 0);
+    MNE_VERIFY(tree.addDigitizerData(points).value() >= 0);
     const std::vector<int> categories = nodesOf(tree, BrainSceneTree::Kind::Digitizer);
-    QCOMPARE(categories.size(), std::size_t(4));
+    MNE_COMPARE(categories.size(), std::size_t(4));
     std::size_t total = 0;
     for (const int id : categories) {
         const auto* data = std::get_if<BrainSceneTree::PointData>(&tree.node(id).payload);
-        QVERIFY(data);
+        MNE_VERIFY(data);
         total += data->positions.size();
     }
-    QCOMPARE(total, std::size_t(5));
+    MNE_COMPARE(total, std::size_t(5));
 
     // Sensors group under their type; an empty list adds only the group
     const int megGroup = tree.addSensors("MEG", {}, FIFFV_COORD_HEAD).value();
-    QVERIFY(megGroup >= 0);
-    QVERIFY(tree.children(megGroup).empty());
+    MNE_VERIFY(megGroup >= 0);
+    MNE_VERIFY(tree.children(megGroup).empty());
     BrainSceneTree::Sensor sensor;
     sensor.name = "Sensor1";
-    QVERIFY(!tree.addSensors("MEG", std::vector<BrainSceneTree::Sensor>{sensor}, FIFFV_COORD_DEVICE).has_value());
+    MNE_VERIFY(!tree.addSensors("MEG", std::vector<BrainSceneTree::Sensor>{sensor}, FIFFV_COORD_DEVICE).has_value());
     const int eegGroup = tree.addSensors("EEG", std::vector<BrainSceneTree::Sensor>{sensor}, FIFFV_COORD_HEAD).value();
-    QCOMPARE(tree.children(eegGroup).size(), std::size_t(1));
-    QCOMPARE(tree.text(tree.children(eegGroup).front()), std::string("Sensor1"));
-    QCOMPARE(nodesOf(tree, BrainSceneTree::Kind::Sensor).size(), std::size_t(1));
+    MNE_COMPARE(tree.children(eegGroup).size(), std::size_t(1));
+    MNE_COMPARE(tree.text(tree.children(eegGroup).front()), std::string("Sensor1"));
+    MNE_COMPARE(nodesOf(tree, BrainSceneTree::Kind::Sensor).size(), std::size_t(1));
 
     // BEM surfaces group under their subject
     mne::BEMSurface head;
     head.id = 4;
     const int headNode = tree.addBemSurface("SubjectA", "head", head);
-    QVERIFY(headNode >= 0);
-    QCOMPARE(tree.text(headNode), std::string("head"));
+    MNE_VERIFY(headNode >= 0);
+    MNE_COMPARE(tree.text(headNode), std::string("head"));
     mne::BEMSurface outer;
     outer.id = 3;
     tree.addBemSurface("SubjectA", "outer_skull", outer);
     mne::BEMSurface unknown;
     unknown.id = 99;
     tree.addBemSurface("SubjectB", "unknown_bem", unknown);
-    QCOMPARE(nodesOf(tree, BrainSceneTree::Kind::BEM).size(), std::size_t(3));
-    QCOMPARE(tree.parent(headNode), tree.find({"SubjectA"}));
+    MNE_COMPARE(nodesOf(tree, BrainSceneTree::Kind::BEM).size(), std::size_t(3));
+    MNE_COMPARE(tree.parent(headNode), tree.find({"SubjectA"}));
 
     // Networks keep their name, or a default one
     mne::ConnectivityNetwork coherence("Coherence");
     const int netNode = tree.addNetwork(coherence, "TestNet");
-    QVERIFY(netNode >= 0);
-    QCOMPARE(tree.text(netNode), std::string("TestNet"));
-    QVERIFY(tree.addNetwork(mne::ConnectivityNetwork("PLV"), "") >= 0);
+    MNE_VERIFY(netNode >= 0);
+    MNE_COMPARE(tree.text(netNode), std::string("TestNet"));
+    MNE_VERIFY(tree.addNetwork(mne::ConnectivityNetwork("PLV"), "") >= 0);
 
     // Empty dipole sets and source spaces are accepted without objects to show
     tree.addDipoles(mne::Dipole());
@@ -655,12 +643,12 @@ void TestVizBrainSceneIntegration::brainSceneTree_objects()
     // Visibility cascades to the children; removal takes the subtree
     const int subject = tree.find({"SubjectA"});
     tree.setVisible(subject, false);
-    QVERIFY(!tree.node(headNode).visible);
+    MNE_VERIFY(!tree.node(headNode).visible);
     tree.remove(subject);
-    QVERIFY(!tree.contains(headNode));
-    QCOMPARE(nodesOf(tree, BrainSceneTree::Kind::BEM).size(), std::size_t(1));
+    MNE_VERIFY(!tree.contains(headNode));
+    MNE_COMPARE(nodesOf(tree, BrainSceneTree::Kind::BEM).size(), std::size_t(1));
     tree.clear();
-    QCOMPARE(tree.count(), 0);
+    MNE_COMPARE(tree.count(), 0);
 }
 
 //=============================================================================================================
@@ -682,32 +670,32 @@ void TestVizBrainSceneIntegration::brainView_pickLabels()
     tree.addBemSurface("sample", "BEM", boxBem(FIFFV_BEM_SURF_ID_BRAIN, 0.04f));
     view.setCameraFocusOverride(Eigen::Vector3f::Zero(), 0.2f);
     click(view, 400, 300);
-    QCOMPARE(hovered, std::string("BEM: Head"));
-    QCOMPARE(view.lastPick().kind, PickKind::Bem);
-    QCOMPARE(view.lastPick().label, std::string("BEM: Head"));
+    MNE_COMPARE(hovered, std::string("BEM: Head"));
+    MNE_COMPARE(view.lastPick().kind, PickKind::Bem);
+    MNE_COMPARE(view.lastPick().label, std::string("BEM: Head"));
 
     // Hidden surfaces are not picked; a ray beside the boxes misses
     tree.setVisible(outer, false);
     view.castRay(Point{400, 300});
-    QCOMPARE(hovered, std::string("BEM: Inner skull"));
+    MNE_COMPARE(hovered, std::string("BEM: Inner skull"));
     // The compartment name reaches the head whatever the node is called
     tree.setVisible(outer, true);
     view.setBemVisible("head", false);
     view.castRay(Point{400, 300});
-    QCOMPARE(hovered, std::string("BEM: Inner skull"));
+    MNE_COMPARE(hovered, std::string("BEM: Inner skull"));
     view.setBemVisible("head", true);
     tree.setVisible(outer, false);
     view.castRay(Point{2, 2});
-    QVERIFY(hovered.empty());
+    MNE_VERIFY(hovered.empty());
 
     // The geometry answers world rays directly, from the head even when it is hidden: the outer box face at z = 0.08
     Eigen::Vector3f hit;
-    QVERIFY(view.intersectWorldRay(Eigen::Vector3f(0.01f, 0.01f, 1.0f), Eigen::Vector3f(0.0f, 0.0f, -1.0f), hit));
-    QVERIFY((hit - Eigen::Vector3f(0.01f, 0.01f, 0.08f)).norm() < 1e-5f);
+    MNE_VERIFY(view.intersectWorldRay(Eigen::Vector3f(0.01f, 0.01f, 1.0f), Eigen::Vector3f(0.0f, 0.0f, -1.0f), hit));
+    MNE_VERIFY((hit - Eigen::Vector3f(0.01f, 0.01f, 0.08f)).norm() < 1e-5f);
     view.clearBem();
     view.castRay(Point{400, 300});
-    QVERIFY(hovered.empty());
-    QVERIFY(!view.intersectWorldRay(Eigen::Vector3f(0.01f, 0.01f, 1.0f), Eigen::Vector3f(0.0f, 0.0f, -1.0f), hit));
+    MNE_VERIFY(hovered.empty());
+    MNE_VERIFY(!view.intersectWorldRay(Eigen::Vector3f(0.01f, 0.01f, 1.0f), Eigen::Vector3f(0.0f, 0.0f, -1.0f), hit));
 }
 
 //=============================================================================================================
@@ -721,14 +709,14 @@ void TestVizBrainSceneIntegration::brainView_liveOverlays()
         return view.intersectWorldRay(Eigen::Vector3f(-1.0f, 0.0f, z), Eigen::Vector3f(1.0f, 0.0f, 0.0f), hit) && std::fabs(hit.z() - z) < 1e-3f;
     };
     const Color yellow{255, 255, 0, 255};
-    QVERIFY(!hitAtZ(0.15f));
+    MNE_VERIFY(!hitAtZ(0.15f));
     view.setLiveRay(Eigen::Vector3f(0.0f, 0.0f, 0.1f), Eigen::Vector3f(0.0f, 0.0f, 0.2f), yellow, 0.002f);
-    QVERIFY(hitAtZ(0.15f));
+    MNE_VERIFY(hitAtZ(0.15f));
     view.setLiveRay(Eigen::Vector3f(0.0f, 0.0f, 0.3f), Eigen::Vector3f(0.0f, 0.0f, 0.4f), yellow, 0.002f);
-    QVERIFY(!hitAtZ(0.15f));
-    QVERIFY(hitAtZ(0.35f));
+    MNE_VERIFY(!hitAtZ(0.15f));
+    MNE_VERIFY(hitAtZ(0.35f));
     view.clearLiveRay();
-    QVERIFY(!hitAtZ(0.35f));
+    MNE_VERIFY(!hitAtZ(0.35f));
 
     BrainMarker marker;
     marker.position = Eigen::Vector3f(0.0f, 0.0f, 0.5f);
@@ -737,22 +725,22 @@ void TestVizBrainSceneIntegration::brainView_liveOverlays()
     view.setLiveMarkers({marker});
     marker.position = Eigen::Vector3f(0.0f, 0.0f, 0.6f);
     view.setStaticMarkers({marker});
-    QVERIFY(hitAtZ(0.5f) && hitAtZ(0.6f));
+    MNE_VERIFY(hitAtZ(0.5f) && hitAtZ(0.6f));
     view.clearLiveMarkers();
-    QVERIFY(!hitAtZ(0.5f) && hitAtZ(0.6f));
+    MNE_VERIFY(!hitAtZ(0.5f) && hitAtZ(0.6f));
     view.clearStaticMarkers();
-    QVERIFY(!hitAtZ(0.6f));
+    MNE_VERIFY(!hitAtZ(0.6f));
 
     view.setProbeVisualization(Eigen::Vector3f(0.0f, 0.0f, 0.7f), Eigen::Vector3f(0.0f, 0.0f, 1.0f), 0.05f, Color{0, 0, 255, 255},
                                Color{0, 255, 255, 255}, Eigen::Quaternionf::Identity());
-    QVERIFY(hitAtZ(0.68f)); // the shaft runs back from the tip against the direction
+    MNE_VERIFY(hitAtZ(0.68f)); // the shaft runs back from the tip against the direction
     view.clearProbeVisualization();
-    QVERIFY(!hitAtZ(0.68f));
+    MNE_VERIFY(!hitAtZ(0.68f));
 
     // Video overlay settings are clamped to sane ranges and take effect when enabled
-    QVERIFY(!view.isVideoOverlayEnabled());
+    MNE_VERIFY(!view.isVideoOverlayEnabled());
     view.setVideoOverlayEnabled(true);
-    QVERIFY(view.isVideoOverlayEnabled());
+    MNE_VERIFY(view.isVideoOverlayEnabled());
     view.setVideoOverlaySize(-1.0f);
     view.setVideoOverlayOpacity(2.0f);
     view.setVideoDepthScale(-0.5f);
@@ -763,9 +751,9 @@ void TestVizBrainSceneIntegration::brainView_liveOverlays()
     view.pushVideoOverlayFrame(solid(8, 4, Color{0, 255, 0, 255}));
     view.pushVideoDepthFrame(solid(8, 4, Color{128, 128, 128, 255}));
     view.resize(sizeOf(160, 120));
-    QVERIFY(!view.snapshot(160, 120).rgba.empty());
+    MNE_VERIFY(!view.snapshot(160, 120).rgba.empty());
     view.setVideoOverlayEnabled(false);
-    QVERIFY(!view.isVideoOverlayEnabled());
+    MNE_VERIFY(!view.isVideoOverlayEnabled());
 }
 
 //=============================================================================================================
@@ -775,17 +763,17 @@ void TestVizBrainSceneIntegration::brainView_streamingApi()
     BrainSceneView view;
 
     // Source estimate queries return defaults when no estimate is loaded
-    QCOMPARE(view.stcNumTimePoints(), 0);
-    QCOMPARE(view.closestStcIndex(0.0f), -1);
+    MNE_COMPARE(view.stcNumTimePoints(), 0);
+    MNE_COMPARE(view.closestStcIndex(0.0f), -1);
     view.setTimePoint(0);
     view.setSourceColormap("Jet");
     view.setSourceColormap("Hot");
     view.setSourceThresholds(0.1f, 0.5f, 1.0f);
 
     // Real-time source streaming needs a loaded estimate
-    QVERIFY(!view.isRealtimeStreaming());
+    MNE_VERIFY(!view.isRealtimeStreaming());
     view.startRealtimeStreaming();
-    QVERIFY(!view.isRealtimeStreaming());
+    MNE_VERIFY(!view.isRealtimeStreaming());
     view.stopRealtimeStreaming();
     view.pushRealtimeSourceData(Eigen::VectorXd(0));
     view.setRealtimeInterval(50);
@@ -793,9 +781,9 @@ void TestVizBrainSceneIntegration::brainView_streamingApi()
     view.setRealtimeLooping(true);
 
     // Real-time sensor streaming needs a sensor field
-    QVERIFY(!view.isRealtimeSensorStreaming());
+    MNE_VERIFY(!view.isRealtimeSensorStreaming());
     view.startRealtimeSensorStreaming("MEG");
-    QVERIFY(!view.isRealtimeSensorStreaming());
+    MNE_VERIFY(!view.isRealtimeSensorStreaming());
     view.stopRealtimeSensorStreaming();
     view.pushRealtimeSensorData(Eigen::VectorXf());
     view.setRealtimeSensorInterval(50);
@@ -811,17 +799,17 @@ void TestVizBrainSceneIntegration::brainView_streamingApi()
     view.setMegFieldMapOnHead(false);
     view.setMegFieldMapOnHead(true);
     view.setSensorFieldColormap("Jet");
-    QCOMPARE(view.closestSensorFieldIndex(0.0f), -1);
+    MNE_COMPARE(view.closestSensorFieldIndex(0.0f), -1);
     float tmin = 0.0f;
     float tmax = 0.0f;
-    QVERIFY(!view.sensorFieldTimeRange(tmin, tmax));
+    MNE_VERIFY(!view.sensorFieldTimeRange(tmin, tmax));
     view.setSourceSpaceVisible(true);
     view.setSourceSpaceVisible(false);
     view.setViewCount(3);
-    QCOMPARE(view.viewCount(), 3);
+    MNE_COMPARE(view.viewCount(), 3);
 
     // With a scalp in the tree the sample EEG field maps onto it and streams live
-    QObject receiver;
+    mne::test::TaskQueue receiver;
     BrainSceneTree tree;
     BrainSceneView fieldView(queuedOn(receiver));
     fieldView.setTree(&tree);
@@ -832,36 +820,36 @@ void TestVizBrainSceneIntegration::brainView_streamingApi()
     scalp.itris.resize(4, 3);
     scalp.itris << 0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4;
     tree.addBemSurface("sample", "head", scalp);
-    const std::filesystem::path avePath = dataPath(QStringLiteral("MEG/sample/sample_audvis-ave.fif"));
-    QCOMPARE(BrainSceneView::probeEvokedSets(avePath).size(), std::size_t(4));
-    QList<QList<QVariant>> loaded;
-    fieldView.callbacks().sensor_field_loaded = recordInto(loaded);
-    QVERIFY(fieldView.loadSensorField(avePath, 0));
-    QCOMPARE(loaded.size(), 1);
-    QVERIFY(fieldView.sensorFieldTimeRange(tmin, tmax));
-    QVERIFY(tmin < 0.0f && tmax > 0.0f);
+    const std::filesystem::path avePath = dataPath(std::string("MEG/sample/sample_audvis-ave.fif"));
+    MNE_COMPARE(BrainSceneView::probeEvokedSets(avePath).size(), std::size_t(4));
+    std::vector<mne::test::Call> loaded;
+    fieldView.callbacks().sensor_field_loaded = mne::test::record_into(loaded);
+    MNE_VERIFY(fieldView.loadSensorField(avePath, 0));
+    MNE_COMPARE(loaded.size(), 1);
+    MNE_VERIFY(fieldView.sensorFieldTimeRange(tmin, tmax));
+    MNE_VERIFY(tmin < 0.0f && tmax > 0.0f);
     fieldView.startRealtimeSensorStreaming("EEG");
-    QVERIFY(fieldView.isRealtimeSensorStreaming());
+    MNE_VERIFY(fieldView.isRealtimeSensorStreaming());
     fieldView.stopRealtimeSensorStreaming();
-    QVERIFY(!fieldView.isRealtimeSensorStreaming());
+    MNE_VERIFY(!fieldView.isRealtimeSensorStreaming());
 
     // The scalp's top is the centre of its bounding box at maximal z; rays hit its faces
     Eigen::Vector3f top;
-    QVERIFY(fieldView.bemTopVertexInMri(top));
-    QVERIFY((top - Eigen::Vector3f(0.0f, 0.0f, 0.13f)).norm() < 1e-6f);
+    MNE_VERIFY(fieldView.bemTopVertexInMri(top));
+    MNE_VERIFY((top - Eigen::Vector3f(0.0f, 0.0f, 0.13f)).norm() < 1e-6f);
     Eigen::Vector3f hit;
-    QVERIFY(fieldView.intersectWorldRay(Eigen::Vector3f(0.01f, 0.01f, 1.0f), Eigen::Vector3f(0.0f, 0.0f, -1.0f), hit));
-    QVERIFY((hit - Eigen::Vector3f(0.01f, 0.01f, 0.11f)).norm() < 1e-5f);
+    MNE_VERIFY(fieldView.intersectWorldRay(Eigen::Vector3f(0.01f, 0.01f, 1.0f), Eigen::Vector3f(0.0f, 0.0f, -1.0f), hit));
+    MNE_VERIFY((hit - Eigen::Vector3f(0.01f, 0.01f, 0.11f)).norm() < 1e-5f);
 
     // Clearing the evoked stops streaming; clearing the BEM removes the scalp from the tree and the scene
     fieldView.startRealtimeSensorStreaming("EEG");
     fieldView.clearEvoked();
-    QVERIFY(!fieldView.isRealtimeSensorStreaming());
-    QVERIFY(!fieldView.sensorFieldTimeRange(tmin, tmax));
+    MNE_VERIFY(!fieldView.isRealtimeSensorStreaming());
+    MNE_VERIFY(!fieldView.sensorFieldTimeRange(tmin, tmax));
     fieldView.clearBem();
-    QVERIFY(!fieldView.bemTopVertexInMri(top));
-    QVERIFY(!fieldView.intersectWorldRay(Eigen::Vector3f(0.01f, 0.01f, 1.0f), Eigen::Vector3f(0.0f, 0.0f, -1.0f), hit));
-    QVERIFY(nodesOf(tree, BrainSceneTree::Kind::BEM).empty());
+    MNE_VERIFY(!fieldView.bemTopVertexInMri(top));
+    MNE_VERIFY(!fieldView.intersectWorldRay(Eigen::Vector3f(0.01f, 0.01f, 1.0f), Eigen::Vector3f(0.0f, 0.0f, -1.0f), hit));
+    MNE_VERIFY(nodesOf(tree, BrainSceneTree::Kind::BEM).empty());
 }
 
 //=============================================================================================================
@@ -879,32 +867,32 @@ void TestVizBrainSceneIntegration::brainView_clearRemovesObjectsAndRows()
     };
     const auto loadAll = [&] {
         for (const std::string hemi : {"lh", "rh"}) {
-            tree.addSurface("sample", hemi, "white", mne::FreeSurferSurface(dataPath(QString::fromStdString("subjects/sample/surf/" + hemi + ".white"))));
+            tree.addSurface("sample", hemi, "white", mne::FreeSurferSurface(dataPath("subjects/sample/surf/" + hemi + ".white")));
         }
-        mne::BEMSurfaceSet bem(dataPath(QStringLiteral("subjects/sample/bem/sample-5120-bem.fif")));
-        QVERIFY(bem.size() > 0);
+        mne::BEMSurfaceSet bem(dataPath(std::string("subjects/sample/bem/sample-5120-bem.fif")));
+        MNE_VERIFY(bem.size() > 0);
         tree.addBemSurface("sample", "inner_skull", bem[0]);
-        QVERIFY(view.loadSensors(dataPath(QStringLiteral("MEG/sample/sample_audvis-ave.fif"))));
-        QVERIFY(view.loadSourceSpace(dataPath(QStringLiteral("Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif"))));
+        MNE_VERIFY(view.loadSensors(dataPath(std::string("MEG/sample/sample_audvis-ave.fif"))));
+        MNE_VERIFY(view.loadSourceSpace(dataPath(std::string("Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif"))));
     };
     loadAll();
     const int sensors = count(BrainSceneTree::Kind::Sensor);
     const int sourceSpaces = count(BrainSceneTree::Kind::SourceSpace);
-    QCOMPARE(count(BrainSceneTree::Kind::Surface), 2);
-    QCOMPARE(count(BrainSceneTree::Kind::BEM), 1);
-    QVERIFY(sensors > 0 && sourceSpaces > 0);
+    MNE_COMPARE(count(BrainSceneTree::Kind::Surface), 2);
+    MNE_COMPARE(count(BrainSceneTree::Kind::BEM), 1);
+    MNE_VERIFY(sensors > 0 && sourceSpaces > 0);
 
     view.clearSurfaces();
-    QCOMPARE(count(BrainSceneTree::Kind::Surface), 0);
-    QCOMPARE(count(BrainSceneTree::Kind::BEM), 1);
+    MNE_COMPARE(count(BrainSceneTree::Kind::Surface), 0);
+    MNE_COMPARE(count(BrainSceneTree::Kind::BEM), 1);
     view.clearBem();
-    QCOMPARE(count(BrainSceneTree::Kind::BEM), 0);
-    QCOMPARE(count(BrainSceneTree::Kind::Sensor), sensors);
+    MNE_COMPARE(count(BrainSceneTree::Kind::BEM), 0);
+    MNE_COMPARE(count(BrainSceneTree::Kind::Sensor), sensors);
     view.clearSensors();
-    QCOMPARE(count(BrainSceneTree::Kind::Sensor), 0);
-    QCOMPARE(count(BrainSceneTree::Kind::SourceSpace), sourceSpaces);
+    MNE_COMPARE(count(BrainSceneTree::Kind::Sensor), 0);
+    MNE_COMPARE(count(BrainSceneTree::Kind::SourceSpace), sourceSpaces);
     view.clearSourceSpace();
-    QCOMPARE(count(BrainSceneTree::Kind::SourceSpace), 0);
+    MNE_COMPARE(count(BrainSceneTree::Kind::SourceSpace), 0);
 
     // Nothing is left to pick, and the same data loads again
     std::string hovered;
@@ -912,11 +900,11 @@ void TestVizBrainSceneIntegration::brainView_clearRemovesObjectsAndRows()
         hovered = name;
     };
     view.castRay(Point{400, 300});
-    QVERIFY(hovered.empty());
+    MNE_VERIFY(hovered.empty());
     loadAll();
-    QCOMPARE(count(BrainSceneTree::Kind::Surface), 2);
-    QCOMPARE(count(BrainSceneTree::Kind::Sensor), sensors);
-    QCOMPARE(count(BrainSceneTree::Kind::SourceSpace), sourceSpaces);
+    MNE_COMPARE(count(BrainSceneTree::Kind::Surface), 2);
+    MNE_COMPARE(count(BrainSceneTree::Kind::Sensor), sensors);
+    MNE_COMPARE(count(BrainSceneTree::Kind::SourceSpace), sourceSpaces);
 }
 
 //=============================================================================================================
@@ -931,9 +919,9 @@ void TestVizBrainSceneIntegration::brainView_clickVersusDrag()
     view.resetAllSubViewState();
     view.resetMultiViewLayout();
     view.setViewCount(4);
-    const mne::FreeSurferSurface lh(dataPath(QStringLiteral("subjects/sample/surf/lh.white")));
+    const mne::FreeSurferSurface lh(dataPath(std::string("subjects/sample/surf/lh.white")));
     const int lhNode = tree.addSurface("sample", "lh", "white", lh);
-    QVERIFY(lhNode >= 0);
+    MNE_VERIFY(lhNode >= 0);
     // Aim the view centre at the hemisphere, not at the gap between hemispheres
     const Eigen::Vector3f centroid = lh.rr().colwise().mean();
     view.setCameraFocusOverride(centroid, 0.1f);
@@ -967,20 +955,20 @@ void TestVizBrainSceneIntegration::brainView_clickVersusDrag()
         cy = pane < 0 ? 300.0 : 150.0;
         clicked.clear();
         dragAndRelease(false);
-        QCOMPARE(clicked.size(), std::size_t(1));
+        MNE_COMPARE(clicked.size(), std::size_t(1));
         clicked.clear();
         dragAndRelease(true);
-        QVERIFY2(clicked.empty(), qPrintable(QString::number(pane)));
+        MNE_VERIFY2(clicked.empty(), std::format("{}", pane));
     }
 
     // Hiding the surface in the tree hides it from picking
     tree.setVisible(lhNode, false);
     clicked.clear();
     dragAndRelease(false);
-    QVERIFY(clicked.empty());
+    MNE_VERIFY(clicked.empty());
     tree.setVisible(lhNode, true);
     dragAndRelease(false);
-    QCOMPARE(clicked.size(), std::size_t(1));
+    MNE_COMPARE(clicked.size(), std::size_t(1));
 
     // Moving the surface through its node transform moves it away from the ray, and back
     Eigen::Matrix4f away = Eigen::Matrix4f::Identity();
@@ -988,10 +976,10 @@ void TestVizBrainSceneIntegration::brainView_clickVersusDrag()
     tree.setTransform(lhNode, away);
     clicked.clear();
     dragAndRelease(false);
-    QVERIFY(clicked.empty());
+    MNE_VERIFY(clicked.empty());
     tree.setTransform(lhNode, Eigen::Matrix4f::Identity());
     dragAndRelease(false);
-    QCOMPARE(clicked.size(), std::size_t(1));
+    MNE_COMPARE(clicked.size(), std::size_t(1));
 
     // A double click on the surface reports its point; off the surface it reports nothing
     std::vector<Eigen::Vector3f> doubleClicked;
@@ -999,10 +987,10 @@ void TestVizBrainSceneIntegration::brainView_clickVersusDrag()
         doubleClicked.push_back(position);
     };
     view.handle_pointer(pointer(PointerEvent::Type::DoubleClick, cx, cy, MouseButtons::Left));
-    QCOMPARE(doubleClicked.size(), std::size_t(1));
-    QVERIFY((doubleClicked.front() - clicked.back()).norm() < 1e-6f);
+    MNE_COMPARE(doubleClicked.size(), std::size_t(1));
+    MNE_VERIFY((doubleClicked.front() - clicked.back()).norm() < 1e-6f);
     view.handle_pointer(pointer(PointerEvent::Type::DoubleClick, 2, 2, MouseButtons::Left));
-    QCOMPARE(doubleClicked.size(), std::size_t(1));
+    MNE_COMPARE(doubleClicked.size(), std::size_t(1));
 
     // Contact values paint the white surface of their hemisphere; an empty map clears them
     std::vector<mne::IEEGContact> grid(1);
@@ -1013,9 +1001,9 @@ void TestVizBrainSceneIntegration::brainView_clickVersusDrag()
     view.setElectrodeValues({{"G1", 1.0f}}); // no electrodes yet: ignored
     view.setElectrodes(&electrodes);
     view.setElectrodeValues({{"G1", 1.0f}});
-    QVERIFY(!electrodes.surfaceColors(lh.rr()).empty());
+    MNE_VERIFY(!electrodes.surfaceColors(lh.rr()).empty());
     view.setElectrodeValues({});
-    QVERIFY(electrodes.surfaceColors(lh.rr()).empty());
+    MNE_VERIFY(electrodes.surfaceColors(lh.rr()).empty());
     view.setElectrodes(nullptr);
 
     view.showSingleView();
@@ -1030,16 +1018,16 @@ void TestVizBrainSceneIntegration::brainView_clickVersusDrag()
     tree.setVisible(lhNode, true);
     clicked.clear();
     dragAndRelease(false);
-    QVERIFY(clicked.empty());
+    MNE_VERIFY(clicked.empty());
     view.setTree(&tree);
     dragAndRelease(false);
-    QCOMPARE(clicked.size(), std::size_t(1));
+    MNE_COMPARE(clicked.size(), std::size_t(1));
 
     // The single view chosen with four panes configured opens again as the single view, and multi view as multi
-    QCOMPARE(BrainSceneView(immediate_dispatcher(), &settings).viewMode(), BrainSceneView::SingleView);
-    QCOMPARE(BrainSceneView(immediate_dispatcher(), &settings).viewCount(), 4);
+    MNE_COMPARE(BrainSceneView(immediate_dispatcher(), &settings).viewMode(), BrainSceneView::SingleView);
+    MNE_COMPARE(BrainSceneView(immediate_dispatcher(), &settings).viewCount(), 4);
     view.showMultiView();
-    QCOMPARE(BrainSceneView(immediate_dispatcher(), &settings).viewMode(), BrainSceneView::MultiView);
+    MNE_COMPARE(BrainSceneView(immediate_dispatcher(), &settings).viewMode(), BrainSceneView::MultiView);
     view.showSingleView();
 
     // Wheel zoom in the single view: zooming out moves the hemisphere's right edge towards the centre,
@@ -1069,15 +1057,15 @@ void TestVizBrainSceneIntegration::brainView_clickVersusDrag()
     zoomOut.angle_delta_y = -720;
     view.handle_wheel(zoomOut);
     const int edgeAfter = rightEdge(view);
-    QVERIFY2(edgeAfter < edgeBefore - 20, qPrintable(QStringLiteral("%1 -> %2").arg(edgeBefore).arg(edgeAfter)));
+    MNE_VERIFY2(edgeAfter < edgeBefore - 20, std::format("{} -> {}", edgeBefore, edgeAfter));
 
     BrainSceneView reopened(immediate_dispatcher(), &settings);
     reopened.setTree(&tree);
     reopened.resize(sizeOf(800, 600));
     reopened.setCameraFocusOverride(centroid, 0.1f);
-    QCOMPARE(rightEdge(reopened), edgeAfter);
+    MNE_COMPARE(rightEdge(reopened), edgeAfter);
     view.resetSingleViewCameraState();
-    QCOMPARE(rightEdge(view), edgeBefore);
+    MNE_COMPARE(rightEdge(view), edgeBefore);
 }
 
 //=============================================================================================================
@@ -1090,7 +1078,7 @@ void TestVizBrainSceneIntegration::brainView_headMovementPath()
     view.setHeadMovementPath({});
     view.setHeadMovementPath({Eigen::Vector3f(0.0f, 0.0f, 0.0f)});
     Eigen::Vector3f hit;
-    QVERIFY(!view.intersectWorldRay(Eigen::Vector3f(-1.0f, 0.0f, 0.0f), Eigen::Vector3f(1.0f, 0.0f, 0.0f), hit));
+    MNE_VERIFY(!view.intersectWorldRay(Eigen::Vector3f(-1.0f, 0.0f, 0.0f), Eigen::Vector3f(1.0f, 0.0f, 0.0f), hit));
 
     // A short drift of a few millimetres over several fits; replacing and clearing twice are safe
     std::vector<Eigen::Vector3f> vecPositions;
@@ -1139,14 +1127,14 @@ void TestVizBrainSceneIntegration::rtSourceInterpolationMatWorker_basics()
     worker.setAnnotationInfoLeft(labelIds, {a, b}, sources);
     worker.setVisualizationType(SourceInterpolationMatrixWorker::AnnotationBased);
     worker.computeInterpolationMatrix();
-    QCOMPARE(nLh, 1);
-    QVERIFY(lhMat);
-    QCOMPARE(lhMat->rows(), Eigen::Index(6));
-    QCOMPARE(lhMat->cols(), Eigen::Index(3));
+    MNE_COMPARE(nLh, 1);
+    MNE_VERIFY(lhMat);
+    MNE_COMPARE(lhMat->rows(), Eigen::Index(6));
+    MNE_COMPARE(lhMat->cols(), Eigen::Index(3));
     const Eigen::VectorXf values = *lhMat * Eigen::Vector3f(2.0f, 4.0f, 7.0f);
     for (int v = 0; v < 3; ++v) {
-        QVERIFY(std::fabs(values(v) - 3.0f) < 1e-6f);
-        QVERIFY(std::fabs(values(v + 3) - 7.0f) < 1e-6f);
+        MNE_VERIFY(std::fabs(values(v) - 3.0f) < 1e-6f);
+        MNE_VERIFY(std::fabs(values(v + 3) - 7.0f) < 1e-6f);
     }
 
     // Labels need not cover the surface (e.g. an unlabelled medial wall): one row per surface vertex
@@ -1155,10 +1143,10 @@ void TestVizBrainSceneIntegration::rtSourceInterpolationMatWorker_basics()
     labelIds(3) = 0;
     worker.setAnnotationInfoLeft(labelIds, {a, b}, sources);
     worker.computeInterpolationMatrix();
-    QCOMPARE(lhMat->rows(), Eigen::Index(6));
+    MNE_COMPARE(lhMat->rows(), Eigen::Index(6));
     const Eigen::VectorXf partial = *lhMat * Eigen::Vector3f(2.0f, 4.0f, 7.0f);
-    QCOMPARE(partial(3), 0.0f);
-    QVERIFY(std::fabs(partial(5) - 7.0f) < 1e-6f);
+    MNE_COMPARE(partial(3), 0.0f);
+    MNE_VERIFY(std::fabs(partial(5) - 7.0f) < 1e-6f);
 
     // Interpolation mode on a line of 3 vertices with sources at both ends
     Eigen::MatrixX3f rr(3, 3);
@@ -1173,14 +1161,14 @@ void TestVizBrainSceneIntegration::rtSourceInterpolationMatWorker_basics()
     worker.setInterpolationFunction("linear");
     const int nBefore = nLh;
     worker.computeInterpolationMatrix();
-    QCOMPARE(nLh, nBefore + 1);
-    QCOMPARE(lhMat->rows(), Eigen::Index(3));
-    QCOMPARE(lhMat->cols(), Eigen::Index(2));
+    MNE_COMPARE(nLh, nBefore + 1);
+    MNE_COMPARE(lhMat->rows(), Eigen::Index(3));
+    MNE_COMPARE(lhMat->cols(), Eigen::Index(2));
     // Source vertices keep their own value; the middle one lies between both
     const Eigen::VectorXf line = *lhMat * Eigen::Vector2f(1.0f, 3.0f);
-    QVERIFY(std::fabs(line(0) - 1.0f) < 1e-6f);
-    QVERIFY(std::fabs(line(2) - 3.0f) < 1e-6f);
-    QVERIFY(line(1) > 1.0f && line(1) < 3.0f);
+    MNE_VERIFY(std::fabs(line(0) - 1.0f) < 1e-6f);
+    MNE_VERIFY(std::fabs(line(2) - 3.0f) < 1e-6f);
+    MNE_VERIFY(line(1) > 1.0f && line(1) < 3.0f);
 
     // The stream computes the matrices on its worker thread and streams one colour per vertex of each hemisphere;
     // its callbacks run on its threads and hand the results over to this thread
@@ -1189,21 +1177,21 @@ void TestVizBrainSceneIntegration::rtSourceInterpolationMatWorker_basics()
     std::vector<uint32_t> colorsLh;
     std::vector<uint32_t> colorsRh;
     Eigen::VectorXd rawLh;
-    QObject receiver;
+    mne::test::TaskQueue receiver;
     SourceStream controller;
     controller.setNewInterpolationMatrixLeftAvailableCallback([&](const std::shared_ptr<Eigen::SparseMatrix<float>>&) {
-        QMetaObject::invokeMethod(&receiver, [&] { ++nCtrlLh; }, Qt::QueuedConnection);
+        receiver.post([&] { ++nCtrlLh; });
     });
     controller.setNewInterpolationMatrixRightAvailableCallback([&](const std::shared_ptr<Eigen::SparseMatrix<float>>&) {
-        QMetaObject::invokeMethod(&receiver, [&] { ++nCtrlRh; }, Qt::QueuedConnection);
+        receiver.post([&] { ++nCtrlRh; });
     });
     controller.setNewSmoothedDataAvailableCallback([&](const std::vector<uint32_t>& lh, const std::vector<uint32_t>& rh) {
-        QMetaObject::invokeMethod(&receiver, [&, lh, rh] {
+        receiver.post([&, lh, rh] {
             colorsLh = lh;
-            colorsRh = rh; }, Qt::QueuedConnection);
+            colorsRh = rh; });
     });
     controller.setNewRawDataAvailableCallback([&](const Eigen::VectorXd& lh, const Eigen::VectorXd&) {
-        QMetaObject::invokeMethod(&receiver, [&, lh] { rawLh = lh; }, Qt::QueuedConnection);
+        receiver.post([&, lh] { rawLh = lh; });
     });
     b.vertices = Eigen::VectorXi::LinSpaced(3, 3, 5);
     labelIds(3) = 20;
@@ -1211,25 +1199,25 @@ void TestVizBrainSceneIntegration::rtSourceInterpolationMatWorker_basics()
     controller.setAnnotationInfoLeft(labelIds, {a, b}, sources);
     controller.setAnnotationInfoRight(labelIds, {a, b}, sources);
     controller.recomputeInterpolation();
-    QTRY_COMPARE(nCtrlLh, 1);
-    QTRY_COMPARE(nCtrlRh, 1);
+    MNE_TRY_COMPARE((receiver.process(), nCtrlLh), 1);
+    MNE_TRY_COMPARE((receiver.process(), nCtrlRh), 1);
     controller.setThresholds(0.0, 0.5, 1.0);
     controller.setTimeInterval(10);
     Eigen::VectorXd data(6);
     data << 0.0, 0.2, 1.0, 0.0, 0.2, 1.0;
     controller.addData(data);
     controller.setStreamingState(true);
-    QTRY_COMPARE(colorsLh.size(), std::size_t(6));
-    QCOMPARE(colorsRh.size(), std::size_t(6));
+    MNE_TRY_COMPARE((receiver.process(), colorsLh.size()), std::size_t(6));
+    MNE_COMPARE(colorsRh.size(), std::size_t(6));
     // Vertices of one label share its mean, so they share a colour; the two labels differ
-    QCOMPARE(colorsLh[1], colorsLh[0]);
-    QCOMPARE(colorsLh[5], colorsLh[3]);
-    QVERIFY(colorsLh[0] != colorsLh[3]);
-    QCOMPARE(colorsRh, colorsLh);
+    MNE_COMPARE(colorsLh[1], colorsLh[0]);
+    MNE_COMPARE(colorsLh[5], colorsLh[3]);
+    MNE_VERIFY(colorsLh[0] != colorsLh[3]);
+    MNE_COMPARE(colorsRh, colorsLh);
     controller.setStreamSmoothedData(false);
     controller.addData(data);
-    QTRY_COMPARE(rawLh.size(), Eigen::Index(3));
-    QCOMPARE(rawLh(2), 1.0);
+    MNE_TRY_COMPARE((receiver.process(), rawLh.size()), Eigen::Index(3));
+    MNE_COMPARE(rawLh(2), 1.0);
     controller.setStreamingState(false);
 }
 
@@ -1259,25 +1247,25 @@ void TestVizBrainSceneIntegration::rtSensorInterpolationMatWorker_basics()
 
     // Without evoked data nothing is computed
     worker.computeMapping();
-    QCOMPARE(eegCount, 0);
+    MNE_COMPARE(eegCount, 0);
 
     // EEG of the sample data onto a small scalp patch: one mapping row per vertex, one column per picked EEG channel
-    const mne::Evoked evoked = read_evoked((QCoreApplication::applicationDirPath() + QStringLiteral("/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif")).toStdU16String(), 0).value();
-    QVERIFY(!evoked.empty());
+    const mne::Evoked evoked = read_evoked((mne::utf8_from_path(mne::executable_dir()) + std::string("/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif")), 0).value();
+    MNE_VERIFY(!evoked.empty());
     Eigen::MatrixX3f scalp(6, 3);
     scalp << 0.09f, 0.0f, 0.04f, -0.09f, 0.0f, 0.04f, 0.0f, 0.09f, 0.04f, 0.0f, -0.09f, 0.04f, 0.0f, 0.0f, 0.13f, 0.05f, 0.05f, 0.1f;
     worker.setEvoked(evoked);
     worker.setTransform(mne::Transform(), false);
     worker.setEegSurface("bem_head", scalp);
     worker.computeMapping();
-    QCOMPARE(eegCount, 1);
-    QCOMPARE(eegKey, std::string("bem_head"));
-    QVERIFY(mapping && mapping->rows() == scalp.rows() && mapping->cols() == std::ssize(pick));
+    MNE_COMPARE(eegCount, 1);
+    MNE_COMPARE(eegKey, std::string("bem_head"));
+    MNE_VERIFY(mapping && mapping->rows() == scalp.rows() && mapping->cols() == std::ssize(pick));
     // The file's own bad channels (EEG 053) are left out, as in SensorFieldMapper and MNE-Python
-    QVERIFY(!evoked.info.bads.empty());
+    MNE_VERIFY(!evoked.info.bads.empty());
     for (int k : pick) {
-        QCOMPARE(evoked.info.chs[k].kind, FIFFV_EEG_CH);
-        QVERIFY(!std::ranges::contains(evoked.info.bads, evoked.info.chs[k].ch_name));
+        MNE_COMPARE(evoked.info.chs[k].kind, FIFFV_EEG_CH);
+        MNE_VERIFY(!std::ranges::contains(evoked.info.bads, evoked.info.chs[k].ch_name));
     }
 
     // Same mapping as FieldMap with the origin fitted to the head shape (MNE-Python's make_field_map origin="auto")
@@ -1288,7 +1276,7 @@ void TestVizBrainSceneIntegration::rtSensorInterpolationMatWorker_basics()
     }
     auto coils = mne::SensorCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()), mne::Transform());
     const auto expected = mne::FieldMap::computeEegMapping(*coils, scalp, SensorFieldMapper::fitSphereOrigin(evoked.info), 0.06f, 1e-3f);
-    QVERIFY((*mapping - *expected).cwiseAbs().maxCoeff() <= 1e-5f * expected->cwiseAbs().maxCoeff());
+    MNE_VERIFY((*mapping - *expected).cwiseAbs().maxCoeff() <= 1e-5f * expected->cwiseAbs().maxCoeff());
 
     const int nEeg = static_cast<int>(pick.size());
 
@@ -1296,9 +1284,9 @@ void TestVizBrainSceneIntegration::rtSensorInterpolationMatWorker_basics()
     const std::string firstEeg = evoked.info.chs[pick.front()].ch_name;
     worker.setBadChannels({firstEeg});
     worker.computeMapping();
-    QCOMPARE(eegCount, 2);
+    MNE_COMPARE(eegCount, 2);
     for (int k : pick) {
-        QVERIFY(evoked.info.chs[k].ch_name != firstEeg);
+        MNE_VERIFY(evoked.info.chs[k].ch_name != firstEeg);
     }
     worker.setBadChannels({});
 
@@ -1309,35 +1297,35 @@ void TestVizBrainSceneIntegration::rtSensorInterpolationMatWorker_basics()
     std::string colorKey;
     std::vector<uint32_t> colors;
     Eigen::VectorXf raw;
-    QObject receiver;
+    mne::test::TaskQueue receiver;
     SensorStream controller;
     controller.setNewEegMappingAvailableCallback([&](const std::string& key, const std::shared_ptr<Eigen::MatrixXf>&, const std::vector<int>& picked) {
-        QMetaObject::invokeMethod(&receiver, [&, key, count = static_cast<int>(picked.size())] {
+        receiver.post([&, key, count = static_cast<int>(picked.size())] {
             controllerKey = key;
-            controllerPicks = count; }, Qt::QueuedConnection);
+            controllerPicks = count; });
     });
     controller.setNewSensorColorsAvailableCallback([&](const std::string& key, const std::vector<uint32_t>& vertexColors) {
-        QMetaObject::invokeMethod(&receiver, [&, key, vertexColors] {
+        receiver.post([&, key, vertexColors] {
             colorKey = key;
-            colors = vertexColors; }, Qt::QueuedConnection);
+            colors = vertexColors; });
     });
     controller.setNewRawSensorDataAvailableCallback([&](const Eigen::VectorXf& values) {
-        QMetaObject::invokeMethod(&receiver, [&, values] { raw = values; }, Qt::QueuedConnection);
+        receiver.post([&, values] { raw = values; });
     });
     controller.setEvoked(evoked);
     controller.setTransform(mne::Transform(), false);
     controller.setEegSurface("bem_head", scalp);
     controller.recomputeMapping();
-    QTRY_COMPARE(controllerKey, std::string("bem_head"));
-    QCOMPARE(controllerPicks, nEeg);
+    MNE_TRY_COMPARE((receiver.process(), controllerKey), std::string("bem_head"));
+    MNE_COMPARE(controllerPicks, nEeg);
     controller.setTimeInterval(10);
     controller.addData(Eigen::VectorXf::Constant(nEeg, 1e-6f));
     controller.setStreamingState(true);
-    QTRY_COMPARE(colors.size(), static_cast<std::size_t>(scalp.rows()));
-    QCOMPARE(colorKey, std::string("bem_head"));
+    MNE_TRY_COMPARE((receiver.process(), colors.size()), static_cast<std::size_t>(scalp.rows()));
+    MNE_COMPARE(colorKey, std::string("bem_head"));
     controller.setStreamSmoothedData(false);
     controller.addData(Eigen::VectorXf::Constant(nEeg, 1e-6f));
-    QTRY_COMPARE(raw.size(), static_cast<Eigen::Index>(nEeg));
+    MNE_TRY_COMPARE((receiver.process(), raw.size()), static_cast<Eigen::Index>(nEeg));
     controller.setStreamingState(false);
 }
 
@@ -1356,56 +1344,56 @@ void TestVizBrainSceneIntegration::stcLoadingWorker_basics()
                             0.05);
 
     // Accessors must not crash and return sensible defaults
-    QVERIFY(!worker.hasLh());
-    QVERIFY(!worker.hasRh());
-    QVERIFY(!worker.interpolationMatLh());
-    QVERIFY(!worker.interpolationMatRh());
+    MNE_VERIFY(!worker.hasLh());
+    MNE_VERIFY(!worker.hasRh());
+    MNE_VERIFY(!worker.interpolationMatLh());
+    MNE_VERIFY(!worker.interpolationMatRh());
 
     // Neither file exists: two read errors, then failure
-    QList<QList<QVariant>> errorSpy;
-    worker.setErrorCallback(recordInto(errorSpy));
-    QList<QList<QVariant>> finishedSpy;
-    worker.setFinishedCallback(recordInto(finishedSpy));
+    std::vector<mne::test::Call> errorSpy;
+    worker.setErrorCallback(mne::test::record_into(errorSpy));
+    std::vector<mne::test::Call> finishedSpy;
+    worker.setFinishedCallback(mne::test::record_into(finishedSpy));
     worker.process();
-    QCOMPARE(errorSpy.size(), 3);
-    QCOMPARE(finishedSpy.size(), 1);
-    QVERIFY(!finishedSpy.at(0).at(0).toBool());
+    MNE_COMPARE(errorSpy.size(), 3);
+    MNE_COMPARE(finishedSpy.size(), 1);
+    MNE_VERIFY(!finishedSpy.at(0).at<bool>(0));
 
     // A left-hemisphere STC with sources at two vertices of a 4-vertex surface; the right one is missing
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString lhPath = dir.filePath(QStringLiteral("test-lh.stc"));
+    mne::TemporaryDirectory dir;
+    MNE_VERIFY(dir.is_valid());
+    const std::string lhPath = mne::utf8_from_path(dir.file_path("test-lh.stc"));
     Eigen::MatrixXd data(2, 3);
     data << 1.0, 2.0, 3.0, 4.0, 5.0, 6.0;
     const std::vector<mne::VertexIndex> vertices{mne::VertexIndex(0), mne::VertexIndex(3)};
     {
-        QVERIFY(mne::SourceEstimate(data, vertices, 0.0f, 0.001f).write(lhPath.toStdU16String()));
+        MNE_VERIFY(mne::SourceEstimate(data, vertices, 0.0f, 0.001f).write(lhPath));
     }
     Eigen::MatrixX3f rr(4, 3);
     rr << 0.0f, 0.0f, 0.0f, 0.01f, 0.0f, 0.0f, 0.0f, 0.01f, 0.0f, 0.01f, 0.01f, 0.0f;
     Eigen::MatrixX3i tris(2, 3);
     tris << 0, 1, 2, 1, 3, 2;
     lhSurface.createFromData(rr, tris, kGray);
-    STCLoadingWorker loader(lhPath.toStdU16String(), {}, lhSurface.loadedGeometry(), rhSurface.loadedGeometry(), 0.05);
-    QList<QList<QVariant>> loadedSpy;
-    loader.setFinishedCallback(recordInto(loadedSpy));
-    QList<QList<QVariant>> progressSpy;
-    loader.setProgressCallback(recordInto(progressSpy));
+    STCLoadingWorker loader(lhPath, {}, lhSurface.loadedGeometry(), rhSurface.loadedGeometry(), 0.05);
+    std::vector<mne::test::Call> loadedSpy;
+    loader.setFinishedCallback(mne::test::record_into(loadedSpy));
+    std::vector<mne::test::Call> progressSpy;
+    loader.setProgressCallback(mne::test::record_into(progressSpy));
     loader.process();
-    QCOMPARE(loadedSpy.size(), 1);
-    QVERIFY(loadedSpy.at(0).at(0).toBool());
-    QVERIFY(loader.hasLh());
-    QVERIFY(!loader.hasRh());
-    QCOMPARE(loader.stcLh().data, data);
+    MNE_COMPARE(loadedSpy.size(), 1);
+    MNE_VERIFY(loadedSpy.at(0).at<bool>(0));
+    MNE_VERIFY(loader.hasLh());
+    MNE_VERIFY(!loader.hasRh());
+    MNE_COMPARE(loader.stcLh().data, data);
     // One row per surface vertex, one column per source; each source vertex takes its own value
     const auto mat = loader.interpolationMatLh();
-    QVERIFY(mat);
-    QCOMPARE(mat->rows(), Eigen::Index(4));
-    QCOMPARE(mat->cols(), Eigen::Index(2));
-    QVERIFY(std::fabs(mat->coeff(0, 0) - 1.0f) < 1e-6f);
-    QVERIFY(std::fabs(mat->coeff(3, 1) - 1.0f) < 1e-6f);
-    QVERIFY(progressSpy.size() > 2);
-    QCOMPARE(progressSpy.last().at(0).toInt(), 100);
+    MNE_VERIFY(mat);
+    MNE_COMPARE(mat->rows(), Eigen::Index(4));
+    MNE_COMPARE(mat->cols(), Eigen::Index(2));
+    MNE_VERIFY(std::fabs(mat->coeff(0, 0) - 1.0f) < 1e-6f);
+    MNE_VERIFY(std::fabs(mat->coeff(3, 1) - 1.0f) < 1e-6f);
+    MNE_VERIFY(progressSpy.size() > 2);
+    MNE_COMPARE(progressSpy.back().at<int>(0), 100);
 
     // The Qt-free session loads in the background and, with the immediate dispatcher, reports on the loading thread
     {
@@ -1415,23 +1403,23 @@ void TestVizBrainSceneIntegration::stcLoadingWorker_basics()
         SourceEstimateSession session;
         std::atomic<int> loadedPoints{-1};
         session.setLoadedCallback([&](int numTimePoints) { loadedPoints = numTimePoints; });
-        QVERIFY(session.load(lhPath.toStdU16String(), {}, surfaces, "pial"));
-        QTRY_VERIFY(loadedPoints.load() >= 0);
-        QCOMPARE(loadedPoints.load(), 3);
-        QCOMPARE(session.numTimePoints(), 3);
-        QCOMPARE(session.closestIndex(0.0015f), 2);
+        MNE_VERIFY(session.load(lhPath, {}, surfaces, "pial"));
+        MNE_TRY_VERIFY(loadedPoints.load() >= 0);
+        MNE_COMPARE(loadedPoints.load(), 3);
+        MNE_COMPARE(session.numTimePoints(), 3);
+        MNE_COMPARE(session.closestIndex(0.0015f), 2);
     }
 
     // Cancelled before it starts: no matrix, failure
-    STCLoadingWorker cancelled(lhPath.toStdU16String(), {}, lhSurface.loadedGeometry(), rhSurface.loadedGeometry(), 0.05);
-    QList<QList<QVariant>> cancelledSpy;
-    cancelled.setFinishedCallback(recordInto(cancelledSpy));
+    STCLoadingWorker cancelled(lhPath, {}, lhSurface.loadedGeometry(), rhSurface.loadedGeometry(), 0.05);
+    std::vector<mne::test::Call> cancelledSpy;
+    cancelled.setFinishedCallback(mne::test::record_into(cancelledSpy));
     cancelled.requestCancel();
-    QVERIFY(cancelled.isCancelled());
+    MNE_VERIFY(cancelled.isCancelled());
     cancelled.process();
-    QCOMPARE(cancelledSpy.size(), 1);
-    QVERIFY(!cancelledSpy.at(0).at(0).toBool());
-    QVERIFY(!cancelled.interpolationMatLh());
+    MNE_COMPARE(cancelledSpy.size(), 1);
+    MNE_VERIFY(!cancelledSpy.at(0).at<bool>(0));
+    MNE_VERIFY(!cancelled.interpolationMatLh());
 }
 
 //=============================================================================================================
@@ -1441,10 +1429,10 @@ void TestVizBrainSceneIntegration::brainSurface_advanced()
     BrainSurface surf;
 
     // Default state — no vertices
-    QVERIFY(surf.vertexPositions().rows() == 0);
-    QVERIFY(surf.vertexNormals().rows() == 0);
-    QCOMPARE(surf.geometryStream().bytes, 0u);
-    QCOMPARE(surf.indexStream().bytes, 0u);
+    MNE_VERIFY(surf.vertexPositions().rows() == 0);
+    MNE_VERIFY(surf.vertexNormals().rows() == 0);
+    MNE_COMPARE(surf.geometryStream().bytes, 0u);
+    MNE_COMPARE(surf.indexStream().bytes, 0u);
 
     // createFromData with a single triangle (3 vertices)
     Eigen::MatrixX3f verts(3, 3);
@@ -1455,8 +1443,8 @@ void TestVizBrainSceneIntegration::brainSurface_advanced()
     tris << 0, 1, 2;
     surf.createFromData(verts, tris, Color{200, 200, 200, 255});
 
-    QCOMPARE(surf.vertexPositions().rows(), 3);
-    QCOMPARE(surf.vertexNormals().rows(), 3);
+    MNE_COMPARE(surf.vertexPositions().rows(), 3);
+    MNE_COMPARE(surf.vertexNormals().rows(), 3);
 
     // CPU-only setters
     surf.setVisible(false);
@@ -1467,20 +1455,20 @@ void TestVizBrainSceneIntegration::brainSurface_advanced()
     surf.setSelectedRegion(-1);
     surf.setUseDefaultColor(true);
     surf.setUseDefaultColor(false);
-    QCOMPARE(surf.colorsRef()[1], pack_abgr(255, 255, 255, 255));
+    MNE_COMPARE(surf.colorsRef()[1], pack_abgr(255, 255, 255, 255));
     surf.setColor(Color{10, 20, 30, 128});
-    QCOMPARE(surf.colorsRef()[1], pack_abgr(10, 20, 30, 128));
+    MNE_COMPARE(surf.colorsRef()[1], pack_abgr(10, 20, 30, 128));
     surf.setUseDefaultColor(true);
-    QCOMPARE(surf.colorsRef()[1], pack_abgr(10, 20, 30, 128));
+    MNE_COMPARE(surf.colorsRef()[1], pack_abgr(10, 20, 30, 128));
     // Placing the surface keeps its colours
     Eigen::Matrix4f shift = Eigen::Matrix4f::Identity();
     shift(2, 3) = 0.01f;
     surf.applyTransform(shift);
-    QVERIFY((surf.vertexDataRef()[1].pos - Eigen::Vector3f(0.01f, 0.0f, 0.01f)).norm() < 1e-6f);
-    QCOMPARE(surf.colorsRef()[1], pack_abgr(10, 20, 30, 128));
+    MNE_VERIFY((surf.vertexDataRef()[1].pos - Eigen::Vector3f(0.01f, 0.0f, 0.01f)).norm() < 1e-6f);
+    MNE_COMPARE(surf.colorsRef()[1], pack_abgr(10, 20, 30, 128));
     surf.applyTransform(Eigen::Matrix4f::Identity());
-    QVERIFY((surf.vertexDataRef()[1].pos - Eigen::Vector3f(0.01f, 0.0f, 0.0f)).norm() < 1e-6f);
-    QCOMPARE(surf.colorsRef()[1], pack_abgr(10, 20, 30, 128));
+    MNE_VERIFY((surf.vertexDataRef()[1].pos - Eigen::Vector3f(0.01f, 0.0f, 0.0f)).norm() < 1e-6f);
+    MNE_COMPARE(surf.colorsRef()[1], pack_abgr(10, 20, 30, 128));
     surf.setVisualizationMode(mne::viz::ModeSurface);
     surf.setVisualizationMode(mne::viz::ModeScientific);
     surf.setVisualizationMode(mne::viz::ModeSourceEstimate);
@@ -1492,12 +1480,12 @@ void TestVizBrainSceneIntegration::brainSurface_advanced()
 
     // verticesAsMatrix
     auto vm = surf.verticesAsMatrix();
-    QCOMPARE(vm.rows(), 3);
+    MNE_COMPARE(vm.rows(), 3);
 
     // boundingBox
     Eigen::Vector3f bMin, bMax;
     surf.boundingBox(bMin, bMax);
-    QVERIFY(bMax.x() >= bMin.x());
+    MNE_VERIFY(bMax.x() >= bMin.x());
 
     // translateX
     surf.translateX(0.005f);
@@ -1515,7 +1503,7 @@ void TestVizBrainSceneIntegration::brainSurface_advanced()
 
     // computeNeighbors on a single triangle
     auto neighbors = surf.computeNeighbors();
-    QCOMPARE((int)neighbors.size(), 3);
+    MNE_COMPARE((int)neighbors.size(), 3);
 }
 
 //=============================================================================================================
@@ -1525,13 +1513,13 @@ void TestVizBrainSceneIntegration::dipoleObject_basics()
     DipoleObject obj;
 
     // No instances before load
-    QCOMPARE(obj.streams().instanceCount, 0);
-    QCOMPARE(obj.streams().instances.bytes, 0u);
+    MNE_COMPARE(obj.streams().instanceCount, 0);
+    MNE_COMPARE(obj.streams().instances.bytes, 0u);
 
     // intersect on empty instance data — returns -1 immediately
     float dist = 0.0f;
     int idx = obj.intersect(Eigen::Vector3f(0, 0, 1), Eigen::Vector3f(0, 0, -1), dist);
-    QCOMPARE(idx, -1);
+    MNE_COMPARE(idx, -1);
 
     // setSelected with out-of-range indices — must not crash
     obj.setSelected(-1, true);
@@ -1539,7 +1527,7 @@ void TestVizBrainSceneIntegration::dipoleObject_basics()
 
     Eigen::Vector3f bMin;
     Eigen::Vector3f bMax;
-    QVERIFY(!obj.boundingBox(bMin, bMax));
+    MNE_VERIFY(!obj.boundingBox(bMin, bMax));
 }
 
 //=============================================================================================================
@@ -1591,17 +1579,17 @@ void TestVizBrainSceneIntegration::rtWorkers_extended()
     // SourceEstimateSession: additional getters/setters
     {
         SourceEstimateSession manager;
-        QVERIFY(qAbs(manager.tstep()) < 1e-6f);
-        QVERIFY(qAbs(manager.tmin()) < 1e-6f);
-        QCOMPARE(manager.closestIndex(0.0f), -1);
-        QVERIFY(manager.overlay() == nullptr);
+        MNE_VERIFY(std::abs(manager.tstep()) < 1e-6f);
+        MNE_VERIFY(std::abs(manager.tmin()) < 1e-6f);
+        MNE_COMPARE(manager.closestIndex(0.0f), -1);
+        MNE_VERIFY(manager.overlay() == nullptr);
         manager.stopStreaming();
         manager.setInterval(50);
         manager.setLooping(true);
         manager.setLooping(false);
         Eigen::VectorXd emptyData;
         manager.pushData(emptyData);
-        QVERIFY(!manager.isLoading());
+        MNE_VERIFY(!manager.isLoading());
     }
 
     // SensorStreamSession: additional setters
@@ -1697,23 +1685,23 @@ void TestVizBrainSceneIntegration::dipoleObject_deterministicColors()
     first.load(ecdSet);
     second.load(ecdSet);
     for (int i = 0; i < ecdSet.size(); ++i) {
-        QCOMPARE(first.color(i), DipoleObject::paletteColor(static_cast<std::size_t>(i)));
-        QCOMPARE(second.color(i), first.color(i));
+        MNE_COMPARE(first.color(i), DipoleObject::paletteColor(static_cast<std::size_t>(i)));
+        MNE_COMPARE(second.color(i), first.color(i));
     }
-    QVERIFY(first.color(0) != first.color(1) && first.color(1) != first.color(2));
-    QCOMPARE(DipoleObject::paletteColor(10), DipoleObject::paletteColor(0));
+    MNE_VERIFY(first.color(0) != first.color(1) && first.color(1) != first.color(2));
+    MNE_COMPARE(DipoleObject::paletteColor(10), DipoleObject::paletteColor(0));
 
     // Colours of their own, one per dipole, as a figure's legend gives them; a wrong count falls back to the palette
     const std::vector<Color> pairs{{200, 30, 30, 255}, {200, 30, 30, 255}, {20, 80, 160, 255}};
     DipoleObject coloured;
     coloured.load(ecdSet, pairs);
     for (int i = 0; i < ecdSet.size(); ++i) {
-        QCOMPARE(coloured.color(i), pairs[static_cast<std::size_t>(i)]);
+        MNE_COMPARE(coloured.color(i), pairs[static_cast<std::size_t>(i)]);
     }
     DipoleObject fallback;
     fallback.load(ecdSet, {pairs.front()});
-    QCOMPARE(fallback.color(2), DipoleObject::paletteColor(2));
-    QCOMPARE(fallback.color(3), (Color{0, 0, 0, 255}));
+    MNE_COMPARE(fallback.color(2), DipoleObject::paletteColor(2));
+    MNE_COMPARE(fallback.color(3), (Color{0, 0, 0, 255}));
 
     // A figure of the dipoles rendered twice, each time from a new DipoleObject, is the same pixel for pixel
     const auto render = [&ecdSet, &pairs] {
@@ -1728,14 +1716,14 @@ void TestVizBrainSceneIntegration::dipoleObject_deterministicColors()
     };
     const Image once = render();
     const Image twice = render();
-    QVERIFY(!once.rgba.empty());
-    QVERIFY(once.rgba == twice.rgba);
+    MNE_VERIFY(!once.rgba.empty());
+    MNE_VERIFY(once.rgba == twice.rgba);
     // The arrows are drawn in their colours: the third one, beside the sphere, in the blue of the second pair
     int blue = 0;
     for (std::size_t p = 0; p + 3 < once.rgba.size(); p += 4) {
         blue += once.rgba[p + 2] > once.rgba[p] + 60 ? 1 : 0;
     }
-    QVERIFY(blue > 20);
+    MNE_VERIFY(blue > 20);
 }
 
 //=============================================================================================================
@@ -1761,20 +1749,20 @@ void TestVizBrainSceneIntegration::dipoleObject_extended()
         d2.Q = Eigen::Vector3f(0.0f, 1e-9f, 0.0f);
         ecdSet.push_back(d2);
     }
-    QCOMPARE(ecdSet.size(), (qint32)2);
+    MNE_COMPARE(ecdSet.size(), (std::int32_t)2);
 
     DipoleObject obj;
 
     // load() — pure CPU: createGeometry() + instance data setup
     obj.load(ecdSet);
-    QVERIFY(obj.instanceCount() > 0);
+    MNE_VERIFY(obj.instanceCount() > 0);
 
     // The bounds span the dipole positions
     Eigen::Vector3f pos;
     Eigen::Vector3f bMax;
-    QVERIFY(obj.boundingBox(pos, bMax));
-    QVERIFY((pos - Eigen::Vector3f(-0.01f, 0.01f, 0.03f)).norm() < 1e-7f);
-    QVERIFY((bMax - Eigen::Vector3f(0.01f, 0.02f, 0.04f)).norm() < 1e-7f);
+    MNE_VERIFY(obj.boundingBox(pos, bMax));
+    MNE_VERIFY((pos - Eigen::Vector3f(-0.01f, 0.01f, 0.03f)).norm() < 1e-7f);
+    MNE_VERIFY((bMax - Eigen::Vector3f(0.01f, 0.02f, 0.04f)).norm() < 1e-7f);
 
     // applyTransform places the loaded dipoles; it replaces the previous transform instead of stacking on it,
     // so a transform can be re-applied whenever it changes
@@ -1786,21 +1774,21 @@ void TestVizBrainSceneIntegration::dipoleObject_extended()
     };
     const Eigen::Matrix4f identity = Eigen::Matrix4f::Identity();
     obj.applyTransform(identity);
-    QVERIFY(minCorner() == pos);
+    MNE_VERIFY(minCorner() == pos);
 
     Eigen::Matrix4f translate = Eigen::Matrix4f::Identity();
     translate(0, 3) = 0.01f;
     obj.applyTransform(translate);
     obj.applyTransform(translate);
-    QVERIFY((minCorner() - (pos + Eigen::Vector3f(0.01f, 0.0f, 0.0f))).norm() < 1e-7f);
+    MNE_VERIFY((minCorner() - (pos + Eigen::Vector3f(0.01f, 0.0f, 0.0f))).norm() < 1e-7f);
     obj.applyTransform(identity);
-    QVERIFY((minCorner() - pos).norm() < 1e-7f);
+    MNE_VERIFY((minCorner() - pos).norm() < 1e-7f);
 
     // intersect — ray casting against cone geometry
     float dist = 0.0f;
     int hitIdx = obj.intersect(Eigen::Vector3f(0, 10, 0), Eigen::Vector3f(0, -1, 0), dist);
-    Q_UNUSED(hitIdx);
-    Q_UNUSED(dist);
+    static_cast<void>(hitIdx);
+    static_cast<void>(dist);
 
     // setSelected — no GPU involved
     obj.setSelected(0, true);
@@ -1814,9 +1802,9 @@ void TestVizBrainSceneIntegration::dipoleObject_extended()
 void TestVizBrainSceneIntegration::networkObject_thresholdAndInstances()
 {
     NetworkObject obj;
-    QVERIFY(!obj.hasData());
-    QCOMPARE(obj.nodeInstanceCount(), 0);
-    QCOMPARE(obj.edgeInstanceCount(), 0);
+    MNE_VERIFY(!obj.hasData());
+    MNE_COMPARE(obj.nodeInstanceCount(), 0);
+    MNE_COMPARE(obj.edgeInstanceCount(), 0);
 
     // Chain 0 -- 1 -- 2 -- 3 with weights 0.2, 0.5, 1.0 and an isolated node 4
     mne::ConnectivityNetwork network("Coherence");
@@ -1829,27 +1817,27 @@ void TestVizBrainSceneIntegration::networkObject_thresholdAndInstances()
     }
 
     obj.load(network, "Jet");
-    QVERIFY(obj.hasData());
-    QVERIFY(obj.nodeStreams().indexCount > 0 && obj.nodeStreams().indexCount % 3 == 0);
-    QVERIFY(obj.edgeStreams().indexCount > 0 && obj.edgeStreams().indexCount % 3 == 0);
+    MNE_VERIFY(obj.hasData());
+    MNE_VERIFY(obj.nodeStreams().indexCount > 0 && obj.nodeStreams().indexCount % 3 == 0);
+    MNE_VERIFY(obj.edgeStreams().indexCount > 0 && obj.edgeStreams().indexCount % 3 == 0);
 
     // Only connected nodes and kept edges are instanced; the threshold drops weak edges
     obj.setThreshold(0.0);
-    QCOMPARE(obj.nodeInstanceCount(), 4);
-    QCOMPARE(obj.edgeInstanceCount(), 3);
+    MNE_COMPARE(obj.nodeInstanceCount(), 4);
+    MNE_COMPARE(obj.edgeInstanceCount(), 3);
     obj.setThreshold(0.4);
-    QCOMPARE(obj.edgeInstanceCount(), 2);
-    QCOMPARE(obj.nodeInstanceCount(), 3);
+    MNE_COMPARE(obj.edgeInstanceCount(), 2);
+    MNE_COMPARE(obj.nodeInstanceCount(), 3);
     obj.setThreshold(0.9);
-    QCOMPARE(obj.edgeInstanceCount(), 1);
-    QCOMPARE(obj.nodeInstanceCount(), 2);
+    MNE_COMPARE(obj.edgeInstanceCount(), 1);
+    MNE_COMPARE(obj.nodeInstanceCount(), 2);
 
     // A colour map change keeps the instances
     obj.setColormap("Hot");
-    QCOMPARE(obj.edgeInstanceCount(), 1);
+    MNE_COMPARE(obj.edgeInstanceCount(), 1);
 
     obj.setVisible(false);
-    QVERIFY(!obj.isVisible());
+    MNE_VERIFY(!obj.isVisible());
 }
 
 //=============================================================================================================
@@ -1857,9 +1845,9 @@ void TestVizBrainSceneIntegration::networkObject_thresholdAndInstances()
 void TestVizBrainSceneIntegration::sourceEstimateOverlay_colorsSurface()
 {
     SourceEstimateOverlay overlay;
-    QVERIFY(!overlay.isLoaded());
-    QCOMPARE(overlay.numTimePoints(), 0);
-    QVERIFY(!overlay.loadStc("/nonexistent-lh.stc", 0));
+    MNE_VERIFY(!overlay.isLoaded());
+    MNE_COMPARE(overlay.numTimePoints(), 0);
+    MNE_VERIFY(!overlay.loadStc("/nonexistent-lh.stc", 0));
 
     // Left hemisphere: sources at vertices 0 and 2 of a 4-vertex surface, two time points
     Eigen::MatrixXd data(2, 2);
@@ -1867,17 +1855,17 @@ void TestVizBrainSceneIntegration::sourceEstimateOverlay_colorsSurface()
         4.0, 2.0;
     const std::vector<mne::VertexIndex> vertices{mne::VertexIndex(0), mne::VertexIndex(2)};
     overlay.setStcData(mne::SourceEstimate(data, vertices, -0.1f, 0.01f), 0);
-    QVERIFY(overlay.isLoaded());
-    QCOMPARE(overlay.numTimePoints(), 2);
-    QCOMPARE(overlay.tmin(), -0.1f);
-    QCOMPARE(overlay.tstep(), 0.01f);
-    QVERIFY(std::fabs(overlay.timeAtIndex(1) - (-0.09f)) < 1e-6f);
+    MNE_VERIFY(overlay.isLoaded());
+    MNE_COMPARE(overlay.numTimePoints(), 2);
+    MNE_COMPARE(overlay.tmin(), -0.1f);
+    MNE_COMPARE(overlay.tstep(), 0.01f);
+    MNE_VERIFY(std::fabs(overlay.timeAtIndex(1) - (-0.09f)) < 1e-6f);
 
     // The automatic range spans the magnitudes the overlay colours: |data| from 1 to 4
     overlay.updateThresholdsFromData();
-    QCOMPARE(overlay.thresholdMin(), 1.0f);
-    QCOMPARE(overlay.thresholdMid(), 2.5f);
-    QCOMPARE(overlay.thresholdMax(), 4.0f);
+    MNE_COMPARE(overlay.thresholdMin(), 1.0f);
+    MNE_COMPARE(overlay.thresholdMid(), 2.5f);
+    MNE_COMPARE(overlay.thresholdMax(), 4.0f);
 
     Eigen::MatrixX3f rr(4, 3);
     rr << 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0;
@@ -1893,14 +1881,14 @@ void TestVizBrainSceneIntegration::sourceEstimateOverlay_colorsSurface()
     const auto& colors = surface.colorsRef();
     const Color top = map_color("Hot", 1.0);
     const uint32_t vertex2 = colors[2];
-    QCOMPARE(static_cast<int>(vertex2 & 0xFFu), static_cast<int>(top.r));
-    QCOMPARE(static_cast<int>((vertex2 >> 8) & 0xFFu), static_cast<int>(top.g));
-    QCOMPARE(static_cast<int>((vertex2 >> 16) & 0xFFu), static_cast<int>(top.b));
-    QCOMPARE(colors[0] & 0xFFFFFFu, colors[1] & 0xFFFFFFu);
+    MNE_COMPARE(static_cast<int>(vertex2 & 0xFFu), static_cast<int>(top.r));
+    MNE_COMPARE(static_cast<int>((vertex2 >> 8) & 0xFFu), static_cast<int>(top.g));
+    MNE_COMPARE(static_cast<int>((vertex2 >> 16) & 0xFFu), static_cast<int>(top.b));
+    MNE_COMPARE(colors[0] & 0xFFFFFFu, colors[1] & 0xFFFFFFu);
 
     // Time 1 uses |-4| = 4 for vertex 0; out-of-range indices are clamped to the last time
     overlay.applyToSurface(&surface, 99);
-    QCOMPARE(surface.colorsRef()[0] & 0xFFFFFFu, vertex2 & 0xFFFFFFu);
+    MNE_COMPARE(surface.colorsRef()[0] & 0xFFFFFFu, vertex2 & 0xFFFFFFu);
 
     // The data column concatenates both hemispheres
     Eigen::MatrixXd rhData(1, 2);
@@ -1908,13 +1896,13 @@ void TestVizBrainSceneIntegration::sourceEstimateOverlay_colorsSurface()
     const std::vector<mne::VertexIndex> rhVertices{mne::VertexIndex(1)};
     overlay.setStcData(mne::SourceEstimate(rhData, rhVertices, -0.1f, 0.01f), 1);
     const Eigen::VectorXd column = overlay.sourceDataColumn(1);
-    QCOMPARE(column.size(), Eigen::Index(3));
-    QCOMPARE(column(0), -4.0);
-    QCOMPARE(column(2), 6.0);
+    MNE_COMPARE(column.size(), Eigen::Index(3));
+    MNE_COMPARE(column(0), -4.0);
+    MNE_COMPARE(column(2), 6.0);
     double minVal = 0.0;
     double maxVal = 0.0;
     overlay.getDataRange(minVal, maxVal);
-    QCOMPARE(maxVal, 6.0);
+    MNE_COMPARE(maxVal, 6.0);
 
     // A surface of the other hemisphere without data stays untouched
     BrainSurface other;
@@ -1922,7 +1910,7 @@ void TestVizBrainSceneIntegration::sourceEstimateOverlay_colorsSurface()
     other.setHemi(2);
     const uint32_t before = other.colorsRef()[0];
     overlay.applyToSurface(&other, 0);
-    QCOMPARE(other.colorsRef()[0], before);
+    MNE_COMPARE(other.colorsRef()[0], before);
     overlay.applyToSurface(nullptr, 0);
 }
 
@@ -1935,11 +1923,11 @@ void TestVizBrainSceneIntegration::polylineObject_segments()
     PolylineObject polyline;
 
     // Too few points to form a segment means nothing to draw.
-    QVERIFY(!polyline.hasData());
-    QCOMPARE(polyline.instanceCount(), 0);
+    MNE_VERIFY(!polyline.hasData());
+    MNE_COMPARE(polyline.instanceCount(), 0);
 
     polyline.setPoints({Eigen::Vector3f(0.0f, 0.0f, 0.0f)});
-    QCOMPARE(polyline.instanceCount(), 0);
+    MNE_COMPARE(polyline.instanceCount(), 0);
 
     // N points must give exactly N-1 segments.
     std::vector<Eigen::Vector3f> vecPoints;
@@ -1948,8 +1936,8 @@ void TestVizBrainSceneIntegration::polylineObject_segments()
         vecPoints.push_back(Eigen::Vector3f(0.001f * i, 0.0f, 0.0f));
     }
     polyline.setPoints(vecPoints);
-    QCOMPARE(polyline.instanceCount(), 7);
-    QVERIFY(polyline.hasData());
+    MNE_COMPARE(polyline.instanceCount(), 7);
+    MNE_VERIFY(polyline.hasData());
 
     // A stationary subject produces repeated positions. Those segments have no
     // direction to orient by and must be dropped rather than turned into a NaN
@@ -1957,15 +1945,15 @@ void TestVizBrainSceneIntegration::polylineObject_segments()
     polyline.setPoints({Eigen::Vector3f(0.0f, 0.0f, 0.0f),
                         Eigen::Vector3f(0.0f, 0.0f, 0.0f),
                         Eigen::Vector3f(0.0f, 0.0f, 0.01f)});
-    QCOMPARE(polyline.instanceCount(), 1);
+    MNE_COMPARE(polyline.instanceCount(), 1);
 
     // A path made only of repeated positions collapses to nothing drawable.
     polyline.setPoints({Eigen::Vector3f(0.02f, 0.0f, 0.0f),
                         Eigen::Vector3f(0.02f, 0.0f, 0.0f)});
-    QCOMPARE(polyline.instanceCount(), 0);
-    QVERIFY(!polyline.hasData());
+    MNE_COMPARE(polyline.instanceCount(), 0);
+    MNE_VERIFY(!polyline.hasData());
 
-    // Well past the qint16 range that the previous network based
+    // Well past the std::int16_t range that the previous network based
     // implementation keyed nodes by, to show the index type no longer caps the
     // path length.
     std::vector<Eigen::Vector3f> vecLong;
@@ -1974,11 +1962,11 @@ void TestVizBrainSceneIntegration::polylineObject_segments()
         vecLong.push_back(Eigen::Vector3f(0.0f, 0.0f, 1.0e-6f * i));
     }
     polyline.setPoints(vecLong);
-    QCOMPARE(polyline.instanceCount(), 39999);
+    MNE_COMPARE(polyline.instanceCount(), 39999);
 
     polyline.clear();
-    QCOMPARE(polyline.instanceCount(), 0);
-    QVERIFY(!polyline.hasData());
+    MNE_COMPARE(polyline.instanceCount(), 0);
+    MNE_VERIFY(!polyline.hasData());
 }
 
 //=============================================================================================================
@@ -1986,14 +1974,14 @@ void TestVizBrainSceneIntegration::polylineObject_segments()
 void TestVizBrainSceneIntegration::sourceEstimateSession_basics()
 {
     // Results reach this thread through the event loop, as with qt::queued_dispatcher
-    QObject receiver;
+    mne::test::TaskQueue receiver;
     SourceEstimateSession manager(queuedOn(receiver));
-    QList<QList<QVariant>> loadedSpy;
-    manager.setLoadedCallback(recordInto(loadedSpy));
-    QList<QList<QVariant>> thresholdSpy;
-    manager.setThresholdsUpdatedCallback(recordInto(thresholdSpy));
-    QList<QList<QVariant>> timeSpy;
-    manager.setTimePointChangedCallback(recordInto(timeSpy));
+    std::vector<mne::test::Call> loadedSpy;
+    manager.setLoadedCallback(mne::test::record_into(loadedSpy));
+    std::vector<mne::test::Call> thresholdSpy;
+    manager.setThresholdsUpdatedCallback(mne::test::record_into(thresholdSpy));
+    std::vector<mne::test::Call> timeSpy;
+    manager.setTimePointChangedCallback(mne::test::record_into(timeSpy));
 
     // setColormap / setThresholds
     manager.setColormap("jet");
@@ -2002,25 +1990,25 @@ void TestVizBrainSceneIntegration::sourceEstimateSession_basics()
     manager.setThresholds(0.1f, 0.5f, 0.9f);
 
     // State queries (no data loaded)
-    QVERIFY(!manager.isLoading());
-    QVERIFY(!manager.isLoaded());
-    QCOMPARE(manager.numTimePoints(), 0);
-    QCOMPARE(manager.currentTimePoint(), 0);
-    QCOMPARE(manager.closestIndex(0.0f), -1);
+    MNE_VERIFY(!manager.isLoading());
+    MNE_VERIFY(!manager.isLoaded());
+    MNE_COMPARE(manager.numTimePoints(), 0);
+    MNE_COMPARE(manager.currentTimePoint(), 0);
+    MNE_COMPARE(manager.closestIndex(0.0f), -1);
 
     // No brain surface: loading is refused
     std::map<std::string, std::shared_ptr<BrainSurface>> surfaces;
-    QVERIFY(!manager.load(QStringLiteral("a-lh.stc").toStdU16String(), {}, surfaces, "pial"));
+    MNE_VERIFY(!manager.load(std::string("a-lh.stc"), {}, surfaces, "pial"));
 
     // Left STC: 2 sources on a 4-vertex "lh_pial" surface, 3 time points from -10 ms in 5 ms steps
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString lhPath = dir.filePath(QStringLiteral("test-lh.stc"));
+    mne::TemporaryDirectory dir;
+    MNE_VERIFY(dir.is_valid());
+    const std::string lhPath = mne::utf8_from_path(dir.file_path("test-lh.stc"));
     Eigen::MatrixXd data(2, 3);
     data << 1.0, 2.0, 3.0, 4.0, 5.0, 6.0;
     const std::vector<mne::VertexIndex> vertices{mne::VertexIndex(0), mne::VertexIndex(3)};
     {
-        QVERIFY(mne::SourceEstimate(data, vertices, -0.01f, 0.005f).write(lhPath.toStdU16String()));
+        MNE_VERIFY(mne::SourceEstimate(data, vertices, -0.01f, 0.005f).write(lhPath));
     }
     Eigen::MatrixX3f rr(4, 3);
     rr << 0.0f, 0.0f, 0.0f, 0.01f, 0.0f, 0.0f, 0.0f, 0.01f, 0.0f, 0.01f, 0.01f, 0.0f;
@@ -2031,48 +2019,48 @@ void TestVizBrainSceneIntegration::sourceEstimateSession_basics()
     lh->setHemi(0);
     surfaces.insert_or_assign("lh_pial", lh);
 
-    QVERIFY(manager.load(lhPath.toStdU16String(), {}, surfaces, "pial"));
-    QVERIFY(manager.isLoading());
-    QVERIFY(!manager.load(lhPath.toStdU16String(), {}, surfaces, "pial"));
-    QTRY_COMPARE(loadedSpy.size(), 1);
-    QVERIFY(!manager.isLoading());
-    QVERIFY(manager.isLoaded());
-    QCOMPARE(loadedSpy.at(0).at(0).toInt(), 3);
-    QCOMPARE(thresholdSpy.size(), 1);
-    QCOMPARE(thresholdSpy.at(0).at(2).toFloat(), 6.0f);
-    QCOMPARE(manager.numTimePoints(), 3);
-    QCOMPARE(manager.tmin(), -0.01f);
-    QCOMPARE(manager.tstep(), 0.005f);
-    QCOMPARE(manager.closestIndex(-0.0004f), 2);
-    QCOMPARE(manager.closestIndex(-0.0071f), 1);
-    QCOMPARE(manager.closestIndex(1.0f), 2);
+    MNE_VERIFY(manager.load(lhPath, {}, surfaces, "pial"));
+    MNE_VERIFY(manager.isLoading());
+    MNE_VERIFY(!manager.load(lhPath, {}, surfaces, "pial"));
+    MNE_TRY_COMPARE((receiver.process(), loadedSpy.size()), 1);
+    MNE_VERIFY(!manager.isLoading());
+    MNE_VERIFY(manager.isLoaded());
+    MNE_COMPARE(loadedSpy.at(0).at<int>(0), 3);
+    MNE_COMPARE(thresholdSpy.size(), 1);
+    MNE_COMPARE(thresholdSpy.at(0).at<float>(2), 6.0f);
+    MNE_COMPARE(manager.numTimePoints(), 3);
+    MNE_COMPARE(manager.tmin(), -0.01f);
+    MNE_COMPARE(manager.tstep(), 0.005f);
+    MNE_COMPARE(manager.closestIndex(-0.0004f), 2);
+    MNE_COMPARE(manager.closestIndex(-0.0071f), 1);
+    MNE_COMPARE(manager.closestIndex(1.0f), 2);
 
     // Stepping to a time point colours the active surface type and reports the time
     const uint32_t before = lh->colorsRef()[3];
     SubView view;
     view.surfaceType = "pial";
     manager.setTimePoint(5, surfaces, view, {});
-    QCOMPARE(manager.currentTimePoint(), 2);
-    QCOMPARE(timeSpy.size(), 1);
-    QVERIFY(std::fabs(timeSpy.at(0).at(1).toFloat() - 0.0f) < 1e-6f);
-    QVERIFY(lh->colorsRef()[3] != before);
+    MNE_COMPARE(manager.currentTimePoint(), 2);
+    MNE_COMPARE(timeSpy.size(), 1);
+    MNE_VERIFY(std::fabs(timeSpy.at(0).at<float>(1) - 0.0f) < 1e-6f);
+    MNE_VERIFY(lh->colorsRef()[3] != before);
 
     // A finished load leaves the session safe to reload, cancel and destroy (the worker used to be
     // freed behind its back; this faults under DYLD_INSERT_LIBRARIES=libgmalloc / glibc heap checks)
-    QVERIFY(manager.load(lhPath.toStdU16String(), {}, surfaces, "pial"));
-    QTRY_COMPARE(loadedSpy.size(), 2);
+    MNE_VERIFY(manager.load(lhPath, {}, surfaces, "pial"));
+    MNE_TRY_COMPARE((receiver.process(), loadedSpy.size()), 2);
     manager.cancelLoading();
-    QVERIFY(!manager.isLoading());
-    QVERIFY(manager.load(lhPath.toStdU16String(), {}, surfaces, "pial"));
+    MNE_VERIFY(!manager.isLoading());
+    MNE_VERIFY(manager.load(lhPath, {}, surfaces, "pial"));
     manager.cancelLoading();
-    QVERIFY(!manager.isLoading());
+    MNE_VERIFY(!manager.isLoading());
 }
 
 //=============================================================================================================
 
 void TestVizBrainSceneIntegration::sensorStreamSession_basics()
 {
-    QObject receiver;
+    mne::test::TaskQueue receiver;
     SensorStreamSession manager(queuedOn(receiver));
 
     // stopStreaming is safe to call even with no active stream
@@ -2081,11 +2069,11 @@ void TestVizBrainSceneIntegration::sensorStreamSession_basics()
     // Without evoked data or a mapping nothing can be streamed
     SensorFieldMapper mapper;
     std::map<std::string, std::shared_ptr<BrainSurface>> surfaces;
-    QVERIFY(!manager.startStreaming("EEG", mapper, surfaces));
-    QVERIFY(!manager.isStreaming());
+    MNE_VERIFY(!manager.startStreaming("EEG", mapper, surfaces));
+    MNE_VERIFY(!manager.isStreaming());
 
     // EEG of the sample data mapped onto a small scalp surface
-    mapper.setEvoked(read_evoked((QCoreApplication::applicationDirPath() + QStringLiteral("/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif")).toStdU16String(), 0).value());
+    mapper.setEvoked(read_evoked((mne::utf8_from_path(mne::executable_dir()) + std::string("/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif")), 0).value());
     Eigen::MatrixX3f rr(6, 3);
     rr << 0.09f, 0.0f, 0.04f, -0.09f, 0.0f, 0.04f, 0.0f, 0.09f, 0.04f, 0.0f, -0.09f, 0.04f, 0.0f, 0.0f, 0.13f, 0.05f, 0.05f, 0.1f;
     Eigen::MatrixX3i tris(4, 3);
@@ -2093,8 +2081,8 @@ void TestVizBrainSceneIntegration::sensorStreamSession_basics()
     auto head = std::make_shared<BrainSurface>();
     head->createFromData(rr, tris, kGray);
     surfaces.insert_or_assign("bem_head", head);
-    QVERIFY(mapper.buildMapping(surfaces, mne::Transform(), false));
-    QVERIFY(!manager.startStreaming("ECoG", mapper, surfaces));
+    MNE_VERIFY(mapper.buildMapping(surfaces, mne::Transform(), false));
+    MNE_VERIFY(!manager.startStreaming("ECoG", mapper, surfaces));
 
     // Streaming sends colours for every vertex of the mapped surface, addressed by its key
     std::string key;
@@ -2104,18 +2092,17 @@ void TestVizBrainSceneIntegration::sensorStreamSession_basics()
         colors = vertexColors;
     });
     manager.setInterval(10);
-    QVERIFY(manager.startStreaming("EEG", mapper, surfaces));
-    QVERIFY(manager.isStreaming());
-    QVERIFY(!manager.startStreaming("EEG", mapper, surfaces));
-    QTRY_COMPARE(colors.size(), std::size_t(6));
-    QCOMPARE(key, std::string("bem_head"));
+    MNE_VERIFY(manager.startStreaming("EEG", mapper, surfaces));
+    MNE_VERIFY(manager.isStreaming());
+    MNE_VERIFY(!manager.startStreaming("EEG", mapper, surfaces));
+    MNE_TRY_COMPARE((receiver.process(), colors.size()), std::size_t(6));
+    MNE_COMPARE(key, std::string("bem_head"));
     manager.stopStreaming();
-    QVERIFY(!manager.isStreaming());
+    MNE_VERIFY(!manager.isStreaming());
 }
 
 //=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestVizBrainSceneIntegration)
-#include "test_viz_brain_scene_integration.moc"
+MNE_TEST_MAIN(TestVizBrainSceneIntegration, MNE_TEST(brainView_constructAndSetters), MNE_TEST(brainView_multiViewApi), MNE_TEST(brainView_appearanceSetters), MNE_TEST(brainSceneTree_objects), MNE_TEST(brainView_pickLabels), MNE_TEST(brainView_liveOverlays), MNE_TEST(brainView_streamingApi), MNE_TEST(brainView_clearRemovesObjectsAndRows), MNE_TEST(brainView_clickVersusDrag), MNE_TEST(brainView_headMovementPath), MNE_TEST(rtSourceInterpolationMatWorker_basics), MNE_TEST(rtSensorInterpolationMatWorker_basics), MNE_TEST(sourceEstimateSession_basics), MNE_TEST(sensorStreamSession_basics), MNE_TEST(stcLoadingWorker_basics), MNE_TEST(brainSurface_advanced), MNE_TEST(dipoleObject_basics), MNE_TEST(rtWorkers_extended), MNE_TEST(rtDataWorkers_basics), MNE_TEST(dipoleObject_extended), MNE_TEST(dipoleObject_deterministicColors), MNE_TEST(networkObject_thresholdAndInstances), MNE_TEST(sourceEstimateOverlay_colorsSurface), MNE_TEST(polylineObject_segments))
