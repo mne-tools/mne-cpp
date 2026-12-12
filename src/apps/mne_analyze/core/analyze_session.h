@@ -24,6 +24,7 @@
 #include "analyze_project.h"
 
 #include <mne/base/base.h>
+#include <mne/connectivity/connectivity.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -84,30 +85,34 @@ const std::vector<AnalyzeStep>& analyze_steps();
  */
 struct AnalyzeViewState
 {
-    std::string surface = "inflated";            /**< A surface of analyze_surface_types(): "pial", "white", "inflated", "sphere", "orig" or "smoothwm". */
-    std::string hemisphere = "both";             /**< "both", "lh" or "rh". */
-    std::string preset = "lateral";              /**< "lateral", "medial", "dorsal", "ventral", "rostral" or "caudal". */
-    double time = 0.0;                           /**< Time shown, in seconds. */
-    bool auto_thresholds = true;                 /**< Thresholds at the 96th, 97.5th and 99.95th percentile of |estimate|, as MNE-Python's clim "auto". */
-    std::array<double, 3> thresholds{0, 0, 0};   /**< Colour thresholds of the estimate: lower, middle, upper. */
-    std::string colormap = "Hot";                /**< The colour map of the estimate, a name of viz::colormap_names(). */
-    std::map<std::string, bool> layers;          /**< Shown layers by name (analyze_layer_names()). */
-    std::array<double, 3> crosshair{0, 0, 0};    /**< MRI crosshair in surface RAS, metres. */
-    int condition = 0;                           /**< Condition of the evoked responses shown. */
-    bool playing = false;                        /**< Whether the time runs (analyze.view.playback). @since 3.0.0 */
-    double speed = 1.0;                          /**< Playback speed, 0.25 to 4. @since 3.0.0 */
-    bool realtime = false;                       /**< Real time: the time runs at speed seconds a second, in fractions of a sample; else it steps kAnalyzePlaybackSamplesPerSecond samples a second times speed. @since 3.0.0 */
-    bool loop = true;                            /**< Whether playback starts over at the end; else it stops there. @since 3.0.0 */
-    std::string cortex_shading = "standard";     /**< Shading of the cortex: "standard", "holographic", "anatomical" or "xray". @since 3.0.0 */
-    std::string bem_shading = "holographic";     /**< Shading of the BEM surfaces, as cortex_shading. @since 3.0.0 */
-    std::string bem_color = "layers";            /**< "layers": each BEM layer its colour; "fixed": one colour for all. @since 3.0.0 */
-    std::map<std::string, bool> bem_layers;      /**< Shown BEM layers: "head", "outer_skull" and "inner_skull". @since 3.0.0 */
-    std::map<std::string, bool> sensor_types;    /**< Shown sensors by type: "meg" and "eeg". @since 3.0.0 */
-    std::map<std::string, bool> digitizer_kinds; /**< Shown digitizer points by kind: "cardinal", "hpi", "eeg" and "extra". @since 3.0.0 */
-    bool field_meg = true;                       /**< Whether the field layer shows the MEG field. @since 3.0.0 */
-    bool field_eeg = false;                      /**< Whether the field layer shows the EEG field (on the scalp). @since 3.0.0 */
-    std::string field_meg_surface = "helmet";    /**< Where the MEG field is shown: "helmet" or "scalp". @since 3.0.0 */
-    bool field_contours = true;                  /**< Whether the fields have contour lines. @since 3.0.0 */
+    std::string surface = "inflated";                                                      /**< A surface of analyze_surface_types(): "pial", "white", "inflated", "sphere", "orig" or "smoothwm". */
+    std::string hemisphere = "both";                                                       /**< "both", "lh" or "rh". */
+    std::string preset = "lateral";                                                        /**< "lateral", "medial", "dorsal", "ventral", "rostral" or "caudal". */
+    double time = 0.0;                                                                     /**< Time shown, in seconds. */
+    bool auto_thresholds = true;                                                           /**< Thresholds at the 96th, 97.5th and 99.95th percentile of |estimate|, as MNE-Python's clim "auto". */
+    std::array<double, 3> thresholds{0, 0, 0};                                             /**< Colour thresholds of the estimate: lower, middle, upper. */
+    std::string colormap = "Hot";                                                          /**< The colour map of the estimate, a name of viz::colormap_names(). */
+    std::map<std::string, bool> layers;                                                    /**< Shown layers by name (analyze_layer_names()). */
+    std::array<double, 3> crosshair{0, 0, 0};                                              /**< MRI crosshair in surface RAS, metres. */
+    int condition = 0;                                                                     /**< Condition of the evoked responses shown. */
+    bool playing = false;                                                                  /**< Whether the time runs (analyze.view.playback). @since 3.0.0 */
+    double speed = 1.0;                                                                    /**< Playback speed, 0.25 to 4. @since 3.0.0 */
+    bool realtime = false;                                                                 /**< Real time: the time runs at speed seconds a second, in fractions of a sample; else it steps kAnalyzePlaybackSamplesPerSecond samples a second times speed. @since 3.0.0 */
+    bool loop = true;                                                                      /**< Whether playback starts over at the end; else it stops there. @since 3.0.0 */
+    std::string cortex_shading = "standard";                                               /**< Shading of the cortex: "standard", "holographic", "anatomical" or "xray". @since 3.0.0 */
+    std::string bem_shading = "holographic";                                               /**< Shading of the BEM surfaces, as cortex_shading. @since 3.0.0 */
+    std::string bem_color = "layers";                                                      /**< "layers": each BEM layer its colour; "fixed": one colour for all. @since 3.0.0 */
+    std::map<std::string, bool> bem_layers;                                                /**< Shown BEM layers: "head", "outer_skull" and "inner_skull". @since 3.0.0 */
+    std::map<std::string, bool> sensor_types;                                              /**< Shown sensors by type: "meg" and "eeg". @since 3.0.0 */
+    std::map<std::string, bool> digitizer_kinds;                                           /**< Shown digitizer points by kind: "cardinal", "hpi", "eeg" and "extra". @since 3.0.0 */
+    bool field_meg = true;                                                                 /**< Whether the field layer shows the MEG field. @since 3.0.0 */
+    bool field_eeg = false;                                                                /**< Whether the field layer shows the EEG field (on the scalp). @since 3.0.0 */
+    std::string field_meg_surface = "helmet";                                              /**< Where the MEG field is shown: "helmet" or "scalp". @since 3.0.0 */
+    bool field_contours = true;                                                            /**< Whether the fields have contour lines. @since 3.0.0 */
+    double network_threshold = 0.5;                                                        /**< Edges of the network shown: those of at least this fraction of the strongest. @since 3.0.0 */
+    std::string network_colormap = "Viridis";                                              /**< The colour map of the network's edges, a name of viz::colormap_names(). @since 3.0.0 */
+    int views = 1;                                                                         /**< Views of the brain tile, 1 to 4, each with its own camera. @since 3.0.0 */
+    std::array<std::string, 4> viewport_presets{"lateral", "medial", "dorsal", "ventral"}; /**< The direction of each of several views, as preset. @since 3.0.0 */
 
     /** A view state with every layer of analyze_layer_names() at its default. */
     AnalyzeViewState();
@@ -127,6 +132,15 @@ struct AnalyzeViewState
  * @since 3.0.0
  */
 const std::vector<std::string>& analyze_surface_types();
+
+//=============================================================================================================
+/**
+ * @return The directions the views look from, as MNE-Python's views: "lateral", "medial", "dorsal", "ventral",
+ *         "rostral" and "caudal".
+ *
+ * @since 3.0.0
+ */
+const std::vector<std::string>& analyze_view_directions();
 
 //=============================================================================================================
 /**
@@ -680,6 +694,26 @@ public:
     /** @return The thresholds the views use: the automatic ones of the estimate, or the view's. */
     [[nodiscard]] std::array<double, 3> effective_thresholds() const;
 
+    /**
+     * Computes the functional connectivity of the label time courses of the Labels step (the first mode of each label)
+     * with mne_connectivity, as a network whose nodes lie at the centroids of the labels on the white matter surface
+     * (MRI surface RAS); listeners hear Labels.
+     *
+     * @param[in] method    A method of mne_connectivity: "COR" (Pearson correlation), "XCOR", "PLV", "PLI", "WPLI",
+     *                      "COH" or "IMAGCOH".
+     *
+     * @return Nothing, or why there is no network (NotFound without label time courses of two labels or more).
+     *
+     * @since 3.0.0
+     */
+    Expected<void> compute_network(const std::string& method);
+
+    /** @return The network of compute_network(); nullptr for none. @since 3.0.0 */
+    [[nodiscard]] const ConnectivityNetwork* network() const
+    {
+        return m_network.get();
+    }
+
     /** @return The times the views play through: of the estimate shown, else of the evoked responses opened last; nothing without either. @since 3.0.0 */
     [[nodiscard]] std::optional<AnalyzeTimeline> timeline() const;
 
@@ -786,6 +820,7 @@ private:
     std::vector<File> m_files;
     std::optional<AnalyzeEstimate> m_estimate;
     std::optional<AnalyzeLabelCourses> m_labels;
+    std::shared_ptr<const ConnectivityNetwork> m_network;
     std::optional<AnalyzeDipoles> m_dipoles;
     std::optional<std::pair<AnalyzeSubject, std::optional<AnalyzeEstimate>>> m_morphOther;
     bool m_morphShown = false;

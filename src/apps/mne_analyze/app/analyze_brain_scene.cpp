@@ -202,7 +202,10 @@ void AnalyzeBrainScene::update(AnalyzeSession::Change change)
             apply_view();
             break;
         case AnalyzeSession::Change::Selection:
+            break;
         case AnalyzeSession::Change::Labels:
+            load_network();
+            apply_view();
             break;
         case AnalyzeSession::Change::Dipoles:
             place_dipoles();
@@ -292,7 +295,37 @@ void AnalyzeBrainScene::rebuild()
     slice_mri();
     load_estimate();
     place_coreg();
+    m_networkShown = nullptr;
+    load_network();
     apply_view();
+}
+
+//=============================================================================================================
+
+void AnalyzeBrainScene::load_network()
+{
+    // The network of the label time courses, its nodes at the labels' centroids in MRI surface RAS
+    const ConnectivityNetwork* network = m_mode == Mode::Cortex && !m_session.morph_shown() ? m_session.network() : nullptr;
+    if (network == m_networkShown) {
+        return;
+    }
+    m_view->clearNetwork();
+    m_networkShown = network;
+    m_networkMax = 0.0;
+    if (network == nullptr) {
+        return;
+    }
+    if (m_view->loadNetwork(*network, "Network")) {
+        for (const NetworkEdge& edge : network->edges()) {
+            if (edge.source() != edge.target()) {
+                m_networkMax = std::max(m_networkMax, std::abs(edge.weight()));
+            }
+        }
+        m_placed.emplace_back("network");
+    } else {
+        m_networkShown = nullptr;
+        m_notes.emplace_back("The connectivity network is not in MRI coordinates");
+    }
 }
 
 //=============================================================================================================
@@ -616,6 +649,31 @@ std::vector<viz::BrainViewOverlay::LegendEntry> AnalyzeBrainScene::dipole_legend
 
 void AnalyzeBrainScene::apply_view()
 {
+    // Several views of the brain tile each show the view state, each from its own direction (analyze.view.viewport)
+    const AnalyzeViewState& state = m_session.view();
+    const int views = m_mode == Mode::Cortex ? std::clamp(state.views, 1, 4) : 1;
+    if (views != m_views) {
+        m_view->setViewCount(views);
+        m_views = views;
+    }
+    if (views == 1) {
+        m_view->setVisualizationEditTarget(-1);
+        apply_view_target();
+        return;
+    }
+    for (int i = 0; i < views; ++i) {
+        m_view->setVisualizationEditTarget(i);
+        apply_view_target();
+        m_view->setViewportCameraPreset(i, preset_of(state.viewport_presets.at(static_cast<std::size_t>(i)), state.hemisphere));
+    }
+    // A drag turns the view under the pointer; the first is the one the controls name
+    m_view->setVisualizationEditTarget(0);
+}
+
+//=============================================================================================================
+
+void AnalyzeBrainScene::apply_view_target()
+{
     const AnalyzeViewState& state = m_session.view();
     const auto shown = [&state](const std::string& layer) {
         const auto found = state.layers.find(layer);
@@ -695,6 +753,13 @@ void AnalyzeBrainScene::apply_view()
         m_view->setBemVisible(name, (alignment && name == "head") || layer || (dipoleStep && name == "inner_skull") || (name == "head" && scalpField));
     }
     m_view->setSourceSpaceVisible(forward || (inHead && shown("source_space")));
+    // The network of the labels: the edges of at least a fraction of the strongest, in the cortex in the head
+    const bool networkShown = m_networkShown != nullptr && !anatomy && !alignment && !forward && !dipoleStep && inHead && shown("network");
+    if (m_networkShown != nullptr) {
+        m_view->setNetworkVisible(networkShown);
+        m_view->setNetworkThreshold(state.network_threshold * m_networkMax);
+        m_view->setNetworkColormap(state.network_colormap);
+    }
     m_view->setMriSlicesVisible(m_mode == Mode::Multimodal && shown("mri"));
     if (m_electrodes) {
         m_electrodes->setVisible(shown("electrodes"));
@@ -750,7 +815,8 @@ void AnalyzeBrainScene::apply_view()
     }
     // The Dipoles step sees through the cortex to the dipoles in its sulci
     if (m_mode == Mode::Cortex) {
-        m_view->setShaderMode(dipoleStep && dipolesShown ? "XRay" : shader_name(state.cortex_shading));
+        // as the network's nodes and edges between the labels inside it
+        m_view->setShaderMode((dipoleStep && dipolesShown) || networkShown ? "XRay" : shader_name(state.cortex_shading));
     }
     // The camera frames the hemispheres shown of the surface shown
     if (alignment) {

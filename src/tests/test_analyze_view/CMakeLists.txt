@@ -17,7 +17,8 @@ mne_add_test(${PROJECT_NAME}
         MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-lh.stc
         MNE-sample-data/MEG/sample/sample_audvis-eeg-lh.stc
         MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif
-        MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif)
+        MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif
+        MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif)
 if(MNE_TEST_SKIPPED)
     return()
 endif()

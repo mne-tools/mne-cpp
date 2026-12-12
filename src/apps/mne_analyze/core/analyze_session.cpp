@@ -59,7 +59,7 @@ namespace
 const std::vector<std::pair<std::string, bool>>& layer_defaults()
 {
     static const std::vector<std::pair<std::string, bool>> layers = {
-        {"cortex", true}, {"annotation", false}, {"estimate", true}, {"dipoles", true}, {"sensors", false}, {"digitizer", true}, {"helmet", false}, {"bem", false}, {"source_space", false}, {"field", false}, {"mri", true}, {"electrodes", true}, {"video", true}};
+        {"cortex", true}, {"annotation", false}, {"estimate", true}, {"dipoles", true}, {"sensors", false}, {"digitizer", true}, {"helmet", false}, {"bem", false}, {"source_space", false}, {"field", false}, {"network", true}, {"mri", true}, {"electrodes", true}, {"video", true}};
     return layers;
 }
 
@@ -177,6 +177,14 @@ Expected<BEMSurface> mne::read_analyze_head_surface(const std::filesystem::path&
         }
     }
     return fail(ErrorCode::NotFound, "{} has no head surface (<subject>-head.fif or a BEM with the head)", utf8_from_path(bem));
+}
+
+//=============================================================================================================
+
+const std::vector<std::string>& mne::analyze_view_directions()
+{
+    static const std::vector<std::string> directions{"lateral", "medial", "dorsal", "ventral", "rostral", "caudal"};
+    return directions;
 }
 
 //=============================================================================================================
@@ -354,7 +362,11 @@ JSONObject AnalyzeViewState::to_json() const
                       {"field_meg", field_meg},
                       {"field_eeg", field_eeg},
                       {"field_meg_surface", field_meg_surface},
-                      {"field_contours", field_contours}};
+                      {"field_contours", field_contours},
+                      {"network_threshold", network_threshold},
+                      {"network_colormap", network_colormap},
+                      {"views", views},
+                      {"viewport_presets", JSONArray{viewport_presets[0], viewport_presets[1], viewport_presets[2], viewport_presets[3]}}};
 }
 
 //=============================================================================================================
@@ -409,6 +421,18 @@ void AnalyzeViewState::merge(const JSONObject& json)
     field_meg = json["field_meg"].to_bool(field_meg);
     field_eeg = json["field_eeg"].to_bool(field_eeg);
     field_contours = json["field_contours"].to_bool(field_contours);
+    network_threshold = std::clamp(json["network_threshold"].to_double(network_threshold), 0.0, 1.0);
+    if (const std::string map(json["network_colormap"].to_string(network_colormap)); viz::colormap_from_name(map)) {
+        network_colormap = map;
+    }
+    views = std::clamp(static_cast<int>(json["views"].to_integer(views)), 1, 4);
+    const JSONArray presets = json["viewport_presets"].to_array(JSONArray());
+    for (std::size_t i = 0; i < viewport_presets.size() && i < presets.size(); ++i) {
+        std::string read(presets.at(i).to_string(viewport_presets.at(i)));
+        if (std::ranges::find(analyze_view_directions(), read) != analyze_view_directions().end()) {
+            viewport_presets.at(i) = std::move(read);
+        }
+    }
     if (std::ranges::find(analyze_surface_types(), surface) == analyze_surface_types().end()) {
         surface = "inflated";
     }
@@ -508,6 +532,7 @@ Expected<void> AnalyzeSession::open_subject(const std::filesystem::path& subject
     if (otherCortex) {
         m_estimate.reset();
         m_labels.reset();
+        m_network.reset();
     }
     notify(Change::Subject);
     if (otherCortex) {
@@ -641,6 +666,7 @@ Expected<void> AnalyzeSession::load_estimate_files(const File& file)
     estimate.stc.vertices = std::move(vertices);
     m_estimate = std::move(estimate);
     m_labels.reset();
+    m_network.reset();
     if (const std::optional<AnalyzePeak> top = peak()) {
         m_view.time = top->time;
     }
@@ -665,6 +691,7 @@ bool AnalyzeSession::close_file(const std::string& id)
     if (m_estimate && (m_estimate->inverse_id == id || m_estimate->evoked_id == id || filesGone)) {
         m_estimate.reset();
         m_labels.reset();
+        m_network.reset();
         notify(Change::Estimate);
         notify(Change::Labels);
     }
@@ -683,6 +710,7 @@ void AnalyzeSession::clear()
     m_subject = AnalyzeSubject();
     m_estimate.reset();
     m_labels.reset();
+    m_network.reset();
     m_morphOther.reset();
     m_morphShown = false;
     m_pick.reset();
@@ -910,6 +938,7 @@ void AnalyzeSession::exchange_estimate(EstimateState& state)
     std::optional<AnalyzeEstimate>& own = m_morphShown && m_morphOther ? m_morphOther->second : m_estimate;
     std::swap(own, state.estimate);
     std::swap(m_labels, state.labels);
+    m_network.reset();
     std::swap(m_pick, state.pick);
     std::swap(m_view, state.view);
     const bool sides = state.morph_shown != m_morphShown && m_morphOther.has_value();
@@ -1112,6 +1141,7 @@ Expected<const AnalyzeLabelCourses*> AnalyzeSession::extract_label_courses(const
         }
     }
     m_labels = std::move(result);
+    m_network.reset();
     notify(Change::Labels);
     return &*m_labels;
 }
@@ -1121,6 +1151,7 @@ Expected<const AnalyzeLabelCourses*> AnalyzeSession::extract_label_courses(const
 void AnalyzeSession::set_label_courses(std::optional<AnalyzeLabelCourses> courses)
 {
     m_labels = std::move(courses);
+    m_network.reset();
     notify(Change::Labels);
 }
 
@@ -1135,6 +1166,7 @@ void AnalyzeSession::show_morph(AnalyzeSubject subject, AnalyzeEstimate estimate
     m_estimate = std::move(estimate);
     m_morphShown = true;
     m_labels.reset();
+    m_network.reset();
     m_pick.reset();
     m_t1.reset();
     m_t1Path.clear();
@@ -1167,6 +1199,7 @@ bool AnalyzeSession::swap_morph()
     }
     swap_morph_sides();
     m_labels.reset();
+    m_network.reset();
     m_pick.reset();
     if (const std::optional<AnalyzePeak> top = peak()) {
         m_view.time = top->time;
@@ -1357,6 +1390,55 @@ std::array<double, 3> AnalyzeSession::effective_thresholds() const
     const double high = quantile(values, 0.9995);
     m_autoThresholds.emplace(m_estimate->stc.data.data(), std::array<double, 3>{low, mid, high});
     return {low, mid, high};
+}
+
+//=============================================================================================================
+
+Expected<void> AnalyzeSession::compute_network(const std::string& method)
+{
+    if (!m_labels || m_labels->labels.size() < 2 || m_labels->modes.empty()) {
+        return fail(ErrorCode::NotFound, "the network needs the time courses of two labels or more");
+    }
+    Expected<std::vector<Label>> parcels = parcellation_labels(m_labels->parcellation);
+    if (!parcels) {
+        return std::unexpected(parcels.error());
+    }
+    const auto count = static_cast<Eigen::Index>(m_labels->labels.size());
+    Eigen::MatrixXd courses(count, m_labels->courses.cols());
+    Eigen::MatrixX3f centroids(count, 3);
+    for (Eigen::Index l = 0; l < count; ++l) {
+        courses.row(l) = m_labels->course(static_cast<std::size_t>(l), 0);
+        const auto found = std::ranges::find(*parcels, m_labels->labels[static_cast<std::size_t>(l)], &Label::name);
+        if (found == parcels->end() || found->vertices.size() == 0) {
+            return fail(ErrorCode::NotFound, "{} has no label '{}'", m_subject.name, m_labels->labels[static_cast<std::size_t>(l)]);
+        }
+        // The centroid of the label's vertices on the white matter surface, in MRI surface RAS
+        Eigen::Vector3d sum = Eigen::Vector3d::Zero();
+        int used = 0;
+        for (Eigen::Index v = 0; v < found->vertices.size(); ++v) {
+            if (const std::optional<Eigen::Vector3d> position = vertex_position(found->hemi, found->vertices(v), "white")) {
+                sum += *position;
+                ++used;
+            }
+        }
+        if (used == 0) {
+            return fail(ErrorCode::NotFound, "{} has no white matter surface for the label '{}'", m_subject.name, found->name);
+        }
+        centroids.row(l) = (sum / used).transpose().cast<float>();
+    }
+    ConnectivityData data;
+    data.append(courses);
+    data.setConnectivityMethods({method});
+    const double tstep = m_labels->times.size() > 1 ? static_cast<double>(m_labels->times(1) - m_labels->times(0)) : 0.0;
+    data.setSamplingFrequency(tstep > 0.0 ? static_cast<int>(std::lround(1.0 / tstep)) : 1000);
+    data.setNodePositions(PositionSet(centroids, FIFFV_COORD_MRI));
+    std::vector<ConnectivityNetwork> networks = compute_connectivity(data);
+    if (networks.empty() || networks.front().nodes().empty()) {
+        return fail(ErrorCode::InvalidArgument, "mne_connectivity computed no network with the method {}", method);
+    }
+    m_network = std::make_shared<const ConnectivityNetwork>(std::move(networks.front()));
+    notify(Change::Labels);
+    return {};
 }
 
 //=============================================================================================================

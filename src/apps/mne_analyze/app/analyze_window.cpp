@@ -110,7 +110,7 @@ constexpr std::array<const char*, 6> kViewCommands = {"analyze.view.surface", "a
                                                       "analyze.view.colormap", "analyze.view.time", "analyze.view.condition"};
 
 /** The layers the view form switches. */
-constexpr std::array<const char*, 11> kFormLayers = {"annotation", "estimate", "dipoles", "sensors", "digitizer", "helmet", "bem", "source_space", "field", "mri", "electrodes"};
+constexpr std::array<const char*, 12> kFormLayers = {"annotation", "estimate", "dipoles", "sensors", "digitizer", "helmet", "bem", "source_space", "field", "network", "mri", "electrodes"};
 
 /** A switch of the view form for a flag of a map of the view state: its key, label, group, command and parameter. */
 struct ViewFlag
@@ -159,6 +159,9 @@ std::string layer_label(const std::string& layer)
     }
     if (layer == "field") {
         return "Sensor field";
+    }
+    if (layer == "network") {
+        return "Connectivity network";
     }
     if (layer == "estimate") {
         return "Source estimate";
@@ -934,6 +937,7 @@ void AnalyzeWindow::build_view_form()
         return control;
     };
     const std::vector<std::pair<std::string, std::string>> shadings{{"standard", "Standard"}, {"holographic", "Glass"}, {"anatomical", "Anatomical"}, {"xray", "X-ray"}};
+    controls.push_back(choice("views", "Views", "Surfaces", {{"1", "1"}, {"2", "2"}, {"3", "3"}, {"4", "4"}}));
     controls.push_back(choice("shading:cortex", "Cortex shading", "Surfaces", shadings));
     controls.push_back(choice("shading:bem", "BEM shading", "Surfaces", shadings));
     controls.push_back(choice("bem_color", "BEM colour", "Surfaces", {{"layers", "By layer"}, {"fixed", "Fixed"}}));
@@ -978,6 +982,12 @@ void AnalyzeWindow::build_view_form()
         if (const auto flag = std::ranges::find(kViewFlags, key, &ViewFlag::key); flag != kViewFlags.end()) {
             if (const bool* visible = std::get_if<bool>(&*value)) {
                 run(flag->command, JSONObject{{flag->parameter, std::string(flag->name)}, {"visible", *visible}});
+            }
+            return;
+        }
+        if (key == "views") {
+            if (const std::string* count = std::get_if<std::string>(&*value)) {
+                run("analyze.view.views", JSONObject{{"count", std::atoi(count->c_str())}});
             }
             return;
         }
@@ -1061,6 +1071,7 @@ void AnalyzeWindow::read_view_form()
     for (const ViewFlag& flag : kViewFlags) {
         m_viewForm->set_value(flag.key, view_flag(view, flag));
     }
+    m_viewForm->set_value("views", std::to_string(view.views));
     m_viewForm->set_value("shading:cortex", view.cortex_shading);
     m_viewForm->set_value("shading:bem", view.bem_shading);
     m_viewForm->set_value("bem_color", view.bem_color);

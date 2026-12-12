@@ -159,6 +159,8 @@ private:
     void place_coreg();
     void place_dipoles();
     void apply_view();
+    void apply_view_target();
+    void load_network();
     std::vector<viz::BrainViewOverlay::LegendEntry> coreg_legend() const;
     std::vector<viz::BrainViewOverlay::LegendEntry> dipole_legend() const;
 
@@ -190,6 +192,9 @@ private:
     bool m_estimateShown = false;
     bool m_headToMri = false;
     int m_fieldCondition = -1;
+    int m_views = 1;                                     /**< The views of the brain tile shown. */
+    const ConnectivityNetwork* m_networkShown = nullptr; /**< The session's network the view holds. */
+    double m_networkMax = 0.0;                           /**< Its largest |weight| between two nodes. */
 };
 
 } // namespace mne

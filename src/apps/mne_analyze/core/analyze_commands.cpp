@@ -717,7 +717,7 @@ void AnalyzeCommands::register_view_commands()
                           .description = "Looks at the brain from a direction, as MNE-Python's views: lateral and medial of the hemisphere shown (the left one for "
                                          "both), dorsal, ventral, rostral or caudal.",
                           .kind = CommandKind::Command,
-                          .params = object_schema(JSONObject{{"preset", enum_schema({"lateral", "medial", "dorsal", "ventral", "rostral", "caudal"}, "The direction.")}}, {"preset"}),
+                          .params = object_schema(JSONObject{{"preset", enum_schema(analyze_view_directions(), "The direction.")}}, {"preset"}),
                           .examples = {JSONObject{{"preset", "lateral"}}}},
              [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
                  view.preset = params["preset"].to_std_string();
@@ -822,6 +822,94 @@ void AnalyzeCommands::register_view_commands()
                           .examples = {JSONObject{{"layer", "annotation"}, {"visible", true}}}},
              [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
                  view.layers[params["layer"].to_std_string()] = params["visible"].to_bool(true);
+                 return view;
+             });
+    add_view(CommandEntry{.id = "analyze.view.views",
+                          .label = "Several views",
+                          .menu_path = "View/Views",
+                          .description = "Splits the brain tile into 1 to 4 views of the same scene, each with its own camera (a drag turns the view under "
+                                         "the pointer) and its own direction (analyze.view.viewport).",
+                          .kind = CommandKind::Command,
+                          .params = object_schema(JSONObject{{"count", JSONObject{{"type", "integer"}, {"minimum", 1}, {"maximum", 4}, {"description", "The number of views."}}}}, {"count"}),
+                          .examples = {JSONObject{{"count", 4}}, JSONObject{{"count", 1}}}},
+             [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
+                 const auto count = static_cast<int>(params["count"].to_integer(1));
+                 if (count < 1 || count > 4) {
+                     return std::unexpected(CommandError{"invalid_params", std::format("1 to 4 views, not {}", count), {}});
+                 }
+                 view.views = count;
+                 return view;
+             });
+    add_view(CommandEntry{.id = "analyze.view.viewport",
+                          .label = "Direction of a view",
+                          .description = "The direction one of several views looks from (analyze.view.views), as analyze.view.preset for the single view.",
+                          .kind = CommandKind::Command,
+                          .params = object_schema(JSONObject{{"index", JSONObject{{"type", "integer"}, {"minimum", 0}, {"maximum", 3}, {"description", "The view, 0 to 3."}}},
+                                                             {"preset", enum_schema(analyze_view_directions(), "The direction.")}},
+                                                  {"index", "preset"}),
+                          .examples = {JSONObject{{"index", 1}, {"preset", "dorsal"}}}},
+             [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
+                 const auto index = static_cast<int>(params["index"].to_integer(0));
+                 if (index < 0 || index > 3) {
+                     return std::unexpected(CommandError{"invalid_params", std::format("the views are 0 to 3, not {}", index), {}});
+                 }
+                 view.viewport_presets.at(static_cast<std::size_t>(index)) = params["preset"].to_std_string();
+                 return view;
+             });
+    add(CommandEntry{
+        .id = "analyze.connectivity.compute",
+        .label = "Compute connectivity",
+        .group = "Labels",
+        .menu_path = "Labels/Compute Connectivity",
+        .description = "The functional connectivity of the label time courses of the Labels step (the first mode of each label), computed with "
+                       "mne_connectivity: COR (Pearson correlation), XCOR, PLV, PLI, WPLI, COH or IMAGCOH; shown as a network whose nodes lie at "
+                       "the centroids of the labels on the white matter surface (layer network, analyze.view.network).",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject{{"method", enum_schema({"COR", "XCOR", "PLV", "PLI", "WPLI", "COH", "IMAGCOH"}, "The method.", "COR")}}),
+        .result = result_schema("{\"method\", \"nodes\", \"edges\", \"labels\", \"pairs\": [{\"a\", \"b\", \"weight\"}]}"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{}, JSONObject{{"method", "PLV"}}},
+        .handler = [this](const JSONObject& params) -> CommandOutcome {
+            const std::string method(params["method"].to_string("COR"));
+            if (Expected<void> made = m_session.compute_network(method); !made) {
+                return std::unexpected(error_of(made.error(), "analyze.labels.time_courses gives the time courses of two labels or more first"));
+            }
+            const ConnectivityNetwork& network = *m_session.network();
+            const Eigen::MatrixXd weights = network.connectivity_matrix();
+            // Each pair of labels once, with the weight of its edge
+            const std::vector<std::string>& labels = m_session.label_courses()->labels;
+            JSONArray pairs;
+            for (Eigen::Index a = 0; a < weights.rows(); ++a) {
+                for (Eigen::Index b = a + 1; b < weights.cols(); ++b) {
+                    pairs.append(JSONObject{{"a", labels.at(static_cast<std::size_t>(a))}, {"b", labels.at(static_cast<std::size_t>(b))}, {"weight", weights(a, b)}});
+                }
+            }
+            return JSONValue(JSONObject{{"method", method},
+                                        {"nodes", static_cast<std::int64_t>(network.nodes().size())},
+                                        {"edges", static_cast<std::int64_t>(network.edges().size())},
+                                        {"labels", JSONArray::from_string_list(labels)},
+                                        {"pairs", pairs}});
+        },
+    });
+    add_view(CommandEntry{.id = "analyze.view.network",
+                          .label = "Connectivity network",
+                          .description = "How the connectivity network is shown: the edges of at least a fraction (0 to 1) of the strongest, in a colour "
+                                         "map of mne_viz. Each parameter given changes; the network layer (analyze.view.layer) shows or hides it.",
+                          .kind = CommandKind::Command,
+                          .params = object_schema(JSONObject{{"threshold", JSONObject{{"type", "number"}, {"minimum", 0.0}, {"maximum", 1.0}, {"description", "The edges shown."}}},
+                                                             {"colormap", enum_schema(viz::colormap_names(), "The colour map of the edges.")}}),
+                          .ui_hints = JSONObject{{"colormap", JSONObject{{"widget", "colormap"}}}},
+                          .examples = {JSONObject{{"threshold", 0.8}}, JSONObject{{"colormap", "plasma"}}}},
+             [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
+                 if (params.empty()) {
+                     return std::unexpected(CommandError{"invalid_params", "give threshold or colormap", {}});
+                 }
+                 const double threshold = params["threshold"].to_double(view.network_threshold);
+                 if (threshold < 0.0 || threshold > 1.0) {
+                     return std::unexpected(CommandError{"invalid_params", std::format("the threshold is 0 to 1, not {:g}", threshold), {}});
+                 }
+                 view.network_threshold = threshold;
+                 view.network_colormap = std::string(params["colormap"].to_string(view.network_colormap));
                  return view;
              });
     const std::vector<std::string> shadings{"standard", "holographic", "anatomical", "xray"};

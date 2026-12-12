@@ -24,6 +24,7 @@
 #include <analyze_session.h>
 
 #include <mne/base/json.h>
+#include <mne/connectivity/network/connectivity_network.h>
 #include <mne/engine/command_registry.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_trans_io.h>
@@ -97,6 +98,7 @@ public:
     void testEstimatesSwitch();
     void testFieldMatchesMakeFieldMap();
     void testViewCommands();
+    void testConnectivityNetwork();
 };
 
 //=============================================================================================================
@@ -295,14 +297,67 @@ void TestAnalyzeView::testViewCommands()
     MNE_VERIFY(application.run("analyze.view.field", JSONObject{{"meg_surface", "scalp"}, {"contours", false}}).has_value());
     MNE_VERIFY(!view.field_eeg && view.field_meg_surface == "scalp" && !view.field_contours);
     MNE_VERIFY(!application.run("analyze.view.field", JSONObject{{"eeg", true}, {"meg_surface", "scalp"}}).has_value());
+    // Several views, each from its own direction
+    MNE_VERIFY(application.run("analyze.view.views", JSONObject{{"count", 4}}).has_value());
+    MNE_VERIFY(application.run("analyze.view.viewport", JSONObject{{"index", 3}, {"preset", "caudal"}}).has_value());
+    MNE_VERIFY(!application.run("analyze.view.views", JSONObject{{"count", 5}}).has_value());
+    MNE_VERIFY(view.views == 4 && view.viewport_presets[3] == "caudal" && view.viewport_presets[0] == "lateral");
     // A session keeps them, and undo takes each back
     AnalyzeViewState read;
     read.merge(view.to_json());
     MNE_VERIFY(read.to_json() == view.to_json());
-    for (int i = 0; i < 14; ++i) {
+    for (int i = 0; i < 16; ++i) {
         MNE_VERIFY(application.run("edit.undo").has_value());
     }
     MNE_VERIFY(session.view().to_json() == AnalyzeViewState().to_json());
+}
+
+//=============================================================================================================
+
+void TestAnalyzeView::testConnectivityNetwork()
+{
+    const std::filesystem::path meg = data("MNE-sample-data/MEG/sample");
+    if (!std::filesystem::exists(meg / "sample_audvis-meg-oct-6-meg-inv.fif")) {
+        MNE_SKIP("the MNE sample data is not in resources/data");
+    }
+    viz::Application application(analyze_application_description());
+    AnalyzeSession session;
+    const AnalyzeCommands commands(application, session);
+    MNE_COMPARE(application.run("analyze.connectivity.compute", JSONObject{}).error().code, std::string("not_found"));
+    MNE_VERIFY(session.open_subject(data("MNE-sample-data/subjects"), "sample").has_value());
+    MNE_VERIFY(session.open_file(meg / "sample_audvis-ave.fif").has_value());
+    MNE_VERIFY(session.open_file(meg / "sample_audvis-meg-oct-6-meg-inv.fif").has_value());
+    MNE_VERIFY(session.apply_inverse("dSPM", 3.0, 0).has_value());
+    const std::vector<std::string> labels{"superiortemporal-lh", "superiortemporal-rh", "transversetemporal-lh", "lateraloccipital-lh"};
+    MNE_VERIFY(session.extract_label_courses(labels, {"mean_flip"}).has_value());
+    // The network of the label time courses is their Pearson correlation (closed form), its nodes at the labels'
+    // centroids on the white matter surface
+    const CommandOutcome made = application.run("analyze.connectivity.compute", JSONObject{{"method", "COR"}});
+    MNE_VERIFY(made.has_value());
+    const JSONObject result = made->to_object();
+    MNE_COMPARE(result["nodes"].to_integer(), static_cast<std::int64_t>(labels.size()));
+    const JSONArray pairs = result["pairs"].to_array();
+    MNE_COMPARE(pairs.size(), labels.size() * (labels.size() - 1) / 2);
+    const AnalyzeLabelCourses& courses = *session.label_courses();
+    double largest = 0.0;
+    for (const JSONValue& pair : pairs) {
+        const auto i = static_cast<std::size_t>(std::ranges::find(labels, pair["a"].to_std_string()) - labels.begin());
+        const auto j = static_cast<std::size_t>(std::ranges::find(labels, pair["b"].to_std_string()) - labels.begin());
+        MNE_VERIFY(i < labels.size() && j < labels.size() && i != j);
+        const Eigen::RowVectorXd a = courses.course(i, 0).array() - courses.course(i, 0).mean();
+        const Eigen::RowVectorXd b = courses.course(j, 0).array() - courses.course(j, 0).mean();
+        largest = std::max(largest, std::abs(pair["weight"].to_double() - a.dot(b) / (a.norm() * b.norm())));
+    }
+    MNE_VERIFY2(largest < 1e-12, std::format("the network differs from the Pearson correlation by {:.2e}", largest).c_str());
+    // The nodes lie in the MRI, the superior temporal ones lateral of the midline on their side
+    const ConnectivityNetwork& network = *session.network();
+    MNE_COMPARE(network.frame(), static_cast<std::int32_t>(FIFFV_COORD_MRI));
+    MNE_VERIFY(network.nodes()[0].position().x() < -0.03f && network.nodes()[1].position().x() > 0.03f);
+    MNE_VERIFY(application.run("analyze.view.network", JSONObject{{"threshold", 0.8}, {"colormap", "plasma"}}).has_value());
+    MNE_VERIFY(session.view().network_threshold == 0.8 && session.view().network_colormap == "plasma");
+    // New label time courses make the network go
+    MNE_VERIFY(session.extract_label_courses({"superiortemporal-lh"}, {"mean"}).has_value());
+    MNE_VERIFY(session.network() == nullptr);
 }
 
 //=============================================================================================================
@@ -310,4 +365,4 @@ void TestAnalyzeView::testViewCommands()
 //=============================================================================================================
 
 MNE_TEST_MAIN(TestAnalyzeView, MNE_TEST(testPlaybackSteps), MNE_TEST(testPlaybackCommand), MNE_TEST(testEstimatesSwitch), MNE_TEST(testFieldMatchesMakeFieldMap),
-              MNE_TEST(testViewCommands))
+              MNE_TEST(testViewCommands), MNE_TEST(testConnectivityNetwork))

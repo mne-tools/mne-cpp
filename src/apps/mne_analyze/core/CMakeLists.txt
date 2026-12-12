@@ -44,6 +44,7 @@ mne_embed_resource(${PROJECT_NAME} FILE ${CMAKE_CURRENT_SOURCE_DIR}/../app/resou
                    FUNCTION mne::analyze_icon_png)
 target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_viz
+    mne_connectivity
     mne_engine
     mne_mna
     mne_inv
