@@ -114,6 +114,22 @@ class FixtureTests(unittest.TestCase):
                          "add_executable(test_a a.cpp)\n"
                          "target_link_libraries(test_a PRIVATE\n    mne_core\n    mne_io\n    Eigen3::Eigen\n)\n")
 
+    def test_qt_links_sharing_a_line_with_mne_libraries_leave_them_linked(self) -> None:
+        cmake = ("target_link_libraries(${PROJECT_NAME} PRIVATE\n"
+                 "    Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Test mne_utils\n"
+                 "    ${QT_REQUIRED_COMPONENT_LIBS} mne_fiff Eigen3::Eigen\n)\n")
+        # While Qt is left, only Qt Test goes; the library after it stays a library of its own
+        self.assertEqual(port.convert_cmake(cmake, qt_left=True),
+                         "target_link_libraries(${PROJECT_NAME} PRIVATE\n"
+                         "    Qt${QT_VERSION_MAJOR}::Core mne_utils\n"
+                         "    ${QT_REQUIRED_COMPONENT_LIBS} mne_fiff Eigen3::Eigen\n)\n")
+        self.assertEqual(port.linked_libraries(port.convert_cmake(cmake, qt_left=True)), ["mne_utils", "mne_fiff"])
+        # Without Qt the other items of those lines keep their indentation
+        self.assertEqual(port.convert_cmake(cmake, qt_left=False, libraries=["mne_base"]),
+                         "target_link_libraries(${PROJECT_NAME} PRIVATE\n"
+                         "    mne_base\n"
+                         "    mne_fiff Eigen3::Eigen\n)\n")
+
     def test_library_lists_with_several_items_per_line(self) -> None:
         cmake = "set(MNE_LIBS_REQUIRED\n  mne_dsp mne_io\n    mne_math mne_viz_qt\n)\n"
         self.assertEqual(port.convert_cmake(cmake, qt_left=False, libraries=["mne_math"]),
@@ -228,6 +244,9 @@ class DirectoryTests(unittest.TestCase):
             code, report = port.port_directory(test, repo_root=root)
             self.assertEqual(code, 0)
             self.assertIn("src/tests/test_hash/CMakeLists.txt: Qt-free, links mne_base", report)
+            # The libraries the CMake file linked before and no longer does are named for a person to check
+            self.assertIn("src/tests/test_hash/CMakeLists.txt: no longer links mne_dsp mne_io (the test includes none "
+                          "of their headers): check that it does not need them", report)
             cmake = (test / "CMakeLists.txt").read_text(encoding="utf-8")
             self.assertIn("set(MNE_LIBS_REQUIRED\n  mne_base\n)", cmake)
             self.assertNotIn("Qt", cmake)

@@ -497,7 +497,25 @@ _CMAKE_QT_ADD_EXECUTABLE = re.compile(r"\bqt_add_executable\s*\(\s*([^)\s]+)\s+(
 _CMAKE_FINALIZE = re.compile(
     r"^[ \t]*if\s*\([^)\n]*QT_VERSION_MAJOR[^)\n]*\)\s*\n\s*qt_finalize_(?:executable|target)\s*\([^)]*\)\s*\n"
     r"\s*endif\s*\(\s*\)[ \t]*\n|^[ \t]*qt_finalize_(?:executable|target)\s*\([^)]*\)[ \t]*\n", re.MULTILINE | re.IGNORECASE)
-_CMAKE_QT_LINK = re.compile(r"[ \t]*(?:\$\{QT_REQUIRED_COMPONENT_LIBS\}|Qt(?:6|5|\$\{QT_VERSION_MAJOR\})::\w+)")
+_CMAKE_QT_LINK = re.compile(r"(?:\$\{QT_REQUIRED_COMPONENT_LIBS\}|\bQt(?:6|5|\$\{QT_VERSION_MAJOR\})::\w+)")
+_CMAKE_QT_TEST_LINK = re.compile(r"\bQt(?:6|5|\$\{QT_VERSION_MAJOR\})::Test\b")
+
+
+def _drop_qt_links(text: str, link: re.Pattern[str]) -> str:
+    """Removes the Qt links *link* matches; the other items of their lines stay, separated and indented as before, and
+    a line left empty goes."""
+    lines: list[str] = []
+    for line in text.split("\n"):
+        if not link.search(line):
+            lines.append(line)
+            continue
+        indent = re.match(r"[ \t]*", line).group(0)
+        rest = link.sub(" ", line[len(indent):])
+        items = rest.split()
+        if not items:
+            continue
+        lines.append(indent + " ".join(items))
+    return "\n".join(lines)
 _CMAKE_MNE_LIBS = re.compile(r"(set\s*\(\s*MNE_LIBS_REQUIRED\b)([^)]*)\)", re.IGNORECASE)
 
 
@@ -527,25 +545,26 @@ def _set_libraries(text: str, libraries: list[str] | None) -> str:
     return _CMAKE_LINK_CALL.sub(replace, text)
 
 
+def linked_libraries(text: str) -> list[str]:
+    """The MNE-CPP libraries a CMake file links (target_link_libraries and MNE_LIBS_REQUIRED), in order."""
+    found: list[str] = []
+    for match in list(_CMAKE_LINK_CALL.finditer(text)) + list(_CMAKE_MNE_LIBS.finditer(text)):
+        found += [name for name in re.findall(r"\bmne_\w+", match.group(2)) if name not in found]
+    return found
+
+
 def convert_cmake(text: str, qt_left: bool, libraries: list[str] | None = None) -> str:
     """The CMake file of a converted test: without Qt Test; without any Qt and with *libraries* as its MNE-CPP
     libraries when no Qt is left."""
     if qt_left:
         text = re.sub(r"(QT_REQUIRED_COMPONENTS[^)\n]*?)[ \t]+Test\b", r"\1", text)
         text = re.sub(r"(find_package\s*\(\s*Qt\w*\s[^)]*COMPONENTS[^)]*?)[ \t]+Test\b", r"\1", text)
-        return re.sub(r"[ \t]*Qt(?:6|5|\$\{QT_VERSION_MAJOR\})::Test\b[ \t]*\n?", "", text)
+        return _drop_qt_links(text, _CMAKE_QT_TEST_LINK)
     text = _CMAKE_QT_EXECUTABLE.sub(lambda m: f"add_executable({m.group(1)} {m.group(2).strip()})", text)
     text = _CMAKE_QT_ADD_EXECUTABLE.sub(lambda m: f"add_executable({m.group(1)} {m.group(2).strip()})", text)
     text = _CMAKE_FINALIZE.sub("", text)
     text = "".join(line for line in text.splitlines(keepends=True) if not _CMAKE_DROP_LINE.match(line))
-    lines: list[str] = []
-    for line in text.split("\n"):
-        if _CMAKE_QT_LINK.search(line):
-            line = _CMAKE_QT_LINK.sub("", line).rstrip()
-            if not line.strip():
-                continue
-        lines.append(line)
-    text = "\n".join(lines)
+    text = _drop_qt_links(text, _CMAKE_QT_LINK)
     text = _set_libraries(text, libraries)
     # Lines emptied by the removals: at most one empty line in a row, none inside a call
     text = re.sub(r"\(\s*\n(?:[ \t]*\n)+", "(\n", text)
@@ -652,6 +671,10 @@ def port_directory(directory: Path, allow_qt: bool = False, write: bool = True,
             all_texts = converted_texts + local_headers(directory, converted_texts)
             libraries = included_libraries(all_texts, library_targets(repo_root), repo_root) or None
         new_cmake = convert_cmake(cmake, qt_left, libraries)
+        dropped = sorted(set(linked_libraries(cmake)) - set(linked_libraries(new_cmake)) - {"mne_viz_qt"})
+        if dropped:
+            report.append(f"{_rel(cmake_path, repo_root)}: no longer links {' '.join(dropped)} (the test includes none of "
+                          "their headers): check that it does not need them")
         if not qt_left and re.search(r"\bQT_|\bQt\w*::|\bqt_\w+\s*\(|AUTOMOC|mne_viz_qt", new_cmake):
             report.append(f"{_rel(cmake_path, repo_root)}: Qt left in the CMake file, remove it by hand")
         report.append(f"{_rel(cmake_path, repo_root)}: "
