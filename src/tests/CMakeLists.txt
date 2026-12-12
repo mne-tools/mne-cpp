@@ -328,6 +328,7 @@ add_subdirectory(test_tf_mxne)
 add_subdirectory(test_tool_forward_generation)
 add_subdirectory(test_tool_surface_math)
 add_subdirectory(test_trap_music)
+add_subdirectory(test_viz_colormap_python)
 
 # The tests below are QtTest programs. Without Qt, the Qt-free examples registered as tests in
 # src/examples and test_tool_smoke cover the libraries and the tools.
@@ -343,7 +344,6 @@ add_subdirectory(test_viz_trace_view)
 add_subdirectory(test_viz_trace_browser)
 add_subdirectory(test_viz_trace_buffer)
 add_subdirectory(test_viz_charts)
-add_subdirectory(test_viz_colormap_python)
 add_subdirectory(test_viz_raw_stream_browser)
 add_subdirectory(test_viz_gpu_frame)
 add_subdirectory(test_viz_settings_form)
