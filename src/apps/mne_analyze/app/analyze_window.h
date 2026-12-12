@@ -31,6 +31,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstddef>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <optional>
@@ -43,6 +45,24 @@
 
 namespace mne
 {
+
+//=============================================================================================================
+/**
+ * @brief What an application on the core and the views of MNE Analyze shows of them: MNE Analyze with the cookbook,
+ * or MNE Inspect, the quick viewer without it (D62).
+ *
+ * @since 3.0.0
+ */
+struct AnalyzeWindowProfile
+{
+    std::string title{"MNE Analyze"}; /**< The application's name in the window. */
+    /** What it is for, under the welcome screen's title and in its About panel. */
+    std::string summary{"Source analysis of MEG and EEG along the MNE cookbook - from the subject's anatomy to source estimates on the cortex - and an "
+                        "inspector of every file MNE reads."};
+    bool cookbook = true;                    /**< The cookbook's steps with their side panels, its rail entry and the movie export; false for a viewer. */
+    bool find_subject = false;               /**< Whether a file opened while no subject is open also opens the subject it lies beside (analyze_subject_beside()). */
+    std::vector<std::string> file_actions{}; /**< Registry commands offered under the opened files, e.g. handing them over to another application. */
+};
 
 //=============================================================================================================
 /**
@@ -63,13 +83,34 @@ public:
      * @param[in] frame         The frame; the window fills it.
      * @param[in] application   The application.
      * @param[in] session       The session; it outlives the window.
+     * @param[in] profile       What the window shows: MNE Analyze's by default.
      */
-    AnalyzeWindow(viz::ApplicationFrame& frame, viz::Application& application, AnalyzeSession& session);
+    AnalyzeWindow(viz::ApplicationFrame& frame, viz::Application& application, AnalyzeSession& session, AnalyzeWindowProfile profile = {});
 
     ~AnalyzeWindow();
 
     AnalyzeWindow(const AnalyzeWindow&) = delete;
     AnalyzeWindow& operator=(const AnalyzeWindow&) = delete;
+
+    //=========================================================================================================
+    /**
+     * Opens files of any kind and FreeSurfer subject folders as the command line and files dropped on the window
+     * do: a subject folder with analyze.subject.open, every other path with analyze.file.open, in their order; with
+     * AnalyzeWindowProfile::find_subject a file's subject too while none is open. What fails is reported in a toast.
+     *
+     * @param[in] paths     The files and folders.
+     *
+     * @return How many of them opened.
+     *
+     * @since 3.0.0
+     */
+    std::size_t open_paths(const std::vector<std::filesystem::path>& paths);
+
+    /** @return What the window shows. @since 3.0.0 */
+    [[nodiscard]] const AnalyzeWindowProfile& profile() const
+    {
+        return m_profile;
+    }
 
     /** @return The window's state for ui.inspect: tiles shown, step, scenes, MRI, evoked, inspector sections. */
     [[nodiscard]] JSONObject inspect() const;
@@ -151,6 +192,7 @@ public:
     bool chrome_command(const std::string& command);
 
 private:
+    bool run_ok(const std::string& id, const JSONObject& params = {});
     void on_change(AnalyzeSession::Change change);
     void apply_theme(const viz::Theme& theme);
     void run(const std::string& id, const JSONObject& params = {});
@@ -188,6 +230,7 @@ private:
     viz::ApplicationFrame& m_frame;
     viz::Application& m_application;
     AnalyzeSession& m_session;
+    AnalyzeWindowProfile m_profile;
     viz::Theme m_theme;
     int m_listener = 0;
 

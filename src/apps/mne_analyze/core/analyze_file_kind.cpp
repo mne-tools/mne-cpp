@@ -172,6 +172,42 @@ std::string_view mne::analyze_file_kind_label(AnalyzeFileKind kind) noexcept
 
 //=============================================================================================================
 
+std::string_view mne::analyze_view_of(AnalyzeFileKind kind) noexcept
+{
+    switch (kind) {
+        case AnalyzeFileKind::Raw:
+            return "raw";
+        case AnalyzeFileKind::Evoked:
+            return "evoked";
+        case AnalyzeFileKind::MriVolume:
+            return "mri";
+        case AnalyzeFileKind::Electrodes:
+        case AnalyzeFileKind::ContactValues:
+        case AnalyzeFileKind::Image:
+            return "inspect";
+        case AnalyzeFileKind::Surface:
+        case AnalyzeFileKind::Annotation:
+        case AnalyzeFileKind::Label:
+        case AnalyzeFileKind::SourceEstimate:
+        case AnalyzeFileKind::SourceSpace:
+        case AnalyzeFileKind::Bem:
+        case AnalyzeFileKind::BemSolution:
+        case AnalyzeFileKind::Dipoles:
+        case AnalyzeFileKind::Transform:
+        case AnalyzeFileKind::Inverse:
+        case AnalyzeFileKind::Forward:
+            return "brain";
+        case AnalyzeFileKind::Unknown:
+        case AnalyzeFileKind::Project:
+        case AnalyzeFileKind::Covariance:
+        case AnalyzeFileKind::Digitizer:
+            break;
+    }
+    return "files";
+}
+
+//=============================================================================================================
+
 std::optional<AnalyzeFileKind> mne::analyze_file_kind_from_name(std::string_view name) noexcept
 {
     const auto found = std::ranges::find(kKinds, name, &KindNames::name);

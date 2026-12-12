@@ -213,7 +213,7 @@ viz::ApplicationDescription mne::analyze_application_description()
                           "  and an inspector of every file MNE reads.\n";
     description.icon_png = analyze_icon_png();
     description.project_argument = "session.json";
-    description.project_help = "open this session (app.save writes one)";
+    description.project_help = "open this session (app.save writes one); files of any kind and FreeSurfer subject folders given are opened";
     description.accent = viz::ThemeAccent::Magenta;
     return description;
 }

@@ -16,6 +16,7 @@
 
 #include "analyze_window.h"
 #include <analyze_anatomy.h>
+#include <analyze_command_line.h>
 #include <analyze_results.h>
 
 #include <mne/base/base.h>
@@ -29,6 +30,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <future>
 #include <map>
@@ -87,6 +90,16 @@ std::vector<StepLayout> step_layouts()
             step("movie", {"brain"}, "brain"),
             // The dipoles in the brain and at the MRI crosshair, and their goodness of fit and amplitude over time
             step("dipoles", {"brain", "mri", "dipoles"}, "brain")};
+}
+
+/** @return What the viewer shows, all in its one step: the file inspector beside the views of what is open. */
+std::vector<StepLayout> viewer_layouts()
+{
+    StepLayout layout;
+    layout.step = "data";
+    layout.tiles = {"files", "brain", "inspect", "raw", "mri", "evoked", "dipoles"};
+    layout.active = "files";
+    return {layout};
 }
 
 /** @return The steps a job of a command belongs to: its panel shows it. */
@@ -211,10 +224,11 @@ Theme inspector_theme(const Theme& theme)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, AnalyzeSession& session)
+AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, AnalyzeSession& session, AnalyzeWindowProfile profile)
 : m_frame(frame)
 , m_application(application)
 , m_session(session)
+, m_profile(std::move(profile))
 , m_theme(frame.theme())
 {
     const Dispatcher dispatcher = [&application](std::function<void()> task) {
@@ -313,11 +327,15 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
     });
     m_listener = session.add_listener([this](AnalyzeSession::Change change) { on_change(change); });
     m_jobListener = application.add_job_listener([this](const JobStatus& job) { on_job(job); });
-    register_movie_command();
+    if (m_profile.cookbook) {
+        register_movie_command();
+    }
+    // Files dropped on the window open as those of the command line
+    frame.set_drop_handler([this](const std::vector<std::filesystem::path>& files) { open_paths(files); });
 
     frame.shell().set_rail(rail_entries(), {});
-    frame.workspace().set_empty_text("Nothing open", "Open a subject, a file or the MNE sample data (File menu or Ctrl+K).");
-    frame.window_layout().set_steps(step_layouts());
+    frame.workspace().set_empty_text("Nothing open", m_profile.cookbook ? "Open a subject, a file or the MNE sample data (File menu or Ctrl+K)." : "Open files (File menu or Ctrl+Shift+O) or drop them on the window.");
+    frame.window_layout().set_steps(m_profile.cookbook ? step_layouts() : viewer_layouts());
     if (std::optional<TileLayout> layout = TileLayout::from_json(kLayout)) {
         frame.window_layout().set_base(std::move(*layout));
     }
@@ -345,11 +363,44 @@ AnalyzeWindow::~AnalyzeWindow()
 
 void AnalyzeWindow::run(const std::string& id, const JSONObject& params)
 {
+    static_cast<void>(run_ok(id, params));
+}
+
+//=============================================================================================================
+
+bool AnalyzeWindow::run_ok(const std::string& id, const JSONObject& params)
+{
     const CommandOutcome done = m_application.run(id, params);
     if (!done) {
         const CommandError& error = done.error();
         m_frame.notify(std::format("{} failed", id), error.hint.empty() ? error.message : error.message + ". " + error.hint, StatusSeverity::Negative);
     }
+    return done.has_value();
+}
+
+//=============================================================================================================
+
+std::size_t AnalyzeWindow::open_paths(const std::vector<std::filesystem::path>& paths)
+{
+    std::size_t opened = 0;
+    for (const std::filesystem::path& path : paths) {
+        if (const std::optional<AnalyzeSubjectFolder> subject = analyze_subject_folder(path)) {
+            opened += run_ok("analyze.subject.open", JSONObject{{"subjects_dir", utf8_from_path(subject->subjects_dir)}, {"subject", subject->subject}}) ? 1 : 0;
+            continue;
+        }
+        // The cortex, the head and the MRI of the subject a file lies beside, when no subject is open yet
+        if (m_profile.find_subject && m_session.subject().empty()) {
+            const char* subjects = std::getenv("SUBJECTS_DIR"); // NOLINT(concurrency-mt-unsafe): read-only
+            if (const std::optional<AnalyzeSubjectFolder> subject = analyze_subject_beside(path, subjects != nullptr ? path_from_utf8(subjects) : std::filesystem::path())) {
+                if (run_ok("analyze.subject.open", JSONObject{{"subjects_dir", utf8_from_path(subject->subjects_dir)}, {"subject", subject->subject}})) {
+                    m_frame.notify(std::format("Subject {}", subject->subject), std::format("Found beside {} in {}", utf8_from_path(path.filename()), utf8_from_path(subject->subjects_dir)),
+                                   StatusSeverity::Info);
+                }
+            }
+        }
+        opened += run_ok("analyze.file.open", JSONObject{{"file", utf8_from_path(path)}}) ? 1 : 0;
+    }
+    return opened;
 }
 
 //=============================================================================================================
@@ -649,20 +700,17 @@ void AnalyzeWindow::open_raw()
         return;
     }
     m_rawBuffer = std::make_unique<TraceBuffer>();
-    std::vector<TraceBuffer::ChannelSpec> specs;
-    for (const ChannelInfo& ch : raw->info.chs) {
-        TraceBuffer::ChannelSpec spec;
-        spec.name = ch.ch_name;
+    // The amplitudes MNE Browse shows, in the colours of the window's theme
+    std::vector<TraceBuffer::ChannelSpec> specs = RawTraceBuffer::channel_specs(raw->info);
+    for (std::size_t i = 0; i < specs.size() && i < raw->info.chs.size(); ++i) {
+        const ChannelInfo& ch = raw->info.chs[i];
         const std::string type = analyze_channel_type(ch.kind, ch.unit);
-        spec.type_label = type == "grad" || type == "mag" ? "MEG" : (type == "stim" ? "STIM" : (type == "eeg" || type == "eog" || type == "ecg" ? "EEG" : "MISC"));
-        spec.default_scale = type == "grad" ? 1.2e-10f : (type == "mag" ? 5.0e-12f : (type == "eeg" ? 1.2e-4f : (type == "stim" ? 5.0f : 3.0e-4f)));
         const Theme::TraceType trace = type == "grad" ? Theme::TraceType::MEGGradiometer
                                                       : (type == "mag" ? Theme::TraceType::MEGMagnetometer
                                                                        : (type == "eeg" ? Theme::TraceType::EEG : (type == "stim" ? Theme::TraceType::Stimulus : Theme::TraceType::Misc)));
-        spec.color = m_theme.trace_color(trace);
-        spec.bad = std::ranges::find(raw->info.bads, ch.ch_name) != raw->info.bads.end();
-        specs.push_back(std::move(spec));
+        specs[i].color = m_theme.trace_color(trace);
     }
+    m_rawBuffer->set_scale_map(RawTraceBuffer::default_scale_map());
     m_rawBuffer->set_spec_provider([specs]() { return specs; });
     m_rawBuffer->reload_channels(true);
     m_rawBuffer->set_sample_rate(raw->info.sfreq);
@@ -688,38 +736,7 @@ void AnalyzeWindow::focus_view_of_selection()
     if (file == nullptr || !m_tilesShown) {
         return;
     }
-    switch (file->content->kind) {
-        case AnalyzeFileKind::Evoked:
-            m_frame.workspace().focus_tile("evoked");
-            break;
-        case AnalyzeFileKind::MriVolume:
-            m_frame.workspace().focus_tile("mri");
-            break;
-        case AnalyzeFileKind::Raw:
-            m_frame.workspace().focus_tile("raw");
-            break;
-        case AnalyzeFileKind::Electrodes:
-        case AnalyzeFileKind::ContactValues:
-        case AnalyzeFileKind::Image:
-            m_frame.workspace().focus_tile("inspect");
-            break;
-        case AnalyzeFileKind::Surface:
-        case AnalyzeFileKind::Annotation:
-        case AnalyzeFileKind::Label:
-        case AnalyzeFileKind::SourceEstimate:
-        case AnalyzeFileKind::SourceSpace:
-        case AnalyzeFileKind::Bem:
-        case AnalyzeFileKind::BemSolution:
-        case AnalyzeFileKind::Dipoles:
-        case AnalyzeFileKind::Transform:
-        case AnalyzeFileKind::Inverse:
-        case AnalyzeFileKind::Forward:
-            m_frame.workspace().focus_tile("brain");
-            break;
-        default:
-            m_frame.workspace().focus_tile("files");
-            break;
-    }
+    m_frame.workspace().focus_tile(std::string(analyze_view_of(file->content->kind)));
 }
 
 //=============================================================================================================
@@ -734,13 +751,18 @@ void AnalyzeWindow::update_identity()
     } else if (!m_session.files().empty()) {
         what = std::format("{} file{} open", m_session.files().size(), m_session.files().size() == 1 ? "" : "s");
     }
-    m_frame.shell().set_identity("MNE Analyze", who, what);
+    m_frame.shell().set_identity(m_profile.title, who, what);
 }
 
 //=============================================================================================================
 
 void AnalyzeWindow::update_steps()
 {
+    // A viewer has no cookbook to step through
+    if (!m_profile.cookbook) {
+        m_frame.shell().set_steps({});
+        return;
+    }
     std::vector<WorkflowStep> steps;
     const std::vector<AnalyzeStep>& all = analyze_steps();
     const auto current = std::ranges::find(all, m_session.step(), &AnalyzeStep::id);
@@ -776,8 +798,8 @@ void AnalyzeWindow::update_welcome()
         return;
     }
     WelcomeContent welcome;
-    welcome.title = "Welcome to MNE Analyze";
-    welcome.subtitle = "Source analysis of MEG and EEG along the MNE cookbook - from the subject's anatomy to source estimates on the cortex - and an inspector of every file MNE reads.";
+    welcome.title = "Welcome to " + m_profile.title;
+    welcome.subtitle = m_profile.summary;
     const auto card = [](std::string id, std::string title, std::string description, Icon icon, bool primary, std::string action) {
         PresetCard c;
         c.id = std::move(id);
@@ -788,12 +810,18 @@ void AnalyzeWindow::update_welcome()
         c.action_label = std::move(action);
         return c;
     };
-    welcome.presets = {card("sample", "Open the MNE sample data", "The subject 'sample', its evoked responses and the dSPM of the left auditory response.",
-                            Icon::Sparkle, true, "Open sample data"),
-                       card("subject", "Open a subject", "A FreeSurfer subject of SUBJECTS_DIR: its surfaces, the aparc parcellation and the T1.", Icon::Brain, false, "Choose subject"),
-                       card("file", "Open a measurement or result", "FIFF of every kind, MNA projects, FreeSurfer files, estimates, dipoles, electrodes - each one inspected.",
-                            Icon::Folder, false, "Open file"),
-                       card("session", "Open a session", "A session of MNE Analyze: its subject, files, estimate and views.", Icon::Bookmark, false, "Open session")};
+    if (m_profile.cookbook) {
+        welcome.presets = {card("sample", "Open the MNE sample data", "The subject 'sample', its evoked responses and the dSPM of the left auditory response.",
+                                Icon::Sparkle, true, "Open sample data"),
+                           card("subject", "Open a subject", "A FreeSurfer subject of SUBJECTS_DIR: its surfaces, the aparc parcellation and the T1.", Icon::Brain, false, "Choose subject"),
+                           card("file", "Open a measurement or result", "FIFF of every kind, MNA projects, FreeSurfer files, estimates, dipoles, electrodes - each one inspected.",
+                                Icon::Folder, false, "Open file"),
+                           card("session", "Open a session", "A session of MNE Analyze: its subject, files, estimate and views.", Icon::Bookmark, false, "Open session")};
+    } else {
+        welcome.presets = {card("file", "Open a file", "FIFF of every kind, MNA projects, FreeSurfer files, estimates, dipoles, MRI, electrodes - shown at once in the view that suits it.",
+                                Icon::Folder, true, "Open file"),
+                           card("subject", "Open a subject", "A FreeSurfer subject of SUBJECTS_DIR: its surfaces, the aparc parcellation and the T1.", Icon::Brain, false, "Choose subject")};
+    }
     m_recent.clear();
     for (const std::filesystem::path& file : m_application.session().recent_files()) {
         if (m_recent.size() >= 4) {
@@ -808,7 +836,8 @@ void AnalyzeWindow::update_welcome()
         m_recent.push_back(utf8_from_path(file));
         welcome.recent.push_back(std::move(recent));
     }
-    welcome.footer = "Every action is also a command: press Ctrl+K for the palette";
+    welcome.footer = m_profile.cookbook ? "Every action is also a command: press Ctrl+K for the palette"
+                                        : "Drop files on the window, or press Ctrl+K for the palette; nothing here writes a file";
     welcome.recent_title = "Recent sessions";
     welcome.recent_empty = "No recent sessions yet";
     m_frame.shell().set_welcome(std::move(welcome));
@@ -831,7 +860,7 @@ void AnalyzeWindow::update_status()
                                   m_job->message.empty() ? std::string("Running") : m_job->message));
     }
     items.push_back(status_of("theme", m_theme.name, m_theme.is_dark ? Icon::Moon : Icon::Sun, StatusSeverity::Neutral, true, "Switch theme"));
-    items.push_back(status_of("version", "MNE Analyze " + m_application.description().version, std::nullopt, StatusSeverity::Neutral, true));
+    items.push_back(status_of("version", m_profile.title + " " + m_application.description().version, std::nullopt, StatusSeverity::Neutral, true));
     m_frame.shell().set_status(std::move(items));
 }
 
@@ -1785,11 +1814,13 @@ std::vector<RailEntry> AnalyzeWindow::rail_entries() const
     std::vector<RailEntry> entries;
     // The panel of the current step, if it has one: a click on it collapses the panel and opens it again
     const auto found = std::ranges::find(analyze_steps(), m_session.step(), &AnalyzeStep::id);
-    if (found != analyze_steps().end() && (!found->available || (found->id != "data" && found->id != "results"))) {
+    if (m_profile.cookbook && found != analyze_steps().end() && (!found->available || (found->id != "data" && found->id != "results"))) {
         entries.push_back(RailEntry{"step", Icon::Sliders, "Step", 0, false});
     }
     entries.push_back(RailEntry{"files", Icon::Folder, "Files", static_cast<int>(std::min<std::size_t>(m_session.files().size(), 99)), false});
-    entries.push_back(RailEntry{"cookbook", Icon::Protocol, "Cookbook", 0, false});
+    if (m_profile.cookbook) {
+        entries.push_back(RailEntry{"cookbook", Icon::Protocol, "Cookbook", 0, false});
+    }
     entries.push_back(RailEntry{"help", Icon::Help, "Help", 0, true});
     return entries;
 }
@@ -1826,6 +1857,9 @@ void AnalyzeWindow::update_rail()
 void AnalyzeWindow::show_side_panel(const std::string& id)
 {
     // A click on the active rail entry collapses its panel in the shell; this one opens a panel
+    if (id == "cookbook" && !m_profile.cookbook) {
+        return;
+    }
     if (id != "step") {
         m_sidePanel = id;
     }
@@ -1846,9 +1880,24 @@ void AnalyzeWindow::show_side_panel(const std::string& id)
         if (m_session.files().empty()) {
             form->add_info("none", "No files", "Open a file with File \xE2\x80\xBA Open File (Ctrl+Shift+O)");
         }
+        // What the profile offers to do with the opened files, e.g. hand them over to another application
+        for (const std::string& action : m_profile.file_actions) {
+            if (const RegistryCommand* command = m_frame.commands().find(action)) {
+                SettingField entry;
+                entry.key = "action." + action;
+                entry.kind = SettingField::Kind::Action;
+                entry.label = command->label;
+                entry.tooltip = command->description;
+                entry.group = "Continue with";
+                form->add(std::move(entry));
+                form->set_enabled("action." + action, command->enabled);
+            }
+        }
         form->add_listener([this](const std::string& key, const std::optional<SettingValue>&) {
             if (key.starts_with("file.")) {
                 m_application.post([this, key]() { chrome_command(key); });
+            } else if (key.starts_with("action.")) {
+                m_application.post([this, key]() { run(key.substr(7)); });
             }
         });
     } else if (id == "cookbook") {
@@ -1857,10 +1906,10 @@ void AnalyzeWindow::show_side_panel(const std::string& id)
         m_frame.shell().set_side_panel("The MNE cookbook", m_cookbookView.get());
         return;
     } else if (id == "help") {
-        title = "About MNE Analyze";
+        title = "About " + m_profile.title;
         form->add_info("version", "Version", m_application.description().version);
-        form->add_info("what", "MNE Analyze", "Source analysis of MEG and EEG on the shared application frame of MNE-CPP: every action is a command (Ctrl+K), "
-                                              "reachable over the control channel and by agents through mne_mcp.");
+        form->add_info("what", m_profile.title, m_profile.summary + " On the shared application frame of MNE-CPP: every action is a command (Ctrl+K), "
+                                                                    "reachable over the control channel and by agents through mne_mcp.");
         form->add_info("license", "License", "BSD-3-Clause \xC2\xB7 MNE-CPP Authors");
     } else if (id == "step") {
         build_step_form();

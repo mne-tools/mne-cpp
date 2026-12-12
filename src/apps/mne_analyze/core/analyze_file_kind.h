@@ -83,6 +83,24 @@ std::string_view analyze_file_kind_label(AnalyzeFileKind kind) noexcept;
 
 //=============================================================================================================
 /**
+ * The tile that shows a file of a kind best, focused when the file is opened or selected; the file inspector shows
+ * every file's structure besides.
+ *
+ * @param[in] kind  A kind.
+ *
+ * @return "raw" (the raw data browser) for raw data, "evoked" (the butterfly plot) for evoked responses, "mri"
+ *         (the slices) for MRI volumes, "inspect" (the multimodal scene) for electrodes, contact values and camera
+ *         frames, "brain" (the 3-D scene) for estimates, surfaces, parcellations, labels, source spaces, BEM surfaces
+ *         and solutions, dipoles, transforms (the head on the MRI), forward solutions and inverse operators (their
+ *         source spaces), and "files" (the file inspector) for the rest: covariances, digitizer points, projects and
+ *         files of no known kind.
+ *
+ * @since 3.0.0
+ */
+std::string_view analyze_view_of(AnalyzeFileKind kind) noexcept;
+
+//=============================================================================================================
+/**
  * @param[in] name  A name of analyze_file_kind_name().
  *
  * @return The kind, or nothing for another name.
