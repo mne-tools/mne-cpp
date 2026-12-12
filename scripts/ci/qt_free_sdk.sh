@@ -71,6 +71,11 @@ ANONYMIZE="$BUILD_DIR/out/bin/mne_anonymize_gui"
 [[ -x "$ANONYMIZE" ]] || ANONYMIZE="$BUILD_DIR/out/bin/mne_anonymize_gui.exe"
 "$ANONYMIZE" --registry-json > "$WORK_DIR/anonymize-registry.json"
 "$PYTHON" "$REPO_ROOT/scripts/validate_command_registry.py" "$WORK_DIR/anonymize-registry.json"
+# MNE Digitize builds without Qt too (TASK 25): its registry, which agents and MNE Scan's Digitize step run, is valid
+DIGITIZE="$BUILD_DIR/out/bin/mne_digitize"
+[[ -x "$DIGITIZE" ]] || DIGITIZE="$BUILD_DIR/out/bin/mne_digitize.exe"
+"$DIGITIZE" --registry-json > "$WORK_DIR/digitize-registry.json"
+"$PYTHON" "$REPO_ROOT/scripts/validate_command_registry.py" "$WORK_DIR/digitize-registry.json"
 # Every command-line tool describes itself for the MCP gateway (T15.1)
 "$PYTHON" "$REPO_ROOT/scripts/validate_tool_descriptions.py" "$BUILD_DIR/out/bin" --list-json
 

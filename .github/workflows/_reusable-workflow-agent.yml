@@ -141,7 +141,7 @@ jobs:
     - name: Build the applications and mne_mcp
       run: |
         cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DUSE_ONNXRUNTIME=ON -DMNE_WARNINGS_AS_ERRORS=ON -DBUILD_TESTS=OFF
-        cmake --build build --target mne_analyze mne_browse mne_anonymize_gui mne_mcp --parallel "$(nproc)"
+        cmake --build build --target mne_analyze mne_inspect mne_browse mne_anonymize_gui mne_digitize mne_mcp --parallel "$(nproc)"
 
     - name: Let the agent reach the goals
       env:

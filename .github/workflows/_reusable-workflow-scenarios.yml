@@ -102,7 +102,7 @@ jobs:
     - name: Build the applications and mne_mcp
       run: |
         cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DUSE_ONNXRUNTIME=ON -DMNE_WARNINGS_AS_ERRORS=ON -DBUILD_TESTS=OFF
-        cmake --build build --target mne_analyze mne_inspect mne_browse mne_anonymize_gui mne_mcp --parallel "$(nproc)"
+        cmake --build build --target mne_analyze mne_inspect mne_browse mne_anonymize_gui mne_digitize mne_mcp --parallel "$(nproc)"
 
     - name: Check the scenarios against the command registries
       env:
@@ -110,7 +110,7 @@ jobs:
         MNE_CPP_UPDATE_CHECK: '0'
       run: |
         python3 -m pip install --quiet jsonschema==4.26.0
-        for app in mne_analyze mne_inspect mne_browse mne_anonymize_gui; do
+        for app in mne_analyze mne_inspect mne_browse mne_anonymize_gui mne_digitize; do
           ./out/Release/bin/"$app" --registry-json > "$RUNNER_TEMP/$app.json"
           python3 scripts/validate_command_registry.py "$RUNNER_TEMP/$app.json"
         done
@@ -118,7 +118,8 @@ jobs:
           --registry mne_analyze="$RUNNER_TEMP/mne_analyze.json" \
           --registry mne_inspect="$RUNNER_TEMP/mne_inspect.json" \
           --registry mne_browse="$RUNNER_TEMP/mne_browse.json" \
-          --registry mne_anonymize="$RUNNER_TEMP/mne_anonymize_gui.json"
+          --registry mne_anonymize="$RUNNER_TEMP/mne_anonymize_gui.json" \
+          --registry mne_digitize="$RUNNER_TEMP/mne_digitize.json"
 
     - name: Replay the scenarios
       env:
