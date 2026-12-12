@@ -29,7 +29,7 @@ for (int i = 0; i < 3; ++i) {
 graph.add_edge(NetworkEdge(0, 1, MatrixXd::Constant(1, 1, 0.9)));
 graph.add_edge(NetworkEdge(1, 2, MatrixXd::Constant(1, 1, 0.3)));
 NetworkObject networkGlyphs;
-networkGlyphs.load(graph, "Viridis"); // spheres for nodes, cylinders for edges
+networkGlyphs.load(graph, "viridis"); // spheres for nodes, cylinders for edges
 const int edgesAll = networkGlyphs.edgeInstanceCount();
 networkGlyphs.setThreshold(0.5); // keep only the strong 0-1 link
 ```
@@ -60,7 +60,7 @@ Load network data and generate node/edge instances.
   The connectivity network to visualize.
 
 - **sColormap** : *const std::string &*
-  `Colormap` name for weight-based coloring (e.g. "Viridis", "Hot").
+  `Colormap` name for weight-based coloring (e.g. "viridis", "hot").
 
 ---
 
@@ -82,7 +82,7 @@ Set the colormap used for edge/node coloring.
 **Parameters:**
 
 - **sColormap** : *const std::string &*
-  `Colormap` name (e.g. "Hot", "Viridis", "Jet").
+  `Colormap` name (e.g. "hot", "viridis", "jet").
 
 ---
 
@@ -158,7 +158,7 @@ Set the colormap used for edge/node coloring.
 graph.add_edge(NetworkEdge(0, 1, MatrixXd::Constant(1, 1, 0.9)));
 graph.add_edge(NetworkEdge(1, 2, MatrixXd::Constant(1, 1, 0.3)));
 NetworkObject networkGlyphs;
-networkGlyphs.load(graph, "Viridis"); // spheres for nodes, cylinders for edges
+networkGlyphs.load(graph, "viridis"); // spheres for nodes, cylinders for edges
 const int edgesAll = networkGlyphs.edgeInstanceCount();
 networkGlyphs.setThreshold(0.5); // keep only the strong 0-1 link
 ok &= expect(edgesAll == 2 && networkGlyphs.edgeInstanceCount() == 1 && networkGlyphs.nodeInstanceCount() == 2,

@@ -126,7 +126,7 @@ Load geometry from a FreeSurfer surface.
 
 ---
 
-### fromBemSurface(surf, color)
+### fromBemSurface(surf, color, minVertices)
 
 Load geometry from a MNE BEM surface.
 
@@ -137,6 +137,9 @@ Load geometry from a MNE BEM surface.
 
 - **color** : *const [Color](/docs/api/viz/color) &*
   Base color for the surface.
+
+- **minVertices** : *int*
+  Splits the triangles in four until there are as many vertices, the vertices of `surf` first, e.g. for a field to be smooth on a coarse helmet or scalp (since 3.0.0).
 
 ---
 

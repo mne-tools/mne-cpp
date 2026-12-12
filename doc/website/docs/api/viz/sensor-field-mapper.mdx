@@ -106,7 +106,7 @@ Set the colormap name used when painting field values.
 **Parameters:**
 
 - **name** : *const std::string &*
-  `Colormap` identifier (e.g. "MNE", "hot", "RdBu_r").
+  `Colormap` identifier (e.g. "mne", "hot", "RdBu_r").
 
 ---
 
@@ -229,11 +229,9 @@ Paints per-vertex colours onto the target surfaces and optionally generates iso-
 
 ### computeNormRange()
 
-Compute the normalization range anchored at the peak-GFP time.
+Compute the symmetric colour-map range [-vmax, +vmax] of each modality: vmax is the largest magnitude the mapped field reaches on its surface at any time, so no time point is clipped.
 
-For each modality the Global Field Power (GFP = sqrt(mean(V_i^2))) is evaluated across all time samples and we pick the time of maximum GFP. vmax = max(|mapped|) is then computed at that peak time, giving the colour-map range [-vmax, +vmax].
-
-This matches MNE-Python's plot_field behaviour, where the initial view shows the evoked peak, so the colour scale is anchored to it. The range stays fixed during time scrubbing until explicitly recomputed (e.g. by switching to a new evoked data set).
+At the peak of the response this is MNE-Python's plot_evoked_field range (the largest value at the peak it shows). The range stays fixed during time scrubbing until recomputed (e.g. by switching to a new evoked data set).
 
 Must be called after building or reusing a mapping matrix with new evoked data. ``buildMapping()`` calls this automatically.
 

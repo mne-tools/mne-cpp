@@ -674,6 +674,25 @@ Shows the panes.
 
 ---
 
+### setViewportCameraRotation(index, rotation, name)
+
+Turns a pane as `setInitialCameraRotation()` turns the single view: in perspective, with the rotation applied to the perspective preset, e.g.
+
+for a direction along a subject's own axes.
+
+**Parameters:**
+
+- **index** : *int*
+  Pane.
+
+- **rotation** : *const Eigen::Quaternionf &*
+  Camera rotation on top of the perspective preset.
+
+- **name** : *const std::string &*
+  [`Label`](/docs/api/fs/label) of the pane instead of the preset's.
+
+---
+
 ### resetSingleViewCameraState()
 
 Resets the camera of the single view.

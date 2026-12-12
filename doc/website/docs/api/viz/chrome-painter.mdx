@@ -453,9 +453,9 @@ Draws a slider: a track filled to the value and a round thumb.
 
 ---
 
-### select_box(rect, value, state)
+### select_box(rect, value, state, swatch)
 
-Draws a select box: the value and a chevron.
+Draws a select box: the value and a chevron, with the gradient swatch of the value before it if it has one.
 
 **Parameters:**
 
@@ -467,6 +467,45 @@ Draws a select box: the value and a chevron.
 
 - **state** : *const [ControlState](/docs/api/viz/control-state) &*
   Its state.
+
+- **swatch** : *std::span&lt; const [Color](/docs/api/viz/color) &gt;*
+  The colours of the value's swatch, e.g. of a colour map; none if empty.
+
+---
+
+### gradient_swatch(rect, colors)
+
+Draws a gradient swatch, e.g.
+
+of a colour map: the colours evenly from left to right in a rounded bar with a hairline edge, so light and dark ends stand out on light and dark surfaces.
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  The swatch.
+
+- **colors** : *std::span&lt; const [Color](/docs/api/viz/color) &gt;*
+  The colours, at least one.
+
+---
+
+### empty_state(rect, icon, title, hint)
+
+Draws the empty state of a view: an icon in a soft accent circle, a title and a hint wrapped to the width, centred in the view, so a view without content says what it shows and how to fill it.
+
+**Parameters:**
+
+- **rect** : *const [Rect](/docs/api/viz/rect) &*
+  The view.
+
+- **icon** : *Icon*
+  What the view shows.
+
+- **title** : *std::string_view*
+  E.g. "No MRI".
+
+- **hint** : *std::string_view*
+  What fills it, e.g. "Open a subject or an MRI volume"; empty for none.
 
 ---
 

@@ -61,7 +61,7 @@ Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data.
 //tf plot example: spectrogram of the same channel
 MatrixXd dataSpectrum = Spectrogram::make_spectrogram(dataCol, raw.info.sfreq * 0.2);
 ImagePlot tfplot;
-tfplot.set_colormap("Jet");
+tfplot.set_colormap("jet");
 tfplot.set_time_frequency(dataSpectrum, raw.info.sfreq, 0.0, 100.0, times(0, 0));
 ````
 
@@ -73,7 +73,7 @@ Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
     const VectorXd signal = trials[static_cast<std::size_t>(trial)]->data.row(row).transpose();
     const MatrixXd power = Spectrogram::make_spectrogram(signal, windowSize);
     ImagePlot plot;
-    plot.set_colormap("Jet");
+    plot.set_colormap("jet");
     plot.set_time_frequency(power, sfreq, 1.0, 50.0, kTmin);
     plot.set_title(std::format("{}, trial {} of {}", raw->info.ch_names[picks(row)], trial + 1, trials.size()));
     return plot;

@@ -159,6 +159,15 @@ Shows a short message in the window.
 
 ---
 
+### set_frame_handler(handler)
+
+**Parameters:**
+
+- **handler** : *std::function&lt; void(std::int64_t now_ms)&gt;*
+  Called in every frame of the host (also headless) with its clock in milliseconds, after the posted tasks ran, e.g. to play a time course on; empty for none.
+
+---
+
 ### set_theme_listener(listener)
 
 **Parameters:**

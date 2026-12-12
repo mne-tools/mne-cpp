@@ -340,9 +340,9 @@ Draws the plot into the rectangle (0, 0, width, height) of `canvas`; nothing wit
 Plot types of mne_viz: colour maps, bar and spline histograms, line plots, image and time-frequency maps, filter responses, shown in any backend.
 
 ````cpp title="src/examples/ex_plot_widgets/main.cpp, line 203"
-ImagePlot image; // min..max mapped to 0..1, "Hot" by default
+ImagePlot image; // min..max mapped to 0..1, "hot" by default
 image.set_data(ramp);
-image.set_colormap("Viridis");
+image.set_colormap("viridis");
 image.set_title("ramp");
 image.set_extent(0.0, 0.7, 4.0, 1.0); // columns at 0 .. 0.7 s, rows 1 .. 4 from the top
 image.set_x_label("Time [s]");
@@ -367,7 +367,7 @@ imagesc.set_title(std::format("{} gradiometers", grads.size()));
 imagesc.set_x_label("Time [s]");
 imagesc.set_y_label("Gradiometer");
 imagesc.set_colorbar_label("fT/cm");
-imagesc.set_colormap("RedBlue"); // also "Jet", "Hot", "Bone", "Viridis"
+imagesc.set_colormap("red_blue"); // also "jet", "hot", "bone", "viridis"
 imagesc.set_color_range(-limit, limit);
 imagesc.set_extent(times(0, 0), times(0, times.cols() - 1), grads.size(), 1);
 ````
@@ -386,7 +386,7 @@ ImagePlot matrixPlot(const ConnectivityNetwork& network, const std::string& titl
     const Eigen::MatrixXd rowMajor = weights.transpose(); // Eigen stores columns; ImagePlot reads rows
     ImagePlot plot;
     plot.set_data(static_cast<int>(weights.rows()), static_cast<int>(weights.cols()), std::vector<double>(rowMajor.data(), rowMajor.data() + rowMajor.size()));
-    plot.set_colormap("Viridis");
+    plot.set_colormap("viridis");
     plot.set_color_range(0.0, 1.0);
     plot.set_title(title);
     plot.set_x_label("node");

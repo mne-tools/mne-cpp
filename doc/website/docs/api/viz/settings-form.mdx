@@ -455,7 +455,7 @@ Changes the range of a number field, clamping its value.
 
 ---
 
-### set_choices(key, choices)
+### set_choices(key, choices, swatches)
 
 Replaces the choices of a Choice field; a value that is no longer a choice becomes the first one.
 
@@ -466,6 +466,9 @@ Replaces the choices of a Choice field; a value that is no longer a choice becom
 
 - **choices** : *std::vector&lt; [SettingChoice](/docs/api/viz/setting-choice) &gt;*
   New options.
+
+- **swatches** : *std::map&lt; std::string, std::vector&lt; [Color](/docs/api/viz/color) &gt; &gt;*
+  The gradient swatches of the options by value (since 3.0.0); none if empty.
 
 ---
 
