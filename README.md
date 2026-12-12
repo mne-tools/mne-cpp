@@ -45,7 +45,8 @@ Applications
 |---|---|
 | **MNE Browse** | Raw data browsing, filtering, event detection, averaging, ICA, and covariance computation |
 | **MNE Scan** | Real-time acquisition and processing of MEG, EEG, fNIRS and imaging streams, as a service with a window, headless or driven by agents — MEGIN, BabyMEG, BrainAmp, eego, g.USBamp, TMSi, Natus, BrainFlow, LSL, FieldTrip buffer |
-| **MNE Analyze** | Source analysis along the MNE cookbook (the anatomy, the coregistration of head and MRI, source estimates on the cortex, the MRI, evoked responses) and an inspector of every file MNE reads; replaces MNE Inspect and MNE Align |
+| **MNE Analyze** | Source analysis along the MNE cookbook (the anatomy, the coregistration of head and MRI, source estimates on the cortex, the MRI, evoked responses) and an inspector of every file MNE reads; replaces MNE Align |
+| **MNE Inspect** | The quick viewer beside MNE Analyze: every file MNE reads at once in the view that suits it, read-only, handed over to MNE Analyze or MNE Browse |
 | **MNE Dipole Fit** | Sequential equivalent current dipole fitting for focal brain activity |
 | **MNE Anonymize** | Removing personal information from FIFF files, in a window, on the command line and by agents |
 

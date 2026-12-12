@@ -17,8 +17,10 @@ source space, the BEM model and solution and the head surface (**Anatomy**), ali
 (**Alignment**), computes the forward solution (**Forward**), the noise covariance (**Covariance**) and the inverse
 operator (**Inverse**), shows source estimates with MNE, dSPM, sLORETA and eLORETA and picks on the cortex and in the
 MRI (**Results**), reduces them to labels (**Labels**), morphs them to fsaverage (**Morph**), writes them as movies
-(**Movie**) and fits equivalent current dipoles (**Dipoles**). It replaces the 2.x MNE Analyze, MNE Inspect, MNE Align
-and the window of `mne_dipole_fit`; see [Migrating from 2.x](mne-analyze-migration.mdx).
+(**Movie**) and fits equivalent current dipoles (**Dipoles**). It replaces the 2.x MNE Analyze, MNE Align and the window
+of `mne_dipole_fit`, and absorbed the 2.x MNE Inspect; see [Migrating from 2.x](mne-analyze-migration.mdx). Its core and
+views also run as [MNE Inspect](inspect.mdx), the quick viewer without the cookbook. Files given on the command line
+(`mne_analyze <file>... <subject folder>`) and files dropped on the window open as with **File › Open File**.
 :::
 
 ## Start

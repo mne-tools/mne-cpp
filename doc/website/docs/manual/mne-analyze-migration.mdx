@@ -13,7 +13,9 @@ MNE Analyze 3.0 is a new application (decision D55). It replaces four applicatio
 - **MNE Align**, the coregistration wizard with live Polhemus digitization;
 - the window of **`mne_dipole_fit`** (`--gui`), the 3-D view of the dipoles it fitted.
 
-All four are removed in 3.0; nothing of them is kept for compatibility. The command-line tool `mne_dipole_fit` stays. The new MNE Analyze is built on the shared
+All four are removed in 3.0; nothing of them is kept for compatibility. MNE Inspect came back afterwards (D62) as
+[MNE Inspect 3.0](inspect.mdx), the read-only quick viewer on the core and views of MNE Analyze, with its 2.x name and
+gold icon. The command-line tool `mne_dipole_fit` stays. The new MNE Analyze is built on the shared
 application frame of `mne_viz` (`viz/app`), like MNE Scan: a Qt-free core (`src/apps/mne_analyze/core`), a window drawn
 by `mne_viz` in Qt or SDL3, every action a command of the registry, and the same commands headless for scripts and
 agents. It grows package by package along the MNE cookbook; the [MNE Analyze](analyze.mdx) page says what works today.
@@ -23,7 +25,7 @@ agents. It grows package by package along the MNE cookbook; the [MNE Analyze](an
 | 2.x | 3.0 |
 |---|---|
 | `mne_analyze` (Qt Widgets, plugins in `bin/mne_analyze_plugins/`) | `mne_analyze`: the window in Qt (`--backend qt`, the default) or SDL3 (`--backend sdl`) |
-| `mne_inspect` | `mne_analyze`: the **Multimodal** tile and the file inspector |
+| `mne_inspect` | `mne_analyze`: the **Multimodal** tile and the file inspector; [`mne_inspect`](inspect.mdx) 3.0 is the read-only quick viewer on the same core |
 | `mne_inspect` in the browser (Qt for WebAssembly) | The browser build of MNE Analyze without Qt (D51) follows in a later package |
 | — | `mne_analyze --headless --control`: the commands without a window, for scripts and agents through `mne_mcp` |
 | Plugins, modes **Clinical**/**Research**, the **Appearance** menu | Steps of the cookbook, rail, inspector, command palette (`Ctrl+K`), the layout button that hides and shows tiles and side panels; **Light** and **Dark** (`view.theme`) |

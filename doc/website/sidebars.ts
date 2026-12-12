@@ -85,6 +85,7 @@ const sidebars: SidebarsConfig = {
                                 'manual/mne-analyze-migration',
                             ],
                         },
+                        'manual/inspect',
                         {
                             type: 'category',
                             label: 'MNE Browse',

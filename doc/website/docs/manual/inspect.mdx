@@ -1,0 +1,90 @@
+---
+title: MNE Inspect
+sidebar_label: MNE Inspect
+---
+# MNE Inspect
+
+MNE Inspect is the quick viewer beside [MNE Analyze](analyze.mdx), as Lightroom is beside Photoshop (decision D62): it
+opens every file MNE reads at once, in the view that suits it, several side by side, writes nothing, and hands the
+files over to MNE Analyze or [MNE Browse](browse-raw.mdx) when there is more to do. It is no second application: it
+runs the core, the views and the file inspector of MNE Analyze on the shared [application window](app-window.mdx),
+with its own name, the gold icon of 2.x and a gold colour scheme in **Light** and **Dark**, and without the cookbook.
+
+![MNE Inspect with the raw data, the evoked responses, the T1 and the dSPM of the sample data side by side](/img/manual/auto/mne-inspect/quick-view.png)
+
+## Opening files
+
+| How | What happens |
+|---|---|
+| `mne_inspect <file>...` | Every file given opens, in order; a FreeSurfer subject folder (`$SUBJECTS_DIR/sample`) opens the subject. |
+| Drag and drop | Files dropped on the window from the file manager open the same way (`ui.drop` does it for scripts and agents). |
+| Double click | The installers make MNE Inspect the default viewer of `.fif`, `.stc`, `.mgz`, `.mgh`, `.dip`, `.bdip` and `.mna` files (macOS: the document types of the bundle; Windows: the installer registers them; Linux: the MIME types of the `.deb` and `.rpm`). |
+| **File › Open File** (`Ctrl+Shift+O`) | `analyze.file.open`, as in MNE Analyze; **File › Open Subject** opens a subject. |
+
+A file that lies beside its subject in the MNE layout - `<data>/MEG/sample/...` with `<data>/subjects/sample`, or a
+file in a subject's `surf`, `label`, `bem` or `mri` folder - also opens that subject when none is open, so a source
+estimate lands on its cortex and a source space or BEM around it; `$SUBJECTS_DIR` is looked in last. A toast says
+which subject was opened.
+
+![MNE Inspect before anything is open: the gold scheme, no cookbook steps](/img/manual/auto/mne-inspect/welcome.png)
+
+## The view of each file
+
+Each file opens in the file inspector (its structure, metadata and coordinate frames, as described in
+[Inspecting files](analyze-files.mdx)) and in the view that suits it, which gets the focus:
+
+| Kind | View |
+|---|---|
+| Raw data | **Raw data**: the recording with the amplitude scales of MNE Browse |
+| Evoked responses | **Evoked responses**: the butterfly plot per channel type |
+| Source estimate | **Brain**: the estimate on the cortex of the subject, with its playback |
+| MRI volume | **MRI**: axial, coronal and sagittal slices |
+| Surfaces, parcellations, labels, source spaces, BEM surfaces and solutions, dipoles | **Brain**: the 3-D scene |
+| Coordinate transform | **Brain**: what it places on the MRI - sensors, digitizer points, dipoles |
+| Forward solution, inverse operator | **Brain**: their source spaces; the inspector shows the solution |
+| Electrodes, contact values, camera frames | **Multimodal**: the scene around the MRI slices |
+| Noise covariance, digitizer points, projects, other files | **File inspector** |
+
+Several files stay open side by side in the tiles of the window: the raw data and the brain as tabs in the middle,
+the MRI above the evoked responses at the right. The tiles can be split, tabbed, hidden and undocked as in every
+application of MNE-CPP.
+
+![The dSPM of the left auditory response at 100 ms on the subject sample, on the superior temporal gyrus](/img/manual/auto/mne-inspect/dspm.png)
+
+![The first seconds of the sample recording in the raw data tile](/img/manual/auto/mne-inspect/raw.png)
+
+![The evoked responses and the T1 of the sample subject in Dark](/img/manual/auto/mne-inspect/mri-dark.png)
+
+## Read-only
+
+The command registry of MNE Inspect holds only the commands that read or change what is shown (their effects are
+`observe` or `configure`): opening and closing files, the file inspector, the view, picks, undo and redo, the window's
+`ui.*` commands. Everything else is withheld, whoever asks - the palette, the control channel or an agent through
+`mne_mcp` - and answers with a structured error that says where to go:
+
+| Withheld | Error |
+|---|---|
+| Commands that write files (`analyze.project.write`, `analyze.dipoles.save`, `analyze.coreg.save`, `app.save`, the jobs of the anatomy, forward, covariance, inverse and morph) or talk to the network | `read_only`: *MNE Inspect only views files*, hint *Continue in MNE Analyze (inspect.handover.analyze)* |
+| The steps of the analysis (`analyze.step`, `analyze.sample.open`, the alignment, computing an estimate, label time courses, connectivity, dipole fits) | `analysis_only`, with the same hint |
+
+## Handing over
+
+The **Files** panel of the rail lists the opened files and offers, as the **File** menu and the palette do:
+
+| Command | Does |
+|---|---|
+| **Continue in MNE Analyze** (`inspect.handover.analyze`) | Starts MNE Analyze from the same folder with the subject and every file opened here |
+| **Open in MNE Browse** (`inspect.handover.browse`) | Starts MNE Browse with the raw data shown in the file inspector, else the last raw data opened |
+
+Both take `{"launch": false}` to return the command line without starting the program. MNE Inspect stays open.
+
+![The opened files with the hand-over to MNE Analyze and MNE Browse](/img/manual/auto/mne-inspect/files.png)
+
+## Scripts and agents
+
+`mne_inspect --headless --control` serves the commands without a window, `--registry-json` prints them; `mne_mcp`
+offers MNE Inspect to agents as the tool `mne_app_inspect`. The workflow scenario `mne-inspect/quick-view`
+(`src/tests/workflows`) opens a file of every kind of MNE Analyze's
+[inspect-files scenario](analyze-files.mdx), each within one second (0.03 to 0.5 s on the sample data), drops the
+dSPM of the sample data on the window and checks its peak against MNE-Python (100 ms, left superior temporal gyrus),
+hands the files over and has a write and an analysis command refused.
