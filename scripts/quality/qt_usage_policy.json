@@ -466,6 +466,9 @@
       "mne_browse": {
         "qt_free": true
       },
+      "mne_inspect": {
+        "qt_free": true
+      },
       "mne_scan": {
         "qt_free": true
       }
@@ -1068,6 +1071,9 @@
         "qt_free": true
       },
       "test_ica_label": {
+        "qt_free": true
+      },
+      "test_inspect_profile": {
         "qt_free": true
       },
       "test_inv_channel_selection": {

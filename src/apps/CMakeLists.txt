@@ -35,15 +35,20 @@ endif()
 
 option(BUILD_MNE_SCAN "Build MNE Scan" ON)
 option(BUILD_MNE_ANALYZE "Build MNE Analyze" ON)
+option(BUILD_MNE_INSPECT "Build MNE Inspect, the quick viewer on the core of MNE Analyze" ON)
 option(BUILD_MNE_BROWSE "Build MNE Browse" ON)
 option(BUILD_MNE_ANONYMIZE_GUI "Build the window of MNE Anonymize, mne_anonymize_gui" ON)
 
-# MNE Scan, MNE Analyze, MNE Browse and MNE Anonymize build without Qt
+# MNE Scan, MNE Analyze, MNE Inspect, MNE Browse and MNE Anonymize build without Qt
 if(NOT WASM AND BUILD_MNE_SCAN)
   add_subdirectory(mne_scan)
 endif()
 if(NOT WASM AND BUILD_MNE_ANALYZE)
   add_subdirectory(mne_analyze)
+  # MNE Inspect is a profile of MNE Analyze's core and views (D62)
+  if(BUILD_MNE_INSPECT)
+    add_subdirectory(mne_inspect)
+  endif()
 endif()
 if(NOT WASM AND BUILD_MNE_BROWSE)
   add_subdirectory(mne_browse)

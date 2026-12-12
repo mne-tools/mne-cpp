@@ -28,8 +28,9 @@ This gate checks, without building anything:
    tolerances go with a number or an oracle.
 
 With ``--registry <application>=<registry.json>`` (the output of ``<application> --registry-json``), as the replay
-runner calls it once the applications are built, it also checks that every command exists, that its parameters
-match the command's schema (placeholders replaced by a path) and that a job is waited for.
+runner calls it once the applications are built, it also checks that every command exists (and that a command an
+``error`` expectation names as ``withheld`` does not), that its parameters match the command's schema (placeholders
+replaced by a path) and that a job is waited for.
 
 Usage
 -----
@@ -231,7 +232,7 @@ def check_against_registry(where: str, step: Dict[str, Any], registry: Dict[str,
     calls: List[Tuple[str, Dict[str, Any], str]] = [(step["command"], step.get("params", {}), "")]
     for expectation in step.get("expect", []):
         if expectation["kind"] == "error":
-            calls.append((expectation.get("command", step["command"]), {}, "error"))
+            calls.append((expectation.get("command", step["command"]), {}, "withheld" if expectation.get("withheld", False) else "error"))
         elif expectation["kind"] == "undo_redo":
             for command in (expectation.get("state_command", ""), "edit.undo", "edit.redo"):
                 if command:
@@ -242,6 +243,11 @@ def check_against_registry(where: str, step: Dict[str, Any], registry: Dict[str,
             calls.append(("ui.screenshot", {}, ""))
     for command, params, role in calls:
         entry = registry.get(command)
+        # A command the application's profile withholds must not be in its registry
+        if role == "withheld":
+            if entry is not None:
+                problems.append(f"{where}: '{command}' is in the registry, but the scenario expects it withheld")
+            continue
         if entry is None:
             problems.append(f"{where}: '{command}' is no command of the registry")
             continue

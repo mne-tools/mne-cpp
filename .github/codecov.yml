@@ -149,6 +149,10 @@ component_management:
       name: apps/mne_browse
       paths:
         - src/apps/mne_browse/**
+    - component_id: apps_mne_inspect
+      name: apps/mne_inspect
+      paths:
+        - src/apps/mne_inspect/**
     - component_id: apps_mne_scan
       name: apps/mne_scan
       paths:

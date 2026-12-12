@@ -28,6 +28,14 @@
       "quit": "app.quit"
     },
     {
+      "application": "mne_inspect",
+      "title": "MNE Inspect",
+      "description": "The quick viewer beside MNE Analyze: opens any file MNE reads at once in the view that suits it, read-only (commands that write or analyse are refused with read_only or analysis_only), and hands the files over to MNE Analyze or MNE Browse.",
+      "registry": ["--registry-json"],
+      "launch": ["--headless", "--control", "--grant-agents"],
+      "quit": "app.quit"
+    },
+    {
       "application": "mne_browse",
       "title": "MNE Browse",
       "description": "Raw MEG and EEG as MNE-C's mne_browse_raw: bad channels, filtering, events, annotations, SSP, averages and the noise covariance, each computed as MNE-Python computes it.",

@@ -1,0 +1,22 @@
+{
+  "mne_version": "1.11.0",
+  "estimate": {
+    "sources": 7498,
+    "samples": 25,
+    "tmin": 0.0,
+    "tstep": 0.01
+  },
+  "peak": {
+    "time": 0.1,
+    "sample": 10,
+    "hemisphere": "lh",
+    "vertex": 70819,
+    "label": "superiortemporal",
+    "value": 33.2487793,
+    "position_mm": [
+      -42.6623039,
+      -20.7326508,
+      29.8728657
+    ]
+  }
+}

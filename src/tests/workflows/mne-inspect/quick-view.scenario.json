@@ -1,0 +1,737 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-inspect/quick-view",
+  "title": "Look at a file of every kind at once in MNE Inspect, side by side, and hand them over",
+  "description": "MNE Inspect, the quick viewer on MNE Analyze's core (D62, T27.1): every file kind of the inspect-files scenario of MNE Analyze opens in under a second in the view that suits it (raw and evoked in their signal views, estimates, surfaces, BEM, transforms, forward and inverse solutions in the 3-D scene, the MRI in its slices, electrodes in the multimodal scene, the covariance in the file inspector); the dSPM of the sample data dropped on the window opens on the subject found beside it, peaking on the left superior temporal gyrus as MNE-Python finds; the opened files are handed over to MNE Analyze and MNE Browse; and commands that write or analyse are refused with a structured error.",
+  "application": {
+    "name": "mne_inspect",
+    "theme": "light",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  "data": {
+    "requires": [
+      "MNE-sample-data",
+      "mne-cpp-test-data"
+    ],
+    "files": {
+      "raw": "resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif",
+      "evoked": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif",
+      "covariance": "resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-cov.fif",
+      "forward": "resources/data/mne-cpp-test-data/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif",
+      "inverse": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif",
+      "source_space": "resources/data/mne-cpp-test-data/subjects/sample/bem/sample-oct-6-src.fif",
+      "estimate": "resources/data/mne-cpp-test-data/Result/parity/compute_raw_inverse/ref-lh.stc",
+      "bem": "resources/data/mne-cpp-test-data/subjects/sample/bem/sample-1280-1280-1280-bem.fif",
+      "bem_solution": "resources/data/mne-cpp-test-data/subjects/sample/bem/sample-5120-bem-sol.fif",
+      "transform": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif",
+      "dipoles": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_set1.dip",
+      "dipoles_xfit": "src/tests/test_analyze_core/data/sample_audvis_set1.bdip",
+      "surface": "resources/data/mne-cpp-test-data/subjects/sample/surf/lh.white",
+      "parcellation": "resources/data/mne-cpp-test-data/subjects/sample/label/lh.aparc.annot",
+      "label": "resources/data/mne-cpp-test-data/subjects/sample/label/lh.V1.label",
+      "mri": "resources/data/MNE-sample-data/subjects/sample/mri/T1.mgz",
+      "electrodes": "resources/data/mne-cpp-test-data/BIDS/sub-01/ses-01/ieeg/sub-01_ses-01_electrodes.tsv",
+      "dspm": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-lh.stc",
+      "sample_raw": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"
+    }
+  },
+  "oracles": {
+    "inspect": {
+      "file": "src/tests/test_inspect_profile/data/inspect_oracle.json",
+      "generator": "src/tests/test_inspect_profile/data/make_inspect_oracle.py",
+      "mne_python": "1.11.0"
+    }
+  },
+  "agent": {
+    "goal": "Open one file of every kind MNE reads from the MNE sample data and the test data in MNE Inspect, each at once in its view, drop the dSPM of the sample data on the window and check where it peaks, hand the files over to MNE Analyze and MNE Browse, and confirm that MNE Inspect writes nothing."
+  },
+  "steps": [
+    {
+      "id": "start",
+      "goal": "See the empty viewer, ready for files",
+      "command": "ui.inspect",
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "screenshot",
+          "name": "welcome",
+          "expected_anatomy": "No anatomy: the welcome screen of MNE Inspect in gold with the cards 'Open a file' and 'Open a subject', no cookbook steps in the header and no Cookbook entry in the rail"
+        }
+      ]
+    },
+    {
+      "id": "drop-sample-raw",
+      "goal": "Drag the raw recording of the sample data from the file manager onto the window",
+      "command": "ui.drop",
+      "params": {
+        "files": [
+          "${data:sample_raw}"
+        ]
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/files",
+          "length": 1
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "raw",
+          "tiles_visible": [
+            "files",
+            "raw"
+          ]
+        },
+        {
+          "kind": "screenshot",
+          "name": "raw",
+          "tile": "raw",
+          "expected_anatomy": "The first 10 s of the sample recording: MEG gradiometers (blue) and magnetometers (teal) with the cardiac artefact about once a second on the magnetometers and the stimulus channel's events in the overview below"
+        }
+      ]
+    },
+    {
+      "id": "open-raw",
+      "goal": "Look at the truncated raw recording at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:raw}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "raw"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "raw",
+          "tiles_visible": [
+            "files",
+            "raw"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open-evoked",
+      "goal": "Look at the evoked responses at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:evoked}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "evoked"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "evoked",
+          "tiles_visible": [
+            "files",
+            "evoked"
+          ]
+        },
+        {
+          "kind": "screenshot",
+          "name": "evoked",
+          "tile": "evoked",
+          "expected_anatomy": "Butterfly plot of the 203 good gradiometers of Left Auditory in fT/cm, the baseline shaded before 0 ms and the N100m deflection at about 90 ms after the stimulus"
+        }
+      ]
+    },
+    {
+      "id": "open-covariance",
+      "goal": "Look at the noise covariance at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:covariance}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "covariance"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "files",
+          "tiles_visible": [
+            "files",
+            "files"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open-forward",
+      "goal": "Look at the forward solution at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:forward}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "forward"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "brain",
+          "tiles_visible": [
+            "files",
+            "brain"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open-inverse",
+      "goal": "Look at the inverse operator at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:inverse}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "inverse"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "brain",
+          "tiles_visible": [
+            "files",
+            "brain"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open-source-space",
+      "goal": "Look at the source spaces at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:source_space}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "source_space"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "brain",
+          "tiles_visible": [
+            "files",
+            "brain"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open-estimate",
+      "goal": "Look at a source estimate at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:estimate}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "source_estimate"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "brain",
+          "tiles_visible": [
+            "files",
+            "brain"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open-bem",
+      "goal": "Look at the BEM surfaces at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:bem}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "bem"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "brain",
+          "tiles_visible": [
+            "files",
+            "brain"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open-bem-solution",
+      "goal": "Look at the BEM solution at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:bem_solution}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "bem_solution"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "brain",
+          "tiles_visible": [
+            "files",
+            "brain"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open-transform",
+      "goal": "Look at the head to MRI transform at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:transform}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "transform"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "brain",
+          "tiles_visible": [
+            "files",
+            "brain"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open-dipoles",
+      "goal": "Look at the fitted dipoles at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:dipoles}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "dipoles"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "brain",
+          "tiles_visible": [
+            "files",
+            "brain"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open-dipoles-xfit",
+      "goal": "Look at the dipoles of xfit at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:dipoles_xfit}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "dipoles"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "brain",
+          "tiles_visible": [
+            "files",
+            "brain"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open-surface",
+      "goal": "Look at a white matter surface at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:surface}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "surface"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "brain",
+          "tiles_visible": [
+            "files",
+            "brain"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open-parcellation",
+      "goal": "Look at the parcellation at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:parcellation}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "annotation"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "brain",
+          "tiles_visible": [
+            "files",
+            "brain"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open-label",
+      "goal": "Look at a label at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:label}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "label"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "brain",
+          "tiles_visible": [
+            "files",
+            "brain"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open-mri",
+      "goal": "Look at the MRI at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:mri}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "mri"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "mri",
+          "tiles_visible": [
+            "files",
+            "mri"
+          ]
+        },
+        {
+          "kind": "screenshot",
+          "name": "mri",
+          "tile": "mri",
+          "expected_anatomy": "Axial, coronal and sagittal slices of the sample T1 with the crosshair at the origin of MRI surface RAS on the midbrain"
+        }
+      ]
+    },
+    {
+      "id": "open-electrodes",
+      "goal": "Look at intracranial electrodes at once",
+      "command": "analyze.file.open",
+      "params": {
+        "file": "${data:electrodes}"
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/kind",
+          "equals": "electrodes"
+        },
+        {
+          "kind": "ui",
+          "step": "data",
+          "focused": "inspect",
+          "tiles_visible": [
+            "files",
+            "inspect"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drop-dspm",
+      "goal": "Drag the dSPM of the sample data from the file manager onto the window",
+      "command": "ui.drop",
+      "params": {
+        "files": [
+          "${data:dspm}"
+        ]
+      },
+      "budget_s": 2,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/files",
+          "length": 1
+        },
+        {
+          "kind": "ui",
+          "focused": "brain",
+          "tiles_visible": [
+            "files",
+            "brain",
+            "evoked",
+            "mri"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "peak",
+      "goal": "See where the estimate is largest",
+      "command": "analyze.results.peak",
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "placement",
+          "pointer": "",
+          "frame": "mri_surface_ras",
+          "hemisphere": "lh",
+          "vertex": {
+            "oracle": "inspect:/peak/vertex"
+          },
+          "label": {
+            "oracle": "inspect:/peak/label"
+          },
+          "position_mm": {
+            "oracle": "inspect:/peak/position_mm"
+          },
+          "position_tol_mm": 0.01
+        },
+        {
+          "kind": "value",
+          "pointer": "/time",
+          "equals": {
+            "oracle": "inspect:/peak/time"
+          },
+          "abs_tol": 1e-06
+        },
+        {
+          "kind": "value",
+          "pointer": "/value",
+          "equals": {
+            "oracle": "inspect:/peak/value"
+          },
+          "rel_tol": 1e-05
+        }
+      ]
+    },
+    {
+      "id": "peak-time",
+      "goal": "Look at the cortex at the time of the peak",
+      "command": "analyze.view.time",
+      "params": {
+        "time": 0.1
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "screenshot",
+          "name": "dspm-brain",
+          "tile": "brain",
+          "expected_anatomy": "The dSPM of the left auditory response at 100 ms on the lateral view of the left hemisphere of the subject sample: the activation on the superior temporal gyrus (auditory cortex) below the Sylvian fissure"
+        },
+        {
+          "kind": "screenshot",
+          "name": "side-by-side",
+          "expected_anatomy": "The files side by side: the file inspector at the left, the dSPM on the left superior temporal gyrus in the middle, the MRI slices and the butterfly plot of the evoked responses at the right"
+        }
+      ]
+    },
+    {
+      "id": "handover-analyze",
+      "goal": "Continue with everything opened here in the analysis application",
+      "command": "inspect.handover.analyze",
+      "params": {
+        "launch": false
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/application",
+          "equals": "mne_analyze"
+        },
+        {
+          "kind": "value",
+          "pointer": "/launched",
+          "equals": false
+        },
+        {
+          "kind": "value",
+          "pointer": "/arguments/0",
+          "contains": "subjects/sample"
+        },
+        {
+          "kind": "value",
+          "pointer": "/arguments/1",
+          "contains": "sample_audvis_raw.fif"
+        },
+        {
+          "kind": "value",
+          "pointer": "/arguments/2",
+          "contains": "sample_audvis_trunc_raw.fif"
+        },
+        {
+          "kind": "value",
+          "pointer": "/arguments",
+          "length": 22
+        }
+      ]
+    },
+    {
+      "id": "handover-browse",
+      "goal": "Open the raw recording in the raw data browser",
+      "command": "inspect.handover.browse",
+      "params": {
+        "launch": false
+      },
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/application",
+          "equals": "mne_browse"
+        },
+        {
+          "kind": "value",
+          "pointer": "/arguments",
+          "length": 1
+        },
+        {
+          "kind": "value",
+          "pointer": "/arguments/0",
+          "contains": "sample_audvis_trunc_raw.fif"
+        }
+      ]
+    },
+    {
+      "id": "read-only",
+      "goal": "Make sure nothing here can write a file or run the analysis",
+      "command": "analyze.files",
+      "budget_s": 1,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/files",
+          "length": 21
+        },
+        {
+          "kind": "error",
+          "command": "analyze.project.write",
+          "withheld": true,
+          "params": {
+            "file": "${out}/inspected.mna"
+          },
+          "code": "read_only",
+          "hint_contains": "MNE Analyze"
+        },
+        {
+          "kind": "error",
+          "command": "app.save",
+          "withheld": true,
+          "params": {
+            "file": "${out}/session.json"
+          },
+          "code": "read_only",
+          "hint_contains": "inspect.handover.analyze"
+        },
+        {
+          "kind": "error",
+          "command": "analyze.results.apply_inverse",
+          "withheld": true,
+          "params": {
+            "method": "dSPM"
+          },
+          "code": "analysis_only",
+          "hint_contains": "MNE Analyze"
+        }
+      ]
+    }
+  ]
+}

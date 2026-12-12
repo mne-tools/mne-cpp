@@ -131,6 +131,18 @@ class TestScenarios(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("'analyze.results.apply_everything' is no command of the registry", output)
 
+    def test_withheld_command(self) -> None:
+        """A command a profile withholds (MNE Inspect's writes) must be absent from the registry, and is then valid."""
+        scenario = copy.deepcopy(SCENARIO)
+        scenario["steps"][0]["expect"].append({"kind": "error", "command": "analyze.project.write", "withheld": True,
+                                               "params": {"file": "${out}/x.mna"}, "code": "read_only", "hint_contains": "MNE Analyze"})
+        code, output = self.run_validator(scenario, registry=True)
+        self.assertEqual(code, 0, output)
+        scenario["steps"][0]["expect"][-1]["command"] = "analyze.status"
+        code, output = self.run_validator(scenario, registry=True)
+        self.assertEqual(code, 1)
+        self.assertIn("'analyze.status' is in the registry, but the scenario expects it withheld", output)
+
     def test_missing_oracle_value(self) -> None:
         """AC-T23.1-2: a reference to a value the oracle lacks is rejected."""
         scenario = copy.deepcopy(SCENARIO)

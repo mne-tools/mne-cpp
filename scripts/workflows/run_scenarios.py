@@ -17,7 +17,7 @@ command exactly. The runner checks every expectation of the step:
 - ``value``: a JSON pointer into the result against a literal or an MNE-Python oracle, with tolerances;
 - ``placement``: hemisphere, vertex, label, position and coordinate frame; any ``[placement/...]`` warning the
   application logs during the step fails it;
-- ``ui``: what ``ui.inspect`` reports (step, panel, visible and hidden tiles);
+- ``ui``: what ``ui.inspect`` reports (step, panel, visible and hidden tiles, the tile with the focus);
 - ``screenshot``: ``ui.screenshot`` written next to the report with its expected anatomy, for the figure review;
 - ``undo_redo``: ``edit.undo`` returns the state before the step, ``edit.redo`` the state after it;
 - ``error``: invalid input gives the structured error with a hint and changes nothing;
@@ -62,7 +62,9 @@ PLACEHOLDER = re.compile(r"\$\{([^}]*)\}")
 PLACEMENT_TAG = re.compile(r"\[placement/[a-z-]+\]")
 
 # The tool of mne_mcp per application of a scenario
-TOOLS = {"mne_analyze": "mne_app_analyze", "mne_browse": "mne_app_browse", "mne_anonymize": "mne_app_anonymize_gui"}
+TOOLS = {"mne_analyze": "mne_app_analyze", "mne_inspect": "mne_app_inspect", "mne_browse": "mne_app_browse", "mne_anonymize": "mne_app_anonymize_gui"}
+# The state of a profile of another application's core is that application's, e.g. MNE Inspect's of MNE Analyze
+STATE_COMMANDS = {"mne_inspect": "analyze.status"}
 # How the applications name the coordinate frames of a placement
 FRAMES = {
     "mri_surface_ras": ("MRI (surface RAS)", "mri_surface_ras"),
@@ -276,6 +278,9 @@ def check_ui(expectation: Dict[str, Any], inspected: Dict[str, Any]) -> List[str
         failures.append(f"the window shows the step {describe(state.get('step'))}, expected {expectation['step']}")
     if "panel" in expectation and state.get("side_panel") != expectation["panel"]:
         failures.append(f"the side panel is {describe(state.get('side_panel'))}, expected {expectation['panel']}")
+    focused = inspected.get("focused") if isinstance(inspected, dict) else None
+    if "focused" in expectation and focused != expectation["focused"]:
+        failures.append(f"the tile {describe(focused)} has the focus, expected {expectation['focused']}")
     tiles = inspected.get("tiles", []) if isinstance(inspected, dict) else []
     visible = {tile.get("id") for tile in tiles if not tile.get("hidden", False)}
     for tile in expectation.get("tiles_visible", []):
@@ -340,7 +345,7 @@ class ScenarioRun:
         self.data = scenario.get("data", {}).get("files", {})
         self.theme = scenario["application"].get("theme", "")
         self.size = scenario["application"].get("size", [1440, 900])
-        self.state_command = self.application.replace("mne_", "") + ".status"
+        self.state_command = STATE_COMMANDS.get(self.application, self.application.replace("mne_", "") + ".status")
 
     def call(self, command: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         return self.session.call(self.tool, command, params or {})
