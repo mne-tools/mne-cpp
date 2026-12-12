@@ -221,10 +221,12 @@ void TestDocShots::producesDeclaredSizeDeterministically()
     QVERIFY(writeManifest(manifest, R"([
         {"id": "mockup", "kind": "widget_mockup", "size": [800, 600],
          "setup": {"toolbar": ["Open", "Run"], "canvas_title": "Scene", "status": "Ready"}},
-        {"id": "analyze/welcome", "kind": "mne_analyze_window", "size": [1100, 700], "setup": {}}
+        {"id": "analyze/welcome", "kind": "mne_analyze_window", "size": [1100, 700], "setup": {}},
+        {"id": "inspect/welcome", "kind": "mne_inspect_window", "size": [1100, 700], "setup": {}}
     ])"));
     const QList<QPair<QString, QSize>> shots{{QStringLiteral("mockup"), QSize(800, 600)},
-                                             {QStringLiteral("analyze/welcome"), QSize(1100, 700)}};
+                                             {QStringLiteral("analyze/welcome"), QSize(1100, 700)},
+                                             {QStringLiteral("inspect/welcome"), QSize(1100, 700)}};
 
     // Concurrent runs must not read each other's saved pipelines, so nothing may persist.
     QStandardPaths::setTestModeEnabled(true);
@@ -258,6 +260,7 @@ void TestDocShots::failsWithDiagnostics()
         {"id": "too-small", "kind": "widget_mockup", "size": [320, 200], "setup": {}},
         {"id": "no-kind", "kind": "does_not_exist", "size": [800, 600]},
         {"id": "bad-command", "kind": "mne_analyze_window", "size": [1100, 700], "setup": {"actions": [{"run": "analyze.no_such_command"}]}},
+        {"id": "inspect-writes", "kind": "mne_inspect_window", "size": [1100, 700], "setup": {"actions": [{"run": "analyze.project.write", "params": {"file": "{tmp}/x.mna"}}]}},
         {"id": "fine", "kind": "widget_mockup", "size": [800, 600], "setup": {}}
     ])"));
     const QString out = tmp.filePath(QStringLiteral("out"));
@@ -273,7 +276,8 @@ void TestDocShots::failsWithDiagnostics()
                                     QStringLiteral("has minimum size 640x480"),
                                     QStringLiteral("Unknown shot kind: does_not_exist"),
                                     QStringLiteral("analyze.no_such_command failed"),
-                                    QStringLiteral("1 generated, 0 cached, 0 skipped, 3 failed")}) {
+                                    QStringLiteral("analyze.project.write failed: MNE Inspect only views files"),
+                                    QStringLiteral("1 generated, 0 cached, 0 skipped, 4 failed")}) {
         QVERIFY2((run.out + run.err).contains(expected), qPrintable(expected + QStringLiteral(" missing in:\n") + run.out + run.err));
     }
     QVERIFY(!QFileInfo::exists(out + QStringLiteral("/too-small.png")));

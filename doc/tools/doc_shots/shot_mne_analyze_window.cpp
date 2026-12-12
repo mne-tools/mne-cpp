@@ -273,6 +273,13 @@ std::optional<mne::viz::Image> desktop_shot(mne::viz::ApplicationFrame& frame, i
 
 bool renderMneAnalyzeWindow(const ShotSpec& spec, const QString& outPath, bool& skipped, QString& err)
 {
+    AnalyzeWindowShotProfile analyze;
+    analyze.description = mne::analyze_application_description();
+    return renderAnalyzeProfileWindow(spec, outPath, skipped, err, analyze);
+}
+
+bool renderAnalyzeProfileWindow(const ShotSpec& spec, const QString& outPath, bool& skipped, QString& err, const AnalyzeWindowShotProfile& profile)
+{
     skipped = false;
     // Private settings: no recent sessions of the user
     QTemporaryDir dir;
@@ -282,15 +289,17 @@ bool renderMneAnalyzeWindow(const ShotSpec& spec, const QString& outPath, bool& 
     }
     bool ok = true;
     {
-        mne::viz::Application application(mne::analyze_application_description(), std::filesystem::path(QDir(dir.path()).filePath(QStringLiteral("settings")).toStdString()));
+        mne::viz::Application application(profile.description, std::filesystem::path(QDir(dir.path()).filePath(QStringLiteral("settings")).toStdString()));
         mne::AnalyzeSession session;
+        // The profile's commands, and what it withholds, before MNE Analyze's register
+        std::shared_ptr<void> extra = profile.setup ? profile.setup(application, session) : nullptr;
         const mne::AnalyzeCommands commands(application, session, sample_data());
         mne::viz::ApplicationFrame::Options options;
         options.dark = spec.setup.value(QStringLiteral("dark")).toBool(false);
         // The window outlives its frame, as in mne_analyze: the frame lets go of the window's views when it goes
         std::unique_ptr<mne::AnalyzeWindow> owner;
         mne::viz::ApplicationFrame frame(application, options);
-        owner = std::make_unique<mne::AnalyzeWindow>(frame, application, session);
+        owner = std::make_unique<mne::AnalyzeWindow>(frame, application, session, profile.window);
         mne::AnalyzeWindow& window = *owner;
         frame.start();
         // Windows for undocked tiles (ui.tiles.undock), drawn beside the main window
@@ -310,6 +319,18 @@ bool renderMneAnalyzeWindow(const ShotSpec& spec, const QString& outPath, bool& 
                 const mne::CommandOutcome done = application.run(id, json_of(action.value(QStringLiteral("params")).toObject(), dir.path()));
                 if (!done) {
                     err = QStringLiteral("%1 failed: %2").arg(QString::fromStdString(id), QString::fromStdString(done.error().message));
+                    ok = false;
+                }
+                pump(frame, []() { return false; }, std::chrono::milliseconds(100));
+            } else if (action.contains(QStringLiteral("drop"))) {
+                // Files dropped on the window, as from the file manager; relative ones against the repository
+                std::vector<std::filesystem::path> files;
+                for (const QJsonValue& file : action.value(QStringLiteral("drop")).toArray()) {
+                    const QString name = file.toString();
+                    files.emplace_back((QDir::isRelativePath(name) ? QDir(QStringLiteral(MNE_DOC_SHOTS_REPO_ROOT)).filePath(name) : name).toStdString());
+                }
+                if (!frame.drop_files(files)) {
+                    err = QStringLiteral("the window takes no dropped files");
                     ok = false;
                 }
                 pump(frame, []() { return false; }, std::chrono::milliseconds(100));
@@ -361,7 +382,7 @@ bool renderMneAnalyzeWindow(const ShotSpec& spec, const QString& outPath, bool& 
             const std::string tile = spec.setup.value(QStringLiteral("tile")).toString().toStdString();
             const std::optional<mne::viz::Image> image = tile.empty() && windows.has_windows() ? desktop_shot(frame, spec.size.width(), spec.size.height())
                                                                                                : frame.screenshot(tile, spec.size.width(), spec.size.height(), 1.0);
-            const std::vector<std::uint8_t> png = image ? mne::viz::png_of(*image, "MNE Analyze") : std::vector<std::uint8_t>{};
+            const std::vector<std::uint8_t> png = image ? mne::viz::png_of(*image, profile.window.title) : std::vector<std::uint8_t>{};
             QFile file(outPath);
             if (png.empty() || !file.open(QIODevice::WriteOnly) ||
                 file.write(reinterpret_cast<const char*>(png.data()), static_cast<qint64>(png.size())) != static_cast<qint64>(png.size())) { // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): bytes

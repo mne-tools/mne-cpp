@@ -15,7 +15,15 @@
 #ifndef DOCSHOTS_SHOT_MNE_ANALYZE_WINDOW_H
 #define DOCSHOTS_SHOT_MNE_ANALYZE_WINDOW_H
 
+#include <analyze_session.h>
+#include <analyze_window.h>
+
+#include <mne/viz/viz.h>
+
 #include <QString>
+
+#include <functional>
+#include <memory>
 
 namespace DOCSHOTS
 {
@@ -47,6 +55,34 @@ struct ShotSpec;
  * @return               True if the PNG was written.
  */
 bool renderMneAnalyzeWindow(const ShotSpec& spec, const QString& outPath, bool& skipped, QString& err);
+
+//=============================================================================================================
+/**
+ * @brief An application on MNE Analyze's core and views, as a shot draws it: MNE Analyze, or MNE Inspect.
+ */
+struct AnalyzeWindowShotProfile
+{
+    mne::viz::ApplicationDescription description;  /**< The application. */
+    mne::AnalyzeWindowProfile window;               /**< What its window shows. */
+    /** Registers the profile's own commands and its admission before MNE Analyze's commands register; what it returns
+     *  lives as long as the application. Empty for none. */
+    std::function<std::shared_ptr<void>(mne::viz::Application& application, mne::AnalyzeSession& session)> setup;
+};
+
+//=============================================================================================================
+/**
+ * Draws the window of an application on MNE Analyze's core and views as renderMneAnalyzeWindow() does, with the
+ * setup key `actions` taking also {"drop": ["<file>", ...]}: files dropped on the window (relative ones against the
+ * repository).
+ *
+ * @param[in] spec       Shot specification.
+ * @param[in] outPath    Destination PNG.
+ * @param[out] skipped   Always false.
+ * @param[out] err       Diagnostics on failure.
+ * @param[in] profile    The application.
+ * @return               True if the PNG was written.
+ */
+bool renderAnalyzeProfileWindow(const ShotSpec& spec, const QString& outPath, bool& skipped, QString& err, const AnalyzeWindowShotProfile& profile);
 
 } // namespace DOCSHOTS
 

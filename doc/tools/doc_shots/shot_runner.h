@@ -49,7 +49,7 @@ namespace DOCSHOTS
 struct ShotSpec
 {
     QString     id;        ///< Output stem; joined with out_dir → out_dir/<id>.png.
-    QString     kind;      ///< Shot kind, see shot_runner.cpp: widget_mockup, mne_analyze_window, mne_browse_window, mne_anonymize_window, mne_scan_window.
+    QString     kind;      ///< Shot kind, see shot_runner.cpp: widget_mockup, mne_analyze_window, mne_inspect_window, mne_browse_window, mne_anonymize_window, mne_scan_window.
     QSize       size{1280, 800};
     QJsonObject setup;     ///< Free-form per-kind configuration block.
     bool        requiresSampleData{false};

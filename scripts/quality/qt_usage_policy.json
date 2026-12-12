@@ -746,7 +746,7 @@
         "qt_free": true
       },
       "test_doc_shots": {
-        "tokens": 236,
+        "tokens": 239,
         "modules": [
           "Core",
           "Gui",

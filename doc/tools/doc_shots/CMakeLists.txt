@@ -102,6 +102,13 @@ if(TARGET mne_analyze_app)
     target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_DOC_SHOTS_HAVE_ANALYZE)
 endif()
 
+# The MNE Inspect window, MNE Analyze's core and views with the profile of the quick viewer, drawn without a host
+if(TARGET mne_inspect_profile)
+    target_sources(${PROJECT_NAME} PRIVATE shot_mne_inspect_window.cpp shot_mne_inspect_window.h)
+    target_link_libraries(${PROJECT_NAME} PRIVATE mne_inspect_profile)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_DOC_SHOTS_HAVE_INSPECT)
+endif()
+
 # The MNE Browse window on the shared application frame, drawn without a host
 if(TARGET mne_browse_ui)
     target_sources(${PROJECT_NAME} PRIVATE shot_mne_browse_window.cpp shot_mne_browse_window.h)
