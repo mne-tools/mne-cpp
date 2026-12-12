@@ -255,6 +255,45 @@ to ask before a recording would end.
 
 ---
 
+### screens()
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The names of the screens of the desktop the window is on, unique among them.
+
+---
+
+### windowPlacement(id)
+
+**Parameters:**
+
+- **id** : *int*
+  A window of `openWindow()`, also one closed since.
+
+**Returns:**
+
+- *std::optional&lt; [WindowPlacement](/docs/api/viz/window-placement) &gt;* — Where it lies, or lay when it closed; nothing for an unknown window.
+
+---
+
+### placeWindow(id, placement)
+
+Moves and resizes a window of `openWindow()` onto a screen, kept inside the screen's available area.
+
+**Parameters:**
+
+- **id** : *int*
+  The window.
+
+- **placement** : *const [WindowPlacement](/docs/api/viz/window-placement) &*
+  Where it goes.
+
+**Returns:**
+
+- *bool* — Whether the window and the screen exist.
+
+---
+
 ## Example
 
 - Start here: [ex_brain_scene](../../examples/viz/ex_brain_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers, and the multimodal scene of MNE Analyze in a window of either backend.

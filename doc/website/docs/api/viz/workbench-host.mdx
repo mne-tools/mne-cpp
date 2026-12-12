@@ -183,6 +183,45 @@ The window closed handler is not called.
 
 ---
 
+### screens()
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The names of the screens connected now, unique among them (a second monitor of a model gets " (2)"); empty if the host cannot tell (the default).
+
+---
+
+### window_placement(id)
+
+**Parameters:**
+
+- **id** : *int*
+  A window of `open_window()`, also one just closed.
+
+**Returns:**
+
+- *std::optional&lt; [WindowPlacement](/docs/api/viz/window-placement) &gt;* — Where it lies; nothing if the host cannot tell (the default).
+
+---
+
+### place_window(id, placement)
+
+Moves and resizes a window of `open_window()`, kept on its screen.
+
+**Parameters:**
+
+- **id** : *int*
+  The window.
+
+- **placement** : *const [WindowPlacement](/docs/api/viz/window-placement) &*
+  Where it goes, on one of `screens()`.
+
+**Returns:**
+
+- *bool* — Whether the host moved it; false where it cannot (the default).
+
+---
+
 ### post(task)
 
 Runs `task` on the host's thread after the current event, e.g.
@@ -276,6 +315,34 @@ Chains to the workspace's detach and redock callbacks, so set them first.
 
 ---
 
+### tile_window_placement(tile)
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  A tile id.
+
+**Returns:**
+
+- *std::optional&lt; [WindowPlacement](/docs/api/viz/window-placement) &gt;* — Where the window of the detached tile lies, else where it lay when it closed last; nothing if unknown.
+
+---
+
+### dock_tile(tile)
+
+Closes the window of a detached tile and docks it now; not from the window's own event handler (redock_requested docks afterwards there).
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  The tile.
+
+**Returns:**
+
+- *bool* — Whether it had a window.
+
+---
+
 ## Example
 
 - Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in the Light and Dark themes.
@@ -308,7 +375,7 @@ std::unique_ptr<mne::viz::WorkbenchHost> make_window_host(const std::string& bac
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in the Light and Dark themes.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 392"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 393"
     const std::unique_ptr<WorkbenchHost> host = make_window_host(backend, "MNE Scan", 1600, 1000);
     if (!host) {
         return frames < 0 ? 1 : 0; // no window here, e.g. without a display

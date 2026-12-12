@@ -14445,6 +14445,7 @@
         "ToastMessage",
         "WelcomeContent",
         "WindowLayout",
+        "WindowPlacement",
         "WorkbenchHost",
         "WorkbenchHostOptions",
         "WorkbenchShell",

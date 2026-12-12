@@ -924,7 +924,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/job-status',
         'api/viz/window-layout',
         'api/viz/step-layout',
-        'api/viz/compute-plan'
+        'api/viz/compute-plan',
+        'api/viz/window-placement'
       ],
     },
     {

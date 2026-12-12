@@ -278,7 +278,7 @@ Scrolls the content, clamped so it stays in view.
 
 **Returns:**
 
-- *const [PopupMenu](/docs/api/viz/popup-menu) &* — The list of an open select box, in view coordinates.
+- *const [PopupMenu](/docs/api/viz/popup-menu) &* — The list of an open select box, in view coordinates, inside the part of the view that is seen.
 
 ---
 
@@ -375,6 +375,19 @@ Text is being composed with an input method; the default ignores it.
 **Returns:**
 
 - *bool* — Whether the client used the event.
+
+---
+
+### set_visible_rect(visible)
+
+Tells the client which part of it its owner shows, in its logical units, e.g.
+
+of a form taller than the panel that shows it; the default ignores it.
+
+**Parameters:**
+
+- **visible** : *const [Rect](/docs/api/viz/rect) &*
+  The part shown.
 
 ---
 

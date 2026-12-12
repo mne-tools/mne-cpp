@@ -2,8 +2,8 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_visual_assets.py",
   "summary": {
-    "manifest_shots": 82,
-    "referenced_images": 82,
+    "manifest_shots": 85,
+    "referenced_images": 85,
     "referenced_without_producer": 0,
     "produced_without_consumer": 0,
     "implemented_kinds": [
@@ -410,6 +410,18 @@
       ]
     },
     {
+      "id": "mne-analyze/layout-popover-undocked",
+      "kind": "mne_analyze_window",
+      "size": [
+        1600,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/app-window.mdx"
+      ]
+    },
+    {
       "id": "mne-analyze/morph-brain",
       "kind": "mne_analyze_window",
       "size": [
@@ -647,6 +659,30 @@
       "producer": "implemented",
       "consumers": [
         "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/undocked-brain",
+      "kind": "mne_analyze_window",
+      "size": [
+        1600,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/app-window.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/undocked-brain-dark",
+      "kind": "mne_analyze_window",
+      "size": [
+        1600,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/app-window.mdx"
       ]
     },
     {

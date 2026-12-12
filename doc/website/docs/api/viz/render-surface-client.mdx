@@ -171,6 +171,19 @@ Sets the metrics of the font the host draws text with, so the client lays out te
 
 ---
 
+### set_visible_rect(visible)
+
+Tells the client which part of it its owner shows, in its logical units, e.g.
+
+of a form taller than the panel that shows it; the default ignores it.
+
+**Parameters:**
+
+- **visible** : *const [Rect](/docs/api/viz/rect) &*
+  The part shown.
+
+---
+
 ### tooltip(x, y)
 
 Describes what lies under the pointer, for a host that shows tooltips.

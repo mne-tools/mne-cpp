@@ -5,22 +5,22 @@
   "summary": {
     "exported_classes": 561,
     "exported_free_functions": 422,
-    "registered_classes": 825,
+    "registered_classes": 826,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
-    "registered_header_only": 256,
+    "registered_header_only": 257,
     "registered_stale": 0,
-    "registered_with_test": 734,
+    "registered_with_test": 735,
     "registered_test_unresolved": 0,
-    "registered_with_example": 617,
+    "registered_with_example": 618,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 124,
     "registered_without_api_page": 0,
-    "with_snippet": 656,
-    "public_api_units": 830,
-    "example_eligible": 619,
+    "with_snippet": 657,
+    "public_api_units": 831,
+    "example_eligible": 620,
     "example_exempt": 211,
-    "eligible_backed_by_registry_example": 614,
+    "eligible_backed_by_registry_example": 615,
     "eligible_used_by_some_example": 13,
     "examples_on_disk": 95,
     "examples_built": 95
@@ -189,13 +189,13 @@
       "with_snippet": 8
     },
     "viz": {
-      "public": 287,
-      "registered": 287,
-      "with_test": 285,
-      "eligible": 132,
-      "eligible_with_registry_example": 132,
+      "public": 288,
+      "registered": 288,
+      "with_test": 286,
+      "eligible": 133,
+      "eligible_with_registry_example": 133,
       "eligible_used_by_example": 0,
-      "with_snippet": 152
+      "with_snippet": 153
     }
   },
   "exported_free_functions": [
@@ -19852,6 +19852,29 @@
       "exempt_reason": null
     },
     {
+      "name": "WindowPlacement",
+      "header": "viz/workbench/workbench_host.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_workbench",
+      "test_resolves": true,
+      "example": "ex_viz_workbench",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_brain_scene/brain_scene_window.cpp#window_host_usage",
+        "ex_viz_workbench/main.cpp#window_placement_usage",
+        "ex_viz_workbench/main.cpp#workbench_host_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz/window-placement.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "WorkbenchHost",
       "header": "viz/workbench/workbench_host.h",
       "library": "viz",
@@ -19866,6 +19889,7 @@
       "including_examples": [],
       "snippets": [
         "ex_brain_scene/brain_scene_window.cpp#window_host_usage",
+        "ex_viz_workbench/main.cpp#window_placement_usage",
         "ex_viz_workbench/main.cpp#workbench_host_usage"
       ],
       "api_page": "doc/website/docs/api/viz/workbench-host.mdx",
@@ -19888,6 +19912,7 @@
       "including_examples": [],
       "snippets": [
         "ex_brain_scene/brain_scene_window.cpp#window_host_usage",
+        "ex_viz_workbench/main.cpp#window_placement_usage",
         "ex_viz_workbench/main.cpp#workbench_host_usage"
       ],
       "api_page": "doc/website/docs/api/viz/workbench-host-options.mdx",

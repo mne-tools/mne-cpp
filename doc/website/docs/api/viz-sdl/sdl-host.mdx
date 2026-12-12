@@ -201,6 +201,43 @@ The closed handler is not called.
 
 ---
 
+### screens()
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The names of the displays of SDL, unique among them; empty before the window opened.
+
+---
+
+### window_placement(id)
+
+**Parameters:**
+
+- **id** : *int*
+  A window of `open_window()`, also one closed in this event.
+
+**Returns:**
+
+- *std::optional&lt; [WindowPlacement](/docs/api/viz/window-placement) &gt;* — Its display, position and size.
+
+---
+
+### place_window(id, placement)
+
+**Parameters:**
+
+- **id** : *int*
+  A window of `open_window()`.
+
+- **placement** : *const [WindowPlacement](/docs/api/viz/window-placement) &*
+  Where it goes.
+
+**Returns:**
+
+- *bool* — Whether SDL moved it.
+
+---
+
 ### post(task)
 
 Runs `task` in the event loop of `run()` before the next frame; safe to call from any thread.

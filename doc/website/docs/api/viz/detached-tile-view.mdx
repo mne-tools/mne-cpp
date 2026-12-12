@@ -17,7 +17,7 @@ Minimal include: `#include <mne/viz/workbench/tile_workspace.h>`
 class mne::viz::DetachedTileView
 ```
 
-A detached tile in a window of its own: the tile's header with a Dock button over its content.
+A detached (undocked) tile in a window of its own: the tile's title bar - icon, title, badge, status, a Dock button and its menu - over its content, the same view as in the workspace, in the workspace's theme.
 
 Made and owned by `TileWorkspace::detached_view()`; hosts show it like any other client.
 
@@ -83,6 +83,14 @@ Detaches the tile's client.
 **Returns:**
 
 - *[Rect](/docs/api/viz/rect)* — Where the Dock button was drawn last.
+
+---
+
+### menu_button()
+
+**Returns:**
+
+- *[Rect](/docs/api/viz/rect)* — Where the button of the tile's menu (view kinds, the tile's own entries, Dock) was drawn last.
 
 ---
 
@@ -180,6 +188,24 @@ Advances animations before a frame.
 **Returns:**
 
 - *bool* — Whether an animation still runs, so the host should draw another frame.
+
+---
+
+### tooltip(x, y)
+
+Describes what lies under the pointer, for a host that shows tooltips.
+
+**Parameters:**
+
+- **x** : *double*
+  Horizontal position in logical units.
+
+- **y** : *double*
+  Vertical position in logical units.
+
+**Returns:**
+
+- *std::string* — Plain text with line breaks, empty for no tooltip (the default).
 
 ---
 

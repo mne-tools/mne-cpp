@@ -19,7 +19,7 @@ class mne::viz::PopupMenu
 
 A drawn popup menu: a raised list of commands below an anchor, chosen by pointer or keyboard (arrows, Home, End, Return, Escape).
 
-Used for overflow menus and select boxes; hosts with native menus show the same descriptions natively.
+Used for overflow menus and select boxes; hosts with native menus show the same descriptions natively. A list that does not fit below its anchor opens above it; one that fits on neither side takes the larger side and scrolls (wheel, arrows), with its checked entry in view.
 
 ---
 
@@ -69,7 +69,7 @@ Closes the menu.
 
 **Returns:**
 
-- *const [Rect](/docs/api/viz/rect) &* — The menu's outline.
+- *const [Rect](/docs/api/viz/rect) &* — The menu's outline, the visible part of a scrolling list.
 
 ---
 
@@ -102,6 +102,14 @@ Closes the menu.
 **Returns:**
 
 - *std::uint64_t* — Changes whenever the drawn menu changes.
+
+---
+
+### scroll_offset()
+
+**Returns:**
+
+- *double* — How far a list taller than its outline is scrolled, 0 at its top.
 
 ---
 
@@ -152,6 +160,21 @@ A pointer event in the coordinates of `open()`'s rectangles.
 **Returns:**
 
 - *std::string* — The id of the chosen command; empty if nothing was chosen. A press outside closes the menu.
+
+---
+
+### handle_wheel(event)
+
+The wheel over the open menu scrolls a list taller than its outline.
+
+**Parameters:**
+
+- **event** : *const [WheelEvent](/docs/api/viz/wheel-event) &*
+  The wheel in the coordinates of `open()`'s rectangles.
+
+**Returns:**
+
+- *bool* — Whether the wheel was over the menu; it does not reach what lies below then.
 
 ---
 

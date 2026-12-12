@@ -1,0 +1,70 @@
+---
+id: window-placement
+title: "mne::viz::WindowPlacement"
+sidebar_label: WindowPlacement
+sidebar_position: 293
+---
+
+# WindowPlacement
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/workbench/workbench_host.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/workbench/workbench_host.h)
+
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/workbench/workbench_host.h>`
+
+```cpp
+struct mne::viz::WindowPlacement
+```
+
+Where a window lies: its screen, its top left corner relative to the screen's and its size, in logical units.
+
+A [`WindowLayout`](/docs/api/viz/window-layout) keeps it for the windows of undocked tiles per step and opens them there again on a screen that is still connected.
+
+```cpp title="src/examples/ex_viz_workbench/main.cpp"
+// Where the window of the detached tile lies - its screen, its corner on the screen and its size - to open it there
+// again; WindowLayout keeps it per step with the layout
+if (const std::optional<WindowPlacement> placement = detach.empty() ? std::nullopt : host.tile_window_placement(detach)) {
+    std::printf("Tile %s on screen '%s' at %d, %d, %d x %d\n", detach.c_str(), placement->screen.c_str(), placement->x, placement->y, placement->width, placement->height);
+}
+```
+
+---
+
+## Public Methods
+
+### operator==()
+
+---
+
+## Example
+
+- Start here: [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx) — The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in the Light and Dark themes.
+- Full source: [`src/examples/ex_viz_workbench/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_viz_workbench/main.cpp)
+- Build target: `ex_viz_workbench` (runs under CTest)
+
+## Used in examples
+
+### [ex_viz_workbench](../../examples/viz/ex_viz_workbench.mdx)
+
+The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in the Light and Dark themes.
+
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 445"
+// Where the window of the detached tile lies - its screen, its corner on the screen and its size - to open it there
+// again; WindowLayout keeps it per step with the layout
+if (const std::optional<WindowPlacement> placement = detach.empty() ? std::nullopt : host.tile_window_placement(detach)) {
+    std::printf("Tile %s on screen '%s' at %d, %d, %d x %d\n", detach.c_str(), placement->screen.c_str(), placement->x, placement->y, placement->width, placement->height);
+}
+WorkbenchShell::Callbacks commands;
+commands.command = [&](const std::string& command) {
+    std::printf("command %s\n", command.c_str());
+    if (command == "record.stop") {
+        ConfirmationDialog dialog;
+        dialog.id = "stop";
+        dialog.title = "Stop the recording?";
+        dialog.message = "The file is closed and the averages are kept. A new run starts a new file.";
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -182,6 +182,43 @@ Closes a window of `open_window()`.
 
 ---
 
+### screens()
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The names of the screens of the desktop (QGuiApplication::screens()), unique among them.
+
+---
+
+### window_placement(id)
+
+**Parameters:**
+
+- **id** : *int*
+  A window of `open_window()`, also one just closed.
+
+**Returns:**
+
+- *std::optional&lt; [WindowPlacement](/docs/api/viz/window-placement) &gt;* — Its screen, position and size.
+
+---
+
+### place_window(id, placement)
+
+**Parameters:**
+
+- **id** : *int*
+  A window of `open_window()`.
+
+- **placement** : *const [WindowPlacement](/docs/api/viz/window-placement) &*
+  Where it goes.
+
+**Returns:**
+
+- *bool* — Whether it was moved.
+
+---
+
 ### post(task)
 
 Runs `task` in the Qt event loop after the current event; safe to call from any thread.

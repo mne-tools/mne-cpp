@@ -19,7 +19,7 @@ class mne::viz::TileWorkspace
 
 Shows child render-surface clients as tiles of a [`TileLayout`](/docs/api/viz/tile-layout): splits with draggable dividers, tab stacks whose tabs are reordered and docked by dragging, maximise and restore, close, and detach into a window of the host.
 
-Every tile has a header (icon, title, stream badge, status chip, view-kind switcher, hide, maximise and overflow menu) and optional quick-control groups floating over its content. A hidden tile stays in the workspace and returns where it was (`show_tile()`). A narrow header keeps the icon and gives up the rest in order of importance: the hide button, the maximise button (the overflow menu hides and maximises too), the title (to its first part, its short title, a few letters, then the tooltip), the badge (to its short form; a tile with a short badge keeps it before its title) and last the view-kind switcher, whose kinds the overflow menu then lists. A tab stack whose tabs do not fit shows its active tile with a switcher that lists the others. The workspace composes the frames of its children with a [`SurfaceCompositor`](/docs/api/viz/surface-compositor), routes input to the tile under the pointer (or the focused tile for keys) and gives each child an [`EmbeddedSurface`](/docs/api/viz/embedded-surface). Detaching asks the host (`Callbacks::detach_requested`) to show `detached_view()` in a window of its own; docking asks it (`Callbacks::redock_requested`) to close that window.
+Every tile has a header (icon, title, stream badge, status chip, view-kind switcher, undock, hide, maximise and overflow menu) and optional quick-control groups floating over its content. A hidden tile stays in the workspace and returns where it was (`show_tile()`). A narrow header keeps the icon and gives up the rest in order of importance: the undock button, the hide button, the maximise button (the overflow menu undocks, hides and maximises too), the title (to its first part, its short title, a few letters, then the tooltip), the badge (to its short form; a tile with a short badge keeps it before its title) and last the view-kind switcher, whose kinds the overflow menu then lists. A tab stack whose tabs do not fit shows its active tile with a switcher that lists the others. The workspace composes the frames of its children with a [`SurfaceCompositor`](/docs/api/viz/surface-compositor), routes input to the tile under the pointer (or the focused tile for keys) and gives each child an [`EmbeddedSurface`](/docs/api/viz/embedded-surface). Undocking (detaching) asks the host (`Callbacks::detach_requested`) to show `detached_view()` in a window of its own; docking asks it (`Callbacks::redock_requested`) to close that window. An owner of the layout, e.g. [`WindowLayout`](/docs/api/viz/window-layout), takes both requests of the person first (`Callbacks::undock_requested`, dock_requested).
 
 ```cpp title="src/examples/ex_viz_workbench/mockups.cpp"
 WorkbenchTile rawTile = tile("raw", "Raw data", "MEG 306 \xC2\xB7 EEG 60 \xC2\xB7 600 Hz", Icon::Wave, raw);
@@ -366,6 +366,15 @@ Docks a detached tile again; hosts call it when the tile's window closes.
 
 ---
 
+### request_dock(id)
+
+**Parameters:**
+
+- **id** : *const std::string &*
+  A detached tile. Asks to dock it as its Dock button does: `Callbacks::dock_requested`, else redock_requested, else `redock()`.
+
+---
+
 ### close_tile(id)
 
 Closes a tile as its close button does.
@@ -626,7 +635,7 @@ void add_tiles(mne::viz::TileWorkspace& workspace, const std::vector<std::pair<s
 
 The workbench of the new MNE Scan, drawn by mne_viz alone: tiles, command palette, generated panels, in the Light and Dark themes.
 
-````cpp title="src/examples/ex_viz_workbench/main.cpp, line 418"
+````cpp title="src/examples/ex_viz_workbench/main.cpp, line 419"
 const Theme theme = dark ? Theme::dark() : Theme::light();
 std::unique_ptr<ScanScreen> screen = make_screen(which, theme, data, true);
 WorkbenchShell& shell = screen->shell();

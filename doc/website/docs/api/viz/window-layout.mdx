@@ -23,10 +23,13 @@ The window management of a [`WorkbenchShell`](/docs/api/viz/workbench-shell) (D5
 
 ```cpp
 {"schema": "mne-cpp.window-layout/1", "inspector": "automatic",
- "steps": {"labels": {"layout": {"version": 1, "root": ..., "hidden": [...]}, "side_panel": false}}}
+ "steps": {"labels": {"layout": {"version": 1, "root": ..., "hidden": [...], "detached": [...]}, "side_panel": false,
+                      "windows": {"brain": {"screen": "DELL U2720Q", "x": 40, "y": 30, "width": 900, "height": 600}}}}}
 ```
 
-The application gives the base layout of every tile (`set_base()`), declares its steps (`set_steps()`) and enters a step whenever it changes (`enter()`); a step without a declaration shows every tile. `reset()` forgets the person's changes of the current step. The shell's layout popover and the hide buttons of the tiles end here through `handle_command()` and the workspace's callbacks; `hide()`, `show()`, `reset()`, `set_inspector_mode()` and `set_side_panel_shown()` are what the ui.tiles.*, ui.layout.reset, ui.inspector.mode and ui.sidebar.toggle commands run. Each of them, also from the popover, is handed to the undo hook with how to take it back.
+A tile the person undocks (`undock()`, the Undock button of its header) is shown in a window of the host (`set_host()`) that can go to any screen; the step remembers it undocked with the screen, position and size of its window and opens the window there again - on start only on a screen that is still connected, else the tile stays docked. Closing the window docks the tile where it was (`dock()`). Entering a step keeps the windows of the tiles it shows unless the step remembers otherwise.
+
+The application gives the base layout of every tile (`set_base()`), declares its steps (`set_steps()`) and enters a step whenever it changes (`enter()`); a step without a declaration shows every tile. `reset()` forgets the person's changes of the current step. The shell's layout popover and the hide, undock and dock buttons of the tiles end here through `handle_command()` and the workspace's callbacks; `hide()`, `show()`, `undock()`, `dock()`, `reset()`, `set_inspector_mode()` and `set_side_panel_shown()` are what the ui.tiles.*, ui.layout.reset, ui.inspector.mode and ui.sidebar.toggle commands run. Each of them, also from the popover, is handed to the undo hook with how to take it back.
 
 ```cpp title="src/examples/ex_viz_application/main.cpp"
 // The window management (D57): the tiles a step shows, what a person changes in it, the inspector mode; the
@@ -65,6 +68,8 @@ Takes over the window management of a shell and reads the person's settings.
 ---
 
 ### ~WindowLayout()
+
+Disconnects the host (set_host(nullptr)).
 
 ---
 
@@ -191,6 +196,73 @@ Shows the current step as declared, forgetting the person's changes of it.
 
 ---
 
+### set_host(host, metrics)
+
+Shows the tiles the person undocks in windows of `host` (`WorkbenchHost::show_detached_tiles()`) and opens the windows the current step remembers on screens that are still connected; nullptr remembers where the windows are, closes them and docks their tiles.
+
+Disconnect before the host goes.
+
+**Parameters:**
+
+- **host** : *[WorkbenchHost](/docs/api/viz/workbench-host) **
+  The host, not owned.
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) **
+  Text metrics of the windows; nullptr keeps theirs.
+
+---
+
+### can_undock()
+
+**Returns:**
+
+- *bool* — Whether tiles can be undocked: a host shows windows (`set_host()`).
+
+---
+
+### is_undocked(tile)
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  A tile.
+
+**Returns:**
+
+- *bool* — Whether it is undocked, in a window of its own.
+
+---
+
+### undock(tile)
+
+Undocks a tile of the layout into a window of its own, where the step last had it if that screen is connected.
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  The tile.
+
+**Returns:**
+
+- *bool* — Whether it got a window.
+
+---
+
+### dock(tile)
+
+Docks an undocked tile where it was; the step keeps where its window was.
+
+**Parameters:**
+
+- **tile** : *const std::string &*
+  The tile.
+
+**Returns:**
+
+- *bool* — Whether it was undocked.
+
+---
+
 ### set_inspector_mode(mode)
 
 **Parameters:**
@@ -243,7 +315,7 @@ Takes a command of the shell: "arrange.reset" resets the step; the other "arrang
 
 **Returns:**
 
-- *[JSONObject](/docs/api/base/json-object)* — The window's layout as JSON: \{"step", "tiles": [\{"id", "title", "visible", "hidden", "detached", "focused", "maximised", "in_step"\}], "side_panel": \{"available", "shown", "title"\}, "inspector": \{"mode", "shown", "title"\}, "changed" (whether the person changed the step), "layout"\}.
+- *[JSONObject](/docs/api/base/json-object)* — The window's layout as JSON: \{"step", "tiles": [\{"id", "title", "visible", "hidden", "undocked", "window" (\{"screen", "x", "y", "width", "height"\} of an undocked tile, if the host tells), "focused", "maximised", "in_step"\}], "can_undock", "side_panel": \{"available", "shown", "title"\}, "inspector": \{"mode", "shown", "title"\}, "changed" (whether the person changed the step), "layout"\}.
 
 ---
 

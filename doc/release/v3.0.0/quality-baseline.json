@@ -982,15 +982,15 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 830,
+      "public_api_units": 831,
       "exported_not_registered": 5,
-      "example_eligible": 619,
+      "example_eligible": 620,
       "eligible_backed_percent": 99.19,
-      "snippets": 656,
-      "registered_test_percent": 88.97
+      "snippets": 657,
+      "registered_test_percent": 88.98
     },
     "G4_screenshots": {
-      "referenced_images": 82,
+      "referenced_images": 85,
       "referenced_without_producer": 0,
       "doc_shots_run_in_ci": true,
       "placeholder_workflows": 0,
