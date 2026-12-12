@@ -30,6 +30,7 @@
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <poll.h>
+#include <pthread.h>
 #include <spawn.h>
 #include <sys/resource.h>
 #include <sys/utsname.h>
@@ -54,6 +55,7 @@ extern char** environ; // NOLINT(readability-redundant-declaration): not declare
 #include <cstdlib>
 #include <format>
 #include <fstream>
+#include <string>
 #include <system_error>
 #include <thread>
 #include <tuple>
@@ -171,6 +173,46 @@ void drain(HANDLE& pipe, ProcessChannel channel, const ProcessOptions& options, 
     }
 }
 
+/** The standard input of the child: the write end of a pipe in non-blocking mode, fed from ProcessOptions::input. */
+struct InputPipe
+{
+    HANDLE handle = nullptr; /**< The write end; nullptr once closed. */
+    std::string pending;     /**< Given by ProcessOptions::input, not written yet. */
+    bool more = true;        /**< Whether ProcessOptions::input may give more. */
+
+    void close_pipe()
+    {
+        if (handle != nullptr)
+            CloseHandle(handle);
+        handle = nullptr;
+        pending.clear();
+        more = false;
+    }
+
+    /** Writes what the pipe takes; closes it when the input has ended or the child has closed its end. */
+    void feed(const ProcessOptions& options)
+    {
+        while (handle != nullptr) {
+            if (pending.empty() && more)
+                more = options.input(pending);
+            if (pending.empty()) {
+                if (!more)
+                    close_pipe();
+                return;
+            }
+            // A pipe in PIPE_NOWAIT mode takes what fits and returns at once
+            DWORD written = 0;
+            if (!WriteFile(handle, pending.data(), static_cast<DWORD>(std::min<std::size_t>(pending.size(), 4096)), &written, nullptr)) {
+                close_pipe();
+                return;
+            }
+            if (written == 0)
+                return;
+            pending.erase(0, written);
+        }
+    }
+};
+
 #elif !defined(__EMSCRIPTEN__)
 
 bool make_pipe(std::array<int, 2>& fds)
@@ -203,6 +245,76 @@ void drain(int& fd, ProcessChannel channel, const ProcessOptions& options, Proce
         fd = -1;
     }
 }
+
+/** Writes to a pipe whose reader may have gone without raising SIGPIPE: the pipe has F_SETNOSIGPIPE where the
+ *  platform knows it, elsewhere SIGPIPE is blocked for the call and taken back if the write raised it. */
+ssize_t write_without_sigpipe(int fd, const char* data, std::size_t size)
+{
+#if defined(F_SETNOSIGPIPE)
+    return write(fd, data, size);
+#else
+    sigset_t pipeSignal{};
+    sigemptyset(&pipeSignal);
+    sigaddset(&pipeSignal, SIGPIPE);
+    sigset_t pending{};
+    sigemptyset(&pending);
+    sigpending(&pending);
+    const bool alreadyPending = sigismember(&pending, SIGPIPE) == 1;
+    sigset_t previous{};
+    sigemptyset(&previous);
+    pthread_sigmask(SIG_BLOCK, &pipeSignal, &previous);
+    const ssize_t written = write(fd, data, size);
+    const int error = errno;
+    if (written < 0 && error == EPIPE && !alreadyPending) {
+        const timespec immediately{0, 0};
+        while (sigtimedwait(&pipeSignal, nullptr, &immediately) < 0 && errno == EINTR) {
+        }
+    }
+    pthread_sigmask(SIG_SETMASK, &previous, nullptr);
+    errno = error;
+    return written;
+#endif
+}
+
+/** The standard input of the child: the non-blocking write end of a pipe, fed from ProcessOptions::input. */
+struct InputPipe
+{
+    int fd = -1;         /**< The write end; -1 once closed. */
+    std::string pending; /**< Given by ProcessOptions::input, not written yet. */
+    bool more = true;    /**< Whether ProcessOptions::input may give more. */
+
+    void close_pipe()
+    {
+        if (fd >= 0)
+            close(fd);
+        fd = -1;
+        pending.clear();
+        more = false;
+    }
+
+    /** Writes what the pipe takes; closes it when the input has ended or the child has closed its end. */
+    void feed(const ProcessOptions& options)
+    {
+        while (fd >= 0) {
+            if (pending.empty() && more)
+                more = options.input(pending);
+            if (pending.empty()) {
+                if (!more)
+                    close_pipe();
+                return;
+            }
+            const ssize_t n = write_without_sigpipe(fd, pending.data(), pending.size());
+            if (n > 0) {
+                pending.erase(0, static_cast<std::size_t>(n));
+            } else if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+                return;
+            } else if (n == 0 || errno != EINTR) {
+                close_pipe(); // the child has closed its standard input
+                return;
+            }
+        }
+    }
+};
 
 #endif
 
@@ -244,10 +356,18 @@ ProcessResult mne::run_process(const std::filesystem::path& program, std::span<c
     HANDLE outWrite = nullptr;
     HANDLE errRead = nullptr;
     HANDLE errWrite = nullptr;
-    HANDLE input = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit, OPEN_EXISTING, 0, nullptr);
-    if (!CreatePipe(&outRead, &outWrite, &inherit, 0) || !CreatePipe(&errRead, &errWrite, &inherit, 0)) {
+    HANDLE input = nullptr;
+    InputPipe stdIn;
+    bool opened = false;
+    if (options.input) {
+        opened = CreatePipe(&input, &stdIn.handle, &inherit, 0) != FALSE;
+    } else {
+        input = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit, OPEN_EXISTING, 0, nullptr);
+        opened = input != INVALID_HANDLE_VALUE;
+    }
+    if (!opened || !CreatePipe(&outRead, &outWrite, &inherit, 0) || !CreatePipe(&errRead, &errWrite, &inherit, 0)) {
         result.error = std::system_category().message(static_cast<int>(GetLastError()));
-        for (HANDLE h : {input, outRead, outWrite, errRead, errWrite}) {
+        for (HANDLE h : {input, stdIn.handle, outRead, outWrite, errRead, errWrite}) {
             if (h != nullptr && h != INVALID_HANDLE_VALUE)
                 CloseHandle(h);
         }
@@ -255,6 +375,11 @@ ProcessResult mne::run_process(const std::filesystem::path& program, std::span<c
     }
     SetHandleInformation(outRead, HANDLE_FLAG_INHERIT, 0);
     SetHandleInformation(errRead, HANDLE_FLAG_INHERIT, 0);
+    if (stdIn.handle != nullptr) {
+        SetHandleInformation(stdIn.handle, HANDLE_FLAG_INHERIT, 0);
+        DWORD mode = PIPE_READMODE_BYTE | PIPE_NOWAIT;
+        SetNamedPipeHandleState(stdIn.handle, &mode, nullptr, nullptr);
+    }
 
     // Only these three handles reach the child, so concurrent runs cannot keep each other's pipes open
     std::array<HANDLE, 3> inherited{input, outWrite, errWrite};
@@ -286,12 +411,14 @@ ProcessResult mne::run_process(const std::filesystem::path& program, std::span<c
         result.error = std::system_category().message(static_cast<int>(createError));
         CloseHandle(outRead);
         CloseHandle(errRead);
+        stdIn.close_pipe();
         return result;
     }
     CloseHandle(info.hThread);
     result.started = true;
 
     for (;;) {
+        stdIn.feed(options);
         drain(outRead, ProcessChannel::StdOut, options, result, buffer);
         drain(errRead, ProcessChannel::StdErr, options, result, buffer);
         if (WaitForSingleObject(info.hProcess, static_cast<DWORD>(kPoll.count())) == WAIT_OBJECT_0)
@@ -311,6 +438,7 @@ ProcessResult mne::run_process(const std::filesystem::path& program, std::span<c
         if (h != nullptr)
             CloseHandle(h);
     }
+    stdIn.close_pipe();
     DWORD exitCode = 0;
     GetExitCodeProcess(info.hProcess, &exitCode);
     CloseHandle(info.hProcess);
@@ -319,20 +447,32 @@ ProcessResult mne::run_process(const std::filesystem::path& program, std::span<c
     return result;
 
 #else
+    std::array<int, 2> in{-1, -1};
     std::array<int, 2> out{-1, -1};
     std::array<int, 2> err{-1, -1};
-    if (!make_pipe(out) || !make_pipe(err)) {
+    if ((options.input && !make_pipe(in)) || !make_pipe(out) || !make_pipe(err)) {
         result.error = std::generic_category().message(errno);
-        for (const int fd : {out[0], out[1], err[0], err[1]}) {
+        for (const int fd : {in[0], in[1], out[0], out[1], err[0], err[1]}) {
             if (fd >= 0)
                 close(fd);
         }
         return result;
     }
+    InputPipe stdIn;
+    stdIn.fd = in[1];
+    if (stdIn.fd >= 0) {
+        fcntl(stdIn.fd, F_SETFL, fcntl(stdIn.fd, F_GETFL) | O_NONBLOCK);
+#if defined(F_SETNOSIGPIPE)
+        fcntl(stdIn.fd, F_SETNOSIGPIPE, 1);
+#endif
+    }
 
     posix_spawn_file_actions_t actions;
     posix_spawn_file_actions_init(&actions);
-    posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
+    if (in[0] >= 0)
+        posix_spawn_file_actions_adddup2(&actions, in[0], STDIN_FILENO);
+    else
+        posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
     posix_spawn_file_actions_adddup2(&actions, out[1], STDOUT_FILENO);
     posix_spawn_file_actions_adddup2(&actions, err[1], STDERR_FILENO);
     const std::string workingDir = options.working_dir.string();
@@ -371,12 +511,15 @@ ProcessResult mne::run_process(const std::filesystem::path& program, std::span<c
     pid_t pid = 0;
     const int spawned = posix_spawnp(&pid, path.c_str(), &actions, nullptr, argv.data(), env);
     posix_spawn_file_actions_destroy(&actions);
+    if (in[0] >= 0)
+        close(in[0]);
     close(out[1]);
     close(err[1]);
     if (spawned != 0) {
         result.error = std::generic_category().message(spawned);
         close(out[0]);
         close(err[0]);
+        stdIn.close_pipe();
         return result;
     }
     result.started = true;
@@ -385,7 +528,10 @@ ProcessResult mne::run_process(const std::filesystem::path& program, std::span<c
     int status = 0;
     bool exited = false;
     while (!exited) {
-        std::array<pollfd, 2> polled{pollfd{fds[0], POLLIN, 0}, pollfd{fds[1], POLLIN, 0}};
+        stdIn.feed(options);
+        // The standard input is polled while it holds more than the pipe took
+        std::array<pollfd, 3> polled{pollfd{fds[0], POLLIN, 0}, pollfd{fds[1], POLLIN, 0},
+                                     pollfd{stdIn.pending.empty() ? -1 : stdIn.fd, POLLOUT, 0}};
         // Poll in short steps: a grandchild that inherited the pipes must not hold us after the child exits
         if (poll(polled.data(), polled.size(), static_cast<int>(kPoll.count())) > 0) {
             for (std::size_t i = 0; i < fds.size(); ++i) {
@@ -404,6 +550,7 @@ ProcessResult mne::run_process(const std::filesystem::path& program, std::span<c
             break;
         }
     }
+    stdIn.close_pipe();
     for (int& fd : fds) {
         if (fd < 0)
             continue;

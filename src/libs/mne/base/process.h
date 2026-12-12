@@ -67,6 +67,14 @@ struct BASESHARED_EXPORT ProcessOptions
     std::optional<std::chrono::milliseconds> timeout;                /**< Kill the program after this long; none waits. */
     std::function<void(ProcessChannel, std::string_view)> on_output; /**< Receives output as it arrives instead of the result. */
     std::function<bool()> cancelled;                                 /**< Asked while the program runs; true kills it (since 3.0.0). */
+
+    /**
+     * The program's standard input, asked while it runs: appends what to write next to its argument and returns
+     * whether more may follow. Once it has returned false and everything is written, the standard input closes. It is
+     * asked again only when what it gave is written, and not after the program has closed its standard input. Without
+     * it the standard input is empty (since 3.0.0).
+     */
+    std::function<bool(std::string&)> input;
 };
 
 //=============================================================================================================

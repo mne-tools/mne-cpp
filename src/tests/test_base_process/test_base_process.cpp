@@ -32,6 +32,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <csignal>
 #include <chrono>
 #include <cstdint>
@@ -40,6 +41,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -110,11 +112,25 @@ void put(std::FILE* stream, std::string_view text)
 int child(int argc, char* argv[])
 {
 #ifdef _WIN32
+    _setmode(_fileno(stdin), _O_BINARY);
     _setmode(_fileno(stdout), _O_BINARY);
     _setmode(_fileno(stderr), _O_BINARY);
 #endif
     const std::string_view mode = argc > 2 ? argv[2] : "";
-    if (mode == "args") {
+    if (mode == "cat") {
+        std::array<char, 4096> chunk{};
+        std::size_t n = 0;
+        while ((n = std::fread(chunk.data(), 1, chunk.size(), stdin)) > 0) {
+            std::fwrite(chunk.data(), 1, n, stdout);
+        }
+    } else if (mode == "lines") {
+        std::string line;
+        while (std::getline(std::cin, line)) {
+            put(stdout, "echo: " + line + "\n");
+            std::fflush(stdout);
+        }
+        put(stdout, "end\n");
+    } else if (mode == "args") {
         for (int i = 3; i < argc; ++i) {
             put(stdout, argv[i]);
             put(stdout, std::string_view("\0", 1));
@@ -167,6 +183,7 @@ public:
     void killsAProgramThatIsCancelled();
     void reportsAMissingProgram();
     void reportsACrash();
+    void writesTheStandardInput();
     void startsADetachedProgram();
     void reportsAMissingDetachedProgram();
     void knowsWhichProcessesRun();
@@ -303,6 +320,67 @@ void TestBaseProcess::reportsACrash()
     MNE_VERIFY(result.crashed);
     MNE_VERIFY(!result.ok());
 #endif
+}
+
+//=============================================================================================================
+
+void TestBaseProcess::writesTheStandardInput()
+{
+    // More than a pipe holds, given at once: the program receives every byte and then the end of its input
+    std::string data(kLarge, '\0');
+    for (std::size_t i = 0; i < data.size(); ++i) {
+        data[i] = static_cast<char>(i * 7);
+    }
+    ProcessOptions options;
+    options.timeout = 60s;
+    options.input = [&data, given = false](std::string& next) mutable {
+        if (!given) {
+            next = data;
+            given = true;
+        }
+        return false;
+    };
+    ProcessResult result = runChild({"cat"}, options);
+    MNE_VERIFY(result.ok());
+    MNE_VERIFY(result.std_out == data);
+
+    // A conversation: each line is written once the program has answered the one before
+    const std::vector<std::string> lines{"first", "second line", "third"};
+    std::size_t written = 0;
+    std::string expected;
+    std::string answers;
+    options.on_output = [&answers](ProcessChannel channel, std::string_view text) {
+        if (channel == ProcessChannel::StdOut) {
+            answers.append(text);
+        }
+    };
+    options.input = [&](std::string& next) {
+        if (answers == expected && written < lines.size()) {
+            next = lines[written] + "\n";
+            expected += "echo: " + lines[written] + "\n";
+            ++written;
+        }
+        return written < lines.size() || answers != expected;
+    };
+    result = runChild({"lines"}, options);
+    MNE_VERIFY(result.ok());
+    MNE_COMPARE(written, lines.size());
+    MNE_COMPARE(answers, expected + "end\n");
+
+    // A program that ends without reading: the rest of the input is dropped and nothing ends the caller
+    options = {};
+    options.timeout = 60s;
+    options.input = [&data](std::string& next) {
+        next = data;
+        return true;
+    };
+    result = runChild({"args"}, options);
+    MNE_VERIFY(result.ok());
+
+    // Without ProcessOptions::input the standard input is empty
+    result = runChild({"cat"});
+    MNE_VERIFY(result.ok());
+    MNE_VERIFY(result.std_out.empty());
 }
 
 //=============================================================================================================
@@ -486,7 +564,7 @@ int main(int argc, char* argv[])
     if (argc > 1 && std::string_view(argv[1]) == kChild)
         return child(argc, argv);
     using MneTestSuite = TestBaseProcess;
-    return mne::test::run<TestBaseProcess>("TestBaseProcess", {MNE_TEST(capturesBothStreamsAndTheExitCode), MNE_TEST(passesArgumentsVerbatim), MNE_TEST(setsEnvironmentAndWorkingDirectory), MNE_TEST(streamsOutputToTheCallback), MNE_TEST(killsAProgramThatTimesOut), MNE_TEST(killsAProgramThatIsCancelled), MNE_TEST(reportsAMissingProgram), MNE_TEST(reportsACrash), MNE_TEST(startsADetachedProgram), MNE_TEST(reportsAMissingDetachedProgram), MNE_TEST(knowsWhichProcessesRun), MNE_TEST(terminatesAProcess), MNE_TEST(findsTheSettingsFolder), MNE_TEST(opensOnlyAPathThatExists), MNE_TEST(describesTheHostLikeQSysInfo), MNE_TEST(measuresThePeakMemory), MNE_TEST(listsTheHardwareAddressesTheSystemReports)}, argc, argv);
+    return mne::test::run<TestBaseProcess>("TestBaseProcess", {MNE_TEST(capturesBothStreamsAndTheExitCode), MNE_TEST(passesArgumentsVerbatim), MNE_TEST(setsEnvironmentAndWorkingDirectory), MNE_TEST(streamsOutputToTheCallback), MNE_TEST(killsAProgramThatTimesOut), MNE_TEST(killsAProgramThatIsCancelled), MNE_TEST(reportsAMissingProgram), MNE_TEST(reportsACrash), MNE_TEST(writesTheStandardInput), MNE_TEST(startsADetachedProgram), MNE_TEST(reportsAMissingDetachedProgram), MNE_TEST(knowsWhichProcessesRun), MNE_TEST(terminatesAProcess), MNE_TEST(findsTheSettingsFolder), MNE_TEST(opensOnlyAPathThatExists), MNE_TEST(describesTheHostLikeQSysInfo), MNE_TEST(measuresThePeakMemory), MNE_TEST(listsTheHardwareAddressesTheSystemReports)}, argc, argv);
 }
 
 //=============================================================================================================

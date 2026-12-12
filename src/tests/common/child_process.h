@@ -120,10 +120,19 @@ inline std::filesystem::path sibling_executable(std::string_view name)
 }
 
 //=============================================================================================================
+/** The standard input of a ChildProcess. */
+enum class ChildInput
+{
+    Empty,   /**< Empty, or what ProcessOptions::input gives. */
+    Writable /**< What the test writes with ChildProcess::write() until ChildProcess::close_input(). */
+};
+
+//=============================================================================================================
 /**
  * A program that runs while the test goes on, as a QProcess the test started: mne::run_process() on a thread of its
  * own. The output is collected as it arrives (also when ProcessOptions::on_output is set, which receives it as
- * well); kill() and the destructor end the program.
+ * well); with ChildInput::Writable the test writes to its standard input while it runs; kill() and the destructor
+ * end the program.
  *
  * @since 3.0.0
  */
@@ -137,10 +146,19 @@ public:
      * @param[in] program   The program; a bare name is looked up in PATH.
      * @param[in] args      The arguments, passed verbatim.
      * @param[in] options   Working directory, environment and timeout; ProcessOptions::cancelled is asked as well.
+     * @param[in] input     Whether the test writes to the program's standard input (write(), close_input()).
      */
-    ChildProcess(std::filesystem::path program, std::vector<std::string> args, mne::ProcessOptions options = {})
+    ChildProcess(std::filesystem::path program, std::vector<std::string> args, mne::ProcessOptions options = {}, ChildInput input = ChildInput::Empty)
     {
         mne::ProcessOptions own = std::move(options);
+        if (input == ChildInput::Writable) {
+            own.input = [this](std::string& data) {
+                const std::scoped_lock lock(m_mutex);
+                data += m_input;
+                m_input.clear();
+                return !m_inputClosed;
+            };
+        }
         auto forward = std::move(own.on_output);
         own.on_output = [this, forward](mne::ProcessChannel channel, std::string_view data) {
             {
@@ -271,6 +289,29 @@ public:
 
     //=========================================================================================================
     /**
+     * Writes to the program's standard input, as QProcess::write(); for a program started with ChildInput::Writable.
+     * The data is handed to the program while it runs, in the order written.
+     *
+     * @param[in] data   What to write.
+     */
+    void write(std::string_view data)
+    {
+        const std::scoped_lock lock(m_mutex);
+        m_input.append(data);
+    }
+
+    //=========================================================================================================
+    /**
+     * Closes the program's standard input once everything written has reached it, as QProcess::closeWriteChannel().
+     */
+    void close_input()
+    {
+        const std::scoped_lock lock(m_mutex);
+        m_inputClosed = true;
+    }
+
+    //=========================================================================================================
+    /**
      * @return The standard output so far.
      */
     [[nodiscard]] std::string std_out() const
@@ -321,6 +362,8 @@ private:
     std::string m_stdOut;
     std::string m_stdErr;
     std::string m_output;
+    std::string m_input;
+    bool m_inputClosed = false;
     std::thread m_thread;
 };
 

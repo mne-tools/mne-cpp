@@ -30,6 +30,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <iostream>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -231,6 +232,28 @@ public:
         MNE_VERIFY(!missing.result().started);
     }
 
+    /** A child process the test writes to while it runs (QProcess::write(), closeWriteChannel()). */
+    void childProcessInput()
+    {
+        mne::ProcessOptions options;
+        options.environment = {{"MNE_TEST_RUN_ECHO", "1"}};
+        mne::test::ChildProcess child(mne::test::sibling_executable("test_mne_test"), {}, options, mne::test::ChildInput::Writable);
+        MNE_VERIFY(child.wait_for_started());
+        child.write("hello\n");
+        MNE_VERIFY2(child.wait_for_output("echo: hello", std::chrono::seconds(30)), child.output());
+        MNE_VERIFY(child.running());
+        child.write("second ");
+        child.write("line\n");
+        MNE_VERIFY2(child.wait_for_output("echo: second line", std::chrono::seconds(30)), child.output());
+        child.close_input();
+        MNE_VERIFY(child.wait_for_finished(std::chrono::seconds(30)));
+        const mne::ProcessResult result = child.result();
+        MNE_VERIFY(result.ok());
+        std::string out = result.std_out;
+        std::erase(out, '\r'); // text mode on Windows
+        MNE_COMPARE(out, std::string("echo: hello\necho: second line\nend\n"));
+    }
+
     /** QStandardPaths::findExecutable() and the programs beside the test. */
     void executables()
     {
@@ -328,6 +351,16 @@ int main(int argc, char** argv)
         std::this_thread::sleep_for(std::chrono::seconds(60));
         return 0;
     }
+    if (std::getenv("MNE_TEST_RUN_ECHO") != nullptr) {
+        // Answers each line of its standard input until it ends
+        std::string line;
+        while (std::getline(std::cin, line)) {
+            std::printf("echo: %s\n", line.c_str());
+            std::fflush(stdout);
+        }
+        std::printf("end\n");
+        return 0;
+    }
     if (std::getenv("MNE_TEST_RUN_FAILING") != nullptr) {
         using MneTestSuite = TestFailing;
         return mne::test::run<TestFailing>("TestFailing",
@@ -339,6 +372,6 @@ int main(int argc, char** argv)
     return mne::test::run<TestFramework>("TestFramework",
                                          {MNE_TEST(floatingPoint), MNE_TEST(stringsAndIntegers), MNE_TEST_DATA(square), MNE_TEST(skipped),
                                           MNE_TEST(hooksAndRows), MNE_TEST(pollingAndExceptions), MNE_TEST(homePath), MNE_TEST(environment), MNE_TEST(failingSuite),
-                                          MNE_TEST(childProcess), MNE_TEST(executables)},
+                                          MNE_TEST(childProcess), MNE_TEST(childProcessInput), MNE_TEST(executables)},
                                          argc, argv);
 }
