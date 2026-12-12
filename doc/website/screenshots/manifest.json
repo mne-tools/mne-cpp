@@ -1331,6 +1331,78 @@
             "size": [1440, 900],
             "requires_sample_data": true,
             "setup": {"dark": true, "actions": [{"drop": ["resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif", "resources/data/MNE-sample-data/subjects/sample/mri/T1.mgz"]}]}
+        },
+        {
+            "id": "mne-digitize/welcome",
+            "kind": "mne_digitize_window",
+            "size": [1440, 900],
+            "setup": {"actions": []}
+        },
+        {
+            "id": "mne-digitize/next-point",
+            "kind": "mne_digitize_window",
+            "size": [1440, 900],
+            "setup": {
+                "actions": [
+                    {"run": "digitize.connect", "params": {"device": "simulated", "seed": 7}},
+                    {"run": "digitize.take", "params": {"count": 12}}
+                ]
+            }
+        },
+        {
+            "id": "mne-digitize/standard-1020",
+            "kind": "mne_digitize_window",
+            "size": [1440, 900],
+            "setup": {
+                "actions": [
+                    {"run": "digitize.connect", "params": {"device": "simulated", "seed": 7}},
+                    {"run": "digitize.take", "params": {"count": 40}},
+                    {"chrome": "point.select.Cz"}
+                ]
+            }
+        },
+        {
+            "id": "mne-digitize/sample-head",
+            "kind": "mne_digitize_window",
+            "size": [1440, 900],
+            "setup": {
+                "dark": true,
+                "actions": [
+                    {"run": "digitize.connect", "params": {"device": "simulated", "head": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif", "seed": 7}},
+                    {"run": "digitize.montage", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"}},
+                    {"run": "digitize.take", "params": {"count": 146}},
+                    {"run": "digitize.surface", "params": {"surface": "resources/data/MNE-sample-data/subjects/sample/bem/sample-head.fif", "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif"}}
+                ]
+            }
+        },
+        {
+            "id": "mne-digitize/sample-head-tile",
+            "kind": "mne_digitize_window",
+            "size": [1440, 900],
+            "setup": {
+                "tile": "head",
+                "actions": [
+                    {"run": "digitize.connect", "params": {"device": "simulated", "head": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif", "seed": 7}},
+                    {"run": "digitize.montage", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"}},
+                    {"run": "digitize.take", "params": {"count": 146}},
+                    {"run": "digitize.surface", "params": {"surface": "resources/data/MNE-sample-data/subjects/sample/bem/sample-head.fif", "trans": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif"}},
+                    {"run": "digitize.view", "params": {"direction": "left"}}
+                ]
+            }
+        },
+        {
+            "id": "mne-digitize/reference-check",
+            "kind": "mne_digitize_window",
+            "size": [1440, 900],
+            "setup": {
+                "actions": [
+                    {"run": "digitize.connect", "params": {"device": "simulated", "head": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif", "seed": 7}},
+                    {"run": "digitize.montage", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"}},
+                    {"run": "digitize.take", "params": {"count": 30}},
+                    {"run": "digitize.simulate", "params": {"reference_slip_mm": [0, 8, 0]}},
+                    {"run": "digitize.verify", "params": {"label": "Nasion"}}
+                ]
+            }
         }
     ]
 }

@@ -689,6 +689,22 @@ public:
         digitization = saved;
         MNE_COMPARE(digitization.points().size(), saved.points().size());
         MNE_VERIFY(digitization.reference_to_head().has_value());
+
+        // Points restored from a session: as they were; a label twice, a kind of no digitization or fiducials without
+        // a head frame are refused and change nothing
+        HeadDigitization restored;
+        MNE_VERIFY(restored.restore(saved.points(), saved.skipped()).has_value());
+        MNE_VERIFY(restored.head_position(restored.points().back())->isApprox(*saved.head_position(saved.points().back())));
+        std::vector<DigitizationPoint> twice = saved.points();
+        twice.push_back(twice.front());
+        MNE_VERIFY(!restored.restore(twice, {}).has_value());
+        std::vector<DigitizationPoint> foreign = saved.points();
+        foreign.back().kind = 99;
+        MNE_VERIFY(!restored.restore(foreign, {}).has_value());
+        std::vector<DigitizationPoint> flat = saved.points();
+        flat[2].reference = flat[0].reference;
+        MNE_VERIFY(!restored.restore(flat, {}).has_value());
+        MNE_COMPARE(restored.points().size(), saved.points().size());
     }
 
     //=========================================================================================================

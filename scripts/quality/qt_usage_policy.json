@@ -469,6 +469,9 @@
       "mne_inspect": {
         "qt_free": true
       },
+      "mne_digitize": {
+        "qt_free": true
+      },
       "mne_scan": {
         "qt_free": true
       }
@@ -740,6 +743,12 @@
         "qt_free": true
       },
       "test_description_parser": {
+        "qt_free": true
+      },
+      "test_digitize_core": {
+        "qt_free": true
+      },
+      "test_digitize_window": {
         "qt_free": true
       },
       "test_dipole_fit": {

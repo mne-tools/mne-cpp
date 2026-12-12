@@ -36,7 +36,7 @@
       "dlpack_export.h": "Opt-in DLPack export: needs <dlpack/dlpack.h>, which the access header must not require.",
       "devices/polhemus/digitized_point_set.h": "Opt-in Polhemus coregistration: its API is in Eigen types, which the access header must not require (D9).",
       "devices/polhemus/polhemus_coregistration.h": "Opt-in Polhemus coregistration: its API is in Eigen types, which the access header must not require (D9).",
-      "devices/polhemus/polhemus_digitizer.h": "Opt-in Polhemus digitizer of an application (the live digitization of the retired MNE Align), next to the Polhemus coregistration it feeds; only programs that digitize include it."
+      "devices/polhemus/polhemus_digitizer.h": "Opt-in Polhemus digitizer of an application (the live digitization of MNE Digitize), next to the Polhemus coregistration it feeds; only programs that digitize include it."
     },
     "mne_ml": {
       "model_manifest.h": "Opt-in model bundles: the manifest of the model store, which only the programs that install or list models need; it keeps the access header within its ceiling (T20.4).",

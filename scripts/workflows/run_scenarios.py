@@ -62,7 +62,7 @@ PLACEHOLDER = re.compile(r"\$\{([^}]*)\}")
 PLACEMENT_TAG = re.compile(r"\[placement/[a-z-]+\]")
 
 # The tool of mne_mcp per application of a scenario
-TOOLS = {"mne_analyze": "mne_app_analyze", "mne_inspect": "mne_app_inspect", "mne_browse": "mne_app_browse", "mne_anonymize": "mne_app_anonymize_gui"}
+TOOLS = {"mne_analyze": "mne_app_analyze", "mne_inspect": "mne_app_inspect", "mne_browse": "mne_app_browse", "mne_anonymize": "mne_app_anonymize_gui", "mne_digitize": "mne_app_digitize"}
 # The state of a profile of another application's core is that application's, e.g. MNE Inspect's of MNE Analyze
 STATE_COMMANDS = {"mne_inspect": "analyze.status"}
 # How the applications name the coordinate frames of a placement

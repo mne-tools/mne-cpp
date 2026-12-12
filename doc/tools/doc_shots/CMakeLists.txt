@@ -124,6 +124,15 @@ if(TARGET mne_anonymize_ui)
         MNE_DOC_SHOTS_ANONYMIZE_REPO_ROOT="${CMAKE_SOURCE_DIR}")
 endif()
 
+# The MNE Digitize window, drawn without a host
+if(TARGET mne_digitize_ui)
+    target_sources(${PROJECT_NAME} PRIVATE shot_mne_digitize_window.cpp shot_mne_digitize_window.h)
+    target_link_libraries(${PROJECT_NAME} PRIVATE mne_digitize_ui)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE
+        MNE_DOC_SHOTS_HAVE_DIGITIZE
+        MNE_DOC_SHOTS_DIGITIZE_REPO_ROOT="${CMAKE_SOURCE_DIR}")
+endif()
+
 # Match the runtime library used by src/ libraries (dynamic CRT on MSVC)
 if(MSVC)
     set_target_properties(${PROJECT_NAME} PROPERTIES

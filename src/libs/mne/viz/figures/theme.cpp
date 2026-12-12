@@ -139,6 +139,31 @@ Theme Theme::light(ThemeAccent accent)
         theme.shadow_raised = ThemeShadow{{48, 36, 8, 24}, 1.0, 4.0};
         theme.shadow_overlay = ThemeShadow{{48, 36, 8, 32}, 6.0, 18.0};
         theme.shadow_modal = ThemeShadow{{48, 36, 8, 44}, 12.0, 32.0};
+    } else if (accent == ThemeAccent::Teal) {
+        // The icon's teal (5.2:1 on white) is the accent, its light teal the brand waves and the halo; deeper and
+        // greener than the low-priority alarm teal. The greys lean a little towards the teal.
+        theme.background = Color{235, 241, 241};
+        theme.surface_sunken = Color{244, 248, 248};
+        theme.border = Color{215, 226, 226};
+        theme.border_strong = Color{186, 202, 202};
+        theme.separator = Color{229, 237, 237};
+        theme.field_border = Color{192, 207, 207};
+        theme.hover = Color{16, 56, 56, 14};
+        theme.pressed = Color{16, 56, 56, 28};
+        theme.text = Color{20, 34, 34};
+        theme.muted_text = Color{80, 100, 100};
+        theme.subtle_text = Color{122, 141, 141};
+        theme.accent = Color{0, 122, 116};
+        theme.accent_hover = Color{0, 139, 132};
+        theme.accent_pressed = Color{0, 101, 96};
+        theme.accent_foreground = Color{0, 116, 110};
+        theme.accent_subtle = Color{224, 244, 243};
+        theme.ice = Color{64, 184, 170};
+        theme.selection = Color{220, 241, 239};
+        theme.focus_ring = Color{64, 184, 170};
+        theme.shadow_raised = ThemeShadow{{16, 48, 48, 24}, 1.0, 4.0};
+        theme.shadow_overlay = ThemeShadow{{16, 48, 48, 32}, 6.0, 18.0};
+        theme.shadow_modal = ThemeShadow{{16, 48, 48, 44}, 12.0, 32.0};
     }
     return theme;
 }
@@ -296,6 +321,32 @@ Theme Theme::dark(ThemeAccent accent)
         theme.ice = Color{219, 170, 0};
         theme.selection = Color{68, 54, 16};
         theme.focus_ring = Color{236, 196, 64};
+    } else if (accent == ThemeAccent::Teal) {
+        // The accent of the light theme of MNE Digitize on teal-tinted surfaces; a light teal is readable on them (9:1)
+        theme.background = Color{10, 16, 16};
+        theme.surface = Color{19, 28, 28};
+        theme.surface_sunken = Color{15, 22, 22};
+        theme.surface_raised = Color{27, 38, 38};
+        theme.chrome = Color{16, 23, 23};
+        theme.field = Color{14, 21, 21};
+        theme.field_border = Color{56, 78, 78};
+        theme.hover = Color{200, 240, 238, 16};
+        theme.pressed = Color{200, 240, 238, 30};
+        theme.border = Color{36, 51, 51};
+        theme.border_strong = Color{60, 82, 82};
+        theme.separator = Color{30, 42, 42};
+        theme.text = Color{216, 232, 231};
+        theme.muted_text = Color{150, 170, 169};
+        theme.subtle_text = Color{104, 124, 123};
+        theme.accent = Color{0, 122, 116};
+        theme.accent_hover = Color{0, 138, 131};
+        theme.accent_pressed = Color{0, 103, 98};
+        theme.accent_text = Color{238, 250, 250};
+        theme.accent_foreground = Color{110, 212, 198};
+        theme.accent_subtle = Color{16, 52, 54};
+        theme.ice = Color{64, 184, 170};
+        theme.selection = Color{18, 58, 60};
+        theme.focus_ring = Color{100, 205, 196};
     }
     return theme;
 }

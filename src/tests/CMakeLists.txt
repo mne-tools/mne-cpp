@@ -102,6 +102,9 @@ add_subdirectory(test_browse_window)
 add_subdirectory(test_anonymize_core)
 add_subdirectory(test_anonymize_window)
 add_subdirectory(test_anonymize_headless)
+# MNE Digitize (TASK 25), also without Qt: its core against MNE-Python, its window, headless and its registry
+add_subdirectory(test_digitize_core)
+add_subdirectory(test_digitize_window)
 
 # Tests ported from Qt Test to the test framework of MNE-CPP (TASK 26), also without Qt
 add_subdirectory(test_acq_acquisition_device)

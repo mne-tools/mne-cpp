@@ -38,6 +38,7 @@ option(BUILD_MNE_ANALYZE "Build MNE Analyze" ON)
 option(BUILD_MNE_INSPECT "Build MNE Inspect, the quick viewer on the core of MNE Analyze" ON)
 option(BUILD_MNE_BROWSE "Build MNE Browse" ON)
 option(BUILD_MNE_ANONYMIZE_GUI "Build the window of MNE Anonymize, mne_anonymize_gui" ON)
+option(BUILD_MNE_DIGITIZE "Build MNE Digitize" ON)
 
 # MNE Scan, MNE Analyze, MNE Inspect, MNE Browse and MNE Anonymize build without Qt
 if(NOT WASM AND BUILD_MNE_SCAN)
@@ -55,6 +56,9 @@ if(NOT WASM AND BUILD_MNE_BROWSE)
 endif()
 # The core of MNE Anonymize is built always: the command-line tool mne_anonymize runs its commands
 add_subdirectory(mne_anonymize)
+if(NOT WASM AND BUILD_MNE_DIGITIZE)
+  add_subdirectory(mne_digitize)
+endif()
 
 # One access header per library each file uses (T11.4); multi-file targets precompile them
 mne_precompile_consumer_headers(${CMAKE_CURRENT_SOURCE_DIR})

@@ -364,6 +364,18 @@ public:
 
     //=========================================================================================================
     /**
+     * Replaces the points and skips, e.g. by those of a saved session; a pending repeat() and the verification go.
+     *
+     * @param[in] points    The points, positions in the frame of the head reference sensor.
+     * @param[in] skipped   The electrodes skipped.
+     *
+     * @return Nothing, or InvalidArgument (a point of no FIFF kind of a digitization, a label twice, a position that
+     *         is not finite, or fiducials without a head frame), which leaves the digitization as it was.
+     */
+    [[nodiscard]] Expected<void> restore(std::vector<DigitizationPoint> points, std::vector<std::string> skipped);
+
+    //=========================================================================================================
+    /**
      * Takes a fiducial again to check that the head reference sensor did not move on the head; the result stays
      * until the fiducial is taken again or removed, and warnings() reports "reference_moved" when it is too far.
      *

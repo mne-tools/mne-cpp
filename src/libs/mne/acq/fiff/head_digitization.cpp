@@ -415,6 +415,34 @@ void HeadDigitization::clear()
 
 //=============================================================================================================
 
+Expected<void> HeadDigitization::restore(std::vector<DigitizationPoint> points, std::vector<std::string> skipped)
+{
+    std::map<std::string, int, std::less<>> labels;
+    for (const DigitizationPoint& point : points) {
+        if (point.kind != FIFFV_POINT_CARDINAL && point.kind != FIFFV_POINT_HPI && point.kind != FIFFV_POINT_EEG && point.kind != FIFFV_POINT_EXTRA) {
+            return fail(ErrorCode::InvalidArgument, "the point {} is of no kind of a digitization ({})", point.label, point.kind);
+        }
+        if (point.kind == FIFFV_POINT_CARDINAL && (point.ident < 1 || point.ident > 3)) {
+            return fail(ErrorCode::InvalidArgument, "the fiducial {} has the ident {}", point.label, point.ident);
+        }
+        if (!point.reference.allFinite() || ++labels[point.label] > 1) {
+            return fail(ErrorCode::InvalidArgument, "the point {} is not finite or there twice", point.label);
+        }
+    }
+    HeadDigitization restored = *this;
+    restored.m_points = std::move(points);
+    restored.m_skipped = std::move(skipped);
+    restored.m_repeat.reset();
+    restored.m_verification.reset();
+    if (restored.count(FIFFV_POINT_CARDINAL) == 3 && !restored.reference_to_head()) {
+        return fail(ErrorCode::InvalidArgument, "the fiducials define no head frame");
+    }
+    *this = std::move(restored);
+    return {};
+}
+
+//=============================================================================================================
+
 void HeadDigitization::renumber_head_shape()
 {
     int ident = 0;
