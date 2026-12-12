@@ -441,7 +441,11 @@ int main(int argc, char* argv[])
     parser.add_option({{"smooth"}, "Surface: smoothing steps that spread the source values over the surface.", "n", "10"});
     parser.add_option({{"fthresh"}, "Surface: lowest absolute value shown (default: 30 % of fmax).", "value", {}});
     parser.add_option({{"fmax"}, "Surface: value at the top of the colour scale (default: the largest value).", "value", {}});
-    parser.add_option({{"colormap"}, "Surface: colour map (Hot, Jet, Viridis, ...).", "name", "Hot"});
+    std::string colormaps;
+    for (const std::string& name : colormap_names()) {
+        colormaps += (colormaps.empty() ? "" : ", ") + name;
+    }
+    parser.add_option({{"colormap"}, "Surface: colour map (" + colormaps + ").", "name", "Hot"});
     parser.add_option({{"view"}, "Surface: camera, one of top, perspective, front, left, bottom, back, right.", "name", "left"});
     parser.process(argc, argv, "mne_render", PROGRAM_VERSION);
 

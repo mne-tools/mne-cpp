@@ -481,7 +481,9 @@ void test_overlay(const Hemisphere& hemisphere, int hemi, const char* label, Vie
 
     // The label
     overlay.setStcData(label_estimate(sources, inLabel), hemi);
-    overlay.setThresholds(0.49f, 0.5f, 1.0f);
+    // Up to 2, so the label is drawn red: the top of the hot map is white (matplotlib's hot), which hot_pixels() cannot
+    // tell from the grey of the cortex
+    overlay.setThresholds(0.49f, 0.5f, 2.0f);
     overlay.applyToSurface(brain.get(), 1);
     const std::vector<bool> coloured = coloured_vertices(*brain);
     const std::vector<bool> patches = nearest_source_in_label(hemisphere.surface, sources, inLabel);
@@ -578,7 +580,8 @@ void test_scene_view(const std::array<std::optional<Hemisphere>, 2>& hemispheres
             }
         }
         CHECK(loaded == 2);
-        view.setSourceThresholds(0.49f, 0.5f, 1.0f);
+        // Up to 2, so the label is drawn red, not in the white of the top of the colour map
+        view.setSourceThresholds(0.49f, 0.5f, 2.0f);
         view.setTimePoint(1);
 
         // The single view from the side of the hemisphere, around its centre

@@ -13,7 +13,8 @@
  * @date     March 2013
  * @brief    Definition of the colour maps.
  *
- * Each channel is a piecewise linear function of the value, scaled to 0-255 and rounded down.
+ * The maps of matplotlib are its tables of 256 colours (detail/colormap_tables.h), looked up as matplotlib does; for the
+ * others each channel is a piecewise linear function of the value, scaled to 0-255 and rounded down.
  */
 
 //=============================================================================================================
@@ -21,6 +22,7 @@
 //=============================================================================================================
 
 #include "colormap.h"
+#include "detail/colormap_tables.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -39,265 +41,6 @@ using namespace mne::viz;
 
 namespace
 {
-
-constexpr std::array<std::array<std::uint8_t, 3>, 256> kViridis = {{
-    {68, 1, 84},
-    {68, 2, 86},
-    {69, 4, 87},
-    {69, 5, 89},
-    {70, 7, 90},
-    {70, 8, 92},
-    {70, 10, 93},
-    {70, 11, 94},
-    {71, 13, 96},
-    {71, 14, 97},
-    {71, 16, 99},
-    {71, 17, 100},
-    {71, 19, 101},
-    {72, 20, 103},
-    {72, 22, 104},
-    {72, 23, 105},
-    {72, 24, 106},
-    {72, 26, 108},
-    {72, 27, 109},
-    {72, 28, 110},
-    {72, 29, 111},
-    {72, 31, 112},
-    {72, 32, 113},
-    {72, 33, 115},
-    {72, 35, 116},
-    {72, 36, 117},
-    {72, 37, 118},
-    {72, 38, 119},
-    {72, 40, 120},
-    {72, 41, 121},
-    {71, 42, 122},
-    {71, 44, 122},
-    {71, 45, 123},
-    {71, 46, 124},
-    {71, 47, 125},
-    {70, 48, 126},
-    {70, 50, 126},
-    {70, 51, 127},
-    {70, 52, 128},
-    {69, 53, 129},
-    {69, 55, 129},
-    {69, 56, 130},
-    {68, 57, 131},
-    {68, 58, 131},
-    {68, 59, 132},
-    {67, 61, 132},
-    {67, 62, 133},
-    {66, 63, 133},
-    {66, 64, 134},
-    {66, 65, 134},
-    {65, 66, 135},
-    {65, 68, 135},
-    {64, 69, 136},
-    {64, 70, 136},
-    {63, 71, 136},
-    {63, 72, 137},
-    {62, 73, 137},
-    {62, 74, 137},
-    {62, 76, 138},
-    {61, 77, 138},
-    {61, 78, 138},
-    {60, 79, 138},
-    {60, 80, 139},
-    {59, 81, 139},
-    {59, 82, 139},
-    {58, 83, 139},
-    {58, 84, 140},
-    {57, 85, 140},
-    {57, 86, 140},
-    {56, 88, 140},
-    {56, 89, 140},
-    {55, 90, 140},
-    {55, 91, 141},
-    {54, 92, 141},
-    {54, 93, 141},
-    {53, 94, 141},
-    {53, 95, 141},
-    {52, 96, 141},
-    {52, 97, 141},
-    {51, 98, 141},
-    {51, 99, 141},
-    {50, 100, 142},
-    {50, 101, 142},
-    {49, 102, 142},
-    {49, 103, 142},
-    {49, 104, 142},
-    {48, 105, 142},
-    {48, 106, 142},
-    {47, 107, 142},
-    {47, 108, 142},
-    {46, 109, 142},
-    {46, 110, 142},
-    {46, 111, 142},
-    {45, 112, 142},
-    {45, 113, 142},
-    {44, 113, 142},
-    {44, 114, 142},
-    {44, 115, 142},
-    {43, 116, 142},
-    {43, 117, 142},
-    {42, 118, 142},
-    {42, 119, 142},
-    {42, 120, 142},
-    {41, 121, 142},
-    {41, 122, 142},
-    {41, 123, 142},
-    {40, 124, 142},
-    {40, 125, 142},
-    {39, 126, 142},
-    {39, 127, 142},
-    {39, 128, 142},
-    {38, 129, 142},
-    {38, 130, 142},
-    {38, 130, 142},
-    {37, 131, 142},
-    {37, 132, 142},
-    {37, 133, 142},
-    {36, 134, 142},
-    {36, 135, 142},
-    {35, 136, 142},
-    {35, 137, 142},
-    {35, 138, 141},
-    {34, 139, 141},
-    {34, 140, 141},
-    {34, 141, 141},
-    {33, 142, 141},
-    {33, 143, 141},
-    {33, 144, 141},
-    {33, 145, 140},
-    {32, 146, 140},
-    {32, 146, 140},
-    {32, 147, 140},
-    {31, 148, 140},
-    {31, 149, 139},
-    {31, 150, 139},
-    {31, 151, 139},
-    {31, 152, 139},
-    {31, 153, 138},
-    {31, 154, 138},
-    {30, 155, 138},
-    {30, 156, 137},
-    {30, 157, 137},
-    {31, 158, 137},
-    {31, 159, 136},
-    {31, 160, 136},
-    {31, 161, 136},
-    {31, 161, 135},
-    {31, 162, 135},
-    {32, 163, 134},
-    {32, 164, 134},
-    {33, 165, 133},
-    {33, 166, 133},
-    {34, 167, 133},
-    {34, 168, 132},
-    {35, 169, 131},
-    {36, 170, 131},
-    {37, 171, 130},
-    {37, 172, 130},
-    {38, 173, 129},
-    {39, 173, 129},
-    {40, 174, 128},
-    {41, 175, 127},
-    {42, 176, 127},
-    {44, 177, 126},
-    {45, 178, 125},
-    {46, 179, 124},
-    {47, 180, 124},
-    {49, 181, 123},
-    {50, 182, 122},
-    {52, 182, 121},
-    {53, 183, 121},
-    {55, 184, 120},
-    {56, 185, 119},
-    {58, 186, 118},
-    {59, 187, 117},
-    {61, 188, 116},
-    {63, 188, 115},
-    {64, 189, 114},
-    {66, 190, 113},
-    {68, 191, 112},
-    {70, 192, 111},
-    {72, 193, 110},
-    {74, 193, 109},
-    {76, 194, 108},
-    {78, 195, 107},
-    {80, 196, 106},
-    {82, 197, 105},
-    {84, 197, 104},
-    {86, 198, 103},
-    {88, 199, 101},
-    {90, 200, 100},
-    {92, 200, 99},
-    {94, 201, 98},
-    {96, 202, 96},
-    {99, 203, 95},
-    {101, 203, 94},
-    {103, 204, 92},
-    {105, 205, 91},
-    {108, 205, 90},
-    {110, 206, 88},
-    {112, 207, 87},
-    {115, 208, 86},
-    {117, 208, 84},
-    {119, 209, 83},
-    {122, 209, 81},
-    {124, 210, 80},
-    {127, 211, 78},
-    {129, 211, 77},
-    {132, 212, 75},
-    {134, 213, 73},
-    {137, 213, 72},
-    {139, 214, 70},
-    {142, 214, 69},
-    {144, 215, 67},
-    {147, 215, 65},
-    {149, 216, 64},
-    {152, 216, 62},
-    {155, 217, 60},
-    {157, 217, 59},
-    {160, 218, 57},
-    {162, 218, 55},
-    {165, 219, 54},
-    {168, 219, 52},
-    {170, 220, 50},
-    {173, 220, 48},
-    {176, 221, 47},
-    {178, 221, 45},
-    {181, 222, 43},
-    {184, 222, 41},
-    {186, 222, 40},
-    {189, 223, 38},
-    {192, 223, 37},
-    {194, 223, 35},
-    {197, 224, 33},
-    {200, 224, 32},
-    {202, 225, 31},
-    {205, 225, 29},
-    {208, 225, 28},
-    {210, 226, 27},
-    {213, 226, 26},
-    {216, 226, 25},
-    {218, 227, 25},
-    {221, 227, 24},
-    {223, 227, 24},
-    {226, 228, 24},
-    {229, 228, 25},
-    {231, 228, 25},
-    {234, 229, 26},
-    {236, 229, 27},
-    {239, 229, 28},
-    {241, 229, 29},
-    {244, 230, 30},
-    {246, 230, 32},
-    {248, 230, 33},
-    {251, 231, 35},
-    {253, 231, 37},
-}};
 
 // f(x) = m * x + n scaled to 0-255 and rounded down
 int slope(double x, double m, double n)
@@ -325,15 +68,6 @@ Color jet(double x)
     const int b = x < 0.125 ? slope(x, 4, 0.5) : x < 0.375 ? kFull
         : x < 0.625                                        ? slope(x, -4, 2.5)
                                                            : 0;
-    return rgb(r, g, b);
-}
-
-Color hot(double x)
-{
-    const int r = x < 0.375 ? slope(x, 2.5621, 0.0392) : kFull;
-    const int g = x < 0.375 ? 0 : x < 0.75 ? slope(x, 2.6667, -1.0)
-                                           : kFull;
-    const int b = x < 0.75 ? 0 : slope(x, 4, -3);
     return rgb(r, g, b);
 }
 
@@ -381,42 +115,51 @@ Color cool(double x)
     return rgb(slope(x, 1, 0), slope(x, -1, 1), kFull);
 }
 
-Color viridis(double x, bool negated)
+// The colour of a matplotlib table at x, as matplotlib's cmap(x, bytes=True): the ends outside [0, 1]
+Color table_color(const std::array<std::uint32_t, 256>& table, double x)
 {
-    // Truncation toward zero as in the unsigned conversion of the original table lookup
-    if (!(x >= 0.0) || x * 255 >= 256.0) {
+    if (std::isnan(x)) {
         return Color::transparent();
     }
-    const auto index = static_cast<std::size_t>(x * 255);
-    const std::size_t row = negated ? 255 - index : index;
-    if (row >= kViridis.size()) {
-        return Color::transparent();
-    }
-    return {kViridis[row][0], kViridis[row][1], kViridis[row][2]};
+    const double scaled = std::clamp(x, 0.0, 1.0) * 256.0;
+    const std::size_t index = std::min<std::size_t>(static_cast<std::size_t>(scaled), 255);
+    const std::uint32_t rgb = table[index];
+    return {static_cast<std::uint8_t>((rgb >> 16) & 0xff), static_cast<std::uint8_t>((rgb >> 8) & 0xff), static_cast<std::uint8_t>(rgb & 0xff)};
 }
 
-// MNE's diverging field map (mne_analyze): x in [0, 1] runs over the stops of [-1, 1]
-Color mneDiverging(double x)
+Color viridis(double x, bool negated)
 {
-    constexpr int kStops = 7;
-    constexpr std::array<double, kStops> pos = {-1.0, -0.90, -0.30, 0.0, 0.30, 0.90, 1.0};
-    constexpr std::array<double, kStops> rr = {0.0, 0.0, 0.5, 0.5, 0.5, 1.0, 1.0};
-    constexpr std::array<double, kStops> gg = {1.0, 0.0, 0.5, 0.5, 0.5, 0.0, 1.0};
-    constexpr std::array<double, kStops> bb = {1.0, 1.0, 0.5, 0.5, 0.5, 0.0, 0.0};
-    const double v = std::clamp(2.0 * x - 1.0, -1.0, 1.0);
-    std::size_t seg = kStops - 2;
-    for (std::size_t i = 0; i + 1 < kStops; ++i) {
-        if (v >= pos[i] && v <= pos[i + 1]) {
-            seg = i;
-            break;
-        }
+    if (!(x >= 0.0 && x <= 1.0)) {
+        return Color::transparent();
     }
-    const double t = std::clamp((v - pos[seg]) / (pos[seg + 1] - pos[seg]), 0.0, 1.0);
-    const auto channel = [seg, t](const std::array<double, kStops>& c) {
-        return static_cast<std::uint8_t>(std::clamp(static_cast<int>(std::round((c[seg] + t * (c[seg + 1] - c[seg])) * 255.0)), 0, 255));
-    };
-    return {channel(rr), channel(gg), channel(bb), 255};
+    return table_color(detail::kViridis, negated ? 1.0 - x : x);
 }
+
+struct Named
+{
+    Colormap map;
+    std::string_view name;
+};
+
+// Every map by name, those of MNE-Python's figures first: the order of colormap_names()
+constexpr std::array<Named, 18> kNames = {{{Colormap::Hot, "Hot"},
+                                           {Colormap::Mne, "MNE"},
+                                           {Colormap::RdBuR, "RdBu_r"},
+                                           {Colormap::Coolwarm, "coolwarm"},
+                                           {Colormap::Viridis, "Viridis"},
+                                           {Colormap::Magma, "magma"},
+                                           {Colormap::Inferno, "inferno"},
+                                           {Colormap::Plasma, "plasma"},
+                                           {Colormap::Cividis, "cividis"},
+                                           {Colormap::Reds, "Reds"},
+                                           {Colormap::Blues, "Blues"},
+                                           {Colormap::Jet, "Jet"},
+                                           {Colormap::Bone, "Bone"},
+                                           {Colormap::Cool, "Cool"},
+                                           {Colormap::RedBlue, "RedBlue"},
+                                           {Colormap::HotNegative1, "HotNegative1"},
+                                           {Colormap::HotNegative2, "HotNegative2"},
+                                           {Colormap::ViridisNegated, "ViridisNegated"}}};
 
 } // namespace
 
@@ -424,39 +167,49 @@ Color mneDiverging(double x)
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
+const std::vector<std::string>& mne::viz::colormap_names()
+{
+    static const std::vector<std::string> names = [] {
+        std::vector<std::string> list;
+        list.reserve(kNames.size());
+        for (const Named& named : kNames) {
+            list.emplace_back(named.name);
+        }
+        return list;
+    }();
+    return names;
+}
+
+//=============================================================================================================
+
 std::optional<Colormap> mne::viz::colormap_from_name(std::string_view name)
 {
-    if (name == "Jet") {
-        return Colormap::Jet;
+    const auto found = std::ranges::find(kNames, name, &Named::name);
+    if (found == kNames.end()) {
+        return std::nullopt;
     }
-    if (name == "Hot") {
-        return Colormap::Hot;
+    return found->map;
+}
+
+//=============================================================================================================
+
+std::string_view mne::viz::colormap_name(Colormap map)
+{
+    const auto found = std::ranges::find(kNames, map, &Named::map);
+    return found == kNames.end() ? std::string_view("Jet") : found->name;
+}
+
+//=============================================================================================================
+
+std::vector<Color> mne::viz::colormap_stops(std::string_view name, int count)
+{
+    const int n = std::max(count, 2);
+    std::vector<Color> colors;
+    colors.reserve(static_cast<std::size_t>(n));
+    for (int i = 0; i < n; ++i) {
+        colors.push_back(map_color(name, static_cast<double>(i) / (n - 1)));
     }
-    if (name == "HotNegative1") {
-        return Colormap::HotNegative1;
-    }
-    if (name == "HotNegative2") {
-        return Colormap::HotNegative2;
-    }
-    if (name == "Bone") {
-        return Colormap::Bone;
-    }
-    if (name == "RedBlue") {
-        return Colormap::RedBlue;
-    }
-    if (name == "Cool") {
-        return Colormap::Cool;
-    }
-    if (name == "Viridis") {
-        return Colormap::Viridis;
-    }
-    if (name == "ViridisNegated") {
-        return Colormap::ViridisNegated;
-    }
-    if (name == "MNE") {
-        return Colormap::Mne;
-    }
-    return std::nullopt;
+    return colors;
 }
 
 //=============================================================================================================
@@ -465,7 +218,7 @@ Color mne::viz::map_color(Colormap map, double value)
 {
     switch (map) {
         case Colormap::Hot:
-            return hot(value);
+            return table_color(detail::kHot, value);
         case Colormap::HotNegative1:
             return hotNegative1(value);
         case Colormap::HotNegative2:
@@ -481,7 +234,23 @@ Color mne::viz::map_color(Colormap map, double value)
         case Colormap::ViridisNegated:
             return viridis(value, true);
         case Colormap::Mne:
-            return mneDiverging(value);
+            return table_color(detail::kMne, value);
+        case Colormap::RdBuR:
+            return table_color(detail::kRdBuR, value);
+        case Colormap::Coolwarm:
+            return table_color(detail::kCoolwarm, value);
+        case Colormap::Magma:
+            return table_color(detail::kMagma, value);
+        case Colormap::Inferno:
+            return table_color(detail::kInferno, value);
+        case Colormap::Plasma:
+            return table_color(detail::kPlasma, value);
+        case Colormap::Cividis:
+            return table_color(detail::kCividis, value);
+        case Colormap::Reds:
+            return table_color(detail::kReds, value);
+        case Colormap::Blues:
+            return table_color(detail::kBlues, value);
         default:
             return jet(value);
     }

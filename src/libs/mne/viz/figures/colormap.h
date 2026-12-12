@@ -11,9 +11,11 @@
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     March 2013
- * @brief    Colour maps (Jet, Hot, Bone, RedBlue, Cool, Viridis, ...) from values in [0, 1] to colours.
+ * @brief    Colour maps (Jet, Hot, Bone, RedBlue, Cool, Viridis, MNE-Python's maps, ...) from values in [0, 1] to colours.
  *
- * The colour maps of figures and of the Qt widgets (with qt::to_qcolor()), without Qt.
+ * The colour maps of figures and of the Qt widgets (with qt::to_qcolor()), without Qt. colormap_names() lists every
+ * map; the maps of MNE-Python's figures (Hot, MNE, Viridis, RdBu_r, coolwarm, magma, inferno, plasma, cividis, Reds
+ * and Blues) give matplotlib's colours.
  */
 
 #ifndef VIZ_COLORMAP_H
@@ -31,7 +33,9 @@
 //=============================================================================================================
 
 #include <optional>
+#include <string>
 #include <string_view>
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne::viz
@@ -48,20 +52,37 @@ namespace mne::viz
 enum class Colormap
 {
     Jet,            /**< Blue, cyan, yellow, red (MATLAB's jet). */
-    Hot,            /**< Black, red, yellow, white. */
+    Hot,            /**< Black, red, yellow, white: matplotlib's hot (since 3.0.0; before, MNE-C's). */
     HotNegative1,   /**< Hot, starting later. */
     HotNegative2,   /**< Hot, starting even later. */
     Bone,           /**< Grey-blue. */
     RedBlue,        /**< Blue at -1, white at 0, red at 1. */
     Cool,           /**< Cyan to magenta. */
-    Viridis,        /**< Perceptually uniform, purple to yellow. */
+    Viridis,        /**< Perceptually uniform, purple to yellow: matplotlib's viridis. */
     ViridisNegated, /**< Viridis reversed. */
-    Mne             /**< MNE's diverging field map: cyan, blue, grey at 0.5, red, yellow (since 3.0.0). */
+    Mne,            /**< MNE's diverging field map: cyan, blue, grey around 0.5, red, yellow; mne.viz.utils.mne_analyze_colormap((0.3, 0.9, 1.0)) (since 3.0.0). */
+    RdBuR,          /**< Blue, white at 0.5, red: matplotlib's RdBu_r, MNE-Python's map of topomaps and evoked images (since 3.0.0). */
+    Coolwarm,       /**< Blue, grey at 0.5, red: matplotlib's coolwarm (since 3.0.0). */
+    Magma,          /**< Black, purple, orange, light yellow: matplotlib's magma (since 3.0.0). */
+    Inferno,        /**< Black, purple, orange, yellow: matplotlib's inferno (since 3.0.0). */
+    Plasma,         /**< Blue, purple, orange, yellow: matplotlib's plasma (since 3.0.0). */
+    Cividis,        /**< Blue to yellow, for colour vision deficiency: matplotlib's cividis (since 3.0.0). */
+    Reds,           /**< White to dark red: matplotlib's Reds (since 3.0.0). */
+    Blues           /**< White to dark blue: matplotlib's Blues (since 3.0.0). */
 };
 
 /**
- * @param[in] name   "Jet", "Hot", "HotNegative1", "HotNegative2", "Bone", "RedBlue", "Cool", "Viridis",
- *                   "ViridisNegated" or "MNE".
+ * @return The names of every colour map, those of MNE-Python's figures first: "Hot", "MNE", "RdBu_r", "coolwarm",
+ *         "Viridis", "magma", "inferno", "plasma", "cividis", "Reds", "Blues", "Jet", "Bone", "Cool", "RedBlue",
+ *         "HotNegative1", "HotNegative2" and "ViridisNegated". Selectors and the options of commands are made from
+ *         this list, so a map added here appears everywhere.
+ *
+ * @since 3.0.0
+ */
+VIZSHARED_EXPORT const std::vector<std::string>& colormap_names();
+
+/**
+ * @param[in] name   A name of colormap_names(); the names are case-sensitive.
  *
  * @return The colour map of that name, or none.
  *
@@ -70,11 +91,33 @@ enum class Colormap
 VIZSHARED_EXPORT std::optional<Colormap> colormap_from_name(std::string_view name);
 
 /**
+ * @param[in] map   A colour map.
+ *
+ * @return Its name in colormap_names().
+ *
+ * @since 3.0.0
+ */
+VIZSHARED_EXPORT std::string_view colormap_name(Colormap map);
+
+/**
+ * The colours of a map at evenly spaced points from 0 to 1, e.g. for the gradient of a swatch or a colour bar.
+ *
+ * @param[in] name    Colour map name as for map_color(std::string_view, double).
+ * @param[in] count   Number of colours, at least 2.
+ *
+ * @return The colours at 0, 1 / (count - 1), ..., 1.
+ *
+ * @since 3.0.0
+ */
+VIZSHARED_EXPORT std::vector<Color> colormap_stops(std::string_view name, int count);
+
+/**
  * @param[in] map     Colour map.
  * @param[in] value   Position in the map, 0 to 1; RedBlue takes -1 to 1.
  *
- * @return The opaque colour at @p value. Values outside the range wrap each channel to 8 bits as qRgb does;
- *         Viridis gives transparent black outside [0, 1].
+ * @return The opaque colour at @p value. The maps of matplotlib give its colour at min(int(value * 256), 255) and
+ *         the colour of the nearer end outside [0, 1], except Viridis, which gives transparent black there; the other
+ *         maps wrap each channel to 8 bits as qRgb does.
  *
  * @since 3.0.0
  */
