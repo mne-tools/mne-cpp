@@ -3232,6 +3232,25 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 | Qt usage `mne_browse` | 4,180 tokens | `qt_free` |
 | coverage floor `src/apps/mne_browse` | 64 % | 80 % (measured 90.9 % locally) |
 
+### Views undock into windows on any screen (T18.12, D61; N11)
+
+- Every tile header has an *Undock* button next to *Hide* and *Maximise*, and its "..." menu *Undock into a window*.
+  The window shows the same view, live, under the tile's title bar in the workspace's theme; its *Dock* button, the
+  layout popover or closing the window dock it back where it was. Undocking and docking are undoable.
+- The layout of a step remembers the undocked tiles with the screen, position and size of their windows
+  (`layout.json`, `"windows"`) and opens them there again, at start only on a screen that is still connected.
+  In the browser (WebAssembly) a tile is maximised instead.
+- Commands `ui.tiles.undock` and `ui.tiles.dock` (errors `unknown_tile`, `already_undocked`, `hidden`,
+  `no_window_support`, `not_undocked`); `ui.tiles.list` and `ui.inspect` report `undocked`, `window` and
+  `can_undock`; hide, show, focus and maximise of an undocked tile fail with `undocked`; `ui.screenshot` draws an
+  undocked tile as its window.
+- `WorkbenchHost::screens()`, `window_placement()`, `place_window()`, `tile_window_placement()`, `dock_tile()` and
+  `WindowPlacement` in the Qt and SDL hosts.
+- Long dropdown lists (the colour maps) open above their control or scroll instead of running off the window
+  (`RenderSurfaceClient::set_visible_rect()`).
+- Manual: [the application window](doc/website/docs/manual/app-window.mdx), shots `undocked-brain` and
+  `layout-popover-undocked`.
+
 ### MNE Analyze has every capability of MNE Inspect, inspected beautifully (T16.3; N11)
 
 - Views: every FreeSurfer surface (pial, white, inflated, sphere, orig, smoothwm) and shading; each BEM layer on its
