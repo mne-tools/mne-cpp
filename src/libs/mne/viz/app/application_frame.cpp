@@ -251,6 +251,13 @@ void ApplicationFrame::set_inspect_handler(std::function<JSONObject()> handler)
 
 //=============================================================================================================
 
+void ApplicationFrame::set_frame_handler(std::function<void(std::int64_t now_ms)> handler)
+{
+    m_frameHandler = std::move(handler);
+}
+
+//=============================================================================================================
+
 void ApplicationFrame::set_settle_handler(std::function<void()> handler)
 {
     m_settleHandler = std::move(handler);
@@ -405,6 +412,9 @@ void ApplicationFrame::start()
 void ApplicationFrame::update(std::int64_t now_ms)
 {
     m_application.process_posted();
+    if (m_frameHandler) {
+        m_frameHandler(now_ms);
+    }
     if (m_commandsChanged->load()) {
         refresh_commands();
     }

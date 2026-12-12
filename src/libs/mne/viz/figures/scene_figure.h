@@ -120,6 +120,16 @@ public:
 
     //=========================================================================================================
     /**
+     * The pointer moved with the left button down after press() took the press, e.g. to drag a cursor.
+     *
+     * @param[in] point   Scene coordinates of the pointer.
+     *
+     * @since 3.0.0
+     */
+    virtual void drag(Point point);
+
+    //=========================================================================================================
+    /**
      * The pointer moved over the figure without a button, or left it.
      *
      * @param[in] point   Scene coordinates of the pointer, or no value when it left.

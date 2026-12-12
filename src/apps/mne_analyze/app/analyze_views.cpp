@@ -1494,6 +1494,300 @@ void AnalyzeCookbookFigure::draw_timeline(Canvas& canvas, const TextMetrics& met
 
 //=============================================================================================================
 
+AnalyzeTimelineFigure::AnalyzeTimelineFigure(AnalyzeSession& session)
+: m_session(session)
+, m_theme(Theme::light())
+{
+    refresh();
+}
+
+//=============================================================================================================
+
+void AnalyzeTimelineFigure::set_theme(const Theme& theme)
+{
+    m_theme = theme;
+    changed(Change::Appearance);
+}
+
+//=============================================================================================================
+
+void AnalyzeTimelineFigure::set_command_handler(std::function<void(const std::string& id, const JSONObject& params)> run)
+{
+    m_run = std::move(run);
+}
+
+//=============================================================================================================
+
+void AnalyzeTimelineFigure::set_scrub_handler(std::function<void(double time, bool done)> scrub)
+{
+    m_scrub = std::move(scrub);
+}
+
+//=============================================================================================================
+
+void AnalyzeTimelineFigure::refresh()
+{
+    m_timeline = m_session.timeline();
+    // The course of the estimate (or of the evoked responses' gradiometers): its largest |value| at each time, so the
+    // timeline shows where the activity is; computed once for each estimate or condition
+    const void* of = nullptr;
+    const AnalyzeSession::File* evokedFile = m_timeline && m_timeline->source == "evoked" ? m_session.latest(AnalyzeFileKind::Evoked) : nullptr;
+    const Evoked* evoked = nullptr;
+    if (m_timeline && m_timeline->source == "estimate") {
+        of = m_session.estimate()->stc.data.data();
+    } else if (evokedFile != nullptr) {
+        const std::vector<Evoked>& conditions = evokedFile->content->evoked->evoked;
+        evoked = &conditions.at(std::clamp<std::size_t>(static_cast<std::size_t>(std::max(m_session.view().condition, 0)), 0, conditions.size() - 1));
+        of = evoked;
+    }
+    if (of != m_courseOf) {
+        m_courseOf = of;
+        m_course.clear();
+        if (m_timeline && m_timeline->source == "estimate") {
+            const Eigen::MatrixXd& data = m_session.estimate()->stc.data;
+            for (Eigen::Index c = 0; c < data.cols(); ++c) {
+                m_course.push_back(data.col(c).cwiseAbs().maxCoeff());
+            }
+        } else if (evoked != nullptr) {
+            m_course.assign(static_cast<std::size_t>(evoked->data.cols()), 0.0);
+            for (std::size_t row = 0; row < evoked->info.chs.size() && static_cast<Eigen::Index>(row) < evoked->data.rows(); ++row) {
+                const ChannelInfo& ch = evoked->info.chs[row];
+                if (analyze_channel_type(ch.kind, ch.unit) != "grad" || std::ranges::find(evoked->info.bads, ch.ch_name) != evoked->info.bads.end()) {
+                    continue;
+                }
+                for (Eigen::Index c = 0; c < evoked->data.cols(); ++c) {
+                    m_course[static_cast<std::size_t>(c)] = std::max(m_course[static_cast<std::size_t>(c)], std::abs(static_cast<double>(evoked->data(static_cast<Eigen::Index>(row), c))));
+                }
+            }
+        }
+        const double top = m_course.empty() ? 0.0 : *std::ranges::max_element(m_course);
+        for (double& value : m_course) {
+            value = top > 0.0 ? value / top : 0.0;
+        }
+    }
+    changed(Change::Appearance);
+}
+
+//=============================================================================================================
+
+Rect AnalyzeTimelineFigure::bounds() const
+{
+    return Rect{0.0, 0.0, m_width, m_height};
+}
+
+//=============================================================================================================
+
+void AnalyzeTimelineFigure::resize(double width, double height)
+{
+    m_width = width;
+    m_height = height;
+    changed(Change::Bounds);
+}
+
+//=============================================================================================================
+
+Rect AnalyzeTimelineFigure::track() const
+{
+    constexpr double kPad = 14.0;
+    return Rect{kPad, 88.0, std::max(m_width - 2.0 * kPad, 40.0), 44.0};
+}
+
+//=============================================================================================================
+
+double AnalyzeTimelineFigure::time_at(double x) const
+{
+    if (!m_timeline) {
+        return 0.0;
+    }
+    const Rect area = track();
+    const double fraction = std::clamp((x - area.x) / std::max(area.width, 1.0), 0.0, 1.0);
+    const double time = m_timeline->tmin + fraction * (m_timeline->tmax - m_timeline->tmin);
+    // On a sample, as the views show the sample nearest the time
+    return m_timeline->tstep > 0.0 ? m_timeline->tmin + std::round((time - m_timeline->tmin) / m_timeline->tstep) * m_timeline->tstep : time;
+}
+
+//=============================================================================================================
+
+void AnalyzeTimelineFigure::draw(Canvas& canvas, const TextMetrics& metrics, const Font& /*font*/) const
+{
+    const Theme& t = m_theme;
+    constexpr double kPad = 14.0;
+    canvas.set_antialiasing(true);
+    canvas.fill_rect(Rect{0.0, 0.0, m_width, m_height}, Brush::solid(t.surface));
+    m_hits.clear();
+    const AnalyzeViewState& view = m_session.view();
+    if (!m_timeline) {
+        // Nothing to play: say what brings a time course
+        canvas.set_font(t.font(t.font_size, true));
+        canvas.set_pen(t.text);
+        canvas.draw_text(Rect{kPad, 18.0, m_width - 2.0 * kPad, 20.0}, Align::Left | Align::VCenter, "Nothing to play yet");
+        canvas.set_font(t.font(t.small_font_size));
+        canvas.set_pen(t.muted_text);
+        const std::vector<std::string> lines = wrap_text("Compute a source estimate (Results) or open an .stc or -ave.fif file; its time course plays here.", metrics,
+                                                         t.font(t.small_font_size), m_width - 2.0 * kPad);
+        draw_lines(canvas, lines, kPad, 44.0, m_width - 2.0 * kPad, 17.0);
+        return;
+    }
+    // Play or pause: a round button in the accent
+    const Rect play{kPad, 12.0, 40.0, 40.0};
+    canvas.set_pen(Pen::none());
+    canvas.set_brush(Brush::solid(t.accent));
+    canvas.draw_ellipse(play.center(), 20.0, 20.0);
+    canvas.set_brush(Brush::solid(t.accent_text));
+    if (view.playing) {
+        canvas.draw_rounded_rect(Rect{play.center().x - 7.0, play.center().y - 8.0, 5.0, 16.0}, 1.5, 1.5);
+        canvas.draw_rounded_rect(Rect{play.center().x + 2.0, play.center().y - 8.0, 5.0, 16.0}, 1.5, 1.5);
+    } else {
+        const std::array<Point, 3> triangle = {Point{play.center().x - 5.0, play.center().y - 9.0}, Point{play.center().x - 5.0, play.center().y + 9.0},
+                                               Point{play.center().x + 10.0, play.center().y}};
+        canvas.draw_polygon(triangle);
+    }
+    m_hits.emplace_back(play, "play");
+    // The time shown, large, and what is played under it
+    const double textX = play.right() + 12.0;
+    canvas.set_font(t.mono_font(t.title_font_size + 2.0));
+    canvas.set_pen(t.text);
+    canvas.draw_text(Rect{textX, 12.0, m_width - textX - kPad, 24.0}, Align::Left | Align::VCenter, std::format("{:.1f} ms", view.time * 1000.0));
+    canvas.set_font(t.font(t.caption_font_size));
+    canvas.set_pen(t.muted_text);
+    canvas.draw_text(Rect{textX, 36.0, m_width - textX - kPad, 16.0}, Align::Left | Align::VCenter,
+                     std::format("{} \xC2\xB7 {:.0f} to {:.0f} ms", m_timeline->source == "estimate" ? "source estimate" : "evoked responses", m_timeline->tmin * 1000.0,
+                                 m_timeline->tmax * 1000.0));
+    // Loop and real time as small toggles at the top right
+    const Font chipFont = t.font(t.caption_font_size, true);
+    double right = m_width - kPad;
+    for (const auto& [id, label, on] : std::array<std::tuple<std::string, std::string, bool>, 2>{
+             std::tuple<std::string, std::string, bool>{"realtime", "Real time", view.realtime}, std::tuple<std::string, std::string, bool>{"loop", "Loop", view.loop}}) {
+        const double w = metrics.advance(chipFont, label) + 18.0;
+        const Rect chip{right - w, 14.0, w, 20.0};
+        canvas.set_pen(on ? Pen::none() : Pen{t.field_border, 1.0});
+        canvas.set_brush(Brush::solid(on ? t.accent_subtle : t.surface));
+        canvas.draw_rounded_rect(chip, 10.0, 10.0);
+        canvas.set_font(chipFont);
+        canvas.set_pen(on ? t.accent_foreground : t.muted_text);
+        canvas.draw_text(chip, Align::Center, label);
+        m_hits.emplace_back(chip, id);
+        right = chip.x - 6.0;
+    }
+    // The speed as a segmented control
+    const std::array<std::pair<double, const char*>, 5> speeds = {{{0.25, "0.25\xC3\x97"}, {0.5, "0.5\xC3\x97"}, {1.0, "1\xC3\x97"}, {2.0, "2\xC3\x97"}, {4.0, "4\xC3\x97"}}};
+    const Rect segments{kPad, 58.0, m_width - 2.0 * kPad, 24.0};
+    canvas.set_pen(Pen::none());
+    canvas.set_brush(Brush::solid(t.surface_sunken));
+    canvas.draw_rounded_rect(segments, t.radius_medium, t.radius_medium);
+    const double cell = (segments.width - 4.0) / static_cast<double>(speeds.size());
+    for (std::size_t i = 0; i < speeds.size(); ++i) {
+        const Rect r{segments.x + 2.0 + cell * static_cast<double>(i), segments.y + 2.0, cell, segments.height - 4.0};
+        const bool chosen = std::abs(view.speed - speeds.at(i).first) < 1e-9;
+        if (chosen) {
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(t.surface_raised));
+            canvas.draw_rounded_rect(r, t.radius_small, t.radius_small);
+        }
+        canvas.set_font(t.font(t.small_font_size, chosen));
+        canvas.set_pen(chosen ? t.text : t.muted_text);
+        canvas.draw_text(r, Align::Center, speeds.at(i).second);
+        m_hits.emplace_back(r, std::format("speed:{}", speeds.at(i).first));
+    }
+    // The timeline: the course as a filled curve, the stimulus and the time shown
+    const Rect area = track();
+    canvas.set_pen(Pen{t.field_border, 1.0});
+    canvas.set_brush(Brush::solid(t.field));
+    canvas.draw_rounded_rect(area, t.radius_medium, t.radius_medium);
+    const double span = std::max(m_timeline->tmax - m_timeline->tmin, 1e-12);
+    const auto x_of = [&](double time) {
+        return area.x + (time - m_timeline->tmin) / span * area.width;
+    };
+    if (m_course.size() > 1) {
+        std::vector<Point> outline;
+        outline.reserve(m_course.size() + 2);
+        outline.push_back(Point{area.x, area.bottom() - 1.0});
+        for (std::size_t i = 0; i < m_course.size(); ++i) {
+            const double x = area.x + area.width * static_cast<double>(i) / static_cast<double>(m_course.size() - 1);
+            outline.push_back(Point{x, area.bottom() - 3.0 - m_course[i] * (area.height - 8.0)});
+        }
+        outline.push_back(Point{area.right(), area.bottom() - 1.0});
+        canvas.set_pen(Pen::none());
+        canvas.set_brush(Brush::solid(with_alpha(t.accent, t.is_dark ? 70 : 45)));
+        canvas.draw_polygon(outline);
+        canvas.set_pen(Pen{with_alpha(t.accent, 200), 1.25});
+        canvas.draw_polyline(std::span<const Point>(outline).subspan(1, outline.size() - 2));
+    }
+    if (m_timeline->tmin < 0.0 && m_timeline->tmax > 0.0) {
+        Pen stimulus{t.subtle_text, 1.0};
+        stimulus.style = LineStyle::Dash;
+        canvas.set_pen(stimulus);
+        canvas.draw_line(Point{x_of(0.0), area.y + 3.0}, Point{x_of(0.0), area.bottom() - 3.0});
+    }
+    const double cursor = std::clamp(x_of(view.time), area.x, area.right());
+    canvas.set_pen(Pen{t.accent, 2.0});
+    canvas.draw_line(Point{cursor, area.y + 2.0}, Point{cursor, area.bottom() - 2.0});
+    canvas.set_pen(Pen{t.surface, 2.0});
+    canvas.set_brush(Brush::solid(t.accent));
+    canvas.draw_ellipse(Point{cursor, area.y + 2.0}, 5.0, 5.0);
+    m_hits.emplace_back(area.adjusted(-6.0, -8.0, 6.0, 4.0), "track");
+    // The ends and the stimulus under the timeline
+    canvas.set_font(t.mono_font(t.caption_font_size));
+    canvas.set_pen(t.subtle_text);
+    canvas.draw_text(Rect{area.x, area.bottom() + 4.0, 90.0, 14.0}, Align::Left | Align::VCenter, std::format("{:.0f} ms", m_timeline->tmin * 1000.0));
+    canvas.draw_text(Rect{area.right() - 90.0, area.bottom() + 4.0, 90.0, 14.0}, Align::Right | Align::VCenter, std::format("{:.0f} ms", m_timeline->tmax * 1000.0));
+    if (m_timeline->tmin < 0.0 && m_timeline->tmax > 0.0 && x_of(0.0) - area.x > 50.0 && area.right() - x_of(0.0) > 50.0) {
+        canvas.draw_text(Rect{x_of(0.0) - 30.0, area.bottom() + 4.0, 60.0, 14.0}, Align::Center, "0");
+    }
+}
+
+//=============================================================================================================
+
+bool AnalyzeTimelineFigure::press(Point point, Modifier /*modifiers*/)
+{
+    const auto hit = std::ranges::find_if(m_hits, [&point](const auto& entry) { return entry.first.contains(point); });
+    if (hit == m_hits.end() || !m_timeline) {
+        return false;
+    }
+    const std::string id = hit->second;
+    const AnalyzeViewState& view = m_session.view();
+    if (id == "track") {
+        m_scrubbing = true;
+        if (m_scrub) {
+            m_scrub(time_at(point.x), false);
+        }
+        return true;
+    }
+    if (!m_run) {
+        return true;
+    }
+    if (id == "play") {
+        m_run("analyze.view.playback", JSONObject{{"playing", !view.playing}});
+    } else if (id == "loop") {
+        m_run("analyze.view.playback", JSONObject{{"loop", !view.loop}});
+    } else if (id == "realtime") {
+        m_run("analyze.view.playback", JSONObject{{"realtime", !view.realtime}});
+    } else if (id.starts_with("speed:")) {
+        m_run("analyze.view.playback", JSONObject{{"speed", std::stod(id.substr(6))}});
+    }
+    return true;
+}
+
+//=============================================================================================================
+
+void AnalyzeTimelineFigure::drag(Point point)
+{
+    if (m_scrubbing && m_scrub) {
+        m_scrub(time_at(point.x), false);
+    }
+}
+
+//=============================================================================================================
+
+void AnalyzeTimelineFigure::release(Point point)
+{
+    if (std::exchange(m_scrubbing, false) && m_scrub) {
+        m_scrub(time_at(point.x), true);
+    }
+}
+
+//=============================================================================================================
+
 AnalyzeStructurePanel::AnalyzeStructurePanel()
 : Panel("AnalyzeStructure", "Structure")
 , m_items(std::make_shared<ItemTree>())

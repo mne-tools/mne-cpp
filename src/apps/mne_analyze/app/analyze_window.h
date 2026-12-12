@@ -200,6 +200,11 @@ private:
     std::unique_ptr<viz::FigureView> m_labelView;
     std::unique_ptr<AnalyzeDipoleFigure> m_dipoleFigure;
     std::unique_ptr<viz::FigureView> m_dipoleView;
+    std::unique_ptr<AnalyzeTimelineFigure> m_timeline;
+    std::unique_ptr<viz::FigureView> m_timelineView;
+    std::int64_t m_lastFrame = -1;     /**< The clock of the last frame, for playback. */
+    std::optional<double> m_scrubFrom; /**< The time before the timeline was dragged. */
+    AnalyzeViewState m_shownView;      /**< The view the chrome last showed. */
     std::shared_ptr<AnalyzeStructurePanel> m_structure;
     std::unique_ptr<viz::PanelView> m_structureView;
     std::unique_ptr<viz::TraceBuffer> m_rawBuffer;

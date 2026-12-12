@@ -291,6 +291,8 @@ bool FigureView::handle_pointer(const PointerEvent& event)
             } else if (m_drag == Drag::Band) {
                 m_bandEnd = at;
                 update();
+            } else if (m_drag == Drag::Item) {
+                m_figure.drag(map_to_scene(at));
             } else if (m_drag == Drag::None) {
                 m_figure.hover(map_to_scene(at));
             }

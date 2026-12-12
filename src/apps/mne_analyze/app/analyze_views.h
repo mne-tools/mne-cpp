@@ -32,6 +32,7 @@
 #include <array>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -327,6 +328,66 @@ private:
     mutable std::vector<std::pair<viz::Rect, std::string>> m_rows;
     double m_width = 300.0;
     double m_height = 600.0;
+};
+
+//=============================================================================================================
+/**
+ * @brief Playback of the time course: play and pause, the time shown, the speed (0.25 to 4), real time and loop, and a
+ * timeline to scrub - the largest |value| of the estimate over its sources at each time (else of the gradiometers
+ * of the evoked responses), the stimulus and the time shown as a cursor. Each control runs analyze.view.playback; a
+ * press or drag on the timeline moves the time live and gives one undoable analyze.view.time when it ends.
+ *
+ * @since 3.0.0
+ */
+class AnalyzeTimelineFigure : public viz::SceneFigure
+{
+public:
+    /** The height the figure needs, in pixels. */
+    static constexpr double kHeight = 156.0;
+
+    /** @param[in] session  The session; it outlives the figure. */
+    explicit AnalyzeTimelineFigure(AnalyzeSession& session);
+
+    /** @param[in] theme    The window's theme. */
+    void set_theme(const viz::Theme& theme);
+
+    /** Reads the session's timeline and view again. */
+    void refresh();
+
+    /** @param[in] run  Runs a command with its parameters, e.g. analyze.view.playback {"playing": true}. */
+    void set_command_handler(std::function<void(const std::string& id, const JSONObject& params)> run);
+
+    /** @param[in] scrub    Moves the time while the timeline is dragged; done is true when the drag ends. */
+    void set_scrub_handler(std::function<void(double time, bool done)> scrub);
+
+    /** @return The course drawn, one value per sample, 0 to 1; empty without a timeline. */
+    [[nodiscard]] const std::vector<double>& course() const
+    {
+        return m_course;
+    }
+
+    viz::Rect bounds() const override;
+    void draw(viz::Canvas& canvas, const viz::TextMetrics& metrics, const viz::Font& font) const override;
+    void resize(double width, double height) override;
+    bool press(viz::Point point, viz::Modifier modifiers) override;
+    void drag(viz::Point point) override;
+    void release(viz::Point point) override;
+
+private:
+    [[nodiscard]] double time_at(double x) const;
+    [[nodiscard]] viz::Rect track() const;
+
+    AnalyzeSession& m_session;
+    viz::Theme m_theme;
+    std::optional<AnalyzeTimeline> m_timeline;
+    std::vector<double> m_course;
+    const void* m_courseOf = nullptr;
+    std::function<void(const std::string&, const JSONObject&)> m_run;
+    std::function<void(double, bool)> m_scrub;
+    mutable std::vector<std::pair<viz::Rect, std::string>> m_hits;
+    bool m_scrubbing = false;
+    double m_width = 320.0;
+    double m_height = kHeight;
 };
 
 //=============================================================================================================

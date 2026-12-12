@@ -94,6 +94,10 @@ struct AnalyzeViewState
     std::map<std::string, bool> layers;        /**< Shown layers by name (analyze_layer_names()). */
     std::array<double, 3> crosshair{0, 0, 0};  /**< MRI crosshair in surface RAS, metres. */
     int condition = 0;                         /**< Condition of the evoked responses shown. */
+    bool playing = false;                      /**< Whether the time runs (analyze.view.playback). @since 3.0.0 */
+    double speed = 1.0;                        /**< Playback speed, 0.25 to 4. @since 3.0.0 */
+    bool realtime = false;                     /**< Real time: the time runs at speed seconds a second, in fractions of a sample; else it steps kAnalyzePlaybackSamplesPerSecond samples a second times speed. @since 3.0.0 */
+    bool loop = true;                          /**< Whether playback starts over at the end; else it stops there. @since 3.0.0 */
 
     /** A view state with every layer of analyze_layer_names() at its default. */
     AnalyzeViewState();
@@ -104,6 +108,56 @@ struct AnalyzeViewState
     /** @param[in] json State as to_json() writes it; missing keys keep their value. */
     void merge(const JSONObject& json);
 };
+
+//=============================================================================================================
+/**
+ * Samples a second the time steps by while playing at speed 1 out of real time, as MNE Inspect's animation did.
+ *
+ * @since 3.0.0
+ */
+inline constexpr double kAnalyzePlaybackSamplesPerSecond = 30.0;
+
+//=============================================================================================================
+/**
+ * @brief The times the views play through: those of the source estimate shown, else of the evoked responses.
+ *
+ * @since 3.0.0
+ */
+struct AnalyzeTimeline
+{
+    double tmin = 0.0;  /**< The first time, s. */
+    double tmax = 0.0;  /**< The last time, s. */
+    double tstep = 0.0; /**< The time between samples, s. */
+    std::string source; /**< "estimate" or "evoked". */
+};
+
+//=============================================================================================================
+/**
+ * @brief Where playback is after a step: the time and whether it ended.
+ *
+ * @since 3.0.0
+ */
+struct AnalyzePlaybackStep
+{
+    double time = 0.0;  /**< The time shown next, s. */
+    bool ended = false; /**< Whether it reached the end without loop and stops. */
+};
+
+//=============================================================================================================
+/**
+ * One step of playback: the time runs on by @p elapsed seconds of the clock at the view's speed, in real time or
+ * kAnalyzePlaybackSamplesPerSecond samples a second; past the last sample it starts over at the first (loop) or
+ * stops at the last. A time outside the timeline starts at its first sample.
+ *
+ * @param[in] view      The view state: time, speed, realtime and loop.
+ * @param[in] timeline  The times played through.
+ * @param[in] elapsed   Seconds of the clock since the last step.
+ *
+ * @return The next time and whether playback ended.
+ *
+ * @since 3.0.0
+ */
+AnalyzePlaybackStep analyze_playback_step(const AnalyzeViewState& view, const AnalyzeTimeline& timeline, double elapsed);
 
 //=============================================================================================================
 /**
@@ -591,6 +645,34 @@ public:
     /** @return The thresholds the views use: the automatic ones of the estimate, or the view's. */
     [[nodiscard]] std::array<double, 3> effective_thresholds() const;
 
+    /** @return The times the views play through: of the estimate shown, else of the evoked responses opened last; nothing without either. @since 3.0.0 */
+    [[nodiscard]] std::optional<AnalyzeTimeline> timeline() const;
+
+    /**
+     * Plays on: while the view plays, the time runs by @p elapsed seconds of the clock (analyze_playback_step());
+     * playback stops at the end without loop and without a timeline. Not undoable: playback is not an edit.
+     *
+     * @param[in] elapsed   Seconds of the clock since the last call.
+     *
+     * @return Whether the view changed; listeners hear View.
+     *
+     * @since 3.0.0
+     */
+    bool advance_playback(double elapsed);
+
+    /**
+     * Shows the source estimate of an opened .stc file (with the other hemisphere's file if it is open), so that
+     * several estimates opened can be switched between.
+     *
+     * @param[in] id    The id of an opened source estimate file.
+     *
+     * @return What the estimate replaced, for exchange_estimate(); or why it is not shown (NotFound for no such file,
+     *         InvalidArgument for another kind or while a morph is shown).
+     *
+     * @since 3.0.0
+     */
+    Expected<EstimateState> show_estimate_file(const std::string& id);
+
     /** @return The workflow step. */
     [[nodiscard]] const std::string& step() const
     {
@@ -680,6 +762,7 @@ private:
     int m_nextFile = 1;
     std::map<int, std::function<void(Change)>> m_listeners;
     int m_nextListener = 1;
+    mutable std::optional<std::pair<const double*, std::array<double, 3>>> m_autoThresholds; // the automatic thresholds of the estimate's data
     mutable std::shared_ptr<const MRIVolume> m_t1;
     mutable std::filesystem::path m_t1Path;
     std::vector<std::pair<std::weak_ptr<const AnalyzeFileContent>, std::shared_ptr<const ELoretaWeights>>> m_eloreta;

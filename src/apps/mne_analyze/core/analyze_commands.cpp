@@ -591,6 +591,44 @@ void AnalyzeCommands::register_workflow_commands()
         },
     });
     add(CommandEntry{
+        .id = "analyze.results.show_estimate",
+        .label = "Show source estimate",
+        .group = "Results",
+        .description = "Shows the source estimate of an opened .stc file (both hemispheres when both are open), so that several estimates opened can "
+                       "be switched between; undoable.",
+        .kind = CommandKind::Command,
+        .params = object_schema(JSONObject{{"id", JSONObject{{"type", "string"}, {"description", "The id of an opened source estimate file (analyze.files)."}}}}, {"id"}),
+        .result = result_schema("{\"id\", \"files\", \"sources\", \"samples\", \"peak\"}"),
+        .effects = EffectConfigure,
+        .examples = {JSONObject{{"id", "f2"}}},
+        .handler = [this](const JSONObject& params) -> CommandOutcome {
+            const std::string id = params["id"].to_std_string();
+            Expected<AnalyzeSession::EstimateState> replaced = m_session.show_estimate_file(id);
+            if (!replaced) {
+                return std::unexpected(error_of(replaced.error(), "analyze.files lists the opened files; an .stc opens with analyze.file.open"));
+            }
+            auto kept = std::make_shared<AnalyzeSession::EstimateState>(std::move(*replaced));
+            m_application.history().push(viz::UndoableChange{.command = "analyze.results.show_estimate",
+                                                             .label = "Show source estimate",
+                                                             .undo = [this, kept]() { m_session.exchange_estimate(*kept); },
+                                                             .redo = [this, kept]() { m_session.exchange_estimate(*kept); }});
+            m_application.session().set_dirty();
+            const AnalyzeEstimate& estimate = *m_session.estimate();
+            const std::optional<AnalyzePeak> peak = m_session.peak();
+            JSONArray files;
+            for (const std::filesystem::path& path : estimate.files) {
+                if (!path.empty()) {
+                    files.append(utf8_from_path(path.filename()));
+                }
+            }
+            return JSONValue(JSONObject{{"id", id},
+                                        {"files", files},
+                                        {"sources", static_cast<std::int64_t>(estimate.stc.data.rows())},
+                                        {"samples", static_cast<std::int64_t>(estimate.stc.data.cols())},
+                                        {"peak", peak ? JSONValue(peak->to_json()) : JSONValue(nullptr)}});
+        },
+    });
+    add(CommandEntry{
         .id = "analyze.pick",
         .label = "Pick a vertex",
         .group = "Results",
@@ -672,6 +710,44 @@ void AnalyzeCommands::register_view_commands()
                           .examples = {JSONObject{{"time", 0.1}}}},
              [](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
                  view.time = params["time"].to_double(view.time);
+                 return view;
+             });
+    add_view(CommandEntry{.id = "analyze.view.playback",
+                          .label = "Playback",
+                          .menu_path = "View/Playback",
+                          .description = "Plays the source estimate (else the evoked responses and their field) through time: plays or pauses, at a speed of "
+                                         "0.25 to 4, in real time (the time runs at the speed in seconds a second, in fractions of a sample) or 30 samples a "
+                                         "second times the speed, and starts over at the end (loop) or stops there. Each parameter given changes.",
+                          .kind = CommandKind::Command,
+                          .params = object_schema(JSONObject{{"playing", JSONObject{{"type", "boolean"}, {"description", "Whether the time runs."}}},
+                                                             {"speed", JSONObject{{"type", "number"}, {"minimum", 0.25}, {"maximum", 4.0}, {"description", "The speed, 0.25 to 4."}}},
+                                                             {"realtime", JSONObject{{"type", "boolean"}, {"description", "Real time; else 30 samples a second times the speed."}}},
+                                                             {"loop", JSONObject{{"type", "boolean"}, {"description", "Start over at the end; else stop there."}}}}),
+                          .ui_hints = JSONObject{{"speed", JSONObject{{"widget", "slider"}, {"minimum", 0.25}, {"maximum", 4.0}, {"step", 0.25}}}},
+                          .examples = {JSONObject{{"playing", true}}, JSONObject{{"speed", 0.5}, {"realtime", true}}, JSONObject{{"playing", false}}}},
+             [this](const JSONObject& params, AnalyzeViewState view) -> std::expected<AnalyzeViewState, CommandError> {
+                 if (params.empty()) {
+                     return std::unexpected(CommandError{"invalid_params", "give playing, speed, realtime or loop", {}});
+                 }
+                 const double speed = params["speed"].to_double(view.speed);
+                 if (speed < 0.25 || speed > 4.0) {
+                     return std::unexpected(CommandError{"invalid_params", std::format("the speed is 0.25 to 4, not {:g}", speed), {}});
+                 }
+                 view.speed = speed;
+                 view.realtime = params["realtime"].to_bool(view.realtime);
+                 view.loop = params["loop"].to_bool(view.loop);
+                 view.playing = params["playing"].to_bool(view.playing);
+                 if (view.playing) {
+                     const std::optional<AnalyzeTimeline> times = m_session.timeline();
+                     if (!times) {
+                         return std::unexpected(CommandError{"not_found", "there is nothing to play: no source estimate and no evoked responses",
+                                                             "analyze.results.apply_inverse computes an estimate; analyze.file.open opens an .stc or -ave.fif"});
+                     }
+                     // Played to its end without loop, it starts again at the beginning
+                     if (view.time >= times->tmax - 0.5 * times->tstep && !view.loop) {
+                         view.time = times->tmin;
+                     }
+                 }
                  return view;
              });
     add_view(CommandEntry{.id = "analyze.view.thresholds",

@@ -167,6 +167,15 @@ public:
 
     //=========================================================================================================
     /**
+     * @param[in] handler   Called in every frame of the host (also headless) with its clock in milliseconds, after
+     *                      the posted tasks ran, e.g. to play a time course on; empty for none.
+     *
+     * @since 3.0.0
+     */
+    void set_frame_handler(std::function<void(std::int64_t now_ms)> handler);
+
+    //=========================================================================================================
+    /**
      * @param[in] listener  Called after the theme changed, so the application redraws its views; empty for none.
      *
      * @since 3.0.0
@@ -260,6 +269,7 @@ private:
     std::function<bool(const std::string&)> m_chromeHandler;
     std::function<JSONObject()> m_inspectHandler;
     std::function<void()> m_settleHandler;
+    std::function<void(std::int64_t)> m_frameHandler;
     std::shared_ptr<std::atomic<bool>> m_commandsChanged;
     std::uint64_t m_registryListener = 0;
     bool m_started = false;

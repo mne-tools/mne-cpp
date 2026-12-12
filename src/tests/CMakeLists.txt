@@ -89,6 +89,7 @@ add_subdirectory(test_viz_application)
 # MNE Analyze (D55), also without Qt: its core against MNE-Python, its window and its control channel
 add_subdirectory(test_analyze_core)
 add_subdirectory(test_analyze_dipoles)
+add_subdirectory(test_analyze_view)
 add_subdirectory(test_analyze_headless)
 add_subdirectory(test_analyze_window)
 # MNE Browse 3.0 (TASK 21): its core against MNE-Python, headless over the control channel, its window

@@ -195,9 +195,11 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
     m_dipoleView = std::make_unique<FigureView>(*m_dipoleFigure, m_theme);
     m_cookbook = std::make_unique<AnalyzeCookbookFigure>(session);
     m_cookbookView = std::make_unique<FigureView>(*m_cookbook, m_theme);
+    m_timeline = std::make_unique<AnalyzeTimelineFigure>(session);
+    m_timelineView = std::make_unique<FigureView>(*m_timeline, inspector_theme(m_theme));
     m_structure = std::make_shared<AnalyzeStructurePanel>();
     m_structureView = std::make_unique<PanelView>(m_structure, inspector_theme(m_theme));
-    for (RenderSurfaceClient* client : std::initializer_list<RenderSurfaceClient*>{m_mriView.get(), m_evokedView.get(), m_labelView.get(), m_dipoleView.get(), m_structureView.get(), m_cookbookView.get()}) {
+    for (RenderSurfaceClient* client : std::initializer_list<RenderSurfaceClient*>{m_mriView.get(), m_evokedView.get(), m_labelView.get(), m_dipoleView.get(), m_structureView.get(), m_cookbookView.get(), m_timelineView.get()}) {
         client->set_text_metrics(&frame.text_metrics());
     }
 
@@ -216,6 +218,22 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
     m_brain->view().callbacks().picked = picked;
     m_multimodal->view().callbacks().picked = picked;
     m_cookbook->set_click_handler([this](const std::string& step) { run("analyze.step", JSONObject{{"step", step}}); });
+    m_timeline->set_command_handler([this](const std::string& id, const JSONObject& params) { run(id, params); });
+    // Dragging the timeline moves the time live; its end is one undoable analyze.view.time from where it started
+    m_timeline->set_scrub_handler([this](double time, bool done) {
+        AnalyzeViewState view = m_session.view();
+        if (!m_scrubFrom) {
+            m_scrubFrom = view.time;
+        }
+        if (done) {
+            view.time = *std::exchange(m_scrubFrom, std::nullopt);
+            m_session.set_view(view);
+            run("analyze.view.time", JSONObject{{"time", time}});
+            return;
+        }
+        view.time = time;
+        m_session.set_view(view);
+    });
     m_dipoleFigure->set_click_handler([this](int index) { run("analyze.dipoles.select", JSONObject{{"index", index}}); });
     m_mriFigure->set_click_handler([this](const Eigen::Vector3d& point) {
         if (pick_fiducial(point)) {
@@ -245,6 +263,13 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
         m_multimodal->settle();
     });
     frame.set_theme_listener([this](const Theme& theme) { apply_theme(theme); });
+    // Playback runs with the host's clock, in the window and headless alike
+    frame.set_frame_handler([this](std::int64_t now_ms) {
+        const std::int64_t last = std::exchange(m_lastFrame, now_ms);
+        if (last >= 0 && now_ms > last) {
+            m_session.advance_playback(static_cast<double>(now_ms - last) / 1000.0);
+        }
+    });
     m_listener = session.add_listener([this](AnalyzeSession::Change change) { on_change(change); });
     m_jobListener = application.add_job_listener([this](const JobStatus& job) { on_job(job); });
     register_movie_command();
@@ -350,6 +375,7 @@ void AnalyzeWindow::on_change(AnalyzeSession::Change change)
             m_evokedFigure->refresh();
             m_dipoleFigure->refresh();
             open_raw();
+            m_timeline->refresh();
             m_structure->set_file(m_session.file(m_session.selected_file()) ? m_session.file(m_session.selected_file())->content.get() : nullptr);
             build_view_form();
             update_rail();
@@ -362,7 +388,18 @@ void AnalyzeWindow::on_change(AnalyzeSession::Change change)
             m_evokedFigure->refresh();
             m_labelFigure->refresh();
             m_dipoleFigure->refresh();
+            m_timeline->refresh();
             read_view_form();
+            // While the time plays or is dragged and nothing else of the view changed, only what shows the time follows it
+            if (change == AnalyzeSession::Change::View) {
+                AnalyzeViewState untimed = m_session.view();
+                untimed.time = m_shownView.time;
+                if (untimed.to_json() == m_shownView.to_json()) {
+                    m_shownView.time = m_session.view().time;
+                    update_health();
+                    return;
+                }
+            }
             break;
         case AnalyzeSession::Change::Labels:
             m_labelFigure->refresh();
@@ -398,6 +435,7 @@ void AnalyzeWindow::on_change(AnalyzeSession::Change change)
             build_step_form();
             break;
     }
+    m_shownView = m_session.view();
     update_identity();
     update_steps();
     update_welcome();
@@ -419,6 +457,9 @@ void AnalyzeWindow::apply_theme(const Theme& theme)
     m_labelFigure->set_theme(theme);
     m_dipoleView->set_theme(theme);
     m_dipoleFigure->set_theme(theme);
+    m_timelineView->set_theme(inspector_theme(theme));
+    m_timelineView->set_background(theme.surface);
+    m_timeline->set_theme(inspector_theme(theme));
     m_structureView->set_theme(inspector_theme(theme));
     if (m_viewFormView) {
         m_viewFormView->set_theme(inspector_theme(theme));
@@ -761,6 +802,31 @@ void AnalyzeWindow::build_view_form()
         }
         controls.push_back(std::move(control));
     }
+    // Several estimates opened from files: the one shown is chosen here (analyze.results.show_estimate)
+    if (const RegistryCommand* show = m_frame.commands().find("analyze.results.show_estimate")) {
+        ControlDescription control;
+        control.id = show->id;
+        control.kind = ControlDescription::Kind::Choice;
+        control.label = "Source estimate";
+        control.description = show->description;
+        for (const AnalyzeSession::File& file : m_session.files()) {
+            // One entry per pair of hemispheres: the left file, or the right one without it
+            if (file.content->kind != AnalyzeFileKind::SourceEstimate ||
+                (file.content->hemisphere == 1 && std::ranges::any_of(m_session.files(), [&file](const AnalyzeSession::File& other) { return other.content->path == analyze_stc_partner(file.content->path); }))) {
+                continue;
+            }
+            std::string name = utf8_from_path(file.content->path.filename());
+            for (const char* suffix : {"-lh.stc", "-rh.stc"}) {
+                if (name.ends_with(suffix)) {
+                    name.resize(name.size() - std::string_view(suffix).size());
+                }
+            }
+            control.choices.push_back(SettingChoice{file.id, name});
+        }
+        if (control.choices.size() > 1) {
+            controls.push_back(std::move(control));
+        }
+    }
     for (const char* layer : kFormLayers) {
         ControlDescription control;
         control.id = std::string(kLayerPrefix) + layer;
@@ -777,6 +843,12 @@ void AnalyzeWindow::build_view_form()
         if (key.starts_with(kLayerPrefix)) {
             if (const bool* visible = std::get_if<bool>(&*value)) {
                 run("analyze.view.layer", JSONObject{{"layer", key.substr(std::string_view(kLayerPrefix).size())}, {"visible", *visible}});
+            }
+            return;
+        }
+        if (key == "analyze.results.show_estimate") {
+            if (const std::string* id = std::get_if<std::string>(&*value)) {
+                run(key, JSONObject{{"id", *id}});
             }
             return;
         }
@@ -821,6 +893,14 @@ void AnalyzeWindow::read_view_form()
     m_viewForm->set_value("analyze.view.colormap", view.colormap);
     m_viewForm->set_value("analyze.view.time", view.time);
     m_viewForm->set_value("analyze.view.condition", std::to_string(view.condition));
+    if (const AnalyzeEstimate* estimate = m_session.estimate(); estimate != nullptr && m_viewForm->field("analyze.results.show_estimate") != nullptr) {
+        for (const AnalyzeSession::File& file : m_session.files()) {
+            if (file.content->kind == AnalyzeFileKind::SourceEstimate && (file.content->path == estimate->files[0] || file.content->path == estimate->files[1])) {
+                m_viewForm->set_value("analyze.results.show_estimate", file.id);
+                break;
+            }
+        }
+    }
     for (const char* layer : kFormLayers) {
         const auto found = view.layers.find(layer);
         m_viewForm->set_value(std::string(kLayerPrefix) + layer, found != view.layers.end() && found->second);
@@ -1657,6 +1737,17 @@ void AnalyzeWindow::update_inspector()
         const std::array<double, 3> limits = m_session.effective_thresholds();
         section.rows.push_back(InspectorRow{m_session.view().auto_thresholds ? "Thresholds (auto)" : "Thresholds", std::format("{:.2f} / {:.2f} / {:.2f}", limits[0], limits[1], limits[2]),
                                             StatusSeverity::Neutral, true, -1.0});
+        sections.push_back(std::move(section));
+    }
+    // Playback of the estimate's (or the evoked responses') time course, with its timeline
+    if (const std::optional<AnalyzeTimeline> timeline = m_session.timeline()) {
+        InspectorSection section;
+        section.id = "playback";
+        section.title = "Playback";
+        section.chip = m_session.view().playing ? std::string("Playing") : std::format("{:g}\xC3\x97", m_session.view().speed);
+        section.chip_severity = m_session.view().playing ? StatusSeverity::Positive : StatusSeverity::Neutral;
+        section.client = m_timelineView.get();
+        section.client_height = AnalyzeTimelineFigure::kHeight;
         sections.push_back(std::move(section));
     }
     // The pick, with the frame of each position named

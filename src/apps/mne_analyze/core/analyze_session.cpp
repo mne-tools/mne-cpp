@@ -133,6 +133,31 @@ const std::vector<AnalyzeStep>& mne::analyze_steps()
 
 //=============================================================================================================
 
+AnalyzePlaybackStep mne::analyze_playback_step(const AnalyzeViewState& view, const AnalyzeTimeline& timeline, double elapsed)
+{
+    const double span = timeline.tmax - timeline.tmin;
+    if (span <= 0.0 || timeline.tstep <= 0.0) {
+        return {timeline.tmin, true};
+    }
+    // A time outside the timeline starts at its first sample
+    if (view.time < timeline.tmin - 0.5 * timeline.tstep || view.time > timeline.tmax + 0.5 * timeline.tstep) {
+        return {timeline.tmin, false};
+    }
+    const double speed = std::clamp(view.speed, 0.25, 4.0);
+    const double rate = view.realtime ? speed : kAnalyzePlaybackSamplesPerSecond * speed * timeline.tstep;
+    const double next = view.time + std::max(elapsed, 0.0) * rate;
+    if (next <= timeline.tmax) {
+        return {next, false};
+    }
+    if (!view.loop) {
+        return {timeline.tmax, true};
+    }
+    // After the last sample comes the first: the period is the span and one step
+    return {timeline.tmin + std::fmod(next - timeline.tmin, span + timeline.tstep), false};
+}
+
+//=============================================================================================================
+
 const std::vector<std::string>& mne::analyze_layer_names()
 {
     static const std::vector<std::string> names = [] {
@@ -246,7 +271,11 @@ JSONObject AnalyzeViewState::to_json() const
                       {"colormap", colormap},
                       {"layers", layerJson},
                       {"crosshair", JSONArray{crosshair[0], crosshair[1], crosshair[2]}},
-                      {"condition", condition}};
+                      {"condition", condition},
+                      {"playing", playing},
+                      {"speed", speed},
+                      {"realtime", realtime},
+                      {"loop", loop}};
 }
 
 //=============================================================================================================
@@ -263,6 +292,11 @@ void AnalyzeViewState::merge(const JSONObject& json)
         colormap = map;
     }
     condition = static_cast<int>(json["condition"].to_integer(condition));
+    // A session opens paused
+    playing = false;
+    speed = std::clamp(json["speed"].to_double(speed), 0.25, 4.0);
+    realtime = json["realtime"].to_bool(realtime);
+    loop = json["loop"].to_bool(loop);
     const JSONArray limits = json["thresholds"].to_array(JSONArray());
     for (std::size_t i = 0; i < 3 && i < limits.size(); ++i) {
         thresholds.at(i) = limits.at(i).to_double(thresholds.at(i));
@@ -343,6 +377,9 @@ void AnalyzeSession::remove_listener(int id)
 
 void AnalyzeSession::notify(Change change)
 {
+    if (change == Change::Estimate) {
+        m_autoThresholds.reset();
+    }
     const auto listeners = m_listeners;
     for (const auto& [id, listener] : listeners) {
         if (listener) {
@@ -1207,12 +1244,84 @@ std::array<double, 3> AnalyzeSession::effective_thresholds() const
     if (!m_view.auto_thresholds || !m_estimate || m_estimate->stc.data.size() == 0) {
         return m_view.thresholds;
     }
+    // The percentiles of millions of values are computed once per estimate, not in every frame of playback
+    if (m_autoThresholds && m_autoThresholds->first == m_estimate->stc.data.data()) {
+        return m_autoThresholds->second;
+    }
     const Eigen::MatrixXd magnitude = m_estimate->stc.data.cwiseAbs();
     std::vector<double> values(magnitude.data(), magnitude.data() + magnitude.size());
     const double low = quantile(values, 0.96);
     const double mid = quantile(values, 0.975);
     const double high = quantile(values, 0.9995);
+    m_autoThresholds.emplace(m_estimate->stc.data.data(), std::array<double, 3>{low, mid, high});
     return {low, mid, high};
+}
+
+//=============================================================================================================
+
+std::optional<AnalyzeTimeline> AnalyzeSession::timeline() const
+{
+    if (m_estimate && m_estimate->stc.times.size() > 0) {
+        const SourceEstimate& stc = m_estimate->stc;
+        const double tstep = stc.times.size() > 1 ? static_cast<double>(stc.times(1) - stc.times(0)) : static_cast<double>(stc.tstep);
+        return AnalyzeTimeline{static_cast<double>(stc.times(0)), static_cast<double>(stc.times(stc.times.size() - 1)), tstep, "estimate"};
+    }
+    if (const File* evoked = latest(AnalyzeFileKind::Evoked)) {
+        const std::vector<Evoked>& conditions = evoked->content->evoked->evoked;
+        const std::size_t condition = std::clamp<std::size_t>(static_cast<std::size_t>(std::max(m_view.condition, 0)), 0, conditions.empty() ? 0 : conditions.size() - 1);
+        if (!conditions.empty() && conditions[condition].times.size() > 1) {
+            const Eigen::RowVectorXf& times = conditions[condition].times;
+            return AnalyzeTimeline{static_cast<double>(times(0)), static_cast<double>(times(times.size() - 1)), static_cast<double>(times(1) - times(0)), "evoked"};
+        }
+    }
+    return std::nullopt;
+}
+
+//=============================================================================================================
+
+bool AnalyzeSession::advance_playback(double elapsed)
+{
+    if (!m_view.playing) {
+        return false;
+    }
+    const std::optional<AnalyzeTimeline> times = timeline();
+    if (!times) {
+        m_view.playing = false;
+    } else {
+        const AnalyzePlaybackStep step = analyze_playback_step(m_view, *times, elapsed);
+        m_view.time = step.time;
+        m_view.playing = !step.ended;
+    }
+    notify(Change::View);
+    return true;
+}
+
+//=============================================================================================================
+
+Expected<AnalyzeSession::EstimateState> AnalyzeSession::show_estimate_file(const std::string& id)
+{
+    const File* chosen = file(id);
+    if (chosen == nullptr) {
+        return fail(ErrorCode::NotFound, "no file '{}' is open", id);
+    }
+    if (chosen->content->kind != AnalyzeFileKind::SourceEstimate) {
+        return fail(ErrorCode::InvalidArgument, "{} is no source estimate", utf8_from_path(chosen->content->path.filename()));
+    }
+    if (m_morphShown) {
+        return fail(ErrorCode::InvalidArgument, "a morph to {} is shown", m_subject.name);
+    }
+    EstimateState replaced;
+    replaced.estimate = m_estimate;
+    replaced.labels = m_labels;
+    replaced.pick = m_pick;
+    replaced.view = m_view;
+    if (Expected<void> loaded = load_estimate_files(*chosen); !loaded) {
+        return std::unexpected(loaded.error());
+    }
+    if (replaced.labels) {
+        notify(Change::Labels);
+    }
+    return replaced;
 }
 
 //=============================================================================================================
