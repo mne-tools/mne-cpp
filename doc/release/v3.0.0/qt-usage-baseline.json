@@ -223,7 +223,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 296,
+      "files": 297,
       "modules": []
     },
     "viz/backends/qt": {
@@ -2196,59 +2196,12 @@
       "test_wasm_multi_pass": "QRhi on WebAssembly (WebGL)"
     },
     "summary": {
-      "units": 342,
+      "units": 344,
       "with_qt": [
-        "test_anonymize_paths",
-        "test_api_registry",
-        "test_atlas_lookup",
-        "test_batch_processor",
-        "test_description_parser",
         "test_doc_shots",
-        "test_edf2fiff_rwr",
-        "test_electrode_object",
-        "test_epochs",
-        "test_fiffsimulator_ssp",
-        "test_geometryinfo",
-        "test_label_utils",
-        "test_mesh_interpolation",
-        "test_mne_anonymize",
-        "test_mne_compute_raw_inverse",
-        "test_mne_flash_bem",
-        "test_mne_mcp",
-        "test_mne_setup_mri",
-        "test_mne_surf2bem",
-        "test_mne_watershed_bem",
         "test_project_resume_layout",
-        "test_report",
-        "test_rt_server_fiff_replay",
-        "test_scan2x_references",
-        "test_scan_headless",
-        "test_scan_session",
-        "test_scan_window",
-        "test_sensor_field_mapper",
-        "test_sensor_streaming",
-        "test_setup_forward_model",
-        "test_source_streaming",
-        "test_surface_checks",
-        "test_tool_check_eeg_locations",
-        "test_tool_compute_pipeline",
-        "test_tool_conversion_extended",
-        "test_tool_conversion_functions",
-        "test_tool_data_pipeline",
-        "test_tool_exit_codes",
-        "test_tool_forward_surface",
-        "test_tool_info_helpers",
-        "test_tool_inverse_computation",
-        "test_tool_inverse_estimates",
-        "test_tool_inverse_operator",
-        "test_tool_list_source_space",
-        "test_tool_preproc_helpers",
-        "test_tool_preprocessing",
-        "test_tool_screenshot_regression",
-        "test_tool_show_fiff",
         "test_viz_backend_conformance",
         "test_viz_brain_placement_renderers",
-        "test_viz_brain_scene_integration",
         "test_viz_qt_brainsurface",
         "test_viz_qt_headless",
         "test_viz_qt_render_surface_view",
@@ -2257,60 +2210,12 @@
         "test_viz_qt_viewers2",
         "test_viz_qt_viewers3",
         "test_viz_qt_viewstate",
-        "test_viz_render",
         "test_wasm_multi_draw",
         "test_wasm_multi_pass"
       ],
       "qt_test": [
-        "test_anonymize_paths",
-        "test_api_registry",
-        "test_atlas_lookup",
-        "test_batch_processor",
-        "test_description_parser",
         "test_doc_shots",
-        "test_edf2fiff_rwr",
-        "test_electrode_object",
-        "test_epochs",
-        "test_fiffsimulator_ssp",
-        "test_geometryinfo",
-        "test_label_utils",
-        "test_mesh_interpolation",
-        "test_mne_anonymize",
-        "test_mne_compute_raw_inverse",
-        "test_mne_flash_bem",
-        "test_mne_mcp",
-        "test_mne_setup_mri",
-        "test_mne_surf2bem",
-        "test_mne_watershed_bem",
         "test_project_resume_layout",
-        "test_report",
-        "test_rt_server_fiff_replay",
-        "test_scan2x_references",
-        "test_scan_headless",
-        "test_scan_session",
-        "test_scan_window",
-        "test_sensor_field_mapper",
-        "test_sensor_streaming",
-        "test_setup_forward_model",
-        "test_source_streaming",
-        "test_surface_checks",
-        "test_tool_check_eeg_locations",
-        "test_tool_compute_pipeline",
-        "test_tool_conversion_extended",
-        "test_tool_conversion_functions",
-        "test_tool_data_pipeline",
-        "test_tool_exit_codes",
-        "test_tool_forward_surface",
-        "test_tool_info_helpers",
-        "test_tool_inverse_computation",
-        "test_tool_inverse_estimates",
-        "test_tool_inverse_operator",
-        "test_tool_list_source_space",
-        "test_tool_preproc_helpers",
-        "test_tool_preprocessing",
-        "test_tool_screenshot_regression",
-        "test_tool_show_fiff",
-        "test_viz_brain_scene_integration",
         "test_viz_qt_brainsurface",
         "test_viz_qt_headless",
         "test_viz_qt_render_surface_view",
@@ -2318,11 +2223,10 @@
         "test_viz_qt_viewers",
         "test_viz_qt_viewers2",
         "test_viz_qt_viewers3",
-        "test_viz_qt_viewstate",
-        "test_viz_render"
+        "test_viz_qt_viewstate"
       ],
-      "tokens": 13830,
-      "testing_tokens": 7240
+      "tokens": 3059,
+      "testing_tokens": 1440
     },
     "units": {
       "test_acq_acquisition_device": {
@@ -2461,6 +2365,14 @@
         "qt_test": false,
         "modules": []
       },
+      "test_analyze_view": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
       "test_analyze_window": {
         "tokens": 0,
         "by_category": {},
@@ -2486,22 +2398,12 @@
         "modules": []
       },
       "test_anonymize_paths": {
-        "tokens": 45,
-        "by_category": {
-          "files": 5,
-          "global": 1,
-          "logging": 1,
-          "objects_signals": 5,
-          "strings": 11,
-          "testing": 22
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_anonymize_window": {
         "tokens": 0,
@@ -2512,38 +2414,20 @@
         "modules": []
       },
       "test_api_registry": {
-        "tokens": 42,
-        "by_category": {
-          "files": 6,
-          "json": 15,
-          "objects_signals": 3,
-          "strings": 9,
-          "testing": 9
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_atlas_lookup": {
-        "tokens": 33,
-        "by_category": {
-          "files": 4,
-          "global": 1,
-          "objects_signals": 3,
-          "strings": 5,
-          "testing": 20
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_base_byte_stream": {
         "tokens": 0,
@@ -2690,21 +2574,12 @@
         "modules": []
       },
       "test_batch_processor": {
-        "tokens": 86,
-        "by_category": {
-          "files": 18,
-          "global": 1,
-          "objects_signals": 4,
-          "strings": 15,
-          "testing": 48
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_beamformer": {
         "tokens": 0,
@@ -2955,21 +2830,12 @@
         "modules": []
       },
       "test_description_parser": {
-        "tokens": 246,
-        "by_category": {
-          "files": 11,
-          "global": 15,
-          "objects_signals": 3,
-          "strings": 50,
-          "testing": 167
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_dipole_fit": {
         "tokens": 0,
@@ -3268,39 +3134,20 @@
         "modules": []
       },
       "test_edf2fiff_rwr": {
-        "tokens": 76,
-        "by_category": {
-          "containers": 1,
-          "files": 14,
-          "global": 6,
-          "objects_signals": 5,
-          "strings": 24,
-          "testing": 26
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_electrode_object": {
-        "tokens": 58,
-        "by_category": {
-          "global": 4,
-          "objects_signals": 3,
-          "strings": 8,
-          "testing": 43
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Gui",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_engine_api": {
         "tokens": 0,
@@ -3487,20 +3334,12 @@
         "modules": []
       },
       "test_epochs": {
-        "tokens": 58,
-        "by_category": {
-          "containers": 5,
-          "objects_signals": 3,
-          "strings": 1,
-          "testing": 49
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_field_map": {
         "tokens": 0,
@@ -3615,21 +3454,12 @@
         "modules": []
       },
       "test_fiffsimulator_ssp": {
-        "tokens": 40,
-        "by_category": {
-          "files": 4,
-          "global": 1,
-          "objects_signals": 3,
-          "strings": 11,
-          "testing": 21
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_filter_data": {
         "tokens": 0,
@@ -3840,19 +3670,12 @@
         "modules": []
       },
       "test_geometryinfo": {
-        "tokens": 36,
-        "by_category": {
-          "global": 4,
-          "objects_signals": 6,
-          "testing": 26
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_hpi_data_updater": {
         "tokens": 0,
@@ -4055,18 +3878,12 @@
         "modules": []
       },
       "test_label_utils": {
-        "tokens": 37,
-        "by_category": {
-          "objects_signals": 3,
-          "testing": 34
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_lcmv_python": {
         "tokens": 0,
@@ -4133,20 +3950,12 @@
         "modules": []
       },
       "test_mesh_interpolation": {
-        "tokens": 20,
-        "by_category": {
-          "containers": 1,
-          "global": 3,
-          "objects_signals": 6,
-          "testing": 10
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_ml_csp": {
         "tokens": 0,
@@ -4301,43 +4110,20 @@
         "modules": []
       },
       "test_mne_anonymize": {
-        "tokens": 639,
-        "by_category": {
-          "containers": 1,
-          "files": 74,
-          "global": 7,
-          "json": 16,
-          "objects_signals": 13,
-          "regex": 6,
-          "smart_pointers": 1,
-          "strings": 150,
-          "testing": 350,
-          "time": 21
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_mne_compute_raw_inverse": {
-        "tokens": 228,
-        "by_category": {
-          "files": 27,
-          "global": 13,
-          "objects_signals": 7,
-          "strings": 96,
-          "testing": 85
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_mne_data_types": {
         "tokens": 0,
@@ -4356,22 +4142,12 @@
         "modules": []
       },
       "test_mne_flash_bem": {
-        "tokens": 263,
-        "by_category": {
-          "containers": 3,
-          "files": 43,
-          "global": 6,
-          "objects_signals": 4,
-          "strings": 101,
-          "testing": 106
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_mne_forward_ops": {
         "tokens": 0,
@@ -4422,21 +4198,12 @@
         "modules": []
       },
       "test_mne_mcp": {
-        "tokens": 529,
-        "by_category": {
-          "files": 19,
-          "global": 4,
-          "objects_signals": 7,
-          "strings": 26,
-          "testing": 473
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 2,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_mne_projections": {
         "tokens": 0,
@@ -4447,22 +4214,12 @@
         "modules": []
       },
       "test_mne_setup_mri": {
-        "tokens": 217,
-        "by_category": {
-          "containers": 8,
-          "files": 55,
-          "global": 9,
-          "objects_signals": 4,
-          "strings": 75,
-          "testing": 66
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_mne_source_analysis": {
         "tokens": 0,
@@ -4481,22 +4238,12 @@
         "modules": []
       },
       "test_mne_surf2bem": {
-        "tokens": 238,
-        "by_category": {
-          "containers": 4,
-          "files": 41,
-          "global": 12,
-          "objects_signals": 5,
-          "strings": 81,
-          "testing": 95
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_mne_test": {
         "tokens": 0,
@@ -4515,22 +4262,12 @@
         "modules": []
       },
       "test_mne_watershed_bem": {
-        "tokens": 230,
-        "by_category": {
-          "containers": 1,
-          "files": 53,
-          "global": 8,
-          "objects_signals": 4,
-          "strings": 76,
-          "testing": 88
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_mri_io": {
         "tokens": 0,
@@ -4648,19 +4385,12 @@
         "modules": []
       },
       "test_report": {
-        "tokens": 71,
-        "by_category": {
-          "files": 2,
-          "objects_signals": 3,
-          "testing": 66
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_resolution_matrix": {
         "tokens": 0,
@@ -4671,25 +4401,12 @@
         "modules": []
       },
       "test_rt_server_fiff_replay": {
-        "tokens": 493,
-        "by_category": {
-          "files": 23,
-          "global": 69,
-          "json": 11,
-          "objects_signals": 6,
-          "regex": 5,
-          "strings": 179,
-          "testing": 198,
-          "threads": 1,
-          "time": 1
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_rtserver_commands": {
         "tokens": 0,
@@ -4708,120 +4425,60 @@
         "modules": []
       },
       "test_scan2x_references": {
-        "tokens": 71,
-        "by_category": {
-          "files": 2,
-          "global": 1,
-          "objects_signals": 3,
-          "strings": 4,
-          "testing": 61
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_scan_headless": {
-        "tokens": 44,
-        "by_category": {
-          "files": 2,
-          "logging": 1,
-          "objects_signals": 6,
-          "testing": 35
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_scan_session": {
-        "tokens": 276,
-        "by_category": {
-          "files": 6,
-          "global": 1,
-          "objects_signals": 6,
-          "strings": 2,
-          "testing": 261
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_scan_window": {
-        "tokens": 308,
-        "by_category": {
-          "files": 1,
-          "logging": 1,
-          "objects_signals": 4,
-          "testing": 302
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_sensor_field_mapper": {
-        "tokens": 96,
-        "by_category": {
-          "global": 9,
-          "gui": 4,
-          "objects_signals": 6,
-          "strings": 10,
-          "testing": 67
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Gui",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_sensor_streaming": {
-        "tokens": 112,
-        "by_category": {
-          "containers": 30,
-          "global": 2,
-          "objects_signals": 20,
-          "testing": 60
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_setup_forward_model": {
-        "tokens": 183,
-        "by_category": {
-          "files": 44,
-          "objects_signals": 3,
-          "strings": 41,
-          "testing": 95
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_signalModel": {
         "tokens": 0,
@@ -4856,21 +4513,12 @@
         "modules": []
       },
       "test_source_streaming": {
-        "tokens": 75,
-        "by_category": {
-          "containers": 21,
-          "global": 7,
-          "objects_signals": 16,
-          "strings": 5,
-          "testing": 26
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_source_token": {
         "tokens": 0,
@@ -4905,20 +4553,12 @@
         "modules": []
       },
       "test_surface_checks": {
-        "tokens": 22,
-        "by_category": {
-          "files": 1,
-          "objects_signals": 4,
-          "strings": 3,
-          "testing": 14
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_surface_laplacian": {
         "tokens": 0,
@@ -4937,117 +4577,52 @@
         "modules": []
       },
       "test_tool_check_eeg_locations": {
-        "tokens": 139,
-        "by_category": {
-          "containers": 1,
-          "files": 10,
-          "global": 3,
-          "json": 19,
-          "objects_signals": 5,
-          "strings": 29,
-          "testing": 72
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_tool_compute_pipeline": {
-        "tokens": 156,
-        "by_category": {
-          "files": 40,
-          "global": 11,
-          "objects_signals": 4,
-          "strings": 48,
-          "testing": 53
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_tool_conversion_extended": {
-        "tokens": 508,
-        "by_category": {
-          "containers": 2,
-          "files": 79,
-          "global": 45,
-          "json": 19,
-          "objects_signals": 4,
-          "strings": 76,
-          "testing": 283
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_tool_conversion_functions": {
-        "tokens": 290,
-        "by_category": {
-          "files": 72,
-          "global": 11,
-          "objects_signals": 4,
-          "strings": 34,
-          "testing": 169
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_tool_data_pipeline": {
-        "tokens": 1569,
-        "by_category": {
-          "containers": 4,
-          "files": 308,
-          "global": 155,
-          "gui": 14,
-          "objects_signals": 4,
-          "other": 3,
-          "regex": 2,
-          "strings": 393,
-          "testing": 686
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Gui",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_tool_exit_codes": {
-        "tokens": 291,
-        "by_category": {
-          "containers": 7,
-          "files": 41,
-          "global": 33,
-          "objects_signals": 9,
-          "regex": 2,
-          "strings": 113,
-          "testing": 86
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_tool_forward_generation": {
         "tokens": 0,
@@ -5058,182 +4633,84 @@
         "modules": []
       },
       "test_tool_forward_surface": {
-        "tokens": 222,
-        "by_category": {
-          "containers": 8,
-          "files": 34,
-          "global": 21,
-          "objects_signals": 4,
-          "strings": 66,
-          "testing": 89
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_tool_info_helpers": {
-        "tokens": 172,
-        "by_category": {
-          "containers": 8,
-          "files": 9,
-          "global": 4,
-          "json": 13,
-          "objects_signals": 4,
-          "strings": 84,
-          "testing": 50
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_tool_inverse_computation": {
-        "tokens": 146,
-        "by_category": {
-          "files": 19,
-          "global": 25,
-          "objects_signals": 4,
-          "strings": 22,
-          "testing": 76
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_tool_inverse_estimates": {
-        "tokens": 232,
-        "by_category": {
-          "files": 29,
-          "global": 22,
-          "objects_signals": 4,
-          "regex": 1,
-          "strings": 71,
-          "testing": 105
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_tool_inverse_operator": {
-        "tokens": 255,
-        "by_category": {
-          "files": 19,
-          "global": 29,
-          "logging": 1,
-          "objects_signals": 5,
-          "strings": 90,
-          "testing": 111
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_tool_list_source_space": {
-        "tokens": 29,
-        "by_category": {
-          "files": 3,
-          "global": 8,
-          "objects_signals": 4,
-          "strings": 8,
-          "testing": 6
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_tool_preproc_helpers": {
-        "tokens": 570,
-        "by_category": {
-          "files": 99,
-          "global": 19,
-          "json": 15,
-          "objects_signals": 4,
-          "strings": 113,
-          "testing": 320
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_tool_preprocessing": {
-        "tokens": 99,
-        "by_category": {
-          "files": 4,
-          "global": 37,
-          "objects_signals": 4,
-          "strings": 24,
-          "testing": 30
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_tool_screenshot_regression": {
-        "tokens": 239,
-        "by_category": {
-          "files": 12,
-          "global": 20,
-          "objects_signals": 4,
-          "regex": 2,
-          "strings": 142,
-          "testing": 59
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_tool_show_fiff": {
-        "tokens": 286,
-        "by_category": {
-          "files": 32,
-          "global": 36,
-          "json": 37,
-          "objects_signals": 4,
-          "strings": 56,
-          "testing": 121
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_tool_smoke": {
         "tokens": 0,
@@ -5307,22 +4784,12 @@
         ]
       },
       "test_viz_brain_scene_integration": {
-        "tokens": 502,
-        "by_category": {
-          "containers": 19,
-          "files": 10,
-          "global": 17,
-          "objects_signals": 31,
-          "strings": 36,
-          "testing": 389
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_viz_brain_scene_view": {
         "tokens": 0,
@@ -5341,6 +4808,14 @@
         "modules": []
       },
       "test_viz_charts": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_viz_colormap_python": {
         "tokens": 0,
         "by_category": {},
         "files": 1,
@@ -5551,24 +5026,12 @@
         "modules": []
       },
       "test_viz_render": {
-        "tokens": 194,
-        "by_category": {
-          "files": 3,
-          "global": 5,
-          "gui": 3,
-          "objects_signals": 3,
-          "other": 2,
-          "strings": 6,
-          "testing": 172
-        },
+        "tokens": 0,
+        "by_category": {},
         "files": 1,
-        "qt_files": 1,
-        "qt_test": true,
-        "modules": [
-          "Core",
-          "Gui",
-          "Test"
-        ]
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
       },
       "test_viz_sdl": {
         "tokens": 0,

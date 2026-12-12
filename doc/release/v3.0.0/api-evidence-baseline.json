@@ -4,7 +4,7 @@
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
     "exported_classes": 561,
-    "exported_free_functions": 419,
+    "exported_free_functions": 422,
     "registered_classes": 825,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
@@ -1985,7 +1985,22 @@
       "library": "viz"
     },
     {
+      "name": "colormap_names",
+      "header": "viz/figures/colormap.h",
+      "library": "viz"
+    },
+    {
       "name": "colormap_from_name",
+      "header": "viz/figures/colormap.h",
+      "library": "viz"
+    },
+    {
+      "name": "colormap_name",
+      "header": "viz/figures/colormap.h",
+      "library": "viz"
+    },
+    {
+      "name": "colormap_stops",
       "header": "viz/figures/colormap.h",
       "library": "viz"
     },

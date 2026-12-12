@@ -2,8 +2,8 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_visual_assets.py",
   "summary": {
-    "manifest_shots": 66,
-    "referenced_images": 66,
+    "manifest_shots": 82,
+    "referenced_images": 82,
     "referenced_without_producer": 0,
     "produced_without_consumer": 0,
     "implemented_kinds": [
@@ -134,6 +134,18 @@
       ]
     },
     {
+      "id": "mne-analyze/bem-layers",
+      "kind": "mne_analyze_window",
+      "size": [
+        900,
+        700
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
       "id": "mne-analyze/brain",
       "kind": "mne_analyze_window",
       "size": [
@@ -151,6 +163,30 @@
       "size": [
         900,
         700
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/colormap-selector",
+      "kind": "mne_analyze_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/colormap-selector-dark",
+      "kind": "mne_analyze_window",
+      "size": [
+        1440,
+        900
       ],
       "producer": "implemented",
       "consumers": [
@@ -191,6 +227,18 @@
       "producer": "implemented",
       "consumers": [
         "doc/website/docs/manual/analyze-files.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/digitizer-kinds",
+      "kind": "mne_analyze_window",
+      "size": [
+        900,
+        700
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
       ]
     },
     {
@@ -239,6 +287,90 @@
       "producer": "implemented",
       "consumers": [
         "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/field-helmet",
+      "kind": "mne_analyze_window",
+      "size": [
+        900,
+        700
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/field-scalp-eeg",
+      "kind": "mne_analyze_window",
+      "size": [
+        900,
+        700
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/field-scalp-meg",
+      "kind": "mne_analyze_window",
+      "size": [
+        900,
+        700
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/inspect-bem-dark",
+      "kind": "mne_analyze_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze-files.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/inspect-electrodes-dark",
+      "kind": "mne_analyze_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze-files.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/inspect-mri",
+      "kind": "mne_analyze_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze-files.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/inspect-raw",
+      "kind": "mne_analyze_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze-files.mdx"
       ]
     },
     {
@@ -307,6 +439,30 @@
       "size": [
         900,
         700
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/network",
+      "kind": "mne_analyze_window",
+      "size": [
+        900,
+        700
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/playback",
+      "kind": "mne_analyze_window",
+      "size": [
+        1440,
+        900
       ],
       "producer": "implemented",
       "consumers": [
@@ -463,6 +619,42 @@
       "size": [
         1440,
         900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/surface-anatomical",
+      "kind": "mne_analyze_window",
+      "size": [
+        900,
+        700
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/surface-sphere",
+      "kind": "mne_analyze_window",
+      "size": [
+        900,
+        700
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/analyze.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze/views",
+      "kind": "mne_analyze_window",
+      "size": [
+        900,
+        700
       ],
       "producer": "implemented",
       "consumers": [

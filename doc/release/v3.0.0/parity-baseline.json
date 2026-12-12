@@ -59,6 +59,7 @@
         "test_analyze_core",
         "test_analyze_dipoles",
         "test_analyze_headless",
+        "test_analyze_view",
         "test_anonymize_core",
         "test_beamformer_python",
         "test_bids",
@@ -135,9 +136,13 @@
         "test_tool_inverse_estimates",
         "test_tool_inverse_operator",
         "test_tool_list_source_space",
-        "test_tool_preproc_helpers"
+        "test_tool_preproc_helpers",
+        "test_viz_colormap_python"
       ],
       "cross-validated-live": [
+        "test_acq_devices",
+        "test_acq_dlpack_export",
+        "test_acq_fiff_recorder",
         "test_crossval_covariance",
         "test_ml_model_trainer",
         "test_mne_compute_raw_inverse",
@@ -153,7 +158,13 @@
   "percent_claims": [
     {
       "path": "doc/website/docs/manual/analyze.mdx",
-      "line": 364,
+      "line": 168,
+      "text": "MNE-Python within 0.1 %",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/website/docs/manual/analyze.mdx",
+      "line": 445,
       "text": "95 % confidence ellipsoid. The defaults are MNE-Python",
       "status": "unsupported"
     },
@@ -165,12 +176,6 @@
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 306,
-      "text": "100% line in the local coverage build, oracle values from MNE-Python",
-      "status": "unsupported"
-    },
-    {
-      "path": "doc/dev-notes/v3.0.0-requirements.md",
       "line": 307,
       "text": "100% line in the local coverage build, oracle values from MNE-Python",
       "status": "unsupported"
@@ -178,6 +183,12 @@
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
       "line": 308,
+      "text": "100% line in the local coverage build, oracle values from MNE-Python",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/dev-notes/v3.0.0-requirements.md",
+      "line": 309,
       "text": "98.4% in the local coverage build; oracle values from MNE-Python",
       "status": "unsupported"
     }

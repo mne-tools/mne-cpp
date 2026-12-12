@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 342,
+    "directories": 344,
     "registration": {
-      "unconditional": 335,
+      "unconditional": 337,
       "conditional": 4,
       "unregistered": 3
     },
@@ -19,11 +19,11 @@
     "requirements": {
       "freesurfer": 4,
       "python": 14,
-      "sample-data": 35,
+      "sample-data": 36,
       "test-data": 124
     },
-    "gui": 8,
-    "with_qskip": 100,
+    "gui": 6,
+    "with_qskip": 101,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -46,6 +46,7 @@
           "test_analyze_core",
           "test_analyze_dipoles",
           "test_analyze_headless",
+          "test_analyze_view",
           "test_analyze_window",
           "test_anonymize_core",
           "test_anonymize_headless",
@@ -177,6 +178,7 @@
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
           "test_viz_charts",
+          "test_viz_colormap_python",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -372,6 +374,7 @@
           "test_analyze_core",
           "test_analyze_dipoles",
           "test_analyze_headless",
+          "test_analyze_view",
           "test_analyze_window",
           "test_anonymize_core",
           "test_anonymize_headless",
@@ -503,6 +506,7 @@
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
           "test_viz_charts",
+          "test_viz_colormap_python",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -698,6 +702,7 @@
           "test_analyze_core",
           "test_analyze_dipoles",
           "test_analyze_headless",
+          "test_analyze_view",
           "test_analyze_window",
           "test_anonymize_core",
           "test_anonymize_headless",
@@ -829,6 +834,7 @@
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
           "test_viz_charts",
+          "test_viz_colormap_python",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -1024,6 +1030,7 @@
           "test_analyze_core",
           "test_analyze_dipoles",
           "test_analyze_headless",
+          "test_analyze_view",
           "test_analyze_window",
           "test_anonymize_core",
           "test_anonymize_headless",
@@ -1155,6 +1162,7 @@
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
           "test_viz_charts",
+          "test_viz_colormap_python",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -1350,6 +1358,7 @@
           "test_analyze_core",
           "test_analyze_dipoles",
           "test_analyze_headless",
+          "test_analyze_view",
           "test_analyze_window",
           "test_anonymize_core",
           "test_anonymize_headless",
@@ -1481,6 +1490,7 @@
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
           "test_viz_charts",
+          "test_viz_colormap_python",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -1676,6 +1686,7 @@
           "test_analyze_core",
           "test_analyze_dipoles",
           "test_analyze_headless",
+          "test_analyze_view",
           "test_analyze_window",
           "test_anonymize_core",
           "test_anonymize_headless",
@@ -1807,6 +1818,7 @@
           "test_viz_brain_scene_integration",
           "test_viz_brain_scene_view",
           "test_viz_charts",
+          "test_viz_colormap_python",
           "test_viz_qt_render_surface_view",
           "test_viz_raw_stream_browser",
           "test_viz_sdl",
@@ -2089,7 +2101,7 @@
       ],
       "gui": false,
       "qskip_sites": 18,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "run",
@@ -2123,7 +2135,7 @@
       ],
       "gui": false,
       "qskip_sites": 2,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "absent",
@@ -2157,7 +2169,7 @@
       ],
       "gui": false,
       "qskip_sites": 3,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "absent",
@@ -2229,7 +2241,7 @@
       ],
       "gui": false,
       "qskip_sites": 3,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "run",
@@ -2571,7 +2583,7 @@
       ],
       "gui": false,
       "qskip_sites": 1,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "absent",
@@ -2612,6 +2624,42 @@
       ],
       "gui": false,
       "qskip_sites": 0,
+      "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_analyze_view",
+      "cmake": "src/tests/test_analyze_view/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_analyze_view"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 600,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 4,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
@@ -2724,7 +2772,7 @@
       ],
       "gui": false,
       "qskip_sites": 0,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "absent",
@@ -2824,7 +2872,7 @@
       ],
       "timeout": 60,
       "requirements": [],
-      "gui": true,
+      "gui": false,
       "qskip_sites": 0,
       "spawns_processes": false,
       "ci_excluded_on": [],
@@ -3112,7 +3160,7 @@
       "requirements": [],
       "gui": false,
       "qskip_sites": 0,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "run",
@@ -3179,7 +3227,7 @@
       "requirements": [],
       "gui": false,
       "qskip_sites": 4,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "run",
@@ -3285,7 +3333,7 @@
       "requirements": [],
       "gui": false,
       "qskip_sites": 0,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "absent",
@@ -3422,7 +3470,7 @@
       "requirements": [],
       "gui": false,
       "qskip_sites": 2,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "run",
@@ -3756,7 +3804,7 @@
       ],
       "gui": false,
       "qskip_sites": 0,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "absent",
@@ -6102,7 +6150,7 @@
       "requirements": [],
       "gui": false,
       "qskip_sites": 0,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "absent",
@@ -7438,7 +7486,7 @@
       "requirements": [
         "sample-data"
       ],
-      "gui": true,
+      "gui": false,
       "qskip_sites": 1,
       "spawns_processes": false,
       "ci_excluded_on": [],
@@ -10026,7 +10074,7 @@
       "requirements": [],
       "gui": false,
       "qskip_sites": 18,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "run",
@@ -10209,7 +10257,7 @@
       "requirements": [],
       "gui": false,
       "qskip_sites": 0,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "run",
@@ -10241,7 +10289,7 @@
       "requirements": [],
       "gui": false,
       "qskip_sites": 0,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "absent",
@@ -10275,7 +10323,7 @@
       ],
       "gui": false,
       "qskip_sites": 2,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "run",
@@ -10309,7 +10357,7 @@
       ],
       "gui": false,
       "qskip_sites": 7,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "run",
@@ -10342,7 +10390,7 @@
       "requirements": [],
       "gui": false,
       "qskip_sites": 2,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "run",
@@ -11746,7 +11794,7 @@
       ],
       "gui": false,
       "qskip_sites": 2,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "absent",
@@ -11813,8 +11861,8 @@
         "sample-data"
       ],
       "gui": false,
-      "qskip_sites": 15,
-      "spawns_processes": false,
+      "qskip_sites": 16,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "absent",
@@ -13373,6 +13421,39 @@
         "test_viz_charts"
       ],
       "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_viz_colormap_python",
+      "cmake": "src/tests/test_viz_colormap_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_viz_colormap_python"
+      ],
+      "labels": [
+        "parity",
         "unit"
       ],
       "timeout": 60,
