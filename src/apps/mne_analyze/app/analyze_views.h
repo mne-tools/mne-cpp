@@ -332,6 +332,47 @@ private:
 
 //=============================================================================================================
 /**
+ * @brief The empty state of a view that has nothing to show yet: what it shows and how to fill it, e.g. the brain
+ * without a subject.
+ *
+ * @since 3.0.0
+ */
+class AnalyzeEmptyFigure : public viz::SceneFigure
+{
+public:
+    AnalyzeEmptyFigure();
+
+    /** @param[in] theme    The window's theme. */
+    void set_theme(const viz::Theme& theme);
+
+    /**
+     * @param[in] icon      What the view shows.
+     * @param[in] title     E.g. "No subject".
+     * @param[in] hint      What fills it.
+     */
+    void set_text(viz::Icon icon, std::string title, std::string hint);
+
+    /** @return The title shown. */
+    [[nodiscard]] const std::string& title() const
+    {
+        return m_title;
+    }
+
+    viz::Rect bounds() const override;
+    void draw(viz::Canvas& canvas, const viz::TextMetrics& metrics, const viz::Font& font) const override;
+    void resize(double width, double height) override;
+
+private:
+    viz::Theme m_theme;
+    viz::Icon m_icon = viz::Icon::Brain;
+    std::string m_title;
+    std::string m_hint;
+    double m_width = 400.0;
+    double m_height = 300.0;
+};
+
+//=============================================================================================================
+/**
  * @brief Playback of the time course: play and pause, the time shown, the speed (0.25 to 4), real time and loop, and a
  * timeline to scrub - the largest |value| of the estimate over its sources at each time (else of the gradiometers
  * of the evoked responses), the stimulus and the time shown as a cursor. Each control runs analyze.view.playback; a

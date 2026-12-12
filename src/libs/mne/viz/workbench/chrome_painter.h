@@ -461,6 +461,20 @@ public:
 
     //=========================================================================================================
     /**
+     * Draws the empty state of a view: an icon in a soft accent circle, a title and a hint wrapped to the width,
+     * centred in the view, so a view without content says what it shows and how to fill it.
+     *
+     * @param[in] rect      The view.
+     * @param[in] icon      What the view shows.
+     * @param[in] title     E.g. "No MRI".
+     * @param[in] hint      What fills it, e.g. "Open a subject or an MRI volume"; empty for none.
+     *
+     * @since 3.0.0
+     */
+    void empty_state(const Rect& rect, Icon icon, std::string_view title, std::string_view hint) const;
+
+    //=========================================================================================================
+    /**
      * Draws a thin progress or level bar.
      *
      * @param[in] rect      The bar.

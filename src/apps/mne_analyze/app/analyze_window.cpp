@@ -53,7 +53,7 @@ namespace
 /** The layout of every view: the file inspector, the brain with the multimodal scene, the MRI over the responses; each
  *  step shows some of them (step_layouts()). */
 constexpr const char* kLayout = R"({"version": 1, "focus": "brain", "maximised": "", "detached": [],
- "root": {"split": "horizontal", "weights": [0.24, 0.43, 0.33], "children": [
+ "root": {"split": "horizontal", "weights": [0.3, 0.4, 0.3], "children": [
    {"tabs": ["files"], "active": 0},
    {"tabs": ["brain", "inspect", "raw"], "active": 0},
    {"split": "vertical", "weights": [0.52, 0.48], "children": [{"tabs": ["mri"], "active": 0}, {"tabs": ["evoked", "labels", "dipoles"], "active": 0}]}]}})";
@@ -229,11 +229,15 @@ AnalyzeWindow::AnalyzeWindow(ApplicationFrame& frame, Application& application, 
     m_dipoleView = std::make_unique<FigureView>(*m_dipoleFigure, m_theme);
     m_cookbook = std::make_unique<AnalyzeCookbookFigure>(session);
     m_cookbookView = std::make_unique<FigureView>(*m_cookbook, m_theme);
+    m_brainEmpty = std::make_unique<AnalyzeEmptyFigure>();
+    m_brainEmptyView = std::make_unique<FigureView>(*m_brainEmpty, m_theme);
+    m_multimodalEmpty = std::make_unique<AnalyzeEmptyFigure>();
+    m_multimodalEmptyView = std::make_unique<FigureView>(*m_multimodalEmpty, m_theme);
     m_timeline = std::make_unique<AnalyzeTimelineFigure>(session);
     m_timelineView = std::make_unique<FigureView>(*m_timeline, inspector_theme(m_theme));
     m_structure = std::make_shared<AnalyzeStructurePanel>();
     m_structureView = std::make_unique<PanelView>(m_structure, inspector_theme(m_theme));
-    for (RenderSurfaceClient* client : std::initializer_list<RenderSurfaceClient*>{m_mriView.get(), m_evokedView.get(), m_labelView.get(), m_dipoleView.get(), m_structureView.get(), m_cookbookView.get(), m_timelineView.get()}) {
+    for (RenderSurfaceClient* client : std::initializer_list<RenderSurfaceClient*>{m_mriView.get(), m_evokedView.get(), m_labelView.get(), m_dipoleView.get(), m_structureView.get(), m_cookbookView.get(), m_timelineView.get(), m_brainEmptyView.get(), m_multimodalEmptyView.get()}) {
         client->set_text_metrics(&frame.text_metrics());
     }
 
@@ -470,6 +474,7 @@ void AnalyzeWindow::on_change(AnalyzeSession::Change change)
             break;
     }
     m_shownView = m_session.view();
+    update_scene_tiles();
     update_identity();
     update_steps();
     update_welcome();
@@ -491,6 +496,13 @@ void AnalyzeWindow::apply_theme(const Theme& theme)
     m_labelFigure->set_theme(theme);
     m_dipoleView->set_theme(theme);
     m_dipoleFigure->set_theme(theme);
+    for (AnalyzeEmptyFigure* empty : {m_brainEmpty.get(), m_multimodalEmpty.get()}) {
+        empty->set_theme(theme);
+    }
+    for (FigureView* view : {m_brainEmptyView.get(), m_multimodalEmptyView.get()}) {
+        view->set_theme(theme);
+        view->set_background(theme.surface);
+    }
     m_timelineView->set_theme(inspector_theme(theme));
     m_timelineView->set_background(theme.surface);
     m_timeline->set_theme(inspector_theme(theme));
@@ -547,6 +559,54 @@ void AnalyzeWindow::show_tiles(bool shown)
     m_frame.add_view(tile_of("labels", "Label time courses", Icon::Topomap, m_labelView.get()), "evoked", DockSide::Center);
     m_frame.add_view(tile_of("dipoles", "Dipoles", Icon::Target, m_dipoleView.get()), "labels", DockSide::Center);
     m_frame.window_layout().enter(m_session.step());
+    update_scene_tiles();
+}
+
+//=============================================================================================================
+
+void AnalyzeWindow::update_scene_tiles()
+{
+    // A scene with nothing placed shows what it shows and how to fill it, not an empty black view
+    if (!m_tilesShown) {
+        return;
+    }
+    const auto hint_of = [](const AnalyzeBrainScene& scene, std::string fallback) {
+        return scene.notes().empty() ? std::move(fallback) : scene.notes().front();
+    };
+    // What is placed shows when its layer does: the sensors with the sensors or digitizer layer, the scalp of the
+    // coregistration always
+    const AnalyzeViewState& view = m_session.view();
+    const auto layer_on = [&view](const std::string& layer) {
+        const auto found = view.layers.find(layer);
+        return found != view.layers.end() && found->second;
+    };
+    bool brainShows = false;
+    std::string hidden;
+    for (const std::string& object : m_brain->placed_objects()) {
+        if (object == "scalp" || layer_on(object) || (object == "sensors" && layer_on("digitizer"))) {
+            brainShows = true;
+        } else if (hidden.empty()) {
+            hidden = layer_label(object);
+        }
+    }
+    if (!hidden.empty() && !brainShows) {
+        m_brainEmpty->set_text(Icon::EyeOff, std::format("{} hidden", hidden), std::format("Show them with View \xE2\x80\xBA Layers \xE2\x80\xBA {} in the inspector", hidden));
+    } else if (m_session.subject().empty()) {
+        m_brainEmpty->set_text(Icon::Brain, "No subject", "Open a subject (File \xE2\x80\xBA Open Subject) or the MNE sample data to see the cortex");
+    } else {
+        m_brainEmpty->set_text(Icon::Brain, "Nothing placed yet", hint_of(*m_brain, "The subject has no surface to show"));
+    }
+    m_multimodalEmpty->set_text(Icon::Cube, "Nothing in the MRI yet",
+                                hint_of(*m_multimodal, "Open a subject with its T1, intracranial electrodes (_electrodes.tsv) or a camera frame (.png)"));
+    const auto set_client = [this](const std::string& id, RenderSurfaceClient* client) {
+        if (const WorkbenchTile* current = m_frame.workspace().tile(id); current != nullptr && current->client != client) {
+            WorkbenchTile updated = *current;
+            updated.client = client;
+            m_frame.workspace().update_tile(updated);
+        }
+    };
+    set_client("brain", brainShows ? static_cast<RenderSurfaceClient*>(&m_brain->view()) : m_brainEmptyView.get());
+    set_client("inspect", m_multimodal->placed() > 0 || m_session.latest(AnalyzeFileKind::MriVolume) != nullptr ? static_cast<RenderSurfaceClient*>(&m_multimodal->view()) : m_multimodalEmptyView.get());
 }
 
 //=============================================================================================================
@@ -1762,9 +1822,15 @@ void AnalyzeWindow::show_side_panel(const std::string& id)
     std::string title;
     if (id == "files") {
         title = "Opened files";
+        // One entry as wide as the panel per file, under its kind; the file shown in the inspector marked
         for (const AnalyzeSession::File& file : m_session.files()) {
-            form->add_action("file." + file.id, std::format("{}{}", file.id == m_session.selected_file() ? "\xE2\x96\xB8 " : "", utf8_from_path(file.content->path.filename())),
-                             std::string(analyze_file_kind_label(file.content->kind)));
+            SettingField entry;
+            entry.key = "file." + file.id;
+            entry.kind = SettingField::Kind::Action;
+            entry.label = std::format("{}{}", file.id == m_session.selected_file() ? "\xE2\x96\xB8 " : "", utf8_from_path(file.content->path.filename()));
+            entry.group = std::string(analyze_file_kind_label(file.content->kind));
+            entry.secondary = true;
+            form->add(std::move(entry));
         }
         if (m_session.files().empty()) {
             form->add_info("none", "No files", "Open a file with File \xE2\x80\xBA Open File (Ctrl+Shift+O)");
@@ -1846,9 +1912,15 @@ void AnalyzeWindow::update_inspector()
         if (const std::optional<AnalyzePeak> peak = m_session.peak()) {
             section.rows.push_back(InspectorRow{"Peak", std::format("{:.1f} ms \xC2\xB7 {:.2f}", peak->time * 1000.0, peak->value), StatusSeverity::Positive, true, -1.0});
             section.rows.push_back(InspectorRow{"Peak source", std::format("{} vertex {}", peak->hemisphere == 0 ? "lh" : "rh", peak->vertex), StatusSeverity::Neutral, true, -1.0});
-            section.rows.push_back(InspectorRow{"Peak label", peak->label, StatusSeverity::Neutral, false, -1.0});
-            section.rows.push_back(InspectorRow{"Peak (surface RAS)", std::format("{:.1f}, {:.1f}, {:.1f} mm", peak->position.x() * 1000.0, peak->position.y() * 1000.0, peak->position.z() * 1000.0),
-                                                StatusSeverity::Neutral, true, -1.0});
+            // Where the peak lies needs the subject's surfaces: without them no label and no position, rather than 0, 0, 0
+            if (m_session.subject().empty()) {
+                section.rows.push_back(InspectorRow{"Peak label", "open the subject", StatusSeverity::Warning, false, -1.0});
+            } else {
+                section.rows.push_back(InspectorRow{"Peak label", peak->label, StatusSeverity::Neutral, false, -1.0});
+                section.rows.push_back(InspectorRow{"Peak (surface RAS)",
+                                                    std::format("{:.1f}, {:.1f}, {:.1f} mm", peak->position.x() * 1000.0, peak->position.y() * 1000.0, peak->position.z() * 1000.0),
+                                                    StatusSeverity::Neutral, true, -1.0});
+            }
         }
         const std::array<double, 3> limits = m_session.effective_thresholds();
         section.rows.push_back(InspectorRow{m_session.view().auto_thresholds ? "Thresholds (auto)" : "Thresholds", std::format("{:.2f} / {:.2f} / {:.2f}", limits[0], limits[1], limits[2]),

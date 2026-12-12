@@ -588,6 +588,37 @@ void ChromePainter::select_box(const Rect& rect, std::string_view value, const C
 
 //=============================================================================================================
 
+void ChromePainter::empty_state(const Rect& rect, Icon icon, std::string_view title, std::string_view hint) const
+{
+    const Theme& t = m_theme;
+    const double width = std::max(rect.width - 2.0 * t.space(4), 40.0);
+    const Font titleFont = t.font(t.title_font_size, true);
+    const Font hintFont = t.font(t.font_size);
+    const std::vector<std::string> lines = hint.empty() ? std::vector<std::string>() : wrapped(hint, hintFont, std::min(width, 320.0), 3);
+    constexpr double kCircle = 52.0;
+    constexpr double kLine = 19.0;
+    const double height = kCircle + 16.0 + 24.0 + (lines.empty() ? 0.0 : 6.0 + kLine * static_cast<double>(lines.size()));
+    // Centred a little above the middle, where the eye rests
+    double y = std::round(rect.y + std::max((rect.height - height) * 0.45, 8.0));
+    const double cx = rect.center().x;
+    m_canvas.save();
+    m_canvas.set_antialiasing(true);
+    m_canvas.set_pen(Pen::none());
+    m_canvas.set_brush(Brush::solid(t.accent_subtle));
+    m_canvas.draw_ellipse({cx, y + kCircle / 2.0}, kCircle / 2.0, kCircle / 2.0);
+    this->icon(icon, Rect{cx - 12.0, y + kCircle / 2.0 - 12.0, 24.0, 24.0}, t.accent_foreground);
+    y += kCircle + 16.0;
+    text(Rect{rect.x + t.space(2), y, rect.width - t.space(4), 24.0}, title, titleFont, t.text, Align::Center);
+    y += 30.0;
+    for (const std::string& line : lines) {
+        text(Rect{rect.x + t.space(2), y, rect.width - t.space(4), kLine}, line, hintFont, t.muted_text, Align::Center);
+        y += kLine;
+    }
+    m_canvas.restore();
+}
+
+//=============================================================================================================
+
 void ChromePainter::gradient_swatch(const Rect& rect, std::span<const Color> colors) const
 {
     if (colors.empty()) {

@@ -390,12 +390,7 @@ void AnalyzeMriFigure::draw(Canvas& canvas, const TextMetrics& metrics, const Fo
     const Font caption = m_theme.mono_font(m_theme.caption_font_size);
     m_rects = layout();
     if (!m_planes || !m_planes->valid()) {
-        canvas.set_font(m_theme.font(m_theme.title_font_size, true));
-        canvas.set_pen(m_theme.muted_text);
-        canvas.draw_text(Rect{0.0, m_height / 2.0 - 30.0, m_width, 24.0}, Align::Center, "No MRI");
-        canvas.set_font(m_theme.font(m_theme.font_size));
-        canvas.set_pen(m_theme.subtle_text);
-        canvas.draw_text(Rect{0.0, m_height / 2.0, m_width, 20.0}, Align::Center, "Open a subject (its mri/T1.mgz) or an MRI volume");
+        ChromePainter(canvas, m_theme, metrics).empty_state(Rect{0.0, 0.0, m_width, m_height}, Icon::Image, "No MRI", "Open a subject (its mri/T1.mgz) or an MRI volume");
         return;
     }
     const std::array<double, 3>& at = m_session.view().crosshair;
@@ -836,16 +831,14 @@ std::optional<double> AnalyzeEvokedFigure::cursor_x(double width, double height)
 
 void AnalyzeEvokedFigure::draw(Canvas& canvas, const TextMetrics& metrics, const Font& font) const
 {
-    ButterflyFigure::draw(canvas, metrics, font);
+    // Without responses no axes: the empty state alone
     if (!m_evoked) {
-        canvas.set_font(m_theme.font(m_theme.title_font_size, true));
-        canvas.set_pen(m_theme.muted_text);
-        canvas.draw_text(Rect{0.0, canvas.height() / 2.0 - 30.0, canvas.width(), 24.0}, Align::Center, "No evoked responses");
-        canvas.set_font(m_theme.font(m_theme.font_size));
-        canvas.set_pen(m_theme.subtle_text);
-        canvas.draw_text(Rect{0.0, canvas.height() / 2.0, canvas.width(), 20.0}, Align::Center, "Open an -ave.fif file");
+        canvas.set_antialiasing(true);
+        canvas.fill_rect(Rect{0.0, 0.0, canvas.width(), canvas.height()}, Brush::solid(m_theme.surface));
+        ChromePainter(canvas, m_theme, metrics).empty_state(Rect{0.0, 0.0, canvas.width(), canvas.height()}, Icon::Activity, "No evoked responses", "Open an -ave.fif file, or average the raw data in MNE Browse");
         return;
     }
+    ButterflyFigure::draw(canvas, metrics, font);
     const Rect area = plot().plot_area(canvas.width(), canvas.height());
     const auto x_of = [&](double time) -> std::optional<double> {
         const double left = plot().time_at(area.left(), canvas.width(), canvas.height());
@@ -940,12 +933,8 @@ void AnalyzeLabelFigure::draw(Canvas& canvas, const TextMetrics& metrics, const 
     canvas.fill_rect(Rect{0.0, 0.0, m_width, m_height}, Brush::solid(m_theme.surface));
     const AnalyzeLabelCourses* courses = m_session.label_courses();
     if (courses == nullptr || courses->courses.size() == 0 || courses->times.size() < 2) {
-        canvas.set_font(m_theme.font(m_theme.title_font_size, true));
-        canvas.set_pen(m_theme.muted_text);
-        canvas.draw_text(Rect{0.0, m_height / 2.0 - 30.0, m_width, 24.0}, Align::Center, "No label time courses");
-        canvas.set_font(m_theme.font(m_theme.font_size));
-        canvas.set_pen(m_theme.subtle_text);
-        canvas.draw_text(Rect{0.0, m_height / 2.0, m_width, 20.0}, Align::Center, "Labels \xE2\x80\xBA Label Time Courses reduces the estimate to labels");
+        ChromePainter(canvas, m_theme, metrics)
+            .empty_state(Rect{0.0, 0.0, m_width, m_height}, Icon::Topomap, "No label time courses", "Labels \xE2\x80\xBA Label Time Courses reduces the estimate to labels");
         return;
     }
     // The plot area with room for the axes, the title and the legend
@@ -1117,12 +1106,8 @@ void AnalyzeDipoleFigure::draw(Canvas& canvas, const TextMetrics& metrics, const
     m_columns.clear();
     const AnalyzeDipoles* dipoles = m_session.dipoles();
     if (dipoles == nullptr || dipoles->set.empty()) {
-        canvas.set_font(m_theme.font(m_theme.title_font_size, true));
-        canvas.set_pen(m_theme.muted_text);
-        canvas.draw_text(Rect{0.0, m_height / 2.0 - 30.0, m_width, 24.0}, Align::Center, "No dipoles");
-        canvas.set_font(m_theme.font(m_theme.font_size));
-        canvas.set_pen(m_theme.subtle_text);
-        canvas.draw_text(Rect{0.0, m_height / 2.0, m_width, 20.0}, Align::Center, "Dipoles \xE2\x80\xBA Fit Dipoles fits them to the evoked responses");
+        ChromePainter(canvas, m_theme, metrics)
+            .empty_state(Rect{0.0, 0.0, m_width, m_height}, Icon::Target, "No dipoles", "Dipoles \xE2\x80\xBA Fit Dipoles fits them to the evoked responses, or open a .dip file");
         return;
     }
     const Dipole& set = dipoles->set;
@@ -1494,6 +1479,59 @@ void AnalyzeCookbookFigure::draw_timeline(Canvas& canvas, const TextMetrics& met
 
 //=============================================================================================================
 
+AnalyzeEmptyFigure::AnalyzeEmptyFigure()
+: m_theme(Theme::light())
+{
+}
+
+//=============================================================================================================
+
+void AnalyzeEmptyFigure::set_theme(const Theme& theme)
+{
+    m_theme = theme;
+    changed(Change::Appearance);
+}
+
+//=============================================================================================================
+
+void AnalyzeEmptyFigure::set_text(Icon icon, std::string title, std::string hint)
+{
+    if (icon == m_icon && title == m_title && hint == m_hint) {
+        return;
+    }
+    m_icon = icon;
+    m_title = std::move(title);
+    m_hint = std::move(hint);
+    changed(Change::Appearance);
+}
+
+//=============================================================================================================
+
+Rect AnalyzeEmptyFigure::bounds() const
+{
+    return Rect{0.0, 0.0, m_width, m_height};
+}
+
+//=============================================================================================================
+
+void AnalyzeEmptyFigure::resize(double width, double height)
+{
+    m_width = width;
+    m_height = height;
+    changed(Change::Bounds);
+}
+
+//=============================================================================================================
+
+void AnalyzeEmptyFigure::draw(Canvas& canvas, const TextMetrics& metrics, const Font& /*font*/) const
+{
+    canvas.set_antialiasing(true);
+    canvas.fill_rect(Rect{0.0, 0.0, m_width, m_height}, Brush::solid(m_theme.surface));
+    ChromePainter(canvas, m_theme, metrics).empty_state(Rect{0.0, 0.0, m_width, m_height}, m_icon, m_title, m_hint);
+}
+
+//=============================================================================================================
+
 AnalyzeTimelineFigure::AnalyzeTimelineFigure(AnalyzeSession& session)
 : m_session(session)
 , m_theme(Theme::light())
@@ -1792,7 +1830,8 @@ AnalyzeStructurePanel::AnalyzeStructurePanel()
 : Panel("AnalyzeStructure", "Structure")
 , m_items(std::make_shared<ItemTree>())
 {
-    m_items->set_visible_rows(18);
+    // As many rows as the file inspector tile holds in a window of 900 pixels
+    m_items->set_visible_rows(28);
     add_tree("structure", {}, m_items);
 }
 

@@ -155,6 +155,7 @@ private:
     void apply_theme(const viz::Theme& theme);
     void run(const std::string& id, const JSONObject& params = {});
     void show_tiles(bool shown);
+    void update_scene_tiles();
     void open_raw();
     void update_identity();
     void update_steps();
@@ -200,6 +201,10 @@ private:
     std::unique_ptr<viz::FigureView> m_labelView;
     std::unique_ptr<AnalyzeDipoleFigure> m_dipoleFigure;
     std::unique_ptr<viz::FigureView> m_dipoleView;
+    std::unique_ptr<AnalyzeEmptyFigure> m_brainEmpty;
+    std::unique_ptr<viz::FigureView> m_brainEmptyView;
+    std::unique_ptr<AnalyzeEmptyFigure> m_multimodalEmpty;
+    std::unique_ptr<viz::FigureView> m_multimodalEmptyView;
     std::unique_ptr<AnalyzeTimelineFigure> m_timeline;
     std::unique_ptr<viz::FigureView> m_timelineView;
     std::int64_t m_lastFrame = -1;     /**< The clock of the last frame, for playback. */

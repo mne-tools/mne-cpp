@@ -139,6 +139,12 @@ public:
         return static_cast<int>(m_placed.size());
     }
 
+    /** @return The objects placed, by the layer that shows them, e.g. "cortex", "bem", "sensors". @since 3.0.0 */
+    [[nodiscard]] const std::vector<std::string>& placed_objects() const
+    {
+        return m_placed;
+    }
+
     /** @return The markers of the coregistration in the scene: digitized points coloured by their distance to the scalp, and the fiducials. */
     [[nodiscard]] const std::vector<viz::BrainMarker>& coreg_markers() const
     {
