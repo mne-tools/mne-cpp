@@ -10,7 +10,8 @@ var applications = [
     { binary: "mne_analyze", name: "MNE Analyze", comment: "Source analysis of MEG/EEG and an inspector of every MNE file" },
     { binary: "mne_inspect", name: "MNE Inspect", comment: "Quick viewer of every MNE file: raw data, evoked responses, estimates, MRI" },
     { binary: "mne_browse", name: "MNE Browse", comment: "Browse raw MEG/EEG recordings" },
-    { binary: "mne_anonymize_gui", name: "MNE Anonymize", comment: "Remove personal information from FIFF files" }
+    { binary: "mne_anonymize_gui", name: "MNE Anonymize", comment: "Remove personal information from FIFF files" },
+    { binary: "mne_digitize", name: "MNE Digitize", comment: "Digitize a head with a Polhemus Fastrak before a measurement" }
 ];
 
 // The files a double click opens in MNE Inspect: extension, description, MIME type

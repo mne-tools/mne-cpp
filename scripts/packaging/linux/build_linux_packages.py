@@ -52,7 +52,7 @@ FORMATS = ("deb", "rpm", "appimage")
 MAINTAINER = "MNE-CPP <christoph.dinh@mne-cpp.org>"
 HOMEPAGE = "https://mne-cpp.github.io"
 SUMMARY = "MEG and EEG acquisition, analysis and source localization"
-DESCRIPTION = ("MNE-CPP: MNE Scan, MNE Analyze, MNE Inspect, MNE Browse and MNE Anonymize, the command-line tools and the C++ SDK "
+DESCRIPTION = ("MNE-CPP: MNE Scan, MNE Analyze, MNE Inspect, MNE Browse, MNE Anonymize and MNE Digitize, the command-line tools and the C++ SDK "
                "for magnetoencephalography and electroencephalography.")
 APPLICATIONS = {
     "mne_scan": ("MNE Scan", "Real-time MEG and EEG acquisition and processing"),
@@ -60,6 +60,7 @@ APPLICATIONS = {
     "mne_inspect": ("MNE Inspect", "Quick viewer of MEG, EEG and MRI files"),
     "mne_browse": ("MNE Browse", "Browse and filter MEG and EEG recordings"),
     "mne_anonymize_gui": ("MNE Anonymize", "Remove personal data from FIFF recordings"),
+    "mne_digitize": ("MNE Digitize", "Digitize a head with a Polhemus Fastrak before a measurement"),
 }
 DEFAULT_PROGRAM = "mne_scan"
 # The files MNE Inspect, the quick viewer, opens on a double click: MIME type, description, glob

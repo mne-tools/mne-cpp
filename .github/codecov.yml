@@ -153,6 +153,10 @@ component_management:
       name: apps/mne_inspect
       paths:
         - src/apps/mne_inspect/**
+    - component_id: apps_mne_digitize
+      name: apps/mne_digitize
+      paths:
+        - src/apps/mne_digitize/**
     - component_id: apps_mne_scan
       name: apps/mne_scan
       paths:
