@@ -128,7 +128,9 @@ command:
 | Colour map | `analyze.view.colormap` | Every colour map of `mne_viz` (`colormap_names()`), the maps of MNE-Python's figures first |
 | Playback | `analyze.view.playback` | Play and pause, speed 0.25 to 4, real time or 30 samples a second, loop |
 | Several estimates | `analyze.results.show_estimate` | The opened `.stc` files |
-| Layers | `analyze.view.layer` | Cortex, parcellation, estimate, dipoles, sensors, digitizer, helmet, BEM, source space, field, MRI slices, electrodes, video |
+| Several views | `analyze.view.views`, `analyze.view.viewport` | 1 to 4 views of the brain tile, each with its own camera and direction |
+| Connectivity network | `analyze.connectivity.compute`, `analyze.view.network` | The functional connectivity of the label time courses (COR, XCOR, PLV, PLI, WPLI, COH, IMAGCOH of `mne_connectivity`); the edges of at least a fraction of the strongest, in a colour map |
+| Layers | `analyze.view.layer` | Cortex, parcellation, estimate, dipoles, sensors, digitizer, helmet, BEM, source space, field, network, MRI slices, electrodes, video |
 
 The **colour map** selector shows a gradient swatch with each map. The maps MNE-Python's figures use, `Hot`, `MNE`,
 `RdBu_r`, `coolwarm`, `Viridis`, `magma`, `inferno`, `plasma`, `cividis`, `Reds` and `Blues`, give matplotlib's colours
@@ -171,6 +173,18 @@ helmet. The scalp shows one field at a time; the helmet is shown with the MEG fi
 ![The EEG field of the N100 on the scalp from above: the fronto-central negativity](/img/manual/auto/mne-analyze/field-scalp-eeg.png)
 
 ![The MEG field on the scalp from the left](/img/manual/auto/mne-analyze/field-scalp-meg.png)
+
+**Several views** split the brain tile into up to four views of the same scene, each turned by a drag on it and looking
+from its own direction; the directions are those of the single view and do not follow the subject's Talairach axes.
+
+![Four views of the dSPM: left, right, from above and from below](/img/manual/auto/mne-analyze/views.png)
+
+The **connectivity network** of the label time courses of the [Labels](#labels) step is computed with `mne_connectivity`
+(**Labels › Compute Connectivity**, `analyze.connectivity.compute`): for `COR` the Pearson correlation of the first mode
+of each label, exact to rounding (`test_analyze_view`). Its nodes lie at the centroids of the labels on the white matter
+surface in MRI surface RAS, so the cortex is drawn as X-ray while the network is shown.
+
+![The correlation network of ten auditory, parietal, occipital and motor labels from above, the edges of at least 0.6 of the strongest](/img/manual/auto/mne-analyze/network.png)
 
 ### Coordinate frames
 

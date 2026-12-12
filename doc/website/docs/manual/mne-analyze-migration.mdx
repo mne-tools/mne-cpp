@@ -73,14 +73,14 @@ the [MNE Analyze](analyze.mdx#inspecting-the-scene) page.
 | Head to MRI transform applied | A `-trans.fif`, an inverse operator or forward solution, or the [Alignment](analyze.mdx#alignment) step; without one what lies in the head stays out and the inspector says why | done |
 | Dipoles, on or off | `analyze.file.open` of a `.dip` or `.bdip`, layer `dipoles`; fitting is the Dipoles step | done |
 | Source space, on or off | `analyze.file.open` of a `-src.fif`, layer `source_space`; the sources of a forward solution are those of its `-src.fif` | done (from `-src.fif`) |
-| Functional connectivity networks with an edge threshold and a colour map | Not yet | open |
+| Functional connectivity networks with an edge threshold and a colour map | `analyze.connectivity.compute` of the label time courses (`mne_connectivity`), `analyze.view.network` (threshold, colour map), layer `network` | done |
 | Evoked data | `analyze.file.open` of an `-ave.fif`, the **Evoked responses** tile, `analyze.view.condition` | done |
 | MEG and EEG field on the scalp | `analyze.view.field` (`eeg`, `meg_surface` `scalp`), layer `field`; as `mne.make_field_map` | done |
 | Contour lines of the fields | `analyze.view.field` `contours` | done |
 | MEG helmet | Layer `helmet`, and with the MEG field on it; as a surface (no point cloud) | done (surface) |
 | Field timeline synchronised with the STC | One time for the estimate and the field (`analyze.view.time`, playback) | done |
 | Sensor-field streaming with a modality, averaging window, loop and colour map | Playback of the evoked field with loop (`analyze.view.playback`); streaming with an averaging window not yet | partly |
-| 1 to 4 viewports, each with its own camera and preset, per-viewport editing | One brain view with the direction presets (`analyze.view.preset`) and the multimodal scene as a second tile; several viewports not yet | partly |
+| 1 to 4 viewports, each with its own camera and preset, per-viewport editing | `analyze.view.views` (1 to 4, each turned by a drag), `analyze.view.viewport` (the direction of each); every view shows the same view state, no editing per view | partly |
 | Camera presets anterior, posterior, left, right, dorsal, ventral | `analyze.view.preset`: lateral, medial, dorsal, ventral, rostral, caudal | done |
 | MRI slices, sliders, crosshair | **MRI** tile (three planes, a click moves the crosshair) and the **Multimodal** tile (the slices in 3-D) | done |
 | sEEG/ECoG electrodes (BIDS `_electrodes.tsv`, CSV) and contact values | **Multimodal** tile; electrodes in scanner RAS are placed with the subject's T1 | done |

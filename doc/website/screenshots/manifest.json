@@ -817,6 +817,40 @@
             }
         },
         {
+            "id": "mne-analyze/views",
+            "kind": "mne_analyze_window",
+            "size": [900, 700],
+            "requires_sample_data": true,
+            "setup": {
+                "tile": "brain",
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "analyze.view.views", "params": {"count": 4}}
+                ]
+            }
+        },
+        {
+            "id": "mne-analyze/network",
+            "kind": "mne_analyze_window",
+            "size": [900, 700],
+            "requires_sample_data": true,
+            "setup": {
+                "tile": "brain",
+                "actions": [
+                    {"run": "analyze.sample.open"},
+                    {"wait_for": "estimate"},
+                    {"run": "analyze.labels.time_courses", "params": {"labels": ["superiortemporal-lh", "superiortemporal-rh", "transversetemporal-lh", "transversetemporal-rh", "supramarginal-lh", "supramarginal-rh", "lateraloccipital-lh", "lateraloccipital-rh", "precentral-lh", "precentral-rh"], "modes": ["mean_flip"]}},
+                    {"run": "analyze.connectivity.compute", "params": {"method": "COR"}},
+                    {"run": "analyze.view.surface", "params": {"surface": "pial"}},
+                    {"run": "analyze.view.layer", "params": {"layer": "estimate", "visible": false}},
+                    {"run": "analyze.view.layer", "params": {"layer": "digitizer", "visible": false}},
+                    {"run": "analyze.view.network", "params": {"threshold": 0.6}},
+                    {"run": "analyze.view.preset", "params": {"preset": "dorsal"}}
+                ]
+            }
+        },
+        {
             "id": "mne-scan/session",
             "kind": "mne_scan_window",
             "size": [1440, 900],
