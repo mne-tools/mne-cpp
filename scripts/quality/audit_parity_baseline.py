@@ -55,7 +55,7 @@ TESTFRAMES_DIR = REPO_ROOT / "src" / "tests"
 # Live: the test launches an interpreter itself.  Static: it states that its expected values came from
 # MNE-Python.  "Inspired by mne-python" or an MNA record whose interpreter field reads "python3" is neither.
 _LIVE_RE = re.compile(r"PythonRunner|PythonTestHelper|MNE_REQUIRE_PYTHON|generate_\w+\.py")
-_PROCESS_RE = re.compile(r"\bQProcess\b")
+_PROCESS_RE = re.compile(r"\bQProcess\b|\brun_process(?:_merged)?\s*\(")
 _PYTHON_RE = re.compile(r"\bpython3?\b|import mne", re.IGNORECASE)
 _STATIC_RE = re.compile(
     r"(?:reference|expected)[^\n]{0,60}(?:mne-python|mne\.[a-z_]+)"

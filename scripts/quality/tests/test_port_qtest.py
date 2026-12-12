@@ -130,6 +130,29 @@ class FixtureTests(unittest.TestCase):
                          "    mne_base\n"
                          "    mne_fiff Eigen3::Eigen\n)\n")
 
+    def test_only_the_test_target_links_the_libraries_of_its_headers(self) -> None:
+        cmake = ("project(test_a LANGUAGES CXX)\nadd_executable(${PROJECT_NAME} a.cpp)\n"
+                 "target_link_libraries(${PROJECT_NAME} PRIVATE\n    Qt6::Core\n    mne_anonymize_ui\n    mne_io)\n"
+                 "add_executable(fake_tool fake.cpp)\ntarget_link_libraries(fake_tool PRIVATE mne_base)\n")
+        converted = port.convert_cmake(cmake, qt_left=False, libraries=["mne_base", "mne_viz"], known={"mne_base", "mne_io", "mne_viz"})
+        # A target that is not a library of src/libs/mne (an application's UI library) stays; the helper's link is its own
+        self.assertEqual(converted, "project(test_a LANGUAGES CXX)\nadd_executable(${PROJECT_NAME} a.cpp)\n"
+                                    "target_link_libraries(${PROJECT_NAME} PRIVATE\n    mne_base\n    mne_viz\n    mne_anonymize_ui)\n"
+                                    "add_executable(fake_tool fake.cpp)\ntarget_link_libraries(fake_tool PRIVATE mne_base)\n")
+        # Libraries on the line of PRIVATE stay on it
+        self.assertEqual(port.convert_cmake("target_link_libraries(${PROJECT_NAME} PRIVATE Qt6::Core mne_io mne_base)\n", qt_left=False,
+                                            libraries=["mne_base", "mne_core"]),
+                         "target_link_libraries(${PROJECT_NAME} PRIVATE mne_base mne_core)\n")
+
+    def test_a_test_that_linked_qt_only_links_the_libraries_of_its_headers(self) -> None:
+        cmake = "target_link_libraries(${PROJECT_NAME} PRIVATE ${QT_REQUIRED_COMPONENT_LIBS})\n"
+        self.assertEqual(port.convert_cmake(cmake, qt_left=False, libraries=["mne_base"]),
+                         "target_link_libraries(${PROJECT_NAME} PRIVATE\n    mne_base\n)\n")
+
+    def test_find_package_over_several_lines_goes(self) -> None:
+        cmake = "find_package(Qt${QT_VERSION_MAJOR} REQUIRED\n    COMPONENTS ${QT_REQUIRED_COMPONENTS}\n)\nset(SOURCES a.cpp)\n"
+        self.assertEqual(port.convert_cmake(cmake, qt_left=False, libraries=["mne_base"]), "set(SOURCES a.cpp)\n")
+
     def test_library_lists_with_several_items_per_line(self) -> None:
         cmake = "set(MNE_LIBS_REQUIRED\n  mne_dsp mne_io\n    mne_math mne_viz_qt\n)\n"
         self.assertEqual(port.convert_cmake(cmake, qt_left=False, libraries=["mne_math"]),
@@ -211,6 +234,10 @@ class DirectoryTests(unittest.TestCase):
             "project(mne_acq_fiff)\nadd_library(${PROJECT_NAME} a.cpp)\n", encoding="utf-8")
         (root / "src/libs/mne/acq/CMakeLists.txt").write_text(
             "project(mne_acq)\nadd_library(${PROJECT_NAME} a.cpp)\n", encoding="utf-8")
+        for name in ("dsp", "io"):
+            (root / "src/libs/mne" / name).mkdir(parents=True)
+            (root / "src/libs/mne" / name / "CMakeLists.txt").write_text(
+                f"project(mne_{name})\nadd_library(${{PROJECT_NAME}} a.cpp)\n", encoding="utf-8")
         test = root / "src/tests/test_hash"
         test.mkdir(parents=True)
         (test / "test_hash.cpp").write_text(QT_FREE_TEST, encoding="utf-8")
@@ -224,7 +251,7 @@ class DirectoryTests(unittest.TestCase):
             root = Path(tmp)
             self.make_repo(root)
             targets = port.library_targets(root)
-            self.assertEqual(list(targets), ["acq/fiff", "acq", "base"])
+            self.assertEqual(list(targets), ["acq/fiff", "acq", "base", "dsp", "io"])
             self.assertEqual(port.included_libraries(["#include <mne/acq/fiff/recorder.h>\n#include <mne/base/a.h>\n"
                                                       "#include <mne/acq/device.h>\n"], targets),
                              ["mne_acq", "mne_acq_fiff", "mne_base"])
@@ -269,6 +296,10 @@ class DirectoryTests(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn("QTest::qWait", report[0])
             self.assertIn("QTEST_GUILESS_MAIN", (test / "test_hash.cpp").read_text(encoding="utf-8"))
+
+    def test_a_conditional_registration_stays_for_a_person_to_move(self) -> None:
+        tests_cmake = TESTS_CMAKE.replace("add_subdirectory(test_hash)\n", "if(BUILD_HASH)\n  add_subdirectory(test_hash)\nendif()\n")
+        self.assertEqual(port.register_qt_free(tests_cmake, "test_hash"), tests_cmake)
 
     def test_registration_keeps_the_ported_block_sorted(self) -> None:
         once = port.register_qt_free(TESTS_CMAKE, "test_hash")

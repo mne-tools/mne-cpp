@@ -42,6 +42,7 @@ class ClassifierTests(unittest.TestCase):
         levels = self.classify({
             "test_static": "// Reference values were produced with mne.read_evokeds\nQCOMPARE(n, 55);",
             "test_live": 'QProcess p; p.start("python3", {"-c", "import mne"});',
+            "test_run": 'for (auto python : {"python3"})\n    mne::run_process(python, {"-c", "import mne"}, options);',
             "test_helper": "#include <mne/pybridge/python_test_helper.h>\nPythonTestHelper h;",
             "test_inspired": "// Inspired by mne-python test_surface.py\nQVERIFY(ok);",
             "test_record": 'PipelineScript s; s.interpreter = "python3";\n\nQCOMPARE(s.language, x);',
@@ -53,6 +54,7 @@ class ClassifierTests(unittest.TestCase):
             "test_live": "cross-validated-live",
             "test_plain": "tested",
             "test_record": "tested",
+            "test_run": "cross-validated-live",
             "test_static": "cross-validated-static",
         })
 

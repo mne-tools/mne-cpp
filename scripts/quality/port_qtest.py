@@ -523,21 +523,37 @@ _CMAKE_LINK_CALL = re.compile(r"(target_link_libraries\s*\(\s*(?:\$\{PROJECT_NAM
 _CMAKE_MNE_ITEM = re.compile(r"^[ \t]*mne_\w+(?:[ \t]+mne_\w+)*[ \t]*$")
 
 
-def _set_libraries(text: str, libraries: list[str] | None) -> str:
-    """The MNE-CPP libraries of the test (MNE_LIBS_REQUIRED, else the mne_* items of target_link_libraries) become
-    *libraries*; without *libraries* only mne_viz_qt goes."""
+def _set_libraries(text: str, libraries: list[str] | None, known: set[str] | None = None) -> str:
+    """The MNE-CPP libraries of the test (MNE_LIBS_REQUIRED, else the mne_* items of the test target's
+    target_link_libraries) become *libraries*; without *libraries* only mne_viz_qt goes. With *known* (the library
+    targets of src/libs/mne), other mne_* targets, e.g. an application's UI library, stay. The link calls of other
+    targets of the file are left alone."""
+    project = re.search(r"^\s*project\s*\(\s*(\w+)", text, re.MULTILINE)
+
     def replace(match: re.Match[str]) -> str:
+        if not match.group(1).startswith("set"):
+            target = re.match(r"target_link_libraries\s*\(\s*(\S+)", match.group(1), re.IGNORECASE).group(1)
+            if project is not None and target not in ("${PROJECT_NAME}", project.group(1)):
+                return match.group(0)
         items = match.group(2).split("\n")
         if libraries is None:
             kept = [re.sub(r"[ \t]*\bmne_viz_qt\b", "", item) if _CMAKE_MNE_ITEM.match(item) else item for item in items]
             return match.group(1) + "\n".join(item for item in kept if item.strip() or item == kept[0]) + ")"
         first = next((k for k, item in enumerate(items) if _CMAKE_MNE_ITEM.match(item)), None)
         if first is None:
-            return match.group(0)
-        indent = re.match(r"[ \t]*", items[first]).group(0)
+            if any(item.strip() for item in items):
+                return match.group(0)
+            # The call linked Qt only: it links the libraries now
+            return match.group(1) + "\n" + "".join(f"    {name}\n" for name in libraries) + ")"
+        others = [name for item in items if _CMAKE_MNE_ITEM.match(item) for name in item.split()
+                  if known is not None and name not in known and name not in libraries and name not in OPTIONAL_LIBRARIES]
+        names = list(libraries) + others
+        if first == 0 and len(items) == 1:
+            return match.group(1) + " " + " ".join(names) + ")"
+        indent = re.match(r"[ \t]*", items[first]).group(0) if first > 0 else "    "
         kept = [item for item in items if not _CMAKE_MNE_ITEM.match(item)]
         position = sum(1 for item in items[:first] if not _CMAKE_MNE_ITEM.match(item))
-        kept[position:position] = [f"{indent}{name}" for name in libraries]
+        kept[position:position] = [f"{indent}{name}" for name in names]
         return match.group(1) + "\n".join(kept) + ")"
 
     if _CMAKE_MNE_LIBS.search(text):
@@ -553,7 +569,7 @@ def linked_libraries(text: str) -> list[str]:
     return found
 
 
-def convert_cmake(text: str, qt_left: bool, libraries: list[str] | None = None) -> str:
+def convert_cmake(text: str, qt_left: bool, libraries: list[str] | None = None, known: set[str] | None = None) -> str:
     """The CMake file of a converted test: without Qt Test; without any Qt and with *libraries* as its MNE-CPP
     libraries when no Qt is left."""
     if qt_left:
@@ -563,9 +579,11 @@ def convert_cmake(text: str, qt_left: bool, libraries: list[str] | None = None) 
     text = _CMAKE_QT_EXECUTABLE.sub(lambda m: f"add_executable({m.group(1)} {m.group(2).strip()})", text)
     text = _CMAKE_QT_ADD_EXECUTABLE.sub(lambda m: f"add_executable({m.group(1)} {m.group(2).strip()})", text)
     text = _CMAKE_FINALIZE.sub("", text)
+    # find_package of Qt over several lines
+    text = re.sub(r"^[ \t]*find_package\s*\(\s*(?:QT|Qt(?:6|5|\$\{QT_VERSION_MAJOR\}))(?=[\s)])[^)]*\)[ \t]*\n", "", text, flags=re.MULTILINE)
     text = "".join(line for line in text.splitlines(keepends=True) if not _CMAKE_DROP_LINE.match(line))
     text = _drop_qt_links(text, _CMAKE_QT_LINK)
-    text = _set_libraries(text, libraries)
+    text = _set_libraries(text, libraries, known)
     # Lines emptied by the removals: at most one empty line in a row, none inside a call
     text = re.sub(r"\(\s*\n(?:[ \t]*\n)+", "(\n", text)
     text = re.sub(r"\n(?:[ \t]*\n){2,}", "\n\n", text)
@@ -581,6 +599,9 @@ def register_qt_free(tests_cmake: str, name: str) -> str:
         return tests_cmake
     current = line_re.search(tests_cmake)
     if current is not None and current.start() < guard.start():
+        return tests_cmake
+    if current is not None and re.match(r"[ \t]+", current.group(0)):
+        # Registered inside an if() block (an optional tool or library): a person moves the block
         return tests_cmake
     if current is not None:
         tests_cmake = tests_cmake[:current.start()] + tests_cmake[current.end():]
@@ -667,10 +688,11 @@ def port_directory(directory: Path, allow_qt: bool = False, write: bool = True,
         cmake = cmake_path.read_text(encoding="utf-8")
         converted_texts = [r.text for r in results.values()]
         libraries = None
+        targets = library_targets(repo_root)
         if not qt_left:
             all_texts = converted_texts + local_headers(directory, converted_texts)
-            libraries = included_libraries(all_texts, library_targets(repo_root), repo_root) or None
-        new_cmake = convert_cmake(cmake, qt_left, libraries)
+            libraries = included_libraries(all_texts, targets, repo_root) or None
+        new_cmake = convert_cmake(cmake, qt_left, libraries, set(targets.values()))
         dropped = sorted(set(linked_libraries(cmake)) - set(linked_libraries(new_cmake)) - {"mne_viz_qt"})
         if dropped:
             report.append(f"{_rel(cmake_path, repo_root)}: no longer links {' '.join(dropped)} (the test includes none of "
@@ -690,6 +712,9 @@ def port_directory(directory: Path, allow_qt: bool = False, write: bool = True,
             report.append(f"{_rel(tests_cmake, repo_root)}: {directory.name} registered outside the Qt-only part")
             if write:
                 tests_cmake.write_text(new, encoding="utf-8")
+        elif re.search(r"^[ \t]+add_subdirectory\(\s*" + re.escape(directory.name) + r"\s*\)", old, re.MULTILINE):
+            report.append(f"{_rel(tests_cmake, repo_root)}: {directory.name} is registered inside an if() block of the Qt-only part: "
+                          "move the block by hand")
     return 0, report
 
 
