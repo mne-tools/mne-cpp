@@ -511,7 +511,7 @@
         "src/tests/test_viz_brain_view/data/brain_frame.png": "933cf7a674ed1927350e2839aaf471a2f01166a0fe7c11d043a6d4e06acfac54",
         "src/tests/test_viz_brain_view/data/brain_frame_textured.png": "ba0cf3a9b8f0454fe16fe3e306576db1ced25f78ced305e861b06b1b0fba6d6e",
         "src/tests/test_viz_brain_view/data/brain_scene.png": "986f81553a800b141ace4ff5f07d0df55186627fdac71b05d1f9c8042be0ed93",
-        "src/tests/test_viz_brain_view/data/brain_snapshot.png": "de577711626d69dd1e1c25e240cf9a45fed5267aa2679c20dc3540b9947e4776",
+        "src/tests/test_viz_brain_view/data/brain_snapshot.png": "762c64d257543f5f40c475f7fe02e49bcded1c92323c1a64705f886b93d68f80",
         "src/tests/test_viz_brain_view/data/brain_view_overlay.svg": "026f3d6e401752ae57e9d14519d4d9b753f0a8bef62a77680c710fe6b8d46b06"
       }
     },
@@ -520,7 +520,7 @@
         "src/tests/test_viz_colormap_python/data/make_colormap_oracle.py"
       ],
       "fixtures": {
-        "src/tests/test_viz_colormap_python/data/colormap_oracle.json": "6bd58e09baf6f5cece3afd8db6e565978f56f8dd79a52b6e7ad225ac34325a1d"
+        "src/tests/test_viz_colormap_python/data/colormap_oracle.json": "226422121ab1d7f7ab8ad6230280758bbe543eed0987ffa7f5d27b31c368183e"
       }
     },
     "test_viz_figure_view": {
@@ -555,20 +555,20 @@
         "src/tests/test_viz_render/data/average_tile.svg": "0a68d54b228906de959e36854ec94c11965f694860f734281153e9f8129db4c0",
         "src/tests/test_viz_render/data/bar_chart.png": "0a9f311764cfb5bcbae122c0d0a7d1301adcaf0cd5f1a31bfacb8f0d6aa6db16",
         "src/tests/test_viz_render/data/bar_chart.svg": "863411ee0639bcde18a7375c69875b09ac5585b62e925530fb8203a0d5312b0e",
-        "src/tests/test_viz_render/data/butterfly_plot.png": "dcba6c6c878f4560d5e853724a0df4b3160918bce183eb12210affd5a1f3474e",
-        "src/tests/test_viz_render/data/butterfly_plot.svg": "fc42e41ebe9f6b5368fdf4fd0008de54783a886fbb5f84a4b2df6497408a1a0a",
+        "src/tests/test_viz_render/data/butterfly_plot.png": "b1d3075328a4a5dc358aa57cfa4b53cac192502c7f470c127cf3e4f4e39595b4",
+        "src/tests/test_viz_render/data/butterfly_plot.svg": "90fa2627a87e34af24cd6b61be1be7c28a1a20ecfdaf1f4ad58df47e61238f01",
         "src/tests/test_viz_render/data/filter_response_plot.png": "821b0f20ab5463238b9830ab52af643466a2a5310e519e1e31b48233552bcbac",
         "src/tests/test_viz_render/data/filter_response_plot.svg": "41cd1410ba9fb0d7aa2d88b189cf4d54024996c14e426036b27e7ee414ee1f7c",
-        "src/tests/test_viz_render/data/image_plot.png": "897e984c21a03eed9ae4982189f1a42adc02ef34d070a782a6ae8bfe1f340f4e",
-        "src/tests/test_viz_render/data/image_plot.svg": "dd4e8e151c8e0f65a25387c20195376fa6294501537e651474676b148d854406",
+        "src/tests/test_viz_render/data/image_plot.png": "f6cccc6acc97b508f0aaadb83eec07258d76ceee19feec73a4b686923871a606",
+        "src/tests/test_viz_render/data/image_plot.svg": "d4f66cd6e632458eea450b1a8e351f81552b0b3b4fd4f9d30293787be70667dd",
         "src/tests/test_viz_render/data/line_chart.png": "d008d8a0026b5854c619dd46f3dc28c942153abdc70cff2e2aa9fd540c14fc0e",
         "src/tests/test_viz_render/data/line_chart.svg": "64666ad026e6946cb74bee9deb81a59a585b9a385a0b8ae581806efdeb6e76ef",
         "src/tests/test_viz_render/data/sample.png": "967dba01d3666923715e336766c74da20f50723b878c3b98966525e20375a4c6",
         "src/tests/test_viz_render/data/sample.svg": "65c2237c92e95888bfc92b20bf3acc2f8a8e24123fd2a98ef27662671e0265ae",
         "src/tests/test_viz_render/data/sensor_layout.png": "fc09054d0743b037c1d078fb006eb8b335fed3d6fba418971c36326eaec9786e",
         "src/tests/test_viz_render/data/sensor_layout.svg": "d51aebfab510b4b32580ea5dc29b88765b4cda5e8e7396399d7cefa6214142d3",
-        "src/tests/test_viz_render/data/spline_plot.png": "28f35b3158abab418c3ea05f20d9b72736053a4cfefff370cb5df481988dbed0",
-        "src/tests/test_viz_render/data/spline_plot.svg": "bc3de7f9b179cc724b3a6a7b4588db7cae69be849b572b2c550d0a0251df03fe",
+        "src/tests/test_viz_render/data/spline_plot.png": "72c57e8a260600838aded39adc739d76aa8188e5bf235bbcb1a02e0b2cd0b3b4",
+        "src/tests/test_viz_render/data/spline_plot.svg": "2b1ea4c4f13bfef529d0e40a21fc03c57e39a93815b3b66dcd8290acc4189f5a",
         "src/tests/test_viz_render/data/vector_plot.png": "2541122b219b9b8b270ababab4d880f84c473551ceeb5c6a25eb6910110ede8b",
         "src/tests/test_viz_render/data/vector_plot.svg": "f4d3fc30fcb7a12d0868364ae0e27bb0187220085c7f1cacd75d38227423a20b"
       }

@@ -144,7 +144,7 @@ DisplayList plotFigure(const std::string& name)
         plot.set_y_label("count");
         plot.set_classes({{0.5, 3}, {1.5, 7}, {2.5, 12}, {3.5, 5}, {4.5, 1}}, 0.0, 5.0);
         plot.set_thresholds(1.5, 2.5, 3.5);
-        plot.set_colormap("Jet");
+        plot.set_colormap("jet");
         return plot.render(480, 320, metrics, font);
     }
     if (name == "image_plot") {
@@ -156,7 +156,7 @@ DisplayList plotFigure(const std::string& name)
             }
         }
         plot.set_data(20, 30, values);
-        plot.set_colormap("Viridis");
+        plot.set_colormap("viridis");
         plot.set_extent(0.0, 2.9, 5.0, 40.0);
         plot.set_title("ImagePlot");
         plot.set_x_label("Time [s]");
@@ -600,21 +600,22 @@ void TestVizRender::cubicPathsFlattenAndExport()
 
 void TestVizRender::colormapsMatchTheirDefinition()
 {
-    MNE_COMPARE(map_color(Colormap::Jet, 0.5), (Color{127, 255, 127}));
+    // matplotlib's jet: colours 127 and 128 of its table at 0.5, interpolated
+    MNE_COMPARE(map_color(Colormap::Jet, 0.5), (Color{123, 255, 123}));
     MNE_COMPARE(map_color(Colormap::Jet, 0.0), (Color{0, 0, 127}));
     MNE_COMPARE(map_color(Colormap::Hot, 1.0), (Color{255, 255, 255}));
     MNE_COMPARE(map_color(Colormap::RedBlue, 0.0), (Color{255, 255, 255}));
     MNE_COMPARE(map_color(Colormap::Viridis, 0.0), (Color{68, 1, 84}));
-    MNE_COMPARE(map_color(Colormap::ViridisNegated, 0.0), (Color{253, 231, 36}));
+    MNE_COMPARE(map_color(Colormap::ViridisR, 0.0), (Color{253, 231, 36}));
     MNE_COMPARE(map_color(Colormap::Viridis, 1.5), Color::transparent());
     // MNE's diverging field map: cyan, blue, grey around zero, red, yellow (matplotlib's bytes, 0.5 * 255 rounded down)
-    MNE_COMPARE(map_color("MNE", 0.5), (Color{127, 127, 127}));
-    MNE_COMPARE(map_color("MNE", 0.0), (Color{0, 255, 255}));
-    MNE_COMPARE(map_color("MNE", 1.0), (Color{255, 255, 0}));
-    // By name: RedBlue takes [0, 1] like the others, unknown names are Jet
-    MNE_COMPARE(map_color("RedBlue", 0.5), (Color{255, 255, 255}));
+    MNE_COMPARE(map_color("mne", 0.5), (Color{127, 127, 127}));
+    MNE_COMPARE(map_color("mne", 0.0), (Color{0, 255, 255}));
+    MNE_COMPARE(map_color("mne", 1.0), (Color{255, 255, 0}));
+    // By name: red_blue takes [0, 1] like the others, unknown names are jet
+    MNE_COMPARE(map_color("red_blue", 0.5), (Color{255, 255, 255}));
     MNE_COMPARE(map_color("Unknown", 0.5), map_color(Colormap::Jet, 0.5));
-    MNE_VERIFY(!colormap_from_name("jet"));
+    MNE_VERIFY(!colormap_from_name("Jet"));
 }
 
 //=============================================================================================================

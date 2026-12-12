@@ -300,7 +300,7 @@ int main()
     MatrixXd morletPower = scan.tfrData[0].colwise().reverse(); // highest frequency in the first row, drawn at the top
     ImagePlot tfrImage;
     tfrImage.set_data(morletPower);
-    tfrImage.set_colormap("Viridis");
+    tfrImage.set_colormap("viridis");
     tfrImage.set_title("Morlet power, 7 cycles");
     tfrImage.set_x_label("Time [s]");
     tfrImage.set_y_label("Frequency [Hz]");

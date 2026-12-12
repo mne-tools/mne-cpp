@@ -99,7 +99,7 @@ viz::DisplayList map_panel(const std::string& title, const MatrixXd& map, double
     }
     viz::ImagePlot plot;
     plot.set_data(static_cast<int>(map.rows()), static_cast<int>(map.cols()), std::move(values));
-    plot.set_colormap("RedBlue");
+    plot.set_colormap("red_blue");
     plot.set_color_range(-limit, limit);
     plot.set_extent(0.0, static_cast<double>(map.cols() - 1), static_cast<double>(map.rows() - 1), 0.0);
     plot.set_title(title);

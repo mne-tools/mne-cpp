@@ -407,7 +407,7 @@ void write_dipole_field_figure(const Forward& fwd, const Info& info)
         map.set_sensors(std::move(sensors));
         map.set_head({center.x(), center.y()}, radius);
         map.set_values(std::move(values));
-        map.set_colormap("RedBlue");
+        map.set_colormap("red_blue");
         map.set_colorbar_label(meg ? "fT" : "uV");
         map.set_title(meg ? std::format("{} magnetometers", magnetometers.size()) : std::format("{} EEG electrodes", electrodes.size()));
         map.resize(kMap, kHeight);

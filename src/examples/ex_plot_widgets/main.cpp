@@ -127,12 +127,12 @@ int main(int argc, char* argv[])
     const RGB steelBlue{70, 130, 180};
 
     //! [colormap_usage]
-    const RGB low = rgb(map_color("Viridis", 0.0)); // v in [0, 1]
-    const RGB mid = rgb(map_color("Viridis", 0.5));
+    const RGB low = rgb(map_color("viridis", 0.0)); // v in [0, 1]
+    const RGB mid = rgb(map_color("viridis", 0.5));
     const RGB jet = rgb(map_color(Colormap::Jet, 0.25));
     //! [colormap_usage]
-    // matplotlib.colormaps["viridis"](0, 0.5, 1) and ["jet"](0.25, 0.5), ["cool"](0.5); bone is MNE-C's piecewise ramp, not matplotlib's
-    ok &= expect(close(low, RGB{68, 1, 84}, 1) && close(mid, RGB{33, 145, 140}, 1) && close(rgb(map_color("Viridis", 1.0)), RGB{253, 231, 37}, 1) && close(jet, RGB{0, 128, 255}, 1) && close(rgb(map_color(Colormap::Jet, 0.5)), RGB{125, 255, 122}, 5) && close(rgb(map_color(Colormap::Cool, 0.5)), RGB{128, 127, 255}, 1),
+    // matplotlib.colormaps["viridis"](0, 0.5, 1) and ["jet"](0.25, 0.5), ["cool"](0.5): map_color interpolates between the 256 colours of matplotlib's tables
+    ok &= expect(close(low, RGB{68, 1, 84}, 1) && close(mid, RGB{33, 145, 140}, 1) && close(rgb(map_color("viridis", 1.0)), RGB{253, 231, 37}, 1) && close(jet, RGB{0, 128, 255}, 1) && close(rgb(map_color(Colormap::Jet, 0.5)), RGB{125, 255, 122}, 5) && close(rgb(map_color(Colormap::Cool, 0.5)), RGB{128, 127, 255}, 1),
                  "Colormap viridis, jet and cool match matplotlib to 1-5 levels");
 
     //! [bar_usage]
@@ -200,9 +200,9 @@ int main(int argc, char* argv[])
             ramp(r, c) = c; // rises left to right
         }
     }
-    ImagePlot image; // min..max mapped to 0..1, "Hot" by default
+    ImagePlot image; // min..max mapped to 0..1, "hot" by default
     image.set_data(ramp);
-    image.set_colormap("Viridis");
+    image.set_colormap("viridis");
     image.set_title("ramp");
     image.set_extent(0.0, 0.7, 4.0, 1.0); // columns at 0 .. 0.7 s, rows 1 .. 4 from the top
     image.set_x_label("Time [s]");
@@ -238,7 +238,7 @@ int main(int argc, char* argv[])
     MatrixXd tf = MatrixXd::Zero(50, 100);  // 100 samples at 100 Hz: 50 frequency rows of 1 Hz x 100 times
     tf.middleRows(20, 10).setConstant(1.0); // power in the 20-29 Hz bins
     ImagePlot tfPlot;
-    tfPlot.set_colormap("Jet");
+    tfPlot.set_colormap("jet");
     tfPlot.set_time_frequency(tf, 100.0, 0.0, 50.0);
     //! [tf_plot_usage]
     const RasterImage tfImage = render(picture(tfPlot));

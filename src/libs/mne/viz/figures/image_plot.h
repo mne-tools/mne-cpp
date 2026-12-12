@@ -239,7 +239,7 @@ private:
     int m_cols = 0;
     std::vector<double> m_values;
     std::vector<double> m_normalized;
-    std::string m_colormap = "Hot";
+    std::string m_colormap = "hot";
     double m_min = 0.0;
     double m_max = 0.0;
     bool m_rangeSet = false;

@@ -537,7 +537,7 @@ void TestVizBrainSceneIntegration::brainView_appearanceSetters()
     view.setNetworkVisible(false);
     MNE_VERIFY(!view.objectVisibleForTarget("network", -1));
     view.setNetworkThreshold(0.5);
-    view.setNetworkColormap("Jet");
+    view.setNetworkColormap("jet");
     view.setLightingEnabled(true);
     view.setLightingEnabled(false);
 
@@ -766,8 +766,8 @@ void TestVizBrainSceneIntegration::brainView_streamingApi()
     MNE_COMPARE(view.stcNumTimePoints(), 0);
     MNE_COMPARE(view.closestStcIndex(0.0f), -1);
     view.setTimePoint(0);
-    view.setSourceColormap("Jet");
-    view.setSourceColormap("Hot");
+    view.setSourceColormap("jet");
+    view.setSourceColormap("hot");
     view.setSourceThresholds(0.1f, 0.5f, 1.0f);
 
     // Real-time source streaming needs a loaded estimate
@@ -789,7 +789,7 @@ void TestVizBrainSceneIntegration::brainView_streamingApi()
     view.setRealtimeSensorInterval(50);
     view.setRealtimeSensorLooping(false);
     view.setRealtimeSensorAverages(3);
-    view.setRealtimeSensorColormap("Hot");
+    view.setRealtimeSensorColormap("hot");
 
     for (const char* type : {"MEG", "EEG", "INVALID"}) {
         view.setSensorFieldVisible(type, true);
@@ -798,7 +798,7 @@ void TestVizBrainSceneIntegration::brainView_streamingApi()
     }
     view.setMegFieldMapOnHead(false);
     view.setMegFieldMapOnHead(true);
-    view.setSensorFieldColormap("Jet");
+    view.setSensorFieldColormap("jet");
     MNE_COMPARE(view.closestSensorFieldIndex(0.0f), -1);
     float tmin = 0.0f;
     float tmax = 0.0f;
@@ -1816,7 +1816,7 @@ void TestVizBrainSceneIntegration::networkObject_thresholdAndInstances()
         network.add_edge(mne::NetworkEdge(i, i + 1, Eigen::MatrixXd::Constant(1, 1, weights[i])));
     }
 
-    obj.load(network, "Jet");
+    obj.load(network, "jet");
     MNE_VERIFY(obj.hasData());
     MNE_VERIFY(obj.nodeStreams().indexCount > 0 && obj.nodeStreams().indexCount % 3 == 0);
     MNE_VERIFY(obj.edgeStreams().indexCount > 0 && obj.edgeStreams().indexCount % 3 == 0);
@@ -1833,7 +1833,7 @@ void TestVizBrainSceneIntegration::networkObject_thresholdAndInstances()
     MNE_COMPARE(obj.nodeInstanceCount(), 2);
 
     // A colour map change keeps the instances
-    obj.setColormap("Hot");
+    obj.setColormap("hot");
     MNE_COMPARE(obj.edgeInstanceCount(), 1);
 
     obj.setVisible(false);
@@ -1876,10 +1876,10 @@ void TestVizBrainSceneIntegration::sourceEstimateOverlay_colorsSurface()
     surface.setHemi(0);
 
     // Time 0: vertex 2 is at the maximum (opaque, top of the map); vertex 0 at the minimum is transparent
-    overlay.setColormap("Hot");
+    overlay.setColormap("hot");
     overlay.applyToSurface(&surface, 0);
     const auto& colors = surface.colorsRef();
-    const Color top = map_color("Hot", 1.0);
+    const Color top = map_color("hot", 1.0);
     const uint32_t vertex2 = colors[2];
     MNE_COMPARE(static_cast<int>(vertex2 & 0xFFu), static_cast<int>(top.r));
     MNE_COMPARE(static_cast<int>((vertex2 >> 8) & 0xFFu), static_cast<int>(top.g));

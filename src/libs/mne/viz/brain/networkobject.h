@@ -73,9 +73,9 @@ public:
      * Load network data and generate node/edge instances.
      *
      * @param[in] network       The connectivity network to visualize.
-     * @param[in] sColormap     Colormap name for weight-based coloring (e.g. "Viridis", "Hot").
+     * @param[in] sColormap     Colormap name for weight-based coloring (e.g. "viridis", "hot").
      */
-    void load(const mne::ConnectivityNetwork& network, const std::string& sColormap = "Viridis");
+    void load(const mne::ConnectivityNetwork& network, const std::string& sColormap = "viridis");
 
     //=========================================================================================================
     /**
@@ -89,7 +89,7 @@ public:
     /**
      * Set the colormap used for edge/node coloring.
      *
-     * @param[in] sColormap     Colormap name (e.g. "Hot", "Viridis", "Jet").
+     * @param[in] sColormap     Colormap name (e.g. "hot", "viridis", "jet").
      */
     void setColormap(const std::string& sColormap);
 
@@ -172,7 +172,7 @@ private:
 
     // ── Network data ────────────────────────────────────────────────────
     mne::ConnectivityNetwork m_network;
-    std::string m_colormap = "Viridis";
+    std::string m_colormap = "viridis";
 
     // ── Node GPU resources ──────────────────────────────────────────────
     RenderKey m_nodeRenderKey;

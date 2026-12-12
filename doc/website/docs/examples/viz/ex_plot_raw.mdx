@@ -223,7 +223,7 @@ int main(int argc, char* argv[])
     imagesc.set_x_label("Time [s]");
     imagesc.set_y_label("Gradiometer");
     imagesc.set_colorbar_label("fT/cm");
-    imagesc.set_colormap("RedBlue"); // also "Jet", "Hot", "Bone", "Viridis"
+    imagesc.set_colormap("red_blue"); // also "jet", "hot", "bone", "viridis"
     imagesc.set_color_range(-limit, limit);
     imagesc.set_extent(times(0, 0), times(0, times.cols() - 1), grads.size(), 1);
 
@@ -239,7 +239,7 @@ int main(int argc, char* argv[])
     //tf plot example: spectrogram of the same channel
     MatrixXd dataSpectrum = Spectrogram::make_spectrogram(dataCol, raw.info.sfreq * 0.2);
     ImagePlot tfplot;
-    tfplot.set_colormap("Jet");
+    tfplot.set_colormap("jet");
     tfplot.set_time_frequency(dataSpectrum, raw.info.sfreq, 0.0, 100.0, times(0, 0));
 
     FigureWriter::save(imagesc.render(800, 450, FontTextMetrics(FontLibrary::shared()), Font{}), "image_sc", std::format("ImagePlot of {} MEG channels from {} s to {} s.", data.rows(), from, to));

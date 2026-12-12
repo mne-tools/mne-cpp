@@ -527,7 +527,7 @@ int main(int argc, char* argv[])
 
     // Load source estimate and start streaming when loaded
     pBrainView->callbacks().source_estimate_loaded = [&](int /*nTimePoints*/) {
-        pBrainView->setSourceColormap("Hot");
+        pBrainView->setSourceColormap("hot");
         pBrainView->setSourceThresholds(0.0f, 0.5f, 10.0f);
         pBrainView->setRealtimeLooping(true);
         pBrainView->setRealtimeInterval(17);

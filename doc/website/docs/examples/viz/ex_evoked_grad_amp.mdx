@@ -197,7 +197,7 @@ void write_grad_amp_figure(const EvokedSet& set, const MatrixXi& pairs, int npai
     map.set_values(std::move(values));
     map.set_norm(true);
     map.set_resolution(128);
-    map.set_colormap("Viridis");
+    map.set_colormap("viridis");
     map.set_colorbar_label("fT/cm");
     map.set_title(std::format("{}: tangential gradient amplitude at {:.0f} ms", evoked.comment, 1000.0 * evoked.times(peak)));
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());

@@ -449,7 +449,7 @@ bool real_time_fmri()
     }
     viz::ImagePlot plot;
     plot.set_data(kFmriY, kFmriX, std::move(slice));
-    plot.set_colormap("Hot");
+    plot.set_colormap("hot");
     plot.set_color_range(0.0, 45.0);
     plot.set_title("task - rest, slice 4 of the real-time fMRI run");
     plot.set_colorbar_label("BOLD difference");
@@ -504,7 +504,7 @@ int main()
     const int gap = 4;
     viz::ImagePlot plot;
     plot.set_data(kMatrix, 3 * kMatrix + 2 * gap, montage({&still.image, &closed.image, &open.image}, gap));
-    plot.set_colormap("Bone");
+    plot.set_colormap("bone");
     plot.set_color_range(0.0, 1.0);
     plot.set_title("still head | closed loop | motion not corrected");
     plot.set_colorbar_label("|image| / max");

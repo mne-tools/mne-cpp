@@ -91,7 +91,7 @@ struct AnalyzeViewState
     double time = 0.0;                                                                     /**< Time shown, in seconds. */
     bool auto_thresholds = true;                                                           /**< Thresholds at the 96th, 97.5th and 99.95th percentile of |estimate|, as MNE-Python's clim "auto". */
     std::array<double, 3> thresholds{0, 0, 0};                                             /**< Colour thresholds of the estimate: lower, middle, upper. */
-    std::string colormap = "Hot";                                                          /**< The colour map of the estimate, a name of viz::colormap_names(). */
+    std::string colormap = "hot";                                                          /**< The colour map of the estimate, a name of viz::colormap_names(). */
     std::map<std::string, bool> layers;                                                    /**< Shown layers by name (analyze_layer_names()). */
     std::array<double, 3> crosshair{0, 0, 0};                                              /**< MRI crosshair in surface RAS, metres. */
     int condition = 0;                                                                     /**< Condition of the evoked responses shown. */
@@ -110,7 +110,7 @@ struct AnalyzeViewState
     std::string field_meg_surface = "helmet";                                              /**< Where the MEG field is shown: "helmet" or "scalp". @since 3.0.0 */
     bool field_contours = true;                                                            /**< Whether the fields have contour lines. @since 3.0.0 */
     double network_threshold = 0.5;                                                        /**< Edges of the network shown: those of at least this fraction of the strongest. @since 3.0.0 */
-    std::string network_colormap = "Viridis";                                              /**< The colour map of the network's edges, a name of viz::colormap_names(). @since 3.0.0 */
+    std::string network_colormap = "viridis";                                              /**< The colour map of the network's edges, a name of viz::colormap_names(). @since 3.0.0 */
     int views = 1;                                                                         /**< Views of the brain tile, 1 to 4, each with its own camera. @since 3.0.0 */
     std::array<std::string, 4> viewport_presets{"lateral", "medial", "dorsal", "ventral"}; /**< The direction of each of several views, as preset. @since 3.0.0 */
 

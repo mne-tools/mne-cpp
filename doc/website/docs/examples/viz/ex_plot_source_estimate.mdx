@@ -483,7 +483,7 @@ int main(int argc, char* argv[])
     if (bAddRtSourceLoc) {
         // Load source estimate and configure visualization
         pBrainView->callbacks().source_estimate_loaded = [&](int /*nTimePoints*/) {
-            pBrainView->setSourceColormap("Jet");
+            pBrainView->setSourceColormap("jet");
             pBrainView->setSourceThresholds(0.0f, 0.5f, 10.0f);
         };
         // The view places each row on its vertex, those of a clustered estimate on the centroids of their clusters

@@ -118,7 +118,7 @@ int main(int argc, char* argv[])
         const VectorXd signal = trials[static_cast<std::size_t>(trial)]->data.row(row).transpose();
         const MatrixXd power = Spectrogram::make_spectrogram(signal, windowSize);
         ImagePlot plot;
-        plot.set_colormap("Jet");
+        plot.set_colormap("jet");
         plot.set_time_frequency(power, sfreq, 1.0, 50.0, kTmin);
         plot.set_title(std::format("{}, trial {} of {}", raw->info.ch_names[picks(row)], trial + 1, trials.size()));
         return plot;

@@ -784,7 +784,7 @@ void BrowseCovarianceFigure::refresh()
         const char* unit = std::string(type) == "grad" ? "fT/cm" : (std::string(type) == "mag" ? "fT" : "\xC2\xB5V");
         shown.noise = std::format("{:.1f} {}", std::sqrt(diagonal / static_cast<double>(n)) / browse_display_unit(type), unit);
         shown.image.set_data(block / largest);
-        shown.image.set_colormap("RedBlue");
+        shown.image.set_colormap("red_blue");
         shown.image.set_color_range(-1.0, 1.0);
         m_blocks.push_back(std::move(shown));
     }

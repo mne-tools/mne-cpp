@@ -154,15 +154,13 @@ void test_colormaps()
     const Color bright = map_color(Colormap::Viridis, 1.0);
     CHECK(brightness(bright) > brightness(dark) && bright.r > 200 && bright.g > 200);
 
-    // Negated viridis reverses the table: equal at the ends, within one entry elsewhere
-    CHECK(rgb(map_color(Colormap::Viridis, 0.0)) == rgb(map_color(Colormap::ViridisNegated, 1.0)));
-    CHECK(rgb(map_color(Colormap::Viridis, 1.0)) == rgb(map_color(Colormap::ViridisNegated, 0.0)));
-    for (int step = 1; step < 10; ++step) {
-        CHECK(near(rgb(map_color(Colormap::Viridis, 0.1 * step)), rgb(map_color(Colormap::ViridisNegated, 1.0 - 0.1 * step)), 3));
+    // viridis_r reads viridis backwards
+    for (int step = 0; step <= 16; ++step) {
+        CHECK(rgb(map_color(Colormap::Viridis, step / 16.0)) == rgb(map_color(Colormap::ViridisR, 1.0 - step / 16.0)));
     }
 
     // Every named map gives a colour; an unknown name falls back to jet; extreme values give colours
-    for (const char* name : {"Jet", "Hot", "HotNegative1", "HotNegative2", "Bone", "RedBlue", "Cool", "Viridis"}) {
+    for (const std::string& name : colormap_names()) {
         const Color color = map_color(name, 0.5);
         CHECK(color.a == 255);
     }
@@ -171,12 +169,12 @@ void test_colormaps()
         CHECK(map_color(Colormap::Jet, v).a == 255 && map_color(Colormap::Hot, v).a == 255 && map_color(Colormap::Bone, v).a == 255);
     }
 
-    // RedBlue: red above, blue below zero; by name it runs over [0, 1] from blue through white to red
+    // red_blue: red above, blue below zero; by name it runs over [0, 1] from blue through white to red
     CHECK(map_color(Colormap::RedBlue, 0.8).r > map_color(Colormap::RedBlue, 0.8).b);
     CHECK(map_color(Colormap::RedBlue, -0.8).b > map_color(Colormap::RedBlue, -0.8).r);
-    CHECK(rgb(map_color("RedBlue", 0.0)) == rgb(map_color(Colormap::RedBlue, -1.0)));
-    CHECK(rgb(map_color("RedBlue", 0.5)) == (RGB{255, 255, 255}));
-    CHECK(rgb(map_color("RedBlue", 1.0)) == rgb(map_color(Colormap::RedBlue, 1.0)));
+    CHECK(rgb(map_color("red_blue", 0.0)) == rgb(map_color(Colormap::RedBlue, -1.0)));
+    CHECK(rgb(map_color("red_blue", 0.5)) == (RGB{255, 255, 255}));
+    CHECK(rgb(map_color("red_blue", 1.0)) == rgb(map_color(Colormap::RedBlue, 1.0)));
 }
 
 //=============================================================================================================
@@ -302,7 +300,7 @@ void test_image_plot()
 {
     // A 1 x 2 matrix [min, max] fills the left half with the low end and the right half with the high end
     ImagePlot image;
-    image.set_colormap("Jet");
+    image.set_colormap("jet");
     Eigen::MatrixXd gradient(1, 2);
     gradient << -3.0, 5.0;
     image.set_data(gradient);
@@ -320,26 +318,26 @@ void test_image_plot()
         return colors;
     };
     const std::vector<RGB> row = runs(raster, 150);
-    CHECK(std::ranges::find(row, rgb(map_color("Jet", 0.0))) != row.end());
-    CHECK(std::ranges::find(row, rgb(map_color("Jet", 1.0))) != row.end());
+    CHECK(std::ranges::find(row, rgb(map_color("jet", 0.0))) != row.end());
+    CHECK(std::ranges::find(row, rgb(map_color("jet", 1.0))) != row.end());
 
     // A constant matrix has no range: it maps to the low end instead of NaN
     image.set_data(Eigen::MatrixXd::Constant(2, 2, 7.0));
     raster = render(image);
     const std::vector<RGB> flat = runs(raster, 150);
-    CHECK(std::ranges::find(flat, rgb(map_color("Jet", 0.0))) != flat.end());
-    CHECK(std::ranges::find(flat, rgb(map_color("Jet", 1.0))) == flat.end());
+    CHECK(std::ranges::find(flat, rgb(map_color("jet", 0.0))) != flat.end());
+    CHECK(std::ranges::find(flat, rgb(map_color("jet", 1.0))) == flat.end());
 
     // A fixed range maps 0 to the middle of the map and clips 4 to its high end
     ImagePlot ranged;
-    ranged.set_colormap("Jet");
+    ranged.set_colormap("jet");
     Eigen::MatrixXd values(1, 3);
     values << -1.0, 0.0, 4.0;
     ranged.set_data(values);
     ranged.set_color_range(-1.0, 1.0);
     const std::vector<RGB> colors = runs(render(ranged), 150);
-    const auto low = std::ranges::find(colors, rgb(map_color("Jet", 0.0)));
-    CHECK(low != colors.end() && low + 2 < colors.end() && *(low + 1) == rgb(map_color("Jet", 0.5)) && *(low + 2) == rgb(map_color("Jet", 1.0)));
+    const auto low = std::ranges::find(colors, rgb(map_color("jet", 0.0)));
+    CHECK(low != colors.end() && low + 2 < colors.end() && *(low + 1) == rgb(map_color("jet", 0.5)) && *(low + 2) == rgb(map_color("jet", 1.0)));
     // Axis ticks follow the extent
     const RasterImage indices = render(ranged);
     ranged.set_extent(-200.0, 600.0, 10.0, 1.0);

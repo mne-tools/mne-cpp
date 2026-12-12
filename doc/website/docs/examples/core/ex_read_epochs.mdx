@@ -239,7 +239,7 @@ int main(int argc, char* argv[])
     const double limit = image.cwiseAbs().maxCoeff() * 0.6;
     ImagePlot epochsImage;
     epochsImage.set_data(image);
-    epochsImage.set_colormap("RedBlue");
+    epochsImage.set_colormap("red_blue");
     epochsImage.set_color_range(-limit, limit);
     epochsImage.set_title(std::format("{}, {} epochs [fT/cm]", raw.info.ch_names[picks(channel)], kept.size()));
     epochsImage.set_x_label("Time [ms]");

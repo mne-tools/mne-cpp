@@ -144,7 +144,7 @@ void TestElectrodeObject::testContactValues()
     std::map<std::string, float> values;
     values["S0_C0"] = 0.0f;
     values["S0_C2"] = 1.0f;
-    obj.setContactValues(values, "Jet");
+    obj.setContactValues(values, "jet");
     MNE_COMPARE(obj.contactStreams().instances.generation, generation + 1);
     MNE_COMPARE(obj.totalContactCount(), 4);
 

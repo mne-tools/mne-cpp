@@ -466,9 +466,9 @@ public:
         ConnectivityNetwork net;
         MNE_COMPARE(net.visualization_info().coloring, NetworkStyle::Coloring::colormap);
 
-        net.set_visualization_info({.coloring = NetworkStyle::Coloring::fixed, .colormap = "Hot"});
+        net.set_visualization_info({.coloring = NetworkStyle::Coloring::fixed, .colormap = "hot"});
         MNE_COMPARE(net.visualization_info().coloring, NetworkStyle::Coloring::fixed);
-        MNE_COMPARE(net.visualization_info().colormap, std::string("Hot"));
+        MNE_COMPARE(net.visualization_info().colormap, std::string("hot"));
     }
 };
 

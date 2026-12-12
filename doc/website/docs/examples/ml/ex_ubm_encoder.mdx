@@ -219,7 +219,7 @@ void write_token_figure(const Eigen::MatrixXd& values, const std::string& name, 
     ImagePlot plot;
     plot.set_data(static_cast<int>(values.rows()), static_cast<int>(values.cols()), std::vector<double>(rowMajor.data(), rowMajor.data() + rowMajor.size()));
     plot.set_extent(0.25, 0.5 * static_cast<double>(values.cols()) - 0.25, static_cast<double>(values.rows()), 1.0);
-    plot.set_colormap("Viridis");
+    plot.set_colormap("viridis");
     plot.set_title(title);
     plot.set_x_label("token centre in the window (s)");
     plot.set_y_label("channel (order of the recording)");

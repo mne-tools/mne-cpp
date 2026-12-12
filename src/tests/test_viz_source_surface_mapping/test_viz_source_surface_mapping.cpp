@@ -689,7 +689,7 @@ std::array<std::vector<std::uint32_t>, 2> view_colors(const SourceEstimate& stc,
         }
     }
     CHECK(loaded == 1);
-    view.setSourceColormap("Hot");
+    view.setSourceColormap("hot");
     view.setSourceThresholds(1.0f, 5.0f, 10.0f);
     view.setTimePoint(0);
     for (int hemi = 0; hemi < 2; ++hemi) {

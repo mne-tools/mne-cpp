@@ -201,7 +201,7 @@ public:
 
     //=========================================================================================================
     /**
-     * @param[in] name   Colour map name (see map_color()); "RedBlue" by default.
+     * @param[in] name   Colour map name (see map_color()); "red_blue" by default.
      */
     void set_colormap(std::string name);
 
@@ -310,7 +310,7 @@ private:
     bool m_rangeSet = false;                             /**< Whether set_color_range() fixed the range. */
     double m_min = -1.0;                                 /**< Value at the low end of the colour map. */
     double m_max = 1.0;                                  /**< Value at the high end of the colour map. */
-    std::string m_colormap = "RedBlue";                  /**< Colour map name. */
+    std::string m_colormap = "red_blue";                 /**< Colour map name. */
     int m_contours = 6;                                  /**< About how many contour lines. */
     int m_resolution = 64;                               /**< Grid points along each side. */
     std::string m_title;                                 /**< Title. */

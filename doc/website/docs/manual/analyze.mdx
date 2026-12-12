@@ -132,11 +132,13 @@ command:
 | Connectivity network | `analyze.connectivity.compute`, `analyze.view.network` | The functional connectivity of the label time courses (COR, XCOR, PLV, PLI, WPLI, COH, IMAGCOH of `mne_connectivity`); the edges of at least a fraction of the strongest, in a colour map |
 | Layers | `analyze.view.layer` | Cortex, parcellation, estimate, dipoles, sensors, digitizer, helmet, BEM, source space, field, network, MRI slices, electrodes, video |
 
-The **colour map** selector shows a gradient swatch with each map. The maps MNE-Python's figures use, `Hot`, `MNE`,
-`RdBu_r`, `coolwarm`, `Viridis`, `magma`, `inferno`, `plasma`, `cividis`, `Reds` and `Blues`, give matplotlib's colours
-(`cmap(x, bytes=True)`, checked at 1013 points each); `MNE` is `mne.viz.utils.mne_analyze_colormap` with the limits
-0.3, 0.9 and 1.0 of the field maps. MNE-CPP's own `Jet`, `Bone`, `Cool`, `RedBlue`, `HotNegative1`, `HotNegative2` and
-`ViridisNegated` follow.
+The **colour map** selector shows a gradient swatch with each map, named as in matplotlib and MNE-Python. The maps
+MNE-Python's figures use, `hot`, `mne`, `RdBu_r`, `coolwarm`, `viridis`, `magma`, `inferno`, `plasma`, `cividis`, `Reds`
+and `Blues`, come first, then matplotlib's `jet`, `bone`, `cool` and `viridis_r`; they give the 256 colours of
+matplotlib's table (`cmap(k / 255, bytes=True)`, checked for every colour) and interpolate between two of them, one of
+which is matplotlib's colour at that value, so a colour changes smoothly with the value. `mne` is
+`mne.viz.utils.mne_analyze_colormap` with the limits 0.3, 0.9 and 1.0 of the field maps. MNE-C's `red_blue`,
+`hot_negative_1` and `hot_negative_2` follow.
 
 ![The colour map selector with a swatch of each map](/img/manual/auto/mne-analyze/colormap-selector.png)
 

@@ -13,8 +13,8 @@
  * @date     March 2013
  * @brief    Definition of the colour maps.
  *
- * The maps of matplotlib are its tables of 256 colours (detail/colormap_tables.h), looked up as matplotlib does; for the
- * others each channel is a piecewise linear function of the value, scaled to 0-255 and rounded down.
+ * The maps of matplotlib are its tables of 256 colours (detail/colormap_tables.h), interpolated linearly; for the others
+ * (MNE-C's) each channel is a piecewise linear function of the value, scaled to 0-255 and rounded down.
  */
 
 //=============================================================================================================
@@ -56,21 +56,6 @@ Color rgb(int r, int g, int b)
     return {static_cast<std::uint8_t>(r & 0xff), static_cast<std::uint8_t>(g & 0xff), static_cast<std::uint8_t>(b & 0xff)};
 }
 
-Color jet(double x)
-{
-    const int r = x < 0.375 ? 0 : x < 0.625 ? slope(x, 4, -1.5)
-        : x < 0.875                         ? kFull
-                                            : slope(x, -4, 4.5);
-    const int g = x < 0.125 ? 0 : x < 0.375 ? slope(x, 4, -0.5)
-        : x < 0.625                         ? kFull
-        : x < 0.875                         ? slope(x, -4, 3.5)
-                                            : 0;
-    const int b = x < 0.125 ? slope(x, 4, 0.5) : x < 0.375 ? kFull
-        : x < 0.625                                        ? slope(x, -4, 2.5)
-                                                           : 0;
-    return rgb(r, g, b);
-}
-
 Color hotNegative1(double x)
 {
     const int r = x < 0.2188 ? 0 : x < 0.5781 ? slope(x, 2.7832, -0.6090)
@@ -91,17 +76,6 @@ Color hotNegative2(double x)
     return rgb(r, g, b);
 }
 
-Color bone(double x)
-{
-    const int r = x < 0.375 ? slope(x, 0.8471, 0) : x < 0.75 ? slope(x, 0.8889, -0.0157)
-                                                             : slope(x, 1.396, -0.396);
-    const int g = x < 0.375 ? slope(x, 0.8471, 0) : x < 0.75 ? slope(x, 1.2237, -0.1413)
-                                                             : slope(x, 0.894, 0.106);
-    const int b = x < 0.375 ? slope(x, 1.1712, 0.0039) : x < 0.75 ? slope(x, 0.8889, 0.1098)
-                                                                  : slope(x, 0.8941, 0.1059);
-    return rgb(r, g, b);
-}
-
 Color redBlue(double x)
 {
     const int r = x < 0 ? slope(x, 1, 1) : kFull;
@@ -110,29 +84,32 @@ Color redBlue(double x)
     return rgb(r, g, b);
 }
 
-Color cool(double x)
-{
-    return rgb(slope(x, 1, 0), slope(x, -1, 1), kFull);
-}
-
-// The colour of a matplotlib table at x, as matplotlib's cmap(x, bytes=True): the ends outside [0, 1]
+// The colour of a matplotlib table at x: colour k at k / 255, linear in between, so that the map is continuous (a value
+// that moves a little changes its colour a little); matplotlib's colour, at min(int(256 x), 255), is always one of the two
+// x lies between. Outside [0, 1] the colour of the nearer end.
 Color table_color(const std::array<std::uint32_t, 256>& table, double x)
 {
     if (std::isnan(x)) {
         return Color::transparent();
     }
-    const double scaled = std::clamp(x, 0.0, 1.0) * 256.0;
-    const std::size_t index = std::min<std::size_t>(static_cast<std::size_t>(scaled), 255);
-    const std::uint32_t rgb = table[index];
-    return {static_cast<std::uint8_t>((rgb >> 16) & 0xff), static_cast<std::uint8_t>((rgb >> 8) & 0xff), static_cast<std::uint8_t>(rgb & 0xff)};
+    const double position = std::clamp(x, 0.0, 1.0) * 255.0;
+    const std::size_t index = std::min<std::size_t>(static_cast<std::size_t>(position), 254);
+    const double weight = position - static_cast<double>(index);
+    const auto channel = [&table, index, weight](int shift) {
+        const double low = (table[index] >> shift) & 0xffu;
+        const double high = (table[index + 1] >> shift) & 0xffu;
+        return static_cast<std::uint8_t>(std::lround(low + (high - low) * weight));
+    };
+    return {channel(16), channel(8), channel(0)};
 }
 
-Color viridis(double x, bool negated)
+// Viridis and viridis_r are transparent outside [0, 1]
+Color viridis(double x, bool reversed)
 {
     if (!(x >= 0.0 && x <= 1.0)) {
         return Color::transparent();
     }
-    return table_color(detail::kViridis, negated ? 1.0 - x : x);
+    return table_color(detail::kViridis, reversed ? 1.0 - x : x);
 }
 
 struct Named
@@ -141,25 +118,26 @@ struct Named
     std::string_view name;
 };
 
-// Every map by name, those of MNE-Python's figures first: the order of colormap_names()
-constexpr std::array<Named, 18> kNames = {{{Colormap::Hot, "Hot"},
-                                           {Colormap::Mne, "MNE"},
+// Every map by name, those of MNE-Python's figures first, then the other maps of matplotlib and those of MNE-CPP: the
+// order of colormap_names()
+constexpr std::array<Named, 18> kNames = {{{Colormap::Hot, "hot"},
+                                           {Colormap::Mne, "mne"},
                                            {Colormap::RdBuR, "RdBu_r"},
                                            {Colormap::Coolwarm, "coolwarm"},
-                                           {Colormap::Viridis, "Viridis"},
+                                           {Colormap::Viridis, "viridis"},
                                            {Colormap::Magma, "magma"},
                                            {Colormap::Inferno, "inferno"},
                                            {Colormap::Plasma, "plasma"},
                                            {Colormap::Cividis, "cividis"},
                                            {Colormap::Reds, "Reds"},
                                            {Colormap::Blues, "Blues"},
-                                           {Colormap::Jet, "Jet"},
-                                           {Colormap::Bone, "Bone"},
-                                           {Colormap::Cool, "Cool"},
-                                           {Colormap::RedBlue, "RedBlue"},
-                                           {Colormap::HotNegative1, "HotNegative1"},
-                                           {Colormap::HotNegative2, "HotNegative2"},
-                                           {Colormap::ViridisNegated, "ViridisNegated"}}};
+                                           {Colormap::Jet, "jet"},
+                                           {Colormap::Bone, "bone"},
+                                           {Colormap::Cool, "cool"},
+                                           {Colormap::ViridisR, "viridis_r"},
+                                           {Colormap::RedBlue, "red_blue"},
+                                           {Colormap::HotNegative1, "hot_negative_1"},
+                                           {Colormap::HotNegative2, "hot_negative_2"}}};
 
 } // namespace
 
@@ -196,7 +174,7 @@ std::optional<Colormap> mne::viz::colormap_from_name(std::string_view name)
 std::string_view mne::viz::colormap_name(Colormap map)
 {
     const auto found = std::ranges::find(kNames, map, &Named::map);
-    return found == kNames.end() ? std::string_view("Jet") : found->name;
+    return found == kNames.end() ? std::string_view("jet") : found->name;
 }
 
 //=============================================================================================================
@@ -224,14 +202,14 @@ Color mne::viz::map_color(Colormap map, double value)
         case Colormap::HotNegative2:
             return hotNegative2(value);
         case Colormap::Bone:
-            return bone(value);
+            return table_color(detail::kBone, value);
         case Colormap::RedBlue:
             return redBlue(value);
         case Colormap::Cool:
-            return cool(value);
+            return table_color(detail::kCool, value);
         case Colormap::Viridis:
             return viridis(value, false);
-        case Colormap::ViridisNegated:
+        case Colormap::ViridisR:
             return viridis(value, true);
         case Colormap::Mne:
             return table_color(detail::kMne, value);
@@ -252,7 +230,7 @@ Color mne::viz::map_color(Colormap map, double value)
         case Colormap::Blues:
             return table_color(detail::kBlues, value);
         default:
-            return jet(value);
+            return table_color(detail::kJet, value);
     }
 }
 

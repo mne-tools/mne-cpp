@@ -112,7 +112,7 @@ void writeSurfaceFigure(const IEEGImplantation& implantation, const Eigen::Vecto
     for (std::size_t c = 0; c < implantation.contacts().size(); ++c) {
         contactValues[implantation.contacts()[c].name] = static_cast<float>(data(static_cast<Eigen::Index>(c)));
     }
-    electrodes.setContactValues(contactValues, "Hot");
+    electrodes.setContactValues(contactValues, "hot");
 
     BrainSnapshot snapshot;
     snapshot.set_surface("lh_pial", cortex);

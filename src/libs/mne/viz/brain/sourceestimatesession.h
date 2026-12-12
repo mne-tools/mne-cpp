@@ -219,7 +219,7 @@ public:
     /**
      * Set the colormap used for source estimate visualisation.
      *
-     * @param[in] name   Colormap name (e.g. "Hot", "Jet").
+     * @param[in] name   Colormap name (e.g. "hot", "jet").
      */
     void setColormap(const std::string& name);
 

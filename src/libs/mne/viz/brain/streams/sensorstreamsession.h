@@ -158,7 +158,7 @@ public:
     /**
      * Set the colormap used for colour mapping.
      *
-     * @param[in] name   Colormap name (e.g. "MNE", "Jet").
+     * @param[in] name   Colormap name (e.g. "mne", "jet").
      */
     void setColormap(const std::string& name);
 

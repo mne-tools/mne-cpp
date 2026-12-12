@@ -174,7 +174,7 @@ ImagePlot matrixPlot(const ConnectivityNetwork& network, const std::string& titl
     const Eigen::MatrixXd rowMajor = weights.transpose(); // Eigen stores columns; ImagePlot reads rows
     ImagePlot plot;
     plot.set_data(static_cast<int>(weights.rows()), static_cast<int>(weights.cols()), std::vector<double>(rowMajor.data(), rowMajor.data() + rowMajor.size()));
-    plot.set_colormap("Viridis");
+    plot.set_colormap("viridis");
     plot.set_color_range(0.0, 1.0);
     plot.set_title(title);
     plot.set_x_label("node");
@@ -567,7 +567,7 @@ int main(int argc, char* argv[])
 
         // Load source estimate and configure
         pBrainView->callbacks().source_estimate_loaded = [&](int /*nTimePoints*/) {
-            pBrainView->setSourceColormap("Jet");
+            pBrainView->setSourceColormap("jet");
             pBrainView->setSourceThresholds(0.0f, 0.5f, 10.0f);
         };
         // The view places each row on its vertex, those of a clustered estimate on the centroids of their clusters

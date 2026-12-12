@@ -114,7 +114,7 @@ public:
     /**
      * Set the colormap type used for color conversion.
      *
-     * @param[in] name       Colormap name ("MNE", "Hot", "Jet", "Viridis", "Cool", "RedBlue").
+     * @param[in] name       Colormap name ("mne", "hot", "jet", "viridis", "cool", "red_blue").
      */
     void setColormapType(const std::string& name);
 
@@ -214,7 +214,7 @@ private:
     bool m_bStreamSmoothedData = true; /**< Whether to stream smoothed colors (true) or raw data (false). */
     double m_dSFreq = 1000.0;          /**< Sampling frequency in Hz. */
 
-    std::string m_sColormapType = "MNE"; /**< Active colormap name. */
+    std::string m_sColormapType = "mne"; /**< Active colormap name. */
     double m_dThreshMin = 0.0;           /**< Explicit min threshold (0 = auto). */
     double m_dThreshMax = 0.0;           /**< Explicit max threshold (0 = auto). */
     bool m_bUseAutoNorm = true;          /**< True = symmetric auto-norm (default). */

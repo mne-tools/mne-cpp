@@ -240,7 +240,7 @@ int main()
         const MatrixXd rowMajor = matrix->transpose(); // Eigen stores columns; ImagePlot reads rows
         viz::ImagePlot plot;
         plot.set_data(3, 3, std::vector<double>(rowMajor.data(), rowMajor.data() + rowMajor.size()));
-        plot.set_colormap("RedBlue");
+        plot.set_colormap("red_blue");
         plot.set_color_range(-1.0, 1.0);
         plot.set_title(title);
         plot.set_x_label("signal (0 = a, 1 = b, 2 = c)");

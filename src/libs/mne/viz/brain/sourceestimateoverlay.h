@@ -129,7 +129,7 @@ public:
     /**
      * Set the colormap to use for visualization.
      *
-     * @param[in] name       Colormap name ("Hot", "Jet", "Viridis", "Cool", "RedBlue").
+     * @param[in] name       Colormap name ("hot", "jet", "viridis", "cool", "red_blue").
      */
     void setColormap(const std::string& name);
 
@@ -288,7 +288,7 @@ private:
     bool m_hasLh = false;        /**< Flag indicating LH data loaded. */
     bool m_hasRh = false;        /**< Flag indicating RH data loaded. */
 
-    std::string m_colormap = "Hot"; /**< Current colormap name. */
+    std::string m_colormap = "hot"; /**< Current colormap name. */
     float m_threshMin = 0.0f;       /**< Minimum threshold. */
     float m_threshMid = 0.5f;       /**< Mid threshold. */
     float m_threshMax = 1.0f;       /**< Maximum threshold. */

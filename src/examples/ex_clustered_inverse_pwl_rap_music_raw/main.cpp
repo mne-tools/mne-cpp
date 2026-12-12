@@ -657,7 +657,7 @@ int main(int argc, char* argv[])
     }
 
     pBrainView->callbacks().source_estimate_loaded = [&](int /*nTimePoints*/) {
-        pBrainView->setSourceColormap("Hot");
+        pBrainView->setSourceColormap("hot");
         pBrainView->setSourceThresholds(0.01f, 0.5f, 1.0f);
         pBrainView->setRealtimeLooping(true);
         pBrainView->setRealtimeInterval(17);

@@ -314,8 +314,8 @@ void TestRtSourceStreaming::testWorkerColormapSwitch()
     int totalSources = m_iNumSourcesLh + m_iNumSourcesRh;
     VectorXd data = VectorXd::Constant(totalSources, 0.7);
 
-    // Get colors with "Hot" colormap
-    worker.setColormapType("Hot");
+    // Get colors with "hot" colormap
+    worker.setColormapType("hot");
     worker.addData(data);
     std::vector<mne::test::Call> spyHot;
     worker.setNewRtSmoothedDataCallback(mne::test::record_into(spyHot));
@@ -323,8 +323,8 @@ void TestRtSourceStreaming::testWorkerColormapSwitch()
     MNE_COMPARE(spyHot.size(), 1);
     std::vector<uint32_t> colorsHot = mne::test::take_first(spyHot).at<std::vector<uint32_t>>(0);
 
-    // Get colors with "Jet" colormap
-    worker.setColormapType("Jet");
+    // Get colors with "jet" colormap
+    worker.setColormapType("jet");
     worker.addData(data);
     std::vector<mne::test::Call> spyJet;
     worker.setNewRtSmoothedDataCallback(mne::test::record_into(spyJet));

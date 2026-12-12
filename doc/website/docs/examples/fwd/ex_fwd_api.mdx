@@ -314,7 +314,7 @@ void write_field_figure(const Info& info, const std::vector<ChannelInfo>& meg, c
         map.set_head({center.x(), center.y()}, radius);
         map.set_values(values[p]);
         map.set_color_range(-range, range);
-        map.set_colormap("RedBlue");
+        map.set_colormap("red_blue");
         map.set_colorbar_label("fT");
         map.set_title(titles[p]);
         map.resize(kMap, kHeight);

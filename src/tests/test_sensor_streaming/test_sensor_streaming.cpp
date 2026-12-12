@@ -469,7 +469,7 @@ void TestSensorStreaming::testWorkerColormapChange()
     std::vector<uint32_t> colorsDefault = mne::test::take_first(spy1).at<std::vector<uint32_t>>(1);
 
     // Change colormap and get new colors
-    worker.setColormapType("Hot");
+    worker.setColormapType("hot");
     worker.addData(data);
     std::vector<mne::test::Call> spy2;
     worker.setNewRtSensorColorsCallback(mne::test::record_into(spy2));
@@ -544,7 +544,7 @@ void TestSensorStreaming::testStreamDeliversColors()
 
     auto mapping = createUniformMapping(nVertices, nSensors);
     controller.setMappingMatrix("head", mapping);
-    controller.setColormapType("Hot");
+    controller.setColormapType("hot");
     controller.setLoopState(true);
 
     Eigen::VectorXf data(nSensors);
@@ -595,7 +595,7 @@ void TestSensorStreaming::testEndToEndStreaming()
 
     auto mapping = createTestMapping(nVertices, nSensors);
     controller.setMappingMatrix("head", mapping);
-    controller.setColormapType("MNE");
+    controller.setColormapType("mne");
     controller.setLoopState(false);
     controller.setNumberAverages(1);
     controller.setTimeInterval(10); // 100 fps for faster test

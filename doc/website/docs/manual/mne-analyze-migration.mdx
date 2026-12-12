@@ -63,7 +63,7 @@ the [MNE Analyze](analyze.mdx#inspecting-the-scene) page.
 | Source estimates (MNE, dSPM, sLORETA) | `analyze.file.open` of an `.stc`, or computed: `analyze.results.apply_inverse` | done |
 | Playback 0.25x to 4x | `analyze.view.playback` `speed`, the **Playback** section of the inspector | done |
 | Real-time accurate playback with fractional samples | `analyze.view.playback` `realtime` | done |
-| Colour maps Hot, Hot Negative, Jet, Bone, Red-Blue, Cool-Warm | `analyze.view.colormap`: every map of `mne_viz` (HotNegative1, HotNegative2, Jet, Bone, RedBlue, coolwarm, ...) and those of MNE-Python's figures, with a swatch each | done |
+| Colour maps Hot, Hot Negative, Jet, Bone, Red-Blue, Cool-Warm | `analyze.view.colormap`: every map of `mne_viz` by matplotlib's name (hot, hot_negative_1, hot_negative_2, jet, bone, red_blue, coolwarm, ...) and those of MNE-Python's figures, with a swatch each | done |
 | Thresholds min, mid, max | `analyze.view.thresholds`, or automatic as MNE-Python's `clim="auto"` | done |
 | Timeline slider | The timeline of the **Playback** section (press and drag), `analyze.view.time` | done |
 | Several STC data sets to switch between | `analyze.results.show_estimate`, the **Source estimate** choice of the View section | done |

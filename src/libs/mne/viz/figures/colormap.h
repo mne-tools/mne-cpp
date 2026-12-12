@@ -11,11 +11,12 @@
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     March 2013
- * @brief    Colour maps (Jet, Hot, Bone, RedBlue, Cool, Viridis, MNE-Python's maps, ...) from values in [0, 1] to colours.
+ * @brief    Colour maps (matplotlib's, MNE-Python's and MNE-C's) from values in [0, 1] to colours.
  *
  * The colour maps of figures and of the Qt widgets (with qt::to_qcolor()), without Qt. colormap_names() lists every
- * map; the maps of MNE-Python's figures (Hot, MNE, Viridis, RdBu_r, coolwarm, magma, inferno, plasma, cividis, Reds
- * and Blues) give matplotlib's colours.
+ * map by the name MNE-Python users know: the maps of matplotlib (hot, viridis, RdBu_r, coolwarm, magma, inferno,
+ * plasma, cividis, Reds, Blues, jet, bone, cool and viridis_r) and MNE's (mne) give matplotlib's colours, interpolated
+ * between the 256 of its table; MNE-C's maps have snake_case names (red_blue, hot_negative_1, hot_negative_2).
  */
 
 #ifndef VIZ_COLORMAP_H
@@ -51,31 +52,31 @@ namespace mne::viz
  */
 enum class Colormap
 {
-    Jet,            /**< Blue, cyan, yellow, red (MATLAB's jet). */
-    Hot,            /**< Black, red, yellow, white: matplotlib's hot (since 3.0.0; before, MNE-C's). */
-    HotNegative1,   /**< Hot, starting later. */
-    HotNegative2,   /**< Hot, starting even later. */
-    Bone,           /**< Grey-blue. */
-    RedBlue,        /**< Blue at -1, white at 0, red at 1. */
-    Cool,           /**< Cyan to magenta. */
-    Viridis,        /**< Perceptually uniform, purple to yellow: matplotlib's viridis. */
-    ViridisNegated, /**< Viridis reversed. */
-    Mne,            /**< MNE's diverging field map: cyan, blue, grey around 0.5, red, yellow; mne.viz.utils.mne_analyze_colormap((0.3, 0.9, 1.0)) (since 3.0.0). */
-    RdBuR,          /**< Blue, white at 0.5, red: matplotlib's RdBu_r, MNE-Python's map of topomaps and evoked images (since 3.0.0). */
-    Coolwarm,       /**< Blue, grey at 0.5, red: matplotlib's coolwarm (since 3.0.0). */
-    Magma,          /**< Black, purple, orange, light yellow: matplotlib's magma (since 3.0.0). */
-    Inferno,        /**< Black, purple, orange, yellow: matplotlib's inferno (since 3.0.0). */
-    Plasma,         /**< Blue, purple, orange, yellow: matplotlib's plasma (since 3.0.0). */
-    Cividis,        /**< Blue to yellow, for colour vision deficiency: matplotlib's cividis (since 3.0.0). */
-    Reds,           /**< White to dark red: matplotlib's Reds (since 3.0.0). */
-    Blues           /**< White to dark blue: matplotlib's Blues (since 3.0.0). */
+    Jet,          /**< Blue, cyan, yellow, red: matplotlib's jet (since 3.0.0; before, MNE-C's). */
+    Hot,          /**< Black, red, yellow, white: matplotlib's hot (since 3.0.0; before, MNE-C's). */
+    HotNegative1, /**< MNE-C's hot, starting later. */
+    HotNegative2, /**< MNE-C's hot, starting even later. */
+    Bone,         /**< Grey-blue: matplotlib's bone (since 3.0.0; before, MNE-C's). */
+    RedBlue,      /**< MNE-C's blue at -1, white at 0, red at 1. */
+    Cool,         /**< Cyan to magenta: matplotlib's cool (since 3.0.0; before, MNE-C's). */
+    Viridis,      /**< Perceptually uniform, purple to yellow: matplotlib's viridis. */
+    ViridisR,     /**< Viridis reversed: matplotlib's viridis_r (since 3.0.0). */
+    Mne,          /**< MNE's diverging field map: cyan, blue, grey around 0.5, red, yellow; mne.viz.utils.mne_analyze_colormap((0.3, 0.9, 1.0)) (since 3.0.0). */
+    RdBuR,        /**< Blue, white at 0.5, red: matplotlib's RdBu_r, MNE-Python's map of topomaps and evoked images (since 3.0.0). */
+    Coolwarm,     /**< Blue, grey at 0.5, red: matplotlib's coolwarm (since 3.0.0). */
+    Magma,        /**< Black, purple, orange, light yellow: matplotlib's magma (since 3.0.0). */
+    Inferno,      /**< Black, purple, orange, yellow: matplotlib's inferno (since 3.0.0). */
+    Plasma,       /**< Blue, purple, orange, yellow: matplotlib's plasma (since 3.0.0). */
+    Cividis,      /**< Blue to yellow, for colour vision deficiency: matplotlib's cividis (since 3.0.0). */
+    Reds,         /**< White to dark red: matplotlib's Reds (since 3.0.0). */
+    Blues         /**< White to dark blue: matplotlib's Blues (since 3.0.0). */
 };
 
 /**
- * @return The names of every colour map, those of MNE-Python's figures first: "Hot", "MNE", "RdBu_r", "coolwarm",
- *         "Viridis", "magma", "inferno", "plasma", "cividis", "Reds", "Blues", "Jet", "Bone", "Cool", "RedBlue",
- *         "HotNegative1", "HotNegative2" and "ViridisNegated". Selectors and the options of commands are made from
- *         this list, so a map added here appears everywhere.
+ * @return The names of every colour map, those of MNE-Python's figures first: "hot", "mne", "RdBu_r", "coolwarm",
+ *         "viridis", "magma", "inferno", "plasma", "cividis", "Reds", "Blues", then matplotlib's "jet", "bone", "cool"
+ *         and "viridis_r", and MNE-C's "red_blue", "hot_negative_1" and "hot_negative_2". Selectors and the options
+ *         of commands are made from this list, so a map added here appears everywhere.
  *
  * @since 3.0.0
  */
@@ -115,17 +116,18 @@ VIZSHARED_EXPORT std::vector<Color> colormap_stops(std::string_view name, int co
  * @param[in] map     Colour map.
  * @param[in] value   Position in the map, 0 to 1; RedBlue takes -1 to 1.
  *
- * @return The opaque colour at @p value. The maps of matplotlib give its colour at min(int(value * 256), 255) and
- *         the colour of the nearer end outside [0, 1], except Viridis, which gives transparent black there; the other
- *         maps wrap each channel to 8 bits as qRgb does.
+ * @return The opaque colour at @p value. The maps of matplotlib give colour k of its table at k / 255 and interpolate
+ *         linearly in between (matplotlib's own colour, at min(int(value * 256), 255), is one of the two), and the
+ *         colour of the nearer end outside [0, 1], except viridis and viridis_r, which give transparent black there;
+ *         MNE-C's maps wrap each channel to 8 bits as qRgb does.
  *
  * @since 3.0.0
  */
 VIZSHARED_EXPORT Color map_color(Colormap map, double value);
 
 /**
- * @param[in] name    Colour map name as for colormap_from_name(); unknown names give Jet.
- * @param[in] value   Position in the map, 0 to 1 for every map (RedBlue included).
+ * @param[in] name    Colour map name as for colormap_from_name(); unknown names give jet.
+ * @param[in] value   Position in the map, 0 to 1 for every map (red_blue included).
  *
  * @return The colour at @p value.
  *

@@ -445,7 +445,7 @@ int main(int argc, char* argv[])
     for (const std::string& name : colormap_names()) {
         colormaps += (colormaps.empty() ? "" : ", ") + name;
     }
-    parser.add_option({{"colormap"}, "Surface: colour map (" + colormaps + ").", "name", "Hot"});
+    parser.add_option({{"colormap"}, "Surface: colour map (" + colormaps + ").", "name", "hot"});
     parser.add_option({{"view"}, "Surface: camera, one of top, perspective, front, left, bottom, back, right.", "name", "left"});
     parser.process(argc, argv, "mne_render", PROGRAM_VERSION);
 

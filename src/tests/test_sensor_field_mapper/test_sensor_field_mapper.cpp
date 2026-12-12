@@ -90,7 +90,7 @@ void TestSensorFieldMapper::defaultsAndBaseline()
     MNE_VERIFY(!mapper.isLoaded());
     MNE_COMPARE(mapper.timePoint(), 0);
     MNE_VERIFY(!mapper.megFieldMapOnHead());
-    MNE_COMPARE(mapper.colormap(), std::string("MNE"));
+    MNE_COMPARE(mapper.colormap(), std::string("mne"));
     MNE_VERIFY(!mapper.hasMappingFor(Evoked()));
 
     mapper.setTimePoint(2);

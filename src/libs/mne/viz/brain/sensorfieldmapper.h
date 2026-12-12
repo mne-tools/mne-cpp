@@ -144,7 +144,7 @@ public:
     /**
      * Set the colormap name used when painting field values.
      *
-     * @param[in] name  Colormap identifier (e.g. "MNE", "hot", "RdBu_r").
+     * @param[in] name  Colormap identifier (e.g. "mne", "hot", "RdBu_r").
      */
     void setColormap(const std::string& name)
     {
@@ -348,7 +348,7 @@ private:
     bool m_loaded = false;
     int m_timePoint = 0;
     bool m_megOnHead = false;
-    std::string m_colormap = "MNE";
+    std::string m_colormap = "mne";
 
     std::string m_megSurfaceKey;
     std::string m_eegSurfaceKey;

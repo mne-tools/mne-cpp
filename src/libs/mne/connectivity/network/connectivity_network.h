@@ -79,7 +79,7 @@ struct NetworkStyle
     };
 
     Coloring coloring = Coloring::colormap;                       /**< The colouring mode. */
-    std::string colormap = "Viridis";                             /**< Colour map name used by Coloring::colormap. */
+    std::string colormap = "viridis";                             /**< Colour map name used by Coloring::colormap. */
     Eigen::Vector4i node_color = Eigen::Vector4i(255, 0, 0, 255); /**< RGBA node colour used by Coloring::fixed. */
     Eigen::Vector4i edge_color = Eigen::Vector4i(255, 0, 0, 255); /**< RGBA edge colour used by Coloring::fixed. */
 };

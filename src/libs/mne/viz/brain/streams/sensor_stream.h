@@ -165,7 +165,7 @@ public:
     /**
      * Set the colormap type.
      *
-     * @param[in] name       Colormap name ("MNE", "Hot", "Jet", "Viridis", "Cool", "RedBlue").
+     * @param[in] name       Colormap name ("mne", "hot", "jet", "viridis", "cool", "red_blue").
      */
     void setColormapType(const std::string& name);
 

@@ -370,13 +370,13 @@ void TestNetworkVisualization::testNetworkStyle()
     MNE_VERIFY(!net.visualization_info().colormap.empty());
 
     net.set_visualization_info({.coloring = NetworkStyle::Coloring::fixed,
-                                .colormap = "Hot",
+                                .colormap = "hot",
                                 .node_color = Vector4i(0, 255, 0, 255),
                                 .edge_color = Vector4i(0, 0, 255, 128)});
 
     const NetworkStyle& retrieved = net.visualization_info();
     MNE_COMPARE(retrieved.coloring, NetworkStyle::Coloring::fixed);
-    MNE_COMPARE(retrieved.colormap, std::string("Hot"));
+    MNE_COMPARE(retrieved.colormap, std::string("hot"));
     MNE_COMPARE(retrieved.node_color, Vector4i(0, 255, 0, 255));
     MNE_COMPARE(retrieved.edge_color, Vector4i(0, 0, 255, 128));
 }
