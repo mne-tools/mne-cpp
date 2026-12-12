@@ -11,48 +11,51 @@
  */
 
 //=============================================================================================================
-// QT INCLUDES
+// INCLUDES
 //=============================================================================================================
 
-#include <QtTest>
-#include <QProcess>
-#include <QCoreApplication>
+#include "../common/mne_test.h"
+#include <mne/base/process.h>
+#include <mne/base/string_utils.h>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <chrono>
+#include <string>
+#include <filesystem>
 
 //=============================================================================================================
 // TEST CLASS
 //=============================================================================================================
 
-class TestToolListSourceSpace : public QObject
+class TestToolListSourceSpace
 {
-    Q_OBJECT
-
 private:
-    QString m_sToolPath;
-    QString m_sResourcePath;
+    std::string m_sToolPath;
+    std::string m_sResourcePath;
 
-    QString runTool(const QStringList& args, int timeoutMs = 10000)
+    std::string runTool(const mne::StringList& args, int timeoutMs = 10000)
     {
-        QProcess proc;
-        proc.setProgram(m_sToolPath);
-        proc.setArguments(args);
-        proc.start();
-        proc.waitForFinished(timeoutMs);
-        return proc.readAllStandardOutput() + proc.readAllStandardError();
+        mne::ProcessOptions options;
+        options.timeout = std::chrono::milliseconds(timeoutMs);
+        const mne::ProcessResult result = mne::run_process(mne::path_from_utf8(m_sToolPath), args, options);
+        return result.std_out + result.std_err;
     }
 
-private slots:
-
+public:
     void initTestCase()
     {
-        QString binDir = QCoreApplication::applicationDirPath();
+        std::string binDir = mne::utf8_from_path(mne::executable_dir());
         m_sToolPath = binDir + "/../bin/mne_list_source_space";
-#ifdef Q_OS_WIN
+#ifdef _WIN32
         m_sToolPath += ".exe";
 #endif
         m_sResourcePath = binDir + "/../resources/data/mne-cpp-test-data/";
 
-        if (!QFile::exists(m_sToolPath)) {
-            QSKIP("mne_list_source_space binary not found — build tools first");
+        if (!std::filesystem::exists(mne::path_from_utf8(m_sToolPath))) {
+            MNE_SKIP("mne_list_source_space binary not found — build tools first");
         }
     }
 
@@ -62,10 +65,10 @@ private slots:
 
     void testHelp()
     {
-        QString output = runTool({"--help"});
-        QVERIFY(output.contains("source", Qt::CaseInsensitive) ||
-                output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("usage", Qt::CaseInsensitive));
+        std::string output = runTool({"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("source") ||
+                   mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("usage"));
     }
 
     //=========================================================================================================
@@ -76,23 +79,22 @@ private slots:
 
     void testListOct6()
     {
-        QString srcFile = m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
-        if (!QFile::exists(srcFile)) {
-            QSKIP("sample-oct-6-src.fif not available");
+        std::string srcFile = m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(srcFile))) {
+            MNE_SKIP("sample-oct-6-src.fif not available");
         }
 
-        QString output = runTool({"--src", srcFile});
+        std::string output = runTool({"--src", srcFile});
 
         // Should report source space information
-        QVERIFY(!output.isEmpty());
+        MNE_VERIFY(!output.empty());
 
         // Should mention vertices or source points
-        QVERIFY(output.contains("vert", Qt::CaseInsensitive) ||
-                output.contains("source", Qt::CaseInsensitive) ||
-                output.contains("point", Qt::CaseInsensitive) ||
-                output.contains("4098", Qt::CaseInsensitive));
+        MNE_VERIFY(mne::to_lower(output).contains("vert") ||
+                   mne::to_lower(output).contains("source") ||
+                   mne::to_lower(output).contains("point") ||
+                   mne::to_lower(output).contains("4098"));
     }
 };
 
-QTEST_GUILESS_MAIN(TestToolListSourceSpace)
-#include "test_tool_list_source_space.moc"
+MNE_TEST_MAIN(TestToolListSourceSpace, MNE_TEST(testHelp), MNE_TEST(testListOct6))

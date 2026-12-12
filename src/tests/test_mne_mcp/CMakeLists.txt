@@ -7,12 +7,6 @@
 cmake_minimum_required(VERSION 3.14)
 project(test_mne_mcp LANGUAGES CXX)
 
-set(CMAKE_AUTOMOC ON)
-
-set(QT_REQUIRED_COMPONENTS Core Test)
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
-
 mne_add_test(${PROJECT_NAME}
     LABELS integration
     TIMEOUT 600
@@ -21,24 +15,27 @@ if(MNE_TEST_SKIPPED)
     return()
 endif()
 
-if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
-    qt_add_executable(${PROJECT_NAME} MANUAL_FINALIZATION test_mne_mcp.cpp)
-else()
-    add_executable(${PROJECT_NAME} test_mne_mcp.cpp)
-endif()
+add_executable(${PROJECT_NAME} test_mne_mcp.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    Qt${QT_VERSION_MAJOR}::Core
-    Qt${QT_VERSION_MAJOR}::Test
-    mne_engine
-    mne_io
+    mne_base
+    mne_connectivity
     mne_core
-    mne_base)
+    mne_dsp
+    mne_engine
+    mne_fs
+    mne_fwd
+    mne_inv
+    mne_io
+    mne_ml
+    mne_mna
+    mne_mri
+    mne_pybridge)
 
 # A command-line tool that describes itself, reports progress and writes a file, next to the test (Qt-free)
 add_executable(mne_mcp_fake_tool mcp_fake_tool.cpp)
 target_link_libraries(mne_mcp_fake_tool PRIVATE mne_base)
-set_target_properties(mne_mcp_fake_tool PROPERTIES WIN32_EXECUTABLE FALSE MACOSX_BUNDLE FALSE AUTOMOC OFF)
+set_target_properties(mne_mcp_fake_tool PROPERTIES WIN32_EXECUTABLE FALSE MACOSX_BUNDLE FALSE)
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(mne_mcp_fake_tool PRIVATE STATICBUILD)
 endif()
@@ -60,6 +57,3 @@ if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
 endif()
 
-if(QT_VERSION_MAJOR EQUAL 6)
-    qt_finalize_executable(${PROJECT_NAME})
-endif()

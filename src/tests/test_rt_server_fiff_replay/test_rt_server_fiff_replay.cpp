@@ -18,6 +18,10 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/child_process.h"
+#include "../common/mne_test.h"
+#include "../common/test_files.h"
+#include <mne/base/json.h>
 #include <mne/base/log.h>
 #include <mne/acq/acquisition_device.h>
 #include <mne/acq/devices/device_schemes.h>
@@ -28,21 +32,10 @@
 #include <mne/network/tcp_socket.h>
 #include <mne/io/fiff/fiff_info_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QDataStream>
-#include <QFile>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QProcess>
-#include <QRegularExpression>
-#include <QtEndian>
-#include <QtTest>
+#include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
+#include <mne/base/process.h>
+#include <mne/base/byte_stream.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -64,6 +57,13 @@
 #include <span>
 #include <thread>
 #include <vector>
+#include <string>
+#include <filesystem>
+#include <utility>
+#include <memory>
+#include <cstdint>
+#include <string_view>
+#include <regex>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -74,60 +74,162 @@ using namespace mne;
 namespace
 {
 
+/** @return The big-endian number at @p data, as qFromBigEndian(). */
+template<typename T>
+T fromBigEndian(const void* data)
+{
+    std::array<unsigned char, sizeof(T)> bytes{};
+    std::memcpy(bytes.data(), data, sizeof(T));
+    std::make_unsigned_t<T> value = 0;
+    for (const unsigned char byte : bytes) {
+        value = static_cast<std::make_unsigned_t<T>>((value << 8) | byte);
+    }
+    return static_cast<T>(value);
+}
+
+/** Writes @p value big-endian to @p data, as qToBigEndian(). */
+template<typename T>
+void toBigEndian(T value, void* data)
+{
+    auto bits = static_cast<std::make_unsigned_t<T>>(value);
+    std::array<unsigned char, sizeof(T)> bytes{};
+    for (std::size_t i = sizeof(T); i-- > 0;) {
+        bytes[i] = static_cast<unsigned char>(bits & 0xFFU);
+        bits = static_cast<std::make_unsigned_t<T>>(bits >> 8);
+    }
+    std::memcpy(data, bytes.data(), sizeof(T));
+}
+
+/** @return @p text without leading and trailing whitespace and with single spaces inside, as QString::simplified(). */
+std::string simplified(std::string_view text)
+{
+    std::string out;
+    for (const std::string_view word : mne::split_whitespace(text)) {
+        out += out.empty() ? "" : " ";
+        out += word;
+    }
+    return out;
+}
+
 /** @return The bytes of the tags @p write puts on a FIFF stream. */
 template<typename Write>
-QByteArray tagBytes(Write&& write)
+std::string tagBytes(Write&& write)
 {
     auto bytes = std::make_unique<mne::MemoryByteStream>();
     const mne::MemoryByteStream& written = *bytes;
     FIFFStream stream(std::move(bytes));
     write(stream);
-    return QByteArray(reinterpret_cast<const char*>(written.data().data()), static_cast<qsizetype>(written.size()));
+    return std::string(reinterpret_cast<const char*>(written.data().data()), static_cast<std::size_t>(written.size())); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): raw bytes
 }
 
 /** Writes all of @p block to @p socket. */
-bool writeAll(mne::TCPSocket& socket, const QByteArray& block)
+bool writeAll(mne::TCPSocket& socket, const std::string& block)
 {
-    return !socket.write(std::as_bytes(std::span(block.constData(), static_cast<std::size_t>(block.size()))));
+    return !socket.write(std::as_bytes(std::span(block.data(), static_cast<std::size_t>(block.size()))));
 }
 
-/** @return The bytes of @p line framed as mne_rt_server frames commands and replies: a quint16 size and the string. */
-QByteArray frame(const QString& line)
+/** @return @p utf8 as big-endian UTF-16, as QDataStream writes the characters of a QString. */
+std::string utf16BigEndian(std::string_view utf8)
 {
-    QByteArray block;
-    QDataStream out(&block, QIODevice::WriteOnly);
-    out.setVersion(QDataStream::Qt_6_0);
-    out << quint16(0) << line;
-    out.device()->seek(0);
-    out << quint16(block.size() - sizeof(quint16));
-    return block;
+    std::string out;
+    const auto put = [&out](std::uint32_t unit) {
+        out += static_cast<char>((unit >> 8) & 0xFFU);
+        out += static_cast<char>(unit & 0xFFU);
+    };
+    for (std::size_t i = 0; i < utf8.size();) {
+        const auto first = static_cast<unsigned char>(utf8[i]);
+        const int extra = first >= 0xF0 ? 3 : first >= 0xE0 ? 2
+            : first >= 0xC0                                 ? 1
+                                                            : 0;
+        std::uint32_t code = extra == 0 ? first : first & (0x3FU >> extra);
+        for (int k = 1; k <= extra && i + static_cast<std::size_t>(k) < utf8.size(); ++k) {
+            code = (code << 6) | (static_cast<unsigned char>(utf8[i + static_cast<std::size_t>(k)]) & 0x3FU);
+        }
+        i += static_cast<std::size_t>(extra) + 1;
+        if (code > 0xFFFF) {
+            put(0xD800 + ((code - 0x10000) >> 10));
+            put(0xDC00 + ((code - 0x10000) & 0x3FF));
+        } else {
+            put(code);
+        }
+    }
+    return out;
+}
+
+/** @return Big-endian UTF-16 as UTF-8, as QDataStream reads the characters of a QString. */
+std::string utf8FromUtf16BigEndian(std::string_view utf16)
+{
+    std::string out;
+    const auto unitAt = [&utf16](std::size_t at) {
+        return (static_cast<std::uint32_t>(static_cast<unsigned char>(utf16[at])) << 8) | static_cast<unsigned char>(utf16[at + 1]);
+    };
+    for (std::size_t i = 0; i + 1 < utf16.size(); i += 2) {
+        std::uint32_t code = unitAt(i);
+        if (code >= 0xD800 && code < 0xDC00 && i + 3 < utf16.size()) {
+            code = 0x10000 + ((code - 0xD800) << 10) + (unitAt(i + 2) - 0xDC00);
+            i += 2;
+        }
+        if (code < 0x80) {
+            out += static_cast<char>(code);
+        } else if (code < 0x800) {
+            out += static_cast<char>(0xC0 | (code >> 6));
+            out += static_cast<char>(0x80 | (code & 0x3F));
+        } else if (code < 0x10000) {
+            out += static_cast<char>(0xE0 | (code >> 12));
+            out += static_cast<char>(0x80 | ((code >> 6) & 0x3F));
+            out += static_cast<char>(0x80 | (code & 0x3F));
+        } else {
+            out += static_cast<char>(0xF0 | (code >> 18));
+            out += static_cast<char>(0x80 | ((code >> 12) & 0x3F));
+            out += static_cast<char>(0x80 | ((code >> 6) & 0x3F));
+            out += static_cast<char>(0x80 | (code & 0x3F));
+        }
+    }
+    return out;
+}
+
+/**
+ * @return The bytes of @p line framed as mne_rt_server frames commands and replies: a std::uint16_t size and the
+ *         string as QDataStream (Qt 6) writes a QString, its byte count as std::uint32_t and big-endian UTF-16.
+ */
+std::string frame(const std::string& line)
+{
+    const std::string text = utf16BigEndian(line);
+    std::string block(6, '\0');
+    toBigEndian<std::uint16_t>(static_cast<std::uint16_t>(4 + text.size()), block.data());
+    toBigEndian<std::uint32_t>(static_cast<std::uint32_t>(text.size()), block.data() + 2);
+    return block + text;
 }
 
 /** @return The string of the next frame on @p socket, or nothing if none arrives within @p timeout. */
-std::optional<QString> readFrame(mne::TCPSocket& socket, std::chrono::milliseconds timeout)
+std::optional<std::string> readFrame(mne::TCPSocket& socket, std::chrono::milliseconds timeout)
 {
     std::array<std::byte, 2> size{};
     if (socket.read(size, timeout)) {
         return std::nullopt;
     }
-    QByteArray block(qFromBigEndian<quint16>(size.data()), Qt::Uninitialized);
+    std::string block(fromBigEndian<std::uint16_t>(size.data()), '\0');
     if (socket.read(std::as_writable_bytes(std::span(block.data(), static_cast<std::size_t>(block.size()))), timeout)) {
         return std::nullopt;
     }
-    QDataStream in(block);
-    in.setVersion(QDataStream::Qt_6_0);
-    QString line;
-    in >> line;
-    return line;
+    // A QString as QDataStream writes it: its byte count (0xFFFFFFFF for a null string) and big-endian UTF-16
+    if (block.size() < 4) {
+        return std::string();
+    }
+    const std::uint32_t length = fromBigEndian<std::uint32_t>(block.data());
+    if (length == 0xFFFFFFFFU) {
+        return std::string();
+    }
+    return utf8FromUtf16BigEndian(std::string_view(block).substr(4, length));
 }
 
 /** @return The reply of the server's command port to @p line, framed as mne_rt_server frames its commands. */
-QString send(mne::TCPSocket& socket, const QString& line)
+std::string send(mne::TCPSocket& socket, const std::string& line)
 {
     if (!writeAll(socket, frame(line))) {
-        return QString();
+        return std::string();
     }
-    return readFrame(socket, std::chrono::milliseconds(10000)).value_or(QString());
+    return readFrame(socket, std::chrono::milliseconds(10000)).value_or(std::string());
 }
 
 /**
@@ -140,7 +242,7 @@ public:
     explicit MeasInfoServer(const Info& info)
     {
         m_info = tagBytes([&info](FIFFStream& out) { write_meas_info(out, info); });
-        for (quint16 port = 40217; port < 40417 && m_port == 0; port += 2) {
+        for (std::uint16_t port = 40217; port < 40417 && m_port == 0; port += 2) {
             auto commands = mne::TCPServer::listen("127.0.0.1", port);
             if (!commands) {
                 continue;
@@ -154,7 +256,7 @@ public:
         }
     }
 
-    [[nodiscard]] quint16 port() const
+    [[nodiscard]] std::uint16_t port() const
     {
         return m_port;
     }
@@ -163,25 +265,25 @@ public:
     void serve()
     {
         auto command_socket = m_commands.accept(std::chrono::milliseconds(5000));
-        QVERIFY(command_socket);
+        MNE_VERIFY(command_socket);
         auto data_socket = m_data.accept(std::chrono::milliseconds(5000));
-        QVERIFY(data_socket);
+        MNE_VERIFY(data_socket);
         // Closing a socket with unread data (the alias) resets the connection, so both stay open until the end
         m_command_socket = std::move(*command_socket);
         m_data_socket = std::move(*data_socket);
         // The id request: a command tag of 20 bytes; then the alias tag
         std::array<std::byte, 20> request{};
-        QVERIFY(!m_data_socket.read(request, std::chrono::milliseconds(5000)));
-        QVERIFY(writeAll(m_data_socket, tagBytes([](FIFFStream& out) {
-                             const fiff_int_t id = 1;
-                             out.write_int(FIFF_MNE_RT_CLIENT_ID, &id);
-                         })));
-        while (const std::optional<QString> line = readFrame(m_command_socket, std::chrono::milliseconds(5000))) {
-            if (*line == QStringLiteral("measinfo 1")) {
-                QVERIFY(writeAll(m_data_socket, m_info));
+        MNE_VERIFY(!m_data_socket.read(request, std::chrono::milliseconds(5000)));
+        MNE_VERIFY(writeAll(m_data_socket, tagBytes([](FIFFStream& out) {
+                                const fiff_int_t id = 1;
+                                out.write_int(FIFF_MNE_RT_CLIENT_ID, &id);
+                            })));
+        while (const std::optional<std::string> line = readFrame(m_command_socket, std::chrono::milliseconds(5000))) {
+            if (*line == std::string("measinfo 1")) {
+                MNE_VERIFY(writeAll(m_data_socket, m_info));
             }
-            QVERIFY(writeAll(m_command_socket, frame(QStringLiteral("ok"))));
-            if (line->startsWith(QStringLiteral("measinfo"))) {
+            MNE_VERIFY(writeAll(m_command_socket, frame(std::string("ok"))));
+            if (line->starts_with(std::string("measinfo"))) {
                 break;
             }
         }
@@ -192,8 +294,8 @@ private:
     mne::TCPServer m_data;
     mne::TCPSocket m_command_socket;
     mne::TCPSocket m_data_socket;
-    QByteArray m_info;
-    quint16 m_port = 0;
+    std::string m_info;
+    std::uint16_t m_port = 0;
 };
 
 /** The commands of mne_rt_server and its FIFF simulator, with the parameter descriptions of each. */
@@ -213,22 +315,22 @@ constexpr std::array<std::pair<const char*, const char*>, 14> kVocabulary{{{"acc
                                                                            {"stop-all", ""}}};
 
 /** @return The directory of the built binaries. */
-QString binDir()
+std::string binDir()
 {
-    return QCoreApplication::applicationDirPath() + "/../bin";
+    return mne::utf8_from_path(mne::executable_dir()) + "/../bin";
 }
 
 /** @return The recording the tests replay. */
-QString testFile()
+std::string testFile()
 {
-    return QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
+    return mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
 }
 
 /** @return The bytes of the FIFF simulator's configuration, which running the server must leave alone. */
-QByteArray simulatorConfig()
+std::string simulatorConfig()
 {
-    QFile file(QCoreApplication::applicationDirPath() + "/../resources/mne_rt_server/plugins/fiffsimulator/FiffSimulation.cfg");
-    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray("<no FiffSimulation.cfg>");
+    const std::optional<std::string> file = mne::test::read_file(mne::utf8_from_path(mne::executable_dir()) + "/../resources/mne_rt_server/plugins/fiffsimulator/FiffSimulation.cfg");
+    return file.value_or(std::string("<no FiffSimulation.cfg>"));
 }
 
 /** @return Samples @p b * @p bufsize ... of @p raw as the server sends them: calibrated, as float. */
@@ -242,14 +344,14 @@ Eigen::MatrixXf segment(const Raw& raw, int b, int bufsize)
 /** A tag as it arrives on the data port: the header fields and the payload in network byte order. */
 struct WireTag
 {
-    qint32 kind = 0;
-    qint32 type = 0;
-    QByteArray data;
-    QByteArray bytes; /**< Header and payload as received. */
+    std::int32_t kind = 0;
+    std::int32_t type = 0;
+    std::string data;
+    std::string bytes; /**< Header and payload as received. */
 
-    [[nodiscard]] qint32 intAt(int offset) const
+    [[nodiscard]] std::int32_t intAt(int offset) const
     {
-        return qFromBigEndian<qint32>(data.constData() + offset);
+        return fromBigEndian<std::int32_t>(data.data() + offset);
     }
 };
 
@@ -261,32 +363,32 @@ std::optional<WireTag> readTag(mne::TCPSocket& socket, std::chrono::milliseconds
         return std::nullopt;
     }
     WireTag tag;
-    tag.kind = qFromBigEndian<qint32>(header.data());
-    tag.type = qFromBigEndian<qint32>(header.data() + 4);
-    tag.data = QByteArray(qFromBigEndian<qint32>(header.data() + 8), Qt::Uninitialized);
+    tag.kind = fromBigEndian<std::int32_t>(header.data());
+    tag.type = fromBigEndian<std::int32_t>(header.data() + 4);
+    tag.data = std::string(fromBigEndian<std::int32_t>(header.data() + 8), '\0');
     if (socket.read(std::as_writable_bytes(std::span(tag.data.data(), static_cast<std::size_t>(tag.data.size()))), std::chrono::milliseconds(5000))) {
         return std::nullopt;
     }
-    tag.bytes = QByteArray(reinterpret_cast<const char*>(header.data()), 16) + tag.data;
+    tag.bytes = std::string(reinterpret_cast<const char*>(header.data()), 16) + tag.data;
     return tag;
 }
 
 /** @return A tag of @p kind with @p payload, as a client writes it to the data port. */
-QByteArray wireTag(qint32 kind, const QByteArray& payload)
+std::string wireTag(std::int32_t kind, const std::string& payload)
 {
-    QByteArray tag(16, Qt::Uninitialized);
-    qToBigEndian<qint32>(kind, tag.data());
-    qToBigEndian<qint32>(0, tag.data() + 4); // void
-    qToBigEndian<qint32>(static_cast<qint32>(payload.size()), tag.data() + 8);
-    qToBigEndian<qint32>(0, tag.data() + 12);
+    std::string tag(16, '\0');
+    toBigEndian<std::int32_t>(kind, tag.data());
+    toBigEndian<std::int32_t>(0, tag.data() + 4); // void
+    toBigEndian<std::int32_t>(static_cast<std::int32_t>(payload.size()), tag.data() + 8);
+    toBigEndian<std::int32_t>(0, tag.data() + 12);
     return tag + payload;
 }
 
 /** @return A data port command: FIFF_MNE_RT_COMMAND with the command id and its text. */
-QByteArray rtCommand(qint32 command, const QByteArray& text = {})
+std::string rtCommand(std::int32_t command, const std::string& text = {})
 {
-    QByteArray payload(4, Qt::Uninitialized);
-    qToBigEndian<qint32>(command, payload.data());
+    std::string payload(4, '\0');
+    toBigEndian<std::int32_t>(command, payload.data());
     return wireTag(FIFF_MNE_RT_COMMAND, payload + text);
 }
 
@@ -296,7 +398,7 @@ Eigen::MatrixXf bufferOf(const WireTag& tag, int nchan)
     const auto values = static_cast<int>(tag.data.size() / 4);
     Eigen::MatrixXf buffer(nchan, values / nchan);
     for (int i = 0; i < values; ++i) {
-        const quint32 bits = qFromBigEndian<quint32>(tag.data.constData() + 4 * i);
+        const std::uint32_t bits = fromBigEndian<std::uint32_t>(tag.data.data() + 4 * i);
         std::memcpy(buffer.data() + i, &bits, sizeof(float));
     }
     return buffer;
@@ -310,69 +412,71 @@ public:
     RtServer(const RtServer&) = delete;
     RtServer& operator=(const RtServer&) = delete;
 
-    ~RtServer()
-    {
-        if (m_process.state() != QProcess::NotRunning) {
-            m_process.kill();
-            m_process.waitForFinished(10000);
-        }
-    }
+    ~RtServer() = default; // m_process ends the server if it still runs
 
     /** Starts the server with @p arguments; @return its command port, 0 if it does not listen. */
-    quint16 start(const QStringList& arguments)
+    std::uint16_t start(const mne::StringList& arguments)
     {
-        m_process.setProcessChannelMode(QProcess::MergedChannels);
-        m_process.start(binDir() + "/mne_rt_server", arguments);
-        if (!m_process.waitForStarted(10000)) {
+        m_process = std::make_unique<mne::test::ChildProcess>(mne::path_from_utf8(binDir() + "/mne_rt_server"), arguments);
+        if (!m_process->wait_for_started(std::chrono::milliseconds(10000))) {
             return 0;
         }
-        while (!m_output.contains("fiff data port") && m_process.waitForReadyRead(30000)) {
-            m_output += m_process.readAll();
+        m_process->wait_for_output("fiff data port", std::chrono::milliseconds(30000));
+        // The line of the data port in full
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
+        std::smatch command;
+        std::smatch data;
+        std::string out = output();
+        const std::regex commandPort("command port:\\s*(\\d+)");
+        const std::regex dataPort("fiff data port:\\s*(\\d+)\\s");
+        while (!std::regex_search(out, data, dataPort) && std::chrono::steady_clock::now() < deadline &&
+               m_process->wait_for_more_output(out.size(), std::chrono::milliseconds(100))) {
+            out = output();
         }
-        const QRegularExpressionMatch command = QRegularExpression(QStringLiteral("command port:\\s*(\\d+)")).match(QString::fromUtf8(m_output));
-        const QRegularExpressionMatch data = QRegularExpression(QStringLiteral("fiff data port:\\s*(\\d+)")).match(QString::fromUtf8(m_output));
-        if (!command.hasMatch() || !data.hasMatch() || data.captured(1).toInt() != command.captured(1).toInt() + 1) {
+        out = output();
+        if (!std::regex_search(out, command, commandPort) || !std::regex_search(out, data, std::regex("fiff data port:\\s*(\\d+)")) ||
+            mne::to_int(data.str(1)).value_or(0) != mne::to_int(command.str(1)).value_or(0) + 1) {
             return 0; // clients find the data port next to the command port
         }
-        return command.captured(1).toUShort();
+        return static_cast<std::uint16_t>(mne::to_int(command.str(1)).value_or(0));
     }
 
     /** Runs the server with @p arguments to its end; @return its exit code, -1 if it does not end by itself. */
-    int run(const QStringList& arguments)
+    int run(const mne::StringList& arguments)
     {
-        m_process.setProcessChannelMode(QProcess::MergedChannels);
-        m_process.start(binDir() + "/mne_rt_server", arguments);
-        if (!m_process.waitForFinished(20000) || m_process.exitStatus() != QProcess::NormalExit) {
+        mne::ProcessOptions options;
+        options.timeout = std::chrono::milliseconds(20000);
+        const mne::ProcessResult result = mne::test::run_process_merged(mne::path_from_utf8(binDir() + "/mne_rt_server"), arguments, options);
+        m_output += result.std_out;
+        if (!result.started || result.timed_out || result.crashed) {
             return -1;
         }
-        m_output += m_process.readAll();
-        return m_process.exitCode();
+        return result.exit_code;
     }
 
     /** Sends "close" over @p command; @return the exit code of the server, -1 if it does not exit normally. */
     int close(mne::TCPSocket& command)
     {
-        if (!writeAll(command, frame(QStringLiteral("close"))) || !m_process.waitForFinished(20000)) {
+        if (!writeAll(command, frame(std::string("close"))) || !m_process->wait_for_finished(std::chrono::milliseconds(20000))) {
             return -1;
         }
-        m_output += m_process.readAll();
-        return m_process.exitStatus() == QProcess::NormalExit ? m_process.exitCode() : -1;
+        const mne::ProcessResult result = m_process->result();
+        return result.started && !result.crashed && !result.cancelled ? result.exit_code : -1;
     }
 
     /** @return Everything the server printed so far. */
-    QByteArray output()
+    std::string output()
     {
-        m_output += m_process.readAll();
-        return m_output;
+        return m_output + (m_process ? m_process->output() : std::string());
     }
 
 private:
-    QProcess m_process;
-    QByteArray m_output;
+    std::unique_ptr<mne::test::ChildProcess> m_process;
+    std::string m_output; /**< The output of run(). */
 };
 
 /** @return A connection to @p port of this computer. */
-std::optional<mne::TCPSocket> connectTo(quint16 port)
+std::optional<mne::TCPSocket> connectTo(std::uint16_t port)
 {
     auto socket = mne::TCPSocket::connect("127.0.0.1", port, std::chrono::milliseconds(5000));
     return socket ? std::optional<mne::TCPSocket>(std::move(*socket)) : std::nullopt;
@@ -384,11 +488,9 @@ std::optional<mne::TCPSocket> connectTo(quint16 port)
 /**
  * DECLARE CLASS TestRtServerFiffReplay
  */
-class TestRtServerFiffReplay : public QObject
+class TestRtServerFiffReplay
 {
-    Q_OBJECT
-
-private slots:
+public:
     void initTestCase();
     void readsTheMeasurementInfo_data();
     void readsTheMeasurementInfo();
@@ -399,7 +501,7 @@ private slots:
     void cleanupTestCase();
 
 private:
-    QByteArray m_config; /**< FiffSimulation.cfg before the tests. */
+    std::string m_config; /**< FiffSimulation.cfg before the tests. */
 };
 
 //=============================================================================================================
@@ -413,20 +515,20 @@ void TestRtServerFiffReplay::initTestCase()
 
 void TestRtServerFiffReplay::readsTheMeasurementInfo_data()
 {
-    QTest::addColumn<bool>("withProjector");
-    QTest::newRow("ctf compensators") << false;
-    QTest::newRow("ctf compensators + projector") << true;
+    mne::test::add_column<bool>("withProjector");
+    mne::test::new_row("ctf compensators") << false;
+    mne::test::new_row("ctf compensators + projector") << true;
 }
 
 void TestRtServerFiffReplay::readsTheMeasurementInfo()
 {
     // What the server writes of a measurement info reaches the client field by field
-    QFETCH(bool, withProjector);
-    Raw rawData = read_raw_fif(QStringLiteral(MNE_CTF_COMP_DATA_DIR "/ctf_grade1_raw.fif").toStdString()).value();
+    MNE_FETCH(bool, withProjector);
+    Raw rawData = read_raw_fif(std::string(MNE_CTF_COMP_DATA_DIR "/ctf_grade1_raw.fif")).value();
     Info info = rawData.info;
-    QCOMPARE(info.nchan, 36);
-    QCOMPARE(info.comps.size(), 5);
-    QCOMPARE(info.dig.size(), 3);
+    MNE_COMPARE(info.nchan, 36);
+    MNE_COMPARE(info.comps.size(), 5);
+    MNE_COMPARE(info.dig.size(), 3);
     if (withProjector) {
         Eigen::MatrixXd vec(2, 3);
         vec << 0.6, 0.8, 0.0, 0.0, 0.6, -0.8;
@@ -443,61 +545,61 @@ void TestRtServerFiffReplay::readsTheMeasurementInfo()
     info.bads = {info.ch_names.front()};
 
     MeasInfoServer server(info);
-    QVERIFY(server.port() > 0);
-    QVERIFY(mne::register_rtserver_scheme().ok());
+    MNE_VERIFY(server.port() > 0);
+    MNE_VERIFY(mne::register_rtserver_scheme().ok());
     mne::StreamExpected<mne::AcquisitionDevice> device = mne::StreamError(mne::StreamErrorCode::Timeout);
     std::thread client([&] { device = mne::AcquisitionDevice::open(std::format("rtserver://127.0.0.1:{}?timeout=5", server.port())); });
     server.serve();
     client.join();
-    QVERIFY2(device, device ? "" : device.error().text().c_str());
+    MNE_VERIFY2(device, device ? "" : device.error().text().c_str());
     const auto converted = mne::to_info(*device->stream().info());
-    QVERIFY2(converted, converted ? "" : converted.error().text().c_str());
+    MNE_VERIFY2(converted, converted ? "" : converted.error().text().c_str());
     const Info& got = *converted;
 
-    QCOMPARE(got.nchan, info.nchan);
-    QCOMPARE(got.ch_names, info.ch_names);
+    MNE_COMPARE(got.nchan, info.nchan);
+    MNE_COMPARE(got.ch_names, info.ch_names);
     for (int k = 0; k < info.nchan; ++k) {
-        QCOMPARE(got.chs[k].kind, info.chs[k].kind);
-        QCOMPARE(got.chs[k].cal, 1.0F); // the server sends calibrated values
-        QCOMPARE(got.chs[k].unit, info.chs[k].unit);
-        QVERIFY(got.chs[k].chpos.r0 == info.chs[k].chpos.r0);
+        MNE_COMPARE(got.chs[k].kind, info.chs[k].kind);
+        MNE_COMPARE(got.chs[k].cal, 1.0F); // the server sends calibrated values
+        MNE_COMPARE(got.chs[k].unit, info.chs[k].unit);
+        MNE_VERIFY(got.chs[k].chpos.r0 == info.chs[k].chpos.r0);
     }
-    QCOMPARE(got.sfreq, info.sfreq);
-    QCOMPARE(got.highpass, info.highpass);
-    QCOMPARE(got.lowpass, info.lowpass);
-    QCOMPARE(got.linefreq, info.linefreq);
-    QCOMPARE(got.meas_date[0], info.meas_date[0]);
-    QCOMPARE(got.meas_date[1], info.meas_date[1]);
-    QCOMPARE(got.experimenter, info.experimenter);
-    QCOMPARE(got.description, info.description);
-    QCOMPARE(got.proj_name, info.proj_name);
-    QCOMPARE(got.proj_id, info.proj_id);
-    QCOMPARE(got.gantry_angle, info.gantry_angle);
-    QCOMPARE(got.utc_offset, info.utc_offset);
-    QCOMPARE(got.acq_pars, info.acq_pars);
-    QCOMPARE(got.acq_stim, info.acq_stim);
-    QCOMPARE(got.bads, info.bads);
-    QVERIFY(got.dev_head_t.trans == info.dev_head_t.trans);
-    QCOMPARE(got.dig.size(), info.dig.size());
+    MNE_COMPARE(got.sfreq, info.sfreq);
+    MNE_COMPARE(got.highpass, info.highpass);
+    MNE_COMPARE(got.lowpass, info.lowpass);
+    MNE_COMPARE(got.linefreq, info.linefreq);
+    MNE_COMPARE(got.meas_date[0], info.meas_date[0]);
+    MNE_COMPARE(got.meas_date[1], info.meas_date[1]);
+    MNE_COMPARE(got.experimenter, info.experimenter);
+    MNE_COMPARE(got.description, info.description);
+    MNE_COMPARE(got.proj_name, info.proj_name);
+    MNE_COMPARE(got.proj_id, info.proj_id);
+    MNE_COMPARE(got.gantry_angle, info.gantry_angle);
+    MNE_COMPARE(got.utc_offset, info.utc_offset);
+    MNE_COMPARE(got.acq_pars, info.acq_pars);
+    MNE_COMPARE(got.acq_stim, info.acq_stim);
+    MNE_COMPARE(got.bads, info.bads);
+    MNE_VERIFY(got.dev_head_t.trans == info.dev_head_t.trans);
+    MNE_COMPARE(got.dig.size(), info.dig.size());
     for (int k = 0; k < std::ssize(info.dig); ++k) {
-        QCOMPARE(got.dig[k].ident, info.dig[k].ident);
-        QCOMPARE(got.dig[k].r[0], info.dig[k].r[0]);
+        MNE_COMPARE(got.dig[k].ident, info.dig[k].ident);
+        MNE_COMPARE(got.dig[k].r[0], info.dig[k].r[0]);
     }
-    QCOMPARE(got.projs.size(), info.projs.size());
+    MNE_COMPARE(got.projs.size(), info.projs.size());
     for (int p = 0; p < std::ssize(info.projs); ++p) {
-        QCOMPARE(got.projs[p].desc, info.projs[p].desc);
-        QCOMPARE(got.projs[p].kind, info.projs[p].kind);
-        QCOMPARE(got.projs[p].active, info.projs[p].active);
-        QCOMPARE(got.projs[p].data.col_names, info.projs[p].data.col_names);
-        QVERIFY(got.projs[p].data.data.isApprox(info.projs[p].data.data, 1e-6));
+        MNE_COMPARE(got.projs[p].desc, info.projs[p].desc);
+        MNE_COMPARE(got.projs[p].kind, info.projs[p].kind);
+        MNE_COMPARE(got.projs[p].active, info.projs[p].active);
+        MNE_COMPARE(got.projs[p].data.col_names, info.projs[p].data.col_names);
+        MNE_VERIFY(got.projs[p].data.data.isApprox(info.projs[p].data.data, 1e-6));
     }
-    QCOMPARE(got.comps.size(), info.comps.size());
+    MNE_COMPARE(got.comps.size(), info.comps.size());
     for (int c = 0; c < std::ssize(info.comps); ++c) {
-        QCOMPARE(got.comps[c].kind, info.comps[c].kind);
-        QCOMPARE(got.comps[c].save_calibrated, info.comps[c].save_calibrated);
-        QCOMPARE(got.comps[c].data.row_names, info.comps[c].data.row_names);
-        QCOMPARE(got.comps[c].data.col_names, info.comps[c].data.col_names);
-        QVERIFY(got.comps[c].data.data.isApprox(info.comps[c].data.data, 1e-6));
+        MNE_COMPARE(got.comps[c].kind, info.comps[c].kind);
+        MNE_COMPARE(got.comps[c].save_calibrated, info.comps[c].save_calibrated);
+        MNE_COMPARE(got.comps[c].data.row_names, info.comps[c].data.row_names);
+        MNE_COMPARE(got.comps[c].data.col_names, info.comps[c].data.col_names);
+        MNE_VERIFY(got.comps[c].data.data.isApprox(info.comps[c].data.data, 1e-6));
     }
 }
 
@@ -506,70 +608,68 @@ void TestRtServerFiffReplay::readsTheMeasurementInfo()
 void TestRtServerFiffReplay::streamsTheFile()
 {
     // The FIFF simulator of a server started without a file replays the one a client names
-    const QString file = testFile();
-    if (!QFile::exists(file)) {
-        QSKIP("MNE-CPP test data not found");
+    const std::string file = testFile();
+    if (!std::filesystem::exists(mne::path_from_utf8(file))) {
+        MNE_SKIP("MNE-CPP test data not found");
     }
     RtServer server;
-    const quint16 port = server.start({"--port", "0"});
-    QVERIFY2(port > 0, server.output().constData());
-    QVERIFY2(server.output().contains("Fiff File Simulator"), server.output().constData());
+    const std::uint16_t port = server.start({"--port", "0"});
+    MNE_VERIFY2(port > 0, server.output().data());
+    MNE_VERIFY2(server.output().contains("Fiff File Simulator"), server.output().data());
 
     auto connected = connectTo(port);
-    QVERIFY(connected);
+    MNE_VERIFY(connected);
     mne::TCPSocket& command = *connected;
 
     // A file the simulator cannot read is refused, and the simulator still accepts the next one.
-    QTemporaryDir dir;
-    QFile notFiff(dir.filePath(QStringLiteral("not_fiff.fif")));
-    QVERIFY(notFiff.open(QIODevice::WriteOnly));
-    notFiff.write("not a FIFF file");
-    notFiff.close();
-    QVERIFY(mne::register_rtserver_scheme().ok());
-    auto refused = mne::AcquisitionDevice::open(std::format("rtserver://127.0.0.1:{}?simfile={}", port, notFiff.fileName().toStdString()));
-    QVERIFY(!refused);
-    QCOMPARE(refused.error().code(), mne::StreamErrorCode::InvalidParameter);
-    QCOMPARE(send(command, QStringLiteral("accel 100")), QStringLiteral("\tSet acceleration factor to 100.000\r\n\n"));
+    mne::TemporaryDirectory dir;
+    const std::string notFiff = mne::utf8_from_path(dir.file_path("not_fiff.fif"));
+    MNE_VERIFY(mne::test::write_file(notFiff, "not a FIFF file"));
+    MNE_VERIFY(mne::register_rtserver_scheme().ok());
+    auto refused = mne::AcquisitionDevice::open(std::format("rtserver://127.0.0.1:{}?simfile={}", port, notFiff));
+    MNE_VERIFY(!refused);
+    MNE_COMPARE(refused.error().code(), mne::StreamErrorCode::InvalidParameter);
+    MNE_COMPARE(send(command, std::string("accel 100")), std::string("\tSet acceleration factor to 100.000\r\n\n"));
 
     const int bufsize = 100;
-    auto device = mne::AcquisitionDevice::open(std::format("rtserver://127.0.0.1:{}?simfile={}&buffer={}", port, file.toStdString(), bufsize));
-    QVERIFY2(device, device ? "" : device.error().text().c_str());
-    QCOMPARE(send(command, QStringLiteral("getbufsize")), QStringLiteral("\t%1\r\n\n").arg(bufsize));
+    auto device = mne::AcquisitionDevice::open(std::format("rtserver://127.0.0.1:{}?simfile={}&buffer={}", port, file, bufsize));
+    MNE_VERIFY2(device, device ? "" : device.error().text().c_str());
+    MNE_COMPARE(send(command, std::string("getbufsize")), std::format("\t{}\r\n\n", bufsize));
 
     // The measurement info the client gets is the file's, at the accelerated rate and calibrated
-    Raw raw = read_raw_fif(file.toStdString()).value();
+    Raw raw = read_raw_fif(file).value();
     const auto converted = mne::to_info(*device->stream().info());
-    QVERIFY2(converted, converted ? "" : converted.error().text().c_str());
+    MNE_VERIFY2(converted, converted ? "" : converted.error().text().c_str());
     const Info& got = *converted;
-    QCOMPARE(got.nchan, raw.info.nchan);
-    QCOMPARE(got.ch_names, raw.info.ch_names);
+    MNE_COMPARE(got.nchan, raw.info.nchan);
+    MNE_COMPARE(got.ch_names, raw.info.ch_names);
     for (int k = 0; k < raw.info.nchan; ++k) {
-        QCOMPARE(got.chs[k].kind, raw.info.chs[k].kind);
-        QCOMPARE(got.chs[k].unit, raw.info.chs[k].unit);
-        QCOMPARE(got.chs[k].chpos.coil_type, raw.info.chs[k].chpos.coil_type);
-        QVERIFY(got.chs[k].chpos.r0 == raw.info.chs[k].chpos.r0);
-        QCOMPARE(got.chs[k].cal, 1.0F);
+        MNE_COMPARE(got.chs[k].kind, raw.info.chs[k].kind);
+        MNE_COMPARE(got.chs[k].unit, raw.info.chs[k].unit);
+        MNE_COMPARE(got.chs[k].chpos.coil_type, raw.info.chs[k].chpos.coil_type);
+        MNE_VERIFY(got.chs[k].chpos.r0 == raw.info.chs[k].chpos.r0);
+        MNE_COMPARE(got.chs[k].cal, 1.0F);
     }
-    QCOMPARE(got.sfreq, raw.info.sfreq * 100.0F); // the acceleration factor scales the advertised rate
-    QCOMPARE(got.highpass, raw.info.highpass);
-    QCOMPARE(got.lowpass, raw.info.lowpass);
-    QCOMPARE(got.meas_date[0], raw.info.meas_date[0]);
-    QCOMPARE(got.meas_date[1], raw.info.meas_date[1]);
-    QCOMPARE(got.bads, raw.info.bads);
-    QVERIFY(got.dev_head_t.trans == raw.info.dev_head_t.trans);
-    QCOMPARE(got.dig.size(), raw.info.dig.size());
-    QCOMPARE(got.projs.size(), raw.info.projs.size());
+    MNE_COMPARE(got.sfreq, raw.info.sfreq * 100.0F); // the acceleration factor scales the advertised rate
+    MNE_COMPARE(got.highpass, raw.info.highpass);
+    MNE_COMPARE(got.lowpass, raw.info.lowpass);
+    MNE_COMPARE(got.meas_date[0], raw.info.meas_date[0]);
+    MNE_COMPARE(got.meas_date[1], raw.info.meas_date[1]);
+    MNE_COMPARE(got.bads, raw.info.bads);
+    MNE_VERIFY(got.dev_head_t.trans == raw.info.dev_head_t.trans);
+    MNE_COMPARE(got.dig.size(), raw.info.dig.size());
+    MNE_COMPARE(got.projs.size(), raw.info.projs.size());
     for (int p = 0; p < std::ssize(raw.info.projs); ++p) {
-        QCOMPARE(got.projs[p].desc, raw.info.projs[p].desc);
-        QCOMPARE(got.projs[p].active, raw.info.projs[p].active);
+        MNE_COMPARE(got.projs[p].desc, raw.info.projs[p].desc);
+        MNE_COMPARE(got.projs[p].active, raw.info.projs[p].active);
     }
 
     // The reader gates the stream, so the client stops reading the socket once the reader stops reading
     mne::StreamReaderOptions gating;
     gating.gating = true;
     auto reader = device->stream().reader(mne::StreamReader::ReadMode::Lossless, gating);
-    QVERIFY(reader);
-    QVERIFY(device->start().ok());
+    MNE_VERIFY(reader);
+    MNE_VERIFY(device->start().ok());
     // Buffers go out calibrated, as read_raw_segment returns them, and follow each other without gaps. A client
     // joins a running stream, so the first buffer it receives may lie anywhere in the file.
     const int buffers = (raw.last_samp - raw.first_samp + 1) / bufsize;
@@ -579,23 +679,23 @@ void TestRtServerFiffReplay::streamsTheFile()
     for (int b = 0; b < 30; ++b) {
         const auto read = reader->read(mne::StridedMatrixRef<double>::columnMajor(received.data(), std::size_t(received.rows()), std::size_t(bufsize)),
                                        std::chrono::seconds(10));
-        QVERIFY2(read, read ? "" : read.error().text().c_str());
+        MNE_VERIFY2(read, read ? "" : read.error().text().c_str());
         for (int k = 0; offset < 0 && k < buffers; ++k) {
             if (received == segment(raw, k, bufsize).cast<double>()) {
                 offset = k;
             }
         }
-        QVERIFY2(offset >= 0, "the received buffer is no segment of the file");
-        QVERIFY(received == segment(raw, (offset + b) % buffers, bufsize).cast<double>());
+        MNE_VERIFY2(offset >= 0, "the received buffer is no segment of the file");
+        MNE_VERIFY(received == segment(raw, (offset + b) % buffers, bufsize).cast<double>());
     }
     // A client that stops reading must not keep the server from answering commands.
-    QThread::msleep(1000);
-    QElapsedTimer reply;
-    reply.start();
-    QCOMPARE(send(command, QStringLiteral("stop-all")), QStringLiteral("\tstop all FiffStreamClients from receiving raw buffers\r\n\n"));
-    QVERIFY2(reply.elapsed() < 2000, qPrintable(QStringLiteral("stop-all took %1 ms").arg(reply.elapsed())));
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    const auto reply = std::chrono::steady_clock::now();
+    MNE_COMPARE(send(command, std::string("stop-all")), std::string("\tstop all FiffStreamClients from receiving raw buffers\r\n\n"));
+    const auto replied = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - reply).count();
+    MNE_VERIFY2(replied < 2000, std::format("stop-all took {} ms", replied));
     device->close();
-    QCOMPARE(server.close(command), 0);
+    MNE_COMPARE(server.close(command), 0);
 }
 
 //=============================================================================================================
@@ -603,143 +703,155 @@ void TestRtServerFiffReplay::streamsTheFile()
 void TestRtServerFiffReplay::answersTheCommandPort()
 {
     // Every command is answered in the dialect of the request, also one with invalid parameters
-    const QString file = testFile();
-    if (!QFile::exists(file)) {
-        QSKIP("MNE-CPP test data not found");
+    const std::string file = testFile();
+    if (!std::filesystem::exists(mne::path_from_utf8(file))) {
+        MNE_SKIP("MNE-CPP test data not found");
     }
     RtServer server;
-    const quint16 port = server.start({"--port", "0", "--file", file});
-    QVERIFY2(port > 0, server.output().constData());
-    QVERIFY2(server.output().contains(("Streaming file " + file).toUtf8()), server.output().constData());
+    const std::uint16_t port = server.start({"--port", "0", "--file", file});
+    MNE_VERIFY2(port > 0, server.output().data());
+    MNE_VERIFY2(server.output().contains("Streaming file " + file), server.output().data());
     auto connected = connectTo(port);
-    QVERIFY(connected);
+    MNE_VERIFY(connected);
     mne::TCPSocket& command = *connected;
 
     // The JSON help lists the vocabulary; the text help lists the same commands, parameters and descriptions in
     // aligned columns, the descriptions wrapped onto continuation lines.
-    const QJsonDocument jsonHelp = QJsonDocument::fromJson(send(command, QStringLiteral("{\"commands\":{\"help\":{}}}")).toUtf8());
-    const QJsonObject commands = jsonHelp.object().value(QStringLiteral("commands")).toObject();
-    QCOMPARE(commands.size(), qsizetype(kVocabulary.size()));
+    const mne::JSONDocument jsonHelp = mne::JSONDocument::from_json(send(command, std::string("{\"commands\":{\"help\":{}}}")));
+    const mne::JSONObject commands = jsonHelp.object().value(std::string("commands")).to_object();
+    MNE_COMPARE(commands.size(), std::size_t(kVocabulary.size()));
     for (const auto& [name, parameters] : kVocabulary) {
-        const QJsonObject entry = commands.value(QLatin1String(name)).toObject();
-        QVERIFY2(!entry.isEmpty(), name);
-        QString described;
-        const QJsonObject parameterObjects = entry.value(QStringLiteral("parameters")).toObject();
+        const mne::JSONObject entry = commands.value(std::string(name)).to_object();
+        MNE_VERIFY2(!entry.empty(), name);
+        std::string described;
+        const mne::JSONObject parameterObjects = entry.value(std::string("parameters")).to_object();
         for (const auto& parameter : parameterObjects) {
-            described += "[" + parameter.toObject().value(QStringLiteral("description")).toString() + "]";
+            described += "[" + parameter.value().to_object().value(std::string("description")).to_std_string() + "]";
         }
-        QCOMPARE(described, QString::fromLatin1(parameters));
+        MNE_COMPARE(described, std::string(parameters));
     }
-    QCOMPARE(commands.value(QStringLiteral("selcon")).toObject().value(QStringLiteral("parameters")).toObject().value(QStringLiteral("ConID")).toObject().value(QStringLiteral("type")).toString(),
-             QStringLiteral("int"));
-    QCOMPARE(commands.value(QStringLiteral("bufsize")).toObject().value(QStringLiteral("parameters")).toObject().value(QStringLiteral("samples")).toObject().value(QStringLiteral("type")).toString(),
-             QStringLiteral("uint"));
+    MNE_COMPARE(commands.value(std::string("selcon")).to_object().value(std::string("parameters")).to_object().value(std::string("ConID")).to_object().value(std::string("type")).to_std_string(),
+                std::string("int"));
+    MNE_COMPARE(commands.value(std::string("bufsize")).to_object().value(std::string("parameters")).to_object().value(std::string("samples")).to_object().value(std::string("type")).to_std_string(),
+                std::string("uint"));
 
-    QStringList lines = send(command, QStringLiteral("help")).split(QStringLiteral("\n\r"));
-    QCOMPARE(lines.takeLast(), QString());
-    qsizetype column = -1; // where the descriptions start: the indentation of the continuation lines
-    for (const QString& line : lines) {
-        if (line.startsWith(QStringLiteral("\t "))) {
-            column = line.indexOf(QRegularExpression(QStringLiteral("[^ \t]")));
+    // As QString::split("\n\r")
+    mne::StringList lines;
+    const std::string help = send(command, std::string("help"));
+    for (std::size_t start = 0;;) {
+        const std::size_t end = help.find("\n\r", start);
+        lines.push_back(help.substr(start, end == std::string::npos ? std::string::npos : end - start));
+        if (end == std::string::npos) {
+            break;
+        }
+        start = end + 2;
+    }
+    const std::string last = lines.back();
+    lines.pop_back();
+    MNE_COMPARE(last, std::string());
+    std::ptrdiff_t found = -1; // where the descriptions start: the indentation of the continuation lines
+    for (const std::string& line : lines) {
+        if (line.starts_with(std::string("\t "))) {
+            const std::size_t at = line.find_first_not_of(" \t");
+            found = at == std::string::npos ? -1 : static_cast<std::ptrdiff_t>(at);
             break;
         }
     }
-    QVERIFY(column > 0);
-    std::map<QString, QString> helped; // name and parameters -> description
-    QString current;
-    for (const QString& line : lines) {
-        QVERIFY2(line.startsWith('\t') && line.size() > column, qPrintable(line));
+    MNE_VERIFY(found > 0);
+    const auto column = static_cast<std::size_t>(found);
+    std::map<std::string, std::string> helped; // name and parameters -> description
+    std::string current;
+    for (const std::string& line : lines) {
+        MNE_VERIFY2(line.starts_with('\t') && line.size() > column, line);
         if (line.at(1) != ' ') {
-            current = line.left(column).simplified();
+            current = simplified(line.substr(0, column));
         } else {
-            QCOMPARE(line.left(column).trimmed(), QString());
+            MNE_COMPARE(std::string(mne::trimmed(line.substr(0, column))), std::string());
         }
-        helped[current] += line.mid(column);
+        helped[current] += line.substr(column);
     }
-    QCOMPARE(helped.size(), kVocabulary.size());
+    MNE_COMPARE(helped.size(), kVocabulary.size());
     for (const auto& [name, parameters] : kVocabulary) {
-        const QString key = (QLatin1String(name) + " " + QLatin1String(parameters)).trimmed();
-        QVERIFY2(helped.contains(key), qPrintable(key));
-        QCOMPARE(helped[key], commands.value(QLatin1String(name)).toObject().value(QStringLiteral("description")).toString());
+        const std::string key = std::string(mne::trimmed((std::string(name) + " " + std::string(parameters))));
+        MNE_VERIFY2(helped.contains(key), key);
+        MNE_COMPARE(helped[key], commands.value(std::string(name)).to_object().value(std::string("description")).to_std_string());
     }
 
     // Connectors
-    const QString connectors = QStringLiteral("  *  (1) Fiff File Simulator\r\n\r\n");
-    QCOMPARE(send(command, QStringLiteral("conlist")), connectors);
-    const QJsonObject jsonConnectors = QJsonDocument::fromJson(send(command, QStringLiteral("{\"commands\":{\"conlist\":{}}}")).toUtf8()).object();
-    const QJsonObject simulator = jsonConnectors.value(QStringLiteral("connectors")).toObject().value(QStringLiteral("Fiff File Simulator")).toObject();
-    QCOMPARE(simulator.value(QStringLiteral("id")).toInt(), 1);
-    QCOMPARE(simulator.value(QStringLiteral("active")).toBool(), true);
-    QCOMPARE(send(command, QStringLiteral("selcon 1")), connectors); // already active
-    QCOMPARE(send(command, QStringLiteral("selcon 7")), connectors); // no such connector: the active one stays
-    QCOMPARE(QJsonDocument::fromJson(send(command, QStringLiteral("{\"commands\":{\"selcon\":{\"ConID\":\"1\"}}}")).toUtf8()).object(), jsonConnectors);
+    const std::string connectors = std::string("  *  (1) Fiff File Simulator\r\n\r\n");
+    MNE_COMPARE(send(command, std::string("conlist")), connectors);
+    const mne::JSONObject jsonConnectors = mne::JSONDocument::from_json(send(command, std::string("{\"commands\":{\"conlist\":{}}}"))).object();
+    const mne::JSONObject simulator = jsonConnectors.value(std::string("connectors")).to_object().value(std::string("Fiff File Simulator")).to_object();
+    MNE_COMPARE(simulator.value(std::string("id")).to_int(), 1);
+    MNE_COMPARE(simulator.value(std::string("active")).to_bool(), true);
+    MNE_COMPARE(send(command, std::string("selcon 1")), connectors); // already active
+    MNE_COMPARE(send(command, std::string("selcon 7")), connectors); // no such connector: the active one stays
+    MNE_COMPARE(mne::JSONDocument::from_json(send(command, std::string("{\"commands\":{\"selcon\":{\"ConID\":\"1\"}}}"))).object(), jsonConnectors);
 
     // Invalid parameters are refused with the expected ones; before, the client waited in vain for a reply
-    QCOMPARE(send(command, QStringLiteral("selcon abc")), QStringLiteral("\tselcon needs [Connector ID]\r\n\n"));
-    QCOMPARE(send(command, QStringLiteral("bufsize -3")), QStringLiteral("\tbufsize needs [samples]\r\n\n"));
-    QCOMPARE(send(command, QStringLiteral("start")), QStringLiteral("\tstart needs [ID/Alias]\r\n\n"));
-    QCOMPARE(send(command, QStringLiteral("no_such_command")), QStringLiteral("command unknown\r\n"));
+    MNE_COMPARE(send(command, std::string("selcon abc")), std::string("\tselcon needs [Connector ID]\r\n\n"));
+    MNE_COMPARE(send(command, std::string("bufsize -3")), std::string("\tbufsize needs [samples]\r\n\n"));
+    MNE_COMPARE(send(command, std::string("start")), std::string("\tstart needs [ID/Alias]\r\n\n"));
+    MNE_COMPARE(send(command, std::string("no_such_command")), std::string("command unknown\r\n"));
 
     // FIFF stream clients: none is connected
-    const QString noClient = QStringLiteral("\twarning: requested FiffStreamClient not available\r\n\n");
-    QCOMPARE(send(command, QStringLiteral("clist")), QStringLiteral("\tID\tAlias\r\n\n"));
-    QCOMPARE(send(command, QStringLiteral("measinfo 5")), noClient);
-    QCOMPARE(send(command, QStringLiteral("measinfo nobody")), noClient); // before, an alias was taken for client 0
-    QCOMPARE(send(command, QStringLiteral("stop 3")), noClient);
-    QCOMPARE(send(command, QStringLiteral("start 3")), noClient); // starts the replay nevertheless
+    const std::string noClient = std::string("\twarning: requested FiffStreamClient not available\r\n\n");
+    MNE_COMPARE(send(command, std::string("clist")), std::string("\tID\tAlias\r\n\n"));
+    MNE_COMPARE(send(command, std::string("measinfo 5")), noClient);
+    MNE_COMPARE(send(command, std::string("measinfo nobody")), noClient); // before, an alias was taken for client 0
+    MNE_COMPARE(send(command, std::string("stop 3")), noClient);
+    MNE_COMPARE(send(command, std::string("start 3")), noClient); // starts the replay nevertheless
 
     // The simulator's settings, changed while it replays
-    QCOMPARE(send(command, QStringLiteral("getbufsize")), QStringLiteral("\t200\r\n\n"));
-    QCOMPARE(send(command, QStringLiteral("bufsize 0")), QStringLiteral("Buffer size not set\r\n"));
-    QCOMPARE(send(command, QStringLiteral("bufsize 64")), QStringLiteral("\tSet Fiff File Simulator buffer sample size to 64 samples\r\n\n"));
-    QCOMPARE(send(command, QStringLiteral("getbufsize")), QStringLiteral("\t64\r\n\n"));
-    QCOMPARE(QJsonDocument::fromJson(send(command, QStringLiteral("{\"commands\":{\"getbufsize\":{}}}")).toUtf8()).object().value(QStringLiteral("bufsize")).toInt(), 64);
-    QCOMPARE(send(command, QStringLiteral("getaccel")), QStringLiteral("\t1.000\r\n\n"));
-    QCOMPARE(send(command, QStringLiteral("accel 0")), QStringLiteral("Acceleration facor not set\r\n"));
-    QCOMPARE(send(command, QStringLiteral("accel 2.5")), QStringLiteral("\tSet acceleration factor to 2.500\r\n\n"));
-    QCOMPARE(QJsonDocument::fromJson(send(command, QStringLiteral("{\"commands\":{\"getaccel\":{}}}")).toUtf8()).object().value(QStringLiteral("accel")).toDouble(), 2.5);
-    QCOMPARE(send(command, QStringLiteral("stop-all")), QStringLiteral("\tstop all FiffStreamClients from receiving raw buffers\r\n\n"));
+    MNE_COMPARE(send(command, std::string("getbufsize")), std::string("\t200\r\n\n"));
+    MNE_COMPARE(send(command, std::string("bufsize 0")), std::string("Buffer size not set\r\n"));
+    MNE_COMPARE(send(command, std::string("bufsize 64")), std::string("\tSet Fiff File Simulator buffer sample size to 64 samples\r\n\n"));
+    MNE_COMPARE(send(command, std::string("getbufsize")), std::string("\t64\r\n\n"));
+    MNE_COMPARE(mne::JSONDocument::from_json(send(command, std::string("{\"commands\":{\"getbufsize\":{}}}"))).object().value(std::string("bufsize")).to_int(), 64);
+    MNE_COMPARE(send(command, std::string("getaccel")), std::string("\t1.000\r\n\n"));
+    MNE_COMPARE(send(command, std::string("accel 0")), std::string("Acceleration facor not set\r\n"));
+    MNE_COMPARE(send(command, std::string("accel 2.5")), std::string("\tSet acceleration factor to 2.500\r\n\n"));
+    MNE_COMPARE(mne::JSONDocument::from_json(send(command, std::string("{\"commands\":{\"getaccel\":{}}}"))).object().value(std::string("accel")).to_double(), 2.5);
+    MNE_COMPARE(send(command, std::string("stop-all")), std::string("\tstop all FiffStreamClients from receiving raw buffers\r\n\n"));
 
     // Simulation files; the name travels as UTF-16, so characters beyond the BMP arrive intact
-    QTemporaryDir dir;
-    QFile notFiff(dir.filePath(QStringLiteral("not_fiff.fif")));
-    QVERIFY(notFiff.open(QIODevice::WriteOnly));
-    notFiff.write("not a FIFF file");
-    notFiff.close();
-    const QString notSet = QStringLiteral("Simulation file not set.\r\n");
-    QCOMPARE(send(command, "simfile " + dir.filePath(QStringLiteral("missing_\u00e4\u20ac\U0001F600.fif"))), notSet);
-    QCOMPARE(send(command, "simfile " + notFiff.fileName()), notSet);
-    QCOMPARE(send(command, "simfile " + file), QStringLiteral("New simulation file set succefully.\r\n"));
+    mne::TemporaryDirectory dir;
+    const std::string notFiff = mne::utf8_from_path(dir.file_path("not_fiff.fif"));
+    MNE_VERIFY(mne::test::write_file(notFiff, "not a FIFF file"));
+    const std::string notSet = std::string("Simulation file not set.\r\n");
+    MNE_COMPARE(send(command, "simfile " + mne::utf8_from_path(dir.file_path("missing_\u00e4\u20ac\U0001F600.fif"))), notSet);
+    MNE_COMPARE(send(command, "simfile " + notFiff), notSet);
+    MNE_COMPARE(send(command, "simfile " + file), std::string("New simulation file set succefully.\r\n"));
 
     // Frames without a command are skipped: an empty string, a null string and one that is too large
-    QByteArray nullString(6, Qt::Uninitialized);
-    qToBigEndian<quint16>(4, nullString.data());
-    qToBigEndian<quint32>(0xFFFFFFFFU, nullString.data() + 2);
-    QVERIFY(writeAll(command, frame(QStringLiteral("")) + nullString));
-    QCOMPARE(send(command, QStringLiteral("getbufsize")), QStringLiteral("\t64\r\n\n"));
-    QByteArray tooLarge(2, Qt::Uninitialized);
-    qToBigEndian<quint16>(65000, tooLarge.data());
-    QVERIFY(writeAll(command, tooLarge));
+    std::string nullString(6, '\0');
+    toBigEndian<std::uint16_t>(4, nullString.data());
+    toBigEndian<std::uint32_t>(0xFFFFFFFFU, nullString.data() + 2);
+    MNE_VERIFY(writeAll(command, frame(std::string("")) + nullString));
+    MNE_COMPARE(send(command, std::string("getbufsize")), std::string("\t64\r\n\n"));
+    std::string tooLarge(2, '\0');
+    toBigEndian<std::uint16_t>(65000, tooLarge.data());
+    MNE_VERIFY(writeAll(command, tooLarge));
     // The server drops what it has received with the oversized frame, so a command may be lost; one gets through.
-    QString answer;
-    for (int attempt = 0; attempt < 20 && answer.isEmpty(); ++attempt) {
-        if (writeAll(command, frame(QStringLiteral("getbufsize")))) {
-            answer = readFrame(command, std::chrono::milliseconds(500)).value_or(QString());
+    std::string answer;
+    for (int attempt = 0; attempt < 20 && answer.empty(); ++attempt) {
+        if (writeAll(command, frame(std::string("getbufsize")))) {
+            answer = readFrame(command, std::chrono::milliseconds(500)).value_or(std::string());
         }
     }
-    QCOMPARE(answer, QStringLiteral("\t64\r\n\n"));
+    MNE_COMPARE(answer, std::string("\t64\r\n\n"));
 
     // A second command client gets its own replies
     auto second = connectTo(port);
-    QVERIFY(second);
-    QVERIFY(writeAll(command, frame(QStringLiteral("getaccel"))));
-    QVERIFY(writeAll(*second, frame(QStringLiteral("getbufsize"))));
-    QCOMPARE(readFrame(*second, std::chrono::milliseconds(10000)).value_or(QString()), QStringLiteral("\t64\r\n\n"));
-    QCOMPARE(readFrame(command, std::chrono::milliseconds(10000)).value_or(QString()), QStringLiteral("\t2.500\r\n\n"));
+    MNE_VERIFY(second);
+    MNE_VERIFY(writeAll(command, frame(std::string("getaccel"))));
+    MNE_VERIFY(writeAll(*second, frame(std::string("getbufsize"))));
+    MNE_COMPARE(readFrame(*second, std::chrono::milliseconds(10000)).value_or(std::string()), std::string("\t64\r\n\n"));
+    MNE_COMPARE(readFrame(command, std::chrono::milliseconds(10000)).value_or(std::string()), std::string("\t2.500\r\n\n"));
     second->close();
 
-    QCOMPARE(server.close(command), 0);
-    QCOMPARE(simulatorConfig(), m_config); // --file is for this run; before, it rewrote the configuration
+    MNE_COMPARE(server.close(command), 0);
+    MNE_COMPARE(simulatorConfig(), m_config); // --file is for this run; before, it rewrote the configuration
 }
 
 //=============================================================================================================
@@ -748,95 +860,95 @@ void TestRtServerFiffReplay::servesTheDataPort()
 {
     // A client of the data port gets its id, its alias, the measurement info of the file, bit for bit, and the
     // calibrated samples of the file in FIFF_DATA_BUFFER tags inside a raw data block
-    const QString file = testFile();
-    if (!QFile::exists(file)) {
-        QSKIP("MNE-CPP test data not found");
+    const std::string file = testFile();
+    if (!std::filesystem::exists(mne::path_from_utf8(file))) {
+        MNE_SKIP("MNE-CPP test data not found");
     }
     RtServer server;
-    const quint16 port = server.start({"--file", file, "--port", "0"});
-    QVERIFY2(port > 0, server.output().constData());
+    const std::uint16_t port = server.start({"--file", file, "--port", "0"});
+    MNE_VERIFY2(port > 0, server.output().data());
     auto commandSocket = connectTo(port);
     auto dataSocket = connectTo(port + 1);
-    QVERIFY(commandSocket && dataSocket);
+    MNE_VERIFY(commandSocket && dataSocket);
     mne::TCPSocket& command = *commandSocket;
     mne::TCPSocket& data = *dataSocket;
     constexpr std::chrono::milliseconds kWait(10000);
 
     // Data port commands; what it does not know it skips: an unknown command, one without an id, another tag
-    QVERIFY(writeAll(data, rtCommand(99) + wireTag(FIFF_MNE_RT_COMMAND, QByteArray("ab")) + wireTag(FIFF_NCHAN, QByteArray("abcd")) + rtCommand(1)));
+    MNE_VERIFY(writeAll(data, rtCommand(99) + wireTag(FIFF_MNE_RT_COMMAND, std::string("ab")) + wireTag(FIFF_NCHAN, std::string("abcd")) + rtCommand(1)));
     const std::optional<WireTag> id = readTag(data, kWait);
-    QVERIFY(id);
-    QCOMPARE(id->kind, FIFF_MNE_RT_CLIENT_ID);
-    QCOMPARE(id->intAt(0), 0); // the first client
-    const QByteArray alias = QStringLiteral("B\u00e4r\u20ac\U0001F600").toUtf8();
-    QVERIFY(writeAll(data, rtCommand(2, alias)));
-    const QString name = QString::fromUtf8(alias);
-    QString list;
+    MNE_VERIFY(id);
+    MNE_COMPARE(id->kind, FIFF_MNE_RT_CLIENT_ID);
+    MNE_COMPARE(id->intAt(0), 0); // the first client
+    const std::string alias = std::string("B\u00e4r\u20ac\U0001F600");
+    MNE_VERIFY(writeAll(data, rtCommand(2, alias)));
+    const std::string name = std::string(alias);
+    std::string list;
     for (int attempt = 0; attempt < 50 && !list.contains(name); ++attempt) { // the data port sets the alias by itself
-        list = send(command, QStringLiteral("clist"));
+        list = send(command, std::string("clist"));
     }
-    QCOMPARE(list, "\tID\tAlias\r\n\t0\t" + name + "\r\n\n");
+    MNE_COMPARE(list, "\tID\tAlias\r\n\t0\t" + name + "\r\n\n");
 
-    const QString selected = "\tconvert alias '" + name + "' => 0\r\n\tselect FiffStreamClient 0\r\n";
-    QCOMPARE(send(command, "measinfo " + name), selected + "\tsend measurement info to FiffStreamClient (ID: 0)\r\n\n");
-    Raw raw = read_raw_fif(file.toStdString()).value();
-    const QByteArray expectedInfo = tagBytes([&raw](FIFFStream& out) { write_meas_info(out, raw.info); });
+    const std::string selected = "\tconvert alias '" + name + "' => 0\r\n\tselect FiffStreamClient 0\r\n";
+    MNE_COMPARE(send(command, "measinfo " + name), selected + "\tsend measurement info to FiffStreamClient (ID: 0)\r\n\n");
+    Raw raw = read_raw_fif(file).value();
+    const std::string expectedInfo = tagBytes([&raw](FIFFStream& out) { write_meas_info(out, raw.info); });
     // Tag by tag the bytes of write_meas_info(), but for the time of the new block id, taken when written
-    QByteArray info;
+    std::string info;
     while (info.size() < expectedInfo.size()) {
         const std::optional<WireTag> tag = readTag(data, kWait);
-        QVERIFY(tag);
+        MNE_VERIFY(tag);
         info += tag->bytes;
     }
-    QCOMPARE(info.size(), expectedInfo.size());
-    for (qsizetype at = 0; at < info.size();) {
-        const qint32 kind = qFromBigEndian<qint32>(expectedInfo.constData() + at);
-        const qsizetype size = 16 + qFromBigEndian<qint32>(expectedInfo.constData() + at + 8);
-        const qsizetype compared = kind == FIFF_BLOCK_ID ? 16 + 12 : size; // version and machine id, not the time
-        QVERIFY2(info.mid(at, compared) == expectedInfo.mid(at, compared), qPrintable(QStringLiteral("tag %1 at byte %2").arg(kind).arg(at)));
+    MNE_COMPARE(info.size(), expectedInfo.size());
+    for (std::size_t at = 0; at < info.size();) {
+        const std::int32_t kind = fromBigEndian<std::int32_t>(expectedInfo.data() + at);
+        const std::size_t size = 16 + fromBigEndian<std::int32_t>(expectedInfo.data() + at + 8);
+        const std::size_t compared = kind == FIFF_BLOCK_ID ? 16 + 12 : size; // version and machine id, not the time
+        MNE_VERIFY2(info.substr(at, compared) == expectedInfo.substr(at, compared), std::format("tag {} at byte {}", kind, at));
         at += size;
     }
 
     const int bufsize = 50;
-    QCOMPARE(send(command, QStringLiteral("bufsize %1").arg(bufsize)), QStringLiteral("\tSet Fiff File Simulator buffer sample size to %1 samples\r\n\n").arg(bufsize));
-    QCOMPARE(send(command, QStringLiteral("accel 4")), QStringLiteral("\tSet acceleration factor to 4.000\r\n\n"));
-    QCOMPARE(send(command, "start " + name), selected + "\tFiffStreamClient (ID: 0) is now set to accept raw buffers\r\n\n");
+    MNE_COMPARE(send(command, std::format("bufsize {}", bufsize)), std::format("\tSet Fiff File Simulator buffer sample size to {} samples\r\n\n", bufsize));
+    MNE_COMPARE(send(command, std::string("accel 4")), std::string("\tSet acceleration factor to 4.000\r\n\n"));
+    MNE_COMPARE(send(command, "start " + name), selected + "\tFiffStreamClient (ID: 0) is now set to accept raw buffers\r\n\n");
     std::optional<WireTag> tag = readTag(data, kWait);
-    QVERIFY(tag);
-    QCOMPARE(tag->kind, FIFF_BLOCK_START);
-    QCOMPARE(tag->intAt(0), FIFFB_RAW_DATA);
+    MNE_VERIFY(tag);
+    MNE_COMPARE(tag->kind, FIFF_BLOCK_START);
+    MNE_COMPARE(tag->intAt(0), FIFFB_RAW_DATA);
     const int buffers = (raw.last_samp - raw.first_samp + 1) / bufsize;
     int offset = -1;
     for (int b = 0; b < 12; ++b) {
         tag = readTag(data, kWait);
-        QVERIFY(tag);
-        QCOMPARE(tag->kind, FIFF_DATA_BUFFER);
-        QCOMPARE(tag->type, FIFFT_FLOAT);
-        QCOMPARE(tag->data.size(), qsizetype(4) * raw.info.nchan * bufsize);
+        MNE_VERIFY(tag);
+        MNE_COMPARE(tag->kind, FIFF_DATA_BUFFER);
+        MNE_COMPARE(tag->type, FIFFT_FLOAT);
+        MNE_COMPARE(tag->data.size(), std::size_t(4) * raw.info.nchan * bufsize);
         const Eigen::MatrixXf received = bufferOf(*tag, raw.info.nchan);
         for (int k = 0; offset < 0 && k < buffers; ++k) {
             if (received == segment(raw, k, bufsize)) {
                 offset = k;
             }
         }
-        QVERIFY2(offset >= 0, "the received buffer is no segment of the file");
-        QVERIFY(received == segment(raw, (offset + b) % buffers, bufsize));
+        MNE_VERIFY2(offset >= 0, "the received buffer is no segment of the file");
+        MNE_VERIFY(received == segment(raw, (offset + b) % buffers, bufsize));
     }
 
     // After stop, the raw data block ends and no buffer follows, although the replay goes on
-    QCOMPARE(send(command, QStringLiteral("stop 0")), QStringLiteral("\tselect FiffStreamClient 0\r\n\tstop FiffStreamClient (ID: 0) from receiving raw Buffers.\r\n\n"));
+    MNE_COMPARE(send(command, std::string("stop 0")), std::string("\tselect FiffStreamClient 0\r\n\tstop FiffStreamClient (ID: 0) from receiving raw Buffers.\r\n\n"));
     do {
         tag = readTag(data, kWait);
-        QVERIFY(tag);
+        MNE_VERIFY(tag);
     } while (tag->kind == FIFF_DATA_BUFFER);
-    QCOMPARE(tag->kind, FIFF_BLOCK_END);
-    QCOMPARE(tag->intAt(0), FIFFB_RAW_DATA);
-    QVERIFY(!readTag(data, std::chrono::milliseconds(500)));
+    MNE_COMPARE(tag->kind, FIFF_BLOCK_END);
+    MNE_COMPARE(tag->intAt(0), FIFFB_RAW_DATA);
+    MNE_VERIFY(!readTag(data, std::chrono::milliseconds(500)));
 
-    QCOMPARE(send(command, QStringLiteral("stop-all")), QStringLiteral("\tstop all FiffStreamClients from receiving raw buffers\r\n\n"));
+    MNE_COMPARE(send(command, std::string("stop-all")), std::string("\tstop all FiffStreamClients from receiving raw buffers\r\n\n"));
     data.close();
-    QCOMPARE(server.close(command), 0);
-    QCOMPARE(simulatorConfig(), m_config);
+    MNE_COMPARE(server.close(command), 0);
+    MNE_COMPARE(simulatorConfig(), m_config);
 }
 
 //=============================================================================================================
@@ -845,52 +957,51 @@ void TestRtServerFiffReplay::refusesBadArguments()
 {
     {
         RtServer server;
-        QCOMPARE(server.run({"--port", "70000"}), 1);
-        QVERIFY2(server.output().contains("--port needs a port 0..65534"), server.output().constData());
+        MNE_COMPARE(server.run({"--port", "70000"}), 1);
+        MNE_VERIFY2(server.output().contains("--port needs a port 0..65534"), server.output().data());
     }
     {
         // A taken command port; before, the server waited forever without a port
         auto taken = mne::TCPServer::listen("0.0.0.0", 0);
-        QVERIFY(taken);
+        MNE_VERIFY(taken);
         RtServer server;
-        QCOMPARE(server.run({"--port", QString::number(taken->port())}), 1);
-        QVERIFY2(server.output().contains("Unable to start the command server"), server.output().constData());
+        MNE_COMPARE(server.run({"--port", std::to_string(taken->port())}), 1);
+        MNE_VERIFY2(server.output().contains("Unable to start the command server"), server.output().data());
     }
     {
         // A taken data port: the next one of a free command port
         std::optional<mne::TCPServer> taken;
         for (int attempt = 0; attempt < 20 && !taken; ++attempt) {
             auto data = mne::TCPServer::listen("0.0.0.0", 0);
-            QVERIFY(data);
+            MNE_VERIFY(data);
             if (data->port() > 1 && mne::TCPServer::listen("0.0.0.0", static_cast<std::uint16_t>(data->port() - 1))) {
                 taken = std::move(*data);
             }
         }
-        QVERIFY(taken);
+        MNE_VERIFY(taken);
         RtServer server;
-        QCOMPARE(server.run({"--port", QString::number(taken->port() - 1)}), 1);
-        QVERIFY2(server.output().contains("Unable to start the fiff stream server"), server.output().constData());
+        MNE_COMPARE(server.run({"--port", std::to_string(taken->port() - 1)}), 1);
+        MNE_VERIFY2(server.output().contains("Unable to start the fiff stream server"), server.output().data());
     }
     {
         // A file that does not exist: the server falls back to its configured file
         RtServer server;
-        QTemporaryDir missing;
-        const quint16 port = server.start({"-f", missing.filePath("no_such_raw.fif"), "-p", "0"});
-        QVERIFY2(port > 0, server.output().constData());
-        QVERIFY2(server.output().contains("Provided file does not exist. Falling back to default one."), server.output().constData());
+        mne::TemporaryDirectory missing;
+        const std::uint16_t port = server.start({"-f", mne::utf8_from_path(missing.file_path("no_such_raw.fif")), "-p", "0"});
+        MNE_VERIFY2(port > 0, server.output().data());
+        MNE_VERIFY2(server.output().contains("Provided file does not exist. Falling back to default one."), server.output().data());
         auto command = connectTo(port);
-        QVERIFY(command);
-        QCOMPARE(send(*command, QStringLiteral("conlist")), QStringLiteral("  *  (1) Fiff File Simulator\r\n\r\n"));
-        QCOMPARE(server.close(*command), 0);
+        MNE_VERIFY(command);
+        MNE_COMPARE(send(*command, std::string("conlist")), std::string("  *  (1) Fiff File Simulator\r\n\r\n"));
+        MNE_COMPARE(server.close(*command), 0);
     }
-    QCOMPARE(simulatorConfig(), m_config);
+    MNE_COMPARE(simulatorConfig(), m_config);
 }
 
 //=============================================================================================================
 
 void TestRtServerFiffReplay::cleanupTestCase()
 {
-    QCOMPARE(simulatorConfig(), m_config);
+    MNE_COMPARE(simulatorConfig(), m_config);
 }
-QTEST_GUILESS_MAIN(TestRtServerFiffReplay)
-#include "test_rt_server_fiff_replay.moc"
+MNE_TEST_MAIN(TestRtServerFiffReplay, MNE_TEST_DATA(readsTheMeasurementInfo), MNE_TEST(streamsTheFile), MNE_TEST(answersTheCommandPort), MNE_TEST(servesTheDataPort), MNE_TEST(refusesBadArguments))

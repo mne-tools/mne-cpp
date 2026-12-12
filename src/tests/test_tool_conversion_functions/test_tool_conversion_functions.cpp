@@ -31,22 +31,34 @@
 #undef main
 
 //=============================================================================================================
-// QT INCLUDES
+// INCLUDES
 //=============================================================================================================
 
-#include <QtTest>
-#include <QCoreApplication>
-#include <QTemporaryDir>
+#include "../common/mne_test.h"
+#include "../common/test_files.h"
+#include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <vector>
+#include <bit>
+#include <fstream>
+#include <string>
+#include <cmath>
+#include <filesystem>
+#include <cstdint>
+#include <sstream>
 
 //=============================================================================================================
 /**
  * @brief Data-driven tests for conversion tool functions.
  */
-class TestToolConversionFunctions : public QObject
+class TestToolConversionFunctions
 {
-    Q_OBJECT
-
-private slots:
+public:
     void initTestCase();
 
     // --- BrainVision parser tests ---
@@ -89,17 +101,17 @@ private slots:
     void cleanupTestCase();
 
 private:
-    QString m_sResourcePath;
-    QTemporaryDir m_tempDir;
+    std::string m_sResourcePath;
+    mne::TemporaryDirectory m_tempDir;
 };
 
 //=============================================================================================================
 
 void TestToolConversionFunctions::initTestCase()
 {
-    QString binDir = QCoreApplication::applicationDirPath();
+    std::string binDir = mne::utf8_from_path(mne::executable_dir());
     m_sResourcePath = binDir + "/../resources/data/mne-cpp-test-data/";
-    QVERIFY(m_tempDir.isValid());
+    MNE_VERIFY(m_tempDir.is_valid());
 }
 
 //=============================================================================================================
@@ -109,10 +121,9 @@ void TestToolConversionFunctions::initTestCase()
 void TestToolConversionFunctions::testParseBVHeaderBasic()
 {
     // Create a minimal .vhdr file
-    QString vhdrPath = m_tempDir.path() + "/test.vhdr";
-    QFile file(vhdrPath);
-    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
-    QTextStream out(&file);
+    std::string vhdrPath = mne::utf8_from_path(m_tempDir.file_path("test.vhdr"));
+    std::ofstream out(mne::path_from_utf8(vhdrPath));
+    MNE_VERIFY(out.is_open());
     out << "Brain Vision Data Exchange Header File Version 1.0\n"
         << "; Test comment\n"
         << "\n"
@@ -131,25 +142,24 @@ void TestToolConversionFunctions::testParseBVHeaderBasic()
         << "Ch1=Fp1,,0.5,µV\n"
         << "Ch2=Fp2,,1.0,µV\n"
         << "Ch3=Cz,,0.5,µV\n";
-    file.close();
+    out.close();
 
     BVHeader hdr;
-    QVERIFY(parseBVHeader(vhdrPath.toStdString(), hdr));
-    QCOMPARE(hdr.dataFile, std::string("test.eeg"));
-    QCOMPARE(hdr.markerFile, std::string("test.vmrk"));
-    QCOMPARE(hdr.dataFormat, std::string("BINARY"));
-    QCOMPARE(hdr.dataOrientation, 0); // MULTIPLEXED
-    QCOMPARE(hdr.numberOfChannels, 3);
-    QCOMPARE(hdr.samplingInterval, 2000.0);
-    QCOMPARE(hdr.binaryFormat, std::string("INT_16"));
+    MNE_VERIFY(parseBVHeader(vhdrPath, hdr));
+    MNE_COMPARE(hdr.dataFile, std::string("test.eeg"));
+    MNE_COMPARE(hdr.markerFile, std::string("test.vmrk"));
+    MNE_COMPARE(hdr.dataFormat, std::string("BINARY"));
+    MNE_COMPARE(hdr.dataOrientation, 0); // MULTIPLEXED
+    MNE_COMPARE(hdr.numberOfChannels, 3);
+    MNE_COMPARE(hdr.samplingInterval, 2000.0);
+    MNE_COMPARE(hdr.binaryFormat, std::string("INT_16"));
 }
 
 void TestToolConversionFunctions::testParseBVHeaderChannelInfo()
 {
-    QString vhdrPath = m_tempDir.path() + "/ch_test.vhdr";
-    QFile file(vhdrPath);
-    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
-    QTextStream out(&file);
+    std::string vhdrPath = mne::utf8_from_path(m_tempDir.file_path("ch_test.vhdr"));
+    std::ofstream out(mne::path_from_utf8(vhdrPath));
+    MNE_VERIFY(out.is_open());
     out << "[Common Infos]\n"
         << "NumberOfChannels=3\n"
         << "SamplingInterval=1000\n"
@@ -158,114 +168,109 @@ void TestToolConversionFunctions::testParseBVHeaderChannelInfo()
         << "Ch1=EEG1,Ref,0.5,µV\n"
         << "Ch2=EEG2,Ref,1.0,mV\n"
         << "Ch3=EMG,,2.0,µV\n";
-    file.close();
+    out.close();
 
     BVHeader hdr;
-    QVERIFY(parseBVHeader(vhdrPath.toStdString(), hdr));
-    QCOMPARE(std::ssize(hdr.channels), 3);
-    QCOMPARE(hdr.channels[0].name, std::string("EEG1"));
-    QCOMPARE(hdr.channels[0].refName, std::string("Ref"));
-    QCOMPARE(hdr.channels[0].resolution, 0.5);
-    QCOMPARE(hdr.channels[0].unit, std::string("µV"));
-    QCOMPARE(hdr.channels[1].resolution, 1.0);
-    QCOMPARE(hdr.channels[1].unit, std::string("mV"));
-    QCOMPARE(hdr.channels[2].name, std::string("EMG"));
+    MNE_VERIFY(parseBVHeader(vhdrPath, hdr));
+    MNE_COMPARE(std::ssize(hdr.channels), 3);
+    MNE_COMPARE(hdr.channels[0].name, std::string("EEG1"));
+    MNE_COMPARE(hdr.channels[0].refName, std::string("Ref"));
+    MNE_COMPARE(hdr.channels[0].resolution, 0.5);
+    MNE_COMPARE(hdr.channels[0].unit, std::string("µV"));
+    MNE_COMPARE(hdr.channels[1].resolution, 1.0);
+    MNE_COMPARE(hdr.channels[1].unit, std::string("mV"));
+    MNE_COMPARE(hdr.channels[2].name, std::string("EMG"));
 }
 
 void TestToolConversionFunctions::testParseBVHeaderDefaults()
 {
     // Minimal header with very few fields - test defaults
-    QString vhdrPath = m_tempDir.path() + "/default_test.vhdr";
-    QFile file(vhdrPath);
-    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
-    QTextStream out(&file);
+    std::string vhdrPath = mne::utf8_from_path(m_tempDir.file_path("default_test.vhdr"));
+    std::ofstream out(mne::path_from_utf8(vhdrPath));
+    MNE_VERIFY(out.is_open());
     out << "[Common Infos]\n"
         << "NumberOfChannels=2\n";
-    file.close();
+    out.close();
 
     BVHeader hdr;
-    QVERIFY(parseBVHeader(vhdrPath.toStdString(), hdr));
-    QCOMPARE(hdr.dataOrientation, 0);                  // default: MULTIPLEXED
-    QCOMPARE(hdr.binaryFormat, std::string("INT_16")); // default
-    QCOMPARE(hdr.numberOfChannels, 2);
+    MNE_VERIFY(parseBVHeader(vhdrPath, hdr));
+    MNE_COMPARE(hdr.dataOrientation, 0);                  // default: MULTIPLEXED
+    MNE_COMPARE(hdr.binaryFormat, std::string("INT_16")); // default
+    MNE_COMPARE(hdr.numberOfChannels, 2);
     // Missing channels should be auto-filled
-    QCOMPARE(std::ssize(hdr.channels), 2);
-    QCOMPARE(hdr.channels[0].name, std::string("Ch1"));
-    QCOMPARE(hdr.channels[0].resolution, 1.0);
+    MNE_COMPARE(std::ssize(hdr.channels), 2);
+    MNE_COMPARE(hdr.channels[0].name, std::string("Ch1"));
+    MNE_COMPARE(hdr.channels[0].resolution, 1.0);
 }
 
 void TestToolConversionFunctions::testParseBVHeaderMissingChannels()
 {
     // NumberOfChannels > actual channel definitions
-    QString vhdrPath = m_tempDir.path() + "/missing_ch.vhdr";
-    QFile file(vhdrPath);
-    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
-    QTextStream out(&file);
+    std::string vhdrPath = mne::utf8_from_path(m_tempDir.file_path("missing_ch.vhdr"));
+    std::ofstream out(mne::path_from_utf8(vhdrPath));
+    MNE_VERIFY(out.is_open());
     out << "[Common Infos]\n"
         << "NumberOfChannels=5\n"
         << "[Channel Infos]\n"
         << "Ch1=EEG1,,1.0,µV\n"
         << "Ch2=EEG2,,1.0,µV\n";
-    file.close();
+    out.close();
 
     BVHeader hdr;
-    QVERIFY(parseBVHeader(vhdrPath.toStdString(), hdr));
-    QCOMPARE(std::ssize(hdr.channels), 5);
+    MNE_VERIFY(parseBVHeader(vhdrPath, hdr));
+    MNE_COMPARE(std::ssize(hdr.channels), 5);
     // First 2 from file, rest auto-generated
-    QCOMPARE(hdr.channels[0].name, std::string("EEG1"));
-    QCOMPARE(hdr.channels[2].name, std::string("Ch3"));
+    MNE_COMPARE(hdr.channels[0].name, std::string("EEG1"));
+    MNE_COMPARE(hdr.channels[2].name, std::string("Ch3"));
 }
 
 void TestToolConversionFunctions::testParseBVHeaderNonexistent()
 {
     BVHeader hdr;
-    QVERIFY(!parseBVHeader("/nonexistent/path.vhdr", hdr));
+    MNE_VERIFY(!parseBVHeader("/nonexistent/path.vhdr", hdr));
 }
 
 void TestToolConversionFunctions::testParseBVMarkersBasic()
 {
-    QString vmrkPath = m_tempDir.path() + "/test.vmrk";
-    QFile file(vmrkPath);
-    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
-    QTextStream out(&file);
+    std::string vmrkPath = mne::utf8_from_path(m_tempDir.file_path("test.vmrk"));
+    std::ofstream out(mne::path_from_utf8(vmrkPath));
+    MNE_VERIFY(out.is_open());
     out << "Brain Vision Data Exchange Marker File Version 1.0\n"
         << "\n"
         << "[Marker Infos]\n"
         << "Mk1=Stimulus,S  1,100,1,0\n"
         << "Mk2=Response,R  1,250,1,0\n"
         << "Mk3=Stimulus,S  2,500,2,3\n";
-    file.close();
+    out.close();
 
     BVHeader hdr;
-    QVERIFY(parseBVMarkers(vmrkPath.toStdString(), hdr));
-    QCOMPARE(std::ssize(hdr.markers), 3);
-    QCOMPARE(hdr.markers[0].type, std::string("Stimulus"));
-    QCOMPARE(hdr.markers[0].description, std::string("S  1"));
-    QCOMPARE(hdr.markers[0].position, 100);
-    QCOMPARE(hdr.markers[0].duration, 1);
-    QCOMPARE(hdr.markers[0].channel, 0);
-    QCOMPARE(hdr.markers[2].channel, 3);
+    MNE_VERIFY(parseBVMarkers(vmrkPath, hdr));
+    MNE_COMPARE(std::ssize(hdr.markers), 3);
+    MNE_COMPARE(hdr.markers[0].type, std::string("Stimulus"));
+    MNE_COMPARE(hdr.markers[0].description, std::string("S  1"));
+    MNE_COMPARE(hdr.markers[0].position, 100);
+    MNE_COMPARE(hdr.markers[0].duration, 1);
+    MNE_COMPARE(hdr.markers[0].channel, 0);
+    MNE_COMPARE(hdr.markers[2].channel, 3);
 }
 
 void TestToolConversionFunctions::testParseBVMarkersEmpty()
 {
     BVHeader hdr;
-    QVERIFY(!parseBVMarkers("/nonexistent/markers.vmrk", hdr));
+    MNE_VERIFY(!parseBVMarkers("/nonexistent/markers.vmrk", hdr));
 }
 
 void TestToolConversionFunctions::testReadBVDataInt16Multiplexed()
 {
     // Create binary INT_16 data: 2 channels, 4 samples, multiplexed
-    QString dataPath = m_tempDir.path() + "/int16_mux.eeg";
-    QFile file(dataPath);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    QDataStream ds(&file);
-    ds.setByteOrder(QDataStream::LittleEndian);
+    std::string dataPath = mne::utf8_from_path(m_tempDir.file_path("int16_mux.eeg"));
+    mne::test::BinaryFileWriter ds(dataPath, std::endian::little);
+    MNE_VERIFY(ds.is_open());
     // Multiplexed: [ch0_s0, ch1_s0, ch0_s1, ch1_s1, ...]
-    qint16 values[] = {100, 200, 300, 400, 500, 600, 700, 800};
+    std::int16_t values[] = {100, 200, 300, 400, 500, 600, 700, 800};
     for (int i = 0; i < 8; i++)
         ds << values[i];
-    file.close();
+    ds.close();
 
     BVHeader hdr;
     hdr.numberOfChannels = 2;
@@ -282,31 +287,28 @@ void TestToolConversionFunctions::testReadBVDataInt16Multiplexed()
     hdr.channels.push_back(ch2);
 
     MatrixXd data;
-    QVERIFY(readBVData(dataPath.toStdString(), hdr, data));
-    QCOMPARE(data.rows(), 2);
-    QCOMPARE(data.cols(), (Eigen::Index)4);
+    MNE_VERIFY(readBVData(dataPath, hdr, data));
+    MNE_COMPARE(data.rows(), 2);
+    MNE_COMPARE(data.cols(), (Eigen::Index)4);
     // ch0: 100*0.5, 300*0.5, 500*0.5, 700*0.5
-    QCOMPARE(data(0, 0), 50.0);
-    QCOMPARE(data(0, 1), 150.0);
+    MNE_COMPARE(data(0, 0), 50.0);
+    MNE_COMPARE(data(0, 1), 150.0);
     // ch1: 200*1.0, 400*1.0, 600*1.0, 800*1.0
-    QCOMPARE(data(1, 0), 200.0);
-    QCOMPARE(data(1, 3), 800.0);
+    MNE_COMPARE(data(1, 0), 200.0);
+    MNE_COMPARE(data(1, 3), 800.0);
 }
 
 void TestToolConversionFunctions::testReadBVDataFloat32Vectorized()
 {
     // Create binary IEEE_FLOAT_32 data: 2 channels, 3 samples, vectorized
-    QString dataPath = m_tempDir.path() + "/float32_vec.eeg";
-    QFile file(dataPath);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    QDataStream ds(&file);
-    ds.setByteOrder(QDataStream::LittleEndian);
-    ds.setFloatingPointPrecision(QDataStream::SinglePrecision);
+    std::string dataPath = mne::utf8_from_path(m_tempDir.file_path("float32_vec.eeg"));
+    mne::test::BinaryFileWriter ds(dataPath, std::endian::little, mne::test::BinaryFileWriter::Precision::Single);
+    MNE_VERIFY(ds.is_open());
     // Vectorized: all ch0 samples, then all ch1 samples
     float values[] = {1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f};
     for (int i = 0; i < 6; i++)
         ds << values[i];
-    file.close();
+    ds.close();
 
     BVHeader hdr;
     hdr.numberOfChannels = 2;
@@ -323,25 +325,23 @@ void TestToolConversionFunctions::testReadBVDataFloat32Vectorized()
     hdr.channels.push_back(ch2);
 
     MatrixXd data;
-    QVERIFY(readBVData(dataPath.toStdString(), hdr, data));
-    QCOMPARE(data.rows(), 2);
-    QCOMPARE(data.cols(), (Eigen::Index)3);
-    QCOMPARE(data(0, 0), 2.0); // 1.0 * 2.0
-    QCOMPARE(data(0, 2), 6.0); // 3.0 * 2.0
-    QCOMPARE(data(1, 0), 4.0); // 4.0 * 1.0
+    MNE_VERIFY(readBVData(dataPath, hdr, data));
+    MNE_COMPARE(data.rows(), 2);
+    MNE_COMPARE(data.cols(), (Eigen::Index)3);
+    MNE_COMPARE(data(0, 0), 2.0); // 1.0 * 2.0
+    MNE_COMPARE(data(0, 2), 6.0); // 3.0 * 2.0
+    MNE_COMPARE(data(1, 0), 4.0); // 4.0 * 1.0
 }
 
 void TestToolConversionFunctions::testReadBVDataUint16()
 {
-    QString dataPath = m_tempDir.path() + "/uint16.eeg";
-    QFile file(dataPath);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    QDataStream ds(&file);
-    ds.setByteOrder(QDataStream::LittleEndian);
-    quint16 values[] = {1000, 2000};
+    std::string dataPath = mne::utf8_from_path(m_tempDir.file_path("uint16.eeg"));
+    mne::test::BinaryFileWriter ds(dataPath, std::endian::little);
+    MNE_VERIFY(ds.is_open());
+    std::uint16_t values[] = {1000, 2000};
     for (int i = 0; i < 2; i++)
         ds << values[i];
-    file.close();
+    ds.close();
 
     BVHeader hdr;
     hdr.numberOfChannels = 1;
@@ -354,51 +354,49 @@ void TestToolConversionFunctions::testReadBVDataUint16()
     hdr.channels.push_back(ch);
 
     MatrixXd data;
-    QVERIFY(readBVData(dataPath.toStdString(), hdr, data));
-    QCOMPARE(data.rows(), 1);
-    QCOMPARE(data.cols(), (Eigen::Index)2);
-    QVERIFY(qAbs(data(0, 0) - 100.0) < 0.01); // 1000 * 0.1
-    QVERIFY(qAbs(data(0, 1) - 200.0) < 0.01); // 2000 * 0.1
+    MNE_VERIFY(readBVData(dataPath, hdr, data));
+    MNE_COMPARE(data.rows(), 1);
+    MNE_COMPARE(data.cols(), (Eigen::Index)2);
+    MNE_VERIFY(std::abs(data(0, 0) - 100.0) < 0.01); // 1000 * 0.1
+    MNE_VERIFY(std::abs(data(0, 1) - 200.0) < 0.01); // 2000 * 0.1
 }
 
 void TestToolConversionFunctions::testReadBVDataWithRealFile()
 {
-    QString vhdrPath = m_sResourcePath + "BIDS/sub-01/ses-01/ieeg/sub-01_ses-01_task-rest_ieeg.vhdr";
-    if (!QFile::exists(vhdrPath))
-        QSKIP("BIDS BrainVision test data not available");
+    std::string vhdrPath = m_sResourcePath + "BIDS/sub-01/ses-01/ieeg/sub-01_ses-01_task-rest_ieeg.vhdr";
+    if (!std::filesystem::exists(mne::path_from_utf8(vhdrPath)))
+        MNE_SKIP("BIDS BrainVision test data not available");
 
     BVHeader hdr;
-    QVERIFY(parseBVHeader(vhdrPath.toStdString(), hdr));
-    QCOMPARE(hdr.numberOfChannels, 32);
-    QCOMPARE(hdr.dataFormat, std::string("BINARY"));
-    QCOMPARE(hdr.binaryFormat, std::string("INT_16"));
+    MNE_VERIFY(parseBVHeader(vhdrPath, hdr));
+    MNE_COMPARE(hdr.numberOfChannels, 32);
+    MNE_COMPARE(hdr.dataFormat, std::string("BINARY"));
+    MNE_COMPARE(hdr.binaryFormat, std::string("INT_16"));
 
     // Parse markers
-    QString vmrkPath = m_sResourcePath + "BIDS/sub-01/ses-01/ieeg/sub-01_ses-01_task-rest_ieeg.vmrk";
-    if (QFile::exists(vmrkPath)) {
-        QVERIFY(parseBVMarkers(vmrkPath.toStdString(), hdr));
-        QVERIFY(!hdr.markers.empty());
+    std::string vmrkPath = m_sResourcePath + "BIDS/sub-01/ses-01/ieeg/sub-01_ses-01_task-rest_ieeg.vmrk";
+    if (std::filesystem::exists(mne::path_from_utf8(vmrkPath))) {
+        MNE_VERIFY(parseBVMarkers(vmrkPath, hdr));
+        MNE_VERIFY(!hdr.markers.empty());
     }
 
     // Read actual data
-    QFileInfo fi(vhdrPath);
-    QString dataPath = fi.path() + "/" + QString::fromStdString(hdr.dataFile);
-    if (QFile::exists(dataPath)) {
+    std::string dataPath = mne::utf8_from_path(mne::path_from_utf8(vhdrPath).parent_path()) + "/" + hdr.dataFile;
+    if (std::filesystem::exists(mne::path_from_utf8(dataPath))) {
         MatrixXd data;
-        QVERIFY(readBVData(dataPath.toStdString(), hdr, data));
-        QCOMPARE(data.rows(), 32);
-        QVERIFY(data.cols() > 0);
+        MNE_VERIFY(readBVData(dataPath, hdr, data));
+        MNE_COMPARE(data.rows(), 32);
+        MNE_VERIFY(data.cols() > 0);
     }
 }
 
 void TestToolConversionFunctions::testBrainVisionRoundTrip()
 {
     // Write a BV header, parse it, verify all fields
-    QString vhdrPath = m_tempDir.path() + "/roundtrip.vhdr";
+    std::string vhdrPath = mne::utf8_from_path(m_tempDir.file_path("roundtrip.vhdr"));
     {
-        QFile file(vhdrPath);
-        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
-        QTextStream out(&file);
+        std::ofstream out(mne::path_from_utf8(vhdrPath));
+        MNE_VERIFY(out.is_open());
         out << "[Common Infos]\n"
             << "DataFile=roundtrip.eeg\n"
             << "DataFormat=BINARY\n"
@@ -412,16 +410,16 @@ void TestToolConversionFunctions::testBrainVisionRoundTrip()
             << "Ch2=EEG2,,1.0,µV\n"
             << "Ch3=EOG,,2.0,µV\n"
             << "Ch4=STI,,1.0,V\n";
-        file.close();
+        out.close();
     }
 
     BVHeader hdr;
-    QVERIFY(parseBVHeader(vhdrPath.toStdString(), hdr));
-    QCOMPARE(hdr.dataOrientation, 1); // VECTORIZED
-    QCOMPARE(hdr.binaryFormat, std::string("IEEE_FLOAT_32"));
-    QCOMPARE(hdr.samplingInterval, 500.0);
-    QCOMPARE(std::ssize(hdr.channels), 4);
-    QCOMPARE(hdr.channels[3].unit, std::string("V"));
+    MNE_VERIFY(parseBVHeader(vhdrPath, hdr));
+    MNE_COMPARE(hdr.dataOrientation, 1); // VECTORIZED
+    MNE_COMPARE(hdr.binaryFormat, std::string("IEEE_FLOAT_32"));
+    MNE_COMPARE(hdr.samplingInterval, 500.0);
+    MNE_COMPARE(std::ssize(hdr.channels), 4);
+    MNE_COMPARE(hdr.channels[3].unit, std::string("V"));
 }
 
 //=============================================================================================================
@@ -431,83 +429,80 @@ void TestToolConversionFunctions::testBrainVisionRoundTrip()
 void TestToolConversionFunctions::testReadWriteHptsRoundTrip()
 {
     // Create hpts file
-    QString inputPath = m_tempDir.path() + "/test.hpts";
+    std::string inputPath = mne::utf8_from_path(m_tempDir.file_path("test.hpts"));
     {
-        QFile file(inputPath);
-        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
-        QTextStream out(&file);
+        std::ofstream out(mne::path_from_utf8(inputPath));
+        MNE_VERIFY(out.is_open());
         out << "cardinal 1 0.0 80.0 0.0\n"  // Nasion (mm)
             << "cardinal 2 -70.0 0.0 0.0\n" // LPA
             << "cardinal 3 70.0 0.0 0.0\n"  // RPA
             << "hpi 1 0.0 60.0 50.0\n"
             << "eeg 1 -30.0 50.0 80.0\n"
             << "extra 1 10.0 10.0 90.0\n";
-        file.close();
+        out.close();
     }
 
-    std::vector<DigPt> points = readHpts(inputPath.toStdString());
-    QCOMPARE(std::ssize(points), 6);
+    std::vector<DigPt> points = readHpts(inputPath);
+    MNE_COMPARE(std::ssize(points), 6);
 
     // Write back
-    QString outputPath = m_tempDir.path() + "/test_out.hpts";
-    QVERIFY(writeHpts(outputPath.toStdString(), points));
+    std::string outputPath = mne::utf8_from_path(m_tempDir.file_path("test_out.hpts"));
+    MNE_VERIFY(writeHpts(outputPath, points));
 
     // Read again and verify
-    std::vector<DigPt> points2 = readHpts(outputPath.toStdString());
-    QCOMPARE(std::ssize(points2), 6);
+    std::vector<DigPt> points2 = readHpts(outputPath);
+    MNE_COMPARE(std::ssize(points2), 6);
 
     for (int i = 0; i < std::ssize(points); i++) {
-        QCOMPARE(points2[i].kind, points[i].kind);
-        QCOMPARE(points2[i].ident, points[i].ident);
+        MNE_COMPARE(points2[i].kind, points[i].kind);
+        MNE_COMPARE(points2[i].ident, points[i].ident);
         for (int j = 0; j < 3; j++) {
-            QVERIFY(qAbs(points2[i].r[j] - points[i].r[j]) < 1e-3f);
+            MNE_VERIFY(std::abs(points2[i].r[j] - points[i].r[j]) < 1e-3f);
         }
     }
 }
 
 void TestToolConversionFunctions::testReadHptsCategories()
 {
-    QString path = m_tempDir.path() + "/categories.hpts";
+    std::string path = mne::utf8_from_path(m_tempDir.file_path("categories.hpts"));
     {
-        QFile file(path);
-        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
-        QTextStream out(&file);
+        std::ofstream out(mne::path_from_utf8(path));
+        MNE_VERIFY(out.is_open());
         out << "cardinal 1 10.0 20.0 30.0\n"
             << "fiducial 2 40.0 50.0 60.0\n"
             << "hpi 1 70.0 80.0 90.0\n"
             << "eeg 1 100.0 110.0 120.0\n"
             << "extra 1 130.0 140.0 150.0\n"
             << "other 1 0.0 0.0 0.0\n";
-        file.close();
+        out.close();
     }
 
-    std::vector<DigPt> points = readHpts(path.toStdString());
-    QCOMPARE(std::ssize(points), 6);
-    QCOMPARE(points[0].kind, FIFFV_POINT_CARDINAL);
-    QCOMPARE(points[1].kind, FIFFV_POINT_CARDINAL); // fiducial = cardinal
-    QCOMPARE(points[2].kind, FIFFV_POINT_HPI);
-    QCOMPARE(points[3].kind, FIFFV_POINT_EEG);
-    QCOMPARE(points[4].kind, FIFFV_POINT_EXTRA);
-    QCOMPARE(points[5].kind, FIFFV_POINT_EXTRA); // unknown → extra
+    std::vector<DigPt> points = readHpts(path);
+    MNE_COMPARE(std::ssize(points), 6);
+    MNE_COMPARE(points[0].kind, FIFFV_POINT_CARDINAL);
+    MNE_COMPARE(points[1].kind, FIFFV_POINT_CARDINAL); // fiducial = cardinal
+    MNE_COMPARE(points[2].kind, FIFFV_POINT_HPI);
+    MNE_COMPARE(points[3].kind, FIFFV_POINT_EEG);
+    MNE_COMPARE(points[4].kind, FIFFV_POINT_EXTRA);
+    MNE_COMPARE(points[5].kind, FIFFV_POINT_EXTRA); // unknown → extra
 }
 
 void TestToolConversionFunctions::testReadHptsCoordinateConversion()
 {
     // hpts coordinates are in mm, internal storage is in meters
-    QString path = m_tempDir.path() + "/coords.hpts";
+    std::string path = mne::utf8_from_path(m_tempDir.file_path("coords.hpts"));
     {
-        QFile file(path);
-        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
-        QTextStream out(&file);
+        std::ofstream out(mne::path_from_utf8(path));
+        MNE_VERIFY(out.is_open());
         out << "cardinal 1 100.0 200.0 300.0\n";
-        file.close();
+        out.close();
     }
 
-    std::vector<DigPt> points = readHpts(path.toStdString());
-    QCOMPARE(std::ssize(points), 1);
-    QVERIFY(qAbs(points[0].r[0] - 0.100f) < 1e-5f); // 100 mm → 0.1 m
-    QVERIFY(qAbs(points[0].r[1] - 0.200f) < 1e-5f);
-    QVERIFY(qAbs(points[0].r[2] - 0.300f) < 1e-5f);
+    std::vector<DigPt> points = readHpts(path);
+    MNE_COMPARE(std::ssize(points), 1);
+    MNE_VERIFY(std::abs(points[0].r[0] - 0.100f) < 1e-5f); // 100 mm → 0.1 m
+    MNE_VERIFY(std::abs(points[0].r[1] - 0.200f) < 1e-5f);
+    MNE_VERIFY(std::abs(points[0].r[2] - 0.300f) < 1e-5f);
 }
 
 void TestToolConversionFunctions::testWriteHptsFormat()
@@ -521,17 +516,19 @@ void TestToolConversionFunctions::testWriteHptsFormat()
     p.r[2] = 0.3f;
     points.push_back(p);
 
-    QString outPath = m_tempDir.path() + "/format_test.hpts";
-    QVERIFY(writeHpts(outPath.toStdString(), points));
+    std::string outPath = mne::utf8_from_path(m_tempDir.file_path("format_test.hpts"));
+    MNE_VERIFY(writeHpts(outPath, points));
 
     // Verify output format
-    QFile file(outPath);
-    QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
-    QString line = QTextStream(&file).readLine().trimmed();
+    std::ifstream file(mne::path_from_utf8(outPath));
+    MNE_VERIFY(file.is_open());
+    std::string first;
+    std::getline(file, first);
+    std::string line = std::string(mne::trimmed(first));
     file.close();
     // Should be: "cardinal 1 100.0 200.0 300.0" (back to mm)
-    QVERIFY(line.startsWith("cardinal"));
-    QVERIFY(line.contains("100.0"));
+    MNE_VERIFY(line.starts_with("cardinal"));
+    MNE_VERIFY(line.contains("100.0"));
 }
 
 void TestToolConversionFunctions::testReadWriteFifDigRoundTrip()
@@ -549,55 +546,53 @@ void TestToolConversionFunctions::testReadWriteFifDigRoundTrip()
     }
 
     // Write FIFF
-    QString fifPath = m_tempDir.path() + "/dig.fif";
-    QVERIFY(writeFifDig(fifPath.toStdString(), original));
+    std::string fifPath = mne::utf8_from_path(m_tempDir.file_path("dig.fif"));
+    MNE_VERIFY(writeFifDig(fifPath, original));
 
     // Read back
-    std::vector<DigPt> loaded = readFifDig(fifPath.toStdString());
-    QCOMPARE(std::ssize(loaded), std::ssize(original));
+    std::vector<DigPt> loaded = readFifDig(fifPath);
+    MNE_COMPARE(std::ssize(loaded), std::ssize(original));
     for (int i = 0; i < std::ssize(original); i++) {
-        QCOMPARE(loaded[i].kind, original[i].kind);
-        QCOMPARE(loaded[i].ident, original[i].ident);
+        MNE_COMPARE(loaded[i].kind, original[i].kind);
+        MNE_COMPARE(loaded[i].ident, original[i].ident);
         for (int j = 0; j < 3; j++) {
-            QVERIFY(qAbs(loaded[i].r[j] - original[i].r[j]) < 1e-6f);
+            MNE_VERIFY(std::abs(loaded[i].r[j] - original[i].r[j]) < 1e-6f);
         }
     }
 }
 
 void TestToolConversionFunctions::testReadHptsEmpty()
 {
-    QString path = m_tempDir.path() + "/empty.hpts";
+    std::string path = mne::utf8_from_path(m_tempDir.file_path("empty.hpts"));
     {
-        QFile file(path);
-        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
-        QTextStream out(&file);
+        std::ofstream out(mne::path_from_utf8(path));
+        MNE_VERIFY(out.is_open());
         out << "# This file contains only comments\n"
             << "# No actual data\n";
-        file.close();
+        out.close();
     }
 
-    std::vector<DigPt> points = readHpts(path.toStdString());
-    QCOMPARE(std::ssize(points), 0);
+    std::vector<DigPt> points = readHpts(path);
+    MNE_COMPARE(std::ssize(points), 0);
 }
 
 void TestToolConversionFunctions::testReadHptsComments()
 {
-    QString path = m_tempDir.path() + "/comments.hpts";
+    std::string path = mne::utf8_from_path(m_tempDir.file_path("comments.hpts"));
     {
-        QFile file(path);
-        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
-        QTextStream out(&file);
+        std::ofstream out(mne::path_from_utf8(path));
+        MNE_VERIFY(out.is_open());
         out << "# Header comment\n"
             << "cardinal 1 10.0 20.0 30.0\n"
             << "# Middle comment\n"
             << "eeg 1 40.0 50.0 60.0\n"
             << "\n" // Empty line
             << "extra 1 70.0 80.0 90.0\n";
-        file.close();
+        out.close();
     }
 
-    std::vector<DigPt> points = readHpts(path.toStdString());
-    QCOMPARE(std::ssize(points), 3);
+    std::vector<DigPt> points = readHpts(path);
+    MNE_COMPARE(std::ssize(points), 3);
 }
 
 //=============================================================================================================
@@ -606,31 +601,31 @@ void TestToolConversionFunctions::testReadHptsComments()
 
 void TestToolConversionFunctions::testDetectFormatFif()
 {
-    QCOMPARE(detectFormat("test.fif"), FORMAT_FIF);
-    QCOMPARE(detectFormat("/path/to/surface.fif"), FORMAT_FIF);
+    MNE_COMPARE(detectFormat("test.fif"), FORMAT_FIF);
+    MNE_COMPARE(detectFormat("/path/to/surface.fif"), FORMAT_FIF);
 }
 
 void TestToolConversionFunctions::testDetectFormatTri()
 {
-    QCOMPARE(detectFormat("test.tri"), FORMAT_TRI);
+    MNE_COMPARE(detectFormat("test.tri"), FORMAT_TRI);
 }
 
 void TestToolConversionFunctions::testDetectFormatSmf()
 {
-    QCOMPARE(detectFormat("model.smf"), FORMAT_SMF);
+    MNE_COMPARE(detectFormat("model.smf"), FORMAT_SMF);
 }
 
 void TestToolConversionFunctions::testDetectFormatFreeSurfer()
 {
-    QCOMPARE(detectFormat("lh.white"), FORMAT_FREESURFER);
-    QCOMPARE(detectFormat("rh.pial"), FORMAT_FREESURFER);
-    QCOMPARE(detectFormat("/path/to/lh.inflated"), FORMAT_FREESURFER);
+    MNE_COMPARE(detectFormat("lh.white"), FORMAT_FREESURFER);
+    MNE_COMPARE(detectFormat("rh.pial"), FORMAT_FREESURFER);
+    MNE_COMPARE(detectFormat("/path/to/lh.inflated"), FORMAT_FREESURFER);
 }
 
 void TestToolConversionFunctions::testDetectFormatUnknown()
 {
-    QCOMPARE(detectFormat("unknown.xyz"), FORMAT_UNKNOWN);
-    QCOMPARE(detectFormat("noextension"), FORMAT_UNKNOWN);
+    MNE_COMPARE(detectFormat("unknown.xyz"), FORMAT_UNKNOWN);
+    MNE_COMPARE(detectFormat("noextension"), FORMAT_UNKNOWN);
 }
 
 void TestToolConversionFunctions::testTriFileRoundTrip()
@@ -648,28 +643,28 @@ void TestToolConversionFunctions::testTriFileRoundTrip()
         0, 2, 3,
         1, 2, 3;
 
-    QString triPath = m_tempDir.path() + "/test.tri";
-    QVERIFY(writeTriFile(triPath.toStdString(), rr, tris));
-    QVERIFY(QFile::exists(triPath));
+    std::string triPath = mne::utf8_from_path(m_tempDir.file_path("test.tri"));
+    MNE_VERIFY(writeTriFile(triPath, rr, tris));
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(triPath)));
 
     MatrixX3f rr2;
     MatrixX3i tris2;
-    QVERIFY(readTriFile(triPath.toStdString(), rr2, tris2));
+    MNE_VERIFY(readTriFile(triPath, rr2, tris2));
 
-    QCOMPARE(rr2.rows(), rr.rows());
-    QCOMPARE(tris2.rows(), tris.rows());
+    MNE_COMPARE(rr2.rows(), rr.rows());
+    MNE_COMPARE(tris2.rows(), tris.rows());
 
     // Verify vertices
     for (int i = 0; i < rr.rows(); i++) {
         for (int j = 0; j < 3; j++) {
-            QVERIFY(qAbs(rr2(i, j) - rr(i, j)) < 1e-4f);
+            MNE_VERIFY(std::abs(rr2(i, j) - rr(i, j)) < 1e-4f);
         }
     }
 
     // Verify triangles
     for (int i = 0; i < tris.rows(); i++) {
         for (int j = 0; j < 3; j++) {
-            QCOMPARE(tris2(i, j), tris(i, j));
+            MNE_COMPARE(tris2(i, j), tris(i, j));
         }
     }
 }
@@ -677,29 +672,28 @@ void TestToolConversionFunctions::testTriFileRoundTrip()
 void TestToolConversionFunctions::testTriFileIndexing()
 {
     // Verify tri files use 1-based indexing externally, 0-based internally
-    QString triPath = m_tempDir.path() + "/index_test.tri";
+    std::string triPath = mne::utf8_from_path(m_tempDir.file_path("index_test.tri"));
     {
-        QFile file(triPath);
-        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
-        QTextStream out(&file);
+        std::ofstream out(mne::path_from_utf8(triPath));
+        MNE_VERIFY(out.is_open());
         out << "3\n"
             << "1 0.0 0.0 0.0\n"
             << "2 1.0 0.0 0.0\n"
             << "3 0.0 1.0 0.0\n"
             << "1\n"
             << "1 1 2 3\n"; // 1-based: vertices 1,2,3
-        file.close();
+        out.close();
     }
 
     MatrixX3f rr;
     MatrixX3i tris;
-    QVERIFY(readTriFile(triPath.toStdString(), rr, tris));
-    QCOMPARE(rr.rows(), (Eigen::Index)3);
-    QCOMPARE(tris.rows(), (Eigen::Index)1);
+    MNE_VERIFY(readTriFile(triPath, rr, tris));
+    MNE_COMPARE(rr.rows(), (Eigen::Index)3);
+    MNE_COMPARE(tris.rows(), (Eigen::Index)1);
     // Internal: 0-based
-    QCOMPARE(tris(0, 0), 0);
-    QCOMPARE(tris(0, 1), 1);
-    QCOMPARE(tris(0, 2), 2);
+    MNE_COMPARE(tris(0, 0), 0);
+    MNE_COMPARE(tris(0, 1), 1);
+    MNE_COMPARE(tris(0, 2), 2);
 }
 
 void TestToolConversionFunctions::testSmfFileRoundTrip()
@@ -712,18 +706,18 @@ void TestToolConversionFunctions::testSmfFileRoundTrip()
     MatrixX3i tris(1, 3);
     tris << 0, 1, 2;
 
-    QString smfPath = m_tempDir.path() + "/test.smf";
-    QVERIFY(writeSmfFile(smfPath.toStdString(), rr, tris));
+    std::string smfPath = mne::utf8_from_path(m_tempDir.file_path("test.smf"));
+    MNE_VERIFY(writeSmfFile(smfPath, rr, tris));
 
     MatrixX3f rr2;
     MatrixX3i tris2;
-    QVERIFY(readSmfFile(smfPath.toStdString(), rr2, tris2));
+    MNE_VERIFY(readSmfFile(smfPath, rr2, tris2));
 
-    QCOMPARE(rr2.rows(), rr.rows());
-    QCOMPARE(tris2.rows(), tris.rows());
+    MNE_COMPARE(rr2.rows(), rr.rows());
+    MNE_COMPARE(tris2.rows(), tris.rows());
     for (int i = 0; i < rr.rows(); i++) {
         for (int j = 0; j < 3; j++) {
-            QVERIFY(qAbs(rr2(i, j) - rr(i, j)) < 1e-4f);
+            MNE_VERIFY(std::abs(rr2(i, j) - rr(i, j)) < 1e-4f);
         }
     }
 }
@@ -743,30 +737,30 @@ void TestToolConversionFunctions::testFifSurfaceRoundTrip()
         0, 2, 3,
         1, 2, 3;
 
-    QString fifPath = m_tempDir.path() + "/surf.fif";
-    QVERIFY(writeFifSurface(fifPath.toStdString(), rr, tris, FIFFV_BEM_SURF_ID_BRAIN));
+    std::string fifPath = mne::utf8_from_path(m_tempDir.file_path("surf.fif"));
+    MNE_VERIFY(writeFifSurface(fifPath, rr, tris, FIFFV_BEM_SURF_ID_BRAIN));
 
     MatrixX3f rr2;
     MatrixX3i tris2;
-    QVERIFY(readFifSurface(fifPath.toStdString(), rr2, tris2));
+    MNE_VERIFY(readFifSurface(fifPath, rr2, tris2));
 
-    QCOMPARE(rr2.rows(), rr.rows());
-    QCOMPARE(tris2.rows(), tris.rows());
+    MNE_COMPARE(rr2.rows(), rr.rows());
+    MNE_COMPARE(tris2.rows(), tris.rows());
 }
 
 void TestToolConversionFunctions::testFifSurfaceWithRealBem()
 {
-    QString bemPath = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
-    if (!QFile::exists(bemPath))
-        QSKIP("BEM test data not available");
+    std::string bemPath = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
+    if (!std::filesystem::exists(mne::path_from_utf8(bemPath)))
+        MNE_SKIP("BEM test data not available");
 
     MatrixX3f rr;
     MatrixX3i tris;
-    QVERIFY(readFifSurface(bemPath.toStdString(), rr, tris));
-    QVERIFY(rr.rows() > 0);
-    QVERIFY(tris.rows() > 0);
+    MNE_VERIFY(readFifSurface(bemPath, rr, tris));
+    MNE_VERIFY(rr.rows() > 0);
+    MNE_VERIFY(tris.rows() > 0);
     // BEM surface with 2562 nodes (sample BEM file)
-    QCOMPARE(rr.rows(), (Eigen::Index)2562);
+    MNE_COMPARE(rr.rows(), (Eigen::Index)2562);
 }
 
 void TestToolConversionFunctions::testConvertTriToSmf()
@@ -777,22 +771,22 @@ void TestToolConversionFunctions::testConvertTriToSmf()
     MatrixX3i tris(4, 3);
     tris << 0, 1, 2, 0, 1, 3, 0, 2, 3, 1, 2, 3;
 
-    QString triPath = m_tempDir.path() + "/convert.tri";
-    QVERIFY(writeTriFile(triPath.toStdString(), rr, tris));
+    std::string triPath = mne::utf8_from_path(m_tempDir.file_path("convert.tri"));
+    MNE_VERIFY(writeTriFile(triPath, rr, tris));
 
     MatrixX3f rr_tri;
     MatrixX3i tris_tri;
-    QVERIFY(readTriFile(triPath.toStdString(), rr_tri, tris_tri));
+    MNE_VERIFY(readTriFile(triPath, rr_tri, tris_tri));
 
-    QString smfPath = m_tempDir.path() + "/convert.smf";
-    QVERIFY(writeSmfFile(smfPath.toStdString(), rr_tri, tris_tri));
+    std::string smfPath = mne::utf8_from_path(m_tempDir.file_path("convert.smf"));
+    MNE_VERIFY(writeSmfFile(smfPath, rr_tri, tris_tri));
 
     MatrixX3f rr_smf;
     MatrixX3i tris_smf;
-    QVERIFY(readSmfFile(smfPath.toStdString(), rr_smf, tris_smf));
+    MNE_VERIFY(readSmfFile(smfPath, rr_smf, tris_smf));
 
-    QCOMPARE(rr_smf.rows(), rr.rows());
-    QCOMPARE(tris_smf.rows(), tris.rows());
+    MNE_COMPARE(rr_smf.rows(), rr.rows());
+    MNE_COMPARE(tris_smf.rows(), tris.rows());
 }
 
 void TestToolConversionFunctions::testSurfaceWithLargeMesh()
@@ -821,29 +815,29 @@ void TestToolConversionFunctions::testSurfaceWithLargeMesh()
 
     // Round-trip through all formats
     // TRI
-    QString triPath = m_tempDir.path() + "/ico.tri";
-    QVERIFY(writeTriFile(triPath.toStdString(), rr, tris));
+    std::string triPath = mne::utf8_from_path(m_tempDir.file_path("ico.tri"));
+    MNE_VERIFY(writeTriFile(triPath, rr, tris));
     MatrixX3f rrT;
     MatrixX3i trisT;
-    QVERIFY(readTriFile(triPath.toStdString(), rrT, trisT));
-    QCOMPARE(rrT.rows(), (Eigen::Index)12);
-    QCOMPARE(trisT.rows(), (Eigen::Index)20);
+    MNE_VERIFY(readTriFile(triPath, rrT, trisT));
+    MNE_COMPARE(rrT.rows(), (Eigen::Index)12);
+    MNE_COMPARE(trisT.rows(), (Eigen::Index)20);
 
     // SMF
-    QString smfPath = m_tempDir.path() + "/ico.smf";
-    QVERIFY(writeSmfFile(smfPath.toStdString(), rr, tris));
+    std::string smfPath = mne::utf8_from_path(m_tempDir.file_path("ico.smf"));
+    MNE_VERIFY(writeSmfFile(smfPath, rr, tris));
     MatrixX3f rrS;
     MatrixX3i trisS;
-    QVERIFY(readSmfFile(smfPath.toStdString(), rrS, trisS));
-    QCOMPARE(rrS.rows(), (Eigen::Index)12);
+    MNE_VERIFY(readSmfFile(smfPath, rrS, trisS));
+    MNE_COMPARE(rrS.rows(), (Eigen::Index)12);
 
     // FIF
-    QString fifPath = m_tempDir.path() + "/ico.fif";
-    QVERIFY(writeFifSurface(fifPath.toStdString(), rr, tris, FIFFV_BEM_SURF_ID_HEAD));
+    std::string fifPath = mne::utf8_from_path(m_tempDir.file_path("ico.fif"));
+    MNE_VERIFY(writeFifSurface(fifPath, rr, tris, FIFFV_BEM_SURF_ID_HEAD));
     MatrixX3f rrF;
     MatrixX3i trisF;
-    QVERIFY(readFifSurface(fifPath.toStdString(), rrF, trisF));
-    QCOMPARE(rrF.rows(), (Eigen::Index)12);
+    MNE_VERIFY(readFifSurface(fifPath, rrF, trisF));
+    MNE_COMPARE(rrF.rows(), (Eigen::Index)12);
 }
 
 //=============================================================================================================
@@ -854,5 +848,4 @@ void TestToolConversionFunctions::cleanupTestCase()
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestToolConversionFunctions)
-#include "test_tool_conversion_functions.moc"
+MNE_TEST_MAIN(TestToolConversionFunctions, MNE_TEST(testParseBVHeaderBasic), MNE_TEST(testParseBVHeaderChannelInfo), MNE_TEST(testParseBVHeaderDefaults), MNE_TEST(testParseBVHeaderMissingChannels), MNE_TEST(testParseBVHeaderNonexistent), MNE_TEST(testParseBVMarkersBasic), MNE_TEST(testParseBVMarkersEmpty), MNE_TEST(testReadBVDataInt16Multiplexed), MNE_TEST(testReadBVDataFloat32Vectorized), MNE_TEST(testReadBVDataUint16), MNE_TEST(testReadBVDataWithRealFile), MNE_TEST(testBrainVisionRoundTrip), MNE_TEST(testReadWriteHptsRoundTrip), MNE_TEST(testReadHptsCategories), MNE_TEST(testReadHptsCoordinateConversion), MNE_TEST(testWriteHptsFormat), MNE_TEST(testReadWriteFifDigRoundTrip), MNE_TEST(testReadHptsEmpty), MNE_TEST(testReadHptsComments), MNE_TEST(testDetectFormatFif), MNE_TEST(testDetectFormatTri), MNE_TEST(testDetectFormatSmf), MNE_TEST(testDetectFormatFreeSurfer), MNE_TEST(testDetectFormatUnknown), MNE_TEST(testTriFileRoundTrip), MNE_TEST(testTriFileIndexing), MNE_TEST(testSmfFileRoundTrip), MNE_TEST(testFifSurfaceRoundTrip), MNE_TEST(testFifSurfaceWithRealBem), MNE_TEST(testConvertTriToSmf), MNE_TEST(testSurfaceWithLargeMesh))

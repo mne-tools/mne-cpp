@@ -19,23 +19,18 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/child_process.h"
+#include "../common/mne_test.h"
 #include <anonymize_session.h>
 #include <anonymize_window.h>
-
 #include <mne/base/json.h>
 #include <mne/base/sha256.h>
 #include <mne/base/string_utils.h>
 #include <mne/viz/app/application.h>
 #include <mne/viz/app/application_frame.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QProcess>
-#include <QTemporaryDir>
-#include <QtTest>
+#include <mne/base/temporary_directory.h>
+#include <mne/base/log.h>
+#include <mne/base/process.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -49,6 +44,10 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <format>
+#include <algorithm>
+#include <cstdint>
+#include <string_view>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -68,9 +67,9 @@ namespace
 std::filesystem::path bin_dir()
 {
 #if defined(_WIN32)
-    return path_from_utf8(QCoreApplication::applicationDirPath().toStdString());
+    return path_from_utf8(mne::utf8_from_path(mne::executable_dir()));
 #else
-    return path_from_utf8(QCoreApplication::applicationDirPath().toStdString()) / ".." / "bin";
+    return path_from_utf8(mne::utf8_from_path(mne::executable_dir())) / ".." / "bin";
 #endif
 }
 
@@ -95,7 +94,7 @@ struct Case
 {
     std::string name;
     std::filesystem::path file;
-    QStringList arguments;
+    mne::StringList arguments;
     JSONObject options;
 };
 
@@ -103,7 +102,7 @@ std::vector<Case> cases()
 {
     const std::filesystem::path phi = std::filesystem::path(ANONYMIZE_DATA_DIR) / "phi_raw.fif";
     const std::filesystem::path sample = resource_path("data") / "mne-cpp-test-data" / "MEG" / "sample" / "sample_audvis_trunc_raw.fif";
-    const QStringList many{"--brute", "--mdo", "35", "--sbo", "10", "--his", "SUBJ-01", "--mne_environment"};
+    const mne::StringList many{"--brute", "--mdo", "35", "--sbo", "10", "--his", "SUBJ-01", "--mne_environment"};
     const JSONObject manyOptions{{"brute", true},
                                  {"shift_measurement_date", true},
                                  {"measurement_date_offset", 35},
@@ -111,7 +110,7 @@ std::vector<Case> cases()
                                  {"subject_birthday_offset", 10},
                                  {"his_id", "SUBJ-01"},
                                  {"mne_environment", true}};
-    const QStringList dates{"--md", "05042001", "--sb", "03021980", "--brute"};
+    const mne::StringList dates{"--md", "05042001", "--sb", "03021980", "--brute"};
     const JSONObject dateOptions{{"measurement_date", "2001-04-05"}, {"subject_birthday", "1980-02-03"}, {"brute", true}};
     return {Case{"phi_default", phi, {}, {}}, Case{"phi_options", phi, many, manyOptions}, Case{"sample_default", sample, {}, {}}, Case{"sample_dates", sample, dates, dateOptions}};
 }
@@ -124,11 +123,10 @@ public:
 
     ~Gateway()
     {
-        if (m_process.state() != QProcess::NotRunning) {
-            m_process.closeWriteChannel();
-            if (!m_process.waitForFinished(30000)) {
-                m_process.kill();
-                m_process.waitForFinished(5000);
+        if (m_process && m_process->running()) {
+            m_process->close_input();
+            if (!m_process->wait_for_finished(std::chrono::milliseconds(30000))) {
+                m_process->kill();
             }
         }
     }
@@ -138,9 +136,9 @@ public:
 
     [[nodiscard]] bool start()
     {
-        m_process.start(QString::fromStdString(executable("mne_mcp").string()),
-                        {"--no-tools", "--apps-dir", QString::fromStdString(bin_dir().string()), "--idle", "60"});
-        return m_process.waitForStarted(10000);
+        m_process = std::make_unique<mne::test::ChildProcess>(executable("mne_mcp"), std::vector<std::string>{"--no-tools", "--apps-dir", utf8_from_path(bin_dir()), "--idle", "60"},
+                                                              mne::ProcessOptions{}, mne::test::ChildInput::Writable);
+        return m_process->wait_for_started(std::chrono::milliseconds(10000));
     }
 
     /** @return The result of tools/call. */
@@ -156,11 +154,12 @@ public:
         withMeta.insert("_meta", JSONObject{{"io.modelcontextprotocol/protocolVersion", "2026-07-28"}, {"io.modelcontextprotocol/clientCapabilities", JSONObject()}, {"io.modelcontextprotocol/clientInfo", JSONObject{{"name", "test_anonymize_paths"}, {"version", "1"}}}});
         const std::int64_t id = m_nextId++;
         const std::string line = JSONDocument(JSONObject{{"jsonrpc", "2.0"}, {"id", id}, {"method", method}, {"params", withMeta}}).to_json(JSONDocument::Compact) + "\n";
-        m_process.write(QByteArray::fromStdString(line));
-        m_process.waitForBytesWritten(5000);
+        m_process->write(line);
         const auto deadline = std::chrono::steady_clock::now() + timeout;
-        while (std::chrono::steady_clock::now() < deadline && m_process.state() != QProcess::NotRunning) {
-            m_buffer += m_process.readAllStandardOutput().toStdString();
+        while (std::chrono::steady_clock::now() < deadline && m_process->running()) {
+            const std::string out = m_process->std_out();
+            m_buffer += out.substr(std::min(m_read, out.size()));
+            m_read = out.size();
             for (std::size_t end = m_buffer.find('\n'); end != std::string::npos; end = m_buffer.find('\n')) {
                 const JSONDocument document = JSONDocument::from_json(std::string_view(m_buffer).substr(0, end));
                 m_buffer.erase(0, end + 1);
@@ -168,13 +167,14 @@ public:
                     return document.object();
                 }
             }
-            m_process.waitForReadyRead(50);
+            m_process->wait_for_more_output(m_process->output().size(), std::chrono::milliseconds(50));
         }
         return {};
     }
 
 private:
-    QProcess m_process;
+    std::unique_ptr<mne::test::ChildProcess> m_process;
+    std::size_t m_read = 0; /**< The part of the standard output in m_buffer already. */
     std::string m_buffer;
     std::int64_t m_nextId = 1;
 };
@@ -185,30 +185,28 @@ private:
 /**
  * @brief The window, the command line and an agent write the same bytes.
  */
-class TestAnonymizePaths : public QObject
+class TestAnonymizePaths
 {
-    Q_OBJECT
-
-private slots:
+public:
     void initTestCase();
     void commandLineWindowAndAgentWriteTheSameBytes();
 
 private:
-    QTemporaryDir m_dir;
+    mne::TemporaryDirectory m_dir;
 };
 
 //=============================================================================================================
 
 void TestAnonymizePaths::initTestCase()
 {
-    QVERIFY(m_dir.isValid());
+    MNE_VERIFY(m_dir.is_valid());
     for (const char* name : {"mne_anonymize", "mne_mcp"}) {
         if (!std::filesystem::exists(executable(name))) {
-            QSKIP(qPrintable(QString("%1 is not built").arg(name)));
+            MNE_SKIP(std::format("{} is not built", name));
         }
     }
     if (!std::filesystem::exists(executable("mne_anonymize_gui"))) {
-        QSKIP("mne_anonymize_gui is not built");
+        MNE_SKIP("mne_anonymize_gui is not built");
     }
 }
 
@@ -216,28 +214,29 @@ void TestAnonymizePaths::initTestCase()
 
 void TestAnonymizePaths::commandLineWindowAndAgentWriteTheSameBytes()
 {
-    const std::filesystem::path root = path_from_utf8(m_dir.path().toStdString());
+    const std::filesystem::path root = m_dir.path();
     Gateway gateway;
-    QVERIFY(gateway.start());
+    MNE_VERIFY(gateway.start());
     const JSONArray tools = gateway.request("tools/list", JSONObject())["result"]["tools"].to_array(JSONArray());
     const bool listed = std::ranges::any_of(tools, [](const JSONValue& tool) { return tool["name"].to_std_string() == "mne_app_anonymize_gui"; });
-    QVERIFY2(listed, "mne_mcp offers mne_anonymize_gui as mne_app_anonymize_gui");
+    MNE_VERIFY2(listed, "mne_mcp offers mne_anonymize_gui as mne_app_anonymize_gui");
 
     for (const Case& c : cases()) {
         if (!std::filesystem::exists(c.file)) {
-            QSKIP("the test data are missing");
+            MNE_SKIP("the test data are missing");
         }
         const std::filesystem::path dir = root / c.name;
         std::filesystem::create_directories(dir / "window");
 
         // The command line
         const std::filesystem::path cli = dir / "cli.fif";
-        QProcess tool;
-        QStringList arguments{"--in", QString::fromStdString(utf8_from_path(c.file)), "--out", QString::fromStdString(utf8_from_path(cli)), "--silent"};
-        arguments << c.arguments;
-        tool.start(QString::fromStdString(executable("mne_anonymize").string()), arguments);
-        QVERIFY(tool.waitForFinished(120000));
-        QCOMPARE(tool.exitCode(), 0);
+        mne::StringList arguments{"--in", utf8_from_path(c.file), "--out", utf8_from_path(cli), "--silent"};
+        arguments.insert(arguments.end(), c.arguments.begin(), c.arguments.end());
+        mne::ProcessOptions toolOptions;
+        toolOptions.timeout = std::chrono::milliseconds(120000);
+        const mne::ProcessResult tool = mne::run_process(executable("mne_anonymize"), arguments, toolOptions);
+        MNE_VERIFY(tool.started && !tool.timed_out);
+        MNE_COMPARE(tool.exit_code, 0);
 
         // The window, as a user drives it: the file opened, the options set in the inspector, the output a folder,
         // the Write button pressed
@@ -245,7 +244,7 @@ void TestAnonymizePaths::commandLineWindowAndAgentWriteTheSameBytes()
         {
             viz::Application application(anonymize_application_description(), root / "settings");
             AnonymizeSession session;
-            QVERIFY(register_anonymize_commands(application, session).has_value());
+            MNE_VERIFY(register_anonymize_commands(application, session).has_value());
             // The window outlives its frame, as in mne_anonymize_gui
             std::unique_ptr<AnonymizeWindow> owned;
             viz::ApplicationFrame frame(application, viz::ApplicationFrame::Options{});
@@ -257,7 +256,7 @@ void TestAnonymizePaths::commandLineWindowAndAgentWriteTheSameBytes()
                     frame.update(i);
                 }
             };
-            QVERIFY(application.run("anonymize.open", JSONObject{{"file", utf8_from_path(c.file)}}).has_value());
+            MNE_VERIFY(application.run("anonymize.open", JSONObject{{"file", utf8_from_path(c.file)}}).has_value());
             settle();
             for (const auto& [key, value] : c.options) {
                 if (value.is_bool()) {
@@ -271,7 +270,7 @@ void TestAnonymizePaths::commandLineWindowAndAgentWriteTheSameBytes()
             }
             AnonymizeOptions expected;
             expected.apply(c.options);
-            QVERIFY2(session.options() == expected, JSONDocument(session.options().to_json()).to_json(JSONDocument::Compact).c_str());
+            MNE_VERIFY2(session.options() == expected, JSONDocument(session.options().to_json()).to_json(JSONDocument::Compact).c_str());
             gui.output_form().set_value("folder", utf8_from_path(dir / "window"));
             settle();
             gui.output_form().set_value("mode", std::string("folder"));
@@ -279,35 +278,34 @@ void TestAnonymizePaths::commandLineWindowAndAgentWriteTheSameBytes()
             gui.write_form().trigger("write");
             settle();
             window = path_from_utf8(anonymize_output_name(utf8_from_path(dir / "window" / c.file.filename()), "_anonymized"));
-            QVERIFY2(std::filesystem::exists(window), utf8_from_path(window).c_str());
+            MNE_VERIFY2(std::filesystem::exists(window), utf8_from_path(window).c_str());
         }
 
         // An agent's MCP session: open, options, run
         const std::filesystem::path agent = dir / "agent.fif";
         const JSONObject opened = gateway.call("mne_app_anonymize_gui", JSONObject{{"command", "anonymize.open"}, {"params", JSONObject{{"file", utf8_from_path(c.file)}}}});
-        QVERIFY2(!opened["isError"].to_bool(true), JSONDocument(opened).to_json(JSONDocument::Compact).c_str());
+        MNE_VERIFY2(!opened["isError"].to_bool(true), JSONDocument(opened).to_json(JSONDocument::Compact).c_str());
         JSONObject options = AnonymizeOptions{}.to_json();
         for (const auto& [key, value] : c.options) {
             options.insert(key, value);
         }
         const JSONObject set = gateway.call("mne_app_anonymize_gui", JSONObject{{"command", "anonymize.options"}, {"params", options}});
-        QVERIFY2(!set["isError"].to_bool(true), JSONDocument(set).to_json(JSONDocument::Compact).c_str());
+        MNE_VERIFY2(!set["isError"].to_bool(true), JSONDocument(set).to_json(JSONDocument::Compact).c_str());
         const JSONObject run = gateway.call("mne_app_anonymize_gui",
                                             JSONObject{{"command", "anonymize.run"}, {"params", JSONObject{{"file", utf8_from_path(c.file)}, {"output", utf8_from_path(agent)}}}});
-        QVERIFY2(!run["isError"].to_bool(true), JSONDocument(run).to_json(JSONDocument::Compact).c_str());
-        QVERIFY(gateway.call("mne_app_anonymize_gui", JSONObject{{"command", "anonymize.close"}}).contains("structuredContent"));
+        MNE_VERIFY2(!run["isError"].to_bool(true), JSONDocument(run).to_json(JSONDocument::Compact).c_str());
+        MNE_VERIFY(gateway.call("mne_app_anonymize_gui", JSONObject{{"command", "anonymize.close"}}).contains("structuredContent"));
 
         const std::string cliBytes = bytes_of(cli);
         const std::string windowBytes = bytes_of(window);
         const std::string agentBytes = bytes_of(agent);
-        qInfo("%s: command line %zu bytes, window %zu bytes, agent %zu bytes, SHA-256 %s", c.name.c_str(), cliBytes.size(), windowBytes.size(), agentBytes.size(),
-              to_hex(SHA256::hash(cliBytes)).c_str());
-        QVERIFY(cliBytes.size() > 1000);
-        QVERIFY2(windowBytes == cliBytes, c.name.c_str());
-        QVERIFY2(agentBytes == cliBytes, c.name.c_str());
-        QCOMPARE(run["structuredContent"]["result"]["written"][0]["sha256"].to_std_string(), to_hex(SHA256::hash(cliBytes)));
+        mne::Log::info("{}: command line {} bytes, window {} bytes, agent {} bytes, SHA-256 {}", c.name, cliBytes.size(), windowBytes.size(), agentBytes.size(), to_hex(SHA256::hash(cliBytes)));
+        MNE_VERIFY(cliBytes.size() > 1000);
+        MNE_VERIFY2(windowBytes == cliBytes, c.name.c_str());
+        MNE_VERIFY2(agentBytes == cliBytes, c.name.c_str());
+        MNE_COMPARE(run["structuredContent"]["result"]["written"][0]["sha256"].to_std_string(), to_hex(SHA256::hash(cliBytes)));
         // Something was anonymized
-        QVERIFY(cliBytes != bytes_of(c.file));
+        MNE_VERIFY(cliBytes != bytes_of(c.file));
     }
 }
 
@@ -315,5 +313,4 @@ void TestAnonymizePaths::commandLineWindowAndAgentWriteTheSameBytes()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestAnonymizePaths)
-#include "test_anonymize_paths.moc"
+MNE_TEST_MAIN(TestAnonymizePaths, MNE_TEST(commandLineWindowAndAgentWriteTheSameBytes))

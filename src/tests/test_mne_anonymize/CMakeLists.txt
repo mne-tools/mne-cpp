@@ -18,15 +18,6 @@ if(MNE_TEST_SKIPPED)
     return()
 endif()
 
-#Handle qt uic, moc, rrc automatically
-set(CMAKE_AUTOUIC ON)
-set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTORCC ON)
-
-set(QT_REQUIRED_COMPONENTS Core Test)
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
-
 # The command line of mne_anonymize on the core of MNE Anonymize (src/apps/mne_anonymize/core)
 set(SOURCES
     test_mne_anonymize.cpp
@@ -34,28 +25,20 @@ set(SOURCES
     ../../tools/preprocessing/mne_anonymize/settingscontrollercl.h
 )
 
-if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
-    qt_add_executable(${PROJECT_NAME} MANUAL_FINALIZATION ${SOURCES})
-else()
-    add_executable(${PROJECT_NAME} ${SOURCES})
-endif()
+add_executable(${PROJECT_NAME} ${SOURCES})
 
 if(WITH_CODE_COV)
   target_compile_options(${PROJECT_NAME} PRIVATE --coverage -O1 -g)
 endif()
 
-set(QT_REQUIRED_COMPONENT_LIBS ${QT_REQUIRED_COMPONENTS})
-list(TRANSFORM QT_REQUIRED_COMPONENT_LIBS PREPEND "Qt${QT_VERSION_MAJOR}::")
-
 set(MNE_LIBS_REQUIRED
-  mne_anonymize_core
-  mne_engine
-  mne_io
   mne_base
+  mne_core
+  mne_io
+  mne_anonymize_core
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-  ${QT_REQUIRED_COMPONENT_LIBS}
   ${MNE_LIBS_REQUIRED}
   Eigen3::Eigen
 )
@@ -68,10 +51,6 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
   WIN32_EXECUTABLE FALSE
   MACOSX_BUNDLE FALSE
 )
-
-if(QT_VERSION_MAJOR EQUAL 6)
-    qt_finalize_executable(${PROJECT_NAME})
-endif()
 
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)

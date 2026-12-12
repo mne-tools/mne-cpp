@@ -34,24 +34,33 @@
 #undef main
 
 //=============================================================================================================
-// QT INCLUDES
+// INCLUDES
 //=============================================================================================================
 
-#include <QtTest>
-#include <QCoreApplication>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QProcess>
-#include <QTemporaryDir>
+#include "../common/child_process.h"
+#include "../common/mne_test.h"
+#include "../common/test_files.h"
+#include <mne/base/json.h>
+#include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
+#include <mne/base/process.h>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <format>
+#include <vector>
+#include <string>
+#include <cmath>
+#include <optional>
+#include <chrono>
 
 //=============================================================================================================
 
-class TestToolInfoHelpers : public QObject
+class TestToolInfoHelpers
 {
-    Q_OBJECT
-
-private slots:
+public:
     void initTestCase();
 
     // --- coordFrameName tests ---
@@ -100,31 +109,31 @@ private slots:
 
 private:
     /** Runs mne_list_bem of the build with @p args; returns its exit code, -1 if it did not finish. */
-    int runListBem(const QStringList& args) const;
+    int runListBem(const mne::StringList& args) const;
     /** @return The whitespace-separated fields of the lines of the file @p path. */
-    static QList<QStringList> readFields(const QString& path);
+    static std::vector<mne::StringList> readFields(const std::string& path);
     /** Compares a vertex block of mne_list_bem, numbered or not, with the vertices @p rr (m) times @p scale. */
-    static void compareVertices(const QList<QStringList>& lines, int first, const QJsonArray& rr, double scale, bool numbered, double tolerance);
+    static void compareVertices(const std::vector<mne::StringList>& lines, int first, const mne::JSONArray& rr, double scale, bool numbered, double tolerance);
 
-    QString m_sResourcePath;
-    QString m_binDir;
-    QJsonObject m_bemOracle;
-    QTemporaryDir m_tmpDir;
+    std::string m_sResourcePath;
+    std::string m_binDir;
+    mne::JSONObject m_bemOracle;
+    mne::TemporaryDirectory m_tmpDir;
 };
 
 //=============================================================================================================
 
 void TestToolInfoHelpers::initTestCase()
 {
-    QString binDir = QCoreApplication::applicationDirPath();
+    std::string binDir = mne::utf8_from_path(mne::executable_dir());
     m_sResourcePath = binDir + "/../resources/data/mne-cpp-test-data/";
     m_binDir = binDir + "/../bin";
-    QVERIFY(m_tmpDir.isValid());
+    MNE_VERIFY(m_tmpDir.is_valid());
 
-    QFile oracle(QStringLiteral(TOOL_DATA_DIR "/list_bem_oracle.json"));
-    QVERIFY(oracle.open(QIODevice::ReadOnly));
-    m_bemOracle = QJsonDocument::fromJson(oracle.readAll()).object();
-    QVERIFY(!m_bemOracle.isEmpty());
+    const std::optional<std::string> oracle = mne::test::read_file(std::string(TOOL_DATA_DIR "/list_bem_oracle.json"));
+    MNE_VERIFY(oracle.has_value());
+    m_bemOracle = mne::JSONDocument::from_json(*oracle).object();
+    MNE_VERIFY(!m_bemOracle.empty());
 }
 
 //=============================================================================================================
@@ -133,27 +142,27 @@ void TestToolInfoHelpers::initTestCase()
 
 void TestToolInfoHelpers::testCoordFrameMRI()
 {
-    QCOMPARE(QString(coordFrameName(FIFFV_COORD_MRI)), QString("MRI (surface RAS)"));
+    MNE_COMPARE(std::string(coordFrameName(FIFFV_COORD_MRI)), std::string("MRI (surface RAS)"));
 }
 
 void TestToolInfoHelpers::testCoordFrameHead()
 {
-    QCOMPARE(QString(coordFrameName(FIFFV_COORD_HEAD)), QString("Head"));
+    MNE_COMPARE(std::string(coordFrameName(FIFFV_COORD_HEAD)), std::string("Head"));
 }
 
 void TestToolInfoHelpers::testCoordFrameDevice()
 {
-    QCOMPARE(QString(coordFrameName(FIFFV_COORD_DEVICE)), QString("Device"));
+    MNE_COMPARE(std::string(coordFrameName(FIFFV_COORD_DEVICE)), std::string("Device"));
 }
 
 void TestToolInfoHelpers::testCoordFrameUnknown()
 {
-    QCOMPARE(QString(coordFrameName(FIFFV_COORD_UNKNOWN)), QString("Unknown"));
+    MNE_COMPARE(std::string(coordFrameName(FIFFV_COORD_UNKNOWN)), std::string("Unknown"));
 }
 
 void TestToolInfoHelpers::testCoordFrameOther()
 {
-    QCOMPARE(QString(coordFrameName(12345)), QString("Other"));
+    MNE_COMPARE(std::string(coordFrameName(12345)), std::string("Other"));
 }
 
 //=============================================================================================================
@@ -162,22 +171,22 @@ void TestToolInfoHelpers::testCoordFrameOther()
 
 void TestToolInfoHelpers::testSpaceTypeSurface()
 {
-    QCOMPARE(QString(spaceTypeName(FIFFV_MNE_SPACE_SURFACE)), QString("Surface"));
+    MNE_COMPARE(std::string(spaceTypeName(FIFFV_MNE_SPACE_SURFACE)), std::string("Surface"));
 }
 
 void TestToolInfoHelpers::testSpaceTypeVolume()
 {
-    QCOMPARE(QString(spaceTypeName(FIFFV_MNE_SPACE_VOLUME)), QString("Volume"));
+    MNE_COMPARE(std::string(spaceTypeName(FIFFV_MNE_SPACE_VOLUME)), std::string("Volume"));
 }
 
 void TestToolInfoHelpers::testSpaceTypeDiscrete()
 {
-    QCOMPARE(QString(spaceTypeName(FIFFV_MNE_SPACE_DISCRETE)), QString("Discrete"));
+    MNE_COMPARE(std::string(spaceTypeName(FIFFV_MNE_SPACE_DISCRETE)), std::string("Discrete"));
 }
 
 void TestToolInfoHelpers::testSpaceTypeUnknown()
 {
-    QCOMPARE(QString(spaceTypeName(99999)), QString("Unknown"));
+    MNE_COMPARE(std::string(spaceTypeName(99999)), std::string("Unknown"));
 }
 
 //=============================================================================================================
@@ -186,88 +195,88 @@ void TestToolInfoHelpers::testSpaceTypeUnknown()
 
 void TestToolInfoHelpers::testTagNameFileId()
 {
-    QCOMPARE(tagName(FIFF_FILE_ID), QString("FILE_ID"));
+    MNE_COMPARE(tagName(FIFF_FILE_ID), std::string("FILE_ID"));
 }
 
 void TestToolInfoHelpers::testTagNameDirPointer()
 {
-    QCOMPARE(tagName(FIFF_DIR_POINTER), QString("DIR_POINTER"));
+    MNE_COMPARE(tagName(FIFF_DIR_POINTER), std::string("DIR_POINTER"));
 }
 
 void TestToolInfoHelpers::testTagNameDir()
 {
-    QCOMPARE(tagName(FIFF_DIR), QString("DIR"));
+    MNE_COMPARE(tagName(FIFF_DIR), std::string("DIR"));
 }
 
 void TestToolInfoHelpers::testTagNameBlockId()
 {
-    QCOMPARE(tagName(FIFF_BLOCK_ID), QString("BLOCK_ID"));
+    MNE_COMPARE(tagName(FIFF_BLOCK_ID), std::string("BLOCK_ID"));
 }
 
 void TestToolInfoHelpers::testTagNameBlockStart()
 {
-    QCOMPARE(tagName(FIFF_BLOCK_START), QString("BLOCK_START"));
+    MNE_COMPARE(tagName(FIFF_BLOCK_START), std::string("BLOCK_START"));
 }
 
 void TestToolInfoHelpers::testTagNameBlockEnd()
 {
-    QCOMPARE(tagName(FIFF_BLOCK_END), QString("BLOCK_END"));
+    MNE_COMPARE(tagName(FIFF_BLOCK_END), std::string("BLOCK_END"));
 }
 
 void TestToolInfoHelpers::testTagNameFreeList()
 {
-    QCOMPARE(tagName(FIFF_FREE_LIST), QString("FREE_LIST"));
+    MNE_COMPARE(tagName(FIFF_FREE_LIST), std::string("FREE_LIST"));
 }
 
 void TestToolInfoHelpers::testTagNameNChan()
 {
-    QCOMPARE(tagName(FIFF_NCHAN), QString("NCHAN"));
+    MNE_COMPARE(tagName(FIFF_NCHAN), std::string("NCHAN"));
 }
 
 void TestToolInfoHelpers::testTagNameSFreq()
 {
-    QCOMPARE(tagName(FIFF_SFREQ), QString("SFREQ"));
+    MNE_COMPARE(tagName(FIFF_SFREQ), std::string("SFREQ"));
 }
 
 void TestToolInfoHelpers::testTagNameChInfo()
 {
-    QCOMPARE(tagName(FIFF_CH_INFO), QString("CH_INFO"));
+    MNE_COMPARE(tagName(FIFF_CH_INFO), std::string("CH_INFO"));
 }
 
 void TestToolInfoHelpers::testTagNameMeasDate()
 {
-    QCOMPARE(tagName(FIFF_MEAS_DATE), QString("MEAS_DATE"));
+    MNE_COMPARE(tagName(FIFF_MEAS_DATE), std::string("MEAS_DATE"));
 }
 
 void TestToolInfoHelpers::testTagNameCoordTrans()
 {
-    QCOMPARE(tagName(FIFF_COORD_TRANS), QString("COORD_TRANS"));
+    MNE_COMPARE(tagName(FIFF_COORD_TRANS), std::string("COORD_TRANS"));
 }
 
 void TestToolInfoHelpers::testTagNameNave()
 {
-    QCOMPARE(tagName(FIFF_NAVE), QString("NAVE"));
+    MNE_COMPARE(tagName(FIFF_NAVE), std::string("NAVE"));
 }
 
 void TestToolInfoHelpers::testTagNameFirstSample()
 {
-    QCOMPARE(tagName(FIFF_FIRST_SAMPLE), QString("FIRST_SAMPLE"));
+    MNE_COMPARE(tagName(FIFF_FIRST_SAMPLE), std::string("FIRST_SAMPLE"));
 }
 
 void TestToolInfoHelpers::testTagNameLastSample()
 {
-    QCOMPARE(tagName(FIFF_LAST_SAMPLE), QString("LAST_SAMPLE"));
+    MNE_COMPARE(tagName(FIFF_LAST_SAMPLE), std::string("LAST_SAMPLE"));
 }
 
 void TestToolInfoHelpers::testTagNameComment()
 {
-    QCOMPARE(tagName(FIFF_COMMENT), QString("COMMENT"));
+    MNE_COMPARE(tagName(FIFF_COMMENT), std::string("COMMENT"));
 }
 
 void TestToolInfoHelpers::testTagNameUnknown()
 {
     // Unknown tags should return TAG_<number>
-    QCOMPARE(tagName(99999), QString("TAG_99999"));
+    MNE_COMPARE(tagName(99999), std::string("TAG_99999"));
 }
 
 //=============================================================================================================
@@ -306,45 +315,45 @@ void TestToolInfoHelpers::testPrintTransformDoesNotCrash()
 // mne_list_bem against mne.read_bem_surfaces
 //=============================================================================================================
 
-int TestToolInfoHelpers::runListBem(const QStringList& args) const
+int TestToolInfoHelpers::runListBem(const mne::StringList& args) const
 {
-    QString path = m_binDir + "/mne_list_bem";
-#ifdef Q_OS_WIN
+    std::string path = m_binDir + "/mne_list_bem";
+#ifdef _WIN32
     path += ".exe";
 #endif
-    QProcess process;
-    process.setProcessChannelMode(QProcess::MergedChannels);
-    process.start(path, args);
-    if (!process.waitForFinished(30000) || process.exitStatus() != QProcess::NormalExit) {
+    mne::ProcessOptions options;
+    options.timeout = std::chrono::milliseconds(30000);
+    const mne::ProcessResult process = mne::test::run_process_merged(mne::path_from_utf8(path), args, options);
+    if (!process.started || process.timed_out || process.crashed) {
         return -1;
     }
-    return process.exitCode();
+    return process.exit_code;
 }
 
-QList<QStringList> TestToolInfoHelpers::readFields(const QString& path)
+std::vector<mne::StringList> TestToolInfoHelpers::readFields(const std::string& path)
 {
-    QList<QStringList> lines;
-    QFile file(path);
-    if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        for (const QString& line : QString::fromUtf8(file.readAll()).split('\n', Qt::SkipEmptyParts)) {
-            lines.append(line.split(' ', Qt::SkipEmptyParts));
+    std::vector<mne::StringList> lines;
+    if (std::optional<std::string> text = mne::test::read_file(path)) {
+        std::erase(*text, '\r'); // read as text
+        for (const std::string& line : mne::split(*text, '\n', true)) {
+            lines.push_back(mne::split(line, ' ', true));
         }
     }
     return lines;
 }
 
-void TestToolInfoHelpers::compareVertices(const QList<QStringList>& lines, int first, const QJsonArray& rr, double scale, bool numbered, double tolerance)
+void TestToolInfoHelpers::compareVertices(const std::vector<mne::StringList>& lines, int first, const mne::JSONArray& rr, double scale, bool numbered, double tolerance)
 {
-    QVERIFY(lines.size() >= first + rr.size());
-    for (int k = 0; k < rr.size(); ++k) {
-        const QStringList& fields = lines[first + k];
-        QCOMPARE(fields.size(), numbered ? 4 : 3);
+    MNE_VERIFY(lines.size() >= first + rr.size());
+    for (int k = 0; k < static_cast<int>(rr.size()); ++k) {
+        const mne::StringList& fields = lines[first + k];
+        MNE_COMPARE(fields.size(), numbered ? 4 : 3);
         if (numbered) {
-            QCOMPARE(fields[0].toInt(), k + 1);
+            MNE_COMPARE(mne::to_int(fields[0]).value_or(0), k + 1);
         }
         for (int i = 0; i < 3; ++i) {
-            const double want = scale * rr[k].toArray()[i].toDouble();
-            QVERIFY2(std::abs(fields[i + (numbered ? 1 : 0)].toDouble() - want) <= tolerance, qPrintable(QStringLiteral("vertex %1").arg(k)));
+            const double want = scale * rr[k].to_array()[i].to_double();
+            MNE_VERIFY2(std::abs(mne::to_double(fields[i + (numbered ? 1 : 0)]).value_or(0.0) - want) <= tolerance, std::format("vertex {}", k));
         }
     }
 }
@@ -352,39 +361,39 @@ void TestToolInfoHelpers::compareVertices(const QList<QStringList>& lines, int f
 void TestToolInfoHelpers::testListBemVertexList()
 {
     // MNE-C: the vertices in mm (%10.3f), of the head (id 4) unless --id says otherwise
-    const QString head = m_tmpDir.filePath("head.txt");
-    QCOMPARE(runListBem({"--bem", QStringLiteral(TOOL_DATA_DIR "/two_layer-bem.fif"), "--out", head}), 0);
-    const QList<QStringList> lines = readFields(head);
-    const QJsonArray rr = m_bemOracle["4"].toObject()["rr"].toArray();
-    QCOMPARE(lines.size(), rr.size());
+    const std::string head = mne::utf8_from_path(m_tmpDir.file_path("head.txt"));
+    MNE_COMPARE(runListBem({"--bem", std::string(TOOL_DATA_DIR "/two_layer-bem.fif"), "--out", head}), 0);
+    const std::vector<mne::StringList> lines = readFields(head);
+    const mne::JSONArray rr = m_bemOracle["4"].to_object()["rr"].to_array();
+    MNE_COMPARE(lines.size(), rr.size());
     compareVertices(lines, 0, rr, 1000.0, false, 0.0005 + 1e-6);
 
     // The inner skull in meters
-    const QString brain = m_tmpDir.filePath("brain.txt");
-    QCOMPARE(runListBem({"--bem", QStringLiteral(TOOL_DATA_DIR "/two_layer-bem.fif"), "--id", "1", "--meters", "--out", brain}), 0);
-    compareVertices(readFields(brain), 0, m_bemOracle["1"].toObject()["rr"].toArray(), 1.0, false, 0.0005 + 1e-9);
+    const std::string brain = mne::utf8_from_path(m_tmpDir.file_path("brain.txt"));
+    MNE_COMPARE(runListBem({"--bem", std::string(TOOL_DATA_DIR "/two_layer-bem.fif"), "--id", "1", "--meters", "--out", brain}), 0);
+    compareVertices(readFields(brain), 0, m_bemOracle["1"].to_object()["rr"].to_array(), 1.0, false, 0.0005 + 1e-9);
 }
 
 void TestToolInfoHelpers::testListBemGdipoliAndXfit()
 {
     // Oostendorp: vertex count, numbered vertices (%9.4f), triangle count, numbered 1-based triangles
-    const QJsonObject surf = m_bemOracle["4"].toObject();
-    const QJsonArray rr = surf["rr"].toArray();
-    const QJsonArray tris = surf["tris"].toArray();
+    const mne::JSONObject surf = m_bemOracle["4"].to_object();
+    const mne::JSONArray rr = surf["rr"].to_array();
+    const mne::JSONArray tris = surf["tris"].to_array();
     for (const char* option : {"--gdipoli", "--xfit"}) {
-        const QString out = m_tmpDir.filePath(QStringLiteral("%1.txt").arg(QString(option).mid(2)));
-        QCOMPARE(runListBem({"--bem", QStringLiteral(TOOL_DATA_DIR "/two_layer-bem.fif"), option, "--out", out}), 0);
-        const QList<QStringList> lines = readFields(out);
-        QCOMPARE(lines.size(), rr.size() + tris.size() + 2);
-        QCOMPARE(lines[0], QStringList{QString::number(rr.size())});
+        const std::string out = mne::utf8_from_path(m_tmpDir.file_path(std::format("{}.txt", std::string(option).substr(2))));
+        MNE_COMPARE(runListBem({"--bem", std::string(TOOL_DATA_DIR "/two_layer-bem.fif"), option, "--out", out}), 0);
+        const std::vector<mne::StringList> lines = readFields(out);
+        MNE_COMPARE(lines.size(), rr.size() + tris.size() + 2);
+        MNE_COMPARE(lines[0], mne::StringList{std::to_string(rr.size())});
         // --xfit is --gdipoli in meters
-        const double scale = QString(option) == "--xfit" ? 1.0 : 1000.0;
+        const double scale = std::string(option) == "--xfit" ? 1.0 : 1000.0;
         compareVertices(lines, 1, rr, scale, true, 0.00005 + 1e-9);
-        QCOMPARE(lines[rr.size() + 1], QStringList{QString::number(tris.size())});
-        for (int k = 0; k < tris.size(); ++k) {
-            const QJsonArray tri = tris[k].toArray();
-            QCOMPARE(lines[rr.size() + 2 + k],
-                     (QStringList{QString::number(k + 1), QString::number(tri[0].toInt() + 1), QString::number(tri[1].toInt() + 1), QString::number(tri[2].toInt() + 1)}));
+        MNE_COMPARE(lines[rr.size() + 1], mne::StringList{std::to_string(tris.size())});
+        for (int k = 0; k < static_cast<int>(tris.size()); ++k) {
+            const mne::JSONArray tri = tris[k].to_array();
+            MNE_COMPARE(lines[rr.size() + 2 + k],
+                        (mne::StringList{std::to_string(k + 1), std::to_string(tri[0].to_int() + 1), std::to_string(tri[1].to_int() + 1), std::to_string(tri[2].to_int() + 1)}));
         }
     }
 }
@@ -392,30 +401,30 @@ void TestToolInfoHelpers::testListBemGdipoliAndXfit()
 void TestToolInfoHelpers::testListBemOldFormat()
 {
     // MNE-C --old: as --gdipoli in mm, with the triangles in the opposite orientation (vertices 1, 3, 2)
-    const QJsonObject surf = m_bemOracle["1"].toObject();
-    const QJsonArray rr = surf["rr"].toArray();
-    const QJsonArray tris = surf["tris"].toArray();
-    const QString out = m_tmpDir.filePath("old.txt");
-    QCOMPARE(runListBem({"--bem", QStringLiteral(TOOL_DATA_DIR "/two_layer-bem.fif"), "--id", "1", "--old", "--out", out}), 0);
-    const QList<QStringList> lines = readFields(out);
-    QCOMPARE(lines.size(), rr.size() + tris.size() + 2);
+    const mne::JSONObject surf = m_bemOracle["1"].to_object();
+    const mne::JSONArray rr = surf["rr"].to_array();
+    const mne::JSONArray tris = surf["tris"].to_array();
+    const std::string out = mne::utf8_from_path(m_tmpDir.file_path("old.txt"));
+    MNE_COMPARE(runListBem({"--bem", std::string(TOOL_DATA_DIR "/two_layer-bem.fif"), "--id", "1", "--old", "--out", out}), 0);
+    const std::vector<mne::StringList> lines = readFields(out);
+    MNE_COMPARE(lines.size(), rr.size() + tris.size() + 2);
     compareVertices(lines, 1, rr, 1000.0, true, 0.00005 + 1e-6);
-    for (int k = 0; k < tris.size(); ++k) {
-        const QJsonArray tri = tris[k].toArray();
-        QCOMPARE(lines[rr.size() + 2 + k],
-                 (QStringList{QString::number(k + 1), QString::number(tri[0].toInt() + 1), QString::number(tri[2].toInt() + 1), QString::number(tri[1].toInt() + 1)}));
+    for (int k = 0; k < static_cast<int>(tris.size()); ++k) {
+        const mne::JSONArray tri = tris[k].to_array();
+        MNE_COMPARE(lines[rr.size() + 2 + k],
+                    (mne::StringList{std::to_string(k + 1), std::to_string(tri[0].to_int() + 1), std::to_string(tri[2].to_int() + 1), std::to_string(tri[1].to_int() + 1)}));
     }
 }
 
 void TestToolInfoHelpers::testListBemErrors()
 {
-    const QString bem = QStringLiteral(TOOL_DATA_DIR "/two_layer-bem.fif");
-    QCOMPARE(runListBem({"--bem", bem}), 1);
-    QCOMPARE(runListBem({"--out", m_tmpDir.filePath("x.txt")}), 1);
+    const std::string bem = std::string(TOOL_DATA_DIR "/two_layer-bem.fif");
+    MNE_COMPARE(runListBem({"--bem", bem}), 1);
+    MNE_COMPARE(runListBem({"--out", mne::utf8_from_path(m_tmpDir.file_path("x.txt"))}), 1);
     // There is no outer skull (id 3)
-    QCOMPARE(runListBem({"--bem", bem, "--id", "3", "--out", m_tmpDir.filePath("x.txt")}), 1);
-    QCOMPARE(runListBem({"--bem", QStringLiteral(TOOL_DATA_DIR "/list_bem_oracle.json"), "--out", m_tmpDir.filePath("x.txt")}), 1);
-    QCOMPARE(runListBem({"--bem", bem, "--out", m_tmpDir.filePath("no/such/dir.txt")}), 1);
+    MNE_COMPARE(runListBem({"--bem", bem, "--id", "3", "--out", mne::utf8_from_path(m_tmpDir.file_path("x.txt"))}), 1);
+    MNE_COMPARE(runListBem({"--bem", std::string(TOOL_DATA_DIR "/list_bem_oracle.json"), "--out", mne::utf8_from_path(m_tmpDir.file_path("x.txt"))}), 1);
+    MNE_COMPARE(runListBem({"--bem", bem, "--out", mne::utf8_from_path(m_tmpDir.file_path("no/such/dir.txt"))}), 1);
 }
 
 //=============================================================================================================
@@ -426,5 +435,4 @@ void TestToolInfoHelpers::cleanupTestCase()
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestToolInfoHelpers)
-#include "test_tool_info_helpers.moc"
+MNE_TEST_MAIN(TestToolInfoHelpers, MNE_TEST(testCoordFrameMRI), MNE_TEST(testCoordFrameHead), MNE_TEST(testCoordFrameDevice), MNE_TEST(testCoordFrameUnknown), MNE_TEST(testCoordFrameOther), MNE_TEST(testSpaceTypeSurface), MNE_TEST(testSpaceTypeVolume), MNE_TEST(testSpaceTypeDiscrete), MNE_TEST(testSpaceTypeUnknown), MNE_TEST(testTagNameFileId), MNE_TEST(testTagNameDirPointer), MNE_TEST(testTagNameDir), MNE_TEST(testTagNameBlockId), MNE_TEST(testTagNameBlockStart), MNE_TEST(testTagNameBlockEnd), MNE_TEST(testTagNameFreeList), MNE_TEST(testTagNameNChan), MNE_TEST(testTagNameSFreq), MNE_TEST(testTagNameChInfo), MNE_TEST(testTagNameMeasDate), MNE_TEST(testTagNameCoordTrans), MNE_TEST(testTagNameNave), MNE_TEST(testTagNameFirstSample), MNE_TEST(testTagNameLastSample), MNE_TEST(testTagNameComment), MNE_TEST(testTagNameUnknown), MNE_TEST(testPrintTransformIdentity), MNE_TEST(testPrintTransformDoesNotCrash), MNE_TEST(testListBemVertexList), MNE_TEST(testListBemGdipoliAndXfit), MNE_TEST(testListBemOldFormat), MNE_TEST(testListBemErrors))

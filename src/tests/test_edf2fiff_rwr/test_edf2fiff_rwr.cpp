@@ -16,22 +16,31 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/mne_test.h"
+#include <mne/base/process.h>
+#include "../common/test_files.h"
 #include <mne/io/edf/edf_reader.h>
 #include <mne/base/string_utils.h>
-
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/raw.h>
-
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/base/temporary_directory.h>
 
 //=============================================================================================================
-// QT INCLUDES
+// STL INCLUDES
 //=============================================================================================================
 
-#include <QtTest>
-#include <QProcess>
-#include <QTemporaryDir>
+#include <vector>
+#include <string>
+#include <cmath>
+#include <filesystem>
+#include <cstdlib>
+#include <chrono>
+#include <iostream>
+#include <system_error>
+#include <string_view>
+#include <array>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -44,125 +53,126 @@ using namespace Eigen;
 /**
  * @brief Converts test_reduced.edf with mne_edf2fiff and checks the FIFF against MNE-Python and EDFReader.
  */
-class TestEDF2FIFFRWR : public QObject
+class TestEDF2FIFFRWR
 {
-    Q_OBJECT
-
-private slots:
+public:
     void initTestCase();
     void convertMatchesPython();
     void refusesBadInput();
 
 private:
-    int run(const QStringList& arguments);
+    int run(const mne::StringList& arguments);
 
-    QString m_sTool;
-    QString m_sEdf;
-    QTemporaryDir m_tempDir;
+    std::string m_sTool;
+    std::string m_sEdf;
+    mne::TemporaryDirectory m_tempDir;
 };
 
 //=============================================================================================================
 
 void TestEDF2FIFFRWR::initTestCase()
 {
-    const QString appDir = QCoreApplication::applicationDirPath();
+    const std::string appDir = mne::utf8_from_path(mne::executable_dir());
     m_sEdf = appDir + "/../resources/data/mne-cpp-test-data/EEG/test_reduced.edf";
-    QVERIFY(QFileInfo::exists(m_sEdf));
-    QVERIFY(m_tempDir.isValid());
-#ifdef Q_OS_WIN
-    const QString exe = QStringLiteral("mne_edf2fiff.exe");
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(m_sEdf)));
+    MNE_VERIFY(m_tempDir.is_valid());
+#ifdef _WIN32
+    const std::string exe = std::string("mne_edf2fiff.exe");
 #else
-    const QString exe = QStringLiteral("mne_edf2fiff");
+    const std::string exe = std::string("mne_edf2fiff");
 #endif
-    for (const QString& dir : {appDir, appDir + "/../bin", appDir + "/../apps"}) {
-        const QFileInfo fi(dir + "/" + exe);
-        if (fi.exists() && fi.isExecutable()) {
-            m_sTool = fi.canonicalFilePath();
+    for (const std::string& dir : {appDir, appDir + "/../bin", appDir + "/../apps"}) {
+        const std::filesystem::path candidate = mne::path_from_utf8(dir + "/" + exe);
+        std::error_code error;
+        if (std::filesystem::is_regular_file(candidate, error)) {
+            m_sTool = mne::utf8_from_path(std::filesystem::canonical(candidate, error));
             break;
         }
     }
-    QVERIFY2(!m_sTool.isEmpty(), "mne_edf2fiff executable not found");
+    MNE_VERIFY2(!m_sTool.empty(), "mne_edf2fiff executable not found");
 }
 
 //=============================================================================================================
 
-int TestEDF2FIFFRWR::run(const QStringList& arguments)
+int TestEDF2FIFFRWR::run(const mne::StringList& arguments)
 {
-    QProcess proc;
-    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    // The Windows loader needs the Qt and mne-cpp DLL directories on PATH
-    env.insert("PATH", QFileInfo(m_sTool).absolutePath() + ";" + QDir::cleanPath(QCoreApplication::applicationDirPath() + "/../../../src/3rdparty/qt/dynamic/bin") + ";" + env.value("PATH"));
-    proc.setProcessEnvironment(env);
-    proc.setProcessChannelMode(QProcess::ForwardedChannels);
-    proc.start(m_sTool, arguments);
-    if (!proc.waitForFinished(60000) || proc.exitStatus() != QProcess::NormalExit) {
+    mne::ProcessOptions options;
+#ifdef _WIN32
+    // The Windows loader needs the mne-cpp DLL directory on PATH
+    const char* path = std::getenv("PATH");
+    options.environment = {{"PATH", mne::utf8_from_path(mne::path_from_utf8(m_sTool).parent_path()) + ";" + (path != nullptr ? path : "")}};
+#endif
+    // The tool's output goes to the test's (QProcess::ForwardedChannels)
+    options.on_output = [](mne::ProcessChannel channel, std::string_view data) {
+        (channel == mne::ProcessChannel::StdOut ? std::cout : std::cerr) << data;
+    };
+    options.timeout = std::chrono::milliseconds(60000);
+    const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sTool), arguments, options);
+    if (!proc.started || proc.timed_out || proc.crashed) {
         return -1;
     }
-    return proc.exitCode();
+    return proc.exit_code;
 }
 
 //=============================================================================================================
 
 void TestEDF2FIFFRWR::convertMatchesPython()
 {
-    const QString fif = m_tempDir.filePath(QStringLiteral("test_reduced_raw.fif"));
-    QCOMPARE(run({"--fileIn", m_sEdf, "--fileOut", fif}), 0);
+    const std::string fif = mne::utf8_from_path(m_tempDir.file_path("test_reduced_raw.fif"));
+    MNE_COMPARE(run({"--fileIn", m_sEdf, "--fileOut", fif}), 0);
 
-    Raw raw = read_raw_fif(fif.toStdString()).value();
-    QCOMPARE(raw.info.sfreq, 512.0f);
-    QCOMPARE(raw.first_samp, 0);
-    QCOMPARE(raw.last_samp, 3071);
-    QCOMPARE(raw.info.nchan, 126); // the 512 Hz channels of mne's 139
+    Raw raw = read_raw_fif(fif).value();
+    MNE_COMPARE(raw.info.sfreq, 512.0f);
+    MNE_COMPARE(raw.first_samp, 0);
+    MNE_COMPARE(raw.last_samp, 3071);
+    MNE_COMPARE(raw.info.nchan, 126); // the 512 Hz channels of mne's 139
     MatrixXd data, times;
-    QVERIFY(raw.read_raw_segment(data, times, raw.first_samp, raw.last_samp));
+    MNE_VERIFY(raw.read_raw_segment(data, times, raw.first_samp, raw.last_samp));
 
     // mne.io.read_raw_edf(test_reduced.edf).get_data(): samples 0, 1000, 3071 and sum |x|
-    const QList<std::tuple<QString, int, std::array<double, 4>>> expected{
-        {QStringLiteral("A10"), FIFFV_EEG_CH, {-1.2e-05, 2.6e-05, -3.6e-05, 0.047375}},
-        {QStringLiteral("H16"), FIFFV_EEG_CH, {-5e-06, 2.2e-05, -2.3e-05, 0.039064}},
-        {QStringLiteral("Ergo-Left"), FIFFV_EEG_CH, {1.6e-05, 1.7e-05, 1.7e-05, 0.052226}},
-        {QStringLiteral("Status"), FIFFV_STIM_CH, {4352.0, 0.0, 0.0, 57624.0}},
+    const std::vector<std::tuple<std::string, int, std::array<double, 4>>> expected{
+        {std::string("A10"), FIFFV_EEG_CH, {-1.2e-05, 2.6e-05, -3.6e-05, 0.047375}},
+        {std::string("H16"), FIFFV_EEG_CH, {-5e-06, 2.2e-05, -2.3e-05, 0.039064}},
+        {std::string("Ergo-Left"), FIFFV_EEG_CH, {1.6e-05, 1.7e-05, 1.7e-05, 0.052226}},
+        {std::string("Status"), FIFFV_STIM_CH, {4352.0, 0.0, 0.0, 57624.0}},
     };
     for (const auto& [name, kind, values] : expected) {
-        const int k = mne::index_of(raw.info.ch_names, name.toStdString());
-        QVERIFY2(k >= 0, qPrintable(name));
-        QCOMPARE(raw.info.chs[k].kind, kind);
+        const int k = mne::index_of(raw.info.ch_names, name);
+        MNE_VERIFY2(k >= 0, name);
+        MNE_COMPARE(raw.info.chs[k].kind, kind);
         const double tol = 1e-6 * std::abs(values[3]);
-        QVERIFY2(std::abs(data(k, 0) - values[0]) < tol, qPrintable(name));
-        QVERIFY2(std::abs(data(k, 1000) - values[1]) < tol, qPrintable(name));
-        QVERIFY2(std::abs(data(k, 3071) - values[2]) < tol, qPrintable(name));
-        QVERIFY2(std::abs(data.row(k).cwiseAbs().sum() - values[3]) < 1e-5 * values[3], qPrintable(name));
+        MNE_VERIFY2(std::abs(data(k, 0) - values[0]) < tol, name);
+        MNE_VERIFY2(std::abs(data(k, 1000) - values[1]) < tol, name);
+        MNE_VERIFY2(std::abs(data(k, 3071) - values[2]) < tol, name);
+        MNE_VERIFY2(std::abs(data.row(k).cwiseAbs().sum() - values[3]) < 1e-5 * values[3], name);
     }
 
     // Every channel equals what EDFReader reads (float samples, float FIFF buffers)
     EDFReader reader;
-    QVERIFY(reader.open(mne::path_from_utf8(m_sEdf.toStdString())));
-    QVERIFY(data.isApprox(reader.read_raw_segment(0, 3072).cast<double>()));
+    MNE_VERIFY(reader.open(mne::path_from_utf8(m_sEdf)));
+    MNE_VERIFY(data.isApprox(reader.read_raw_segment(0, 3072).cast<double>()));
 
     // Without --fileOut the output goes next to the input
-    const QString copy = m_tempDir.filePath(QStringLiteral("copy.EDF"));
-    QVERIFY(QFile::copy(m_sEdf, copy));
-    QCOMPARE(run({"--fileIn", copy}), 0);
-    QVERIFY(QFileInfo::exists(m_tempDir.filePath(QStringLiteral("copy.fif"))));
+    const std::string copy = mne::utf8_from_path(m_tempDir.file_path("copy.EDF"));
+    MNE_VERIFY(mne::test::copy_file(m_sEdf, copy));
+    MNE_COMPARE(run({"--fileIn", copy}), 0);
+    MNE_VERIFY(std::filesystem::exists(m_tempDir.file_path("copy.fif")));
 }
 
 //=============================================================================================================
 
 void TestEDF2FIFFRWR::refusesBadInput()
 {
-    QCOMPARE(run({}), 1);
-    QCOMPARE(run({"--fileIn", m_tempDir.filePath(QStringLiteral("missing.edf"))}), 1);
-    const QString text = m_tempDir.filePath(QStringLiteral("notes.txt"));
-    QFile notes(text);
-    QVERIFY(notes.open(QIODevice::WriteOnly));
-    notes.close();
-    QCOMPARE(run({"--fileIn", text}), 1);
-    QCOMPARE(run({"--fileIn", m_sEdf, "--fileOut", m_tempDir.filePath(QStringLiteral("no/such/dir/out.fif"))}), 1);
+    MNE_COMPARE(run({}), 1);
+    MNE_COMPARE(run({"--fileIn", mne::utf8_from_path(m_tempDir.file_path("missing.edf"))}), 1);
+    const std::string text = mne::utf8_from_path(m_tempDir.file_path("notes.txt"));
+    MNE_VERIFY(mne::test::write_file(text, ""));
+    MNE_COMPARE(run({"--fileIn", text}), 1);
+    MNE_COMPARE(run({"--fileIn", m_sEdf, "--fileOut", mne::utf8_from_path(m_tempDir.file_path("no/such/dir/out.fif"))}), 1);
 }
 
 //=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestEDF2FIFFRWR)
-#include "test_edf2fiff_rwr.moc"
+MNE_TEST_MAIN(TestEDF2FIFFRWR, MNE_TEST(convertMatchesPython), MNE_TEST(refusesBadInput))

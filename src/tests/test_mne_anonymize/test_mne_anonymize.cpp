@@ -19,27 +19,18 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/child_process.h"
+#include "../common/mne_test.h"
+#include <mne/base/json.h>
+#include "../common/test_files.h"
 #include "../../apps/mne_anonymize/core/fiffanonymizer.h"
 #include "../../tools/preprocessing/mne_anonymize/settingscontrollercl.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_stream.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtTest>
-#include <QFileInfo>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QProcess>
-#include <QRegularExpression>
-#include <QScopedPointer>
-#include <QTemporaryDir>
-#include <QTimeZone>
+#include <mne/base/temporary_directory.h>
+#include <mne/base/process.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -54,6 +45,12 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <memory>
+#include <cstdint>
+#include <algorithm>
+#include <fstream>
+#include <system_error>
+#include <regex>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -72,9 +69,9 @@ public:
         return m_pAnonymizer.get();
     }
 
-    QString randomFileName()
+    std::string randomFileName()
     {
-        return QString::fromStdString(generateRandomFileName());
+        return generateRandomFileName();
     }
 
     std::string helpText() const
@@ -98,18 +95,13 @@ public:
 namespace
 {
 
-std::vector<std::string> toArgs(const QStringList& arguments)
+std::vector<std::string> toArgs(const mne::StringList& arguments)
 {
     std::vector<std::string> args;
-    for (const QString& argument : arguments) {
-        args.push_back(argument.toStdString());
+    for (const std::string& argument : arguments) {
+        args.push_back(argument);
     }
     return args;
-}
-
-QFileInfo fileInfo(const std::filesystem::path& path)
-{
-    return QFileInfo(QString::fromStdString(mne::utf8_from_path(path)));
 }
 
 std::chrono::year_month_day ymd(int year, unsigned month, unsigned day)
@@ -117,10 +109,113 @@ std::chrono::year_month_day ymd(int year, unsigned month, unsigned day)
     return std::chrono::year_month_day{std::chrono::year{year}, std::chrono::month{month}, std::chrono::day{day}};
 }
 
-// The value of the first tag of @p kind in @p file
-std::optional<FIFFTag> firstTag(const QString& file, fiff_int_t kind)
+/** What the tests ask of a path, as QFileInfo answers it. */
+struct PathInfo
 {
-    FIFFStream stream(file.toStdU16String());
+    std::filesystem::path path;
+
+    std::string absoluteFilePath() const
+    {
+        return mne::utf8_from_path(std::filesystem::absolute(path));
+    }
+
+    std::string fileName() const
+    {
+        return mne::utf8_from_path(path.filename());
+    }
+
+    bool isFile() const
+    {
+        return std::filesystem::is_regular_file(path);
+    }
+
+    bool isDir() const
+    {
+        return std::filesystem::is_directory(path);
+    }
+};
+
+PathInfo fileInfo(const std::filesystem::path& path)
+{
+    return PathInfo{path};
+}
+
+/** Seconds since the epoch of a local date and time, as QDateTime(QDate, QTime, QTimeZone::LocalTime). */
+std::int64_t localSecs(int year, int month, int day, int hour, int minute, int second)
+{
+    std::tm tm{};
+    tm.tm_year = year - 1900;
+    tm.tm_mon = month - 1;
+    tm.tm_mday = day;
+    tm.tm_hour = hour;
+    tm.tm_min = minute;
+    tm.tm_sec = second;
+    tm.tm_isdst = -1;
+    return static_cast<std::int64_t>(std::mktime(&tm));
+}
+
+/** The local date and time of @p secs. */
+std::tm localTime(std::int64_t secs)
+{
+    const auto time = static_cast<std::time_t>(secs);
+    std::tm tm{};
+#ifdef _WIN32
+    localtime_s(&tm, &time);
+#else
+    localtime_r(&time, &tm);
+#endif
+    return tm;
+}
+
+/** @p secs moved by @p days local days at the same local time of day, as QDateTime::addDays() in local time. */
+std::int64_t addLocalDays(std::int64_t secs, int days)
+{
+    std::tm tm = localTime(secs);
+    tm.tm_mday += days;
+    tm.tm_isdst = -1;
+    return static_cast<std::int64_t>(std::mktime(&tm));
+}
+
+/** The local date of @p secs as days since 1970-01-01. */
+std::int64_t localDay(std::int64_t secs)
+{
+    const std::tm tm = localTime(secs);
+    const std::chrono::sys_days day{std::chrono::year{tm.tm_year + 1900} / std::chrono::month{static_cast<unsigned>(tm.tm_mon + 1)} /
+                                    std::chrono::day{static_cast<unsigned>(tm.tm_mday)}};
+    return day.time_since_epoch().count();
+}
+
+/** The days from the local date of @p from to that of @p to, as QDateTime::daysTo(). */
+std::int64_t localDaysTo(std::int64_t from, std::int64_t to)
+{
+    return localDay(to) - localDay(from);
+}
+
+/** The Julian day of a date, as QDate::toJulianDay(). */
+std::int64_t julianDay(int year, unsigned month, unsigned day)
+{
+    constexpr std::int64_t kJulianDayOfEpoch = 2440588; // 1970-01-01
+    return std::chrono::sys_days{ymd(year, month, day)}.time_since_epoch().count() + kJulianDayOfEpoch;
+}
+
+/** The names of the files in @p dir, sorted, as QDir::entryList(QDir::Files). */
+mne::StringList fileNames(const std::filesystem::path& dir)
+{
+    mne::StringList names;
+    for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(dir)) {
+        if (entry.is_regular_file()) {
+            names.push_back(mne::utf8_from_path(entry.path().filename()));
+        }
+    }
+    std::ranges::sort(names);
+    return names;
+}
+
+
+// The value of the first tag of @p kind in @p file
+std::optional<FIFFTag> firstTag(const std::string& file, fiff_int_t kind)
+{
+    FIFFStream stream(file);
     if (!stream.open()) {
         return std::nullopt;
     }
@@ -130,63 +225,62 @@ std::optional<FIFFTag> firstTag(const QString& file, fiff_int_t kind)
     return tag;
 }
 
-QString sampleRawFile()
+std::string sampleRawFile()
 {
-    return QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
+    return mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
 }
 
 // Outputs land next to the input by default, so work on a copy to keep the test data read-only.
-QString copyInputTo(const QTemporaryDir& dir)
+std::string copyInputTo(const mne::TemporaryDirectory& dir)
 {
-    const QString copy = dir.filePath("sample_audvis_trunc_raw.fif");
-    if (!dir.isValid() || !QFile::copy(sampleRawFile(), copy)) {
-        return QString();
+    const std::string copy = mne::utf8_from_path(dir.file_path("sample_audvis_trunc_raw.fif"));
+    if (!dir.is_valid() || !mne::test::copy_file(sampleRawFile(), copy)) {
+        return std::string();
     }
     return copy;
 }
 
 // The fixtures of make_anonymize_oracle.py
-QString dataPath(const QString& name)
+std::string dataPath(const std::string& name)
 {
-    return QStringLiteral(ANONYMIZE_DATA_DIR "/") + name;
+    return std::string(ANONYMIZE_DATA_DIR "/") + name;
 }
 
-QJsonObject oracle()
+mne::JSONObject oracle()
 {
-    QFile file(dataPath("anonymize_oracle.json"));
-    if (!file.open(QIODevice::ReadOnly)) {
+    const std::optional<std::string> file = mne::test::read_file(dataPath("anonymize_oracle.json"));
+    if (!file) {
         return {};
     }
-    return QJsonDocument::fromJson(file.readAll()).object();
+    return mne::JSONDocument::from_json(*file).object();
 }
 
 // Runs the mne_anonymize binary in UTC, so that the local dates it works with are UTC dates as in MNE-Python
-int runTool(const QStringList& args, QString* output = nullptr, const QByteArray& input = QByteArray())
+int runTool(const mne::StringList& args, std::string* output = nullptr, const std::string& input = std::string())
 {
-    QString path = QCoreApplication::applicationDirPath() + "/../bin/mne_anonymize";
-#ifdef Q_OS_WIN
+    std::string path = mne::utf8_from_path(mne::executable_dir()) + "/../bin/mne_anonymize";
+#ifdef _WIN32
     path += ".exe";
 #endif
-    QProcess process;
-    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
-    environment.insert("TZ", "UTC0");
-    process.setProcessEnvironment(environment);
-    process.setProcessChannelMode(QProcess::MergedChannels);
-    process.start(path, args);
-    if (!process.waitForStarted(10000)) {
-        return -1;
-    }
-    if (!input.isEmpty()) {
-        process.write(input);
-    }
-    process.closeWriteChannel();
-    if (!process.waitForFinished(30000) || process.exitStatus() != QProcess::NormalExit) {
+    mne::ProcessOptions options;
+    options.environment = {{"TZ", "UTC0"}};
+    options.timeout = std::chrono::milliseconds(30000);
+    // The answers to the tool's questions, then the end of its input
+    options.input = [&input, given = false](std::string& next) mutable {
+        if (!given) {
+            next = input;
+            given = true;
+        }
+        return false;
+    };
+    const mne::ProcessResult process = mne::test::run_process_merged(mne::path_from_utf8(path), args, options);
+    if (!process.started || process.timed_out || process.crashed) {
         return -1;
     }
     if (output) {
-        *output = QString::fromUtf8(process.readAll());
+        *output = process.std_out;
     }
-    return process.exitCode();
+    return process.exit_code;
 }
 
 // The tags of a FIFF file: the first of each kind per innermost block, and all digitization points and data buffers
@@ -202,10 +296,10 @@ struct FiffContent
         return found == tags.end() ? nullptr : &found->second;
     }
 
-    QString text(fiff_int_t block, fiff_int_t kind) const
+    std::string text(fiff_int_t block, fiff_int_t kind) const
     {
         const FIFFTag* found = tag(block, kind);
-        return found ? QString::fromStdString(found->to_string()) : QString();
+        return found ? found->to_string() : std::string();
     }
 
     // The first @p count values of type T (the stored values, whatever the type of the tag)
@@ -223,9 +317,9 @@ struct FiffContent
 };
 
 // Reads the tags in their order in the file, so that files without a directory pointer can be read as well
-std::optional<FiffContent> readContent(const QString& file)
+std::optional<FiffContent> readContent(const std::string& file)
 {
-    std::unique_ptr<ByteStream> bytes = FileByteStream::open(mne::path_from_utf8(file.toStdString()), FileByteStream::Mode::Read);
+    std::unique_ptr<ByteStream> bytes = FileByteStream::open(mne::path_from_utf8(file), FileByteStream::Mode::Read);
     if (!bytes) {
         return std::nullopt;
     }
@@ -268,9 +362,9 @@ constexpr fiff_int_t kJulianDay2000 = 2451545;
 constexpr fiff_int_t kDefaultMeasSecs = 946688460;
 
 // Writes a FIFF file with every tag mne_anonymize knows, a FIFF_SUBJ_ID of the wrong data type and invalid codes
-bool writeAllTagsFile(const QString& path)
+bool writeAllTagsFile(const std::string& path)
 {
-    const std::unique_ptr<FIFFStream> stream = FIFFStream::start_file(path.toStdU16String());
+    const std::unique_ptr<FIFFStream> stream = FIFFStream::start_file(path);
     if (!stream) {
         return false;
     }
@@ -335,9 +429,9 @@ bool writeAllTagsFile(const QString& path)
 }
 
 // Writes a file whose header mne_anonymize warns about: an ID of FIFF version 2.0 and a free list
-bool writeOddHeaderFile(const QString& path, bool secondTagIsDirPointer)
+bool writeOddHeaderFile(const std::string& path, bool secondTagIsDirPointer)
 {
-    std::unique_ptr<ByteStream> bytes = FileByteStream::open(mne::path_from_utf8(path.toStdString()), FileByteStream::Mode::Write);
+    std::unique_ptr<ByteStream> bytes = FileByteStream::open(mne::path_from_utf8(path), FileByteStream::Mode::Write);
     if (!bytes) {
         return false;
     }
@@ -367,14 +461,12 @@ bool writeOddHeaderFile(const QString& path, bool secondTagIsDirPointer)
  * @brief The TestMneAnonymize class provides fiff anonymizing verification tests
  *
  */
-class TestMneAnonymize : public QObject
+class TestMneAnonymize
 {
-    Q_OBJECT
-
 public:
     TestMneAnonymize();
 
-private slots:
+public:
     //test app behaviour
     void initTestCase();
     void testAnonymizerDefaultsAndRequiredFiles();
@@ -406,19 +498,19 @@ private slots:
     void cleanupTestCase();
 
 private:
-    QSharedPointer<QStack<int32_t>> m_pBlockTypeList;
+    std::shared_ptr<std::vector<int32_t>> m_pBlockTypeList;
 
     void verifyTags(mne::FIFFStream& outStream,
-                    QString testArg = "blank");
+                    std::string testArg = "blank");
     int mDaysToOffsetDates;
-    QDateTime mDefaultMeasDate;
+    std::int64_t mDefaultMeasDate; /**< 2000-01-01 01:01:00 local time, in seconds since the epoch. */
 };
 
 //=============================================================================================================
 
 TestMneAnonymize::TestMneAnonymize()
 : mDaysToOffsetDates(35)
-, mDefaultMeasDate(QDate(2000, 1, 1), QTime(1, 1, 0), QTimeZone::LocalTime)
+, mDefaultMeasDate(localSecs(2000, 1, 1, 1, 1, 0))
 {
 }
 
@@ -434,24 +526,24 @@ void TestMneAnonymize::testAnonymizerDefaultsAndRequiredFiles()
 {
     FiffAnonymizer anonymizer;
 
-    QVERIFY(!anonymizer.isFileInSet());
-    QVERIFY(!anonymizer.isFileOutSet());
-    QVERIFY(anonymizer.getFileNameIn().empty());
-    QVERIFY(anonymizer.getFileNameOut().empty());
-    QVERIFY(!anonymizer.getVerboseMode());
-    QVERIFY(!anonymizer.getBruteMode());
-    QVERIFY(!anonymizer.getMNEEnvironmentMode());
-    QVERIFY(anonymizer.getMeasurementDate() == ymd(2000, 1, 1));
-    QCOMPARE(anonymizer.getMeasurementDayOffset(), 0);
-    QVERIFY(!anonymizer.getUseMeasurementDayOffset());
-    QVERIFY(anonymizer.getSubjectBirthday() == ymd(2000, 1, 1));
-    QCOMPARE(anonymizer.getSubjectBirthdayOffset(), 0);
-    QVERIFY(!anonymizer.getUseSubjectBirthdayOffset());
-    QCOMPARE(anonymizer.getSubjectHisID(), std::string("mne_anonymize"));
+    MNE_VERIFY(!anonymizer.isFileInSet());
+    MNE_VERIFY(!anonymizer.isFileOutSet());
+    MNE_VERIFY(anonymizer.getFileNameIn().empty());
+    MNE_VERIFY(anonymizer.getFileNameOut().empty());
+    MNE_VERIFY(!anonymizer.getVerboseMode());
+    MNE_VERIFY(!anonymizer.getBruteMode());
+    MNE_VERIFY(!anonymizer.getMNEEnvironmentMode());
+    MNE_VERIFY(anonymizer.getMeasurementDate() == ymd(2000, 1, 1));
+    MNE_COMPARE(anonymizer.getMeasurementDayOffset(), 0);
+    MNE_VERIFY(!anonymizer.getUseMeasurementDayOffset());
+    MNE_VERIFY(anonymizer.getSubjectBirthday() == ymd(2000, 1, 1));
+    MNE_COMPARE(anonymizer.getSubjectBirthdayOffset(), 0);
+    MNE_VERIFY(!anonymizer.getUseSubjectBirthdayOffset());
+    MNE_COMPARE(anonymizer.getSubjectHisID(), std::string("mne_anonymize"));
 
-    QCOMPARE(anonymizer.anonymizeFile(), 1);
-    QCOMPARE(anonymizer.setInFile("input.fif"), 0);
-    QCOMPARE(anonymizer.anonymizeFile(), 1);
+    MNE_COMPARE(anonymizer.anonymizeFile(), 1);
+    MNE_COMPARE(anonymizer.setInFile("input.fif"), 0);
+    MNE_COMPARE(anonymizer.anonymizeFile(), 1);
 }
 
 //=============================================================================================================
@@ -473,36 +565,36 @@ void TestMneAnonymize::testAnonymizerConfiguration()
     anonymizer.setUseSubjectBirthdayOffset(true);
     anonymizer.setSubjectHisId("subject-001");
 
-    QVERIFY(anonymizer.getVerboseMode());
-    QVERIFY(anonymizer.getBruteMode());
-    QVERIFY(anonymizer.getMNEEnvironmentMode());
-    QVERIFY(anonymizer.getMeasurementDate() == measurementDate);
-    QCOMPARE(anonymizer.getMeasurementDayOffset(), 42);
-    QVERIFY(anonymizer.getUseMeasurementDayOffset());
-    QVERIFY(anonymizer.getSubjectBirthday() == birthday);
-    QCOMPARE(anonymizer.getSubjectBirthdayOffset(), 17);
-    QVERIFY(anonymizer.getUseSubjectBirthdayOffset());
-    QCOMPARE(anonymizer.getSubjectHisID(), std::string("subject-001"));
+    MNE_VERIFY(anonymizer.getVerboseMode());
+    MNE_VERIFY(anonymizer.getBruteMode());
+    MNE_VERIFY(anonymizer.getMNEEnvironmentMode());
+    MNE_VERIFY(anonymizer.getMeasurementDate() == measurementDate);
+    MNE_COMPARE(anonymizer.getMeasurementDayOffset(), 42);
+    MNE_VERIFY(anonymizer.getUseMeasurementDayOffset());
+    MNE_VERIFY(anonymizer.getSubjectBirthday() == birthday);
+    MNE_COMPARE(anonymizer.getSubjectBirthdayOffset(), 17);
+    MNE_VERIFY(anonymizer.getUseSubjectBirthdayOffset());
+    MNE_COMPARE(anonymizer.getSubjectHisID(), std::string("subject-001"));
 
     anonymizer.setMeasurementDate("05042001");
     anonymizer.setSubjectBirthday("03021980");
-    QVERIFY(anonymizer.getMeasurementDate() == ymd(2001, 4, 5));
-    QVERIFY(anonymizer.getSubjectBirthday() == ymd(1980, 2, 3));
+    MNE_VERIFY(anonymizer.getMeasurementDate() == ymd(2001, 4, 5));
+    MNE_VERIFY(anonymizer.getSubjectBirthday() == ymd(1980, 2, 3));
 
     // Like QDate::fromString(text, "ddMMyyyy"), anything but a valid DDMMYYYY date is invalid
     anonymizer.setMeasurementDate("31022001");
-    QVERIFY(!anonymizer.getMeasurementDate().ok());
+    MNE_VERIFY(!anonymizer.getMeasurementDate().ok());
     anonymizer.setSubjectBirthday("3121980");
-    QVERIFY(!anonymizer.getSubjectBirthday().ok());
+    MNE_VERIFY(!anonymizer.getSubjectBirthday().ok());
 
-    QCOMPARE(anonymizer.setInFile("input.fif"), 0);
-    QVERIFY(anonymizer.isFileInSet());
-    QCOMPARE(anonymizer.setOutFile("input.fif"), 1);
-    QVERIFY(!anonymizer.isFileOutSet());
-    QCOMPARE(anonymizer.setOutFile("output.fif"), 0);
-    QVERIFY(anonymizer.isFileOutSet());
-    QVERIFY(std::filesystem::path(anonymizer.getFileNameIn()).is_absolute());
-    QVERIFY(std::filesystem::path(anonymizer.getFileNameOut()).is_absolute());
+    MNE_COMPARE(anonymizer.setInFile("input.fif"), 0);
+    MNE_VERIFY(anonymizer.isFileInSet());
+    MNE_COMPARE(anonymizer.setOutFile("input.fif"), 1);
+    MNE_VERIFY(!anonymizer.isFileOutSet());
+    MNE_COMPARE(anonymizer.setOutFile("output.fif"), 0);
+    MNE_VERIFY(anonymizer.isFileOutSet());
+    MNE_VERIFY(std::filesystem::path(anonymizer.getFileNameIn()).is_absolute());
+    MNE_VERIFY(std::filesystem::path(anonymizer.getFileNameOut()).is_absolute());
 }
 
 //=============================================================================================================
@@ -510,12 +602,12 @@ void TestMneAnonymize::testAnonymizerConfiguration()
 void TestMneAnonymize::testNonAsciiHisId()
 {
     // A HIS ID with characters outside ASCII is written whole, as UTF-8
-    QTemporaryDir tempDir;
-    const QString fileIn = tempDir.filePath("his_id.fif");
-    const QString fileOut = tempDir.filePath("his_id_anonymized.fif");
+    mne::TemporaryDirectory tempDir;
+    const std::string fileIn = mne::utf8_from_path(tempDir.file_path("his_id.fif"));
+    const std::string fileOut = mne::utf8_from_path(tempDir.file_path("his_id_anonymized.fif"));
     {
-        const std::unique_ptr<FIFFStream> stream = FIFFStream::start_file(fileIn.toStdU16String());
-        QVERIFY(stream);
+        const std::unique_ptr<FIFFStream> stream = FIFFStream::start_file(fileIn);
+        MNE_VERIFY(stream);
         stream->start_block(FIFFB_MEAS);
         stream->start_block(FIFFB_SUBJECT);
         stream->write_string(FIFF_SUBJ_HIS_ID, "patient-1");
@@ -523,20 +615,20 @@ void TestMneAnonymize::testNonAsciiHisId()
         stream->end_block(FIFFB_MEAS);
         stream->end_file();
     }
-    const QString hisId = QStringLiteral("Jörg-Müller-ß");
+    const std::string hisId = std::string("Jörg-Müller-ß");
     FiffAnonymizer anonymizer;
-    anonymizer.setSubjectHisId(hisId.toStdString());
-    QCOMPARE(anonymizer.setInFile(fileIn.toStdString()), 0);
-    QCOMPARE(anonymizer.setOutFile(fileOut.toStdString()), 0);
-    QCOMPARE(anonymizer.anonymizeFile(), 0);
+    anonymizer.setSubjectHisId(hisId);
+    MNE_COMPARE(anonymizer.setInFile(fileIn), 0);
+    MNE_COMPARE(anonymizer.setOutFile(fileOut), 0);
+    MNE_COMPARE(anonymizer.anonymizeFile(), 0);
 
-    FIFFStream stream(fileOut.toStdU16String());
-    QVERIFY(stream.open());
+    FIFFStream stream(fileOut);
+    MNE_VERIFY(stream.open());
     std::optional<FIFFTag> tag;
     while ((tag = stream.read_tag()) && tag->kind != FIFF_SUBJ_HIS_ID) {
     }
-    QVERIFY(tag);
-    QCOMPARE(QString::fromStdString(tag->to_string()), hisId);
+    MNE_VERIFY(tag);
+    MNE_COMPARE(tag->to_string(), hisId);
 }
 
 //=============================================================================================================
@@ -549,80 +641,80 @@ void TestMneAnonymize::testAnonymizerCopyAndMove()
     original.setSubjectHisId("subject-002");
 
     FiffAnonymizer copy(original);
-    QCOMPARE(copy.getBruteMode(), original.getBruteMode());
-    QCOMPARE(copy.getMeasurementDayOffset(), original.getMeasurementDayOffset());
-    QCOMPARE(copy.getSubjectHisID(), original.getSubjectHisID());
+    MNE_COMPARE(copy.getBruteMode(), original.getBruteMode());
+    MNE_COMPARE(copy.getMeasurementDayOffset(), original.getMeasurementDayOffset());
+    MNE_COMPARE(copy.getSubjectHisID(), original.getSubjectHisID());
 
     FiffAnonymizer moved(std::move(copy));
-    QCOMPARE(moved.getBruteMode(), original.getBruteMode());
-    QCOMPARE(moved.getMeasurementDayOffset(), original.getMeasurementDayOffset());
-    QCOMPARE(moved.getSubjectHisID(), original.getSubjectHisID());
+    MNE_COMPARE(moved.getBruteMode(), original.getBruteMode());
+    MNE_COMPARE(moved.getMeasurementDayOffset(), original.getMeasurementDayOffset());
+    MNE_COMPARE(moved.getSubjectHisID(), original.getSubjectHisID());
 }
 
 //=============================================================================================================
 
 void TestMneAnonymize::testCommandLineConfiguration()
 {
-    QTemporaryDir temporaryDir;
-    QVERIFY(temporaryDir.isValid());
-    const QString inputFile = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
-    const QString outputFile = temporaryDir.filePath("explicit-output.fif");
-    const QStringList arguments{
+    mne::TemporaryDirectory temporaryDir;
+    MNE_VERIFY(temporaryDir.is_valid());
+    const std::string inputFile = mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
+    const std::string outputFile = mne::utf8_from_path(temporaryDir.file_path("explicit-output.fif"));
+    const mne::StringList arguments{
         "mne_anonymize", "--no-gui", "--in", inputFile, "--out", outputFile,
         "--verbose", "--silent", "--brute", "--delete_input_file_after",
         "--avoid_delete_confirmation", "--measurement_date", "05042001",
         "--subject_birthday", "03021980", "--his", "subject-007", "--mne_environment"};
 
     TestSettingsControllerCl controller(toArgs(arguments));
-    QCOMPARE(fileInfo(controller.getFiInFile()).absoluteFilePath(), QFileInfo(inputFile).absoluteFilePath());
-    QCOMPARE(fileInfo(controller.getFiOutFile()).absoluteFilePath(), QFileInfo(outputFile).absoluteFilePath());
-    QVERIFY(controller.deleteInputFileAfter());
-    QVERIFY(!controller.deleteInputFileConfirmation());
-    QVERIFY(!controller.anonymizer()->getVerboseMode());
-    QVERIFY(controller.anonymizer()->getBruteMode());
-    QVERIFY(controller.anonymizer()->getMNEEnvironmentMode());
-    QVERIFY(controller.anonymizer()->getMeasurementDate() == ymd(2001, 4, 5));
-    QVERIFY(controller.anonymizer()->getSubjectBirthday() == ymd(1980, 2, 3));
-    QCOMPARE(controller.anonymizer()->getSubjectHisID(), std::string("subject-007"));
+    MNE_COMPARE(fileInfo(controller.getFiInFile()).absoluteFilePath(), mne::utf8_from_path(std::filesystem::absolute(mne::path_from_utf8(inputFile))));
+    MNE_COMPARE(fileInfo(controller.getFiOutFile()).absoluteFilePath(), mne::utf8_from_path(std::filesystem::absolute(mne::path_from_utf8(outputFile))));
+    MNE_VERIFY(controller.deleteInputFileAfter());
+    MNE_VERIFY(!controller.deleteInputFileConfirmation());
+    MNE_VERIFY(!controller.anonymizer()->getVerboseMode());
+    MNE_VERIFY(controller.anonymizer()->getBruteMode());
+    MNE_VERIFY(controller.anonymizer()->getMNEEnvironmentMode());
+    MNE_VERIFY(controller.anonymizer()->getMeasurementDate() == ymd(2001, 4, 5));
+    MNE_VERIFY(controller.anonymizer()->getSubjectBirthday() == ymd(1980, 2, 3));
+    MNE_COMPARE(controller.anonymizer()->getSubjectHisID(), std::string("subject-007"));
 
-    const QRegularExpression randomNamePattern("^mne_anonymize_[a-l1-9]{12}\\.fif$");
-    QVERIFY(randomNamePattern.match(controller.randomFileName()).hasMatch());
+    const std::regex randomNamePattern("^mne_anonymize_[a-l1-9]{12}\\.fif$");
+    MNE_VERIFY(std::regex_search(controller.randomFileName(), randomNamePattern));
 
     TestSettingsControllerCl sameFileController(
         toArgs({"mne_anonymize", "--no-gui", "--in", inputFile, "--out", inputFile}));
-    QVERIFY(fileInfo(sameFileController.getFiOutFile()).absoluteFilePath() != fileInfo(sameFileController.getFiInFile()).absoluteFilePath());
-    QVERIFY(randomNamePattern.match(fileInfo(sameFileController.getFiOutFile()).fileName()).hasMatch());
+    MNE_VERIFY(fileInfo(sameFileController.getFiOutFile()).absoluteFilePath() != fileInfo(sameFileController.getFiInFile()).absoluteFilePath());
+    MNE_VERIFY(std::regex_search(fileInfo(sameFileController.getFiOutFile()).fileName(), randomNamePattern));
 }
 
 //=============================================================================================================
 
 void TestMneAnonymize::testCommandLineOffsetsAndInvalidPaths()
 {
-    const QString inputFile = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
+    const std::string inputFile = mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
     TestSettingsControllerCl offsetController(
         toArgs({"mne_anonymize", "--no-gui", "--in", inputFile,
                 "--measurement_date_offset", "41", "--subject_birthday_offset", "17"}));
-    QVERIFY(offsetController.anonymizer()->getUseMeasurementDayOffset());
-    QCOMPARE(offsetController.anonymizer()->getMeasurementDayOffset(), 41);
-    QVERIFY(offsetController.anonymizer()->getUseSubjectBirthdayOffset());
-    QCOMPARE(offsetController.anonymizer()->getSubjectBirthdayOffset(), 17);
-    QVERIFY(fileInfo(offsetController.getFiOutFile()).fileName().endsWith("_anonymized.fif"));
+    MNE_VERIFY(offsetController.anonymizer()->getUseMeasurementDayOffset());
+    MNE_COMPARE(offsetController.anonymizer()->getMeasurementDayOffset(), 41);
+    MNE_VERIFY(offsetController.anonymizer()->getUseSubjectBirthdayOffset());
+    MNE_COMPARE(offsetController.anonymizer()->getSubjectBirthdayOffset(), 17);
+    MNE_VERIFY(fileInfo(offsetController.getFiOutFile()).fileName().ends_with("_anonymized.fif"));
 
     TestSettingsControllerCl missingInputController(
         toArgs({"mne_anonymize", "--no-gui", "--in", "/path/that/does/not/exist.fif"}));
-    QVERIFY(!fileInfo(missingInputController.getFiInFile()).isFile());
-    QCOMPARE(missingInputController.run(), 1);
+    MNE_VERIFY(!fileInfo(missingInputController.getFiInFile()).isFile());
+    MNE_COMPARE(missingInputController.run(), 1);
 
-    QTemporaryDir temporaryDir;
-    QVERIFY(temporaryDir.isValid());
+    mne::TemporaryDirectory temporaryDir;
+    MNE_VERIFY(temporaryDir.is_valid());
     TestSettingsControllerCl directoryOutputController(
-        toArgs({"mne_anonymize", "--no-gui", "--in", inputFile, "--out", temporaryDir.path()}));
-    QVERIFY(fileInfo(directoryOutputController.getFiOutFile()).isDir());
+        toArgs({"mne_anonymize", "--no-gui", "--in", inputFile, "--out", mne::utf8_from_path(temporaryDir.path())}));
+    MNE_VERIFY(fileInfo(directoryOutputController.getFiOutFile()).isDir());
 
     TestSettingsControllerCl defaultController;
-    QVERIFY(defaultController.getFiInFile().empty());
-    QVERIFY(defaultController.getFiOutFile().empty());
-    QCOMPARE(defaultController.run(), 1);
+    MNE_VERIFY(defaultController.getFiInFile().empty());
+    MNE_VERIFY(defaultController.getFiOutFile().empty());
+    MNE_COMPARE(defaultController.run(), 1);
 }
 
 //=============================================================================================================
@@ -630,20 +722,20 @@ void TestMneAnonymize::testCommandLineOffsetsAndInvalidPaths()
 void TestMneAnonymize::testCompactedAndSingleDashOptions()
 {
     // One-letter flags may be compacted as with QCommandLineParser, and the longer short names take a single dash
-    const QString inputFile = sampleRawFile();
+    const std::string inputFile = sampleRawFile();
     TestSettingsControllerCl controller(
         toArgs({"mne_anonymize", "-bvi" + inputFile, "-md", "05042001", "-sbo", "12", "-his", "subject-008"}));
-    QCOMPARE(fileInfo(controller.getFiInFile()).absoluteFilePath(), QFileInfo(inputFile).absoluteFilePath());
-    QVERIFY(controller.anonymizer()->getBruteMode());
-    QVERIFY(controller.anonymizer()->getVerboseMode());
-    QVERIFY(controller.anonymizer()->getMeasurementDate() == ymd(2001, 4, 5));
-    QVERIFY(controller.anonymizer()->getUseSubjectBirthdayOffset());
-    QCOMPARE(controller.anonymizer()->getSubjectBirthdayOffset(), 12);
-    QCOMPARE(controller.anonymizer()->getSubjectHisID(), std::string("subject-008"));
+    MNE_COMPARE(fileInfo(controller.getFiInFile()).absoluteFilePath(), mne::utf8_from_path(std::filesystem::absolute(mne::path_from_utf8(inputFile))));
+    MNE_VERIFY(controller.anonymizer()->getBruteMode());
+    MNE_VERIFY(controller.anonymizer()->getVerboseMode());
+    MNE_VERIFY(controller.anonymizer()->getMeasurementDate() == ymd(2001, 4, 5));
+    MNE_VERIFY(controller.anonymizer()->getUseSubjectBirthdayOffset());
+    MNE_COMPARE(controller.anonymizer()->getSubjectBirthdayOffset(), 12);
+    MNE_COMPARE(controller.anonymizer()->getSubjectHisID(), std::string("subject-008"));
 
     TestSettingsControllerCl doubleDashController(toArgs({"mne_anonymize", "--in", inputFile, "--mdo", "3"}));
-    QVERIFY(doubleDashController.anonymizer()->getUseMeasurementDayOffset());
-    QCOMPARE(doubleDashController.anonymizer()->getMeasurementDayOffset(), 3);
+    MNE_VERIFY(doubleDashController.anonymizer()->getUseMeasurementDayOffset());
+    MNE_COMPARE(doubleDashController.anonymizer()->getMeasurementDayOffset(), 3);
 }
 
 //=============================================================================================================
@@ -651,21 +743,21 @@ void TestMneAnonymize::testCompactedAndSingleDashOptions()
 void TestMneAnonymize::testMeasurementDateOffsetAcrossDst()
 {
     // Days are subtracted from the local date and keep the local time of day, as QDateTime::addDays does
-    QTemporaryDir tempDir;
-    const QString sFileIn(copyInputTo(tempDir));
-    QVERIFY(!sFileIn.isEmpty());
-    const QString sFileOut(tempDir.filePath("offset_dst.fif"));
+    mne::TemporaryDirectory tempDir;
+    const std::string sFileIn(copyInputTo(tempDir));
+    MNE_VERIFY(!sFileIn.empty());
+    const std::string sFileOut(mne::utf8_from_path(tempDir.file_path("offset_dst.fif")));
     const int days = 200;
 
     TestSettingsControllerCl controller(
-        toArgs({"mne_anonymize", "--in", sFileIn, "--out", sFileOut, "--measurement_date_offset", QString::number(days), "--silent"}));
-    QCOMPARE(controller.run(), 0);
+        toArgs({"mne_anonymize", "--in", sFileIn, "--out", sFileOut, "--measurement_date_offset", std::to_string(days), "--silent"}));
+    MNE_COMPARE(controller.run(), 0);
 
     const std::optional<FIFFTag> inTag = firstTag(sFileIn, FIFF_MEAS_DATE);
     const std::optional<FIFFTag> outTag = firstTag(sFileOut, FIFF_MEAS_DATE);
-    QVERIFY(inTag && outTag);
-    const QDateTime expected = QDateTime::fromSecsSinceEpoch(*inTag->to_int(), QTimeZone::LocalTime).addDays(-days);
-    QCOMPARE(static_cast<qint64>(*outTag->to_int()), expected.toSecsSinceEpoch());
+    MNE_VERIFY(inTag && outTag);
+    const std::int64_t expected = addLocalDays(*inTag->to_int(), -days);
+    MNE_COMPARE(static_cast<std::int64_t>(*outTag->to_int()), expected);
 }
 
 //=============================================================================================================
@@ -673,30 +765,31 @@ void TestMneAnonymize::testMeasurementDateOffsetAcrossDst()
 void TestMneAnonymize::testDefaultOutput()
 {
     // Init testing arguments
-    QTemporaryDir tempDir;
-    const QString sFileIn(copyInputTo(tempDir));
-    QVERIFY(!sFileIn.isEmpty());
-    QString sFileOut(tempDir.filePath("sample_audvis_trunc_raw_anonymized.fif"));
+    mne::TemporaryDirectory tempDir;
+    const std::string sFileIn(copyInputTo(tempDir));
+    MNE_VERIFY(!sFileIn.empty());
+    std::string sFileOut(mne::utf8_from_path(tempDir.file_path("sample_audvis_trunc_raw_anonymized.fif")));
 
     Log::info("\n\n-------------------------testDefaultOutput-------------------------------------");
-    Log::info("sFileIn {}", sFileIn.toStdString());
+    Log::info("sFileIn {}", sFileIn);
 
-    QStringList arguments;
-    arguments << QCoreApplication::applicationDirPath() + "/mne_anonymize";
-    arguments << "--in" << sFileIn;
-    arguments << "--no-gui";
+    mne::StringList arguments;
+    arguments.push_back(mne::utf8_from_path(mne::executable_dir()) + "/mne_anonymize");
+    arguments.push_back("--in");
+    arguments.push_back(sFileIn);
+    arguments.push_back("--no-gui");
 
-    Log::info("arguments {}", arguments.join(", ").toStdString());
+    Log::info("arguments {}", mne::join(arguments, ", "));
 
-    if (QFile::exists(sFileOut)) {
-        QFile::remove(sFileOut);
+    if (std::filesystem::exists(mne::path_from_utf8(sFileOut))) {
+        std::filesystem::remove(mne::path_from_utf8(sFileOut));
     }
 
     MNEANONYMIZE::SettingsControllerCl controller(toArgs(arguments));
     controller.run();
-    QVERIFY(QFile::exists(sFileOut));
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(sFileOut)));
 
-    QFile::remove(sFileOut);
+    std::filesystem::remove(mne::path_from_utf8(sFileOut));
 }
 
 //=============================================================================================================
@@ -704,35 +797,37 @@ void TestMneAnonymize::testDefaultOutput()
 void TestMneAnonymize::testDeleteInputFile()
 {
     // Init testing arguments
-    QTemporaryDir tempDir;
-    QVERIFY(tempDir.isValid());
-    const QString sFileIn(sampleRawFile());
-    QString sFileInTest(tempDir.filePath("testing0.fif"));
-    QString sFileOutTest(tempDir.filePath("testing0_anonymized.fif"));
+    mne::TemporaryDirectory tempDir;
+    MNE_VERIFY(tempDir.is_valid());
+    const std::string sFileIn(sampleRawFile());
+    std::string sFileInTest(mne::utf8_from_path(tempDir.file_path("testing0.fif")));
+    std::string sFileOutTest(mne::utf8_from_path(tempDir.file_path("testing0_anonymized.fif")));
 
     Log::info("\n\n-------------------------testDeleteInputFile-------------------------------------");
-    Log::info("sFileIn {}", sFileIn.toStdString());
+    Log::info("sFileIn {}", sFileIn);
 
-    QFile::copy(sFileIn, sFileInTest);
-    QVERIFY(QFile::exists(sFileInTest));
+    mne::test::copy_file(sFileIn, sFileInTest);
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(sFileInTest)));
 
-    QStringList arguments;
-    arguments << QCoreApplication::applicationDirPath() + "/mne_anonymize";
-    arguments << "--in" << sFileInTest;
-    arguments << "--out" << sFileOutTest;
-    arguments << "--no-gui";
-    arguments << "--delete_input_file_after";
-    arguments << "--avoid_delete_confirmation";
+    mne::StringList arguments;
+    arguments.push_back(mne::utf8_from_path(mne::executable_dir()) + "/mne_anonymize");
+    arguments.push_back("--in");
+    arguments.push_back(sFileInTest);
+    arguments.push_back("--out");
+    arguments.push_back(sFileOutTest);
+    arguments.push_back("--no-gui");
+    arguments.push_back("--delete_input_file_after");
+    arguments.push_back("--avoid_delete_confirmation");
 
-    Log::info("arguments {}", arguments.join(", ").toStdString());
+    Log::info("arguments {}", mne::join(arguments, ", "));
 
     MNEANONYMIZE::SettingsControllerCl controller(toArgs(arguments));
     controller.run();
 
-    QVERIFY(!QFile::exists(sFileInTest));
-    QVERIFY(QFile::exists(sFileOutTest));
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(sFileInTest)));
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(sFileOutTest)));
 
-    QFile::remove(sFileOutTest);
+    std::filesystem::remove(mne::path_from_utf8(sFileOutTest));
 }
 
 //=============================================================================================================
@@ -740,45 +835,47 @@ void TestMneAnonymize::testDeleteInputFile()
 void TestMneAnonymize::testInPlace()
 {
     // Init testing arguments
-    QTemporaryDir tempDir;
-    QVERIFY(tempDir.isValid());
-    const QString sFileIn(sampleRawFile());
-    QString sFileInTest(tempDir.filePath("testing1.fif"));
-    QString sFileOutTest(tempDir.filePath("testing1.fif"));
+    mne::TemporaryDirectory tempDir;
+    MNE_VERIFY(tempDir.is_valid());
+    const std::string sFileIn(sampleRawFile());
+    std::string sFileInTest(mne::utf8_from_path(tempDir.file_path("testing1.fif")));
+    std::string sFileOutTest(mne::utf8_from_path(tempDir.file_path("testing1.fif")));
 
     Log::info("\n\n-------------------------testInPlace-------------------------------------");
-    Log::info("sFileIn {}", sFileIn.toStdString());
+    Log::info("sFileIn {}", sFileIn);
 
-    QFile::copy(sFileIn, sFileInTest);
-    QVERIFY(QFile::exists(sFileInTest));
+    mne::test::copy_file(sFileIn, sFileInTest);
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(sFileInTest)));
 
-    QStringList arguments;
-    arguments << QCoreApplication::applicationDirPath() + "/mne_anonymize";
-    arguments << "--in" << sFileInTest;
-    arguments << "--out" << sFileOutTest;
-    arguments << "--no-gui";
-    arguments << "--avoid_delete_confirmation";
+    mne::StringList arguments;
+    arguments.push_back(mne::utf8_from_path(mne::executable_dir()) + "/mne_anonymize");
+    arguments.push_back("--in");
+    arguments.push_back(sFileInTest);
+    arguments.push_back("--out");
+    arguments.push_back(sFileOutTest);
+    arguments.push_back("--no-gui");
+    arguments.push_back("--avoid_delete_confirmation");
 
-    Log::info("arguments {}", arguments.join(", ").toStdString());
+    Log::info("arguments {}", mne::join(arguments, ", "));
 
     MNEANONYMIZE::SettingsControllerCl controller(toArgs(arguments));
     controller.run();
-    QVERIFY(QFile::exists(sFileOutTest));
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(sFileOutTest)));
 
     // Asked to delete the input as well: deleted first, then the output takes its name
-    QFile::remove(sFileInTest);
-    QVERIFY(QFile::copy(sFileIn, sFileInTest));
-    arguments << "--delete_input_file_after";
+    std::filesystem::remove(mne::path_from_utf8(sFileInTest));
+    MNE_VERIFY(mne::test::copy_file(sFileIn, sFileInTest));
+    arguments.push_back("--delete_input_file_after");
     MNEANONYMIZE::SettingsControllerCl deletingController(toArgs(arguments));
-    QCOMPARE(deletingController.run(), 0);
-    QVERIFY(QFile::exists(sFileOutTest));
-    QCOMPARE(QDir(tempDir.path()).entryList(QDir::Files).size(), 1);
-    QFile original(sFileIn);
-    QFile anonymized(sFileOutTest);
-    QVERIFY(original.open(QIODevice::ReadOnly) && anonymized.open(QIODevice::ReadOnly));
-    QVERIFY(original.readAll() != anonymized.readAll());
+    MNE_COMPARE(deletingController.run(), 0);
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(sFileOutTest)));
+    MNE_COMPARE(fileNames(tempDir.path()).size(), 1);
+    const std::optional<std::string> original = mne::test::read_file(sFileIn);
+    const std::optional<std::string> anonymized = mne::test::read_file(sFileOutTest);
+    MNE_VERIFY(original.has_value() && anonymized.has_value());
+    MNE_VERIFY(*original != *anonymized);
 
-    QFile::remove(sFileOutTest);
+    std::filesystem::remove(mne::path_from_utf8(sFileOutTest));
 }
 
 //=============================================================================================================
@@ -786,25 +883,25 @@ void TestMneAnonymize::testInPlace()
 void TestMneAnonymize::testDeleteInputFileFails()
 {
     // An input in a folder that refuses deletions stays, and the output is written all the same
-    QTemporaryDir tempDir;
-    QVERIFY(tempDir.isValid());
-    const std::filesystem::path locked = std::filesystem::path(tempDir.path().toStdU16String()) / "locked";
+    mne::TemporaryDirectory tempDir;
+    MNE_VERIFY(tempDir.is_valid());
+    const std::filesystem::path locked = std::filesystem::path(tempDir.path()) / "locked";
     std::filesystem::create_directory(locked);
-    const QString sFileInTest = QString::fromStdU16String((locked / "testing2.fif").u16string());
-    const QString sFileOutTest(tempDir.filePath("testing2_anonymized.fif"));
-    QVERIFY(QFile::copy(sampleRawFile(), sFileInTest));
+    const std::string sFileInTest = mne::utf8_from_path((locked / "testing2.fif"));
+    const std::string sFileOutTest(mne::utf8_from_path(tempDir.file_path("testing2_anonymized.fif")));
+    MNE_VERIFY(mne::test::copy_file(sampleRawFile(), sFileInTest));
     std::filesystem::permissions(locked, std::filesystem::perms::owner_read | std::filesystem::perms::owner_exec);
     const auto unlock = [&locked] {
         std::filesystem::permissions(locked, std::filesystem::perms::owner_all);
     };
     {
         // Administrators (and Windows, where folder permissions do not guard deletions) delete regardless
-        QFile probe(QString::fromStdU16String((locked / "probe").u16string()));
-        if (probe.open(QIODevice::WriteOnly)) {
-            probe.close();
-            probe.remove();
+        const std::filesystem::path probe = locked / "probe";
+        if (std::ofstream(probe).is_open()) {
+            std::error_code error;
+            std::filesystem::remove(probe, error);
             unlock();
-            QSKIP("This account can delete files in a read-only folder.");
+            MNE_SKIP("This account can delete files in a read-only folder.");
         }
     }
 
@@ -812,43 +909,44 @@ void TestMneAnonymize::testDeleteInputFileFails()
         toArgs({"mne_anonymize", "--in", sFileInTest, "--out", sFileOutTest, "--no-gui", "--delete_input_file_after", "--avoid_delete_confirmation"}));
     const int code = controller.run();
     unlock();
-    QCOMPARE(code, 0);
-    QVERIFY(QFile::exists(sFileInTest));
-    QVERIFY(QFile::exists(sFileOutTest));
+    MNE_COMPARE(code, 0);
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(sFileInTest)));
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(sFileOutTest)));
 }
 
 //=============================================================================================================
 
 void TestMneAnonymize::testDefaultAnonymizationOfTags()
 {
-    QTemporaryDir tempDir;
-    const QString sFileIn(copyInputTo(tempDir));
-    QVERIFY(!sFileIn.isEmpty());
-    QString sFileOut(tempDir.filePath("sample_audvis_trunc_raw_anonymized.fif"));
+    mne::TemporaryDirectory tempDir;
+    const std::string sFileIn(copyInputTo(tempDir));
+    MNE_VERIFY(!sFileIn.empty());
+    std::string sFileOut(mne::utf8_from_path(tempDir.file_path("sample_audvis_trunc_raw_anonymized.fif")));
 
     Log::info("\n\n-------------------------testDefaultAnonymizationOfTags-------------------------------------");
-    Log::info("sFileIn {}", sFileIn.toStdString());
+    Log::info("sFileIn {}", sFileIn);
 
-    QStringList arguments;
-    arguments << QCoreApplication::applicationDirPath() + "/mne_anonymize";
-    arguments << "--in" << sFileIn;
-    arguments << "--no-gui";
+    mne::StringList arguments;
+    arguments.push_back(mne::utf8_from_path(mne::executable_dir()) + "/mne_anonymize");
+    arguments.push_back("--in");
+    arguments.push_back(sFileIn);
+    arguments.push_back("--no-gui");
 
-    Log::info("arguments {}", arguments.join(", ").toStdString());
+    Log::info("arguments {}", mne::join(arguments, ", "));
 
     MNEANONYMIZE::SettingsControllerCl controller(toArgs(arguments));
     controller.run();
 
-    auto outStream = std::make_unique<FIFFStream>(sFileOut.toStdU16String());
+    auto outStream = std::make_unique<FIFFStream>(sFileOut);
     if (outStream->open()) {
-        Log::info("output file opened correctly {}", sFileIn.toStdString());
+        Log::info("output file opened correctly {}", sFileIn);
     } else {
-        QFAIL("Output file could not be loaded.");
+        MNE_FAIL("Output file could not be loaded.");
     }
 
     verifyTags(*outStream);
 
-    QFile::remove(sFileOut);
+    std::filesystem::remove(mne::path_from_utf8(sFileOut));
 }
 
 //=============================================================================================================
@@ -856,37 +954,39 @@ void TestMneAnonymize::testDefaultAnonymizationOfTags()
 void TestMneAnonymize::compareBirthdayOffsetOption()
 {
     // Init testing arguments
-    QTemporaryDir tempDir;
-    const QString sFileIn(copyInputTo(tempDir));
-    QVERIFY(!sFileIn.isEmpty());
-    QString sFileOut(tempDir.filePath("sample_audvis_trunc_raw_anonymized.fif"));
+    mne::TemporaryDirectory tempDir;
+    const std::string sFileIn(copyInputTo(tempDir));
+    MNE_VERIFY(!sFileIn.empty());
+    std::string sFileOut(mne::utf8_from_path(tempDir.file_path("sample_audvis_trunc_raw_anonymized.fif")));
 
     Log::info("\n\n-------------------------compareBirthdayOffsetOption-------------------------------------");
-    Log::info("sFileIn {}", sFileIn.toStdString());
-    Log::info("sFileOut {}", sFileOut.toStdString());
+    Log::info("sFileIn {}", sFileIn);
+    Log::info("sFileOut {}", sFileOut);
 
-    QStringList arguments;
-    arguments << QCoreApplication::applicationDirPath() + "/mne_anonymize";
-    arguments << "--in" << sFileIn;
-    arguments << "--subject_birthday_offset" << QString::number(mDaysToOffsetDates);
-    arguments << "--verbose";
-    arguments << "--no-gui";
+    mne::StringList arguments;
+    arguments.push_back(mne::utf8_from_path(mne::executable_dir()) + "/mne_anonymize");
+    arguments.push_back("--in");
+    arguments.push_back(sFileIn);
+    arguments.push_back("--subject_birthday_offset");
+    arguments.push_back(std::to_string(mDaysToOffsetDates));
+    arguments.push_back("--verbose");
+    arguments.push_back("--no-gui");
 
-    Log::info("arguments {}", arguments.join(", ").toStdString());
+    Log::info("arguments {}", mne::join(arguments, ", "));
 
     MNEANONYMIZE::SettingsControllerCl controller(toArgs(arguments));
     controller.run();
 
-    FIFFStream outStream(sFileOut.toStdU16String());
+    FIFFStream outStream(sFileOut);
     if (outStream.open()) {
-        Log::info("output file opened correctly {}", sFileIn.toStdString());
+        Log::info("output file opened correctly {}", sFileIn);
     } else {
-        QFAIL("Output file could not be loaded.");
+        MNE_FAIL("Output file could not be loaded.");
     }
 
     verifyTags(outStream, "SubjBirthdayOffset");
 
-    QFile::remove(sFileOut);
+    std::filesystem::remove(mne::path_from_utf8(sFileOut));
 }
 
 //=============================================================================================================
@@ -894,44 +994,46 @@ void TestMneAnonymize::compareBirthdayOffsetOption()
 void TestMneAnonymize::compareMeasureDateOffsetOption()
 {
     // Init testing arguments
-    QTemporaryDir tempDir;
-    const QString sFileIn(copyInputTo(tempDir));
-    QVERIFY(!sFileIn.isEmpty());
-    QString sFileOut(tempDir.filePath("sample_audvis_trunc_raw_anonymized.fif"));
+    mne::TemporaryDirectory tempDir;
+    const std::string sFileIn(copyInputTo(tempDir));
+    MNE_VERIFY(!sFileIn.empty());
+    std::string sFileOut(mne::utf8_from_path(tempDir.file_path("sample_audvis_trunc_raw_anonymized.fif")));
 
     Log::info("\n\n-------------------------compareMeasureDateOffsetOption-------------------------------------");
-    Log::info("sFileIn {}", sFileIn.toStdString());
-    Log::info("sFileOut {}", sFileOut.toStdString());
+    Log::info("sFileIn {}", sFileIn);
+    Log::info("sFileOut {}", sFileOut);
 
-    QStringList arguments;
-    arguments << QCoreApplication::applicationDirPath() + "/mne_anonymize";
-    arguments << "--in" << sFileIn;
-    arguments << "--measurement_date_offset" << QString::number(mDaysToOffsetDates);
-    arguments << "--verbose";
-    arguments << "--no-gui";
+    mne::StringList arguments;
+    arguments.push_back(mne::utf8_from_path(mne::executable_dir()) + "/mne_anonymize");
+    arguments.push_back("--in");
+    arguments.push_back(sFileIn);
+    arguments.push_back("--measurement_date_offset");
+    arguments.push_back(std::to_string(mDaysToOffsetDates));
+    arguments.push_back("--verbose");
+    arguments.push_back("--no-gui");
 
-    Log::info("arguments {}", arguments.join(", ").toStdString());
+    Log::info("arguments {}", mne::join(arguments, ", "));
 
     MNEANONYMIZE::SettingsControllerCl controller(toArgs(arguments));
     controller.run();
 
 
-    FIFFStream outStream(sFileOut.toStdU16String());
+    FIFFStream outStream(sFileOut);
     if (outStream.open()) {
-        Log::info("output file opened correctly {}", sFileIn.toStdString());
+        Log::info("output file opened correctly {}", sFileIn);
     } else {
-        QFAIL("Output file could not be loaded.");
+        MNE_FAIL("Output file could not be loaded.");
     }
 
     verifyTags(outStream, "MeasDateOffset");
 
-    QFile::remove(sFileOut);
+    std::filesystem::remove(mne::path_from_utf8(sFileOut));
 }
 
 //=============================================================================================================
 
 void TestMneAnonymize::verifyTags(mne::FIFFStream& stream,
-                                  QString testArg)
+                                  std::string testArg)
 {
     FIFFTag pTag;
 
@@ -955,165 +1057,165 @@ void TestMneAnonymize::verifyTags(mne::FIFFStream& stream,
                 FIFFId inId = pTag.to_fiff_id();
 
                 if (testArg != "MeasDateOffset") {
-                    QDateTime inMeasDate(QDateTime::fromSecsSinceEpoch(inId.time.secs, QTimeZone::LocalTime));
+                    const std::int64_t inMeasDate = inId.time.secs;
 
-                    QVERIFY(inMeasDate == mDefaultMeasDate);
-                    QVERIFY(inId.time.secs == static_cast<int32_t>(mDefaultMeasDate.toSecsSinceEpoch()));
-                    QVERIFY(inId.time.usecs == 0);
+                    MNE_VERIFY(inMeasDate == mDefaultMeasDate);
+                    MNE_VERIFY(inId.time.secs == static_cast<int32_t>(mDefaultMeasDate));
+                    MNE_VERIFY(inId.time.usecs == 0);
                 }
 
-                QVERIFY(inId.machid[0] == 0);
-                QVERIFY(inId.machid[1] == 0);
+                MNE_VERIFY(inId.machid[0] == 0);
+                MNE_VERIFY(inId.machid[1] == 0);
 
                 break;
             }
             case FIFF_MEAS_DATE: {
-                QDateTime inMeasDate(QDateTime::fromSecsSinceEpoch(*pTag.to_int(), QTimeZone::LocalTime));
-                QDateTime originalDateInFile(QDate(2002, 12, 3), QTime(14, 1, 10));
+                const std::int64_t inMeasDate = *pTag.to_int();
+                const std::int64_t originalDateInFile = localSecs(2002, 12, 3, 14, 1, 10);
 
-                Log::info("InMeasDate: {}", inMeasDate.toString().toStdString());
-                Log::info("originalDateInFile: {}", originalDateInFile.toString().toStdString());
-                Log::info("days in between: {}", inMeasDate.daysTo(originalDateInFile));
+                Log::info("InMeasDate: {}", inMeasDate);
+                Log::info("originalDateInFile: {}", originalDateInFile);
+                Log::info("days in between: {}", localDaysTo(inMeasDate, originalDateInFile));
                 Log::info("days used as offset: {}", mDaysToOffsetDates);
 
                 if (testArg == "MeasDateOffset") {
-                    QVERIFY(inMeasDate.daysTo(originalDateInFile) == mDaysToOffsetDates);
+                    MNE_VERIFY(localDaysTo(inMeasDate, originalDateInFile) == mDaysToOffsetDates);
                 } else {
-                    QVERIFY(inMeasDate == mDefaultMeasDate);
+                    MNE_VERIFY(inMeasDate == mDefaultMeasDate);
                 }
 
                 break;
             }
             case FIFF_COMMENT: {
-                if (m_pBlockTypeList->first() == FIFFB_MEAS_INFO) {
-                    QString defaultComment("mne_anonymize");
-                    QString anonInfoComment = QString::fromStdString(pTag.to_string());
-                    QVERIFY(anonInfoComment == defaultComment);
+                if (m_pBlockTypeList->front() == FIFFB_MEAS_INFO) {
+                    std::string defaultComment("mne_anonymize");
+                    std::string anonInfoComment = pTag.to_string();
+                    MNE_VERIFY(anonInfoComment == defaultComment);
                 }
 
                 break;
             }
             case FIFF_EXPERIMENTER: {
-                QString defaultComment("mne_anonymize");
-                QString anonFiffExperimenter = QString::fromStdString(pTag.to_string());
-                QVERIFY(anonFiffExperimenter == defaultComment);
+                std::string defaultComment("mne_anonymize");
+                std::string anonFiffExperimenter = pTag.to_string();
+                MNE_VERIFY(anonFiffExperimenter == defaultComment);
 
                 break;
             }
             case FIFF_SUBJ_ID: {
                 fiff_int_t intAnnonSubjId(*pTag.to_int());
-                QVERIFY(intAnnonSubjId == 0);
+                MNE_VERIFY(intAnnonSubjId == 0);
 
                 break;
             }
             case FIFF_SUBJ_FIRST_NAME: {
-                QString defaultComment("mne_anonymize");
-                QString anonSubjFirstName = QString::fromStdString(pTag.to_string());
-                QVERIFY(anonSubjFirstName == defaultComment);
+                std::string defaultComment("mne_anonymize");
+                std::string anonSubjFirstName = pTag.to_string();
+                MNE_VERIFY(anonSubjFirstName == defaultComment);
 
                 break;
             }
             case FIFF_SUBJ_MIDDLE_NAME: {
-                QString defaultComment("mne_anonymize");
-                QString anonSubjMiddleName = QString::fromStdString(pTag.to_string());
-                QVERIFY(anonSubjMiddleName == defaultComment);
+                std::string defaultComment("mne_anonymize");
+                std::string anonSubjMiddleName = pTag.to_string();
+                MNE_VERIFY(anonSubjMiddleName == defaultComment);
 
                 break;
             }
             case FIFF_SUBJ_LAST_NAME: {
-                QString defaultComment("mne_anonymize");
-                QString anonSubjLastName = QString::fromStdString(pTag.to_string());
-                QVERIFY(anonSubjLastName == defaultComment);
+                std::string defaultComment("mne_anonymize");
+                std::string anonSubjLastName = pTag.to_string();
+                MNE_VERIFY(anonSubjLastName == defaultComment);
 
                 break;
             }
             case FIFF_SUBJ_BIRTH_DAY: {
-                QDate defaultDate(QDate(2000, 1, 1));
-                QDate inBirthday(QDate::fromJulianDay(*pTag.to_julian()));
-                QDate offSetBirtday(defaultDate.addDays(-35));
+                const std::int64_t defaultDate = julianDay(2000, 1, 1);
+                const std::int64_t inBirthday = *pTag.to_julian();
+                const std::int64_t offSetBirtday = defaultDate - 35;
 
                 if (testArg == "SubjBirthdayOffset") {
-                    QVERIFY(defaultDate == offSetBirtday);
+                    MNE_VERIFY(defaultDate == offSetBirtday);
                 } else {
-                    QVERIFY(defaultDate == inBirthday);
+                    MNE_VERIFY(defaultDate == inBirthday);
                 }
 
                 break;
             }
             case FIFF_SUBJ_SEX: {
                 fiff_int_t intAnonSubjSex(*pTag.to_int());
-                QVERIFY(intAnonSubjSex == 0);
+                MNE_VERIFY(intAnonSubjSex == 0);
 
                 break;
             }
             case FIFF_SUBJ_HAND: {
                 fiff_int_t intAnonSubjHand(*pTag.to_int());
-                QVERIFY(intAnonSubjHand == 0);
+                MNE_VERIFY(intAnonSubjHand == 0);
 
                 break;
             }
             case FIFF_SUBJ_WEIGHT: {
                 if (testArg == "BruteMode") {
                     fiff_int_t intAnonSubjWeight(*pTag.to_int());
-                    QVERIFY(intAnonSubjWeight == 0);
+                    MNE_VERIFY(intAnonSubjWeight == 0);
                 }
                 break;
             }
             case FIFF_SUBJ_HEIGHT: {
                 if (testArg == "BruteMode") {
                     fiff_int_t intAnonSubjHeight(*pTag.to_int());
-                    QVERIFY(intAnonSubjHeight == 0);
+                    MNE_VERIFY(intAnonSubjHeight == 0);
                 }
                 break;
             }
             case FIFF_SUBJ_COMMENT: {
-                QString defaultComment("mne_anonymize");
-                QString anonSubjComment = QString::fromStdString(pTag.to_string());
-                QVERIFY(anonSubjComment == defaultComment);
+                std::string defaultComment("mne_anonymize");
+                std::string anonSubjComment = pTag.to_string();
+                MNE_VERIFY(anonSubjComment == defaultComment);
 
                 break;
             }
             case FIFF_SUBJ_HIS_ID: {
-                QString defaultComment("mne_anonymize");
-                QString anonSubjHis = QString::fromStdString(pTag.to_string());
-                QVERIFY(anonSubjHis == defaultComment);
+                std::string defaultComment("mne_anonymize");
+                std::string anonSubjHis = pTag.to_string();
+                MNE_VERIFY(anonSubjHis == defaultComment);
                 break;
             }
             case FIFF_PROJ_ID: {
                 if (testArg == "BruteMode") {
                     fiff_int_t intAnonProjId(*pTag.to_int());
-                    QVERIFY(intAnonProjId == 0);
+                    MNE_VERIFY(intAnonProjId == 0);
                 }
                 break;
             }
             case FIFF_PROJ_NAME: {
                 if (testArg == "BruteMode") {
-                    QString defaultComment("mne_anonymize");
-                    QString intAnonProjName = QString::fromStdString(pTag.to_string());
-                    QVERIFY(intAnonProjName == defaultComment);
+                    std::string defaultComment("mne_anonymize");
+                    std::string intAnonProjName = pTag.to_string();
+                    MNE_VERIFY(intAnonProjName == defaultComment);
                 }
                 break;
             }
             case FIFF_PROJ_AIM: {
                 if (testArg == "BruteMode") {
-                    QString defaultComment("mne_anonymize");
-                    QString intAnonProjAim = QString::fromStdString(pTag.to_string());
-                    QVERIFY(intAnonProjAim == defaultComment);
+                    std::string defaultComment("mne_anonymize");
+                    std::string intAnonProjAim = pTag.to_string();
+                    MNE_VERIFY(intAnonProjAim == defaultComment);
                 }
                 break;
             }
             case FIFF_PROJ_PERSONS: {
-                QString defaultComment("mne_anonymize");
-                QString intAnonProjPersons = QString::fromStdString(pTag.to_string());
-                QVERIFY(intAnonProjPersons == defaultComment);
+                std::string defaultComment("mne_anonymize");
+                std::string intAnonProjPersons = pTag.to_string();
+                MNE_VERIFY(intAnonProjPersons == defaultComment);
 
                 break;
             }
             case FIFF_PROJ_COMMENT: {
                 if (testArg == "BruteMode") {
-                    QString defaultComment("mne_anonymize");
-                    QString intAnonProjComment(QString::fromStdString(pTag.to_string()));
-                    QVERIFY(intAnonProjComment == defaultComment);
+                    std::string defaultComment("mne_anonymize");
+                    std::string intAnonProjComment(pTag.to_string());
+                    MNE_VERIFY(intAnonProjComment == defaultComment);
                 }
                 break;
             }
@@ -1146,90 +1248,90 @@ void TestMneAnonymize::cleanupTestCase()
 void TestMneAnonymize::testMnePythonOracleDefault()
 {
     // The fields MNE-Python's Raw.anonymize() clears or replaces, read back from the files both tools write
-    const QJsonObject json = oracle();
-    QVERIFY(!json.isEmpty());
-    const QJsonObject input = json["input"].toObject();
-    const QJsonObject expected = json["default"].toObject();
-    const QJsonObject expectedSubject = expected["subject_info"].toObject();
-    const QJsonObject inputSubject = input["subject_info"].toObject();
+    const mne::JSONObject json = oracle();
+    MNE_VERIFY(!json.empty());
+    const mne::JSONObject input = json["input"].to_object();
+    const mne::JSONObject expected = json["default"].to_object();
+    const mne::JSONObject expectedSubject = expected["subject_info"].to_object();
+    const mne::JSONObject inputSubject = input["subject_info"].to_object();
 
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString fileIn = dir.filePath("phi_raw.fif");
-    const QString fileOut = dir.filePath("anonymized_raw.fif");
-    QVERIFY(QFile::copy(dataPath("phi_raw.fif"), fileIn));
-    QString log;
-    QVERIFY2(runTool({"--in", fileIn, "--out", fileOut}, &log) == 0, qPrintable(log));
+    mne::TemporaryDirectory dir;
+    MNE_VERIFY(dir.is_valid());
+    const std::string fileIn = mne::utf8_from_path(dir.file_path("phi_raw.fif"));
+    const std::string fileOut = mne::utf8_from_path(dir.file_path("anonymized_raw.fif"));
+    MNE_VERIFY(mne::test::copy_file(dataPath("phi_raw.fif"), fileIn));
+    std::string log;
+    MNE_VERIFY2(runTool({"--in", fileIn, "--out", fileOut}, &log) == 0, log);
     const std::optional<FiffContent> in = readContent(fileIn);
     const std::optional<FiffContent> out = readContent(fileOut);
-    QVERIFY(in && out);
+    MNE_VERIFY(in && out);
 
     // As MNE-Python
-    QCOMPARE(out->text(FIFFB_MEAS_INFO, FIFF_EXPERIMENTER), expected["experimenter"].toString());
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_ID), std::vector<fiff_int_t>{expectedSubject["id"].toInt()});
-    QCOMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_FIRST_NAME), expectedSubject["first_name"].toString());
-    QCOMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_LAST_NAME), expectedSubject["last_name"].toString());
-    const QJsonObject expectedDevice = expected["device_info"].toObject();
-    QCOMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_TYPE), expectedDevice["type"].toString());
-    QCOMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_MODEL), expectedDevice["model"].toString());
-    QCOMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_SERIAL), expectedDevice["serial"].toString());
-    QCOMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_SITE), expectedDevice["site"].toString());
-    const QJsonObject expectedHelium = expected["helium_info"].toObject();
-    QCOMPARE(out->text(kFiffbHelium, kFiffOrigFileGuid), expectedHelium["orig_file_guid"].toString());
-    QCOMPARE(out->values<float>(kFiffbHelium, kFiffHeLevelRaw), std::vector<float>{static_cast<float>(expectedHelium["he_level_raw"].toDouble())});
-    const QJsonObject expectedMeasId = expected["meas_id"].toObject();
+    MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_EXPERIMENTER), expected["experimenter"].to_std_string());
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_ID), std::vector<fiff_int_t>{expectedSubject["id"].to_int()});
+    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_FIRST_NAME), expectedSubject["first_name"].to_std_string());
+    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_LAST_NAME), expectedSubject["last_name"].to_std_string());
+    const mne::JSONObject expectedDevice = expected["device_info"].to_object();
+    MNE_COMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_TYPE), expectedDevice["type"].to_std_string());
+    MNE_COMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_MODEL), expectedDevice["model"].to_std_string());
+    MNE_COMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_SERIAL), expectedDevice["serial"].to_std_string());
+    MNE_COMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_SITE), expectedDevice["site"].to_std_string());
+    const mne::JSONObject expectedHelium = expected["helium_info"].to_object();
+    MNE_COMPARE(out->text(kFiffbHelium, kFiffOrigFileGuid), expectedHelium["orig_file_guid"].to_std_string());
+    MNE_COMPARE(out->values<float>(kFiffbHelium, kFiffHeLevelRaw), std::vector<float>{static_cast<float>(expectedHelium["he_level_raw"].to_double())});
+    const mne::JSONObject expectedMeasId = expected["meas_id"].to_object();
     const std::vector<fiff_int_t> measId = out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_PARENT_BLOCK_ID, 5);
-    QCOMPARE(measId.size(), std::size_t{5});
-    QCOMPARE(measId[0], expectedMeasId["version"].toInt());
-    QCOMPARE(measId[1], expectedMeasId["machid"].toArray()[0].toInt());
-    QCOMPARE(measId[2], expectedMeasId["machid"].toArray()[1].toInt());
+    MNE_COMPARE(measId.size(), std::size_t{5});
+    MNE_COMPARE(measId[0], expectedMeasId["version"].to_int());
+    MNE_COMPARE(measId[1], expectedMeasId["machid"].to_array()[0].to_int());
+    MNE_COMPARE(measId[2], expectedMeasId["machid"].to_array()[1].to_int());
     const std::vector<fiff_int_t> measDate = out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_MEAS_DATE, 2);
-    QCOMPARE(measDate.size(), std::size_t{2});
-    QCOMPARE(measDate[1], expected["meas_date"].toArray()[1].toInt());
-    QCOMPARE(static_cast<qsizetype>(out->digPoints.size()), expected["dig"].toArray().size());
-    QCOMPARE(out->digPoints.size(), in->digPoints.size());
+    MNE_COMPARE(measDate.size(), std::size_t{2});
+    MNE_COMPARE(measDate[1], expected["meas_date"].to_array()[1].to_int());
+    MNE_COMPARE(static_cast<std::size_t>(out->digPoints.size()), expected["dig"].to_array().size());
+    MNE_COMPARE(out->digPoints.size(), in->digPoints.size());
     for (std::size_t i = 0; i < in->digPoints.size(); ++i) {
-        QVERIFY(sameData(out->digPoints[i], in->digPoints[i]));
+        MNE_VERIFY(sameData(out->digPoints[i], in->digPoints[i]));
     }
-    QVERIFY(!in->buffers.empty());
-    QCOMPARE(out->buffers.size(), in->buffers.size());
+    MNE_VERIFY(!in->buffers.empty());
+    MNE_COMPARE(out->buffers.size(), in->buffers.size());
     for (std::size_t i = 0; i < in->buffers.size(); ++i) {
-        QVERIFY(sameData(out->buffers[i], in->buffers[i]));
+        MNE_VERIFY(sameData(out->buffers[i], in->buffers[i]));
     }
     // The annotations move with the measurement date, as Raw.anonymize() keeps them synchronized
-    QCOMPARE(out->values<double>(FIFFB_MNE_ANNOTATIONS, FIFF_MEAS_DATE, 2),
-             (std::vector<double>{static_cast<double>(measDate[0]), 0.0}));
+    MNE_COMPARE(out->values<double>(FIFFB_MNE_ANNOTATIONS, FIFF_MEAS_DATE, 2),
+                (std::vector<double>{static_cast<double>(measDate[0]), 0.0}));
 
     // mne_anonymize's conventions where they differ from MNE-Python's: a fixed date of 2000-01-01 01:01:00 (local
     // time) for every date and ID instead of a shift that moves the measurement to 2000-01-01 00:00:00 UTC
-    QCOMPARE(measDate[0], expected["meas_date"].toArray()[0].toInt() + 3660);
-    QCOMPARE(measDate[0], kDefaultMeasSecs);
-    QCOMPARE(measId[3], kDefaultMeasSecs);
-    QVERIFY(expectedMeasId["secs"].toInt() != kDefaultMeasSecs);
-    QCOMPARE(measId[4], 0);
-    QCOMPARE(out->values<fiff_int_t>(kFiffbHelium, FIFF_MEAS_DATE, 2), (std::vector<fiff_int_t>{kDefaultMeasSecs, 0}));
-    QVERIFY(expectedHelium["meas_date"].toArray()[0].toInt() != kDefaultMeasSecs);
+    MNE_COMPARE(measDate[0], expected["meas_date"].to_array()[0].to_int() + 3660);
+    MNE_COMPARE(measDate[0], kDefaultMeasSecs);
+    MNE_COMPARE(measId[3], kDefaultMeasSecs);
+    MNE_VERIFY(expectedMeasId["secs"].to_int() != kDefaultMeasSecs);
+    MNE_COMPARE(measId[4], 0);
+    MNE_COMPARE(out->values<fiff_int_t>(kFiffbHelium, FIFF_MEAS_DATE, 2), (std::vector<fiff_int_t>{kDefaultMeasSecs, 0}));
+    MNE_VERIFY(expectedHelium["meas_date"].to_array()[0].to_int() != kDefaultMeasSecs);
     // MNE-Python writes a new file ID when it saves a file
-    QCOMPARE(out->values<fiff_int_t>(0, FIFF_FILE_ID, 5),
-             (std::vector<fiff_int_t>{input["file_id"].toObject()["version"].toInt(), 0, 0, kDefaultMeasSecs, 0}));
+    MNE_COMPARE(out->values<fiff_int_t>(0, FIFF_FILE_ID, 5),
+                (std::vector<fiff_int_t>{input["file_id"].to_object()["version"].to_int(), 0, 0, kDefaultMeasSecs, 0}));
     // ... a birthday of 2000-01-01 instead of one shifted with the measurement date, which keeps the age
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_BIRTH_DAY), std::vector<fiff_int_t>{kJulianDay2000});
-    QVERIFY(expectedSubject["birthday"].toInt() != kJulianDay2000);
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_BIRTH_DAY), std::vector<fiff_int_t>{kJulianDay2000});
+    MNE_VERIFY(expectedSubject["birthday"].to_int() != kJulianDay2000);
     // ... other replacement texts
-    QCOMPARE(out->text(FIFFB_MEAS_INFO, FIFF_COMMENT), QString("mne_anonymize"));
-    QCOMPARE(expected["description"].toString(), QString("Anonymized using a time shift to preserve age at acquisition"));
-    QCOMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_HIS_ID), QString("mne_anonymize"));
-    QCOMPARE(expectedSubject["his_id"].toString(), QString("0"));
-    QCOMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_MIDDLE_NAME), QString("mne"));
-    QCOMPARE(expectedSubject["middle_name"].toString(), QString("mne_anonymize"));
+    MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_COMMENT), std::string("mne_anonymize"));
+    MNE_COMPARE(expected["description"].to_std_string(), std::string("Anonymized using a time shift to preserve age at acquisition"));
+    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_HIS_ID), std::string("mne_anonymize"));
+    MNE_COMPARE(expectedSubject["his_id"].to_std_string(), std::string("0"));
+    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_MIDDLE_NAME), std::string("mne"));
+    MNE_COMPARE(expectedSubject["middle_name"].to_std_string(), std::string("mne_anonymize"));
     // ... sex, handedness, weight, height and the project only with --brute, and the UTC offset is kept
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_SEX), std::vector<fiff_int_t>{inputSubject["sex"].toInt()});
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_HAND), std::vector<fiff_int_t>{inputSubject["hand"].toInt()});
-    QCOMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_WEIGHT), std::vector<float>{static_cast<float>(inputSubject["weight"].toDouble())});
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_PROJ_ID), std::vector<fiff_int_t>{input["proj_id"].toInt()});
-    QCOMPARE(out->text(FIFFB_MEAS_INFO, FIFF_PROJ_NAME), input["proj_name"].toString());
-    QCOMPARE(out->text(FIFFB_MEAS_INFO, FIFF_UTC_OFFSET), input["utc_offset"].toString());
-    QVERIFY(expected["utc_offset"].isNull());
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_SEX), std::vector<fiff_int_t>{inputSubject["sex"].to_int()});
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_HAND), std::vector<fiff_int_t>{inputSubject["hand"].to_int()});
+    MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_WEIGHT), std::vector<float>{static_cast<float>(inputSubject["weight"].to_double())});
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_PROJ_ID), std::vector<fiff_int_t>{input["proj_id"].to_int()});
+    MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_PROJ_NAME), input["proj_name"].to_std_string());
+    MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_UTC_OFFSET), input["utc_offset"].to_std_string());
+    MNE_VERIFY(expected["utc_offset"].is_null());
 }
 
 //=============================================================================================================
@@ -1237,108 +1339,108 @@ void TestMneAnonymize::testMnePythonOracleDefault()
 void TestMneAnonymize::testMnePythonOracleDaysback()
 {
     // Raw.anonymize(daysback=35) shifts the measurement and the birthday by 35 days, as --mdo 35 --sbo 35 do
-    const QJsonObject json = oracle();
-    QVERIFY(!json.isEmpty());
-    const QJsonObject expected = json["daysback"].toObject();
-    const QJsonObject expectedSubject = expected["subject_info"].toObject();
-    const QString days = QString::number(expected["days"].toInt());
+    const mne::JSONObject json = oracle();
+    MNE_VERIFY(!json.empty());
+    const mne::JSONObject expected = json["daysback"].to_object();
+    const mne::JSONObject expectedSubject = expected["subject_info"].to_object();
+    const std::string days = std::to_string(expected["days"].to_int());
 
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString fileIn = dir.filePath("phi_raw.fif");
-    const QString fileOut = dir.filePath("anonymized_raw.fif");
-    QVERIFY(QFile::copy(dataPath("phi_raw.fif"), fileIn));
-    QString log;
-    QVERIFY2(runTool({"--in", fileIn, "--out", fileOut, "--mdo", days, "--sbo", days, "--brute"}, &log) == 0, qPrintable(log));
+    mne::TemporaryDirectory dir;
+    MNE_VERIFY(dir.is_valid());
+    const std::string fileIn = mne::utf8_from_path(dir.file_path("phi_raw.fif"));
+    const std::string fileOut = mne::utf8_from_path(dir.file_path("anonymized_raw.fif"));
+    MNE_VERIFY(mne::test::copy_file(dataPath("phi_raw.fif"), fileIn));
+    std::string log;
+    MNE_VERIFY2(runTool({"--in", fileIn, "--out", fileOut, "--mdo", days, "--sbo", days, "--brute"}, &log) == 0, log);
     const std::optional<FiffContent> out = readContent(fileOut);
-    QVERIFY(out);
+    MNE_VERIFY(out);
 
-    const QJsonArray expectedMeasDate = expected["meas_date"].toArray();
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_MEAS_DATE, 2),
-             (std::vector<fiff_int_t>{expectedMeasDate[0].toInt(), expectedMeasDate[1].toInt()}));
-    QCOMPARE(out->values<double>(FIFFB_MNE_ANNOTATIONS, FIFF_MEAS_DATE, 2),
-             (std::vector<double>{expectedMeasDate[0].toDouble(), expectedMeasDate[1].toDouble()}));
-    const QJsonArray expectedHeliumDate = expected["helium_info"].toObject()["meas_date"].toArray();
-    QCOMPARE(out->values<fiff_int_t>(kFiffbHelium, FIFF_MEAS_DATE, 2),
-             (std::vector<fiff_int_t>{expectedHeliumDate[0].toInt(), expectedHeliumDate[1].toInt()}));
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_BIRTH_DAY), std::vector<fiff_int_t>{expectedSubject["birthday"].toInt()});
-    const QJsonObject expectedMeasId = expected["meas_id"].toObject();
+    const mne::JSONArray expectedMeasDate = expected["meas_date"].to_array();
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_MEAS_DATE, 2),
+                (std::vector<fiff_int_t>{expectedMeasDate[0].to_int(), expectedMeasDate[1].to_int()}));
+    MNE_COMPARE(out->values<double>(FIFFB_MNE_ANNOTATIONS, FIFF_MEAS_DATE, 2),
+                (std::vector<double>{expectedMeasDate[0].to_double(), expectedMeasDate[1].to_double()}));
+    const mne::JSONArray expectedHeliumDate = expected["helium_info"].to_object()["meas_date"].to_array();
+    MNE_COMPARE(out->values<fiff_int_t>(kFiffbHelium, FIFF_MEAS_DATE, 2),
+                (std::vector<fiff_int_t>{expectedHeliumDate[0].to_int(), expectedHeliumDate[1].to_int()}));
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_BIRTH_DAY), std::vector<fiff_int_t>{expectedSubject["birthday"].to_int()});
+    const mne::JSONObject expectedMeasId = expected["meas_id"].to_object();
     const std::vector<fiff_int_t> measId = out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_PARENT_BLOCK_ID, 5);
-    QCOMPARE(measId.size(), std::size_t{5});
-    QCOMPARE(measId[1], expectedMeasId["machid"].toArray()[0].toInt());
-    QCOMPARE(measId[3], expectedMeasId["secs"].toInt());
+    MNE_COMPARE(measId.size(), std::size_t{5});
+    MNE_COMPARE(measId[1], expectedMeasId["machid"].to_array()[0].to_int());
+    MNE_COMPARE(measId[3], expectedMeasId["secs"].to_int());
     // mne_anonymize clears the microseconds of the IDs, MNE-Python keeps them
-    QCOMPARE(measId[4], 0);
-    QVERIFY(expectedMeasId["usecs"].toInt() != 0);
+    MNE_COMPARE(measId[4], 0);
+    MNE_VERIFY(expectedMeasId["usecs"].to_int() != 0);
 
     // With --brute, as MNE-Python; MNE-Python removes the handedness, which has no "unknown", mne_anonymize writes 0
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_SEX), std::vector<fiff_int_t>{expectedSubject["sex"].toInt()});
-    QCOMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_WEIGHT), std::vector<float>{static_cast<float>(expectedSubject["weight"].toDouble())});
-    QCOMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_HEIGHT), std::vector<float>{static_cast<float>(expectedSubject["height"].toDouble())});
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_PROJ_ID), std::vector<fiff_int_t>{expected["proj_id"].toInt()});
-    QCOMPARE(out->text(FIFFB_MEAS_INFO, FIFF_PROJ_NAME), expected["proj_name"].toString());
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_HAND), std::vector<fiff_int_t>{0});
-    QVERIFY(!expectedSubject.contains("hand"));
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_SEX), std::vector<fiff_int_t>{expectedSubject["sex"].to_int()});
+    MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_WEIGHT), std::vector<float>{static_cast<float>(expectedSubject["weight"].to_double())});
+    MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_HEIGHT), std::vector<float>{static_cast<float>(expectedSubject["height"].to_double())});
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_PROJ_ID), std::vector<fiff_int_t>{expected["proj_id"].to_int()});
+    MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_PROJ_NAME), expected["proj_name"].to_std_string());
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_HAND), std::vector<fiff_int_t>{0});
+    MNE_VERIFY(!expectedSubject.contains("hand"));
 }
 
 //=============================================================================================================
 
 void TestMneAnonymize::testAllTagsBruteVerbose()
 {
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString fileIn = dir.filePath("all_tags.fif");
-    const QString fileOut = dir.filePath("all_tags_out.fif");
-    QVERIFY(writeAllTagsFile(fileIn));
-    QString log;
-    QVERIFY2(runTool({"--in", fileIn, "--out", fileOut, "--brute", "--verbose", "--mne_environment", "--his", "HIS-NEW"}, &log) == 0,
-             qPrintable(log));
+    mne::TemporaryDirectory dir;
+    MNE_VERIFY(dir.is_valid());
+    const std::string fileIn = mne::utf8_from_path(dir.file_path("all_tags.fif"));
+    const std::string fileOut = mne::utf8_from_path(dir.file_path("all_tags_out.fif"));
+    MNE_VERIFY(writeAllTagsFile(fileIn));
+    std::string log;
+    MNE_VERIFY2(runTool({"--in", fileIn, "--out", fileOut, "--brute", "--verbose", "--mne_environment", "--his", "HIS-NEW"}, &log) == 0,
+                log);
     const std::optional<FiffContent> out = readContent(fileOut);
-    QVERIFY(out);
+    MNE_VERIFY(out);
 
-    const QString anon("mne_anonymize");
-    QCOMPARE(out->text(FIFFB_MEAS, FIFF_COMMENT), QString("comment outside the measurement info"));
-    QCOMPARE(out->text(FIFFB_MEAS_INFO, FIFF_COMMENT), anon);
-    QCOMPARE(out->text(FIFFB_MEAS_INFO, FIFF_EXPERIMENTER), anon);
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_MEAS_DATE, 2), (std::vector<fiff_int_t>{kDefaultMeasSecs, 0}));
+    const std::string anon("mne_anonymize");
+    MNE_COMPARE(out->text(FIFFB_MEAS, FIFF_COMMENT), std::string("comment outside the measurement info"));
+    MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_COMMENT), anon);
+    MNE_COMPARE(out->text(FIFFB_MEAS_INFO, FIFF_EXPERIMENTER), anon);
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_MEAS_DATE, 2), (std::vector<fiff_int_t>{kDefaultMeasSecs, 0}));
     // A subject ID stored as a float cannot be read and is copied as it is
-    QCOMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_ID), std::vector<float>{7.0f});
-    QVERIFY(log.contains("Tag 400 has the unexpected data type 4"));
-    QCOMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_FIRST_NAME), anon);
-    QCOMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_MIDDLE_NAME), QString("mne"));
-    QCOMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_LAST_NAME), anon);
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_BIRTH_DAY), std::vector<fiff_int_t>{kJulianDay2000});
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_SEX), std::vector<fiff_int_t>{0});
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_HAND), std::vector<fiff_int_t>{0});
-    QCOMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_WEIGHT), std::vector<float>{0.0f});
-    QCOMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_HEIGHT), std::vector<float>{0.0f});
-    QCOMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_COMMENT), anon);
-    QCOMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_HIS_ID), QString("HIS-NEW"));
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_PROJECT, FIFF_PROJ_ID), std::vector<fiff_int_t>{0});
-    QCOMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_NAME), anon);
-    QCOMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_AIM), anon);
-    QCOMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_PERSONS), anon);
-    QCOMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_COMMENT), anon);
-    QCOMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_SERIAL), anon);
-    QCOMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_SITE), anon);
-    QCOMPARE(out->text(FIFFB_MNE_ENV, FIFF_MNE_ENV_WORKING_DIR), anon);
-    QCOMPARE(out->text(FIFFB_MNE_ENV, FIFF_MNE_ENV_COMMAND_LINE), anon);
+    MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_ID), std::vector<float>{7.0f});
+    MNE_VERIFY(log.contains("Tag 400 has the unexpected data type 4"));
+    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_FIRST_NAME), anon);
+    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_MIDDLE_NAME), std::string("mne"));
+    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_LAST_NAME), anon);
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_BIRTH_DAY), std::vector<fiff_int_t>{kJulianDay2000});
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_SEX), std::vector<fiff_int_t>{0});
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_HAND), std::vector<fiff_int_t>{0});
+    MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_WEIGHT), std::vector<float>{0.0f});
+    MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_HEIGHT), std::vector<float>{0.0f});
+    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_COMMENT), anon);
+    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_HIS_ID), std::string("HIS-NEW"));
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_PROJECT, FIFF_PROJ_ID), std::vector<fiff_int_t>{0});
+    MNE_COMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_NAME), anon);
+    MNE_COMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_AIM), anon);
+    MNE_COMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_PERSONS), anon);
+    MNE_COMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_COMMENT), anon);
+    MNE_COMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_SERIAL), anon);
+    MNE_COMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_SITE), anon);
+    MNE_COMPARE(out->text(FIFFB_MNE_ENV, FIFF_MNE_ENV_WORKING_DIR), anon);
+    MNE_COMPARE(out->text(FIFFB_MNE_ENV, FIFF_MNE_ENV_COMMAND_LINE), anon);
     // MRI data is copied unchanged, with a warning
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_MRI_SLICE, FIFF_MRI_PIXEL_DATA, 4), (std::vector<fiff_int_t>{1, 2, 3, 4}));
-    QVERIFY(log.contains("Warning: The input fif file contains MRI data."));
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_MRI_SLICE, FIFF_MRI_PIXEL_DATA, 4), (std::vector<fiff_int_t>{1, 2, 3, 4}));
+    MNE_VERIFY(log.contains("Warning: The input fif file contains MRI data."));
 
     // The verbose log names every change; bytes that are not UTF-8 are shown as U+FFFD, as QString::fromUtf8 does
-    QVERIFY(log.contains(QString::fromUtf8("Subject last name changed: D\xC3\xB6\xEF\xBF\xBD"
-                                           "e -> mne_anonymize")));
-    QVERIFY(log.contains("Measurement date changed: 04.03.2021 05:06:07.000"));
-    QVERIFY(log.contains("01.01.2000 01:01:00.000"));
-    QVERIFY(log.contains("Subject birthday date changed:  -> 01.01.2000"));
-    QVERIFY(log.contains("Subject sex changed: invalid-code -> unknown"));
-    QVERIFY(log.contains("Subject handedness changed: invalid-code -> unknown"));
-    QVERIFY(log.contains("Subject weight changed: 61.5 -> 0"));
-    QVERIFY(log.contains("Device site changed: Example Hospital -> mne_anonymize"));
-    QVERIFY(log.contains("MNE command line info changed: mne_process_raw --raw jane.fif -> mne_anonymize"));
-    QVERIFY(log.contains("MNE Anonymize finished correctly: all_tags.fif -> all_tags_out.fif"));
+    MNE_VERIFY(log.contains(std::string("Subject last name changed: D\xC3\xB6\xEF\xBF\xBD"
+                                        "e -> mne_anonymize")));
+    MNE_VERIFY(log.contains("Measurement date changed: 04.03.2021 05:06:07.000"));
+    MNE_VERIFY(log.contains("01.01.2000 01:01:00.000"));
+    MNE_VERIFY(log.contains("Subject birthday date changed:  -> 01.01.2000"));
+    MNE_VERIFY(log.contains("Subject sex changed: invalid-code -> unknown"));
+    MNE_VERIFY(log.contains("Subject handedness changed: invalid-code -> unknown"));
+    MNE_VERIFY(log.contains("Subject weight changed: 61.5 -> 0"));
+    MNE_VERIFY(log.contains("Device site changed: Example Hospital -> mne_anonymize"));
+    MNE_VERIFY(log.contains("MNE command line info changed: mne_process_raw --raw jane.fif -> mne_anonymize"));
+    MNE_VERIFY(log.contains("MNE Anonymize finished correctly: all_tags.fif -> all_tags_out.fif"));
 }
 
 //=============================================================================================================
@@ -1347,132 +1449,132 @@ void TestMneAnonymize::testAllTagsDefaultsAndInvalidDates()
 {
     // Without --brute and --mne_environment the subject's sex, handedness, weight and height, the project's ID, name,
     // aim and comment and the MNE environment are kept; an invalid date writes 0
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString fileIn = dir.filePath("all_tags.fif");
-    const QString fileOut = dir.filePath("all_tags_out.fif");
-    QVERIFY(writeAllTagsFile(fileIn));
-    QString log;
-    QVERIFY2(runTool({"--in", fileIn, "--out", fileOut, "--md", "31022001", "--sb", "99999999", "--silent"}, &log) == 0, qPrintable(log));
+    mne::TemporaryDirectory dir;
+    MNE_VERIFY(dir.is_valid());
+    const std::string fileIn = mne::utf8_from_path(dir.file_path("all_tags.fif"));
+    const std::string fileOut = mne::utf8_from_path(dir.file_path("all_tags_out.fif"));
+    MNE_VERIFY(writeAllTagsFile(fileIn));
+    std::string log;
+    MNE_VERIFY2(runTool({"--in", fileIn, "--out", fileOut, "--md", "31022001", "--sb", "99999999", "--silent"}, &log) == 0, log);
     const std::optional<FiffContent> out = readContent(fileOut);
-    QVERIFY(out);
-    QVERIFY(!log.contains("MNE Anonymize finished correctly"));
+    MNE_VERIFY(out);
+    MNE_VERIFY(!log.contains("MNE Anonymize finished correctly"));
 
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_MEAS_DATE, 2), (std::vector<fiff_int_t>{0, 0}));
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_BIRTH_DAY), std::vector<fiff_int_t>{0});
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_SEX), std::vector<fiff_int_t>{7});
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_HAND), std::vector<fiff_int_t>{9});
-    QCOMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_WEIGHT), std::vector<float>{61.5f});
-    QCOMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_HEIGHT), std::vector<float>{172.0f});
-    QCOMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_HIS_ID), QString("mne_anonymize"));
-    QCOMPARE(out->values<fiff_int_t>(FIFFB_PROJECT, FIFF_PROJ_ID), std::vector<fiff_int_t>{42});
-    QCOMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_NAME), QString("Secret project"));
-    QCOMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_AIM), QString("Find Jane"));
-    QCOMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_PERSONS), QString("mne_anonymize"));
-    QCOMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_COMMENT), QString("Pilot"));
-    QCOMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_SERIAL), QString("mne_anonymize"));
-    QCOMPARE(out->text(FIFFB_MNE_ENV, FIFF_MNE_ENV_WORKING_DIR), QString("/home/jane"));
-    QCOMPARE(out->text(FIFFB_MNE_ENV, FIFF_MNE_ENV_COMMAND_LINE), QString("mne_process_raw --raw jane.fif"));
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_MEAS_INFO, FIFF_MEAS_DATE, 2), (std::vector<fiff_int_t>{0, 0}));
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_BIRTH_DAY), std::vector<fiff_int_t>{0});
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_SEX), std::vector<fiff_int_t>{7});
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_SUBJECT, FIFF_SUBJ_HAND), std::vector<fiff_int_t>{9});
+    MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_WEIGHT), std::vector<float>{61.5f});
+    MNE_COMPARE(out->values<float>(FIFFB_SUBJECT, FIFF_SUBJ_HEIGHT), std::vector<float>{172.0f});
+    MNE_COMPARE(out->text(FIFFB_SUBJECT, FIFF_SUBJ_HIS_ID), std::string("mne_anonymize"));
+    MNE_COMPARE(out->values<fiff_int_t>(FIFFB_PROJECT, FIFF_PROJ_ID), std::vector<fiff_int_t>{42});
+    MNE_COMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_NAME), std::string("Secret project"));
+    MNE_COMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_AIM), std::string("Find Jane"));
+    MNE_COMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_PERSONS), std::string("mne_anonymize"));
+    MNE_COMPARE(out->text(FIFFB_PROJECT, FIFF_PROJ_COMMENT), std::string("Pilot"));
+    MNE_COMPARE(out->text(FIFFB_DEVICE, FIFF_DEVICE_SERIAL), std::string("mne_anonymize"));
+    MNE_COMPARE(out->text(FIFFB_MNE_ENV, FIFF_MNE_ENV_WORKING_DIR), std::string("/home/jane"));
+    MNE_COMPARE(out->text(FIFFB_MNE_ENV, FIFF_MNE_ENV_COMMAND_LINE), std::string("mne_process_raw --raw jane.fif"));
 }
 
 //=============================================================================================================
 
 void TestMneAnonymize::testUnusualHeaders()
 {
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
+    mne::TemporaryDirectory dir;
+    MNE_VERIFY(dir.is_valid());
 
     // A newer FIFF version is warned about; a free list is not copied
-    const QString newer = dir.filePath("newer.fif");
-    QVERIFY(writeOddHeaderFile(newer, true));
-    QString log;
-    QCOMPARE(runTool({"--in", newer, "--out", dir.filePath("newer_out.fif")}, &log), 0);
-    QVERIFY(log.contains("First tag is not a valid ID tag"));
-    QVERIFY(log.contains("This file contains a Free List of tags"));
-    std::optional<FiffContent> out = readContent(dir.filePath("newer_out.fif"));
-    QVERIFY(out);
-    QVERIFY(!out->tag(0, FIFF_FREE_LIST));
-    QCOMPARE(out->text(FIFFB_MEAS, FIFF_EXPERIMENTER), QString("mne_anonymize"));
+    const std::string newer = mne::utf8_from_path(dir.file_path("newer.fif"));
+    MNE_VERIFY(writeOddHeaderFile(newer, true));
+    std::string log;
+    MNE_COMPARE(runTool({"--in", newer, "--out", mne::utf8_from_path(dir.file_path("newer_out.fif"))}, &log), 0);
+    MNE_VERIFY(log.contains("First tag is not a valid ID tag"));
+    MNE_VERIFY(log.contains("This file contains a Free List of tags"));
+    std::optional<FiffContent> out = readContent(mne::utf8_from_path(dir.file_path("newer_out.fif")));
+    MNE_VERIFY(out);
+    MNE_VERIFY(!out->tag(0, FIFF_FREE_LIST));
+    MNE_COMPARE(out->text(FIFFB_MEAS, FIFF_EXPERIMENTER), std::string("mne_anonymize"));
 
     // Without a directory pointer the second tag is reported
-    const QString noPointer = dir.filePath("no_pointer.fif");
-    QVERIFY(writeOddHeaderFile(noPointer, false));
-    QCOMPARE(runTool({"--in", noPointer, "--out", dir.filePath("no_pointer_out.fif")}, &log), 0);
-    QVERIFY(log.contains("Second tag is not a valid Tag directory pointer tag"));
-    out = readContent(dir.filePath("no_pointer_out.fif"));
-    QVERIFY(out);
-    QCOMPARE(out->text(FIFFB_MEAS, FIFF_EXPERIMENTER), QString("mne_anonymize"));
+    const std::string noPointer = mne::utf8_from_path(dir.file_path("no_pointer.fif"));
+    MNE_VERIFY(writeOddHeaderFile(noPointer, false));
+    MNE_COMPARE(runTool({"--in", noPointer, "--out", mne::utf8_from_path(dir.file_path("no_pointer_out.fif"))}, &log), 0);
+    MNE_VERIFY(log.contains("Second tag is not a valid Tag directory pointer tag"));
+    out = readContent(mne::utf8_from_path(dir.file_path("no_pointer_out.fif")));
+    MNE_VERIFY(out);
+    MNE_COMPARE(out->text(FIFFB_MEAS, FIFF_EXPERIMENTER), std::string("mne_anonymize"));
 
     // Files that cannot be opened
     FiffAnonymizer anonymizer;
-    QCOMPARE(anonymizer.setInFile(dir.filePath("missing.fif").toStdString()), 0);
-    QCOMPARE(anonymizer.setOutFile(dir.filePath("missing_out.fif").toStdString()), 0);
-    QCOMPARE(anonymizer.anonymizeFile(), 1);
-    QCOMPARE(anonymizer.setInFile(newer.toStdString()), 0);
-    QCOMPARE(anonymizer.setOutFile(dir.filePath("no/such/dir/out.fif").toStdString()), 0);
-    QCOMPARE(anonymizer.anonymizeFile(), 1);
+    MNE_COMPARE(anonymizer.setInFile(mne::utf8_from_path(dir.file_path("missing.fif"))), 0);
+    MNE_COMPARE(anonymizer.setOutFile(mne::utf8_from_path(dir.file_path("missing_out.fif"))), 0);
+    MNE_COMPARE(anonymizer.anonymizeFile(), 1);
+    MNE_COMPARE(anonymizer.setInFile(newer), 0);
+    MNE_COMPARE(anonymizer.setOutFile(mne::utf8_from_path(dir.file_path("no/such/dir/out.fif"))), 0);
+    MNE_COMPARE(anonymizer.anonymizeFile(), 1);
 }
 
 //=============================================================================================================
 
 void TestMneAnonymize::testCommandLineExitCodes()
 {
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString fileIn = dir.filePath("all_tags.fif");
-    QVERIFY(writeAllTagsFile(fileIn));
-    QString log;
+    mne::TemporaryDirectory dir;
+    MNE_VERIFY(dir.is_valid());
+    const std::string fileIn = mne::utf8_from_path(dir.file_path("all_tags.fif"));
+    MNE_VERIFY(writeAllTagsFile(fileIn));
+    std::string log;
 
-    QCOMPARE(runTool({"--help"}, &log), 0);
-    QVERIFY(log.contains("--measurement_date_offset <days>"));
-    QVERIFY(log.contains("Serial number and site of the acquisition device"));
-    QCOMPARE(runTool({"--version"}, &log), 0);
-    QVERIFY(log.contains("MNE-ANONYMIZE"));
-    QCOMPARE(runTool({"--no-such-option"}, &log), 1);
-    QVERIFY(log.contains("no-such-option"));
+    MNE_COMPARE(runTool({"--help"}, &log), 0);
+    MNE_VERIFY(log.contains("--measurement_date_offset <days>"));
+    MNE_VERIFY(log.contains("Serial number and site of the acquisition device"));
+    MNE_COMPARE(runTool({"--version"}, &log), 0);
+    MNE_VERIFY(log.contains("MNE-ANONYMIZE"));
+    MNE_COMPARE(runTool({"--no-such-option"}, &log), 1);
+    MNE_VERIFY(log.contains("no-such-option"));
 
     // Without an input file the help is shown; without --no-gui the GUI is named
-    QCOMPARE(runTool({}, &log), 1);
-    QVERIFY(log.contains("mne_anonymize_gui"));
-    QCOMPARE(runTool({"--no-gui"}, &log), 1);
-    QVERIFY(log.contains("No valid input file specified."));
+    MNE_COMPARE(runTool({}, &log), 1);
+    MNE_VERIFY(log.contains("mne_anonymize_gui"));
+    MNE_COMPARE(runTool({"--no-gui"}, &log), 1);
+    MNE_VERIFY(log.contains("No valid input file specified."));
 
     // A date and an offset for the same date exclude each other
-    QCOMPARE(runTool({"--in", fileIn, "--md", "01012000", "--mdo", "3"}, &log), 1);
-    QVERIFY(log.contains("You cannot specify the measurement date and the measurement date offset at the same time."));
-    QCOMPARE(runTool({"--in", fileIn, "--sb", "01012000", "--sbo", "3"}, &log), 1);
-    QVERIFY(log.contains("You cannot specify the subject's birthday and the subject's birthday offset at the same time."));
+    MNE_COMPARE(runTool({"--in", fileIn, "--md", "01012000", "--mdo", "3"}, &log), 1);
+    MNE_VERIFY(log.contains("You cannot specify the measurement date and the measurement date offset at the same time."));
+    MNE_COMPARE(runTool({"--in", fileIn, "--sb", "01012000", "--sbo", "3"}, &log), 1);
+    MNE_VERIFY(log.contains("You cannot specify the subject's birthday and the subject's birthday offset at the same time."));
 
     // Paths that are no files
-    QCOMPARE(runTool({"--in", dir.path()}, &log), 1);
-    QVERIFY(log.contains("Input file is not a file."));
-    QCOMPARE(runTool({"--in", fileIn, "--out", dir.path()}, &log), 1);
-    QVERIFY(log.contains("Output file is infact a folder."));
-    QCOMPARE(runTool({"--in", fileIn, "--out", dir.filePath("no/such/dir/out.fif")}, &log), 1);
-    QVERIFY(log.contains("Problem opening the output file"));
+    MNE_COMPARE(runTool({"--in", mne::utf8_from_path(dir.path())}, &log), 1);
+    MNE_VERIFY(log.contains("Input file is not a file."));
+    MNE_COMPARE(runTool({"--in", fileIn, "--out", mne::utf8_from_path(dir.path())}, &log), 1);
+    MNE_VERIFY(log.contains("Output file is infact a folder."));
+    MNE_COMPARE(runTool({"--in", fileIn, "--out", mne::utf8_from_path(dir.file_path("no/such/dir/out.fif"))}, &log), 1);
+    MNE_VERIFY(log.contains("Problem opening the output file"));
 }
 
 //=============================================================================================================
 
 void TestMneAnonymize::testDeleteConfirmation()
 {
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString fileIn = dir.filePath("all_tags.fif");
-    const QString fileOut = dir.filePath("all_tags_out.fif");
-    QString log;
+    mne::TemporaryDirectory dir;
+    MNE_VERIFY(dir.is_valid());
+    const std::string fileIn = mne::utf8_from_path(dir.file_path("all_tags.fif"));
+    const std::string fileOut = mne::utf8_from_path(dir.file_path("all_tags_out.fif"));
+    std::string log;
 
     // Anything but "Y" keeps the input file
-    QVERIFY(writeAllTagsFile(fileIn));
-    QCOMPARE(runTool({"--in", fileIn, "--out", fileOut, "--delete_input_file_after"}, &log, "n\n"), 0);
-    QVERIFY(log.contains("Are you sure you want to delete the input file? [Y/n]"));
-    QVERIFY(QFile::exists(fileIn));
-    QVERIFY(QFile::exists(fileOut));
+    MNE_VERIFY(writeAllTagsFile(fileIn));
+    MNE_COMPARE(runTool({"--in", fileIn, "--out", fileOut, "--delete_input_file_after"}, &log, "n\n"), 0);
+    MNE_VERIFY(log.contains("Are you sure you want to delete the input file? [Y/n]"));
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(fileIn)));
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(fileOut)));
 
-    QCOMPARE(runTool({"--in", fileIn, "--out", fileOut, "--delete_input_file_after", "--verbose"}, &log, "Y\n"), 0);
-    QVERIFY(log.contains("Input file deleted."));
-    QVERIFY(!QFile::exists(fileIn));
-    QVERIFY(QFile::exists(fileOut));
+    MNE_COMPARE(runTool({"--in", fileIn, "--out", fileOut, "--delete_input_file_after", "--verbose"}, &log, "Y\n"), 0);
+    MNE_VERIFY(log.contains("Input file deleted."));
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(fileIn)));
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(fileOut)));
 }
 
 //=============================================================================================================
@@ -1480,30 +1582,30 @@ void TestMneAnonymize::testDeleteConfirmation()
 void TestMneAnonymize::testInPlaceConfirmation()
 {
     // Writing over the input file needs the input file deleted: the output is written to a random name first
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString fileIn = dir.filePath("all_tags.fif");
-    QVERIFY(writeAllTagsFile(fileIn));
-    QString log;
+    mne::TemporaryDirectory dir;
+    MNE_VERIFY(dir.is_valid());
+    const std::string fileIn = mne::utf8_from_path(dir.file_path("all_tags.fif"));
+    MNE_VERIFY(writeAllTagsFile(fileIn));
+    std::string log;
 
-    QCOMPARE(runTool({"--in", fileIn, "--out", fileIn}, &log, "n\n"), 0);
-    QVERIFY(log.contains("You have requested to save the output file with the same name as the input file."));
-    QStringList files = QDir(dir.path()).entryList(QDir::Files);
-    QCOMPARE(files.size(), 2);
-    QVERIFY(files.contains("all_tags.fif"));
+    MNE_COMPARE(runTool({"--in", fileIn, "--out", fileIn}, &log, "n\n"), 0);
+    MNE_VERIFY(log.contains("You have requested to save the output file with the same name as the input file."));
+    mne::StringList files = fileNames(dir.path());
+    MNE_COMPARE(files.size(), 2);
+    MNE_VERIFY(std::ranges::find(files, "all_tags.fif") != files.end());
     std::optional<FiffContent> content = readContent(fileIn);
-    QVERIFY(content);
-    QCOMPARE(content->text(FIFFB_SUBJECT, FIFF_SUBJ_FIRST_NAME), QString("Jane"));
-    files.removeAll("all_tags.fif");
-    QVERIFY(QRegularExpression("^mne_anonymize_[a-l]{12}\\.fif$").match(files.first()).hasMatch());
-    QVERIFY(QFile::remove(dir.filePath(files.first())));
+    MNE_VERIFY(content);
+    MNE_COMPARE(content->text(FIFFB_SUBJECT, FIFF_SUBJ_FIRST_NAME), std::string("Jane"));
+    std::erase(files, "all_tags.fif");
+    MNE_VERIFY(std::regex_search(files.front(), std::regex("^mne_anonymize_[a-l]{12}\\.fif$")));
+    MNE_VERIFY(std::filesystem::remove(dir.file_path(files.front())));
 
-    QCOMPARE(runTool({"--in", fileIn, "--out", fileIn, "--verbose"}, &log, "Y\n"), 0);
-    QVERIFY(log.contains("renamed as: all_tags.fif"));
-    QCOMPARE(QDir(dir.path()).entryList(QDir::Files), QStringList{"all_tags.fif"});
+    MNE_COMPARE(runTool({"--in", fileIn, "--out", fileIn, "--verbose"}, &log, "Y\n"), 0);
+    MNE_VERIFY(log.contains("renamed as: all_tags.fif"));
+    MNE_COMPARE(fileNames(dir.path()), mne::StringList{"all_tags.fif"});
     content = readContent(fileIn);
-    QVERIFY(content);
-    QCOMPARE(content->text(FIFFB_SUBJECT, FIFF_SUBJ_FIRST_NAME), QString("mne_anonymize"));
+    MNE_VERIFY(content);
+    MNE_COMPARE(content->text(FIFFB_SUBJECT, FIFF_SUBJ_FIRST_NAME), std::string("mne_anonymize"));
 }
 
 //=============================================================================================================
@@ -1512,17 +1614,16 @@ void TestMneAnonymize::testHelpNamesValueKinds()
 {
     // Dates take a date, offsets a number of days
     const TestSettingsControllerCl controller(toArgs({"mne_anonymize", "--in", "unused.fif"}));
-    const QString help = QString::fromStdString(controller.helpText());
-    QVERIFY(QRegularExpression(R"(--measurement_date <date>\s)").match(help).hasMatch());
-    QVERIFY(QRegularExpression(R"(--measurement_date_offset <days>\s)").match(help).hasMatch());
-    QVERIFY(QRegularExpression(R"(--subject_birthday <date>\s)").match(help).hasMatch());
-    QVERIFY(QRegularExpression(R"(--subject_birthday_offset <days>\s)").match(help).hasMatch());
-    QVERIFY(help.contains("number of days to subtract from the subject's birthday"));
+    const std::string help = controller.helpText();
+    MNE_VERIFY(std::regex_search(help, std::regex(R"(--measurement_date <date>\s)")));
+    MNE_VERIFY(std::regex_search(help, std::regex(R"(--measurement_date_offset <days>\s)")));
+    MNE_VERIFY(std::regex_search(help, std::regex(R"(--subject_birthday <date>\s)")));
+    MNE_VERIFY(std::regex_search(help, std::regex(R"(--subject_birthday_offset <days>\s)")));
+    MNE_VERIFY(help.contains("number of days to subtract from the subject's birthday"));
 }
 
 //=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestMneAnonymize)
-#include "test_mne_anonymize.moc"
+MNE_TEST_MAIN(TestMneAnonymize, MNE_TEST(testAnonymizerDefaultsAndRequiredFiles), MNE_TEST(testAnonymizerConfiguration), MNE_TEST(testAnonymizerCopyAndMove), MNE_TEST(testCommandLineConfiguration), MNE_TEST(testCommandLineOffsetsAndInvalidPaths), MNE_TEST(testCompactedAndSingleDashOptions), MNE_TEST(testMeasurementDateOffsetAcrossDst), MNE_TEST(testDefaultOutput), MNE_TEST(testDeleteInputFile), MNE_TEST(testDeleteInputFileFails), MNE_TEST(testInPlace), MNE_TEST(testNonAsciiHisId), MNE_TEST(testHelpNamesValueKinds), MNE_TEST(testDefaultAnonymizationOfTags), MNE_TEST(testMnePythonOracleDefault), MNE_TEST(testMnePythonOracleDaysback), MNE_TEST(testAllTagsBruteVerbose), MNE_TEST(testAllTagsDefaultsAndInvalidDates), MNE_TEST(testUnusualHeaders), MNE_TEST(testCommandLineExitCodes), MNE_TEST(testDeleteConfirmation), MNE_TEST(testInPlaceConfirmation), MNE_TEST(compareBirthdayOffsetOption), MNE_TEST(compareMeasureDateOffsetOption))

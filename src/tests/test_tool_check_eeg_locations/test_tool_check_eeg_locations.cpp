@@ -15,22 +15,15 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/mne_test.h"
+#include "../common/test_files.h"
+#include <mne/base/process.h>
+#include <mne/base/json.h>
 #include <mne/core/constants.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_raw_io.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QFile>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QProcess>
-#include <QTemporaryDir>
-#include <QtTest>
+#include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -43,6 +36,11 @@
 //=============================================================================================================
 
 #include <vector>
+#include <string>
+#include <cmath>
+#include <filesystem>
+#include <chrono>
+#include <string_view>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -54,63 +52,62 @@ using namespace mne;
 // TEST CLASS
 //=============================================================================================================
 
-class TestToolCheckEegLocations : public QObject
+class TestToolCheckEegLocations
 {
-    Q_OBJECT
-
 private:
     struct Run
     {
         int exitCode = -1;
-        QByteArray out;
-        QByteArray err;
+        std::string out;
+        std::string err;
     };
 
-    QString m_toolPath;
-    QString m_rawPath;
-    QTemporaryDir m_dir;
+    std::string m_toolPath;
+    std::string m_rawPath;
+    mne::TemporaryDirectory m_dir;
 
-    Run run(const QStringList& args) const
+    Run run(const mne::StringList& args) const
     {
-        QProcess proc;
-        proc.start(m_toolPath, args);
+        mne::ProcessOptions options;
+        options.timeout = std::chrono::milliseconds(60000);
+        const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_toolPath), args, options);
         Run result;
-        if (!proc.waitForFinished(60000) || proc.exitStatus() != QProcess::NormalExit) {
+        if (!proc.started || proc.timed_out || proc.crashed) {
             return result;
         }
-        result.exitCode = proc.exitCode();
-        result.out = proc.readAllStandardOutput();
-        result.err = proc.readAllStandardError();
+        result.exitCode = proc.exit_code;
+        result.out = proc.std_out;
+        result.err = proc.std_err;
         return result;
     }
 
     /** @return The JSON object that makes up all of @p text, or an empty object. */
-    static QJsonObject object(const QByteArray& text)
+    static mne::JSONObject object(std::string_view text)
     {
-        QJsonParseError error;
-        const QJsonDocument doc = QJsonDocument::fromJson(text.trimmed(), &error);
-        return error.error == QJsonParseError::NoError && doc.isObject() ? doc.object() : QJsonObject();
+        mne::JSONParseError error;
+        const mne::JSONDocument doc = mne::JSONDocument::from_json(std::string(mne::trimmed(text)), &error);
+        return error.error == mne::JSONParseError::NoError && doc.is_object() ? doc.object() : mne::JSONObject();
     }
 
     /** @return The error object on the last line of @p err, or an empty object. */
-    static QJsonObject errorObject(const QByteArray& err)
+    static mne::JSONObject errorObject(std::string_view err)
     {
-        const QList<QByteArray> lines = err.trimmed().split('\n');
-        return object(lines.last());
+        const mne::StringList lines = mne::split(mne::trimmed(err), '\n');
+        return lines.empty() ? mne::JSONObject() : object(lines.back());
     }
 
     /** Writes the first 100 samples of the channels @p picks of @p raw to @p name in the temporary directory. */
-    QString write(const Raw& raw, const std::vector<int>& picks, const QString& name) const
+    std::string write(const Raw& raw, const std::vector<int>& picks, const std::string& name) const
     {
-        const QString path = m_dir.filePath(name);
+        const std::string path = mne::utf8_from_path(m_dir.file_path(name));
         const Eigen::RowVectorXi sel = Eigen::Map<const Eigen::RowVectorXi>(picks.data(), static_cast<Eigen::Index>(picks.size()));
-        if (!write_raw_fif(path.toStdString(), raw, sel, 1, raw.first_samp, raw.first_samp + 99)) {
+        if (!write_raw_fif(path, raw, sel, 1, raw.first_samp, raw.first_samp + 99)) {
             return {};
         }
         return path;
     }
 
-private slots:
+public:
     void initTestCase();
     void testValidMontage();
     void testProblems();
@@ -125,14 +122,14 @@ private slots:
 
 void TestToolCheckEegLocations::initTestCase()
 {
-    QVERIFY(m_dir.isValid());
-    const QString binDir = QCoreApplication::applicationDirPath();
+    MNE_VERIFY(m_dir.is_valid());
+    const std::string binDir = mne::utf8_from_path(mne::executable_dir());
     m_toolPath = binDir + "/../bin/mne_check_eeg_locations";
-#ifdef Q_OS_WIN
+#ifdef _WIN32
     m_toolPath += ".exe";
 #endif
-    if (!QFile::exists(m_toolPath)) {
-        QSKIP("mne_check_eeg_locations binary not found - build the tools first");
+    if (!std::filesystem::exists(mne::path_from_utf8(m_toolPath))) {
+        MNE_SKIP("mne_check_eeg_locations binary not found - build the tools first");
     }
     m_rawPath = binDir + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
 }
@@ -141,29 +138,29 @@ void TestToolCheckEegLocations::initTestCase()
 
 void TestToolCheckEegLocations::testValidMontage()
 {
-    if (!QFile::exists(m_rawPath)) {
-        QSKIP("sample_audvis_trunc_raw.fif not available");
+    if (!std::filesystem::exists(mne::path_from_utf8(m_rawPath))) {
+        MNE_SKIP("sample_audvis_trunc_raw.fif not available");
     }
     const Run result = run({"--meas", m_rawPath, "--json"});
-    QCOMPARE(result.exitCode, 0);
-    const QJsonObject json = object(result.out);
-    QVERIFY2(!json.isEmpty(), result.out.constData());
-    QCOMPARE(json["file"].toString(), m_rawPath);
-    QCOMPARE(json["eeg_channels"].toInt(), 60);
-    QCOMPARE(json["valid"].toBool(), true);
-    QVERIFY(json["problems"].isArray());
-    QVERIFY(json["problems"].toArray().isEmpty());
+    MNE_COMPARE(result.exitCode, 0);
+    const mne::JSONObject json = object(result.out);
+    MNE_VERIFY2(!json.empty(), result.out.c_str());
+    MNE_COMPARE(json["file"].to_std_string(), m_rawPath);
+    MNE_COMPARE(json["eeg_channels"].to_int(), 60);
+    MNE_COMPARE(json["valid"].to_bool(), true);
+    MNE_VERIFY(json["problems"].is_array());
+    MNE_VERIFY(json["problems"].to_array().empty());
 }
 
 //=============================================================================================================
 
 void TestToolCheckEegLocations::testProblems()
 {
-    if (!QFile::exists(m_rawPath)) {
-        QSKIP("sample_audvis_trunc_raw.fif not available");
+    if (!std::filesystem::exists(mne::path_from_utf8(m_rawPath))) {
+        MNE_SKIP("sample_audvis_trunc_raw.fif not available");
     }
-    auto read = read_raw_fif(m_rawPath.toStdString());
-    QVERIFY(read.has_value());
+    auto read = read_raw_fif(m_rawPath);
+    MNE_VERIFY(read.has_value());
     Raw& raw = *read;
 
     std::vector<int> eeg;
@@ -172,75 +169,75 @@ void TestToolCheckEegLocations::testProblems()
             eeg.push_back(k);
         }
     }
-    QCOMPARE(eeg.size(), std::size_t(60));
+    MNE_COMPARE(eeg.size(), std::size_t(60));
     const auto name = [&raw](int k) {
-        return QString::fromStdString(raw.info.chs[k].ch_name);
+        return raw.info.chs[k].ch_name;
     };
     // One electrode without a location, one on top of another, one 200 mm and one 30 mm from the origin
     raw.info.chs[eeg[2]].chpos.r0.setZero();
     raw.info.chs[eeg[10]].chpos.r0 = raw.info.chs[eeg[5]].chpos.r0;
     raw.info.chs[eeg[20]].chpos.r0 = Eigen::Vector3f(0.0f, 0.0f, 0.2f);
     raw.info.chs[eeg[30]].chpos.r0 = Eigen::Vector3f(0.0f, 0.03f, 0.0f);
-    const QString path = write(raw, eeg, "problems_raw.fif");
-    QVERIFY(!path.isEmpty());
+    const std::string path = write(raw, eeg, "problems_raw.fif");
+    MNE_VERIFY(!path.empty());
 
     const Run result = run({"--meas", path, "--json"});
-    QCOMPARE(result.exitCode, 1);
-    const QJsonObject json = object(result.out);
-    QVERIFY2(!json.isEmpty(), result.out.constData());
-    QCOMPARE(json["file"].toString(), path);
-    QCOMPARE(json["eeg_channels"].toInt(), 60);
-    QCOMPARE(json["valid"].toBool(), false);
+    MNE_COMPARE(result.exitCode, 1);
+    const mne::JSONObject json = object(result.out);
+    MNE_VERIFY2(!json.empty(), result.out.c_str());
+    MNE_COMPARE(json["file"].to_std_string(), path);
+    MNE_COMPARE(json["eeg_channels"].to_int(), 60);
+    MNE_COMPARE(json["valid"].to_bool(), false);
 
     // The checks run in this order: undefined, duplicates, distance from the origin
-    const QJsonArray problems = json["problems"].toArray();
-    QCOMPARE(problems.size(), 4);
-    const QJsonObject undefined = problems[0].toObject();
-    QCOMPARE(undefined["problem"].toString(), QString("undefined"));
-    QCOMPARE(undefined["channel"].toString(), name(eeg[2]));
-    const QJsonObject duplicate = problems[1].toObject();
-    QCOMPARE(duplicate["problem"].toString(), QString("duplicate"));
-    QCOMPARE(duplicate["channel"].toString(), name(eeg[5]));
-    QCOMPARE(duplicate["other"].toString(), name(eeg[10]));
-    QCOMPARE(duplicate["distance_mm"].toDouble(), 0.0);
-    const QJsonObject tooFar = problems[2].toObject();
-    QCOMPARE(tooFar["problem"].toString(), QString("distance"));
-    QCOMPARE(tooFar["channel"].toString(), name(eeg[20]));
-    QVERIFY(qAbs(tooFar["distance_mm"].toDouble() - 200.0) < 1e-4);
-    const QJsonObject tooNear = problems[3].toObject();
-    QCOMPARE(tooNear["problem"].toString(), QString("distance"));
-    QCOMPARE(tooNear["channel"].toString(), name(eeg[30]));
-    QVERIFY(qAbs(tooNear["distance_mm"].toDouble() - 30.0) < 1e-4);
+    const mne::JSONArray problems = json["problems"].to_array();
+    MNE_COMPARE(problems.size(), 4);
+    const mne::JSONObject undefined = problems[0].to_object();
+    MNE_COMPARE(undefined["problem"].to_std_string(), std::string("undefined"));
+    MNE_COMPARE(undefined["channel"].to_std_string(), name(eeg[2]));
+    const mne::JSONObject duplicate = problems[1].to_object();
+    MNE_COMPARE(duplicate["problem"].to_std_string(), std::string("duplicate"));
+    MNE_COMPARE(duplicate["channel"].to_std_string(), name(eeg[5]));
+    MNE_COMPARE(duplicate["other"].to_std_string(), name(eeg[10]));
+    MNE_COMPARE(duplicate["distance_mm"].to_double(), 0.0);
+    const mne::JSONObject tooFar = problems[2].to_object();
+    MNE_COMPARE(tooFar["problem"].to_std_string(), std::string("distance"));
+    MNE_COMPARE(tooFar["channel"].to_std_string(), name(eeg[20]));
+    MNE_VERIFY(std::abs(tooFar["distance_mm"].to_double() - 200.0) < 1e-4);
+    const mne::JSONObject tooNear = problems[3].to_object();
+    MNE_COMPARE(tooNear["problem"].to_std_string(), std::string("distance"));
+    MNE_COMPARE(tooNear["channel"].to_std_string(), name(eeg[30]));
+    MNE_VERIFY(std::abs(tooNear["distance_mm"].to_double() - 30.0) < 1e-4);
 
     // Without --json the same file fails as well
-    QCOMPARE(run({"--meas", path}).exitCode, 1);
+    MNE_COMPARE(run({"--meas", path}).exitCode, 1);
 }
 
 //=============================================================================================================
 
 void TestToolCheckEegLocations::testNoEegChannels()
 {
-    if (!QFile::exists(m_rawPath)) {
-        QSKIP("sample_audvis_trunc_raw.fif not available");
+    if (!std::filesystem::exists(mne::path_from_utf8(m_rawPath))) {
+        MNE_SKIP("sample_audvis_trunc_raw.fif not available");
     }
-    auto read = read_raw_fif(m_rawPath.toStdString());
-    QVERIFY(read.has_value());
+    auto read = read_raw_fif(m_rawPath);
+    MNE_VERIFY(read.has_value());
     std::vector<int> other;
     for (int k = 0; k < read->info.nchan && other.size() < 5; ++k) {
         if (read->info.chs[k].kind != FIFFV_EEG_CH) {
             other.push_back(k);
         }
     }
-    const QString path = write(*read, other, "no_eeg_raw.fif");
-    QVERIFY(!path.isEmpty());
+    const std::string path = write(*read, other, "no_eeg_raw.fif");
+    MNE_VERIFY(!path.empty());
 
     const Run result = run({"--meas", path, "--json"});
-    QCOMPARE(result.exitCode, 0);
-    const QJsonObject json = object(result.out);
-    QVERIFY2(!json.isEmpty(), result.out.constData());
-    QCOMPARE(json["eeg_channels"].toInt(), 0);
-    QCOMPARE(json["valid"].toBool(), true);
-    QVERIFY(json["problems"].toArray().isEmpty());
+    MNE_COMPARE(result.exitCode, 0);
+    const mne::JSONObject json = object(result.out);
+    MNE_VERIFY2(!json.empty(), result.out.c_str());
+    MNE_COMPARE(json["eeg_channels"].to_int(), 0);
+    MNE_COMPARE(json["valid"].to_bool(), true);
+    MNE_VERIFY(json["problems"].to_array().empty());
 }
 
 //=============================================================================================================
@@ -248,51 +245,49 @@ void TestToolCheckEegLocations::testNoEegChannels()
 void TestToolCheckEegLocations::testUsageError()
 {
     const Run result = run({"--json"});
-    QCOMPARE(result.exitCode, 1);
-    QVERIFY(result.out.isEmpty());
-    const QJsonObject error = errorObject(result.err);
-    QVERIFY2(!error.isEmpty(), result.err.constData());
-    QCOMPARE(error["type"].toString(), QString("error"));
-    QCOMPARE(error["code"].toString(), QString("usage"));
-    QCOMPARE(error["exit_code"].toInt(), 1);
-    QVERIFY(error["message"].toString().contains("--meas"));
-    QVERIFY(!error["hint"].toString().isEmpty());
+    MNE_COMPARE(result.exitCode, 1);
+    MNE_VERIFY(result.out.empty());
+    const mne::JSONObject error = errorObject(result.err);
+    MNE_VERIFY2(!error.empty(), result.err.c_str());
+    MNE_COMPARE(error["type"].to_std_string(), std::string("error"));
+    MNE_COMPARE(error["code"].to_std_string(), std::string("usage"));
+    MNE_COMPARE(error["exit_code"].to_int(), 1);
+    MNE_VERIFY(error["message"].to_std_string().contains("--meas"));
+    MNE_VERIFY(!error["hint"].to_std_string().empty());
 }
 
 //=============================================================================================================
 
 void TestToolCheckEegLocations::testMissingFile()
 {
-    const Run result = run({"--meas", m_dir.filePath("missing_raw.fif"), "--json"});
-    QCOMPARE(result.exitCode, 1);
-    QVERIFY(result.out.isEmpty());
-    const QJsonObject error = errorObject(result.err);
-    QVERIFY2(!error.isEmpty(), result.err.constData());
-    QCOMPARE(error["type"].toString(), QString("error"));
-    QCOMPARE(error["code"].toString(), QString("io"));
-    QCOMPARE(error["exit_code"].toInt(), 1);
-    QVERIFY(error["message"].toString().contains("missing_raw.fif"));
+    const Run result = run({"--meas", mne::utf8_from_path(m_dir.file_path("missing_raw.fif")), "--json"});
+    MNE_COMPARE(result.exitCode, 1);
+    MNE_VERIFY(result.out.empty());
+    const mne::JSONObject error = errorObject(result.err);
+    MNE_VERIFY2(!error.empty(), result.err.c_str());
+    MNE_COMPARE(error["type"].to_std_string(), std::string("error"));
+    MNE_COMPARE(error["code"].to_std_string(), std::string("io"));
+    MNE_COMPARE(error["exit_code"].to_int(), 1);
+    MNE_VERIFY(error["message"].to_std_string().contains("missing_raw.fif"));
 }
 
 //=============================================================================================================
 
 void TestToolCheckEegLocations::testUnreadableFile()
 {
-    const QString path = m_dir.filePath("text_raw.fif");
+    const std::string path = mne::utf8_from_path(m_dir.file_path("text_raw.fif"));
     {
-        QFile file(path);
-        QVERIFY(file.open(QIODevice::WriteOnly));
-        file.write("not a FIFF file\n");
+        MNE_VERIFY(mne::test::write_file(path, "not a FIFF file\n"));
     }
     const Run result = run({"--meas", path, "--json"});
-    QCOMPARE(result.exitCode, 1);
-    QVERIFY(result.out.isEmpty());
-    const QJsonObject error = errorObject(result.err);
-    QVERIFY2(!error.isEmpty(), result.err.constData());
-    QCOMPARE(error["type"].toString(), QString("error"));
-    QCOMPARE(error["code"].toString(), QString("io"));
-    QCOMPARE(error["exit_code"].toInt(), 1);
-    QVERIFY(error["message"].toString().contains("text_raw.fif"));
+    MNE_COMPARE(result.exitCode, 1);
+    MNE_VERIFY(result.out.empty());
+    const mne::JSONObject error = errorObject(result.err);
+    MNE_VERIFY2(!error.empty(), result.err.c_str());
+    MNE_COMPARE(error["type"].to_std_string(), std::string("error"));
+    MNE_COMPARE(error["code"].to_std_string(), std::string("io"));
+    MNE_COMPARE(error["exit_code"].to_int(), 1);
+    MNE_VERIFY(error["message"].to_std_string().contains("text_raw.fif"));
 }
 
 //=============================================================================================================
@@ -300,21 +295,20 @@ void TestToolCheckEegLocations::testUnreadableFile()
 void TestToolCheckEegLocations::testNoMeasurement()
 {
     // A FIFF file with a transform but no measurement
-    const QString path = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/all-trans.fif";
-    if (!QFile::exists(path)) {
-        QSKIP("all-trans.fif not available");
+    const std::string path = mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/MEG/sample/all-trans.fif";
+    if (!std::filesystem::exists(mne::path_from_utf8(path))) {
+        MNE_SKIP("all-trans.fif not available");
     }
     const Run result = run({"--meas", path, "--json"});
-    QCOMPARE(result.exitCode, 1);
-    QVERIFY(result.out.isEmpty());
-    const QJsonObject error = errorObject(result.err);
-    QVERIFY2(!error.isEmpty(), result.err.constData());
-    QCOMPARE(error["type"].toString(), QString("error"));
-    QCOMPARE(error["code"].toString(), QString("not_found"));
-    QVERIFY(error["message"].toString().contains("all-trans.fif"));
+    MNE_COMPARE(result.exitCode, 1);
+    MNE_VERIFY(result.out.empty());
+    const mne::JSONObject error = errorObject(result.err);
+    MNE_VERIFY2(!error.empty(), result.err.c_str());
+    MNE_COMPARE(error["type"].to_std_string(), std::string("error"));
+    MNE_COMPARE(error["code"].to_std_string(), std::string("not_found"));
+    MNE_VERIFY(error["message"].to_std_string().contains("all-trans.fif"));
 }
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestToolCheckEegLocations)
-#include "test_tool_check_eeg_locations.moc"
+MNE_TEST_MAIN(TestToolCheckEegLocations, MNE_TEST(testValidMontage), MNE_TEST(testProblems), MNE_TEST(testNoEegChannels), MNE_TEST(testUsageError), MNE_TEST(testMissingFile), MNE_TEST(testUnreadableFile), MNE_TEST(testNoMeasurement))

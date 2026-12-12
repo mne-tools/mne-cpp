@@ -20,24 +20,17 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/child_process.h"
+#include "../common/mne_test.h"
+#include "../common/test_files.h"
 #include <mne/base/json.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
 #include <mne/inv/source_estimate.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtTest>
-#include <QCoreApplication>
-#include <QDir>
-#include <QFile>
-#include <QProcess>
-#include <QProcessEnvironment>
-#include <QRegularExpression>
-#include <QTemporaryDir>
+#include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
+#include <mne/base/process.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -54,10 +47,16 @@
 #include <fstream>
 #include <iterator>
 #include <limits>
+#include <chrono>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
+#include <format>
+#include <filesystem>
+#include <sstream>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -73,18 +72,25 @@ using namespace Eigen;
 namespace
 {
 
-/** A file of this test's data directory. */
-QString fixture(const char* name)
+/** The arguments of @p a followed by those of @p b, as QStringList::operator+(). */
+mne::StringList operator+(mne::StringList a, const mne::StringList& b)
 {
-    return QStringLiteral(DATA_DIR) + "/" + QString::fromUtf8(name);
+    a.insert(a.end(), b.begin(), b.end());
+    return a;
+}
+
+/** A file of this test's data directory. */
+std::string fixture(const char* name)
+{
+    return std::string(DATA_DIR) + "/" + std::string(name);
 }
 
 // The tools write float32 STC files and six-digit text; MNE-Python and MNE-CPP agree to about 1e-7 of the largest value
 constexpr double kTolerance = 1e-5;
 
-JSONDocument readJson(const QString& path)
+JSONDocument readJson(const std::string& path)
 {
-    std::ifstream in(path.toStdString());
+    std::ifstream in(path);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     return JSONDocument::from_json(text);
 }
@@ -106,9 +112,9 @@ Index rowOf(const SourceEstimate& stc, int vertex)
     return found == stc.vertices.end() ? -1 : found - stc.vertices.begin();
 }
 
-SourceEstimate readStc(const QString& path)
+SourceEstimate readStc(const std::string& path)
 {
-    auto read = SourceEstimate::read(path.toStdU16String());
+    auto read = SourceEstimate::read(path);
     return read ? std::move(*read) : SourceEstimate();
 }
 
@@ -141,32 +147,34 @@ std::pair<double, int> stcError(const SourceEstimate& lh, const SourceEstimate& 
 }
 
 /** The whitespace-separated numbers of the lines of a text file that are not empty and not comments. */
-std::vector<std::vector<double>> numberLines(const QString& path)
+std::vector<std::vector<double>> numberLines(const std::string& path)
 {
     std::vector<std::vector<double>> lines;
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+    std::ifstream file(mne::path_from_utf8(path));
+    if (!file.is_open())
         return lines;
-    while (!file.atEnd()) {
-        const QString line = QString::fromUtf8(file.readLine()).trimmed();
-        if (line.isEmpty() || line.startsWith('#'))
+    std::string raw;
+    while (std::getline(file, raw)) {
+        const std::string line(mne::trimmed(raw));
+        if (line.empty() || line.starts_with('#'))
             continue;
         std::vector<double> values;
-        for (const QString& word : line.split(QRegularExpression("\\s+")))
-            values.push_back(word.toDouble());
+        for (const std::string_view word : mne::split_whitespace(line))
+            values.push_back(mne::to_double(word).value_or(0.0));
         lines.push_back(std::move(values));
     }
     return lines;
 }
 
 /** Width and height from the IHDR chunk of a PNG file, {0, 0} if it is not a PNG file. */
-std::pair<int, int> pngSize(const QString& path)
+std::pair<int, int> pngSize(const std::string& path)
 {
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly))
+    std::ifstream file(mne::path_from_utf8(path), std::ios::binary);
+    if (!file.is_open())
         return {0, 0};
-    const QByteArray head = file.read(24);
-    if (head.size() < 24 || !head.startsWith("\x89PNG\r\n\x1a\n") || head.mid(12, 4) != "IHDR")
+    std::string head(24, '\0');
+    head.resize(static_cast<std::size_t>(file.read(head.data(), 24).gcount()));
+    if (head.size() < 24 || !head.starts_with("\x89PNG\r\n\x1a\n") || head.substr(12, 4) != "IHDR")
         return {0, 0};
     const auto be32 = [&head](int at) {
         int value = 0;
@@ -183,75 +191,70 @@ std::pair<int, int> pngSize(const QString& path)
 // TEST CLASS
 //=============================================================================================================
 
-class TestToolInverseEstimates : public QObject
+class TestToolInverseEstimates
 {
-    Q_OBJECT
-
 private:
     struct Result
     {
         int exitCode = -1;
-        QString output;
+        std::string output;
     };
 
-    QString m_sBinDir;
-    QString m_sTestData;
-    QString m_sAveFile;
-    QString m_sFwdFile;
-    QString m_sInvFile;
-    QString m_sV1Label;
-    QTemporaryDir m_scratch;
+    std::string m_sBinDir;
+    std::string m_sTestData;
+    std::string m_sAveFile;
+    std::string m_sFwdFile;
+    std::string m_sInvFile;
+    std::string m_sV1Label;
+    mne::TemporaryDirectory m_scratch;
     JSONDocument m_oracle;
 
-    QString toolPath(const QString& tool) const
+    std::string toolPath(const std::string& tool) const
     {
-#ifdef Q_OS_WIN
+#ifdef _WIN32
         return m_sBinDir + "/" + tool + ".exe";
 #else
         return m_sBinDir + "/" + tool;
 #endif
     }
 
-    Result run(const QString& tool, const QStringList& args, int timeoutMs = 60000) const
+    Result run(const std::string& tool, const mne::StringList& args, int timeoutMs = 60000) const
     {
-        QProcess process;
-        process.setProcessChannelMode(QProcess::MergedChannels);
-        QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
-        environment.remove("SUBJECTS_DIR");
-        process.setProcessEnvironment(environment);
-        process.start(toolPath(tool), args);
+        // The tools run without SUBJECTS_DIR (the child inherits this environment)
+        mne::test::unset_environment("SUBJECTS_DIR");
+        mne::ProcessOptions options;
+        options.timeout = std::chrono::milliseconds(timeoutMs);
+        const mne::ProcessResult process = mne::test::run_process_merged(mne::path_from_utf8(toolPath(tool)), args, options);
         Result result;
-        if (!process.waitForFinished(timeoutMs)) {
-            process.kill();
-            process.waitForFinished();
+        if (process.timed_out) {
             result.output = "timed out";
             return result;
         }
-        result.output = QString::fromUtf8(process.readAll());
-        result.exitCode = process.exitStatus() == QProcess::NormalExit ? process.exitCode() : -1;
+        result.output = process.std_out;
+        result.exitCode = process.started && !process.crashed ? process.exit_code : -1;
         return result;
     }
 
-    QString scratch(const QString& name) const
+    std::string scratch(const std::string& name) const
     {
-        return m_scratch.filePath(name);
+        return mne::utf8_from_path(m_scratch.file_path(name));
     }
 
     /** Compares a label time course file ("time value" lines) with an oracle label mean. */
-    void compareLabelMeans(const QString& file, const char* key)
+    void compareLabelMeans(const std::string& file, const char* key)
     {
         const std::vector<std::vector<double>> lines = numberLines(file);
         const std::vector<double> times = doubles(m_oracle["label_means"]["times"]);
         const std::vector<double> expected = doubles(m_oracle["label_means"][key]);
-        QCOMPARE(lines.size(), expected.size());
+        MNE_COMPARE(lines.size(), expected.size());
         const double scale = std::abs(*std::ranges::max_element(expected, {}, [](double v) { return std::abs(v); }));
         for (std::size_t t = 0; t < lines.size(); ++t) {
-            QVERIFY(std::abs(lines[t][0] - times[t]) < 1e-5);
-            QVERIFY2(std::abs(lines[t][1] - expected[t]) <= kTolerance * scale, qPrintable(QString("%1 at %2: %3 vs %4").arg(key).arg(t).arg(lines[t][1]).arg(expected[t])));
+            MNE_VERIFY(std::abs(lines[t][0] - times[t]) < 1e-5);
+            MNE_VERIFY2(std::abs(lines[t][1] - expected[t]) <= kTolerance * scale, std::format("{} at {}: {} vs {}", key, t, lines[t][1], expected[t]));
         }
     }
 
-private slots:
+public:
     void initTestCase();
 
     void testRawInverseRawDataMatchesPython();
@@ -275,28 +278,28 @@ private slots:
 
 void TestToolInverseEstimates::initTestCase()
 {
-    const QString binDir = QCoreApplication::applicationDirPath();
+    const std::string binDir = mne::utf8_from_path(mne::executable_dir());
     m_sBinDir = binDir + "/../bin";
     m_sTestData = binDir + "/../resources/data/mne-cpp-test-data/";
     m_sAveFile = m_sTestData + "MEG/sample/sample_audvis-ave.fif";
     m_sFwdFile = m_sTestData + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
     m_sV1Label = m_sTestData + "subjects/sample/label/lh.V1.label";
-    const QString covFile = m_sTestData + "MEG/sample/sample_audvis-cov.fif";
-    for (const QString& file : {m_sAveFile, m_sFwdFile, covFile, m_sV1Label}) {
-        if (!QFile::exists(file))
-            QSKIP(qPrintable("Test data not available: " + file));
+    const std::string covFile = m_sTestData + "MEG/sample/sample_audvis-cov.fif";
+    for (const std::string& file : {m_sAveFile, m_sFwdFile, covFile, m_sV1Label}) {
+        if (!std::filesystem::exists(mne::path_from_utf8(file)))
+            MNE_SKIP(("Test data not available: " + file));
     }
     for (const char* tool : {"mne_inverse_operator", "mne_compute_raw_inverse", "mne_make_movie", "mne_map_data", "mne_smooth"}) {
-        if (!QFile::exists(toolPath(tool)))
-            QSKIP(qPrintable(QString("Tool not built: ") + tool));
+        if (!std::filesystem::exists(mne::path_from_utf8(toolPath(tool))))
+            MNE_SKIP((std::string("Tool not built: ") + tool));
     }
-    QVERIFY(m_scratch.isValid());
+    MNE_VERIFY(m_scratch.is_valid());
     m_oracle = readJson(fixture("estimates_oracle.json"));
-    QVERIFY(m_oracle["stc"].is_object());
+    MNE_VERIFY(m_oracle["stc"].is_object());
 
     m_sInvFile = scratch("sample-inv.fif");
     const Result result = run("mne_inverse_operator", {"--fwd", m_sFwdFile, "--noisecov", covFile, "--inv", m_sInvFile});
-    QVERIFY2(result.exitCode == 0, qPrintable(result.output));
+    MNE_VERIFY2(result.exitCode == 0, result.output);
 }
 
 //=============================================================================================================
@@ -306,20 +309,20 @@ void TestToolInverseEstimates::initTestCase()
 void TestToolInverseEstimates::testRawInverseRawDataMatchesPython()
 {
     // MNE, normal component, nave 1 (apply_inverse_raw pick_ori="normal") and dSPM with --nave 4
-    const QString raw = fixture("sample_audvis_crop_raw.fif");
-    for (const auto& [name, args] : {std::pair{"raw_mne_normal", QStringList{"--picknormalcomp"}}, std::pair{"raw_dspm_nave4", QStringList{"--spm", "--nave", "4"}}}) {
-        const QString out = scratch(name);
-        const Result result = run("mne_compute_raw_inverse", QStringList{"--in", raw, "--inv", m_sInvFile, "--snr", "3", "--out", out + "-lh.stc"} + args);
-        QVERIFY2(result.exitCode == 0, qPrintable(result.output));
+    const std::string raw = fixture("sample_audvis_crop_raw.fif");
+    for (const auto& [name, args] : {std::pair{"raw_mne_normal", mne::StringList{"--picknormalcomp"}}, std::pair{"raw_dspm_nave4", mne::StringList{"--spm", "--nave", "4"}}}) {
+        const std::string out = scratch(name);
+        const Result result = run("mne_compute_raw_inverse", mne::StringList{"--in", raw, "--inv", m_sInvFile, "--snr", "3", "--out", out + "-lh.stc"} + args);
+        MNE_VERIFY2(result.exitCode == 0, result.output);
         const SourceEstimate lh = readStc(out + "-lh.stc");
         const SourceEstimate rh = readStc(out + "-rh.stc");
-        QVERIFY(!lh.empty() && !rh.empty());
-        QCOMPARE(lh.data.cols(), 151);
+        MNE_VERIFY(!lh.empty() && !rh.empty());
+        MNE_COMPARE(lh.data.cols(), 151);
         // The time of the first sample is first_samp / sfreq, as MNE-C writes it
-        QVERIFY(std::abs(lh.tmin - m_oracle["raw_tmin"].to_double()) < 1e-4);
+        MNE_VERIFY(std::abs(lh.tmin - m_oracle["raw_tmin"].to_double()) < 1e-4);
         const auto [error, compared] = stcError(lh, rh, m_oracle["stc"][name]);
-        QCOMPARE(static_cast<std::size_t>(compared), m_oracle["stc"][name]["vertices"].to_array().size());
-        QVERIFY2(error < kTolerance, qPrintable(QString("%1: relative error %2").arg(name).arg(error)));
+        MNE_COMPARE(static_cast<std::size_t>(compared), m_oracle["stc"][name]["vertices"].to_array().size());
+        MNE_VERIFY2(error < kTolerance, std::format("{}: relative error {}", name, error));
     }
 }
 
@@ -328,18 +331,18 @@ void TestToolInverseEstimates::testRawInverseRawDataMatchesPython()
 void TestToolInverseEstimates::testRawInverseEvokedMatchesPython()
 {
     // All four sets, named after the data file and each set's comment; set 1 is compared with MNE-Python
-    const QString ave = scratch("evk-ave.fif");
-    QVERIFY(QFile::copy(m_sAveFile, ave)); // QFile::link writes a .lnk shortcut on Windows, which no reader opens
+    const std::string ave = scratch("evk-ave.fif");
+    MNE_VERIFY(mne::test::copy_file(m_sAveFile, ave)); // QFile::link writes a .lnk shortcut on Windows, which no reader opens
     const Result result = run("mne_compute_raw_inverse", {"--in", ave, "--inv", m_sInvFile, "--snr", "3", "--spm", "--bmin", "-200", "--bmax", "0"});
-    QVERIFY2(result.exitCode == 0, qPrintable(result.output));
+    MNE_VERIFY2(result.exitCode == 0, result.output);
     for (const char* comment : {"left_auditory", "right_auditory", "left_visual", "right_visual"})
-        QVERIFY2(QFile::exists(scratch(QString("evk-ave-spm-%1-lh.stc").arg(comment))), comment);
+        MNE_VERIFY2(std::filesystem::exists(mne::path_from_utf8(scratch(std::format("evk-ave-spm-{}-lh.stc", comment)))), comment);
     const SourceEstimate lh = readStc(scratch("evk-ave-spm-left_auditory-lh.stc"));
     const SourceEstimate rh = readStc(scratch("evk-ave-spm-left_auditory-rh.stc"));
-    QCOMPARE(lh.data.cols(), 421);
+    MNE_COMPARE(lh.data.cols(), 421);
     const auto [error, compared] = stcError(lh, rh, m_oracle["stc"]["dspm_baseline_all"]);
-    QVERIFY(compared > 100);
-    QVERIFY2(error < kTolerance, qPrintable(QString("relative error %1").arg(error)));
+    MNE_VERIFY(compared > 100);
+    MNE_VERIFY2(error < kTolerance, std::format("relative error {}", error));
 }
 
 //=============================================================================================================
@@ -348,25 +351,25 @@ void TestToolInverseEstimates::testRawInverseLabelsMatchPython()
 {
     // One label with --out: <out>-<comment>; the dSPM noise normalisation uses the set's number of averages
     Result result = run("mne_compute_raw_inverse", {"--in", m_sAveFile, "--inv", m_sInvFile, "--snr", "3", "--spm", "--set", "0", "--bmin", "-200", "--bmax", "0", "--label", m_sV1Label, "--out", scratch("v1")});
-    QVERIFY2(result.exitCode == 0, qPrintable(result.output));
+    MNE_VERIFY2(result.exitCode == 0, result.output);
     SourceEstimate lh = readStc(scratch("v1-left_auditory"));
-    QVERIFY(!lh.empty());
+    MNE_VERIFY(!lh.empty());
     auto [error, compared] = stcError(lh, SourceEstimate(), m_oracle["stc"]["dspm_baseline_all"]);
-    QCOMPARE(static_cast<Index>(compared), lh.data.rows());
-    QVERIFY2(error < kTolerance, qPrintable(QString("lh.V1: relative error %1").arg(error)));
+    MNE_COMPARE(static_cast<Index>(compared), lh.data.rows());
+    MNE_VERIFY2(error < kTolerance, std::format("lh.V1: relative error {}", error));
 
     // Two labels without --out: <label base>-spm-<hemi>.stc next to each label
-    const QString v1 = scratch("lh.V1.label");
-    const QString tt = scratch("rh.transversetemporal.label");
-    QVERIFY(QFile::copy(m_sV1Label, v1) && QFile::copy(fixture("rh.transversetemporal.label"), tt));
+    const std::string v1 = scratch("lh.V1.label");
+    const std::string tt = scratch("rh.transversetemporal.label");
+    MNE_VERIFY(mne::test::copy_file(m_sV1Label, v1) && mne::test::copy_file(fixture("rh.transversetemporal.label"), tt));
     result = run("mne_compute_raw_inverse", {"--in", m_sAveFile, "--inv", m_sInvFile, "--snr", "3", "--spm", "--set", "0", "--bmin", "-200", "--bmax", "0", "--label", v1, "--label", tt, "--label", scratch("missing.label")});
-    QVERIFY2(result.exitCode == 0, qPrintable(result.output));
+    MNE_VERIFY2(result.exitCode == 0, result.output);
     lh = readStc(scratch("lh.V1-spm-lh.stc"));
     const SourceEstimate rh = readStc(scratch("rh.transversetemporal-spm-rh.stc"));
-    QVERIFY(!lh.empty() && !rh.empty());
+    MNE_VERIFY(!lh.empty() && !rh.empty());
     std::tie(error, compared) = stcError(lh, rh, m_oracle["stc"]["dspm_baseline_all"]);
-    QCOMPARE(static_cast<Index>(compared), lh.data.rows() + rh.data.rows());
-    QVERIFY2(error < kTolerance, qPrintable(QString("two labels: relative error %1").arg(error)));
+    MNE_COMPARE(static_cast<Index>(compared), lh.data.rows() + rh.data.rows());
+    MNE_VERIFY2(error < kTolerance, std::format("two labels: relative error {}", error));
 }
 
 //=============================================================================================================
@@ -374,50 +377,51 @@ void TestToolInverseEstimates::testRawInverseLabelsMatchPython()
 void TestToolInverseEstimates::testRawInverseLabelDirMatchesPython()
 {
     // The mean normal-component waveform of each label; labels of unknown hemisphere or without sources are skipped
-    const QString dir = scratch("labels");
-    QVERIFY(QDir().mkpath(dir));
-    QVERIFY(QFile::copy(m_sV1Label, dir + "/lh.V1.label"));
-    QVERIFY(QFile::copy(fixture("rh.transversetemporal.label"), dir + "/rh.transversetemporal.label"));
-    QVERIFY(QFile::copy(m_sV1Label, dir + "/bogus.label"));
+    const std::string dir = scratch("labels");
+    MNE_VERIFY(mne::test::make_path(mne::path_from_utf8(dir)));
+    MNE_VERIFY(mne::test::copy_file(m_sV1Label, dir + "/lh.V1.label"));
+    MNE_VERIFY(mne::test::copy_file(fixture("rh.transversetemporal.label"), dir + "/rh.transversetemporal.label"));
+    MNE_VERIFY(mne::test::copy_file(m_sV1Label, dir + "/bogus.label"));
     {
-        std::ofstream outside((dir + "/lh.outside.label").toStdString());
+        std::ofstream outside((dir + "/lh.outside.label"));
         outside << "#!ascii label\n1\n999999 0.0 0.0 0.0 0.0\n";
-        std::ofstream notes((dir + "/notes.txt").toStdString());
+        std::ofstream notes((dir + "/notes.txt"));
         notes << "not a label\n";
     }
     const Result result = run("mne_compute_raw_inverse", {"--in", m_sAveFile, "--inv", m_sInvFile, "--snr", "3", "--spm", "--set", "0", "--bmin", "-200", "--bmax", "0", "--labeldir", dir, "--out", scratch("labeldir"), "--labellist", scratch("labels.txt")});
-    QVERIFY2(result.exitCode == 0, qPrintable(result.output));
-    QVERIFY(result.output.contains("unknown hemisphere"));
+    MNE_VERIFY2(result.exitCode == 0, result.output);
+    MNE_VERIFY(result.output.contains("unknown hemisphere"));
 
     const SourceEstimate stc = readStc(scratch("labeldir-left_auditory-lh.stc"));
-    QCOMPARE(stc.data.rows(), 2);
+    MNE_COMPARE(stc.data.rows(), 2);
     for (const auto& [row, key] : {std::pair{0, "dspm_normal_bl_lh_v1"}, std::pair{1, "dspm_normal_bl_rh_tt"}}) {
         const std::vector<double> expected = doubles(m_oracle["label_means"][key]);
-        QCOMPARE(stc.data.cols(), static_cast<Index>(expected.size()));
+        MNE_COMPARE(stc.data.cols(), static_cast<Index>(expected.size()));
         const double scale = Map<const VectorXd>(expected.data(), static_cast<Index>(expected.size())).cwiseAbs().maxCoeff();
         for (Index t = 0; t < stc.data.cols(); ++t)
-            QVERIFY2(std::abs(stc.data(row, t) - expected[static_cast<std::size_t>(t)]) <= kTolerance * scale, key);
+            MNE_VERIFY2(std::abs(stc.data(row, t) - expected[static_cast<std::size_t>(t)]) <= kTolerance * scale, key);
     }
-    QFile list(scratch("labels.txt"));
-    QVERIFY(list.open(QIODevice::ReadOnly | QIODevice::Text));
-    QCOMPARE(QString::fromUtf8(list.readAll()), QString("lh.V1.label\nrh.transversetemporal.label\n"));
+    std::optional<std::string> list = mne::test::read_file(scratch("labels.txt"));
+    MNE_VERIFY(list.has_value());
+    std::erase(*list, '\r'); // read as text
+    MNE_COMPARE(*list, std::string("lh.V1.label\nrh.transversetemporal.label\n"));
 }
 
 //=============================================================================================================
 
 void TestToolInverseEstimates::testRawInverseRejectsBadInput()
 {
-    QCOMPARE(run("mne_compute_raw_inverse", {"--inv", m_sInvFile}).exitCode, 1);
-    QCOMPARE(run("mne_compute_raw_inverse", {"--in", m_sAveFile}).exitCode, 1);
-    QCOMPARE(run("mne_compute_raw_inverse", {"--in", m_sAveFile, "--inv", m_sInvFile, "--labeldir", scratch("labels")}).exitCode, 1);
-    QCOMPARE(run("mne_compute_raw_inverse", {"--in", m_sAveFile, "--inv", m_sInvFile, "--snr", "0"}).exitCode, 1);
-    QCOMPARE(run("mne_compute_raw_inverse", {"--in", m_sAveFile, "--inv", scratch("missing-inv.fif")}).exitCode, 1);
+    MNE_COMPARE(run("mne_compute_raw_inverse", {"--inv", m_sInvFile}).exitCode, 1);
+    MNE_COMPARE(run("mne_compute_raw_inverse", {"--in", m_sAveFile}).exitCode, 1);
+    MNE_COMPARE(run("mne_compute_raw_inverse", {"--in", m_sAveFile, "--inv", m_sInvFile, "--labeldir", scratch("labels")}).exitCode, 1);
+    MNE_COMPARE(run("mne_compute_raw_inverse", {"--in", m_sAveFile, "--inv", m_sInvFile, "--snr", "0"}).exitCode, 1);
+    MNE_COMPARE(run("mne_compute_raw_inverse", {"--in", m_sAveFile, "--inv", scratch("missing-inv.fif")}).exitCode, 1);
     const Result result = run("mne_compute_raw_inverse", {"--in", m_sAveFile, "--inv", m_sInvFile, "--set", "7", "--out", scratch("none")});
-    QCOMPARE(result.exitCode, 1);
-    QVERIFY(result.output.contains("out of range"));
+    MNE_COMPARE(result.exitCode, 1);
+    MNE_VERIFY(result.output.contains("out of range"));
     // A label directory without labels
-    QVERIFY(QDir().mkpath(scratch("nolabels")));
-    QCOMPARE(run("mne_compute_raw_inverse", {"--in", m_sAveFile, "--inv", m_sInvFile, "--set", "0", "--labeldir", scratch("nolabels"), "--out", scratch("none")}).exitCode, 1);
+    MNE_VERIFY(mne::test::make_path(mne::path_from_utf8(scratch("nolabels"))));
+    MNE_COMPARE(run("mne_compute_raw_inverse", {"--in", m_sAveFile, "--inv", m_sInvFile, "--set", "0", "--labeldir", scratch("nolabels"), "--out", scratch("none")}).exitCode, 1);
 }
 
 //=============================================================================================================
@@ -428,9 +432,9 @@ void TestToolInverseEstimates::testMakeMovieLabelsMatchPython()
 {
     // The dSPM estimate of set 1 averaged over the sources of a label of either hemisphere
     for (const auto& [label, key] : {std::pair{m_sV1Label, "dspm_lh_v1"}, std::pair{fixture("rh.transversetemporal.label"), "dspm_rh_tt"}}) {
-        const QString out = scratch(QString(key) + ".txt");
+        const std::string out = scratch(std::string(key) + ".txt");
         const Result result = run("mne_make_movie", {"--inv", m_sInvFile, "--meas", m_sAveFile, "--set", "0", "--snr", "3", "--method", "dSPM", "--label", label, "--labelout", out});
-        QVERIFY2(result.exitCode == 0, qPrintable(result.output));
+        MNE_VERIFY2(result.exitCode == 0, result.output);
         compareLabelMeans(out, key);
     }
 }
@@ -440,57 +444,57 @@ void TestToolInverseEstimates::testMakeMovieLabelsMatchPython()
 void TestToolInverseEstimates::testMakeMovieFrames()
 {
     // A small estimate on four left and three right sources: frames at 10 and 30 ms of 0..30 ms in steps of 10 ms
-    const QString prefix = scratch("movie");
+    const std::string prefix = scratch("movie");
     MatrixXd lhData(4, 4);
     lhData << 4, -4, 8, -8, 6, -6, 9, -9, 8, -8, 10, -10, 10, -10, 12, -12;
     VectorXi lhVertices(4);
     lhVertices << 0, 1, 2, 3;
-    QVERIFY(SourceEstimate(lhData, make_indices<VertexIndex>(lhVertices), 0.0f, 0.01f).write((prefix + "-lh.stc").toStdU16String()));
+    MNE_VERIFY(SourceEstimate(lhData, make_indices<VertexIndex>(lhVertices), 0.0f, 0.01f).write((prefix + "-lh.stc")));
     MatrixXd rhData = MatrixXd::Constant(3, 4, 20.0);
     VectorXi rhVertices(3);
     rhVertices << 0, 1, 2;
-    QVERIFY(SourceEstimate(rhData, make_indices<VertexIndex>(rhVertices), 0.0f, 0.01f).write((prefix + "-rh.stc").toStdU16String()));
+    MNE_VERIFY(SourceEstimate(rhData, make_indices<VertexIndex>(rhVertices), 0.0f, 0.01f).write((prefix + "-rh.stc")));
 
-    const QString subjects = m_sTestData + "subjects";
+    const std::string subjects = m_sTestData + "subjects";
     Result result = run("mne_make_movie", {"--stcin", prefix, "--subject", "sample", "--subjects-dir", subjects, "--surface", "white", "--signed", "--tmin", "0.01", "--tmax", "0.03", "--tstep", "0.02", "--width", "48", "--height", "36", "--png", prefix});
-    QVERIFY2(result.exitCode == 0, qPrintable(result.output));
+    MNE_VERIFY2(result.exitCode == 0, result.output);
     // Frames are numbered across the hemispheres
     for (const char* frame : {"lh-00000", "lh-00001", "rh-00002", "rh-00003"})
-        QCOMPARE(pngSize(prefix + "-" + frame + ".png"), std::pair(48, 36));
-    QVERIFY(!QFile::exists(prefix + "-lh-00002.png"));
+        MNE_COMPARE(pngSize(prefix + "-" + frame + ".png"), std::pair(48, 36));
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(prefix + "-lh-00002.png")));
 
     // Every view renders one frame of the left hemisphere
     for (const char* view : {"med", "dor", "ven", "ros", "cau"}) {
-        const QString out = scratch(QString("view-") + view);
+        const std::string out = scratch(std::string("view-") + view);
         result = run("mne_make_movie", {"--stcin", prefix, "--subject", "sample", "--subjects-dir", subjects, "--surface", "white", "--lh", "--view", view, "--tmin", "0", "--tmax", "0", "--width", "32", "--height", "24", "--png", out});
-        QVERIFY2(result.exitCode == 0, qPrintable(result.output));
-        QCOMPARE(pngSize(out + "-lh-00000.png"), std::pair(32, 24));
+        MNE_VERIFY2(result.exitCode == 0, result.output);
+        MNE_COMPARE(pngSize(out + "-lh-00000.png"), std::pair(32, 24));
     }
 
     // From the inverse operator and the data: both hemispheres of the estimate are rendered (the subject defaults to sample)
-    const QString computed = scratch("computed");
+    const std::string computed = scratch("computed");
     result = run("mne_make_movie", {"--inv", m_sInvFile, "--meas", m_sAveFile, "--set", "0", "--method", "MNE", "--subjects-dir", subjects, "--surface", "white", "--tmin", "0.1", "--tmax", "0.1", "--width", "32", "--height", "24", "--png", computed});
-    QVERIFY2(result.exitCode == 0, qPrintable(result.output));
-    QCOMPARE(pngSize(computed + "-lh-00000.png"), std::pair(32, 24));
-    QCOMPARE(pngSize(computed + "-rh-00001.png"), std::pair(32, 24));
+    MNE_VERIFY2(result.exitCode == 0, result.output);
+    MNE_COMPARE(pngSize(computed + "-lh-00000.png"), std::pair(32, 24));
+    MNE_COMPARE(pngSize(computed + "-rh-00001.png"), std::pair(32, 24));
 
     // Without --png nothing is rendered; an estimate of the left hemisphere only is enough. The label time course
     // is the mean over the label's sources (vertices 1 and 3 and one without a source) at 0, 20 ms
-    QVERIFY(QFile::remove(prefix + "-rh.stc"));
-    const QString label = scratch("lh.small.label");
+    MNE_VERIFY(std::filesystem::remove(mne::path_from_utf8(prefix + "-rh.stc")));
+    const std::string label = scratch("lh.small.label");
     {
-        std::ofstream labelFile(label.toStdString());
+        std::ofstream labelFile(label);
         labelFile << "#!ascii label\n3\n1 0.0 0.0 0.0 0.0\n3 0.0 0.0 0.0 0.0\n50000 0.0 0.0 0.0 0.0\n";
     }
     result = run("mne_make_movie", {"--stcin", prefix, "--label", label, "--labelout", scratch("small-movie.txt"), "--tstep", "0.02"});
-    QCOMPARE(result.exitCode, 0);
-    QVERIFY(result.output.contains("No --png specified"));
+    MNE_COMPARE(result.exitCode, 0);
+    MNE_VERIFY(result.output.contains("No --png specified"));
     const std::vector<std::vector<double>> lines = numberLines(scratch("small-movie.txt"));
-    QCOMPARE(lines.size(), std::size_t(2));
+    MNE_COMPARE(lines.size(), std::size_t(2));
     for (std::size_t i = 0; i < lines.size(); ++i) {
         const Index t = static_cast<Index>(2 * i);
-        QVERIFY(std::abs(lines[i][0] - 0.01 * static_cast<double>(t)) < 1e-6);
-        QVERIFY(std::abs(lines[i][1] - (lhData(1, t) + lhData(3, t)) / 2.0) < 1e-5);
+        MNE_VERIFY(std::abs(lines[i][0] - 0.01 * static_cast<double>(t)) < 1e-6);
+        MNE_VERIFY(std::abs(lines[i][1] - (lhData(1, t) + lhData(3, t)) / 2.0) < 1e-5);
     }
 }
 
@@ -498,21 +502,21 @@ void TestToolInverseEstimates::testMakeMovieFrames()
 
 void TestToolInverseEstimates::testMakeMovieRejectsBadInput()
 {
-    QCOMPARE(run("mne_make_movie", {}).exitCode, 1);
-    QCOMPARE(run("mne_make_movie", {"--stcin", scratch("missing")}).exitCode, 1);
-    QCOMPARE(run("mne_make_movie", {"--inv", m_sInvFile, "--meas", m_sAveFile, "--set", "9"}).exitCode, 1);
-    QCOMPARE(run("mne_make_movie", {"--inv", scratch("missing-inv.fif"), "--meas", m_sAveFile}).exitCode, 1);
-    QCOMPARE(run("mne_make_movie", {"--inv", m_sInvFile, "--meas", scratch("missing-ave.fif")}).exitCode, 1);
-    const QString prefix = scratch("bad");
+    MNE_COMPARE(run("mne_make_movie", {}).exitCode, 1);
+    MNE_COMPARE(run("mne_make_movie", {"--stcin", scratch("missing")}).exitCode, 1);
+    MNE_COMPARE(run("mne_make_movie", {"--inv", m_sInvFile, "--meas", m_sAveFile, "--set", "9"}).exitCode, 1);
+    MNE_COMPARE(run("mne_make_movie", {"--inv", scratch("missing-inv.fif"), "--meas", m_sAveFile}).exitCode, 1);
+    MNE_COMPARE(run("mne_make_movie", {"--inv", m_sInvFile, "--meas", scratch("missing-ave.fif")}).exitCode, 1);
+    const std::string prefix = scratch("bad");
     MatrixXd data = MatrixXd::Ones(2, 2);
     VectorXi vertices(2);
     vertices << 0, 1;
-    QVERIFY(SourceEstimate(data, make_indices<VertexIndex>(vertices), 0.0f, 0.01f).write((prefix + "-lh.stc").toStdU16String()));
-    QCOMPARE(run("mne_make_movie", {"--stcin", prefix, "--label", scratch("missing.label"), "--labelout", scratch("x.txt")}).exitCode, 1);
+    MNE_VERIFY(SourceEstimate(data, make_indices<VertexIndex>(vertices), 0.0f, 0.01f).write((prefix + "-lh.stc")));
+    MNE_COMPARE(run("mne_make_movie", {"--stcin", prefix, "--label", scratch("missing.label"), "--labelout", scratch("x.txt")}).exitCode, 1);
     // The right-hemisphere label has no source in an estimate of the left hemisphere only
-    QCOMPARE(run("mne_make_movie", {"--stcin", prefix, "--label", fixture("rh.transversetemporal.label"), "--labelout", scratch("x.txt")}).exitCode, 1);
-    QCOMPARE(run("mne_make_movie", {"--stcin", prefix, "--png", prefix}).exitCode, 1);
-    QCOMPARE(run("mne_make_movie", {"--stcin", prefix, "--subject", "sample", "--subjects-dir", m_sTestData + "subjects", "--surface", "nosuch", "--png", prefix}).exitCode, 1);
+    MNE_COMPARE(run("mne_make_movie", {"--stcin", prefix, "--label", fixture("rh.transversetemporal.label"), "--labelout", scratch("x.txt")}).exitCode, 1);
+    MNE_COMPARE(run("mne_make_movie", {"--stcin", prefix, "--png", prefix}).exitCode, 1);
+    MNE_COMPARE(run("mne_make_movie", {"--stcin", prefix, "--subject", "sample", "--subjects-dir", m_sTestData + "subjects", "--surface", "nosuch", "--png", prefix}).exitCode, 1);
 }
 
 //=============================================================================================================
@@ -523,23 +527,24 @@ void TestToolInverseEstimates::testMapDataMatchesPython()
 {
     // The MNE estimate of each set projected through the forward solution onto the target's channels, with the
     // operator of --inv and with the one made from an identity noise covariance when --inv is omitted
-    const QString target = m_sTestData + "MEG/sample/sample_audvis_trunc_raw.fif";
+    const std::string target = m_sTestData + "MEG/sample/sample_audvis_trunc_raw.fif";
     const JSONValue& oracle = m_oracle["map_data"];
     for (const auto& [key, withInv] : {std::pair{"inv", true}, std::pair{"identity", false}}) {
-        const QString out = scratch(QString("mapped-%1-ave.fif").arg(key));
-        QStringList args = {"--from", m_sAveFile, "--to", target, "--fwd", m_sFwdFile, "--out", out, "--snr", "3"};
+        const std::string out = scratch(std::format("mapped-{}-ave.fif", key));
+        mne::StringList args = {"--from", m_sAveFile, "--to", target, "--fwd", m_sFwdFile, "--out", out, "--snr", "3"};
         if (withInv)
-            args << "--inv" << m_sInvFile;
+            args.push_back("--inv");
+        args.push_back(m_sInvFile);
         const Result result = run("mne_map_data", args);
-        QVERIFY2(result.exitCode == 0, qPrintable(result.output));
+        MNE_VERIFY2(result.exitCode == 0, result.output);
 
-        auto set = read_evokeds(out.toStdU16String());
-        QVERIFY(set.has_value());
-        QCOMPARE(set->evoked.size(), std::size_t(4));
-        auto mapped = read_evoked(out.toStdU16String(), 0, {}, false);
-        QVERIFY(mapped.has_value());
-        QCOMPARE(mapped->info.nchan, oracle["nchan"].to_int());
-        QCOMPARE(mapped->data.rows(), static_cast<Index>(mapped->info.nchan));
+        auto set = read_evokeds(out);
+        MNE_VERIFY(set.has_value());
+        MNE_COMPARE(set->evoked.size(), std::size_t(4));
+        auto mapped = read_evoked(out, 0, {}, false);
+        MNE_VERIFY(mapped.has_value());
+        MNE_COMPARE(mapped->info.nchan, oracle["nchan"].to_int());
+        MNE_COMPARE(mapped->data.rows(), static_cast<Index>(mapped->info.nchan));
 
         const JSONArray& channels = oracle["channels"].to_array();
         const JSONArray& values = oracle[key].to_array();
@@ -548,7 +553,7 @@ void TestToolInverseEstimates::testMapDataMatchesPython()
         double maxValue = 0.0;
         for (std::size_t i = 0; i < channels.size(); ++i) {
             const auto it = std::ranges::find(mapped->info.ch_names, std::string(channels[i].to_string()));
-            QVERIFY(it != mapped->info.ch_names.end());
+            MNE_VERIFY(it != mapped->info.ch_names.end());
             const Index row = std::distance(mapped->info.ch_names.begin(), it);
             const std::vector<double> expected = doubles(values[i]);
             for (std::size_t j = 0; j < cols.size(); ++j) {
@@ -556,7 +561,7 @@ void TestToolInverseEstimates::testMapDataMatchesPython()
                 maxValue = std::max(maxValue, std::abs(expected[j]));
             }
         }
-        QVERIFY2(maxError < kTolerance * maxValue, qPrintable(QString("%1: %2 of %3").arg(key).arg(maxError).arg(maxValue)));
+        MNE_VERIFY2(maxError < kTolerance * maxValue, std::format("{}: {} of {}", key, maxError, maxValue));
     }
 }
 
@@ -564,17 +569,17 @@ void TestToolInverseEstimates::testMapDataMatchesPython()
 
 void TestToolInverseEstimates::testMapDataRejectsBadInput()
 {
-    const QString target = m_sTestData + "MEG/sample/sample_audvis_trunc_raw.fif";
-    const QString out = scratch("rejected-ave.fif");
-    QCOMPARE(run("mne_map_data", {"--from", m_sAveFile, "--to", target, "--fwd", m_sFwdFile}).exitCode, 1);
-    QCOMPARE(run("mne_map_data", {"--from", scratch("missing-ave.fif"), "--to", target, "--fwd", m_sFwdFile, "--out", out}).exitCode, 1);
-    QCOMPARE(run("mne_map_data", {"--from", m_sAveFile, "--to", scratch("missing.fif"), "--fwd", m_sFwdFile, "--out", out}).exitCode, 1);
-    QCOMPARE(run("mne_map_data", {"--from", m_sAveFile, "--to", target, "--fwd", scratch("missing-fwd.fif"), "--out", out}).exitCode, 1);
+    const std::string target = m_sTestData + "MEG/sample/sample_audvis_trunc_raw.fif";
+    const std::string out = scratch("rejected-ave.fif");
+    MNE_COMPARE(run("mne_map_data", {"--from", m_sAveFile, "--to", target, "--fwd", m_sFwdFile}).exitCode, 1);
+    MNE_COMPARE(run("mne_map_data", {"--from", scratch("missing-ave.fif"), "--to", target, "--fwd", m_sFwdFile, "--out", out}).exitCode, 1);
+    MNE_COMPARE(run("mne_map_data", {"--from", m_sAveFile, "--to", scratch("missing.fif"), "--fwd", m_sFwdFile, "--out", out}).exitCode, 1);
+    MNE_COMPARE(run("mne_map_data", {"--from", m_sAveFile, "--to", target, "--fwd", scratch("missing-fwd.fif"), "--out", out}).exitCode, 1);
     // The target measurement info lacks the EEG channels of the forward solution
     const Result result = run("mne_map_data", {"--from", m_sAveFile, "--to", m_sTestData + "MEG/sample/test_hpiFit_raw.fif", "--fwd", m_sFwdFile, "--inv", m_sInvFile, "--out", out});
-    QCOMPARE(result.exitCode, 1);
-    QVERIFY(result.output.contains("has no channel"));
-    QVERIFY(!QFile::exists(out));
+    MNE_COMPARE(result.exitCode, 1);
+    MNE_VERIFY(result.output.contains("has no channel"));
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(out)));
 }
 
 //=============================================================================================================
@@ -587,17 +592,17 @@ void TestToolInverseEstimates::testSmoothMatchesOracle()
     const JSONDocument oracle = readJson(fixture("smooth_oracle.json"));
     const std::vector<double> vertices = doubles(oracle["vertices"]);
     const std::vector<double> values = doubles(oracle["values"]);
-    const QStringList sources[] = {{"--surf", m_sTestData + "subjects/sample/surf/lh.white"}, {"--src", m_sTestData + "subjects/sample/bem/sample-oct-6-src.fif"}};
-    for (const QStringList& source : sources) {
-        const QString out = scratch("smoothed.txt");
-        const Result result = run("mne_smooth", source + QStringList{"--stc", fixture("smooth_input.txt"), "--out", out, "--smooth", "2"});
-        QVERIFY2(result.exitCode == 0, qPrintable(result.output));
-        QVERIFY(result.output.contains(QString("%1 vertices").arg(oracle["nvert"].to_int())));
+    const mne::StringList sources[] = {{"--surf", m_sTestData + "subjects/sample/surf/lh.white"}, {"--src", m_sTestData + "subjects/sample/bem/sample-oct-6-src.fif"}};
+    for (const mne::StringList& source : sources) {
+        const std::string out = scratch("smoothed.txt");
+        const Result result = run("mne_smooth", source + mne::StringList{"--stc", fixture("smooth_input.txt"), "--out", out, "--smooth", "2"});
+        MNE_VERIFY2(result.exitCode == 0, result.output);
+        MNE_VERIFY(result.output.contains(std::format("{} vertices", oracle["nvert"].to_int())));
         const std::vector<std::vector<double>> lines = numberLines(out);
-        QCOMPARE(lines.size(), vertices.size());
+        MNE_COMPARE(lines.size(), vertices.size());
         for (std::size_t i = 0; i < lines.size(); ++i) {
-            QCOMPARE(lines[i][0], vertices[i]);
-            QVERIFY2(std::abs(lines[i][1] - values[i]) <= 1e-9 * std::max(1.0, std::abs(values[i])), qPrintable(source.front()));
+            MNE_COMPARE(lines[i][0], vertices[i]);
+            MNE_VERIFY2(std::abs(lines[i][1] - values[i]) <= 1e-9 * std::max(1.0, std::abs(values[i])), source.front());
         }
     }
 }
@@ -606,20 +611,19 @@ void TestToolInverseEstimates::testSmoothMatchesOracle()
 
 void TestToolInverseEstimates::testSmoothRejectsBadInput()
 {
-    const QString surf = m_sTestData + "subjects/sample/surf/lh.white";
-    const QString input = fixture("smooth_input.txt");
-    const QString out = scratch("smooth-rejected.txt");
-    QCOMPARE(run("mne_smooth", {"--stc", input, "--out", out}).exitCode, 1);
-    QCOMPARE(run("mne_smooth", {"--surf", surf, "--out", out}).exitCode, 1);
-    QCOMPARE(run("mne_smooth", {"--surf", surf, "--stc", input}).exitCode, 1);
-    QCOMPARE(run("mne_smooth", {"--surf", scratch("missing.white"), "--stc", input, "--out", out}).exitCode, 1);
-    QCOMPARE(run("mne_smooth", {"--src", scratch("missing-src.fif"), "--stc", input, "--out", out}).exitCode, 1);
-    QCOMPARE(run("mne_smooth", {"--surf", surf, "--stc", scratch("missing.txt"), "--out", out}).exitCode, 1);
-    QCOMPARE(run("mne_smooth", {"--surf", surf, "--stc", input, "--out", scratch("no-such-dir/out.txt")}).exitCode, 1);
-    QVERIFY(!QFile::exists(out));
+    const std::string surf = m_sTestData + "subjects/sample/surf/lh.white";
+    const std::string input = fixture("smooth_input.txt");
+    const std::string out = scratch("smooth-rejected.txt");
+    MNE_COMPARE(run("mne_smooth", {"--stc", input, "--out", out}).exitCode, 1);
+    MNE_COMPARE(run("mne_smooth", {"--surf", surf, "--out", out}).exitCode, 1);
+    MNE_COMPARE(run("mne_smooth", {"--surf", surf, "--stc", input}).exitCode, 1);
+    MNE_COMPARE(run("mne_smooth", {"--surf", scratch("missing.white"), "--stc", input, "--out", out}).exitCode, 1);
+    MNE_COMPARE(run("mne_smooth", {"--src", scratch("missing-src.fif"), "--stc", input, "--out", out}).exitCode, 1);
+    MNE_COMPARE(run("mne_smooth", {"--surf", surf, "--stc", scratch("missing.txt"), "--out", out}).exitCode, 1);
+    MNE_COMPARE(run("mne_smooth", {"--surf", surf, "--stc", input, "--out", scratch("no-such-dir/out.txt")}).exitCode, 1);
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(out)));
 }
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestToolInverseEstimates)
-#include "test_tool_inverse_estimates.moc"
+MNE_TEST_MAIN(TestToolInverseEstimates, MNE_TEST(testRawInverseRawDataMatchesPython), MNE_TEST(testRawInverseEvokedMatchesPython), MNE_TEST(testRawInverseLabelsMatchPython), MNE_TEST(testRawInverseLabelDirMatchesPython), MNE_TEST(testRawInverseRejectsBadInput), MNE_TEST(testMakeMovieLabelsMatchPython), MNE_TEST(testMakeMovieFrames), MNE_TEST(testMakeMovieRejectsBadInput), MNE_TEST(testMapDataMatchesPython), MNE_TEST(testMapDataRejectsBadInput), MNE_TEST(testSmoothMatchesOracle), MNE_TEST(testSmoothRejectsBadInput))

@@ -15,6 +15,10 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/mne_test.h"
+#include "../common/test_files.h"
+#include <mne/base/process.h>
+#include <mne/base/raster_image.h>
 #include <mne/inv/source_estimate.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/inv/dipole_fit/dipole.h>
@@ -32,90 +36,144 @@
 #include <mne/fwd/forward.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtTest>
-#include <QProcess>
-#include <QProcessEnvironment>
-#include <QCoreApplication>
-#include <QDir>
-#include <QImage>
-#include <QTemporaryDir>
-#include <QTextStream>
+#include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <memory>
+#include <format>
+#include <string>
+#include <cmath>
+#include <filesystem>
+#include <utility>
+#include <cstdint>
+#include <cstddef>
+#include <algorithm>
+#include <fstream>
+#include <optional>
+#include <chrono>
+#include <system_error>
+#include <string_view>
+#include <regex>
+#include <sstream>
 
 //=============================================================================================================
 // TEST CLASS
 //=============================================================================================================
 
-class TestToolDataPipeline : public QObject
+namespace
 {
-    Q_OBJECT
 
+/** The arguments of @p a followed by those of @p b, as QStringList::operator+(). */
+mne::StringList operator+(mne::StringList a, const mne::StringList& b)
+{
+    a.insert(a.end(), b.begin(), b.end());
+    return a;
+}
+
+/** The names of the files in @p dir ending with @p suffix, sorted, as QDir::entryList(QDir::Files). */
+mne::StringList fileNames(const std::string& dir, std::string_view suffix = {})
+{
+    mne::StringList names;
+    std::error_code error;
+    for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(mne::path_from_utf8(dir), error)) {
+        const std::string name = mne::utf8_from_path(entry.path().filename());
+        if (entry.is_regular_file() && name.ends_with(suffix)) {
+            names.push_back(name);
+        }
+    }
+    std::ranges::sort(names);
+    return names;
+}
+
+/** The next line of @p stream without its line end, as QTextStream::readLine(). */
+std::string readLine(std::istream& stream)
+{
+    std::string line;
+    std::getline(stream, line);
+    if (!line.empty() && line.back() == '\r') {
+        line.pop_back();
+    }
+    return line;
+}
+
+/** @p text as a float, 0 if it is none, as QString::toFloat(). */
+float toFloat(const std::string& text)
+{
+    return static_cast<float>(mne::to_double(text).value_or(0.0));
+}
+
+/** The gray level of a colour, as qGray(): (11 r + 16 g + 5 b) / 32. */
+int gray(mne::RGB color)
+{
+    return (color.r * 11 + color.g * 16 + color.b * 5) / 32;
+}
+
+/** How often @p what occurs in @p text, as QByteArray::count(). */
+int countOf(std::string_view text, std::string_view what)
+{
+    int count = 0;
+    for (std::size_t at = text.find(what); at != std::string_view::npos; at = text.find(what, at + what.size())) {
+        ++count;
+    }
+    return count;
+}
+
+} // namespace
+
+class TestToolDataPipeline
+{
 private:
-    QString m_sBinDir;
-    QString m_sResourcePath;
-    QTemporaryDir m_tempDir;
-    QString m_invPath; // path to generated inverse operator, shared across tests
+    std::string m_sBinDir;
+    std::string m_sResourcePath;
+    mne::TemporaryDirectory m_tempDir;
+    std::string m_invPath; // path to generated inverse operator, shared across tests
     bool m_lastProcessFinished{false};
-    QProcess::ExitStatus m_lastExitStatus{QProcess::CrashExit};
+    bool m_lastExitNormal{false}; // QProcess::NormalExit
     int m_lastExitCode{-1};
 
-    QString runTool(const QString& toolName, const QStringList& args, int timeoutMs = 60000)
+    std::string runTool(const std::string& toolName, const mne::StringList& args, int timeoutMs = 60000)
     {
-        QString path = m_sBinDir + "/" + toolName;
-#ifdef Q_OS_WIN
+        std::string path = m_sBinDir + "/" + toolName;
+#ifdef _WIN32
         path += ".exe";
 #endif
-        QProcess proc;
-        QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
-        environment.insert("QT_QPA_PLATFORM", "offscreen");
-        proc.setProcessEnvironment(environment);
-        proc.setProgram(path);
-        proc.setArguments(args);
-        proc.start();
-        m_lastProcessFinished = proc.waitForFinished(timeoutMs);
-        m_lastExitStatus = proc.exitStatus();
-        m_lastExitCode = proc.exitCode();
-        return proc.readAllStandardOutput() + proc.readAllStandardError();
+        mne::ProcessOptions options;
+        options.environment = {{"QT_QPA_PLATFORM", "offscreen"}};
+        options.timeout = std::chrono::milliseconds(timeoutMs);
+        const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(path), args, options);
+        m_lastProcessFinished = proc.started && !proc.timed_out;
+        m_lastExitNormal = proc.started && !proc.timed_out && !proc.crashed;
+        m_lastExitCode = proc.exit_code;
+        return proc.std_out + proc.std_err;
     }
 
-    int runToolExitCode(const QString& toolName, const QStringList& args, int timeoutMs = 60000)
+    int runToolExitCode(const std::string& toolName, const mne::StringList& args, int timeoutMs = 60000)
     {
-        QString path = m_sBinDir + "/" + toolName;
-#ifdef Q_OS_WIN
+        std::string path = m_sBinDir + "/" + toolName;
+#ifdef _WIN32
         path += ".exe";
 #endif
-        QProcess proc;
-        QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
-        environment.insert("QT_QPA_PLATFORM", "offscreen");
-        proc.setProcessEnvironment(environment);
-        proc.setProgram(path);
-        proc.setArguments(args);
-        proc.start();
-        proc.waitForFinished(timeoutMs);
-        return proc.exitCode();
+        mne::ProcessOptions options;
+        options.environment = {{"QT_QPA_PLATFORM", "offscreen"}};
+        options.timeout = std::chrono::milliseconds(timeoutMs);
+        return mne::run_process(mne::path_from_utf8(path), args, options).exit_code;
     }
 
-    bool toolExists(const QString& toolName)
+    bool toolExists(const std::string& toolName)
     {
-        QString path = m_sBinDir + "/" + toolName;
-#ifdef Q_OS_WIN
+        std::string path = m_sBinDir + "/" + toolName;
+#ifdef _WIN32
         path += ".exe";
 #endif
-        return QFile::exists(path);
+        return std::filesystem::exists(mne::path_from_utf8(path));
     }
 
     /** Writes @p data (channels x samples) as two raw buffers of @p type, @p skip buffers apart; stim channels get range @p stimRange. */
-    static bool writeTriggerRaw(const QString& path, mne::fiff_int_t type, const mne::StringList& names, const Eigen::MatrixXd& data,
+    static bool writeTriggerRaw(const std::string& path, mne::fiff_int_t type, const mne::StringList& names, const Eigen::MatrixXd& data,
                                 float stimRange, mne::fiff_int_t skip = 0)
     {
         mne::Info info;
@@ -133,7 +191,7 @@ private:
         info.nchan = static_cast<int>(names.size());
         info.sfreq = 1000.0f;
         Eigen::RowVectorXd cals;
-        auto out = mne::FIFFStream::start_writing_raw(path.toStdString(), info, cals, mne::defaultMatrixXi, false, type);
+        auto out = mne::FIFFStream::start_writing_raw(path, info, cals, mne::defaultMatrixXi, false, type);
         if (!out) {
             return false;
         }
@@ -170,14 +228,13 @@ private:
         return true;
     }
 
-private slots:
-
+public:
     void initTestCase()
     {
-        QString binDir = QCoreApplication::applicationDirPath();
+        std::string binDir = mne::utf8_from_path(mne::executable_dir());
         m_sBinDir = binDir + "/../bin";
         m_sResourcePath = binDir + "/../resources/data/mne-cpp-test-data/";
-        QVERIFY(m_tempDir.isValid());
+        MNE_VERIFY(m_tempDir.is_valid());
     }
 
     //=========================================================================================================
@@ -187,27 +244,26 @@ private slots:
     void testProcessRawHelp()
     {
         if (!toolExists("mne_process_raw"))
-            QSKIP("mne_process_raw not found");
-        QString output = runTool("mne_process_raw", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("raw", Qt::CaseInsensitive) ||
-                output.contains("usage", Qt::CaseInsensitive));
+            MNE_SKIP("mne_process_raw not found");
+        std::string output = runTool("mne_process_raw", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("raw") ||
+                   mne::to_lower(output).contains("usage"));
     }
 
     void testProcessRawSaveData()
     {
         if (!toolExists("mne_process_raw"))
-            QSKIP("mne_process_raw not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_process_raw not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString outPath = m_tempDir.path() + "/processed_raw.fif";
-        QString output = runTool("mne_process_raw", {"--raw", rawFile, "--save", outPath}, 120000);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("processed_raw.fif"));
+        std::string output = runTool("mne_process_raw", {"--raw", rawFile, "--save", outPath}, 120000);
 
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 0);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 0);
     }
 
     //=========================================================================================================
@@ -217,59 +273,54 @@ private slots:
     void testEpochs2MatValidation()
     {
         if (!toolExists("mne_epochs2mat"))
-            QSKIP("mne_epochs2mat not found");
+            MNE_SKIP("mne_epochs2mat not found");
 
-        const QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+        const std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        const QString eventFile = m_tempDir.filePath("empty-events.txt");
-        QFile file(eventFile);
-        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
-        QCOMPARE(file.write("# no usable events\nmalformed\n"), 29);
-        file.close();
+        const std::string eventFile = mne::utf8_from_path(m_tempDir.file_path("empty-events.txt"));
+        MNE_VERIFY(mne::test::write_file(eventFile, "# no usable events\nmalformed\n"));
+        MNE_COMPARE(mne::test::file_size(eventFile), std::uintmax_t(29));
 
-        QCOMPARE(runToolExitCode("mne_epochs2mat", {"--raw", rawFile, "--event", eventFile, "--tmin", "0.1", "--tmax", "-0.1", "--event-id", "1", "--out", m_tempDir.filePath("invalid-window")}),
-                 1);
-        QCOMPARE(runToolExitCode("mne_epochs2mat", {"--raw", rawFile, "--event", eventFile, "--tmin", "-0.1", "--tmax", "0.1", "--event-id", "1", "--out", m_tempDir.filePath("empty-events")}),
-                 1);
+        MNE_COMPARE(runToolExitCode("mne_epochs2mat", {"--raw", rawFile, "--event", eventFile, "--tmin", "0.1", "--tmax", "-0.1", "--event-id", "1", "--out", mne::utf8_from_path(m_tempDir.file_path("invalid-window"))}),
+                    1);
+        MNE_COMPARE(runToolExitCode("mne_epochs2mat", {"--raw", rawFile, "--event", eventFile, "--tmin", "-0.1", "--tmax", "0.1", "--event-id", "1", "--out", mne::utf8_from_path(m_tempDir.file_path("empty-events"))}),
+                    1);
     }
 
     void testEpochs2MatRoundTrip()
     {
         if (!toolExists("mne_epochs2mat"))
-            QSKIP("mne_epochs2mat not found");
+            MNE_SKIP("mne_epochs2mat not found");
 
-        const QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+        const std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        const QString eventFile = m_tempDir.filePath("epochs-events.txt");
-        QFile file(eventFile);
-        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
-        const QByteArray events = "# sample previous id\n"
-                                  "12900 0 7\n"
-                                  "13200 0 7\n"
-                                  "13300 0 8\n";
-        QCOMPARE(file.write(events), events.size());
-        file.close();
+        const std::string eventFile = mne::utf8_from_path(m_tempDir.file_path("epochs-events.txt"));
+        const std::string events = "# sample previous id\n"
+                                   "12900 0 7\n"
+                                   "13200 0 7\n"
+                                   "13300 0 8\n";
+        MNE_VERIFY(mne::test::write_file(eventFile, events));
+        MNE_COMPARE(mne::test::file_size(eventFile), events.size());
 
-        const QString outputDir = m_tempDir.filePath("epochs-mat");
-        QCOMPARE(runToolExitCode("mne_epochs2mat", {"--raw", rawFile, "--event", eventFile, "--tmin", "-0.01", "--tmax", "0.02", "--event-id", "7", "--out", outputDir}),
-                 0);
+        const std::string outputDir = mne::utf8_from_path(m_tempDir.file_path("epochs-mat"));
+        MNE_COMPARE(runToolExitCode("mne_epochs2mat", {"--raw", rawFile, "--event", eventFile, "--tmin", "-0.01", "--tmax", "0.02", "--event-id", "7", "--out", outputDir}),
+                    0);
 
-        const QDir output(outputDir);
-        QCOMPARE(output.entryList({"*.mat"}, QDir::Files), QStringList{"epoch_001.mat"});
+        MNE_COMPARE(fileNames(outputDir, ".mat"), mne::StringList{"epoch_001.mat"}); // QDir::entryList({"*.mat"}, QDir::Files)
 
-        QFile matFile(output.filePath("epoch_001.mat"));
-        QVERIFY(matFile.open(QIODevice::ReadOnly));
-        const QByteArray contents = matFile.readAll();
-        QVERIFY(contents.size() > 128);
-        QVERIFY(contents.startsWith("MATLAB 5.0 MAT-file, created by mne_epochs2mat"));
-        QCOMPARE(contents.mid(126, 2), QByteArray("IM"));
-        QVERIFY(contents.contains("data"));
-        QVERIFY(contents.contains("sfreq"));
-        QVERIFY(contents.contains("times"));
+        const std::optional<std::string> mat = mne::test::read_file(outputDir + "/epoch_001.mat");
+        MNE_VERIFY(mat.has_value());
+        const std::string& contents = *mat;
+        MNE_VERIFY(contents.size() > 128);
+        MNE_VERIFY(contents.starts_with("MATLAB 5.0 MAT-file, created by mne_epochs2mat"));
+        MNE_COMPARE(contents.substr(126, 2), std::string("IM"));
+        MNE_VERIFY(contents.contains("data"));
+        MNE_VERIFY(contents.contains("sfreq"));
+        MNE_VERIFY(contents.contains("times"));
     }
 
     //=========================================================================================================
@@ -279,10 +330,10 @@ private slots:
     void testCompensateDataHelp()
     {
         if (!toolExists("mne_compensate_data"))
-            QSKIP("mne_compensate_data not found");
-        QString output = runTool("mne_compensate_data", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("compensat", Qt::CaseInsensitive));
+            MNE_SKIP("mne_compensate_data not found");
+        std::string output = runTool("mne_compensate_data", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("compensat"));
     }
 
     //=========================================================================================================
@@ -292,11 +343,11 @@ private slots:
     void testFixMagCoilTypesHelp()
     {
         if (!toolExists("mne_fix_mag_coil_types"))
-            QSKIP("mne_fix_mag_coil_types not found");
-        QString output = runTool("mne_fix_mag_coil_types", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("coil", Qt::CaseInsensitive) ||
-                output.contains("mag", Qt::CaseInsensitive));
+            MNE_SKIP("mne_fix_mag_coil_types not found");
+        std::string output = runTool("mne_fix_mag_coil_types", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("coil") ||
+                   mne::to_lower(output).contains("mag"));
     }
 
     //=========================================================================================================
@@ -306,11 +357,11 @@ private slots:
     void testRenameChannelsHelp()
     {
         if (!toolExists("mne_rename_channels"))
-            QSKIP("mne_rename_channels not found");
-        QString output = runTool("mne_rename_channels", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("rename", Qt::CaseInsensitive) ||
-                output.contains("channel", Qt::CaseInsensitive));
+            MNE_SKIP("mne_rename_channels not found");
+        std::string output = runTool("mne_rename_channels", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("rename") ||
+                   mne::to_lower(output).contains("channel"));
     }
 
     //=========================================================================================================
@@ -320,10 +371,10 @@ private slots:
     void testAddToMeasInfoHelp()
     {
         if (!toolExists("mne_add_to_meas_info"))
-            QSKIP("mne_add_to_meas_info not found");
-        QString output = runTool("mne_add_to_meas_info", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("info", Qt::CaseInsensitive));
+            MNE_SKIP("mne_add_to_meas_info not found");
+        std::string output = runTool("mne_add_to_meas_info", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("info"));
     }
 
     //=========================================================================================================
@@ -333,10 +384,10 @@ private slots:
     void testCreateCompDataHelp()
     {
         if (!toolExists("mne_create_comp_data"))
-            QSKIP("mne_create_comp_data not found");
-        QString output = runTool("mne_create_comp_data", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("comp", Qt::CaseInsensitive));
+            MNE_SKIP("mne_create_comp_data not found");
+        std::string output = runTool("mne_create_comp_data", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("comp"));
     }
 
     //=========================================================================================================
@@ -346,58 +397,56 @@ private slots:
     void testInsert4DCompHelp()
     {
         if (!toolExists("mne_insert_4D_comp"))
-            QSKIP("mne_insert_4D_comp not found");
-        QString output = runTool("mne_insert_4D_comp", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("4D", Qt::CaseInsensitive) ||
-                output.contains("comp", Qt::CaseInsensitive));
+            MNE_SKIP("mne_insert_4D_comp not found");
+        std::string output = runTool("mne_insert_4D_comp", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("4d") ||
+                   mne::to_lower(output).contains("comp"));
     }
 
     void testInsert4DComp()
     {
         if (!toolExists("mne_insert_4D_comp"))
-            QSKIP("mne_insert_4D_comp not found");
-        const QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_insert_4D_comp not found");
+        const std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        mne::Raw sourceRaw = mne::read_raw_fif(rawFile.toStdString()).value();
-        QVERIFY(!sourceRaw.info.empty());
+        mne::Raw sourceRaw = mne::read_raw_fif(rawFile).value();
+        MNE_VERIFY(!sourceRaw.info.empty());
         Eigen::MatrixXd sourceData;
         Eigen::MatrixXd sourceTimes;
-        QVERIFY(sourceRaw.read_raw_segment(sourceData, sourceTimes,
-                                           sourceRaw.first_samp,
-                                           sourceRaw.first_samp + 2));
+        MNE_VERIFY(sourceRaw.read_raw_segment(sourceData, sourceTimes,
+                                              sourceRaw.first_samp,
+                                              sourceRaw.first_samp + 2));
 
-        const QString refFile = m_tempDir.filePath("reference-data.txt");
-        QFile references(refFile);
-        QVERIFY(references.open(QIODevice::WriteOnly | QIODevice::Text));
-        const QByteArray refContents = "1.5 2.5\n3.5 4.5\n5.5 6.5\n";
-        QCOMPARE(references.write(refContents), refContents.size());
-        references.close();
+        const std::string refFile = mne::utf8_from_path(m_tempDir.file_path("reference-data.txt"));
+        const std::string refContents = "1.5 2.5\n3.5 4.5\n5.5 6.5\n";
+        MNE_VERIFY(mne::test::write_file(refFile, refContents));
+        MNE_COMPARE(mne::test::file_size(refFile), refContents.size());
 
-        const QString outFile = m_tempDir.filePath("raw-with-reference-channels.fif");
-        const QString output = runTool("mne_insert_4D_comp", {"--in", rawFile, "--ref", refFile, "--out", outFile}, 120000);
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QVERIFY2(m_lastExitCode == 0, qPrintable(output));
+        const std::string outFile = mne::utf8_from_path(m_tempDir.file_path("raw-with-reference-channels.fif"));
+        const std::string output = runTool("mne_insert_4D_comp", {"--in", rawFile, "--ref", refFile, "--out", outFile}, 120000);
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_VERIFY2(m_lastExitCode == 0, output);
 
-        mne::Raw mergedRaw = mne::read_raw_fif(outFile.toStdString()).value();
-        QVERIFY(!mergedRaw.info.empty());
-        QCOMPARE(mergedRaw.info.nchan, sourceRaw.info.nchan + 2);
-        QCOMPARE(mergedRaw.first_samp, sourceRaw.first_samp);
-        QCOMPARE(mergedRaw.info.chs[sourceRaw.info.nchan].ch_name, QString("REF001"));
-        QCOMPARE(mergedRaw.info.chs[sourceRaw.info.nchan + 1].ch_name, QString("REF002"));
+        mne::Raw mergedRaw = mne::read_raw_fif(outFile).value();
+        MNE_VERIFY(!mergedRaw.info.empty());
+        MNE_COMPARE(mergedRaw.info.nchan, sourceRaw.info.nchan + 2);
+        MNE_COMPARE(mergedRaw.first_samp, sourceRaw.first_samp);
+        MNE_COMPARE(mergedRaw.info.chs[sourceRaw.info.nchan].ch_name, std::string("REF001"));
+        MNE_COMPARE(mergedRaw.info.chs[sourceRaw.info.nchan + 1].ch_name, std::string("REF002"));
 
         Eigen::MatrixXd mergedData;
         Eigen::MatrixXd mergedTimes;
-        QVERIFY(mergedRaw.read_raw_segment(mergedData, mergedTimes,
-                                           mergedRaw.first_samp,
-                                           mergedRaw.first_samp + 2));
+        MNE_VERIFY(mergedRaw.read_raw_segment(mergedData, mergedTimes,
+                                              mergedRaw.first_samp,
+                                              mergedRaw.first_samp + 2));
         const double maxSourceError =
             (mergedData.topRows(sourceRaw.info.nchan) - sourceData).cwiseAbs().maxCoeff();
-        QVERIFY(maxSourceError < 1e-7);
-        QVERIFY(mergedData.bottomRows(2).isApprox(
+        MNE_VERIFY(maxSourceError < 1e-7);
+        MNE_VERIFY(mergedData.bottomRows(2).isApprox(
             (Eigen::Matrix<double, 2, 3>() << 1.5, 3.5, 5.5,
              2.5, 4.5, 6.5)
                 .finished()));
@@ -410,24 +459,24 @@ private slots:
     void testSensorLocations()
     {
         if (!toolExists("mne_sensor_locations"))
-            QSKIP("mne_sensor_locations not found");
-        const QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_sensor_locations not found");
+        const std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        for (const QString& frame : {QString("head"), QString("device")}) {
-            const QString outFile = m_tempDir.filePath("sensors-" + frame + ".txt");
-            const QString output = runTool("mne_sensor_locations", {"--meas", rawFile, "--out", outFile, "--frame", frame});
-            QVERIFY2(m_lastProcessFinished, qPrintable(output));
-            QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-            QCOMPARE(m_lastExitCode, 0);
+        for (const std::string& frame : {std::string("head"), std::string("device")}) {
+            const std::string outFile = mne::utf8_from_path(m_tempDir.file_path("sensors-" + frame + ".txt"));
+            const std::string output = runTool("mne_sensor_locations", {"--meas", rawFile, "--out", outFile, "--frame", frame});
+            MNE_VERIFY2(m_lastProcessFinished, output);
+            MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+            MNE_COMPARE(m_lastExitCode, 0);
 
-            QFile sensors(outFile);
-            QVERIFY(sensors.open(QIODevice::ReadOnly | QIODevice::Text));
-            const QByteArray contents = sensors.readAll();
-            QVERIFY(contents.contains("MEG"));
-            QVERIFY(contents.contains("EEG"));
-            QVERIFY(contents.count('\n') > 300);
+            const std::optional<std::string> sensors = mne::test::read_file(outFile);
+            MNE_VERIFY(sensors.has_value());
+            const std::string& contents = *sensors;
+            MNE_VERIFY(contents.contains("MEG"));
+            MNE_VERIFY(contents.contains("EEG"));
+            MNE_VERIFY(std::ranges::count(contents, '\n') > 300);
         }
     }
 
@@ -438,19 +487,19 @@ private slots:
     void testEvokedDataSummary()
     {
         if (!toolExists("mne_evoked_data_summary"))
-            QSKIP("mne_evoked_data_summary not found");
-        const QString evokedFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
-        if (!QFile::exists(evokedFile))
-            QSKIP("Evoked data not available");
+            MNE_SKIP("mne_evoked_data_summary not found");
+        const std::string evokedFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(evokedFile)))
+            MNE_SKIP("Evoked data not available");
 
-        const QString output = runTool("mne_evoked_data_summary", {"--meas", evokedFile});
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QCOMPARE(m_lastExitCode, 0);
-        QVERIFY(output.contains("Number of evoked data sets"));
-        QVERIFY(output.contains("Channels"));
-        QVERIFY(output.contains("MEG_GRAD"));
-        QVERIFY(output.contains("EEG"));
+        const std::string output = runTool("mne_evoked_data_summary", {"--meas", evokedFile});
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_COMPARE(m_lastExitCode, 0);
+        MNE_VERIFY(output.contains("Number of evoked data sets"));
+        MNE_VERIFY(output.contains("Channels"));
+        MNE_VERIFY(output.contains("MEG_GRAD"));
+        MNE_VERIFY(output.contains("EEG"));
     }
 
     //=========================================================================================================
@@ -460,60 +509,56 @@ private slots:
     void testTransformPointsRoundTrip()
     {
         if (!toolExists("mne_transform_points"))
-            QSKIP("mne_transform_points not found");
-        const QString transFile = m_sResourcePath + "MEG/sample/all-trans.fif";
-        if (!QFile::exists(transFile))
-            QSKIP("Coordinate transform not available");
+            MNE_SKIP("mne_transform_points not found");
+        const std::string transFile = m_sResourcePath + "MEG/sample/all-trans.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(transFile)))
+            MNE_SKIP("Coordinate transform not available");
 
-        const QString inputFile = m_tempDir.filePath("points-mri.txt");
-        QFile input(inputFile);
-        QVERIFY(input.open(QIODevice::WriteOnly | QIODevice::Text));
-        const QByteArray inputText = "# MRI coordinates\n0.001 0.002 0.003\n-0.010 0.020 0.030\n";
-        QCOMPARE(input.write(inputText), inputText.size());
-        input.close();
+        const std::string inputFile = mne::utf8_from_path(m_tempDir.file_path("points-mri.txt"));
+        const std::string inputText = "# MRI coordinates\n0.001 0.002 0.003\n-0.010 0.020 0.030\n";
+        MNE_VERIFY(mne::test::write_file(inputFile, inputText));
+        MNE_COMPARE(mne::test::file_size(inputFile), inputText.size());
 
-        const QString headFile = m_tempDir.filePath("points-head.txt");
-        QString output = runTool("mne_transform_points", {"--trans", transFile, "--in", inputFile, "--out", headFile, "--from", "mri", "--to", "head"});
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QCOMPARE(m_lastExitCode, 0);
+        const std::string headFile = mne::utf8_from_path(m_tempDir.file_path("points-head.txt"));
+        std::string output = runTool("mne_transform_points", {"--trans", transFile, "--in", inputFile, "--out", headFile, "--from", "mri", "--to", "head"});
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_COMPARE(m_lastExitCode, 0);
 
-        const QString roundTripFile = m_tempDir.filePath("points-mri-roundtrip.txt");
+        const std::string roundTripFile = mne::utf8_from_path(m_tempDir.file_path("points-mri-roundtrip.txt"));
         output = runTool("mne_transform_points", {"--trans", transFile, "--in", headFile, "--out", roundTripFile, "--from", "head", "--to", "mri"});
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QCOMPARE(m_lastExitCode, 0);
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_COMPARE(m_lastExitCode, 0);
 
-        QFile roundTrip(roundTripFile);
-        QVERIFY(roundTrip.open(QIODevice::ReadOnly | QIODevice::Text));
-        QTextStream stream(&roundTrip);
-        const QList<QVector3D> expected = {
-            QVector3D(0.001f, 0.002f, 0.003f),
-            QVector3D(-0.010f, 0.020f, 0.030f)};
-        for (const QVector3D& point : expected) {
-            const QStringList fields = stream.readLine().split(' ', Qt::SkipEmptyParts);
-            QCOMPARE(fields.size(), 3);
-            QVERIFY(qAbs(fields[0].toFloat() - point.x()) < 1e-6f);
-            QVERIFY(qAbs(fields[1].toFloat() - point.y()) < 1e-6f);
-            QVERIFY(qAbs(fields[2].toFloat() - point.z()) < 1e-6f);
+        std::ifstream stream(mne::path_from_utf8(roundTripFile));
+        MNE_VERIFY(stream.is_open());
+        const std::vector<Eigen::Vector3f> expected = {
+            Eigen::Vector3f(0.001f, 0.002f, 0.003f),
+            Eigen::Vector3f(-0.010f, 0.020f, 0.030f)};
+        for (const Eigen::Vector3f& point : expected) {
+            const mne::StringList fields = mne::split(readLine(stream), ' ', true);
+            MNE_COMPARE(fields.size(), 3);
+            MNE_VERIFY(std::abs(toFloat(fields[0]) - point.x()) < 1e-6f);
+            MNE_VERIFY(std::abs(toFloat(fields[1]) - point.y()) < 1e-6f);
+            MNE_VERIFY(std::abs(toFloat(fields[2]) - point.z()) < 1e-6f);
         }
 
         // all-trans.fif also holds device -> head; it is found by its frames
         // (MNE-Python: apply_trans(read_trans(all-trans.fif), points))
-        const QString deviceHeadFile = m_tempDir.filePath("points-device-head.txt");
+        const std::string deviceHeadFile = mne::utf8_from_path(m_tempDir.file_path("points-device-head.txt"));
         output = runTool("mne_transform_points", {"--trans", transFile, "--in", inputFile, "--out", deviceHeadFile, "--from", "device", "--to", "head"});
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitCode, 0);
-        QFile deviceHead(deviceHeadFile);
-        QVERIFY(deviceHead.open(QIODevice::ReadOnly | QIODevice::Text));
-        QTextStream deviceHeadStream(&deviceHead);
-        const QList<QVector3D> inHead = {
-            QVector3D(-0.00559116f, 0.00259466f, 0.06744415f),
-            QVector3D(-0.02057625f, 0.02416092f, 0.08945197f)};
-        for (const QVector3D& point : inHead) {
-            const QStringList fields = deviceHeadStream.readLine().split(' ', Qt::SkipEmptyParts);
-            QCOMPARE(fields.size(), 3);
-            QVERIFY((QVector3D(fields[0].toFloat(), fields[1].toFloat(), fields[2].toFloat()) - point).length() < 1e-6f);
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_COMPARE(m_lastExitCode, 0);
+        std::ifstream deviceHeadStream(mne::path_from_utf8(deviceHeadFile));
+        MNE_VERIFY(deviceHeadStream.is_open());
+        const std::vector<Eigen::Vector3f> inHead = {
+            Eigen::Vector3f(-0.00559116f, 0.00259466f, 0.06744415f),
+            Eigen::Vector3f(-0.02057625f, 0.02416092f, 0.08945197f)};
+        for (const Eigen::Vector3f& point : inHead) {
+            const mne::StringList fields = mne::split(readLine(deviceHeadStream), ' ', true);
+            MNE_COMPARE(fields.size(), 3);
+            MNE_VERIFY((Eigen::Vector3f(toFloat(fields[0]), toFloat(fields[1]), toFloat(fields[2])) - point).norm() < 1e-6f);
         }
     }
 
@@ -524,35 +569,30 @@ private slots:
     void testAddTriggers()
     {
         if (!toolExists("mne_add_triggers"))
-            QSKIP("mne_add_triggers not found");
-        const QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_add_triggers not found");
+        const std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        mne::Raw inputRaw = mne::read_raw_fif(rawFile.toStdString()).value();
-        QVERIFY(!inputRaw.info.empty());
+        mne::Raw inputRaw = mne::read_raw_fif(rawFile).value();
+        MNE_VERIFY(!inputRaw.info.empty());
         const int firstSample = inputRaw.first_samp;
 
-        const QString triggerFile = m_tempDir.filePath("triggers.txt");
-        QFile triggers(triggerFile);
-        QVERIFY(triggers.open(QIODevice::WriteOnly | QIODevice::Text));
-        const QByteArray triggerText = QString("# sample value\n%1 42\n%2 99\n")
-                                           .arg(firstSample + 10)
-                                           .arg(firstSample + 20)
-                                           .toUtf8();
-        QCOMPARE(triggers.write(triggerText), triggerText.size());
-        triggers.close();
+        const std::string triggerFile = mne::utf8_from_path(m_tempDir.file_path("triggers.txt"));
+        const std::string triggerText = std::format("# sample value\n{} 42\n{} 99\n", firstSample + 10, firstSample + 20);
+        MNE_VERIFY(mne::test::write_file(triggerFile, triggerText));
+        MNE_COMPARE(mne::test::file_size(triggerFile), triggerText.size());
 
-        const QString outFile = m_tempDir.filePath("raw-with-triggers.fif");
-        const QString output = runTool("mne_add_triggers", {"--raw", rawFile, "--trg", triggerFile, "--out", outFile}, 120000);
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QCOMPARE(m_lastExitCode, 0);
-        QVERIFY(QFileInfo(outFile).size() > 0);
+        const std::string outFile = mne::utf8_from_path(m_tempDir.file_path("raw-with-triggers.fif"));
+        const std::string output = runTool("mne_add_triggers", {"--raw", rawFile, "--trg", triggerFile, "--out", outFile}, 120000);
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_COMPARE(m_lastExitCode, 0);
+        MNE_VERIFY(static_cast<std::int64_t>(std::filesystem::file_size(mne::path_from_utf8(outFile))) > 0);
 
-        mne::Raw outputRaw = mne::read_raw_fif(outFile.toStdString()).value();
-        QVERIFY(!outputRaw.info.empty());
-        QCOMPARE(outputRaw.first_samp, firstSample);
+        mne::Raw outputRaw = mne::read_raw_fif(outFile).value();
+        MNE_VERIFY(!outputRaw.info.empty());
+        MNE_COMPARE(outputRaw.first_samp, firstSample);
         int stimIndex = -1;
         for (int index = 0; index < std::ssize(outputRaw.info.chs); ++index) {
             if (outputRaw.info.chs[index].kind == FIFFV_STIM_CH) {
@@ -561,13 +601,13 @@ private slots:
                 }
             }
         }
-        QVERIFY(stimIndex >= 0);
+        MNE_VERIFY(stimIndex >= 0);
 
         Eigen::MatrixXd data;
         Eigen::MatrixXd times;
-        QVERIFY(outputRaw.read_raw_segment(data, times, firstSample + 10, firstSample + 20));
-        QCOMPARE(qRound(data(stimIndex, 0)), 42);
-        QCOMPARE(qRound(data(stimIndex, 10)), 99);
+        MNE_VERIFY(outputRaw.read_raw_segment(data, times, firstSample + 10, firstSample + 20));
+        MNE_COMPARE(std::lround(data(stimIndex, 0)), 42);
+        MNE_COMPARE(std::lround(data(stimIndex, 10)), 99);
     }
 
     //=========================================================================================================
@@ -577,49 +617,48 @@ private slots:
     void testFixStim14KeepsLowByteOfSti014()
     {
         if (!toolExists("mne_fix_stim14"))
-            QSKIP("mne_fix_stim14 not found");
+            MNE_SKIP("mne_fix_stim14 not found");
 
         // As MNE-C: in place, STI 014 gets range 1 and only the low byte of each 16-bit sample; EEG is untouched.
         Eigen::MatrixXd data(2, 4);
         data << 0x0105, -7, 3, 0x7F00, //
             0, 5, 0x0105, -1;
         for (const mne::fiff_int_t type : {FIFFT_DAU_PACK16, FIFFT_SHORT}) {
-            const QString path = m_tempDir.filePath(QString("stim14-%1-raw.fif").arg(type));
-            QVERIFY(writeTriggerRaw(path, type, {"EEG 001", "STI 014"}, data, 0.5f));
-            const QString output = runTool("mne_fix_stim14", {path});
-            QVERIFY2(m_lastProcessFinished && m_lastExitCode == 0, qPrintable(output));
+            const std::string path = mne::utf8_from_path(m_tempDir.file_path(std::format("stim14-{}-raw.fif", type)));
+            MNE_VERIFY(writeTriggerRaw(path, type, {"EEG 001", "STI 014"}, data, 0.5f));
+            const std::string output = runTool("mne_fix_stim14", {path});
+            MNE_VERIFY2(m_lastProcessFinished && m_lastExitCode == 0, output);
 
-            mne::Raw raw = mne::read_raw_fif(path.toStdString()).value();
-            QCOMPARE(raw.info.chs[1].range, 1.0f);
+            mne::Raw raw = mne::read_raw_fif(path).value();
+            MNE_COMPARE(raw.info.chs[1].range, 1.0f);
             Eigen::MatrixXd fixed, times;
-            QVERIFY(raw.read_raw_segment(fixed, times));
-            QCOMPARE(fixed.row(0), data.row(0));
-            QCOMPARE(fixed.row(1), Eigen::RowVector4d(0, 5, 5, 255));
+            MNE_VERIFY(raw.read_raw_segment(fixed, times));
+            MNE_COMPARE(fixed.row(0), data.row(0));
+            MNE_COMPARE(fixed.row(1), Eigen::RowVector4d(0, 5, 5, 255));
         }
 
         // Float buffers and files without STI 014 are refused and left as they are.
         Eigen::MatrixXd eeg(1, 4);
         eeg << 1, 2, 3, 4;
-        const QString floats = m_tempDir.filePath("stim14-float-raw.fif");
-        const QString noStim = m_tempDir.filePath("stim14-nostim-raw.fif");
-        QVERIFY(writeTriggerRaw(floats, FIFFT_FLOAT, {"EEG 001", "STI 014"}, data, 0.5f));
-        QVERIFY(writeTriggerRaw(noStim, FIFFT_DAU_PACK16, {"EEG 001"}, eeg, 0.5f));
-        for (const QString& path : {floats, noStim}) {
-            QFile file(path);
-            QVERIFY(file.open(QIODevice::ReadOnly));
-            const QByteArray before = file.readAll();
-            file.close();
-            const QString output = runTool("mne_fix_stim14", {path});
-            QVERIFY2(m_lastProcessFinished && m_lastExitCode == 1, qPrintable(output));
-            QVERIFY(file.open(QIODevice::ReadOnly));
-            QCOMPARE(file.readAll(), before);
+        const std::string floats = mne::utf8_from_path(m_tempDir.file_path("stim14-float-raw.fif"));
+        const std::string noStim = mne::utf8_from_path(m_tempDir.file_path("stim14-nostim-raw.fif"));
+        MNE_VERIFY(writeTriggerRaw(floats, FIFFT_FLOAT, {"EEG 001", "STI 014"}, data, 0.5f));
+        MNE_VERIFY(writeTriggerRaw(noStim, FIFFT_DAU_PACK16, {"EEG 001"}, eeg, 0.5f));
+        for (const std::string& path : {floats, noStim}) {
+            const std::optional<std::string> before = mne::test::read_file(path);
+            MNE_VERIFY(before.has_value());
+            const std::string output = runTool("mne_fix_stim14", {path});
+            MNE_VERIFY2(m_lastProcessFinished && m_lastExitCode == 1, output);
+            const std::optional<std::string> after = mne::test::read_file(path);
+            MNE_VERIFY(after.has_value());
+            MNE_COMPARE(*after, *before);
         }
     }
 
     void testFixStim14KeepsLow16BitsOfSti101()
     {
         if (!toolExists("mne_fix_stim14"))
-            QSKIP("mne_fix_stim14 not found");
+            MNE_SKIP("mne_fix_stim14 not found");
 
         // --32 keeps the low 16 bits of STI101 and STI201 in 32-bit integer and float buffers.
         Eigen::MatrixXd data(3, 4);
@@ -627,24 +666,24 @@ private slots:
             0x10003, 1, 0x20100, -2,     //
             0x10003, 3, 0x30001, 9;
         for (const mne::fiff_int_t type : {FIFFT_INT, FIFFT_FLOAT}) {
-            const QString path = m_tempDir.filePath(QString("stim32-%1-raw.fif").arg(type));
-            QVERIFY(writeTriggerRaw(path, type, {"EEG 001", "STI101", "STI201"}, data, 1.0f));
-            const QString output = runTool("mne_fix_stim14", {"--32", path});
-            QVERIFY2(m_lastProcessFinished && m_lastExitCode == 0, qPrintable(output));
+            const std::string path = mne::utf8_from_path(m_tempDir.file_path(std::format("stim32-{}-raw.fif", type)));
+            MNE_VERIFY(writeTriggerRaw(path, type, {"EEG 001", "STI101", "STI201"}, data, 1.0f));
+            const std::string output = runTool("mne_fix_stim14", {"--32", path});
+            MNE_VERIFY2(m_lastProcessFinished && m_lastExitCode == 0, output);
 
-            mne::Raw raw = mne::read_raw_fif(path.toStdString()).value();
+            mne::Raw raw = mne::read_raw_fif(path).value();
             Eigen::MatrixXd fixed, times;
-            QVERIFY(raw.read_raw_segment(fixed, times));
-            QCOMPARE(fixed.row(0), data.row(0));
-            QCOMPARE(fixed.row(1), Eigen::RowVector4d(3, 1, 0x100, 65534));
-            QCOMPARE(fixed.row(2), Eigen::RowVector4d(3, 3, 1, 9));
+            MNE_VERIFY(raw.read_raw_segment(fixed, times));
+            MNE_COMPARE(fixed.row(0), data.row(0));
+            MNE_COMPARE(fixed.row(1), Eigen::RowVector4d(3, 1, 0x100, 65534));
+            MNE_COMPARE(fixed.row(2), Eigen::RowVector4d(3, 3, 1, 9));
         }
 
-        const QString noStim = m_tempDir.filePath("stim32-nostim-raw.fif");
-        QVERIFY(writeTriggerRaw(noStim, FIFFT_INT, {"EEG 001", "STI 014"}, data.topRows(2), 1.0f));
-        const QString output = runTool("mne_fix_stim14", {"--32", noStim});
-        QVERIFY2(m_lastProcessFinished && m_lastExitCode == 1, qPrintable(output));
-        QVERIFY(output.contains("Neither STI101 nor STI201"));
+        const std::string noStim = mne::utf8_from_path(m_tempDir.file_path("stim32-nostim-raw.fif"));
+        MNE_VERIFY(writeTriggerRaw(noStim, FIFFT_INT, {"EEG 001", "STI 014"}, data.topRows(2), 1.0f));
+        const std::string output = runTool("mne_fix_stim14", {"--32", noStim});
+        MNE_VERIFY2(m_lastProcessFinished && m_lastExitCode == 1, output);
+        MNE_VERIFY(output.contains("Neither STI101 nor STI201"));
     }
 
     //=========================================================================================================
@@ -654,20 +693,20 @@ private slots:
     void testToggleSkipsTurnsSkipsOffAndOn()
     {
         if (!toolExists("mne_toggle_skips"))
-            QSKIP("mne_toggle_skips not found");
+            MNE_SKIP("mne_toggle_skips not found");
 
         // As MNE-C: a skip becomes FIFF_MNE_DATA_SKIP_NOP, which readers ignore, and back on the next run.
         Eigen::MatrixXd data(1, 4);
         data << 1, 2, 3, 4;
-        const QString path = m_tempDir.filePath("skips-raw.fif");
-        QVERIFY(writeTriggerRaw(path, FIFFT_INT, {"EEG 001"}, data, 1.0f, 1));
+        const std::string path = mne::utf8_from_path(m_tempDir.file_path("skips-raw.fif"));
+        MNE_VERIFY(writeTriggerRaw(path, FIFFT_INT, {"EEG 001"}, data, 1.0f, 1));
         const auto samples = [&path] {
-            mne::Raw raw = mne::read_raw_fif(path.toStdString()).value();
+            mne::Raw raw = mne::read_raw_fif(path).value();
             return raw.last_samp - raw.first_samp + 1;
         };
         const auto kinds = [&path] {
             std::vector<mne::fiff_int_t> found;
-            auto stream = mne::FIFFStream::open(path.toStdString());
+            auto stream = mne::FIFFStream::open(path);
             for (const mne::FIFFDirEntry& entry : stream ? stream->dir() : std::vector<mne::FIFFDirEntry>{}) {
                 if (entry.kind == FIFF_DATA_SKIP || entry.kind == FIFF_MNE_DATA_SKIP_NOP) {
                     found.push_back(entry.kind);
@@ -675,17 +714,17 @@ private slots:
             }
             return found;
         };
-        QCOMPARE(samples(), 6);
+        MNE_COMPARE(samples(), 6);
 
-        QString output = runTool("mne_toggle_skips", {"--raw", path});
-        QVERIFY2(m_lastProcessFinished && m_lastExitCode == 0, qPrintable(output));
-        QCOMPARE(kinds(), std::vector<mne::fiff_int_t>{FIFF_MNE_DATA_SKIP_NOP});
-        QCOMPARE(samples(), 4);
+        std::string output = runTool("mne_toggle_skips", {"--raw", path});
+        MNE_VERIFY2(m_lastProcessFinished && m_lastExitCode == 0, output);
+        MNE_COMPARE(kinds(), std::vector<mne::fiff_int_t>{FIFF_MNE_DATA_SKIP_NOP});
+        MNE_COMPARE(samples(), 4);
 
         output = runTool("mne_toggle_skips", {"--raw", path});
-        QVERIFY2(m_lastProcessFinished && m_lastExitCode == 0, qPrintable(output));
-        QCOMPARE(kinds(), std::vector<mne::fiff_int_t>{FIFF_DATA_SKIP});
-        QCOMPARE(samples(), 6);
+        MNE_VERIFY2(m_lastProcessFinished && m_lastExitCode == 0, output);
+        MNE_COMPARE(kinds(), std::vector<mne::fiff_int_t>{FIFF_DATA_SKIP});
+        MNE_COMPARE(samples(), 6);
     }
 
     //=========================================================================================================
@@ -695,18 +734,18 @@ private slots:
     void testListProj()
     {
         if (!toolExists("mne_list_proj"))
-            QSKIP("mne_list_proj not found");
-        const QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_list_proj not found");
+        const std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        const QString output = runTool("mne_list_proj", {"--meas", rawFile});
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QCOMPARE(m_lastExitCode, 0);
-        QVERIFY(output.contains("Found 4 SSP projector"));
-        QVERIFY(output.contains("PCA-v1"));
-        QVERIFY(output.contains("Average EEG reference"));
+        const std::string output = runTool("mne_list_proj", {"--meas", rawFile});
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_COMPARE(m_lastExitCode, 0);
+        MNE_VERIFY(output.contains("Found 4 SSP projector"));
+        MNE_VERIFY(output.contains("PCA-v1"));
+        MNE_VERIFY(output.contains("Average EEG reference"));
     }
 
     //=========================================================================================================
@@ -716,19 +755,19 @@ private slots:
     void testListCoilDefinitions()
     {
         if (!toolExists("mne_list_coil_def"))
-            QSKIP("mne_list_coil_def not found");
-        const QString coilFile = m_sBinDir + "/../resources/general/coilDefinitions/coil_def.dat";
-        if (!QFile::exists(coilFile))
-            QSKIP("Coil definitions not available");
+            MNE_SKIP("mne_list_coil_def not found");
+        const std::string coilFile = m_sBinDir + "/../resources/general/coilDefinitions/coil_def.dat";
+        if (!std::filesystem::exists(mne::path_from_utf8(coilFile)))
+            MNE_SKIP("Coil definitions not available");
 
-        const QString output = runTool("mne_list_coil_def", {"--coildef", coilFile});
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QCOMPARE(m_lastExitCode, 0);
-        QVERIFY(output.contains("Read "));
-        QVERIFY(output.contains("PLANAR_GRAD"));
-        QVERIFY(output.contains("MAG"));
-        QVERIFY(output.contains("accurate"));
+        const std::string output = runTool("mne_list_coil_def", {"--coildef", coilFile});
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_COMPARE(m_lastExitCode, 0);
+        MNE_VERIFY(output.contains("Read "));
+        MNE_VERIFY(output.contains("PLANAR_GRAD"));
+        MNE_VERIFY(output.contains("MAG"));
+        MNE_VERIFY(output.contains("accurate"));
     }
 
     //=========================================================================================================
@@ -738,40 +777,36 @@ private slots:
     void testAverageEstimates()
     {
         if (!toolExists("mne_average_estimates"))
-            QSKIP("mne_average_estimates not found");
+            MNE_SKIP("mne_average_estimates not found");
 
         const std::vector<mne::VertexIndex> vertices{mne::VertexIndex(10), mne::VertexIndex(11), mne::VertexIndex(12)};
-        const QString firstPath = m_tempDir.filePath("average-first.stc");
-        const QString secondPath = m_tempDir.filePath("average-second.stc");
+        const std::string firstPath = mne::utf8_from_path(m_tempDir.file_path("average-first.stc"));
+        const std::string secondPath = mne::utf8_from_path(m_tempDir.file_path("average-second.stc"));
         {
             mne::SourceEstimate first(Eigen::MatrixXd::Constant(3, 4, 2.0),
                                       vertices, 0.0f, 0.001f);
-            QVERIFY(first.write(firstPath.toStdU16String()));
+            MNE_VERIFY(first.write(firstPath));
         }
         {
             mne::SourceEstimate second(Eigen::MatrixXd::Constant(3, 4, 8.0),
                                        vertices, 0.0f, 0.001f);
-            QVERIFY(second.write(secondPath.toStdU16String()));
+            MNE_VERIFY(second.write(secondPath));
         }
 
-        const QString descriptionPath = m_tempDir.filePath("average-description.txt");
-        QFile description(descriptionPath);
-        QVERIFY(description.open(QIODevice::WriteOnly | QIODevice::Text));
-        const QByteArray contents = QString("# weight path\n1 %1\n3 %2\n")
-                                        .arg(firstPath, secondPath)
-                                        .toUtf8();
-        QCOMPARE(description.write(contents), contents.size());
-        description.close();
+        const std::string descriptionPath = mne::utf8_from_path(m_tempDir.file_path("average-description.txt"));
+        const std::string contents = std::format("# weight path\n1 {}\n3 {}\n", firstPath, secondPath);
+        MNE_VERIFY(mne::test::write_file(descriptionPath, contents));
+        MNE_COMPARE(mne::test::file_size(descriptionPath), contents.size());
 
-        const QString outPath = m_tempDir.filePath("weighted-average.stc");
-        const QString output = runTool("mne_average_estimates", {"--desc", descriptionPath, "--out", outPath});
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QVERIFY2(m_lastExitCode == 0, qPrintable(output));
+        const std::string outPath = mne::utf8_from_path(m_tempDir.file_path("weighted-average.stc"));
+        const std::string output = runTool("mne_average_estimates", {"--desc", descriptionPath, "--out", outPath});
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_VERIFY2(m_lastExitCode == 0, output);
 
-        const mne::SourceEstimate result(outPath.toStdU16String());
-        QVERIFY(result.vertices == vertices);
-        QVERIFY(result.data.isApprox(Eigen::MatrixXd::Constant(3, 4, 6.5)));
+        const mne::SourceEstimate result(outPath);
+        MNE_VERIFY(result.vertices == vertices);
+        MNE_VERIFY(result.data.isApprox(Eigen::MatrixXd::Constant(3, 4, 6.5)));
     }
 
     //=========================================================================================================
@@ -781,10 +816,10 @@ private slots:
     void testConvertSurfaceHelp()
     {
         if (!toolExists("mne_convert_surface"))
-            QSKIP("mne_convert_surface not found");
-        QString output = runTool("mne_convert_surface", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("surface", Qt::CaseInsensitive));
+            MNE_SKIP("mne_convert_surface not found");
+        std::string output = runTool("mne_convert_surface", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("surface"));
     }
 
     //=========================================================================================================
@@ -794,10 +829,10 @@ private slots:
     void testConvertDigDataHelp()
     {
         if (!toolExists("mne_convert_dig_data"))
-            QSKIP("mne_convert_dig_data not found");
-        QString output = runTool("mne_convert_dig_data", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("dig", Qt::CaseInsensitive));
+            MNE_SKIP("mne_convert_dig_data not found");
+        std::string output = runTool("mne_convert_dig_data", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("dig"));
     }
 
     //=========================================================================================================
@@ -807,10 +842,10 @@ private slots:
     void testRaw2MatHelp()
     {
         if (!toolExists("mne_raw2mat"))
-            QSKIP("mne_raw2mat not found");
-        QString output = runTool("mne_raw2mat", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("mat", Qt::CaseInsensitive));
+            MNE_SKIP("mne_raw2mat not found");
+        std::string output = runTool("mne_raw2mat", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("mat"));
     }
 
     //=========================================================================================================
@@ -820,11 +855,11 @@ private slots:
     void testBrainVision2FiffHelp()
     {
         if (!toolExists("mne_brain_vision2fiff"))
-            QSKIP("mne_brain_vision2fiff not found");
-        QString output = runTool("mne_brain_vision2fiff", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("brain", Qt::CaseInsensitive) ||
-                output.contains("vision", Qt::CaseInsensitive));
+            MNE_SKIP("mne_brain_vision2fiff not found");
+        std::string output = runTool("mne_brain_vision2fiff", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("brain") ||
+                   mne::to_lower(output).contains("vision"));
     }
 
     //=========================================================================================================
@@ -834,10 +869,10 @@ private slots:
     void testCtf2FiffHelp()
     {
         if (!toolExists("mne_ctf2fiff"))
-            QSKIP("mne_ctf2fiff not found");
-        QString output = runTool("mne_ctf2fiff", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("ctf", Qt::CaseInsensitive));
+            MNE_SKIP("mne_ctf2fiff not found");
+        std::string output = runTool("mne_ctf2fiff", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("ctf"));
     }
 
     //=========================================================================================================
@@ -847,11 +882,11 @@ private slots:
     void testCtfDig2FiffHelp()
     {
         if (!toolExists("mne_ctf_dig2fiff"))
-            QSKIP("mne_ctf_dig2fiff not found");
-        QString output = runTool("mne_ctf_dig2fiff", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("ctf", Qt::CaseInsensitive) ||
-                output.contains("dig", Qt::CaseInsensitive));
+            MNE_SKIP("mne_ctf_dig2fiff not found");
+        std::string output = runTool("mne_ctf_dig2fiff", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("ctf") ||
+                   mne::to_lower(output).contains("dig"));
     }
 
     //=========================================================================================================
@@ -861,81 +896,74 @@ private slots:
     void testEximia2FiffMatchesPython()
     {
         if (!toolExists("mne_eximia2fiff"))
-            QSKIP("mne_eximia2fiff not found");
+            MNE_SKIP("mne_eximia2fiff not found");
         // data/eximia.nxe: the first 100 samples (12,800 bytes) of eximia/test_eximia.nxe from the BSD-3-Clause MNE
         // testing dataset. Expected values produced by mne.io.read_raw_eximia (mne 1.11.0) on that file.
-        const QString outPath = m_tempDir.filePath("eximia_raw.fif");
-        runTool("mne_eximia2fiff", {"--nxe", QStringLiteral(TOOL_DATA_DIR "/eximia.nxe"), "--out", outPath});
-        QCOMPARE(m_lastExitCode, 0);
+        const std::string outPath = mne::utf8_from_path(m_tempDir.file_path("eximia_raw.fif"));
+        runTool("mne_eximia2fiff", {"--nxe", std::string(TOOL_DATA_DIR "/eximia.nxe"), "--out", outPath});
+        MNE_COMPARE(m_lastExitCode, 0);
 
-        mne::Raw raw = mne::read_raw_fif(outPath.toStdString()).value();
-        QCOMPARE(raw.info.sfreq, 1450.0);
-        QCOMPARE(raw.info.nchan, 64);
-        QCOMPARE(raw.last_samp - raw.first_samp + 1, 100);
-        QCOMPARE(raw.info.ch_names.front(), QStringLiteral("GateIn"));
-        QCOMPARE(raw.info.ch_names[4], QStringLiteral("Fp1"));
-        QCOMPARE(raw.info.ch_names.back(), QStringLiteral("Iz"));
-        QCOMPARE(raw.info.channel_type(0), QStringLiteral("stim"));
-        QCOMPARE(raw.info.channel_type(3), QStringLiteral("eog"));
-        QCOMPARE(raw.info.channel_type(4), QStringLiteral("eeg"));
-        QCOMPARE(raw.info.chs[4].chpos.coil_type, FIFFV_COIL_EEG);
+        mne::Raw raw = mne::read_raw_fif(outPath).value();
+        MNE_COMPARE(raw.info.sfreq, 1450.0);
+        MNE_COMPARE(raw.info.nchan, 64);
+        MNE_COMPARE(raw.last_samp - raw.first_samp + 1, 100);
+        MNE_COMPARE(raw.info.ch_names.front(), std::string("GateIn"));
+        MNE_COMPARE(raw.info.ch_names[4], std::string("Fp1"));
+        MNE_COMPARE(raw.info.ch_names.back(), std::string("Iz"));
+        MNE_COMPARE(raw.info.channel_type(0), std::string("stim"));
+        MNE_COMPARE(raw.info.channel_type(3), std::string("eog"));
+        MNE_COMPARE(raw.info.channel_type(4), std::string("eeg"));
+        MNE_COMPARE(raw.info.chs[4].chpos.coil_type, FIFFV_COIL_EEG);
 
         Eigen::MatrixXd data, times;
-        QVERIFY(raw.read_raw_segment(data, times));
+        MNE_VERIFY(raw.read_raw_segment(data, times));
         const auto close = [](double value, double expected) {
             return std::abs(value - expected) <= 1e-6 * std::abs(expected);
         };
-        QVERIFY(close(data(0, 0), 0.019836728465705347));
-        QVERIFY(close(data(3, 0), -549.7062638284887));
-        QVERIFY(close(data(4, 0), -77.6684214541848));
-        QVERIFY(close(data(4, 99), -94.98741130693523));
-        QVERIFY(close(data(63, 50), -98.03921568627452));
-        QVERIFY(close(data.row(0).sum(), 1.6495002670328827));
-        QVERIFY(close(data.row(3).sum(), -55627.14579995423));
-        QVERIFY(close(data.row(4).sum(), -9377.584496833753));
-        QVERIFY(close(data.row(63).sum(), -9339.589532310978));
+        MNE_VERIFY(close(data(0, 0), 0.019836728465705347));
+        MNE_VERIFY(close(data(3, 0), -549.7062638284887));
+        MNE_VERIFY(close(data(4, 0), -77.6684214541848));
+        MNE_VERIFY(close(data(4, 99), -94.98741130693523));
+        MNE_VERIFY(close(data(63, 50), -98.03921568627452));
+        MNE_VERIFY(close(data.row(0).sum(), 1.6495002670328827));
+        MNE_VERIFY(close(data.row(3).sum(), -55627.14579995423));
+        MNE_VERIFY(close(data.row(4).sum(), -9377.584496833753));
+        MNE_VERIFY(close(data.row(63).sum(), -9339.589532310978));
     }
 
     void testEximia2FiffDigitizer()
     {
         if (!toolExists("mne_eximia2fiff"))
-            QSKIP("mne_eximia2fiff not found");
+            MNE_SKIP("mne_eximia2fiff not found");
         // eXimia digitizer text as MNE-C's mne_eximia2fiff reads it: x y z in mm, the electrode number in column 5
-        const QString digPath = m_tempDir.filePath("eximia_dig.txt");
-        QFile dig(digPath);
-        QVERIFY(dig.open(QIODevice::WriteOnly | QIODevice::Text));
-        dig.write("-70.0 0.0 0.0 Scalp Left\n"
-                  "0.0 90.0 0.0 Scalp Nasion\n"
-                  "70.0 0.0 0.0 Scalp Right\n"
-                  "0.0 0.0 80.0 Point 5 Original\n");
-        dig.close();
-        const QString outPath = m_tempDir.filePath("eximia_dig_raw.fif");
-        runTool("mne_eximia2fiff", {"--nxe", QStringLiteral(TOOL_DATA_DIR "/eximia.nxe"), "--dig", digPath, "--out", outPath});
-        QCOMPARE(m_lastExitCode, 0);
+        const std::string digPath = mne::utf8_from_path(m_tempDir.file_path("eximia_dig.txt"));
+        MNE_VERIFY(mne::test::write_file(digPath, "-70.0 0.0 0.0 Scalp Left\n"
+                                                  "0.0 90.0 0.0 Scalp Nasion\n"
+                                                  "70.0 0.0 0.0 Scalp Right\n"
+                                                  "0.0 0.0 80.0 Point 5 Original\n"));
+        const std::string outPath = mne::utf8_from_path(m_tempDir.file_path("eximia_dig_raw.fif"));
+        runTool("mne_eximia2fiff", {"--nxe", std::string(TOOL_DATA_DIR "/eximia.nxe"), "--dig", digPath, "--out", outPath});
+        MNE_COMPARE(m_lastExitCode, 0);
 
-        mne::Raw raw = mne::read_raw_fif(outPath.toStdString()).value();
-        QCOMPARE(raw.info.dig.size(), 4);
+        mne::Raw raw = mne::read_raw_fif(outPath).value();
+        MNE_COMPARE(raw.info.dig.size(), 4);
         for (const mne::DigPoint& p : raw.info.dig)
-            QCOMPARE(p.coord_frame, FIFFV_COORD_HEAD);
-        QCOMPARE(raw.info.dig[1].ident, FIFFV_POINT_NASION);
-        QVERIFY(std::abs(raw.info.dig[1].r[0]) < 1e-6f && raw.info.dig[1].r[1] > 0.0f);
-        QCOMPARE(raw.info.dig[3].kind, FIFFV_POINT_EEG);
-        QCOMPARE(raw.info.dig[3].ident, 5);
-        QVERIFY(std::abs(raw.info.dig[3].r[2] - 0.08f) < 1e-6f);
+            MNE_COMPARE(p.coord_frame, FIFFV_COORD_HEAD);
+        MNE_COMPARE(raw.info.dig[1].ident, FIFFV_POINT_NASION);
+        MNE_VERIFY(std::abs(raw.info.dig[1].r[0]) < 1e-6f && raw.info.dig[1].r[1] > 0.0f);
+        MNE_COMPARE(raw.info.dig[3].kind, FIFFV_POINT_EEG);
+        MNE_COMPARE(raw.info.dig[3].ident, 5);
+        MNE_VERIFY(std::abs(raw.info.dig[3].r[2] - 0.08f) < 1e-6f);
 
         // Without the fiducials there is no head frame
-        QVERIFY(dig.open(QIODevice::WriteOnly | QIODevice::Text));
-        dig.write("0.0 0.0 80.0 Point 5 Original\n");
-        dig.close();
-        runTool("mne_eximia2fiff", {"--nxe", QStringLiteral(TOOL_DATA_DIR "/eximia.nxe"), "--dig", digPath, "--out", outPath});
-        QCOMPARE(m_lastExitCode, 1);
+        MNE_VERIFY(mne::test::write_file(digPath, "0.0 0.0 80.0 Point 5 Original\n"));
+        runTool("mne_eximia2fiff", {"--nxe", std::string(TOOL_DATA_DIR "/eximia.nxe"), "--dig", digPath, "--out", outPath});
+        MNE_COMPARE(m_lastExitCode, 1);
 
-        const QString emptyPath = m_tempDir.filePath("empty.nxe");
-        QFile empty(emptyPath);
-        QVERIFY(empty.open(QIODevice::WriteOnly));
-        empty.close();
+        const std::string emptyPath = mne::utf8_from_path(m_tempDir.file_path("empty.nxe"));
+        MNE_VERIFY(mne::test::write_file(emptyPath, ""));
         runTool("mne_eximia2fiff", {"--nxe", emptyPath, "--out", outPath});
-        QCOMPARE(m_lastExitCode, 1);
+        MNE_COMPARE(m_lastExitCode, 1);
     }
 
     //=========================================================================================================
@@ -945,10 +973,10 @@ private slots:
     void testKit2FiffHelp()
     {
         if (!toolExists("mne_kit2fiff"))
-            QSKIP("mne_kit2fiff not found");
-        QString output = runTool("mne_kit2fiff", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("kit", Qt::CaseInsensitive));
+            MNE_SKIP("mne_kit2fiff not found");
+        std::string output = runTool("mne_kit2fiff", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("kit"));
     }
 
     //=========================================================================================================
@@ -958,10 +986,10 @@ private slots:
     void testTufts2FiffHelp()
     {
         if (!toolExists("mne_tufts2fiff"))
-            QSKIP("mne_tufts2fiff not found");
-        QString output = runTool("mne_tufts2fiff", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("tufts", Qt::CaseInsensitive));
+            MNE_SKIP("mne_tufts2fiff not found");
+        std::string output = runTool("mne_tufts2fiff", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("tufts"));
     }
 
     //=========================================================================================================
@@ -971,10 +999,10 @@ private slots:
     void testMakeCorSetHelp()
     {
         if (!toolExists("mne_make_cor_set"))
-            QSKIP("mne_make_cor_set not found");
-        QString output = runTool("mne_make_cor_set", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("cor", Qt::CaseInsensitive));
+            MNE_SKIP("mne_make_cor_set not found");
+        std::string output = runTool("mne_make_cor_set", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("cor"));
     }
 
     //=========================================================================================================
@@ -984,10 +1012,10 @@ private slots:
     void testForwardSolutionHelp()
     {
         if (!toolExists("mne_forward_solution"))
-            QSKIP("mne_forward_solution not found");
-        QString output = runTool("mne_forward_solution", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("forward", Qt::CaseInsensitive));
+            MNE_SKIP("mne_forward_solution not found");
+        std::string output = runTool("mne_forward_solution", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("forward"));
     }
 
     //=========================================================================================================
@@ -997,10 +1025,10 @@ private slots:
     void testPrepareBemModelHelp()
     {
         if (!toolExists("mne_prepare_bem_model"))
-            QSKIP("mne_prepare_bem_model not found");
-        QString output = runTool("mne_prepare_bem_model", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("bem", Qt::CaseInsensitive));
+            MNE_SKIP("mne_prepare_bem_model not found");
+        std::string output = runTool("mne_prepare_bem_model", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("bem"));
     }
 
     //=========================================================================================================
@@ -1010,11 +1038,11 @@ private slots:
     void testMakeSphereBemHelp()
     {
         if (!toolExists("mne_make_sphere_bem"))
-            QSKIP("mne_make_sphere_bem not found");
-        QString output = runTool("mne_make_sphere_bem", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("sphere", Qt::CaseInsensitive) ||
-                output.contains("bem", Qt::CaseInsensitive));
+            MNE_SKIP("mne_make_sphere_bem not found");
+        std::string output = runTool("mne_make_sphere_bem", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("sphere") ||
+                   mne::to_lower(output).contains("bem"));
     }
 
     //=========================================================================================================
@@ -1024,11 +1052,11 @@ private slots:
     void testAverageForwardSolutionsHelp()
     {
         if (!toolExists("mne_average_forward_solutions"))
-            QSKIP("mne_average_forward_solutions not found");
-        QString output = runTool("mne_average_forward_solutions", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("average", Qt::CaseInsensitive) ||
-                output.contains("forward", Qt::CaseInsensitive));
+            MNE_SKIP("mne_average_forward_solutions not found");
+        std::string output = runTool("mne_average_forward_solutions", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("average") ||
+                   mne::to_lower(output).contains("forward"));
     }
 
     //=========================================================================================================
@@ -1038,10 +1066,10 @@ private slots:
     void testAddPatchInfoHelp()
     {
         if (!toolExists("mne_add_patch_info"))
-            QSKIP("mne_add_patch_info not found");
-        QString output = runTool("mne_add_patch_info", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("patch", Qt::CaseInsensitive));
+            MNE_SKIP("mne_add_patch_info not found");
+        std::string output = runTool("mne_add_patch_info", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("patch"));
     }
 
     //=========================================================================================================
@@ -1051,11 +1079,11 @@ private slots:
     void testAnnot2LabelsHelp()
     {
         if (!toolExists("mne_annot2labels"))
-            QSKIP("mne_annot2labels not found");
-        QString output = runTool("mne_annot2labels", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("annot", Qt::CaseInsensitive) ||
-                output.contains("label", Qt::CaseInsensitive));
+            MNE_SKIP("mne_annot2labels not found");
+        std::string output = runTool("mne_annot2labels", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("annot") ||
+                   mne::to_lower(output).contains("label"));
     }
 
     //=========================================================================================================
@@ -1065,10 +1093,10 @@ private slots:
     void testMakeMorphMapsHelp()
     {
         if (!toolExists("mne_make_morph_maps"))
-            QSKIP("mne_make_morph_maps not found");
-        QString output = runTool("mne_make_morph_maps", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("morph", Qt::CaseInsensitive));
+            MNE_SKIP("mne_make_morph_maps not found");
+        std::string output = runTool("mne_make_morph_maps", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("morph"));
     }
 
     //=========================================================================================================
@@ -1078,11 +1106,11 @@ private slots:
     void testMorphLabelsHelp()
     {
         if (!toolExists("mne_morph_labels"))
-            QSKIP("mne_morph_labels not found");
-        QString output = runTool("mne_morph_labels", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("morph", Qt::CaseInsensitive) ||
-                output.contains("label", Qt::CaseInsensitive));
+            MNE_SKIP("mne_morph_labels not found");
+        std::string output = runTool("mne_morph_labels", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("morph") ||
+                   mne::to_lower(output).contains("label"));
     }
 
     //=========================================================================================================
@@ -1092,10 +1120,10 @@ private slots:
     void testSimuHelp()
     {
         if (!toolExists("mne_simu"))
-            QSKIP("mne_simu not found");
-        QString output = runTool("mne_simu", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("simu", Qt::CaseInsensitive));
+            MNE_SKIP("mne_simu not found");
+        std::string output = runTool("mne_simu", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("simu"));
     }
 
     //=========================================================================================================
@@ -1105,11 +1133,11 @@ private slots:
     void testSetupForwardModelHelp()
     {
         if (!toolExists("mne_setup_forward_model"))
-            QSKIP("mne_setup_forward_model not found");
-        QString output = runTool("mne_setup_forward_model", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("forward", Qt::CaseInsensitive) ||
-                output.contains("model", Qt::CaseInsensitive));
+            MNE_SKIP("mne_setup_forward_model not found");
+        std::string output = runTool("mne_setup_forward_model", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("forward") ||
+                   mne::to_lower(output).contains("model"));
     }
 
     //=========================================================================================================
@@ -1119,11 +1147,11 @@ private slots:
     void testVolumeData2MriHelp()
     {
         if (!toolExists("mne_volume_data2mri"))
-            QSKIP("mne_volume_data2mri not found");
-        QString output = runTool("mne_volume_data2mri", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("volume", Qt::CaseInsensitive) ||
-                output.contains("mri", Qt::CaseInsensitive));
+            MNE_SKIP("mne_volume_data2mri not found");
+        std::string output = runTool("mne_volume_data2mri", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("volume") ||
+                   mne::to_lower(output).contains("mri"));
     }
 
     //=========================================================================================================
@@ -1133,13 +1161,13 @@ private slots:
     void testCheckSurfaceRun()
     {
         if (!toolExists("mne_check_surface"))
-            QSKIP("mne_check_surface not found");
-        QString bemFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
-        if (!QFile::exists(bemFile))
-            QSKIP("BEM file not available");
+            MNE_SKIP("mne_check_surface not found");
+        std::string bemFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(bemFile)))
+            MNE_SKIP("BEM file not available");
 
-        QString output = runTool("mne_check_surface", {"--bem", bemFile}, 120000);
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_check_surface", {"--bem", bemFile}, 120000);
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -1149,16 +1177,15 @@ private slots:
     void testSensitivityMapNorm()
     {
         if (!toolExists("mne_sensitivity_map"))
-            QSKIP("mne_sensitivity_map not found");
-        QString fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
-        if (!QFile::exists(fwdFile))
-            QSKIP("Forward solution not available");
+            MNE_SKIP("mne_sensitivity_map not found");
+        std::string fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(fwdFile)))
+            MNE_SKIP("Forward solution not available");
 
-        QString outPath = m_tempDir.path() + "/sens_norm.txt";
-        QString output = runTool("mne_sensitivity_map", {"--fwd", fwdFile, "--out", outPath, "--method", "norm"}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 0);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("sens_norm.txt"));
+        std::string output = runTool("mne_sensitivity_map", {"--fwd", fwdFile, "--out", outPath, "--method", "norm"}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 0);
     }
 
     //=========================================================================================================
@@ -1168,16 +1195,15 @@ private slots:
     void testSensitivityMapSvd()
     {
         if (!toolExists("mne_sensitivity_map"))
-            QSKIP("mne_sensitivity_map not found");
-        QString fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
-        if (!QFile::exists(fwdFile))
-            QSKIP("Forward solution not available");
+            MNE_SKIP("mne_sensitivity_map not found");
+        std::string fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(fwdFile)))
+            MNE_SKIP("Forward solution not available");
 
-        QString outPath = m_tempDir.path() + "/sens_svd.txt";
-        QString output = runTool("mne_sensitivity_map", {"--fwd", fwdFile, "--out", outPath, "--method", "svd"}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 0);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("sens_svd.txt"));
+        std::string output = runTool("mne_sensitivity_map", {"--fwd", fwdFile, "--out", outPath, "--method", "svd"}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 0);
     }
 
     //=========================================================================================================
@@ -1187,15 +1213,15 @@ private slots:
     void testListBemExtended()
     {
         if (!toolExists("mne_list_bem"))
-            QSKIP("mne_list_bem not found");
-        QString bemFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
-        if (!QFile::exists(bemFile))
-            QSKIP("BEM file not available");
+            MNE_SKIP("mne_list_bem not found");
+        std::string bemFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(bemFile)))
+            MNE_SKIP("BEM file not available");
 
-        QString output = runTool("mne_list_bem", {"--bem", bemFile});
-        QVERIFY(!output.isEmpty());
-        QVERIFY(output.contains("5120") || output.contains("surface") ||
-                output.contains("tri") || output.contains("bem"));
+        std::string output = runTool("mne_list_bem", {"--bem", bemFile});
+        MNE_VERIFY(!output.empty());
+        MNE_VERIFY(output.contains("5120") || output.contains("surface") ||
+                   output.contains("tri") || output.contains("bem"));
     }
 
     //=========================================================================================================
@@ -1205,15 +1231,15 @@ private slots:
     void testCompareFifDifferentFiles()
     {
         if (!toolExists("mne_compare_fif_files"))
-            QSKIP("mne_compare_fif_files not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        QString aveFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
-        if (!QFile::exists(rawFile) || !QFile::exists(aveFile))
-            QSKIP("Test data not available");
+            MNE_SKIP("mne_compare_fif_files not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        std::string aveFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)) || !std::filesystem::exists(mne::path_from_utf8(aveFile)))
+            MNE_SKIP("Test data not available");
 
         // Compare different files — should report differences
-        QString output = runTool("mne_compare_fif_files", {"--in1", rawFile, "--in2", aveFile});
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_compare_fif_files", {"--in1", rawFile, "--in2", aveFile});
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -1223,13 +1249,13 @@ private slots:
     void testCollectTransformsRun()
     {
         if (!toolExists("mne_collect_transforms"))
-            QSKIP("mne_collect_transforms not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_collect_transforms not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString output = runTool("mne_collect_transforms", {"--in", rawFile});
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_collect_transforms", {"--in", rawFile});
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -1245,16 +1271,15 @@ private slots:
     void testEdf2FiffConvert()
     {
         if (!toolExists("mne_edf2fiff"))
-            QSKIP("mne_edf2fiff not found");
-        QString edfFile = m_sResourcePath + "EEG/test_reduced.edf";
-        if (!QFile::exists(edfFile))
-            QSKIP("EDF test data not available");
+            MNE_SKIP("mne_edf2fiff not found");
+        std::string edfFile = m_sResourcePath + "EEG/test_reduced.edf";
+        if (!std::filesystem::exists(mne::path_from_utf8(edfFile)))
+            MNE_SKIP("EDF test data not available");
 
-        QString outPath = m_tempDir.path() + "/test_edf_out.fif";
-        QString output = runTool("mne_edf2fiff", {"--fileIn", edfFile, "--fileOut", outPath}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 1000); // expect a reasonable-sized output
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("test_edf_out.fif"));
+        std::string output = runTool("mne_edf2fiff", {"--fileIn", edfFile, "--fileOut", outPath}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 1000); // expect a reasonable-sized output
     }
 
     //=========================================================================================================
@@ -1264,16 +1289,15 @@ private slots:
     void testBrainVision2FiffConvert()
     {
         if (!toolExists("mne_brain_vision2fiff"))
-            QSKIP("mne_brain_vision2fiff not found");
-        QString vhdrFile = m_sResourcePath + "BIDS/sub-01/ses-01/ieeg/sub-01_ses-01_task-rest_ieeg.vhdr";
-        if (!QFile::exists(vhdrFile))
-            QSKIP("BrainVision test data not available");
+            MNE_SKIP("mne_brain_vision2fiff not found");
+        std::string vhdrFile = m_sResourcePath + "BIDS/sub-01/ses-01/ieeg/sub-01_ses-01_task-rest_ieeg.vhdr";
+        if (!std::filesystem::exists(mne::path_from_utf8(vhdrFile)))
+            MNE_SKIP("BrainVision test data not available");
 
-        QString outPath = m_tempDir.path() + "/test_bv_out.fif";
-        QString output = runTool("mne_brain_vision2fiff", {"--vhdr", vhdrFile, "--out", outPath}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 1000);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("test_bv_out.fif"));
+        std::string output = runTool("mne_brain_vision2fiff", {"--vhdr", vhdrFile, "--out", outPath}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 1000);
     }
 
     //=========================================================================================================
@@ -1283,16 +1307,15 @@ private slots:
     void testRaw2MatConvert()
     {
         if (!toolExists("mne_raw2mat"))
-            QSKIP("mne_raw2mat not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_raw2mat not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString outPath = m_tempDir.path() + "/test_raw.mat";
-        QString output = runTool("mne_raw2mat", {"--raw", rawFile, "--out", outPath}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("test_raw.mat"));
+        std::string output = runTool("mne_raw2mat", {"--raw", rawFile, "--out", outPath}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -1302,46 +1325,47 @@ private slots:
     void testRenderRawAndBrain()
     {
         if (!toolExists("mne_render"))
-            QSKIP("mne_render not found");
-        const QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        const QString surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
-        const QString stcFile = m_sResourcePath + "Result/parity/compute_raw_inverse/ref-lh.stc";
-        if (!QFile::exists(rawFile) || !QFile::exists(surfFile) || !QFile::exists(stcFile))
-            QSKIP("Raw, surface or source estimate data not available");
+            MNE_SKIP("mne_render not found");
+        const std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        const std::string surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
+        const std::string stcFile = m_sResourcePath + "Result/parity/compute_raw_inverse/ref-lh.stc";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)) || !std::filesystem::exists(mne::path_from_utf8(surfFile)) || !std::filesystem::exists(mne::path_from_utf8(stcFile)))
+            MNE_SKIP("Raw, surface or source estimate data not available");
 
         // Raw traces as PNG at twice the resolution and as SVG
-        const QString rawPng = m_tempDir.path() + "/render_raw.png";
+        const std::string rawPng = mne::utf8_from_path(m_tempDir.file_path("render_raw.png"));
         runTool("mne_render", {"--raw", rawFile, "--out", rawPng, "--width", "400", "--height", "300", "--scale", "2", "--autoscale"}, 120000);
-        QImage raw(rawPng);
-        QCOMPARE(raw.size(), QSize(800, 600));
+        const mne::Expected<mne::RasterImage> raw = mne::RasterImage::load_png(mne::path_from_utf8(rawPng));
+        MNE_VERIFY(raw && raw->width() == 800 && raw->height() == 600);
         // Traces leave dark pixels on the light background
         int ink = 0;
-        for (int y = 0; y < raw.height(); ++y)
-            ink += qGray(raw.pixel(400, y)) < 160 ? 1 : 0;
-        QVERIFY(ink > 0);
-        const QString rawSvg = m_tempDir.path() + "/render_raw.svg";
+        for (int y = 0; y < raw->height(); ++y)
+            ink += gray(raw->pixel(400, y)) < 160 ? 1 : 0;
+        MNE_VERIFY(ink > 0);
+        const std::string rawSvg = mne::utf8_from_path(m_tempDir.file_path("render_raw.svg"));
         runTool("mne_render", {"--raw", rawFile, "--out", rawSvg, "--width", "400", "--height", "300", "--channels", "5"}, 120000);
-        QFile svg(rawSvg);
-        QVERIFY(svg.open(QIODevice::ReadOnly));
-        QCOMPARE(svg.readAll().count("<polyline"), 5);
+        const std::optional<std::string> svg = mne::test::read_file(rawSvg);
+        MNE_VERIFY(svg.has_value());
+        MNE_COMPARE(countOf(*svg, "<polyline"), 5);
 
         // The left hemisphere with the source estimate seen from the left
-        const QString brainPng = m_tempDir.path() + "/render_brain.png";
+        const std::string brainPng = mne::utf8_from_path(m_tempDir.file_path("render_brain.png"));
         runTool("mne_render", {"--surf", surfFile, "--stc", stcFile, "--out", brainPng, "--width", "320", "--height", "240"}, 120000);
-        QImage brain(brainPng);
-        QCOMPARE(brain.size(), QSize(320, 240));
-        QCOMPARE(brain.pixelColor(0, 0), QColor(Qt::black));
-        QVERIFY(qGray(brain.pixel(160, 120)) > 40);
+        const mne::Expected<mne::RasterImage> brain = mne::RasterImage::load_png(mne::path_from_utf8(brainPng));
+        MNE_VERIFY(brain && brain->width() == 320 && brain->height() == 240);
+        MNE_VERIFY(brain->pixel(0, 0) == (mne::RGB{0, 0, 0})); // black
+        MNE_VERIFY(gray(brain->pixel(160, 120)) > 40);
 
         // Wrong arguments fail
-        QString path = m_sBinDir + "/mne_render";
-#ifdef Q_OS_WIN
+        std::string path = m_sBinDir + "/mne_render";
+#ifdef _WIN32
         path += ".exe";
 #endif
-        QProcess process;
-        process.start(path, {"--out", brainPng});
-        QVERIFY(process.waitForFinished(60000));
-        QVERIFY(process.exitCode() != 0);
+        mne::ProcessOptions processOptions;
+        processOptions.timeout = std::chrono::milliseconds(60000);
+        const mne::ProcessResult process = mne::run_process(mne::path_from_utf8(path), mne::StringList{"--out", brainPng}, processOptions);
+        MNE_VERIFY(!process.timed_out);
+        MNE_VERIFY(process.exit_code != 0);
     }
 
     //=========================================================================================================
@@ -1351,16 +1375,15 @@ private slots:
     void testConvertSurfaceToTri()
     {
         if (!toolExists("mne_convert_surface"))
-            QSKIP("mne_convert_surface not found");
-        QString surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
-        if (!QFile::exists(surfFile))
-            QSKIP("Surface data not available");
+            MNE_SKIP("mne_convert_surface not found");
+        std::string surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
+        if (!std::filesystem::exists(mne::path_from_utf8(surfFile)))
+            MNE_SKIP("Surface data not available");
 
-        QString outPath = m_tempDir.path() + "/test_surf_out.tri";
-        QString output = runTool("mne_convert_surface", {"--surf", surfFile, "--outtri", outPath}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("test_surf_out.tri"));
+        std::string output = runTool("mne_convert_surface", {"--surf", surfFile, "--outtri", outPath}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -1370,16 +1393,15 @@ private slots:
     void testConvertSurfaceToFif()
     {
         if (!toolExists("mne_convert_surface"))
-            QSKIP("mne_convert_surface not found");
-        QString surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
-        if (!QFile::exists(surfFile))
-            QSKIP("Surface data not available");
+            MNE_SKIP("mne_convert_surface not found");
+        std::string surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
+        if (!std::filesystem::exists(mne::path_from_utf8(surfFile)))
+            MNE_SKIP("Surface data not available");
 
-        QString outPath = m_tempDir.path() + "/test_surf_out.fif";
-        QString output = runTool("mne_convert_surface", {"--surf", surfFile, "--outfif", outPath, "--surfid", "1"}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("test_surf_out.fif"));
+        std::string output = runTool("mne_convert_surface", {"--surf", surfFile, "--outfif", outPath, "--surfid", "1"}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -1389,16 +1411,15 @@ private slots:
     void testConvertSurfaceToSmf()
     {
         if (!toolExists("mne_convert_surface"))
-            QSKIP("mne_convert_surface not found");
-        QString surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
-        if (!QFile::exists(surfFile))
-            QSKIP("Surface data not available");
+            MNE_SKIP("mne_convert_surface not found");
+        std::string surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
+        if (!std::filesystem::exists(mne::path_from_utf8(surfFile)))
+            MNE_SKIP("Surface data not available");
 
-        QString outPath = m_tempDir.path() + "/test_surf_out.smf";
-        QString output = runTool("mne_convert_surface", {"--surf", surfFile, "--outsmf", outPath}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("test_surf_out.smf"));
+        std::string output = runTool("mne_convert_surface", {"--surf", surfFile, "--outsmf", outPath}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -1414,17 +1435,17 @@ private slots:
     void testProcessRawEventsOut()
     {
         if (!toolExists("mne_process_raw"))
-            QSKIP("mne_process_raw not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_process_raw not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString eventsOut = m_tempDir.path() + "/detected_events.fif";
-        QString output = runTool("mne_process_raw", {"--raw", rawFile, "--digtrig", "STI 014", "--eventsout", eventsOut}, 120000);
+        std::string eventsOut = mne::utf8_from_path(m_tempDir.file_path("detected_events.fif"));
+        std::string output = runTool("mne_process_raw", {"--raw", rawFile, "--digtrig", "STI 014", "--eventsout", eventsOut}, 120000);
         // Trigger detection ran (0 events may be found in truncated data)
-        QVERIFY(output.contains("event", Qt::CaseInsensitive) ||
-                output.contains("detect", Qt::CaseInsensitive) ||
-                output.contains("Complete", Qt::CaseInsensitive));
+        MNE_VERIFY(mne::to_lower(output).contains("event") ||
+                   mne::to_lower(output).contains("detect") ||
+                   mne::to_lower(output).contains("complete"));
     }
 
     //=========================================================================================================
@@ -1434,16 +1455,15 @@ private slots:
     void testProcessRawFilter()
     {
         if (!toolExists("mne_process_raw"))
-            QSKIP("mne_process_raw not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_process_raw not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString outPath = m_tempDir.path() + "/filtered_raw.fif";
-        QString output = runTool("mne_process_raw", {"--raw", rawFile, "--highpass", "1", "--lowpass", "40", "--save", outPath}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 1000);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("filtered_raw.fif"));
+        std::string output = runTool("mne_process_raw", {"--raw", rawFile, "--highpass", "1", "--lowpass", "40", "--save", outPath}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 1000);
     }
 
     //=========================================================================================================
@@ -1453,16 +1473,15 @@ private slots:
     void testProcessRawDecim()
     {
         if (!toolExists("mne_process_raw"))
-            QSKIP("mne_process_raw not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_process_raw not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString outPath = m_tempDir.path() + "/decimated_raw.fif";
-        QString output = runTool("mne_process_raw", {"--raw", rawFile, "--filteroff", "--decim", "4", "--save", outPath}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("decimated_raw.fif"));
+        std::string output = runTool("mne_process_raw", {"--raw", rawFile, "--filteroff", "--decim", "4", "--save", outPath}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -1472,16 +1491,15 @@ private slots:
     void testProcessRawProjon()
     {
         if (!toolExists("mne_process_raw"))
-            QSKIP("mne_process_raw not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_process_raw not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString outPath = m_tempDir.path() + "/projon_raw.fif";
-        QString output = runTool("mne_process_raw", {"--raw", rawFile, "--projon", "--filteroff", "--save", outPath}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("projon_raw.fif"));
+        std::string output = runTool("mne_process_raw", {"--raw", rawFile, "--projon", "--filteroff", "--save", outPath}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -1491,16 +1509,16 @@ private slots:
     void testProcessRawAllEvents()
     {
         if (!toolExists("mne_process_raw"))
-            QSKIP("mne_process_raw not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_process_raw not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString eventsOut = m_tempDir.path() + "/all_events.fif";
-        QString output = runTool("mne_process_raw", {"--raw", rawFile, "--digtrig", "STI 014", "--allevents", "--eventsout", eventsOut}, 120000);
-        QVERIFY(output.contains("event", Qt::CaseInsensitive) ||
-                output.contains("detect", Qt::CaseInsensitive) ||
-                output.contains("Complete", Qt::CaseInsensitive));
+        std::string eventsOut = mne::utf8_from_path(m_tempDir.file_path("all_events.fif"));
+        std::string output = runTool("mne_process_raw", {"--raw", rawFile, "--digtrig", "STI 014", "--allevents", "--eventsout", eventsOut}, 120000);
+        MNE_VERIFY(mne::to_lower(output).contains("event") ||
+                   mne::to_lower(output).contains("detect") ||
+                   mne::to_lower(output).contains("complete"));
     }
 
     //=========================================================================================================
@@ -1516,17 +1534,16 @@ private slots:
     void testSimuBasic()
     {
         if (!toolExists("mne_simu"))
-            QSKIP("mne_simu not found");
-        QString fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(fwdFile) || !QFile::exists(rawFile))
-            QSKIP("Test data not available");
+            MNE_SKIP("mne_simu not found");
+        std::string fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(fwdFile)) || !std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Test data not available");
 
-        QString outPath = m_tempDir.path() + "/simu_basic.fif";
-        QString output = runTool("mne_simu", {"--fwd", fwdFile, "--raw", rawFile, "--out", outPath, "--source", "10", "--snr", "20", "--duration", "0.5", "--freq", "10"}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("simu_basic.fif"));
+        std::string output = runTool("mne_simu", {"--fwd", fwdFile, "--raw", rawFile, "--out", outPath, "--source", "10", "--snr", "20", "--duration", "0.5", "--freq", "10"}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -1536,18 +1553,17 @@ private slots:
     void testSimuWithCov()
     {
         if (!toolExists("mne_simu"))
-            QSKIP("mne_simu not found");
-        QString fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        QString covFile = m_sResourcePath + "MEG/sample/sample_audvis-cov.fif";
-        if (!QFile::exists(fwdFile) || !QFile::exists(rawFile) || !QFile::exists(covFile))
-            QSKIP("Test data not available");
+            MNE_SKIP("mne_simu not found");
+        std::string fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        std::string covFile = m_sResourcePath + "MEG/sample/sample_audvis-cov.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(fwdFile)) || !std::filesystem::exists(mne::path_from_utf8(rawFile)) || !std::filesystem::exists(mne::path_from_utf8(covFile)))
+            MNE_SKIP("Test data not available");
 
-        QString outPath = m_tempDir.path() + "/simu_cov.fif";
-        QString output = runTool("mne_simu", {"--fwd", fwdFile, "--raw", rawFile, "--cov", covFile, "--out", outPath, "--source", "10", "--snr", "10", "--duration", "0.5", "--freq", "10"}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("simu_cov.fif"));
+        std::string output = runTool("mne_simu", {"--fwd", fwdFile, "--raw", rawFile, "--cov", covFile, "--out", outPath, "--source", "10", "--snr", "10", "--duration", "0.5", "--freq", "10"}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -1563,18 +1579,17 @@ private slots:
     void testAnnot2LabelsConvert()
     {
         if (!toolExists("mne_annot2labels"))
-            QSKIP("mne_annot2labels not found");
-        QString annotFile = m_sResourcePath + "subjects/sample/label/lh.aparc.annot";
-        if (!QFile::exists(annotFile))
-            QSKIP("Annotation data not available");
+            MNE_SKIP("mne_annot2labels not found");
+        std::string annotFile = m_sResourcePath + "subjects/sample/label/lh.aparc.annot";
+        if (!std::filesystem::exists(mne::path_from_utf8(annotFile)))
+            MNE_SKIP("Annotation data not available");
 
-        QString outDir = m_tempDir.path() + "/labels_out";
-        QDir().mkpath(outDir);
-        QString output = runTool("mne_annot2labels", {"--subject", "sample", "--subjects_dir", m_sResourcePath + "subjects", "--annot", "aparc", "--hemi", "lh", "--outdir", outDir}, 120000);
+        std::string outDir = mne::utf8_from_path(m_tempDir.file_path("labels_out"));
+        std::filesystem::create_directories(mne::path_from_utf8(outDir));
+        std::string output = runTool("mne_annot2labels", {"--subject", "sample", "--subjects_dir", m_sResourcePath + "subjects", "--annot", "aparc", "--hemi", "lh", "--outdir", outDir}, 120000);
         // Check that label files were created (no extension)
-        QDir labelDir(outDir);
-        QStringList labels = labelDir.entryList(QDir::Files);
-        QVERIFY(labels.size() > 0);
+        mne::StringList labels = fileNames(outDir);
+        MNE_VERIFY(labels.size() > 0);
     }
 
     //=========================================================================================================
@@ -1584,16 +1599,15 @@ private slots:
     void testSurf2BemConvert()
     {
         if (!toolExists("mne_surf2bem"))
-            QSKIP("mne_surf2bem not found");
-        QString surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
-        if (!QFile::exists(surfFile))
-            QSKIP("Surface data not available");
+            MNE_SKIP("mne_surf2bem not found");
+        std::string surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
+        if (!std::filesystem::exists(mne::path_from_utf8(surfFile)))
+            MNE_SKIP("Surface data not available");
 
-        QString outPath = m_tempDir.path() + "/test_bem_from_surf.fif";
-        QString output = runTool("mne_surf2bem", {"--surf", surfFile, "--fif", outPath, "--id", "1"}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("test_bem_from_surf.fif"));
+        std::string output = runTool("mne_surf2bem", {"--surf", surfFile, "--fif", outPath, "--id", "1"}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -1603,14 +1617,14 @@ private slots:
     void testSurf2BemCheck()
     {
         if (!toolExists("mne_surf2bem"))
-            QSKIP("mne_surf2bem not found");
-        QString surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
-        if (!QFile::exists(surfFile))
-            QSKIP("Surface data not available");
+            MNE_SKIP("mne_surf2bem not found");
+        std::string surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
+        if (!std::filesystem::exists(mne::path_from_utf8(surfFile)))
+            MNE_SKIP("Surface data not available");
 
-        QString outPath = m_tempDir.path() + "/test_bem_checked.fif";
-        QString output = runTool("mne_surf2bem", {"--surf", surfFile, "--fif", outPath, "--id", "1", "--check"}, 120000);
-        QVERIFY(QFile::exists(outPath));
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("test_bem_checked.fif"));
+        std::string output = runTool("mne_surf2bem", {"--surf", surfFile, "--fif", outPath, "--id", "1", "--check"}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
     }
 
     //=========================================================================================================
@@ -1626,17 +1640,16 @@ private slots:
     void testInverseOperatorAssemble()
     {
         if (!toolExists("mne_inverse_operator"))
-            QSKIP("mne_inverse_operator not found");
-        QString fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
-        QString covFile = m_sResourcePath + "MEG/sample/sample_audvis-cov.fif";
-        if (!QFile::exists(fwdFile) || !QFile::exists(covFile))
-            QSKIP("Test data not available");
+            MNE_SKIP("mne_inverse_operator not found");
+        std::string fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
+        std::string covFile = m_sResourcePath + "MEG/sample/sample_audvis-cov.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(fwdFile)) || !std::filesystem::exists(mne::path_from_utf8(covFile)))
+            MNE_SKIP("Test data not available");
 
-        QString outPath = m_tempDir.path() + "/test_inv.fif";
-        QString output = runTool("mne_inverse_operator", {"--fwd", fwdFile, "--noisecov", covFile, "--meg", "--depth", "--loose", "0.2", "--inv", outPath}, 180000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 1000);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("test_inv.fif"));
+        std::string output = runTool("mne_inverse_operator", {"--fwd", fwdFile, "--noisecov", covFile, "--meg", "--depth", "--loose", "0.2", "--inv", outPath}, 180000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 1000);
         // Store path for subsequent tests
         m_invPath = outPath;
     }
@@ -1648,33 +1661,33 @@ private slots:
     void testComputeMne()
     {
         if (!toolExists("mne_compute_mne"))
-            QSKIP("mne_compute_mne not found");
+            MNE_SKIP("mne_compute_mne not found");
         // Use inverse operator generated above, or skip if not available
-        if (m_invPath.isEmpty() || !QFile::exists(m_invPath))
-            QSKIP("Inverse operator not available");
-        QString aveFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
-        if (!QFile::exists(aveFile))
-            QSKIP("Evoked data not available");
+        if (m_invPath.empty() || !std::filesystem::exists(mne::path_from_utf8(m_invPath)))
+            MNE_SKIP("Inverse operator not available");
+        std::string aveFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(aveFile)))
+            MNE_SKIP("Evoked data not available");
 
-        QString outBase = m_tempDir.path() + "/test_mne";
-        QString output = runTool("mne_compute_mne", {"--inv", m_invPath, "--meas", aveFile, "--set", "1", "--snr", "3.0", "--out", outBase}, 180000);
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QVERIFY2(m_lastExitCode == 0, qPrintable(output));
+        std::string outBase = mne::utf8_from_path(m_tempDir.file_path("test_mne"));
+        std::string output = runTool("mne_compute_mne", {"--inv", m_invPath, "--meas", aveFile, "--set", "1", "--snr", "3.0", "--out", outBase}, 180000);
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_VERIFY2(m_lastExitCode == 0, output);
         mne::SourceEstimate left;
-        auto leftRead = mne::SourceEstimate::read((outBase + "-lh.stc").toStdU16String());
-        QVERIFY2(leftRead.has_value(), qPrintable(output));
+        auto leftRead = mne::SourceEstimate::read((outBase + "-lh.stc"));
+        MNE_VERIFY2(leftRead.has_value(), output);
         left = std::move(*leftRead);
         mne::SourceEstimate right;
-        auto rightRead = mne::SourceEstimate::read((outBase + "-rh.stc").toStdU16String());
-        QVERIFY2(rightRead.has_value(), qPrintable(output));
+        auto rightRead = mne::SourceEstimate::read((outBase + "-rh.stc"));
+        MNE_VERIFY2(rightRead.has_value(), output);
         right = std::move(*rightRead);
-        QVERIFY(left.data.rows() > 0);
-        QCOMPARE(left.data.cols(), right.data.cols());
-        QCOMPARE(left.tmin, right.tmin);
-        QCOMPARE(left.tstep, right.tstep);
-        QVERIFY(left.data.allFinite());
-        QVERIFY(right.data.allFinite());
+        MNE_VERIFY(left.data.rows() > 0);
+        MNE_COMPARE(left.data.cols(), right.data.cols());
+        MNE_COMPARE(left.tmin, right.tmin);
+        MNE_COMPARE(left.tstep, right.tstep);
+        MNE_VERIFY(left.data.allFinite());
+        MNE_VERIFY(right.data.allFinite());
     }
 
     //=========================================================================================================
@@ -1684,28 +1697,28 @@ private slots:
     void testComputeMneDspm()
     {
         if (!toolExists("mne_compute_mne"))
-            QSKIP("mne_compute_mne not found");
-        if (m_invPath.isEmpty() || !QFile::exists(m_invPath))
-            QSKIP("Inverse operator not available");
-        QString aveFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
-        if (!QFile::exists(aveFile))
-            QSKIP("Evoked data not available");
+            MNE_SKIP("mne_compute_mne not found");
+        if (m_invPath.empty() || !std::filesystem::exists(mne::path_from_utf8(m_invPath)))
+            MNE_SKIP("Inverse operator not available");
+        std::string aveFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(aveFile)))
+            MNE_SKIP("Evoked data not available");
 
-        QString outBase = m_tempDir.path() + "/test_dspm";
-        QString output = runTool("mne_compute_mne", {"--inv", m_invPath, "--meas", aveFile, "--set", "1", "--snr", "3.0", "--spm", "--out", outBase}, 180000);
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QVERIFY2(m_lastExitCode == 0, qPrintable(output));
+        std::string outBase = mne::utf8_from_path(m_tempDir.file_path("test_dspm"));
+        std::string output = runTool("mne_compute_mne", {"--inv", m_invPath, "--meas", aveFile, "--set", "1", "--snr", "3.0", "--spm", "--out", outBase}, 180000);
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_VERIFY2(m_lastExitCode == 0, output);
         mne::SourceEstimate left;
-        auto leftRead = mne::SourceEstimate::read((outBase + "-lh.stc").toStdU16String());
-        QVERIFY2(leftRead.has_value(), qPrintable(output));
+        auto leftRead = mne::SourceEstimate::read((outBase + "-lh.stc"));
+        MNE_VERIFY2(leftRead.has_value(), output);
         left = std::move(*leftRead);
         mne::SourceEstimate right;
-        auto rightRead = mne::SourceEstimate::read((outBase + "-rh.stc").toStdU16String());
-        QVERIFY2(rightRead.has_value(), qPrintable(output));
+        auto rightRead = mne::SourceEstimate::read((outBase + "-rh.stc"));
+        MNE_VERIFY2(rightRead.has_value(), output);
         right = std::move(*rightRead);
-        QVERIFY(left.data.allFinite());
-        QVERIFY(right.data.allFinite());
+        MNE_VERIFY(left.data.allFinite());
+        MNE_VERIFY(right.data.allFinite());
     }
 
     //=========================================================================================================
@@ -1715,28 +1728,28 @@ private slots:
     void testComputeMneSloreta()
     {
         if (!toolExists("mne_compute_mne"))
-            QSKIP("mne_compute_mne not found");
-        if (m_invPath.isEmpty() || !QFile::exists(m_invPath))
-            QSKIP("Inverse operator not available");
-        QString aveFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
-        if (!QFile::exists(aveFile))
-            QSKIP("Evoked data not available");
+            MNE_SKIP("mne_compute_mne not found");
+        if (m_invPath.empty() || !std::filesystem::exists(mne::path_from_utf8(m_invPath)))
+            MNE_SKIP("Inverse operator not available");
+        std::string aveFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(aveFile)))
+            MNE_SKIP("Evoked data not available");
 
-        QString outBase = m_tempDir.path() + "/test_sloreta";
-        QString output = runTool("mne_compute_mne", {"--inv", m_invPath, "--meas", aveFile, "--set", "1", "--snr", "3.0", "--sLORETA", "--out", outBase}, 180000);
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QVERIFY2(m_lastExitCode == 0, qPrintable(output));
+        std::string outBase = mne::utf8_from_path(m_tempDir.file_path("test_sloreta"));
+        std::string output = runTool("mne_compute_mne", {"--inv", m_invPath, "--meas", aveFile, "--set", "1", "--snr", "3.0", "--sLORETA", "--out", outBase}, 180000);
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_VERIFY2(m_lastExitCode == 0, output);
         mne::SourceEstimate left;
-        auto leftRead = mne::SourceEstimate::read((outBase + "-lh.stc").toStdU16String());
-        QVERIFY2(leftRead.has_value(), qPrintable(output));
+        auto leftRead = mne::SourceEstimate::read((outBase + "-lh.stc"));
+        MNE_VERIFY2(leftRead.has_value(), output);
         left = std::move(*leftRead);
         mne::SourceEstimate right;
-        auto rightRead = mne::SourceEstimate::read((outBase + "-rh.stc").toStdU16String());
-        QVERIFY2(rightRead.has_value(), qPrintable(output));
+        auto rightRead = mne::SourceEstimate::read((outBase + "-rh.stc"));
+        MNE_VERIFY2(rightRead.has_value(), output);
         right = std::move(*rightRead);
-        QVERIFY(left.data.allFinite());
-        QVERIFY(right.data.allFinite());
+        MNE_VERIFY(left.data.allFinite());
+        MNE_VERIFY(right.data.allFinite());
     }
 
     //=========================================================================================================
@@ -1746,28 +1759,28 @@ private slots:
     void testComputeMneFwdMode()
     {
         if (!toolExists("mne_compute_mne"))
-            QSKIP("mne_compute_mne not found");
-        if (m_invPath.isEmpty() || !QFile::exists(m_invPath))
-            QSKIP("Inverse operator not available");
-        QString fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
-        if (!QFile::exists(fwdFile))
-            QSKIP("Forward data not available");
+            MNE_SKIP("mne_compute_mne not found");
+        if (m_invPath.empty() || !std::filesystem::exists(mne::path_from_utf8(m_invPath)))
+            MNE_SKIP("Inverse operator not available");
+        std::string fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(fwdFile)))
+            MNE_SKIP("Forward data not available");
 
-        QString outBase = m_tempDir.path() + "/test_mne_fwd";
-        QString output = runTool("mne_compute_mne", {"--inv", m_invPath, "--fwd", fwdFile, "--tmax", "1", "--out", outBase}, 180000);
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QVERIFY2(m_lastExitCode == 0, qPrintable(output));
+        std::string outBase = mne::utf8_from_path(m_tempDir.file_path("test_mne_fwd"));
+        std::string output = runTool("mne_compute_mne", {"--inv", m_invPath, "--fwd", fwdFile, "--tmax", "1", "--out", outBase}, 180000);
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_VERIFY2(m_lastExitCode == 0, output);
         mne::SourceEstimate left;
-        auto leftRead = mne::SourceEstimate::read((outBase + "-lh.stc").toStdU16String());
-        QVERIFY2(leftRead.has_value(), qPrintable(output));
+        auto leftRead = mne::SourceEstimate::read((outBase + "-lh.stc"));
+        MNE_VERIFY2(leftRead.has_value(), output);
         left = std::move(*leftRead);
         mne::SourceEstimate right;
-        auto rightRead = mne::SourceEstimate::read((outBase + "-rh.stc").toStdU16String());
-        QVERIFY2(rightRead.has_value(), qPrintable(output));
+        auto rightRead = mne::SourceEstimate::read((outBase + "-rh.stc"));
+        MNE_VERIFY2(rightRead.has_value(), output);
         right = std::move(*rightRead);
-        QVERIFY(left.data.allFinite());
-        QVERIFY(right.data.allFinite());
+        MNE_VERIFY(left.data.allFinite());
+        MNE_VERIFY(right.data.allFinite());
     }
 
     //=========================================================================================================
@@ -1777,34 +1790,31 @@ private slots:
     void testMapData()
     {
         if (!toolExists("mne_map_data"))
-            QSKIP("mne_map_data not found");
-        const QString evokedFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
-        const QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        const QString fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
-        if (!QFile::exists(evokedFile) || !QFile::exists(rawFile) || !QFile::exists(fwdFile)) {
-            QSKIP("Mapping data not available");
+            MNE_SKIP("mne_map_data not found");
+        const std::string evokedFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
+        const std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        const std::string fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(evokedFile)) || !std::filesystem::exists(mne::path_from_utf8(rawFile)) || !std::filesystem::exists(mne::path_from_utf8(fwdFile))) {
+            MNE_SKIP("Mapping data not available");
         }
 
         mne::EvokedSet sourceSet;
-        sourceSet = mne::read_evokeds(evokedFile.toStdU16String()).value();
-        QVERIFY(!sourceSet.evoked.empty());
+        sourceSet = mne::read_evokeds(evokedFile).value();
+        MNE_VERIFY(!sourceSet.evoked.empty());
         sourceSet.evoked = {sourceSet.evoked.front()};
-        const QString sourceEvokedFile = m_tempDir.filePath("single-condition-evoked.fif");
-        QVERIFY(mne::write_evokeds(sourceEvokedFile.toStdU16String(), sourceSet));
+        const std::string sourceEvokedFile = mne::utf8_from_path(m_tempDir.file_path("single-condition-evoked.fif"));
+        MNE_VERIFY(mne::write_evokeds(sourceEvokedFile, sourceSet));
 
-        const QString invalidInvFile = m_tempDir.filePath("invalid-inverse.fif");
-        QFile invalidInv(invalidInvFile);
-        QVERIFY(invalidInv.open(QIODevice::WriteOnly));
-        invalidInv.write("not a FIFF inverse operator");
-        invalidInv.close();
+        const std::string invalidInvFile = mne::utf8_from_path(m_tempDir.file_path("invalid-inverse.fif"));
+        MNE_VERIFY(mne::test::write_file(invalidInvFile, "not a FIFF inverse operator"));
 
-        const QString outFile = m_tempDir.filePath("mapped-evoked.fif");
-        const QString output = runTool("mne_map_data", {"--from", sourceEvokedFile, "--to", rawFile, "--fwd", fwdFile, "--inv", invalidInvFile, "--out", outFile, "--snr", "3.0"}, 180000);
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QVERIFY2(m_lastExitCode != 0, qPrintable(output));
-        QVERIFY(!QFile::exists(outFile));
-        QVERIFY(output.contains("inverse", Qt::CaseInsensitive));
+        const std::string outFile = mne::utf8_from_path(m_tempDir.file_path("mapped-evoked.fif"));
+        const std::string output = runTool("mne_map_data", {"--from", sourceEvokedFile, "--to", rawFile, "--fwd", fwdFile, "--inv", invalidInvFile, "--out", outFile, "--snr", "3.0"}, 180000);
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_VERIFY2(m_lastExitCode != 0, output);
+        MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(outFile)));
+        MNE_VERIFY(mne::to_lower(output).contains("inverse"));
     }
 
     //=========================================================================================================
@@ -1814,33 +1824,33 @@ private slots:
     void testLabelSsp()
     {
         if (!toolExists("mne_label_ssp"))
-            QSKIP("mne_label_ssp not found");
-        const QString fwdFile =
+            MNE_SKIP("mne_label_ssp not found");
+        const std::string fwdFile =
             m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
-        const QString labelFile = m_sResourcePath + "subjects/sample/label/lh.V1.label";
-        if (!QFile::exists(fwdFile) || !QFile::exists(labelFile)) {
-            QSKIP("Label SSP data not available");
+        const std::string labelFile = m_sResourcePath + "subjects/sample/label/lh.V1.label";
+        if (!std::filesystem::exists(mne::path_from_utf8(fwdFile)) || !std::filesystem::exists(mne::path_from_utf8(labelFile))) {
+            MNE_SKIP("Label SSP data not available");
         }
 
-        const QString outFile = m_tempDir.filePath("label-ssp-proj.fif");
-        const QString output = runTool("mne_label_ssp", {"--fwd", fwdFile, "--label", labelFile, "--ncomp", "2", "--out", outFile}, 180000);
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QVERIFY2(m_lastExitCode == 0, qPrintable(output));
+        const std::string outFile = mne::utf8_from_path(m_tempDir.file_path("label-ssp-proj.fif"));
+        const std::string output = runTool("mne_label_ssp", {"--fwd", fwdFile, "--label", labelFile, "--ncomp", "2", "--out", outFile}, 180000);
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_VERIFY2(m_lastExitCode == 0, output);
 
-        QFile file(outFile);
-        mne::FIFFStream stream(outFile.toStdU16String());
-        QVERIFY(stream.open());
+        const std::filesystem::path file = mne::path_from_utf8(outFile);
+        mne::FIFFStream stream(outFile);
+        MNE_VERIFY(stream.open());
         const std::vector<mne::Projection> projectors = stream.read_proj(stream.dirtree());
         stream.close();
-        QCOMPARE(projectors.size(), 2);
+        MNE_COMPARE(projectors.size(), 2);
         for (const mne::Projection& projector : projectors) {
-            QVERIFY(!projector.data.empty());
-            QCOMPARE(projector.data.nrow, 1);
-            QCOMPARE(projector.data.ncol, 366);
-            QCOMPARE(projector.data.col_names.size(), 366);
-            QVERIFY(projector.data.data.allFinite());
-            QVERIFY(projector.data.data.norm() > 0.0);
+            MNE_VERIFY(!projector.data.empty());
+            MNE_COMPARE(projector.data.nrow, 1);
+            MNE_COMPARE(projector.data.ncol, 366);
+            MNE_COMPARE(projector.data.col_names.size(), 366);
+            MNE_VERIFY(projector.data.data.allFinite());
+            MNE_VERIFY(projector.data.data.norm() > 0.0);
         }
     }
 
@@ -1851,47 +1861,47 @@ private slots:
     void testComputeCmne()
     {
         if (!toolExists("mne_compute_cmne"))
-            QSKIP("mne_compute_cmne not found");
+            MNE_SKIP("mne_compute_cmne not found");
 
-        const QString fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
-        const QString covFile = m_sResourcePath + "MEG/sample/sample_audvis-cov.fif";
-        const QString evokedFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
-        if (!QFile::exists(fwdFile) || !QFile::exists(covFile) || !QFile::exists(evokedFile)) {
-            QSKIP("CMNE test data not available");
+        const std::string fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
+        const std::string covFile = m_sResourcePath + "MEG/sample/sample_audvis-cov.fif";
+        const std::string evokedFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(fwdFile)) || !std::filesystem::exists(mne::path_from_utf8(covFile)) || !std::filesystem::exists(mne::path_from_utf8(evokedFile))) {
+            MNE_SKIP("CMNE test data not available");
         }
 
-        const QString outPrefix = m_tempDir.filePath("test_cmne");
-        QCOMPARE(runToolExitCode("mne_compute_cmne", {"--mode", "compute", "--fwd", fwdFile, "--cov", covFile, "--evoked", evokedFile, "--setno", "0", "--look-back", "8", "--out", outPrefix}, 180000),
-                 0);
+        const std::string outPrefix = mne::utf8_from_path(m_tempDir.file_path("test_cmne"));
+        MNE_COMPARE(runToolExitCode("mne_compute_cmne", {"--mode", "compute", "--fwd", fwdFile, "--cov", covFile, "--evoked", evokedFile, "--setno", "0", "--look-back", "8", "--out", outPrefix}, 180000),
+                    0);
 
         // One file per hemisphere, holding the forward solution's vertex numbers
-        const mne::SourceEstimate dspm((outPrefix + "-dspm-lh.stc").toStdU16String());
-        const mne::SourceEstimate dspmRh((outPrefix + "-dspm-rh.stc").toStdU16String());
+        const mne::SourceEstimate dspm((outPrefix + "-dspm-lh.stc"));
+        const mne::SourceEstimate dspmRh((outPrefix + "-dspm-rh.stc"));
 
         mne::SourceEstimate cmne;
-        auto cmneRead = mne::SourceEstimate::read((outPrefix + "-cmne-lh.stc").toStdU16String());
-        QVERIFY(cmneRead.has_value());
+        auto cmneRead = mne::SourceEstimate::read((outPrefix + "-cmne-lh.stc"));
+        MNE_VERIFY(cmneRead.has_value());
         cmne = std::move(*cmneRead);
-        QVERIFY(QFile::exists(outPrefix + "-cmne-rh.stc"));
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPrefix + "-cmne-rh.stc")));
 
-        const std::vector<std::vector<mne::VertexIndex>> vertno = mne::Forward(fwdFile.toStdU16String()).src.get_vertno();
-        QVERIFY(dspm.vertices == vertno[0]);
-        QVERIFY(dspmRh.vertices == vertno[1]);
-        QCOMPARE(dspm.data.rows() + dspmRh.data.rows(), 7928);
-        QCOMPARE(dspm.data.cols(), 421);
-        QCOMPARE(cmne.data.rows(), dspm.data.rows());
-        QCOMPARE(cmne.data.cols(), dspm.data.cols());
-        QCOMPARE(cmne.vertices.size(), dspm.vertices.size());
-        QCOMPARE(cmne.tmin, dspm.tmin);
-        QCOMPARE(cmne.tstep, dspm.tstep);
-        QVERIFY(dspm.data.allFinite());
-        QVERIFY(cmne.data.allFinite());
+        const std::vector<std::vector<mne::VertexIndex>> vertno = mne::Forward(fwdFile).src.get_vertno();
+        MNE_VERIFY(dspm.vertices == vertno[0]);
+        MNE_VERIFY(dspmRh.vertices == vertno[1]);
+        MNE_COMPARE(dspm.data.rows() + dspmRh.data.rows(), 7928);
+        MNE_COMPARE(dspm.data.cols(), 421);
+        MNE_COMPARE(cmne.data.rows(), dspm.data.rows());
+        MNE_COMPARE(cmne.data.cols(), dspm.data.cols());
+        MNE_COMPARE(cmne.vertices.size(), dspm.vertices.size());
+        MNE_COMPARE(cmne.tmin, dspm.tmin);
+        MNE_COMPARE(cmne.tstep, dspm.tstep);
+        MNE_VERIFY(dspm.data.allFinite());
+        MNE_VERIFY(cmne.data.allFinite());
 
         // A named model that does not exist stops the run before any estimate is written
-        const QString missingModel = m_tempDir.filePath("missing-cmne.onnx");
-        QCOMPARE(runToolExitCode("mne_compute_cmne", {"--mode", "compute", "--fwd", fwdFile, "--cov", covFile, "--evoked", evokedFile, "--setno", "0", "--method", "eLORETA", "--onnx", missingModel, "--out", m_tempDir.filePath("no_model")}, 180000),
-                 1);
-        QVERIFY(!QFile::exists(m_tempDir.filePath("no_model-dspm-lh.stc")));
+        const std::string missingModel = mne::utf8_from_path(m_tempDir.file_path("missing-cmne.onnx"));
+        MNE_COMPARE(runToolExitCode("mne_compute_cmne", {"--mode", "compute", "--fwd", fwdFile, "--cov", covFile, "--evoked", evokedFile, "--setno", "0", "--method", "eLORETA", "--onnx", missingModel, "--out", mne::utf8_from_path(m_tempDir.file_path("no_model"))}, 180000),
+                    1);
+        MNE_VERIFY(!std::filesystem::exists(m_tempDir.file_path("no_model-dspm-lh.stc")));
     }
 
     //=========================================================================================================
@@ -1901,26 +1911,26 @@ private slots:
     void testDipoleFitApplication()
     {
         if (!toolExists("mne_dipole_fit"))
-            QSKIP("mne_dipole_fit not found");
+            MNE_SKIP("mne_dipole_fit not found");
 
-        const QString evokedFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
-        if (!QFile::exists(evokedFile))
-            QSKIP("Evoked data not available");
+        const std::string evokedFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(evokedFile)))
+            MNE_SKIP("Evoked data not available");
 
-        const QString dipoleFile = m_tempDir.filePath("application-fit.dip");
-        QCOMPARE(runToolExitCode("mne_dipole_fit", {"--meas", evokedFile, "--meg", "--eeg", "--tmin", "32", "--tmax", "42", "--bmin", "-100", "--bmax", "0", "--dip", dipoleFile}, 180000),
-                 0);
+        const std::string dipoleFile = mne::utf8_from_path(m_tempDir.file_path("application-fit.dip"));
+        MNE_COMPARE(runToolExitCode("mne_dipole_fit", {"--meas", evokedFile, "--meg", "--eeg", "--tmin", "32", "--tmax", "42", "--bmin", "-100", "--bmax", "0", "--dip", dipoleFile}, 180000),
+                    0);
 
-        const mne::Dipole dipoles = mne::Dipole::read_dipoles_dip(dipoleFile.toStdU16String());
-        QVERIFY(dipoles.size() >= 1);
+        const mne::Dipole dipoles = mne::Dipole::read_dipoles_dip(dipoleFile);
+        MNE_VERIFY(dipoles.size() >= 1);
 
         // Every failure ends with exit code 1: no output named, no dipole in the window, an output that cannot be written
-        const QStringList fit{"--meas", evokedFile, "--meg", "--eeg", "--bmin", "-100", "--bmax", "0"};
-        const QString missingDir = m_tempDir.filePath("no-such-dir/");
-        QCOMPARE(runToolExitCode("mne_dipole_fit", {"--meas", evokedFile, "--meg"}), 1);
-        QCOMPARE(runToolExitCode("mne_dipole_fit", fit + QStringList{"--tmin", "5000", "--tmax", "5001", "--dip", dipoleFile}, 180000), 1);
-        QCOMPARE(runToolExitCode("mne_dipole_fit", fit + QStringList{"--tmin", "32", "--tmax", "42", "--dip", missingDir + "fit.dip"}, 180000), 1);
-        QCOMPARE(runToolExitCode("mne_dipole_fit", fit + QStringList{"--tmin", "32", "--tmax", "42", "--dip", dipoleFile, "--bdip", missingDir + "fit.bdip"}, 180000), 1);
+        const mne::StringList fit{"--meas", evokedFile, "--meg", "--eeg", "--bmin", "-100", "--bmax", "0"};
+        const std::string missingDir = mne::utf8_from_path(m_tempDir.file_path("no-such-dir/"));
+        MNE_COMPARE(runToolExitCode("mne_dipole_fit", {"--meas", evokedFile, "--meg"}), 1);
+        MNE_COMPARE(runToolExitCode("mne_dipole_fit", fit + mne::StringList{"--tmin", "5000", "--tmax", "5001", "--dip", dipoleFile}, 180000), 1);
+        MNE_COMPARE(runToolExitCode("mne_dipole_fit", fit + mne::StringList{"--tmin", "32", "--tmax", "42", "--dip", missingDir + "fit.dip"}, 180000), 1);
+        MNE_COMPARE(runToolExitCode("mne_dipole_fit", fit + mne::StringList{"--tmin", "32", "--tmax", "42", "--dip", dipoleFile, "--bdip", missingDir + "fit.bdip"}, 180000), 1);
     }
 
     //=========================================================================================================
@@ -1930,11 +1940,11 @@ private slots:
     void testMakeMovie()
     {
         if (!toolExists("mne_make_movie"))
-            QSKIP("mne_make_movie not found");
+            MNE_SKIP("mne_make_movie not found");
 
-        const QString surfaceFile = m_sResourcePath + "subjects/sample/surf/lh.white";
-        if (!QFile::exists(surfaceFile))
-            QSKIP("Cortical surface data not available");
+        const std::string surfaceFile = m_sResourcePath + "subjects/sample/surf/lh.white";
+        if (!std::filesystem::exists(mne::path_from_utf8(surfaceFile)))
+            MNE_SKIP("Cortical surface data not available");
 
         Eigen::VectorXi vertices(4);
         vertices << 0, 1, 2, 3;
@@ -1944,29 +1954,29 @@ private slots:
             8.0, -8.0,
             10.0, -10.0;
 
-        const QString stcPrefix = m_tempDir.filePath("movie-source");
+        const std::string stcPrefix = mne::utf8_from_path(m_tempDir.file_path("movie-source"));
         mne::SourceEstimate stc(data, mne::make_indices<mne::VertexIndex>(vertices), 0.0f, 0.001f);
-        QVERIFY(stc.write(QString(stcPrefix + "-lh.stc").toStdU16String()));
+        MNE_VERIFY(stc.write(std::string(stcPrefix + "-lh.stc")));
 
-        const QString pngPrefix = m_tempDir.filePath("movie-frame");
-        QCOMPARE(runToolExitCode("mne_make_movie", {"--stcin", stcPrefix, "--subject", "sample", "--subjects-dir", m_sResourcePath + "subjects", "--surface", "white", "--lh", "--signed", "--tmin", "0", "--tmax", "0", "--width", "320", "--height", "240", "--png", pngPrefix}),
-                 0);
+        const std::string pngPrefix = mne::utf8_from_path(m_tempDir.file_path("movie-frame"));
+        MNE_COMPARE(runToolExitCode("mne_make_movie", {"--stcin", stcPrefix, "--subject", "sample", "--subjects-dir", m_sResourcePath + "subjects", "--surface", "white", "--lh", "--signed", "--tmin", "0", "--tmax", "0", "--width", "320", "--height", "240", "--png", pngPrefix}),
+                    0);
 
-        const QString framePath = pngPrefix + "-lh-00000.png";
-        QImage frame(framePath);
-        QVERIFY(!frame.isNull());
-        QCOMPARE(frame.size(), QSize(320, 240));
+        const std::string framePath = pngPrefix + "-lh-00000.png";
+        const mne::Expected<mne::RasterImage> frame = mne::RasterImage::load_png(mne::path_from_utf8(framePath));
+        MNE_VERIFY(frame.has_value());
+        MNE_VERIFY(frame->width() == 320 && frame->height() == 240);
 
         bool hasRenderedPixel = false;
-        for (int y = 0; y < frame.height() && !hasRenderedPixel; ++y) {
-            for (int x = 0; x < frame.width(); ++x) {
-                if (frame.pixelColor(x, y) != QColor(Qt::black)) {
+        for (int y = 0; y < frame->height() && !hasRenderedPixel; ++y) {
+            for (int x = 0; x < frame->width(); ++x) {
+                if (frame->pixel(x, y) != mne::RGB{0, 0, 0}) {
                     hasRenderedPixel = true;
                     break;
                 }
             }
         }
-        QVERIFY(hasRenderedPixel);
+        MNE_VERIFY(hasRenderedPixel);
     }
 
     //=========================================================================================================
@@ -1976,11 +1986,11 @@ private slots:
     void testVolumeData2Mri()
     {
         if (!toolExists("mne_volume_data2mri"))
-            QSKIP("mne_volume_data2mri not found");
-        const QString sourceFile =
+            MNE_SKIP("mne_volume_data2mri not found");
+        const std::string sourceFile =
             m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
-        if (!QFile::exists(sourceFile))
-            QSKIP("Source-space data not available");
+        if (!std::filesystem::exists(mne::path_from_utf8(sourceFile)))
+            MNE_SKIP("Source-space data not available");
 
         Eigen::VectorXi vertices(4);
         vertices << 0, 1, 2, 3;
@@ -1989,27 +1999,26 @@ private slots:
             2.0, 6.0,
             3.0, 7.0,
             4.0, 8.0;
-        const QString stcPath = m_tempDir.filePath("volume-source.stc");
+        const std::string stcPath = mne::utf8_from_path(m_tempDir.file_path("volume-source.stc"));
         mne::SourceEstimate stc(data, mne::make_indices<mne::VertexIndex>(vertices), 0.0f, 0.001f);
-        QVERIFY(stc.write(stcPath.toStdU16String()));
+        MNE_VERIFY(stc.write(stcPath));
 
-        const QString outFile = m_tempDir.filePath("volume-overlay.txt");
-        const QString output = runTool("mne_volume_data2mri", {"--src", sourceFile, "--stc", stcPath, "--tpoint", "1", "--out", outFile});
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QVERIFY2(m_lastExitCode == 0, qPrintable(output));
+        const std::string outFile = mne::utf8_from_path(m_tempDir.file_path("volume-overlay.txt"));
+        const std::string output = runTool("mne_volume_data2mri", {"--src", sourceFile, "--stc", stcPath, "--tpoint", "1", "--out", outFile});
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_VERIFY2(m_lastExitCode == 0, output);
 
-        QFile overlay(outFile);
-        QVERIFY(overlay.open(QIODevice::ReadOnly | QIODevice::Text));
-        const QString text = QString::fromUtf8(overlay.readAll());
-        QVERIFY(text.contains("# MNE volume data overlay"));
-        QVERIFY2(text.contains("# Non-zero: 4"), qPrintable(text));
+        std::optional<std::string> overlay = mne::test::read_file(outFile);
+        MNE_VERIFY(overlay.has_value());
+        std::erase(*overlay, '\r'); // read as text
+        const std::string text = *overlay;
+        MNE_VERIFY(text.contains("# MNE volume data overlay"));
+        MNE_VERIFY2(text.contains("# Non-zero: 4"), text);
         for (int vertex = 0; vertex < 4; ++vertex) {
-            const QRegularExpression row(QStringLiteral("^%1\\s+.*\\s+%2$")
-                                             .arg(vertex)
-                                             .arg(vertex + 5),
-                                         QRegularExpression::MultilineOption);
-            QVERIFY2(row.match(text).hasMatch(), qPrintable(text));
+            // ^...$ at line ends (QRegularExpression::MultilineOption)
+            const std::regex row(std::format("(^|\\n){}[ \\t]+[^\\n]*[ \\t]+{}(\\n|$)", vertex, vertex + 5));
+            MNE_VERIFY2(std::regex_search(text, row), text);
         }
     }
 
@@ -2020,69 +2029,69 @@ private slots:
     void testVolumeSourceSpaceIsReadable()
     {
         if (!toolExists("mne_volume_source_space"))
-            QSKIP("mne_volume_source_space not found");
-        const QString bemFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
-        if (!QFile::exists(bemFile))
-            QSKIP("BEM not available");
+            MNE_SKIP("mne_volume_source_space not found");
+        const std::string bemFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(bemFile)))
+            MNE_SKIP("BEM not available");
 
         // The source space must sit directly in the MNE block, where readers look for it
-        const QString outFile = m_tempDir.filePath("volume-src.fif");
-        QCOMPARE(runToolExitCode("mne_volume_source_space", {"--bem", bemFile, "--grid", "20", "--out", outFile}), 0);
-        auto spaces = mne::SourceSpaces::read(outFile.toStdString());
-        QVERIFY(spaces.has_value());
-        QCOMPARE(spaces->size(), 1);
-        QCOMPARE((*spaces)[0].type, FIFFV_MNE_SPACE_VOLUME);
-        QVERIFY((*spaces)[0].nuse > 0);
+        const std::string outFile = mne::utf8_from_path(m_tempDir.file_path("volume-src.fif"));
+        MNE_COMPARE(runToolExitCode("mne_volume_source_space", {"--bem", bemFile, "--grid", "20", "--out", outFile}), 0);
+        auto spaces = mne::SourceSpaces::read(outFile);
+        MNE_VERIFY(spaces.has_value());
+        MNE_COMPARE(spaces->size(), 1);
+        MNE_COMPARE((*spaces)[0].type, FIFFV_MNE_SPACE_VOLUME);
+        MNE_VERIFY((*spaces)[0].nuse > 0);
     }
 
     void testMakeUniformStc()
     {
         if (!toolExists("mne_make_uniform_stc"))
-            QSKIP("mne_make_uniform_stc not found");
-        const QString sourceFile =
+            MNE_SKIP("mne_make_uniform_stc not found");
+        const std::string sourceFile =
             m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
-        if (!QFile::exists(sourceFile))
-            QSKIP("Source-space data not available");
+        if (!std::filesystem::exists(mne::path_from_utf8(sourceFile)))
+            MNE_SKIP("Source-space data not available");
 
-        const QString outFile = m_tempDir.filePath("uniform.stc");
-        const QString output = runTool("mne_make_uniform_stc", {"--src", sourceFile, "--val", "2.5", "--out", outFile});
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QVERIFY2(m_lastExitCode == 0, qPrintable(output));
+        const std::string outFile = mne::utf8_from_path(m_tempDir.file_path("uniform.stc"));
+        const std::string output = runTool("mne_make_uniform_stc", {"--src", sourceFile, "--val", "2.5", "--out", outFile});
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_VERIFY2(m_lastExitCode == 0, output);
 
         mne::SourceEstimate result;
-        auto resultRead = mne::SourceEstimate::read(outFile.toStdU16String());
-        QVERIFY2(resultRead.has_value(), qPrintable(output));
+        auto resultRead = mne::SourceEstimate::read(outFile);
+        MNE_VERIFY2(resultRead.has_value(), output);
         result = std::move(*resultRead);
-        QVERIFY(result.data.rows() > 0);
-        QCOMPARE(result.data.cols(), 1);
-        QVERIFY(result.data.isConstant(2.5));
+        MNE_VERIFY(result.data.rows() > 0);
+        MNE_COMPARE(result.data.cols(), 1);
+        MNE_VERIFY(result.data.isConstant(2.5));
 
         // One row per in-use vertex of the source space, in its order
-        auto spaces = mne::SourceSpaces::read(sourceFile.toStdString());
-        QVERIFY(spaces.has_value());
-        QVERIFY(result.vertices == spaces->all_vertices());
+        auto spaces = mne::SourceSpaces::read(sourceFile);
+        MNE_VERIFY(spaces.has_value());
+        MNE_VERIFY(result.vertices == spaces->all_vertices());
     }
 
     void testMakeUniformStcRejectsBadInput()
     {
         if (!toolExists("mne_make_uniform_stc"))
-            QSKIP("mne_make_uniform_stc not found");
-        const QString sourceFile =
+            MNE_SKIP("mne_make_uniform_stc not found");
+        const std::string sourceFile =
             m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
-        if (!QFile::exists(sourceFile))
-            QSKIP("Source-space data not available");
+        if (!std::filesystem::exists(mne::path_from_utf8(sourceFile)))
+            MNE_SKIP("Source-space data not available");
 
-        QCOMPARE(runToolExitCode("mne_make_uniform_stc", {"--src", sourceFile, "--out", m_tempDir.filePath("no-val.stc"), "--val", "abc"}), 1);
-        QCOMPARE(runToolExitCode("mne_make_uniform_stc", {"--src", sourceFile}), 1);
-        QCOMPARE(runToolExitCode("mne_make_uniform_stc", {"--src", m_tempDir.filePath("missing-src.fif"), "--out", m_tempDir.filePath("missing.stc")}), 1);
-        QCOMPARE(runToolExitCode("mne_make_uniform_stc", {"--src", sourceFile, "--out", m_tempDir.filePath("no-such-dir/uniform.stc")}), 1);
+        MNE_COMPARE(runToolExitCode("mne_make_uniform_stc", {"--src", sourceFile, "--out", mne::utf8_from_path(m_tempDir.file_path("no-val.stc")), "--val", "abc"}), 1);
+        MNE_COMPARE(runToolExitCode("mne_make_uniform_stc", {"--src", sourceFile}), 1);
+        MNE_COMPARE(runToolExitCode("mne_make_uniform_stc", {"--src", mne::utf8_from_path(m_tempDir.file_path("missing-src.fif")), "--out", mne::utf8_from_path(m_tempDir.file_path("missing.stc"))}), 1);
+        MNE_COMPARE(runToolExitCode("mne_make_uniform_stc", {"--src", sourceFile, "--out", mne::utf8_from_path(m_tempDir.file_path("no-such-dir/uniform.stc"))}), 1);
     }
 
     void testProcessStc()
     {
         if (!toolExists("mne_process_stc"))
-            QSKIP("mne_process_stc not found");
+            MNE_SKIP("mne_process_stc not found");
         Eigen::VectorXi vertices(4);
         vertices << 0, 1, 2, 3;
         Eigen::MatrixXd data(4, 2);
@@ -2090,25 +2099,25 @@ private slots:
             2.0, -4.0,
             3.0, -6.0,
             4.0, -8.0;
-        const QString inputPath = m_tempDir.filePath("process-input.stc");
+        const std::string inputPath = mne::utf8_from_path(m_tempDir.file_path("process-input.stc"));
         mne::SourceEstimate input(data, mne::make_indices<mne::VertexIndex>(vertices), 0.1f, 0.002f);
-        QVERIFY(input.write(inputPath.toStdU16String()));
+        MNE_VERIFY(input.write(inputPath));
 
-        const QString outFile = m_tempDir.filePath("process-output.stc");
-        const QString asciiFile = m_tempDir.filePath("process-output.txt");
-        const QString output = runTool("mne_process_stc", {"--in", inputPath, "--scaleby", "3", "--scaleto", "12", "--out", outFile, "--outasc", asciiFile});
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QVERIFY2(m_lastExitCode == 0, qPrintable(output));
+        const std::string outFile = mne::utf8_from_path(m_tempDir.file_path("process-output.stc"));
+        const std::string asciiFile = mne::utf8_from_path(m_tempDir.file_path("process-output.txt"));
+        const std::string output = runTool("mne_process_stc", {"--in", inputPath, "--scaleby", "3", "--scaleto", "12", "--out", outFile, "--outasc", asciiFile});
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_VERIFY2(m_lastExitCode == 0, output);
 
         mne::SourceEstimate result;
-        auto resultRead = mne::SourceEstimate::read(outFile.toStdU16String());
-        QVERIFY2(resultRead.has_value(), qPrintable(output));
+        auto resultRead = mne::SourceEstimate::read(outFile);
+        MNE_VERIFY2(resultRead.has_value(), output);
         result = std::move(*resultRead);
-        QVERIFY(result.data.isApprox(data * 1.5, 1e-6));
-        QFile ascii(asciiFile);
-        QVERIFY(ascii.open(QIODevice::ReadOnly | QIODevice::Text));
-        QCOMPARE(QString::fromUtf8(ascii.readAll()).count('\n'), 8);
+        MNE_VERIFY(result.data.isApprox(data * 1.5, 1e-6));
+        const std::optional<std::string> ascii = mne::test::read_file(asciiFile);
+        MNE_VERIFY(ascii.has_value());
+        MNE_COMPARE(std::ranges::count(*ascii, '\n'), 8);
     }
 
     //=========================================================================================================
@@ -2118,26 +2127,26 @@ private slots:
     void testComputeRawInverse()
     {
         if (!toolExists("mne_compute_raw_inverse"))
-            QSKIP("mne_compute_raw_inverse not found");
-        if (m_invPath.isEmpty() || !QFile::exists(m_invPath))
-            QSKIP("Inverse operator not available");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        QString labelFile = m_sResourcePath + "subjects/sample/label/lh.V1.label";
-        if (!QFile::exists(rawFile) || !QFile::exists(labelFile))
-            QSKIP("Test data not available");
+            MNE_SKIP("mne_compute_raw_inverse not found");
+        if (m_invPath.empty() || !std::filesystem::exists(mne::path_from_utf8(m_invPath)))
+            MNE_SKIP("Inverse operator not available");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        std::string labelFile = m_sResourcePath + "subjects/sample/label/lh.V1.label";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)) || !std::filesystem::exists(mne::path_from_utf8(labelFile)))
+            MNE_SKIP("Test data not available");
 
-        QString outBase = m_tempDir.path() + "/test_raw_inv";
-        QString output = runTool("mne_compute_raw_inverse", {"--in", rawFile, "--inv", m_invPath, "--label", labelFile, "--snr", "1.0", "--out", outBase}, 180000);
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QVERIFY2(m_lastExitCode == 0, qPrintable(output));
+        std::string outBase = mne::utf8_from_path(m_tempDir.file_path("test_raw_inv"));
+        std::string output = runTool("mne_compute_raw_inverse", {"--in", rawFile, "--inv", m_invPath, "--label", labelFile, "--snr", "1.0", "--out", outBase}, 180000);
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_VERIFY2(m_lastExitCode == 0, output);
         mne::SourceEstimate result;
-        auto resultRead = mne::SourceEstimate::read(outBase.toStdU16String());
-        QVERIFY2(resultRead.has_value(), qPrintable(output));
+        auto resultRead = mne::SourceEstimate::read(outBase);
+        MNE_VERIFY2(resultRead.has_value(), output);
         result = std::move(*resultRead);
-        QVERIFY(result.data.rows() > 0);
-        QVERIFY(result.data.cols() > 0);
-        QVERIFY(result.data.allFinite());
+        MNE_VERIFY(result.data.rows() > 0);
+        MNE_VERIFY(result.data.cols() > 0);
+        MNE_VERIFY(result.data.allFinite());
     }
 
     //=========================================================================================================
@@ -2147,17 +2156,16 @@ private slots:
     void testCov2Proj()
     {
         if (!toolExists("mne_cov2proj"))
-            QSKIP("mne_cov2proj not found");
-        QString covFile = m_sResourcePath + "MEG/sample/sample_audvis-cov.fif";
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(covFile) || !QFile::exists(rawFile))
-            QSKIP("Test data not available");
+            MNE_SKIP("mne_cov2proj not found");
+        std::string covFile = m_sResourcePath + "MEG/sample/sample_audvis-cov.fif";
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(covFile)) || !std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Test data not available");
 
-        QString outPath = m_tempDir.path() + "/test_proj.fif";
-        QString output = runTool("mne_cov2proj", {"--cov", covFile, "--raw", rawFile, "--nproj", "3", "--out", outPath}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("test_proj.fif"));
+        std::string output = runTool("mne_cov2proj", {"--cov", covFile, "--raw", rawFile, "--nproj", "3", "--out", outPath}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -2173,14 +2181,14 @@ private slots:
     void testShowFiffVerbose()
     {
         if (!toolExists("mne_show_fiff"))
-            QSKIP("mne_show_fiff not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_show_fiff not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString output = runTool("mne_show_fiff", {"--in", rawFile, "--verbose"}, 60000);
-        QVERIFY(!output.isEmpty());
-        QVERIFY(output.length() > 100);
+        std::string output = runTool("mne_show_fiff", {"--in", rawFile, "--verbose"}, 60000);
+        MNE_VERIFY(!output.empty());
+        MNE_VERIFY(output.length() > 100);
     }
 
     //=========================================================================================================
@@ -2190,13 +2198,13 @@ private slots:
     void testShowFiffBlocks()
     {
         if (!toolExists("mne_show_fiff"))
-            QSKIP("mne_show_fiff not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_show_fiff not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString output = runTool("mne_show_fiff", {"--in", rawFile, "--blocks"}, 60000);
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_show_fiff", {"--in", rawFile, "--blocks"}, 60000);
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -2206,13 +2214,13 @@ private slots:
     void testShowEvoked()
     {
         if (!toolExists("mne_show_fiff"))
-            QSKIP("mne_show_fiff not found");
-        QString aveFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
-        if (!QFile::exists(aveFile))
-            QSKIP("Evoked data not available");
+            MNE_SKIP("mne_show_fiff not found");
+        std::string aveFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(aveFile)))
+            MNE_SKIP("Evoked data not available");
 
-        QString output = runTool("mne_show_fiff", {"--in", aveFile, "--verbose"}, 60000);
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_show_fiff", {"--in", aveFile, "--verbose"}, 60000);
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -2222,13 +2230,13 @@ private slots:
     void testShowCovariance()
     {
         if (!toolExists("mne_show_fiff"))
-            QSKIP("mne_show_fiff not found");
-        QString covFile = m_sResourcePath + "MEG/sample/sample_audvis-cov.fif";
-        if (!QFile::exists(covFile))
-            QSKIP("Covariance data not available");
+            MNE_SKIP("mne_show_fiff not found");
+        std::string covFile = m_sResourcePath + "MEG/sample/sample_audvis-cov.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(covFile)))
+            MNE_SKIP("Covariance data not available");
 
-        QString output = runTool("mne_show_fiff", {"--in", covFile, "--verbose"}, 60000);
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_show_fiff", {"--in", covFile, "--verbose"}, 60000);
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -2238,13 +2246,13 @@ private slots:
     void testShowFiffBem()
     {
         if (!toolExists("mne_show_fiff"))
-            QSKIP("mne_show_fiff not found");
-        QString bemFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
-        if (!QFile::exists(bemFile))
-            QSKIP("BEM data not available");
+            MNE_SKIP("mne_show_fiff not found");
+        std::string bemFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(bemFile)))
+            MNE_SKIP("BEM data not available");
 
-        QString output = runTool("mne_show_fiff", {"--in", bemFile, "--verbose"}, 60000);
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_show_fiff", {"--in", bemFile, "--verbose"}, 60000);
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -2254,13 +2262,13 @@ private slots:
     void testShowFiffFwd()
     {
         if (!toolExists("mne_show_fiff"))
-            QSKIP("mne_show_fiff not found");
-        QString fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
-        if (!QFile::exists(fwdFile))
-            QSKIP("Forward data not available");
+            MNE_SKIP("mne_show_fiff not found");
+        std::string fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(fwdFile)))
+            MNE_SKIP("Forward data not available");
 
-        QString output = runTool("mne_show_fiff", {"--in", fwdFile, "--blocks"}, 60000);
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_show_fiff", {"--in", fwdFile, "--blocks"}, 60000);
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -2270,13 +2278,13 @@ private slots:
     void testListSourceSpace()
     {
         if (!toolExists("mne_list_source_space"))
-            QSKIP("mne_list_source_space not found");
-        QString srcFile = m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
-        if (!QFile::exists(srcFile))
-            QSKIP("Source space not available");
+            MNE_SKIP("mne_list_source_space not found");
+        std::string srcFile = m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(srcFile)))
+            MNE_SKIP("Source space not available");
 
-        QString output = runTool("mne_list_source_space", {"--src", srcFile}, 60000);
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_list_source_space", {"--src", srcFile}, 60000);
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -2286,16 +2294,15 @@ private slots:
     void testListSourceSpaceVert()
     {
         if (!toolExists("mne_list_source_space"))
-            QSKIP("mne_list_source_space not found");
-        QString srcFile = m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
-        if (!QFile::exists(srcFile))
-            QSKIP("Source space not available");
+            MNE_SKIP("mne_list_source_space not found");
+        std::string srcFile = m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(srcFile)))
+            MNE_SKIP("Source space not available");
 
-        QString outPath = m_tempDir.path() + "/src_verts.txt";
-        QString output = runTool("mne_list_source_space", {"--src", srcFile, "--vert", outPath}, 60000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 0);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("src_verts.txt"));
+        std::string output = runTool("mne_list_source_space", {"--src", srcFile, "--vert", outPath}, 60000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 0);
     }
 
     //=========================================================================================================
@@ -2305,16 +2312,15 @@ private slots:
     void testListSourceSpaceDip()
     {
         if (!toolExists("mne_list_source_space"))
-            QSKIP("mne_list_source_space not found");
-        QString srcFile = m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
-        if (!QFile::exists(srcFile))
-            QSKIP("Source space not available");
+            MNE_SKIP("mne_list_source_space not found");
+        std::string srcFile = m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(srcFile)))
+            MNE_SKIP("Source space not available");
 
-        QString outPath = m_tempDir.path() + "/src_dips.dip";
-        QString output = runTool("mne_list_source_space", {"--src", srcFile, "--dip", outPath}, 60000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 0);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("src_dips.dip"));
+        std::string output = runTool("mne_list_source_space", {"--src", srcFile, "--dip", outPath}, 60000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 0);
     }
 
     //=========================================================================================================
@@ -2330,12 +2336,12 @@ private slots:
     void testMakeSphereBemRun()
     {
         if (!toolExists("mne_make_sphere_bem"))
-            QSKIP("mne_make_sphere_bem not found");
+            MNE_SKIP("mne_make_sphere_bem not found");
 
-        QString outPath = m_tempDir.path() + "/sphere_bem.fif";
-        QString output = runTool("mne_make_sphere_bem", {"--out", outPath, "--origin", "0.0,0.0,40.0", "--radii", "60.0,70.0,80.0", "--ico", "3"}, 120000);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("sphere_bem.fif"));
+        std::string output = runTool("mne_make_sphere_bem", {"--out", outPath, "--origin", "0.0,0.0,40.0", "--radii", "60.0,70.0,80.0", "--ico", "3"}, 120000);
         // Check if it ran without crashing; output format may vary
-        QVERIFY(!output.isEmpty() || QFile::exists(outPath));
+        MNE_VERIFY(!output.empty() || std::filesystem::exists(mne::path_from_utf8(outPath)));
     }
 
     //=========================================================================================================
@@ -2345,27 +2351,27 @@ private slots:
     void testMakeScalpSurfacesRun()
     {
         if (!toolExists("mne_make_scalp_surfaces"))
-            QSKIP("mne_make_scalp_surfaces not found");
-        const QString bemFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
-        if (!QFile::exists(bemFile))
-            QSKIP("BEM data not available");
+            MNE_SKIP("mne_make_scalp_surfaces not found");
+        const std::string bemFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(bemFile)))
+            MNE_SKIP("BEM data not available");
 
-        const QString outputDir = m_tempDir.filePath("scalp-surfaces");
-        QCOMPARE(runToolExitCode("mne_make_scalp_surfaces", {"--bem", bemFile, "--out", outputDir, "--grades", "256,512,5120"}, 180000),
-                 0);
+        const std::string outputDir = mne::utf8_from_path(m_tempDir.file_path("scalp-surfaces"));
+        MNE_COMPARE(runToolExitCode("mne_make_scalp_surfaces", {"--bem", bemFile, "--out", outputDir, "--grades", "256,512,5120"}, 180000),
+                    0);
 
-        const QList<QPair<int, int>> expectedMeshes = {
+        const std::vector<std::pair<int, int>> expectedMeshes = {
             {256, 508},
             {512, 1020},
             {5120, 5120}};
         for (const auto& [grade, expectedTriangles] : expectedMeshes) {
-            const mne::BEMSurfaceSet bem(QDir(outputDir).filePath(QString("scalp-%1.fif").arg(grade)).toStdU16String());
-            QCOMPARE(bem.size(), 1);
+            const mne::BEMSurfaceSet bem(outputDir + std::format("/scalp-{}.fif", grade));
+            MNE_COMPARE(bem.size(), 1);
             const int expectedVertices = grade == 5120 ? 2562 : grade;
-            QCOMPARE(bem[0].np, expectedVertices);
-            QCOMPARE(bem[0].ntri, expectedTriangles);
-            QVERIFY(bem[0].itris.minCoeff() >= 0);
-            QVERIFY(bem[0].itris.maxCoeff() < bem[0].np);
+            MNE_COMPARE(bem[0].np, expectedVertices);
+            MNE_COMPARE(bem[0].ntri, expectedTriangles);
+            MNE_VERIFY(bem[0].itris.minCoeff() >= 0);
+            MNE_VERIFY(bem[0].itris.maxCoeff() < bem[0].np);
         }
     }
 
@@ -2376,32 +2382,32 @@ private slots:
     void testPrepareBemModelRun()
     {
         if (!toolExists("mne_prepare_bem_model"))
-            QSKIP("mne_prepare_bem_model not found");
-        QString bemFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
-        if (!QFile::exists(bemFile))
-            QSKIP("BEM data not available");
+            MNE_SKIP("mne_prepare_bem_model not found");
+        std::string bemFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(bemFile)))
+            MNE_SKIP("BEM data not available");
 
-        QString outPath = m_tempDir.path() + "/prepared_bem.fif";
-        QString output = runTool("mne_prepare_bem_model", {"--bem", bemFile, "--sol", outPath}, 300000);
-        QVERIFY(QFile::exists(outPath));
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("prepared_bem.fif"));
+        std::string output = runTool("mne_prepare_bem_model", {"--bem", bemFile, "--sol", outPath}, 300000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
 
         // Like an MNE-C -sol.fif: the surfaces and the linear potential solution (one row per vertex)
-        mne::BEMSurfaceSet bem(outPath.toStdU16String());
-        QCOMPARE(bem.size(), 1);
-        mne::FIFFStream stream(outPath.toStdU16String());
-        QVERIFY(stream.open());
+        mne::BEMSurfaceSet bem(outPath);
+        MNE_COMPARE(bem.size(), 1);
+        mne::FIFFStream stream(outPath);
+        MNE_VERIFY(stream.open());
         const std::vector<std::shared_ptr<mne::FIFFDirNode>> bemNodes = stream.dirtree()->dir_tree_find(FIFFB_BEM);
-        QCOMPARE(bemNodes.size(), 1);
+        MNE_COMPARE(bemNodes.size(), 1);
         const auto approx = bemNodes[0]->find_tag(stream, FIFF_BEM_APPROX);
-        QVERIFY(approx);
-        QCOMPARE(*approx->to_int(), FIFFV_BEM_APPROX_LINEAR);
+        MNE_VERIFY(approx);
+        MNE_COMPARE(*approx->to_int(), FIFFV_BEM_APPROX_LINEAR);
         const auto tag = bemNodes[0]->find_tag(stream, FIFF_BEM_POT_SOLUTION);
-        QVERIFY(tag);
-        qint32 ndim;
-        std::vector<qint32> dims;
+        MNE_VERIFY(tag);
+        std::int32_t ndim = 0;
+        std::vector<std::int32_t> dims;
         tag->matrix_dimensions(ndim, dims);
-        QCOMPARE(dims[0], bem[0].np);
-        QCOMPARE(dims[1], bem[0].np);
+        MNE_COMPARE(dims[0], bem[0].np);
+        MNE_COMPARE(dims[1], bem[0].np);
     }
 
     //=========================================================================================================
@@ -2411,16 +2417,16 @@ private slots:
     void testAddPatchInfoRun()
     {
         if (!toolExists("mne_add_patch_info"))
-            QSKIP("mne_add_patch_info not found");
-        QString srcFile = m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
-        if (!QFile::exists(srcFile))
-            QSKIP("Source space not available");
+            MNE_SKIP("mne_add_patch_info not found");
+        std::string srcFile = m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(srcFile)))
+            MNE_SKIP("Source space not available");
         // mne_add_patch_info currently crashes with test data (segfault)
         // due to incomplete FreeSurfer subjects directory.
         // Just run --help to exercise the CLI parsing code.
-        QString output = runTool("mne_add_patch_info", {"--help"});
-        QVERIFY(output.contains("patch", Qt::CaseInsensitive) ||
-                output.contains("help", Qt::CaseInsensitive));
+        std::string output = runTool("mne_add_patch_info", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("patch") ||
+                   mne::to_lower(output).contains("help"));
     }
 
     //=========================================================================================================
@@ -2430,23 +2436,18 @@ private slots:
     void testAverageForwardSolutionsRun()
     {
         if (!toolExists("mne_average_forward_solutions"))
-            QSKIP("mne_average_forward_solutions not found");
-        QString fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
-        if (!QFile::exists(fwdFile))
-            QSKIP("Forward solution not available");
+            MNE_SKIP("mne_average_forward_solutions not found");
+        std::string fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(fwdFile)))
+            MNE_SKIP("Forward solution not available");
 
-        QString outPath = m_tempDir.path() + "/avg_fwd.fif";
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("avg_fwd.fif"));
         // Create a list file with the same fwd twice (weighted average)
-        QString listPath = m_tempDir.path() + "/fwd_list.txt";
-        QFile listFile(listPath);
-        if (listFile.open(QIODevice::WriteOnly | QIODevice::Text)) {
-            QTextStream out(&listFile);
-            out << fwdFile << " 1.0\n";
-            listFile.close();
-        }
-        QString output = runTool("mne_average_forward_solutions", {"--fwd", fwdFile, "--out", outPath}, 180000);
+        std::string listPath = mne::utf8_from_path(m_tempDir.file_path("fwd_list.txt"));
+        static_cast<void>(mne::test::write_file(listPath, fwdFile + " 1.0\n"));
+        std::string output = runTool("mne_average_forward_solutions", {"--fwd", fwdFile, "--out", outPath}, 180000);
         // Tool may need a different API; just verify it ran
-        QVERIFY(!output.isEmpty() || QFile::exists(outPath));
+        MNE_VERIFY(!output.empty() || std::filesystem::exists(mne::path_from_utf8(outPath)));
     }
 
     //=========================================================================================================
@@ -2462,16 +2463,15 @@ private slots:
     void testMakeEegLayout()
     {
         if (!toolExists("mne_make_eeg_layout"))
-            QSKIP("mne_make_eeg_layout not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_make_eeg_layout not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString outPath = m_tempDir.path() + "/test_eeg.lout";
-        QString output = runTool("mne_make_eeg_layout", {"--fif", rawFile, "--out", outPath}, 60000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 0);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("test_eeg.lout"));
+        std::string output = runTool("mne_make_eeg_layout", {"--fif", rawFile, "--out", outPath}, 60000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 0);
     }
 
     //=========================================================================================================
@@ -2481,29 +2481,24 @@ private slots:
     void testMarkBadChannels()
     {
         if (!toolExists("mne_mark_bad_channels"))
-            QSKIP("mne_mark_bad_channels not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_mark_bad_channels not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
         // Copy raw file to temp dir (tool modifies in-place)
-        QString copyPath = m_tempDir.path() + "/raw_for_bad_ch.fif";
-        QFile::copy(rawFile, copyPath);
+        std::string copyPath = mne::utf8_from_path(m_tempDir.file_path("raw_for_bad_ch.fif"));
+        mne::test::copy_file(rawFile, copyPath);
 
         // Create bad channel list
-        QString badFile = m_tempDir.path() + "/bad_channels.txt";
-        QFile bf(badFile);
-        if (bf.open(QIODevice::WriteOnly | QIODevice::Text)) {
-            QTextStream ts(&bf);
-            ts << "MEG 0113\n"
-               << "MEG 0112\n";
-            bf.close();
-        }
+        std::string badFile = mne::utf8_from_path(m_tempDir.file_path("bad_channels.txt"));
+        static_cast<void>(mne::test::write_file(badFile, "MEG 0113\n"
+                                                         "MEG 0112\n"));
 
-        QCOMPARE(runToolExitCode("mne_mark_bad_channels", {"--bad", badFile, "--fif", copyPath}, 60000),
-                 0);
-        QVERIFY(QFile::exists(copyPath));
-        QVERIFY(QFileInfo(copyPath).size() > 0);
+        MNE_COMPARE(runToolExitCode("mne_mark_bad_channels", {"--bad", badFile, "--fif", copyPath}, 60000),
+                    0);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(copyPath)));
+        MNE_VERIFY(static_cast<std::int64_t>(std::filesystem::file_size(mne::path_from_utf8(copyPath))) > 0);
     }
 
     //=========================================================================================================
@@ -2513,13 +2508,13 @@ private slots:
     void testCompareFifSameFile()
     {
         if (!toolExists("mne_compare_fif_files"))
-            QSKIP("mne_compare_fif_files not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_compare_fif_files not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString output = runTool("mne_compare_fif_files", {"--in1", rawFile, "--in2", rawFile});
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_compare_fif_files", {"--in1", rawFile, "--in2", rawFile});
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -2529,15 +2524,15 @@ private slots:
     void testConvertDigDataRun()
     {
         if (!toolExists("mne_convert_dig_data"))
-            QSKIP("mne_convert_dig_data not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_convert_dig_data not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString outPath = m_tempDir.path() + "/dig_out.hpts";
-        QString output = runTool("mne_convert_dig_data", {"--fif", rawFile, "--hptsout", outPath}, 60000);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("dig_out.hpts"));
+        std::string output = runTool("mne_convert_dig_data", {"--fif", rawFile, "--hptsout", outPath}, 60000);
         // Check it ran (may or may not produce output depending on dig points)
-        QVERIFY(!output.isEmpty() || QFile::exists(outPath));
+        MNE_VERIFY(!output.empty() || std::filesystem::exists(mne::path_from_utf8(outPath)));
     }
 
     //=========================================================================================================
@@ -2547,17 +2542,17 @@ private slots:
     void testFixMagCoilTypesRun()
     {
         if (!toolExists("mne_fix_mag_coil_types"))
-            QSKIP("mne_fix_mag_coil_types not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_fix_mag_coil_types not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
         // Copy to temp dir (tool modifies in-place)
-        QString copyPath = m_tempDir.path() + "/raw_for_coil_fix.fif";
-        QFile::copy(rawFile, copyPath);
+        std::string copyPath = mne::utf8_from_path(m_tempDir.file_path("raw_for_coil_fix.fif"));
+        mne::test::copy_file(rawFile, copyPath);
 
-        QString output = runTool("mne_fix_mag_coil_types", {copyPath}, 60000);
-        QVERIFY(QFile::exists(copyPath));
+        std::string output = runTool("mne_fix_mag_coil_types", {copyPath}, 60000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(copyPath)));
     }
 
     //=========================================================================================================
@@ -2567,16 +2562,15 @@ private slots:
     void testMakeSourceSpace()
     {
         if (!toolExists("mne_make_source_space"))
-            QSKIP("mne_make_source_space not found");
-        QString surfDir = m_sResourcePath + "subjects/sample/surf/";
-        if (!QFile::exists(surfDir + "lh.white"))
-            QSKIP("FreeSurfer surfaces not available");
+            MNE_SKIP("mne_make_source_space not found");
+        std::string surfDir = m_sResourcePath + "subjects/sample/surf/";
+        if (!std::filesystem::exists(mne::path_from_utf8(surfDir + "lh.white")))
+            MNE_SKIP("FreeSurfer surfaces not available");
 
-        QString outPath = m_tempDir.path() + "/test_src.fif";
-        QString output = runTool("mne_make_source_space", {"--subject", "sample", "--subjects_dir", m_sResourcePath + "subjects", "--surf", "white", "--ico", "3", "--src", outPath}, 180000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("test_src.fif"));
+        std::string output = runTool("mne_make_source_space", {"--subject", "sample", "--subjects_dir", m_sResourcePath + "subjects", "--surf", "white", "--ico", "3", "--src", outPath}, 180000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -2592,24 +2586,24 @@ private slots:
     void testComputeRawInverseDspm()
     {
         if (!toolExists("mne_compute_raw_inverse"))
-            QSKIP("mne_compute_raw_inverse not found");
-        if (m_invPath.isEmpty() || !QFile::exists(m_invPath))
-            QSKIP("Inverse operator not available");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        QString labelFile = m_sResourcePath + "subjects/sample/label/lh.V1.label";
-        if (!QFile::exists(rawFile) || !QFile::exists(labelFile))
-            QSKIP("Test data not available");
+            MNE_SKIP("mne_compute_raw_inverse not found");
+        if (m_invPath.empty() || !std::filesystem::exists(mne::path_from_utf8(m_invPath)))
+            MNE_SKIP("Inverse operator not available");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        std::string labelFile = m_sResourcePath + "subjects/sample/label/lh.V1.label";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)) || !std::filesystem::exists(mne::path_from_utf8(labelFile)))
+            MNE_SKIP("Test data not available");
 
-        QString outBase = m_tempDir.path() + "/raw_inv_dspm";
-        QString output = runTool("mne_compute_raw_inverse", {"--in", rawFile, "--inv", m_invPath, "--spm", "--label", labelFile, "--snr", "1.0", "--out", outBase}, 180000);
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QVERIFY2(m_lastExitCode == 0, qPrintable(output));
+        std::string outBase = mne::utf8_from_path(m_tempDir.file_path("raw_inv_dspm"));
+        std::string output = runTool("mne_compute_raw_inverse", {"--in", rawFile, "--inv", m_invPath, "--spm", "--label", labelFile, "--snr", "1.0", "--out", outBase}, 180000);
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_VERIFY2(m_lastExitCode == 0, output);
         mne::SourceEstimate result;
-        auto resultRead = mne::SourceEstimate::read(outBase.toStdU16String());
-        QVERIFY2(resultRead.has_value(), qPrintable(output));
+        auto resultRead = mne::SourceEstimate::read(outBase);
+        MNE_VERIFY2(resultRead.has_value(), output);
         result = std::move(*resultRead);
-        QVERIFY(result.data.allFinite());
+        MNE_VERIFY(result.data.allFinite());
     }
 
     //=========================================================================================================
@@ -2619,24 +2613,24 @@ private slots:
     void testComputeRawInverseSloreta()
     {
         if (!toolExists("mne_compute_raw_inverse"))
-            QSKIP("mne_compute_raw_inverse not found");
-        if (m_invPath.isEmpty() || !QFile::exists(m_invPath))
-            QSKIP("Inverse operator not available");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        QString labelFile = m_sResourcePath + "subjects/sample/label/lh.V1.label";
-        if (!QFile::exists(rawFile) || !QFile::exists(labelFile))
-            QSKIP("Test data not available");
+            MNE_SKIP("mne_compute_raw_inverse not found");
+        if (m_invPath.empty() || !std::filesystem::exists(mne::path_from_utf8(m_invPath)))
+            MNE_SKIP("Inverse operator not available");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        std::string labelFile = m_sResourcePath + "subjects/sample/label/lh.V1.label";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)) || !std::filesystem::exists(mne::path_from_utf8(labelFile)))
+            MNE_SKIP("Test data not available");
 
-        QString outBase = m_tempDir.path() + "/raw_inv_sloreta";
-        QString output = runTool("mne_compute_raw_inverse", {"--in", rawFile, "--inv", m_invPath, "--sloreta", "--label", labelFile, "--snr", "1.0", "--out", outBase}, 180000);
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QVERIFY2(m_lastExitCode == 0, qPrintable(output));
+        std::string outBase = mne::utf8_from_path(m_tempDir.file_path("raw_inv_sloreta"));
+        std::string output = runTool("mne_compute_raw_inverse", {"--in", rawFile, "--inv", m_invPath, "--sloreta", "--label", labelFile, "--snr", "1.0", "--out", outBase}, 180000);
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_VERIFY2(m_lastExitCode == 0, output);
         mne::SourceEstimate result;
-        auto resultRead = mne::SourceEstimate::read(outBase.toStdU16String());
-        QVERIFY2(resultRead.has_value(), qPrintable(output));
+        auto resultRead = mne::SourceEstimate::read(outBase);
+        MNE_VERIFY2(resultRead.has_value(), output);
         result = std::move(*resultRead);
-        QVERIFY(result.data.allFinite());
+        MNE_VERIFY(result.data.allFinite());
     }
 
     //=========================================================================================================
@@ -2646,24 +2640,24 @@ private slots:
     void testComputeRawInverseNormalComp()
     {
         if (!toolExists("mne_compute_raw_inverse"))
-            QSKIP("mne_compute_raw_inverse not found");
-        if (m_invPath.isEmpty() || !QFile::exists(m_invPath))
-            QSKIP("Inverse operator not available");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        QString labelFile = m_sResourcePath + "subjects/sample/label/lh.V1.label";
-        if (!QFile::exists(rawFile) || !QFile::exists(labelFile))
-            QSKIP("Test data not available");
+            MNE_SKIP("mne_compute_raw_inverse not found");
+        if (m_invPath.empty() || !std::filesystem::exists(mne::path_from_utf8(m_invPath)))
+            MNE_SKIP("Inverse operator not available");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        std::string labelFile = m_sResourcePath + "subjects/sample/label/lh.V1.label";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)) || !std::filesystem::exists(mne::path_from_utf8(labelFile)))
+            MNE_SKIP("Test data not available");
 
-        QString outBase = m_tempDir.path() + "/raw_inv_normal";
-        QString output = runTool("mne_compute_raw_inverse", {"--in", rawFile, "--inv", m_invPath, "--picknormalcomp", "--label", labelFile, "--snr", "1.0", "--out", outBase}, 180000);
-        QVERIFY2(m_lastProcessFinished, qPrintable(output));
-        QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
-        QVERIFY2(m_lastExitCode == 0, qPrintable(output));
+        std::string outBase = mne::utf8_from_path(m_tempDir.file_path("raw_inv_normal"));
+        std::string output = runTool("mne_compute_raw_inverse", {"--in", rawFile, "--inv", m_invPath, "--picknormalcomp", "--label", labelFile, "--snr", "1.0", "--out", outBase}, 180000);
+        MNE_VERIFY2(m_lastProcessFinished, output);
+        MNE_VERIFY(m_lastExitNormal); // QProcess::NormalExit
+        MNE_VERIFY2(m_lastExitCode == 0, output);
         mne::SourceEstimate result;
-        auto resultRead = mne::SourceEstimate::read(outBase.toStdU16String());
-        QVERIFY2(resultRead.has_value(), qPrintable(output));
+        auto resultRead = mne::SourceEstimate::read(outBase);
+        MNE_VERIFY2(resultRead.has_value(), output);
         result = std::move(*resultRead);
-        QVERIFY(result.data.allFinite());
+        MNE_VERIFY(result.data.allFinite());
     }
 
     //=========================================================================================================
@@ -2673,16 +2667,15 @@ private slots:
     void testProcessRawAnon()
     {
         if (!toolExists("mne_process_raw"))
-            QSKIP("mne_process_raw not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_process_raw not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString outPath = m_tempDir.path() + "/anon_raw.fif";
-        QString output = runTool("mne_process_raw", {"--raw", rawFile, "--filteroff", "--anon", "--save", outPath}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("anon_raw.fif"));
+        std::string output = runTool("mne_process_raw", {"--raw", rawFile, "--filteroff", "--anon", "--save", outPath}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -2692,21 +2685,21 @@ private slots:
     void testCompensateDataSameGrade()
     {
         if (!toolExists("mne_compensate_data"))
-            QSKIP("mne_compensate_data not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_compensate_data not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
         // Copy file to temp dir
-        QString copyPath = m_tempDir.path() + "/raw_for_comp.fif";
-        QFile::copy(rawFile, copyPath);
+        std::string copyPath = mne::utf8_from_path(m_tempDir.file_path("raw_for_comp.fif"));
+        mne::test::copy_file(rawFile, copyPath);
 
-        QString outPath = m_tempDir.path() + "/comp_same.fif";
-        QString output = runTool("mne_compensate_data", {"--in", copyPath, "--out", outPath, "--grade", "0"}, 60000);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("comp_same.fif"));
+        std::string output = runTool("mne_compensate_data", {"--in", copyPath, "--out", outPath, "--grade", "0"}, 60000);
         // Grade 0→0 is no-op, but exercises the code path
-        QVERIFY(output.contains("no change", Qt::CaseInsensitive) ||
-                output.contains("already", Qt::CaseInsensitive) ||
-                output.contains("compensation", Qt::CaseInsensitive));
+        MNE_VERIFY(mne::to_lower(output).contains("no change") ||
+                   mne::to_lower(output).contains("already") ||
+                   mne::to_lower(output).contains("compensation"));
     }
 
     //=========================================================================================================
@@ -2716,27 +2709,22 @@ private slots:
     void testRenameChannelsRun()
     {
         if (!toolExists("mne_rename_channels"))
-            QSKIP("mne_rename_channels not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_rename_channels not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
         // Copy file to temp dir (tool modifies in-place)
-        QString copyPath = m_tempDir.path() + "/raw_for_rename.fif";
-        QFile::copy(rawFile, copyPath);
+        std::string copyPath = mne::utf8_from_path(m_tempDir.file_path("raw_for_rename.fif"));
+        mne::test::copy_file(rawFile, copyPath);
 
         // Create alias file
-        QString aliasFile = m_tempDir.path() + "/aliases.txt";
-        QFile af(aliasFile);
-        if (af.open(QIODevice::WriteOnly | QIODevice::Text)) {
-            QTextStream ts(&af);
-            ts << "MEG 0111:RENAMED_CH\n";
-            af.close();
-        }
+        std::string aliasFile = mne::utf8_from_path(m_tempDir.file_path("aliases.txt"));
+        static_cast<void>(mne::test::write_file(aliasFile, "MEG 0111:RENAMED_CH\n"));
 
-        QString output = runTool("mne_rename_channels", {"--fif", copyPath, "--alias", aliasFile}, 60000);
-        QVERIFY(output.contains("RENAMED_CH") || output.contains("change") ||
-                output.contains("processed"));
+        std::string output = runTool("mne_rename_channels", {"--fif", copyPath, "--alias", aliasFile}, 60000);
+        MNE_VERIFY(output.contains("RENAMED_CH") || output.contains("change") ||
+                   output.contains("processed"));
     }
 
     //=========================================================================================================
@@ -2746,23 +2734,22 @@ private slots:
     void testConvertSurfaceTriToFif()
     {
         if (!toolExists("mne_convert_surface"))
-            QSKIP("mne_convert_surface not found");
+            MNE_SKIP("mne_convert_surface not found");
         // First create a tri file from FreeSurfer surface
-        QString surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
-        if (!QFile::exists(surfFile))
-            QSKIP("Surface data not available");
+        std::string surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
+        if (!std::filesystem::exists(mne::path_from_utf8(surfFile)))
+            MNE_SKIP("Surface data not available");
 
-        QString triPath = m_tempDir.path() + "/roundtrip_surf.tri";
+        std::string triPath = mne::utf8_from_path(m_tempDir.file_path("roundtrip_surf.tri"));
         runTool("mne_convert_surface", {"--surf", surfFile, "--outtri", triPath}, 120000);
-        if (!QFile::exists(triPath))
-            QSKIP("Tri creation failed");
+        if (!std::filesystem::exists(mne::path_from_utf8(triPath)))
+            MNE_SKIP("Tri creation failed");
 
         // Now read tri and write fif
-        QString outPath = m_tempDir.path() + "/roundtrip_tri2fif.fif";
-        QString output = runTool("mne_convert_surface", {"--tri", triPath, "--outfif", outPath, "--surfid", "4"}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("roundtrip_tri2fif.fif"));
+        std::string output = runTool("mne_convert_surface", {"--tri", triPath, "--outfif", outPath, "--surfid", "4"}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -2772,23 +2759,22 @@ private slots:
     void testConvertSurfaceFifToTri()
     {
         if (!toolExists("mne_convert_surface"))
-            QSKIP("mne_convert_surface not found");
+            MNE_SKIP("mne_convert_surface not found");
         // Create a fif surface first
-        QString surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
-        if (!QFile::exists(surfFile))
-            QSKIP("Surface data not available");
+        std::string surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
+        if (!std::filesystem::exists(mne::path_from_utf8(surfFile)))
+            MNE_SKIP("Surface data not available");
 
-        QString fifPath = m_tempDir.path() + "/roundtrip_surf.fif";
+        std::string fifPath = mne::utf8_from_path(m_tempDir.file_path("roundtrip_surf.fif"));
         runTool("mne_convert_surface", {"--surf", surfFile, "--outfif", fifPath, "--surfid", "1"}, 120000);
-        if (!QFile::exists(fifPath))
-            QSKIP("FIF creation failed");
+        if (!std::filesystem::exists(mne::path_from_utf8(fifPath)))
+            MNE_SKIP("FIF creation failed");
 
         // Now read fif and write tri
-        QString outPath = m_tempDir.path() + "/roundtrip_fif2tri.tri";
-        QString output = runTool("mne_convert_surface", {"--fif", fifPath, "--outtri", outPath}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("roundtrip_fif2tri.tri"));
+        std::string output = runTool("mne_convert_surface", {"--fif", fifPath, "--outtri", outPath}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -2798,13 +2784,13 @@ private slots:
     void testShowFiffSrc()
     {
         if (!toolExists("mne_show_fiff"))
-            QSKIP("mne_show_fiff not found");
-        QString srcFile = m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
-        if (!QFile::exists(srcFile))
-            QSKIP("Source space not available");
+            MNE_SKIP("mne_show_fiff not found");
+        std::string srcFile = m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(srcFile)))
+            MNE_SKIP("Source space not available");
 
-        QString output = runTool("mne_show_fiff", {"--in", srcFile, "--verbose"}, 60000);
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_show_fiff", {"--in", srcFile, "--verbose"}, 60000);
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -2814,13 +2800,13 @@ private slots:
     void testListBemSol()
     {
         if (!toolExists("mne_list_bem"))
-            QSKIP("mne_list_bem not found");
-        QString bemSolFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem-sol.fif";
-        if (!QFile::exists(bemSolFile))
-            QSKIP("BEM solution file not available");
+            MNE_SKIP("mne_list_bem not found");
+        std::string bemSolFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem-sol.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(bemSolFile)))
+            MNE_SKIP("BEM solution file not available");
 
-        QString output = runTool("mne_list_bem", {"--bem", bemSolFile});
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_list_bem", {"--bem", bemSolFile});
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -2830,13 +2816,13 @@ private slots:
     void testListBem3Layer()
     {
         if (!toolExists("mne_list_bem"))
-            QSKIP("mne_list_bem not found");
-        QString bemFile = m_sResourcePath + "subjects/sample/bem/sample-1280-1280-1280-bem.fif";
-        if (!QFile::exists(bemFile))
-            QSKIP("3-layer BEM file not available");
+            MNE_SKIP("mne_list_bem not found");
+        std::string bemFile = m_sResourcePath + "subjects/sample/bem/sample-1280-1280-1280-bem.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(bemFile)))
+            MNE_SKIP("3-layer BEM file not available");
 
-        QString output = runTool("mne_list_bem", {"--bem", bemFile});
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_list_bem", {"--bem", bemFile});
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -2846,13 +2832,13 @@ private slots:
     void testCheckSurface3Layer()
     {
         if (!toolExists("mne_check_surface"))
-            QSKIP("mne_check_surface not found");
-        QString bemFile = m_sResourcePath + "subjects/sample/bem/sample-1280-1280-1280-bem.fif";
-        if (!QFile::exists(bemFile))
-            QSKIP("3-layer BEM file not available");
+            MNE_SKIP("mne_check_surface not found");
+        std::string bemFile = m_sResourcePath + "subjects/sample/bem/sample-1280-1280-1280-bem.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(bemFile)))
+            MNE_SKIP("3-layer BEM file not available");
 
-        QString output = runTool("mne_check_surface", {"--bem", bemFile}, 120000);
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_check_surface", {"--bem", bemFile}, 120000);
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -2862,13 +2848,13 @@ private slots:
     void testCollectTransformsEvoked()
     {
         if (!toolExists("mne_collect_transforms"))
-            QSKIP("mne_collect_transforms not found");
-        QString aveFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
-        if (!QFile::exists(aveFile))
-            QSKIP("Evoked data not available");
+            MNE_SKIP("mne_collect_transforms not found");
+        std::string aveFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(aveFile)))
+            MNE_SKIP("Evoked data not available");
 
-        QString output = runTool("mne_collect_transforms", {"--in", aveFile});
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_collect_transforms", {"--in", aveFile});
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -2878,14 +2864,14 @@ private slots:
     void testConvertSurfaceMeters()
     {
         if (!toolExists("mne_convert_surface"))
-            QSKIP("mne_convert_surface not found");
-        QString surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
-        if (!QFile::exists(surfFile))
-            QSKIP("Surface data not available");
+            MNE_SKIP("mne_convert_surface not found");
+        std::string surfFile = m_sResourcePath + "subjects/sample/surf/lh.white";
+        if (!std::filesystem::exists(mne::path_from_utf8(surfFile)))
+            MNE_SKIP("Surface data not available");
 
-        QString outPath = m_tempDir.path() + "/surf_meters.tri";
-        QString output = runTool("mne_convert_surface", {"--surf", surfFile, "--outtri", outPath, "--meters"}, 120000);
-        QVERIFY(QFile::exists(outPath));
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("surf_meters.tri"));
+        std::string output = runTool("mne_convert_surface", {"--surf", surfFile, "--outtri", outPath, "--meters"}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
     }
 
     //=========================================================================================================
@@ -2895,16 +2881,15 @@ private slots:
     void testMakeSourceSpaceOct()
     {
         if (!toolExists("mne_make_source_space"))
-            QSKIP("mne_make_source_space not found");
-        QString surfDir = m_sResourcePath + "subjects/sample/surf/";
-        if (!QFile::exists(surfDir + "lh.white"))
-            QSKIP("FreeSurfer surfaces not available");
+            MNE_SKIP("mne_make_source_space not found");
+        std::string surfDir = m_sResourcePath + "subjects/sample/surf/";
+        if (!std::filesystem::exists(mne::path_from_utf8(surfDir + "lh.white")))
+            MNE_SKIP("FreeSurfer surfaces not available");
 
-        QString outPath = m_tempDir.path() + "/test_src_oct.fif";
-        QString output = runTool("mne_make_source_space", {"--subject", "sample", "--subjects_dir", m_sResourcePath + "subjects", "--surf", "white", "--oct", "3", "--src", outPath}, 180000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("test_src_oct.fif"));
+        std::string output = runTool("mne_make_source_space", {"--subject", "sample", "--subjects_dir", m_sResourcePath + "subjects", "--surf", "white", "--oct", "3", "--src", outPath}, 180000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -2914,16 +2899,15 @@ private slots:
     void testProcessRawFilterCustomWidth()
     {
         if (!toolExists("mne_process_raw"))
-            QSKIP("mne_process_raw not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_process_raw not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString outPath = m_tempDir.path() + "/filtered_custom_raw.fif";
-        QString output = runTool("mne_process_raw", {"--raw", rawFile, "--highpass", "0.1", "--lowpass", "100", "--highpassw", "0.1", "--lowpassw", "5", "--save", outPath}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("filtered_custom_raw.fif"));
+        std::string output = runTool("mne_process_raw", {"--raw", rawFile, "--highpass", "0.1", "--lowpass", "100", "--highpassw", "0.1", "--lowpassw", "5", "--save", outPath}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -2933,16 +2917,15 @@ private slots:
     void testProcessRawFilterDecim()
     {
         if (!toolExists("mne_process_raw"))
-            QSKIP("mne_process_raw not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_process_raw not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString outPath = m_tempDir.path() + "/filter_decim_raw.fif";
-        QString output = runTool("mne_process_raw", {"--raw", rawFile, "--highpass", "1", "--lowpass", "40", "--decim", "2", "--save", outPath}, 120000);
-        QVERIFY(QFile::exists(outPath));
-        QFileInfo fi(outPath);
-        QVERIFY(fi.size() > 100);
+        std::string outPath = mne::utf8_from_path(m_tempDir.file_path("filter_decim_raw.fif"));
+        std::string output = runTool("mne_process_raw", {"--raw", rawFile, "--highpass", "1", "--lowpass", "40", "--decim", "2", "--save", outPath}, 120000);
+        MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(outPath)));
+        MNE_VERIFY(mne::test::file_size(outPath) > 100);
     }
 
     //=========================================================================================================
@@ -2952,17 +2935,16 @@ private slots:
     void testAnnot2LabelsRh()
     {
         if (!toolExists("mne_annot2labels"))
-            QSKIP("mne_annot2labels not found");
-        QString annotFile = m_sResourcePath + "subjects/sample/label/rh.aparc.annot";
-        if (!QFile::exists(annotFile))
-            QSKIP("RH annotation data not available");
+            MNE_SKIP("mne_annot2labels not found");
+        std::string annotFile = m_sResourcePath + "subjects/sample/label/rh.aparc.annot";
+        if (!std::filesystem::exists(mne::path_from_utf8(annotFile)))
+            MNE_SKIP("RH annotation data not available");
 
-        QString outDir = m_tempDir.path() + "/labels_rh_out";
-        QDir().mkpath(outDir);
-        QString output = runTool("mne_annot2labels", {"--subject", "sample", "--subjects_dir", m_sResourcePath + "subjects", "--annot", "aparc", "--hemi", "rh", "--outdir", outDir}, 120000);
-        QDir labelDir(outDir);
-        QStringList labels = labelDir.entryList(QDir::Files);
-        QVERIFY(labels.size() > 0);
+        std::string outDir = mne::utf8_from_path(m_tempDir.file_path("labels_rh_out"));
+        std::filesystem::create_directories(mne::path_from_utf8(outDir));
+        std::string output = runTool("mne_annot2labels", {"--subject", "sample", "--subjects_dir", m_sResourcePath + "subjects", "--annot", "aparc", "--hemi", "rh", "--outdir", outDir}, 120000);
+        mne::StringList labels = fileNames(outDir);
+        MNE_VERIFY(labels.size() > 0);
     }
 
     //=========================================================================================================
@@ -2972,14 +2954,14 @@ private slots:
     void testCompareFifEvCov()
     {
         if (!toolExists("mne_compare_fif_files"))
-            QSKIP("mne_compare_fif_files not found");
-        QString aveFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
-        QString covFile = m_sResourcePath + "MEG/sample/sample_audvis-cov.fif";
-        if (!QFile::exists(aveFile) || !QFile::exists(covFile))
-            QSKIP("Test data not available");
+            MNE_SKIP("mne_compare_fif_files not found");
+        std::string aveFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
+        std::string covFile = m_sResourcePath + "MEG/sample/sample_audvis-cov.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(aveFile)) || !std::filesystem::exists(mne::path_from_utf8(covFile)))
+            MNE_SKIP("Test data not available");
 
-        QString output = runTool("mne_compare_fif_files", {"--in1", aveFile, "--in2", covFile});
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_compare_fif_files", {"--in1", aveFile, "--in2", covFile});
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -2989,13 +2971,13 @@ private slots:
     void testShowFiffWithTag()
     {
         if (!toolExists("mne_show_fiff"))
-            QSKIP("mne_show_fiff not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_show_fiff not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        QString output = runTool("mne_show_fiff", {"--in", rawFile, "--tag", "100"}, 60000);
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_show_fiff", {"--in", rawFile, "--tag", "100"}, 60000);
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -3005,13 +2987,13 @@ private slots:
     void testConvertNcov()
     {
         if (!toolExists("mne_convert_ncov"))
-            QSKIP("mne_convert_ncov not found");
-        const QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_convert_ncov not found");
+        const std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        const mne::Raw raw = mne::read_raw_fif(rawFile.toStdString()).value();
-        QVERIFY(!raw.info.empty());
+        const mne::Raw raw = mne::read_raw_fif(rawFile).value();
+        MNE_VERIFY(!raw.info.empty());
         int megCount = 0;
         int eegCount = 0;
         for (const mne::ChannelInfo& channel : raw.info.chs) {
@@ -3023,10 +3005,9 @@ private slots:
         }
         const int channelCount = megCount + eegCount;
 
-        const QString ncovPath = m_tempDir.filePath("synthetic.ncov");
-        QFile ncovFile(ncovPath);
-        QVERIFY(ncovFile.open(QIODevice::WriteOnly | QIODevice::Text));
-        QTextStream stream(&ncovFile);
+        const std::string ncovPath = mne::utf8_from_path(m_tempDir.file_path("synthetic.ncov"));
+        std::ofstream stream(mne::path_from_utf8(ncovPath));
+        MNE_VERIFY(stream.is_open());
         stream << "#!ascii\n"
                << megCount << ' ' << eegCount << " 42\n";
         for (int row = 0; row < channelCount; ++row) {
@@ -3035,19 +3016,19 @@ private slots:
             }
             stream << '\n';
         }
-        ncovFile.close();
+        stream.close();
 
-        const QString outputPath = m_tempDir.filePath("synthetic-meg-cov.fif");
-        QCOMPARE(runToolExitCode("mne_convert_ncov",
-                                 {"--ncov", ncovPath, "--meas", rawFile,
-                                  "--meg", "--cov", outputPath}),
-                 0);
-        const mne::Covariance covariance = mne::read_cov(outputPath.toStdString()).value();
-        QCOMPARE(covariance.dim, megCount);
-        QCOMPARE(covariance.nfree, 42);
-        QCOMPARE(covariance.data.rows(), megCount * (megCount + 1) / 2);
-        QCOMPARE(covariance.data.cols(), 1);
-        QCOMPARE(covariance.data(0, 0), 1.0);
+        const std::string outputPath = mne::utf8_from_path(m_tempDir.file_path("synthetic-meg-cov.fif"));
+        MNE_COMPARE(runToolExitCode("mne_convert_ncov",
+                                    {"--ncov", ncovPath, "--meas", rawFile,
+                                     "--meg", "--cov", outputPath}),
+                    0);
+        const mne::Covariance covariance = mne::read_cov(outputPath).value();
+        MNE_COMPARE(covariance.dim, megCount);
+        MNE_COMPARE(covariance.nfree, 42);
+        MNE_COMPARE(covariance.data.rows(), megCount * (megCount + 1) / 2);
+        MNE_COMPARE(covariance.data.cols(), 1);
+        MNE_COMPARE(covariance.data(0, 0), 1.0);
     }
 
     //=========================================================================================================
@@ -3057,39 +3038,36 @@ private slots:
     void testDacqAnnotatorEventRoundTrip()
     {
         if (!toolExists("mne_dacq_annotator"))
-            QSKIP("mne_dacq_annotator not found");
-        const QString inputPath = m_tempDir.filePath("events-input.txt");
-        QFile inputFile(inputPath);
-        QVERIFY(inputFile.open(QIODevice::WriteOnly | QIODevice::Text));
-        inputFile.write("# sample before after comment\n100 0 1 existing\n");
-        inputFile.close();
+            MNE_SKIP("mne_dacq_annotator not found");
+        const std::string inputPath = mne::utf8_from_path(m_tempDir.file_path("events-input.txt"));
+        MNE_VERIFY(mne::test::write_file(inputPath, "# sample before after comment\n100 0 1 existing\n"));
 
-        const QString addedPath = m_tempDir.filePath("events-added.txt");
-        QCOMPARE(runToolExitCode("mne_dacq_annotator",
-                                 {"--events", inputPath, "--add", "200:0:7:new:event",
-                                  "--out", addedPath}),
-                 0);
-        QFile addedFile(addedPath);
-        QVERIFY(addedFile.open(QIODevice::ReadOnly | QIODevice::Text));
-        const QString added = QString::fromUtf8(addedFile.readAll());
-        QVERIFY(added.contains("100\t0\t1\texisting"));
-        QVERIFY(added.contains("200\t0\t7\tnew:event"));
+        const std::string addedPath = mne::utf8_from_path(m_tempDir.file_path("events-added.txt"));
+        MNE_COMPARE(runToolExitCode("mne_dacq_annotator",
+                                    {"--events", inputPath, "--add", "200:0:7:new:event",
+                                     "--out", addedPath}),
+                    0);
+        const std::optional<std::string> addedText = mne::test::read_file(addedPath);
+        MNE_VERIFY(addedText.has_value());
+        const std::string added = *addedText;
+        MNE_VERIFY(added.contains("100\t0\t1\texisting"));
+        MNE_VERIFY(added.contains("200\t0\t7\tnew:event"));
 
-        const QString listed = runTool("mne_dacq_annotator", {"--events", addedPath, "--list"});
-        QVERIFY(listed.contains("existing"));
-        QVERIFY(listed.contains("new:event"));
-        QVERIFY(listed.contains("Total: 2 event(s)"));
+        const std::string listed = runTool("mne_dacq_annotator", {"--events", addedPath, "--list"});
+        MNE_VERIFY(listed.contains("existing"));
+        MNE_VERIFY(listed.contains("new:event"));
+        MNE_VERIFY(listed.contains("Total: 2 event(s)"));
 
-        const QString removedPath = m_tempDir.filePath("events-removed.txt");
-        QCOMPARE(runToolExitCode("mne_dacq_annotator",
-                                 {"--events", addedPath, "--remove", "100",
-                                  "--out", removedPath}),
-                 0);
-        QFile removedFile(removedPath);
-        QVERIFY(removedFile.open(QIODevice::ReadOnly | QIODevice::Text));
-        const QString removed = QString::fromUtf8(removedFile.readAll());
-        QVERIFY(!removed.contains("100\t0\t1"));
-        QVERIFY(removed.contains("200\t0\t7"));
+        const std::string removedPath = mne::utf8_from_path(m_tempDir.file_path("events-removed.txt"));
+        MNE_COMPARE(runToolExitCode("mne_dacq_annotator",
+                                    {"--events", addedPath, "--remove", "100",
+                                     "--out", removedPath}),
+                    0);
+        const std::optional<std::string> removedText = mne::test::read_file(removedPath);
+        MNE_VERIFY(removedText.has_value());
+        const std::string removed = *removedText;
+        MNE_VERIFY(!removed.contains("100\t0\t1"));
+        MNE_VERIFY(removed.contains("200\t0\t7"));
     }
 
     //=========================================================================================================
@@ -3099,18 +3077,17 @@ private slots:
     void testCheckEegLocations()
     {
         if (!toolExists("mne_check_eeg_locations"))
-            QSKIP("mne_check_eeg_locations not found");
-        const QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("Raw data not available");
+            MNE_SKIP("mne_check_eeg_locations not found");
+        const std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("Raw data not available");
 
-        const QString output = runTool("mne_check_eeg_locations", {"--meas", rawFile});
-        QVERIFY(output.contains("Found 60 EEG channels"));
-        QVERIFY(output.contains("All 60 EEG channels have valid locations"));
+        const std::string output = runTool("mne_check_eeg_locations", {"--meas", rawFile});
+        MNE_VERIFY(output.contains("Found 60 EEG channels"));
+        MNE_VERIFY(output.contains("All 60 EEG channels have valid locations"));
     }
 };
 
-QTEST_GUILESS_MAIN(TestToolDataPipeline)
-#include "test_tool_data_pipeline.moc"
+MNE_TEST_MAIN(TestToolDataPipeline, MNE_TEST(testProcessRawHelp), MNE_TEST(testProcessRawSaveData), MNE_TEST(testEpochs2MatValidation), MNE_TEST(testEpochs2MatRoundTrip), MNE_TEST(testCompensateDataHelp), MNE_TEST(testFixMagCoilTypesHelp), MNE_TEST(testRenameChannelsHelp), MNE_TEST(testAddToMeasInfoHelp), MNE_TEST(testCreateCompDataHelp), MNE_TEST(testInsert4DCompHelp), MNE_TEST(testInsert4DComp), MNE_TEST(testSensorLocations), MNE_TEST(testEvokedDataSummary), MNE_TEST(testTransformPointsRoundTrip), MNE_TEST(testAddTriggers), MNE_TEST(testFixStim14KeepsLowByteOfSti014), MNE_TEST(testFixStim14KeepsLow16BitsOfSti101), MNE_TEST(testToggleSkipsTurnsSkipsOffAndOn), MNE_TEST(testListProj), MNE_TEST(testListCoilDefinitions), MNE_TEST(testAverageEstimates), MNE_TEST(testConvertSurfaceHelp), MNE_TEST(testConvertDigDataHelp), MNE_TEST(testRaw2MatHelp), MNE_TEST(testBrainVision2FiffHelp), MNE_TEST(testCtf2FiffHelp), MNE_TEST(testCtfDig2FiffHelp), MNE_TEST(testEximia2FiffMatchesPython), MNE_TEST(testEximia2FiffDigitizer), MNE_TEST(testKit2FiffHelp), MNE_TEST(testTufts2FiffHelp), MNE_TEST(testMakeCorSetHelp), MNE_TEST(testForwardSolutionHelp), MNE_TEST(testPrepareBemModelHelp), MNE_TEST(testMakeSphereBemHelp), MNE_TEST(testAverageForwardSolutionsHelp), MNE_TEST(testAddPatchInfoHelp), MNE_TEST(testAnnot2LabelsHelp), MNE_TEST(testMakeMorphMapsHelp), MNE_TEST(testMorphLabelsHelp), MNE_TEST(testSimuHelp), MNE_TEST(testSetupForwardModelHelp), MNE_TEST(testVolumeData2MriHelp), MNE_TEST(testCheckSurfaceRun), MNE_TEST(testSensitivityMapNorm), MNE_TEST(testSensitivityMapSvd), MNE_TEST(testListBemExtended), MNE_TEST(testCompareFifDifferentFiles), MNE_TEST(testCollectTransformsRun), MNE_TEST(testEdf2FiffConvert), MNE_TEST(testBrainVision2FiffConvert), MNE_TEST(testRaw2MatConvert), MNE_TEST(testRenderRawAndBrain), MNE_TEST(testConvertSurfaceToTri), MNE_TEST(testConvertSurfaceToFif), MNE_TEST(testConvertSurfaceToSmf), MNE_TEST(testProcessRawEventsOut), MNE_TEST(testProcessRawFilter), MNE_TEST(testProcessRawDecim), MNE_TEST(testProcessRawProjon), MNE_TEST(testProcessRawAllEvents), MNE_TEST(testSimuBasic), MNE_TEST(testSimuWithCov), MNE_TEST(testAnnot2LabelsConvert), MNE_TEST(testSurf2BemConvert), MNE_TEST(testSurf2BemCheck), MNE_TEST(testInverseOperatorAssemble), MNE_TEST(testComputeMne), MNE_TEST(testComputeMneDspm), MNE_TEST(testComputeMneSloreta), MNE_TEST(testComputeMneFwdMode), MNE_TEST(testMapData), MNE_TEST(testLabelSsp), MNE_TEST(testComputeCmne), MNE_TEST(testDipoleFitApplication), MNE_TEST(testMakeMovie), MNE_TEST(testVolumeData2Mri), MNE_TEST(testVolumeSourceSpaceIsReadable), MNE_TEST(testMakeUniformStc), MNE_TEST(testMakeUniformStcRejectsBadInput), MNE_TEST(testProcessStc), MNE_TEST(testComputeRawInverse), MNE_TEST(testCov2Proj), MNE_TEST(testShowFiffVerbose), MNE_TEST(testShowFiffBlocks), MNE_TEST(testShowEvoked), MNE_TEST(testShowCovariance), MNE_TEST(testShowFiffBem), MNE_TEST(testShowFiffFwd), MNE_TEST(testListSourceSpace), MNE_TEST(testListSourceSpaceVert), MNE_TEST(testListSourceSpaceDip), MNE_TEST(testMakeSphereBemRun), MNE_TEST(testMakeScalpSurfacesRun), MNE_TEST(testPrepareBemModelRun), MNE_TEST(testAddPatchInfoRun), MNE_TEST(testAverageForwardSolutionsRun), MNE_TEST(testMakeEegLayout), MNE_TEST(testMarkBadChannels), MNE_TEST(testCompareFifSameFile), MNE_TEST(testConvertDigDataRun), MNE_TEST(testFixMagCoilTypesRun), MNE_TEST(testMakeSourceSpace), MNE_TEST(testComputeRawInverseDspm), MNE_TEST(testComputeRawInverseSloreta), MNE_TEST(testComputeRawInverseNormalComp), MNE_TEST(testProcessRawAnon), MNE_TEST(testCompensateDataSameGrade), MNE_TEST(testRenameChannelsRun), MNE_TEST(testConvertSurfaceTriToFif), MNE_TEST(testConvertSurfaceFifToTri), MNE_TEST(testShowFiffSrc), MNE_TEST(testListBemSol), MNE_TEST(testListBem3Layer), MNE_TEST(testCheckSurface3Layer), MNE_TEST(testCollectTransformsEvoked), MNE_TEST(testConvertSurfaceMeters), MNE_TEST(testMakeSourceSpaceOct), MNE_TEST(testProcessRawFilterCustomWidth), MNE_TEST(testProcessRawFilterDecim), MNE_TEST(testAnnot2LabelsRh), MNE_TEST(testCompareFifEvCov), MNE_TEST(testShowFiffWithTag), MNE_TEST(testConvertNcov), MNE_TEST(testDacqAnnotatorEventRoundTrip), MNE_TEST(testCheckEegLocations))
 
 #include <vector>

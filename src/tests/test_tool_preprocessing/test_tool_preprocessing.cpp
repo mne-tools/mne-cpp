@@ -12,54 +12,56 @@
  */
 
 //=============================================================================================================
-// QT INCLUDES
+// INCLUDES
 //=============================================================================================================
 
-#include <QtTest>
-#include <QProcess>
-#include <QCoreApplication>
-#include <QDir>
+#include "../common/mne_test.h"
+#include <mne/base/process.h>
+#include <mne/base/string_utils.h>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <chrono>
+#include <string>
+#include <filesystem>
 
 //=============================================================================================================
 // TEST CLASS
 //=============================================================================================================
 
-class TestToolPreprocessing : public QObject
+class TestToolPreprocessing
 {
-    Q_OBJECT
-
 private:
-    QString m_sBinDir;
-    QString m_sResourcePath;
+    std::string m_sBinDir;
+    std::string m_sResourcePath;
 
-    QString runTool(const QString& toolName, const QStringList& args, int timeoutMs = 30000)
+    std::string runTool(const std::string& toolName, const mne::StringList& args, int timeoutMs = 30000)
     {
-        QString path = m_sBinDir + "/" + toolName;
-#ifdef Q_OS_WIN
+        std::string path = m_sBinDir + "/" + toolName;
+#ifdef _WIN32
         path += ".exe";
 #endif
-        QProcess proc;
-        proc.setProgram(path);
-        proc.setArguments(args);
-        proc.start();
-        proc.waitForFinished(timeoutMs);
-        return proc.readAllStandardOutput() + proc.readAllStandardError();
+        mne::ProcessOptions options;
+        options.timeout = std::chrono::milliseconds(timeoutMs);
+        const mne::ProcessResult result = mne::run_process(mne::path_from_utf8(path), args, options);
+        return result.std_out + result.std_err;
     }
 
-    bool toolExists(const QString& toolName)
+    bool toolExists(const std::string& toolName)
     {
-        QString path = m_sBinDir + "/" + toolName;
-#ifdef Q_OS_WIN
+        std::string path = m_sBinDir + "/" + toolName;
+#ifdef _WIN32
         path += ".exe";
 #endif
-        return QFile::exists(path);
+        return std::filesystem::exists(mne::path_from_utf8(path));
     }
 
-private slots:
-
+public:
     void initTestCase()
     {
-        QString binDir = QCoreApplication::applicationDirPath();
+        std::string binDir = mne::utf8_from_path(mne::executable_dir());
         m_sBinDir = binDir + "/../bin";
         m_sResourcePath = binDir + "/../resources/data/mne-cpp-test-data/";
     }
@@ -71,29 +73,29 @@ private slots:
     void testListBemHelp()
     {
         if (!toolExists("mne_list_bem"))
-            QSKIP("mne_list_bem not found");
-        QString output = runTool("mne_list_bem", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("bem", Qt::CaseInsensitive) ||
-                output.contains("usage", Qt::CaseInsensitive));
+            MNE_SKIP("mne_list_bem not found");
+        std::string output = runTool("mne_list_bem", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("bem") ||
+                   mne::to_lower(output).contains("usage"));
     }
 
     void testListBemRun()
     {
         if (!toolExists("mne_list_bem"))
-            QSKIP("mne_list_bem not found");
-        QString bemFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
-        if (!QFile::exists(bemFile))
-            QSKIP("BEM file not available");
+            MNE_SKIP("mne_list_bem not found");
+        std::string bemFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(bemFile)))
+            MNE_SKIP("BEM file not available");
 
-        QString output = runTool("mne_list_bem", {"--bem", bemFile});
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool("mne_list_bem", {"--bem", bemFile});
+        MNE_VERIFY(!output.empty());
         // Should list BEM surface information
-        QVERIFY(output.contains("surface", Qt::CaseInsensitive) ||
-                output.contains("tri", Qt::CaseInsensitive) ||
-                output.contains("5120", Qt::CaseInsensitive) ||
-                output.contains("vert", Qt::CaseInsensitive) ||
-                output.contains("bem", Qt::CaseInsensitive));
+        MNE_VERIFY(mne::to_lower(output).contains("surface") ||
+                   mne::to_lower(output).contains("tri") ||
+                   mne::to_lower(output).contains("5120") ||
+                   mne::to_lower(output).contains("vert") ||
+                   mne::to_lower(output).contains("bem"));
     }
 
     //=========================================================================================================
@@ -103,10 +105,10 @@ private slots:
     void testCheckSurfaceHelp()
     {
         if (!toolExists("mne_check_surface"))
-            QSKIP("mne_check_surface not found");
-        QString output = runTool("mne_check_surface", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("surface", Qt::CaseInsensitive));
+            MNE_SKIP("mne_check_surface not found");
+        std::string output = runTool("mne_check_surface", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("surface"));
     }
 
     //=========================================================================================================
@@ -116,25 +118,25 @@ private slots:
     void testCompareFifHelp()
     {
         if (!toolExists("mne_compare_fif_files"))
-            QSKIP("mne_compare_fif_files not found");
-        QString output = runTool("mne_compare_fif_files", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("compare", Qt::CaseInsensitive) ||
-                output.contains("usage", Qt::CaseInsensitive));
+            MNE_SKIP("mne_compare_fif_files not found");
+        std::string output = runTool("mne_compare_fif_files", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("compare") ||
+                   mne::to_lower(output).contains("usage"));
     }
 
     void testCompareFifSameFile()
     {
         if (!toolExists("mne_compare_fif_files"))
-            QSKIP("mne_compare_fif_files not found");
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile))
-            QSKIP("raw file not available");
+            MNE_SKIP("mne_compare_fif_files not found");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile)))
+            MNE_SKIP("raw file not available");
 
         // Compare a file with itself — should show no differences
-        QString output = runTool("mne_compare_fif_files", {"--in1", rawFile, "--in2", rawFile});
+        std::string output = runTool("mne_compare_fif_files", {"--in1", rawFile, "--in2", rawFile});
         // Should not report errors about essential differences
-        QVERIFY(!output.isEmpty());
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -144,10 +146,10 @@ private slots:
     void testCollectTransformsHelp()
     {
         if (!toolExists("mne_collect_transforms"))
-            QSKIP("mne_collect_transforms not found");
-        QString output = runTool("mne_collect_transforms", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("transform", Qt::CaseInsensitive));
+            MNE_SKIP("mne_collect_transforms not found");
+        std::string output = runTool("mne_collect_transforms", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("transform"));
     }
 
     //=========================================================================================================
@@ -157,11 +159,11 @@ private slots:
     void testMarkBadChannelsHelp()
     {
         if (!toolExists("mne_mark_bad_channels"))
-            QSKIP("mne_mark_bad_channels not found");
-        QString output = runTool("mne_mark_bad_channels", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("bad", Qt::CaseInsensitive) ||
-                output.contains("channel", Qt::CaseInsensitive));
+            MNE_SKIP("mne_mark_bad_channels not found");
+        std::string output = runTool("mne_mark_bad_channels", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("bad") ||
+                   mne::to_lower(output).contains("channel"));
     }
 
     //=========================================================================================================
@@ -171,11 +173,11 @@ private slots:
     void testMakeSourceSpaceHelp()
     {
         if (!toolExists("mne_make_source_space"))
-            QSKIP("mne_make_source_space not found");
-        QString output = runTool("mne_make_source_space", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("source", Qt::CaseInsensitive) ||
-                output.contains("space", Qt::CaseInsensitive));
+            MNE_SKIP("mne_make_source_space not found");
+        std::string output = runTool("mne_make_source_space", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("source") ||
+                   mne::to_lower(output).contains("space"));
     }
 
     //=========================================================================================================
@@ -185,11 +187,11 @@ private slots:
     void testCov2projHelp()
     {
         if (!toolExists("mne_cov2proj"))
-            QSKIP("mne_cov2proj not found");
-        QString output = runTool("mne_cov2proj", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("cov", Qt::CaseInsensitive) ||
-                output.contains("proj", Qt::CaseInsensitive));
+            MNE_SKIP("mne_cov2proj not found");
+        std::string output = runTool("mne_cov2proj", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("cov") ||
+                   mne::to_lower(output).contains("proj"));
     }
 
     //=========================================================================================================
@@ -199,11 +201,11 @@ private slots:
     void testSensitivityMapHelp()
     {
         if (!toolExists("mne_sensitivity_map"))
-            QSKIP("mne_sensitivity_map not found");
-        QString output = runTool("mne_sensitivity_map", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("sensitivity", Qt::CaseInsensitive) ||
-                output.contains("map", Qt::CaseInsensitive));
+            MNE_SKIP("mne_sensitivity_map not found");
+        std::string output = runTool("mne_sensitivity_map", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("sensitivity") ||
+                   mne::to_lower(output).contains("map"));
     }
 
     //=========================================================================================================
@@ -213,11 +215,11 @@ private slots:
     void testVolumeSourceSpaceHelp()
     {
         if (!toolExists("mne_volume_source_space"))
-            QSKIP("mne_volume_source_space not found");
-        QString output = runTool("mne_volume_source_space", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("volume", Qt::CaseInsensitive) ||
-                output.contains("source", Qt::CaseInsensitive));
+            MNE_SKIP("mne_volume_source_space not found");
+        std::string output = runTool("mne_volume_source_space", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("volume") ||
+                   mne::to_lower(output).contains("source"));
     }
 
     //=========================================================================================================
@@ -227,10 +229,10 @@ private slots:
     void testSmoothHelp()
     {
         if (!toolExists("mne_smooth"))
-            QSKIP("mne_smooth not found");
-        QString output = runTool("mne_smooth", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("smooth", Qt::CaseInsensitive));
+            MNE_SKIP("mne_smooth not found");
+        std::string output = runTool("mne_smooth", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("smooth"));
     }
 
     //=========================================================================================================
@@ -240,13 +242,12 @@ private slots:
     void testMakeEegLayoutHelp()
     {
         if (!toolExists("mne_make_eeg_layout"))
-            QSKIP("mne_make_eeg_layout not found");
-        QString output = runTool("mne_make_eeg_layout", {"--help"});
-        QVERIFY(output.contains("help", Qt::CaseInsensitive) ||
-                output.contains("layout", Qt::CaseInsensitive) ||
-                output.contains("eeg", Qt::CaseInsensitive));
+            MNE_SKIP("mne_make_eeg_layout not found");
+        std::string output = runTool("mne_make_eeg_layout", {"--help"});
+        MNE_VERIFY(mne::to_lower(output).contains("help") ||
+                   mne::to_lower(output).contains("layout") ||
+                   mne::to_lower(output).contains("eeg"));
     }
 };
 
-QTEST_GUILESS_MAIN(TestToolPreprocessing)
-#include "test_tool_preprocessing.moc"
+MNE_TEST_MAIN(TestToolPreprocessing, MNE_TEST(testListBemHelp), MNE_TEST(testListBemRun), MNE_TEST(testCheckSurfaceHelp), MNE_TEST(testCompareFifHelp), MNE_TEST(testCompareFifSameFile), MNE_TEST(testCollectTransformsHelp), MNE_TEST(testMarkBadChannelsHelp), MNE_TEST(testMakeSourceSpaceHelp), MNE_TEST(testCov2projHelp), MNE_TEST(testSensitivityMapHelp), MNE_TEST(testVolumeSourceSpaceHelp), MNE_TEST(testSmoothHelp), MNE_TEST(testMakeEegLayoutHelp))

@@ -5,34 +5,21 @@
 cmake_minimum_required(VERSION 3.14)
 project(test_tool_preproc_helpers LANGUAGES CXX)
 
-set(CMAKE_AUTOMOC ON)
-
 if(WITH_CODE_COV)
   add_compile_options("--coverage" "-O1" "-g")
   add_link_options("--coverage")
 endif()
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Test)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Test)
-
 set(SOURCES
     test_tool_preproc_helpers.cpp
 )
 
-if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
-    qt_add_executable(${PROJECT_NAME} MANUAL_FINALIZATION ${SOURCES})
-else()
-    add_executable(${PROJECT_NAME} ${SOURCES})
-endif()
+add_executable(${PROJECT_NAME} ${SOURCES})
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    Qt${QT_VERSION_MAJOR}::Core
-    Qt${QT_VERSION_MAJOR}::Test
-    mne_io
-    mne_fwd
-    mne_inv
     mne_base
-    mne_math
+    mne_core
+    mne_io
     Eigen3::Eigen
 )
 
@@ -61,10 +48,6 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
     WIN32_EXECUTABLE FALSE
     MACOSX_BUNDLE FALSE
 )
-
-if(QT_VERSION_MAJOR EQUAL 6)
-    qt_finalize_executable(${PROJECT_NAME})
-endif()
 
 mne_add_test(${PROJECT_NAME}
     LABELS unit parity

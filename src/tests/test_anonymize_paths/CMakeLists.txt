@@ -7,12 +7,6 @@
 cmake_minimum_required(VERSION 3.14)
 project(test_anonymize_paths LANGUAGES CXX)
 
-set(CMAKE_AUTOMOC ON)
-
-set(QT_REQUIRED_COMPONENTS Core Test)
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
-
 mne_add_test(${PROJECT_NAME}
     LABELS integration
     TIMEOUT 900
@@ -24,15 +18,24 @@ if(MNE_TEST_SKIPPED)
     return()
 endif()
 
-if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
-    qt_add_executable(${PROJECT_NAME} MANUAL_FINALIZATION test_anonymize_paths.cpp)
-else()
-    add_executable(${PROJECT_NAME} test_anonymize_paths.cpp)
-endif()
+add_executable(${PROJECT_NAME} test_anonymize_paths.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    Qt${QT_VERSION_MAJOR}::Core
-    Qt${QT_VERSION_MAJOR}::Test
+    mne_base
+    mne_channels
+    mne_connectivity
+    mne_core
+    mne_dsp
+    mne_engine
+    mne_fs
+    mne_fwd
+    mne_inv
+    mne_io
+    mne_ml
+    mne_mna
+    mne_mri
+    mne_pybridge
+    mne_viz
     mne_anonymize_ui)
 target_compile_definitions(${PROJECT_NAME} PRIVATE ANONYMIZE_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../test_mne_anonymize/data")
 # The test runs the command line, the gateway and, through it, the window headless
@@ -46,6 +49,3 @@ if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
 endif()
 
-if(QT_VERSION_MAJOR EQUAL 6)
-    qt_finalize_executable(${PROJECT_NAME})
-endif()

@@ -21,26 +21,45 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/mne_test.h"
+#include "../common/test_files.h"
+#include <mne/base/process.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_tag.h>
+#include <mne/base/temporary_directory.h>
 
 //=============================================================================================================
-// QT INCLUDES
+// STL INCLUDES
 //=============================================================================================================
 
-#include <QtTest>
-#include <QProcess>
-#include <QFile>
-#include <QDir>
-#include <QTemporaryDir>
+#include <format>
+#include <vector>
+#include <string>
+#include <filesystem>
+#include <utility>
+#include <optional>
+#include <chrono>
+#include <system_error>
 
 //=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
+
+namespace
+{
+
+/** The arguments of @p a followed by those of @p b, as QStringList::operator+(). */
+mne::StringList operator+(mne::StringList a, const mne::StringList& b)
+{
+    a.insert(a.end(), b.begin(), b.end());
+    return a;
+}
+
+} // namespace
 
 //=============================================================================================================
 /**
@@ -48,14 +67,12 @@
  *
  * @brief Integration tests for the mne_setup_mri application.
  */
-class TestMneSetupMri : public QObject
+class TestMneSetupMri
 {
-    Q_OBJECT
-
 public:
     TestMneSetupMri();
 
-private slots:
+public:
     void initTestCase();
 
     void testHelp();
@@ -69,28 +86,28 @@ private slots:
     void cleanupTestCase();
 
 private:
-    QString findApplication();
-    QString findSubjectsDir();
-    int run(const QStringList& args, const QProcessEnvironment& env = QProcessEnvironment::systemEnvironment());
-    static QList<QByteArray> corFifSlices(const QString& corFif);
+    std::string findApplication();
+    std::string findSubjectsDir();
+    int run(const mne::StringList& args, const mne::ProcessOptions& options = {});
+    static std::vector<std::string> corFifSlices(const std::string& corFif);
 
     /**
      * Link or copy a file. On Unix uses symlink; on Windows copies the file
      * since QFile::link creates .lnk shortcuts that are not real symlinks.
      */
-    static bool linkOrCopy(const QString& src, const QString& dst);
+    static bool linkOrCopy(const std::string& src, const std::string& dst);
 
     /**
      * Link or copy a directory. On Unix uses symlink; on Windows copies recursively.
      */
-    static bool linkOrCopyDir(const QString& src, const QString& dst);
+    static bool linkOrCopyDir(const std::string& src, const std::string& dst);
 
-    QString m_sAppPath;      /**< Path to the mne_setup_mri executable. */
-    bool m_bAppAvailable;    /**< Whether the app is found. */
-    bool m_bDataAvailable;   /**< Whether sample data is found. */
-    QString m_sSubjectsDir;  /**< Path to subjects dir. */
-    QTemporaryDir m_tempDir; /**< Temporary subjects dir for test output. */
-    QString m_sLastOutput;   /**< Standard output and error of the last run(). */
+    std::string m_sAppPath;            /**< Path to the mne_setup_mri executable. */
+    bool m_bAppAvailable;              /**< Whether the app is found. */
+    bool m_bDataAvailable;             /**< Whether sample data is found. */
+    std::string m_sSubjectsDir;        /**< Path to subjects dir. */
+    mne::TemporaryDirectory m_tempDir; /**< Temporary subjects dir for test output. */
+    std::string m_sLastOutput;         /**< Standard output and error of the last run(). */
 };
 
 //=============================================================================================================
@@ -103,106 +120,109 @@ TestMneSetupMri::TestMneSetupMri()
 
 //=============================================================================================================
 
-bool TestMneSetupMri::linkOrCopy(const QString& src, const QString& dst)
+bool TestMneSetupMri::linkOrCopy(const std::string& src, const std::string& dst)
 {
-#ifdef Q_OS_WIN
-    return QFile::copy(src, dst);
+#ifdef _WIN32
+    return mne::test::copy_file(src, dst);
 #else
-    return QFile::link(src, dst);
+    std::error_code error;
+    std::filesystem::create_symlink(mne::path_from_utf8(src), mne::path_from_utf8(dst), error);
+    return !error;
 #endif
 }
 
 //=============================================================================================================
 
-bool TestMneSetupMri::linkOrCopyDir(const QString& src, const QString& dst)
+bool TestMneSetupMri::linkOrCopyDir(const std::string& src, const std::string& dst)
 {
-#ifdef Q_OS_WIN
+#ifdef _WIN32
     // Recursively copy directory on Windows
-    QDir srcDir(src);
-    if (!srcDir.exists())
+    if (!std::filesystem::is_directory(mne::path_from_utf8(src)))
         return false;
-    QDir().mkpath(dst);
-    for (const QFileInfo& fi : srcDir.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot)) {
-        QString srcPath = fi.absoluteFilePath();
-        QString dstPath = dst + "/" + fi.fileName();
-        if (fi.isDir()) {
+    std::filesystem::create_directories(mne::path_from_utf8(dst));
+    for (const std::filesystem::directory_entry& fi : std::filesystem::directory_iterator(mne::path_from_utf8(src))) {
+        std::string srcPath = mne::utf8_from_path(std::filesystem::absolute(fi.path()));
+        std::string dstPath = dst + "/" + mne::utf8_from_path(fi.path().filename());
+        if (fi.is_directory()) {
             if (!linkOrCopyDir(srcPath, dstPath))
                 return false;
         } else {
-            if (!QFile::copy(srcPath, dstPath))
+            if (!mne::test::copy_file(srcPath, dstPath))
                 return false;
         }
     }
     return true;
 #else
-    return QFile::link(src, dst);
+    std::error_code error;
+    std::filesystem::create_directory_symlink(mne::path_from_utf8(src), mne::path_from_utf8(dst), error);
+    return !error;
 #endif
 }
 
 //=============================================================================================================
 
-QString TestMneSetupMri::findApplication()
+std::string TestMneSetupMri::findApplication()
 {
     // Try multiple locations relative to test binary
-    QString appDir = QCoreApplication::applicationDirPath();
+    std::string appDir = mne::utf8_from_path(mne::executable_dir());
 
     // Standard location: same directory as test binary (both in out/Release/tests or out/Release/apps)
-    QStringList candidates;
-#ifdef Q_OS_WIN
-    candidates << appDir + "/../apps/mne_setup_mri.exe"
-               << appDir + "/mne_setup_mri.exe";
+    mne::StringList candidates;
+#ifdef _WIN32
+    candidates.push_back(appDir + "/../apps/mne_setup_mri.exe");
+    candidates.push_back(appDir + "/mne_setup_mri.exe");
 #else
-    candidates << appDir + "/../apps/mne_setup_mri"
-               << appDir + "/mne_setup_mri"
-               << appDir + "/../bin/mne_setup_mri";
+    candidates.push_back(appDir + "/../apps/mne_setup_mri");
+    candidates.push_back(appDir + "/mne_setup_mri");
+    candidates.push_back(appDir + "/../bin/mne_setup_mri");
 #endif
 
-    for (const QString& path : candidates) {
-        QFileInfo fi(path);
-        if (fi.exists() && fi.isExecutable()) {
-            return fi.canonicalFilePath();
+    for (const std::string& path : candidates) {
+        std::error_code fiError;
+        if (std::filesystem::is_regular_file(mne::path_from_utf8(path), fiError)) {
+            return mne::utf8_from_path(std::filesystem::canonical(mne::path_from_utf8(path), fiError));
         }
     }
 
-    return QString();
+    return std::string();
 }
 
 //=============================================================================================================
 
-QString TestMneSetupMri::findSubjectsDir()
+std::string TestMneSetupMri::findSubjectsDir()
 {
-    QString envDir = qEnvironmentVariable("SUBJECTS_DIR");
-    if (!envDir.isEmpty() && QDir(envDir + "/sample/mri").exists()) {
+    std::string envDir = mne::test::environment_variable("SUBJECTS_DIR");
+    if (!envDir.empty() && std::filesystem::is_directory(mne::path_from_utf8(envDir + "/sample/mri"))) {
         return envDir;
     }
 
-    QString home = QDir::homePath();
-    QString stdPath = home + "/mne_data/MNE-sample-data/subjects";
-    if (QDir(stdPath + "/sample/mri").exists()) {
+    std::string home = mne::test::home_path();
+    std::string stdPath = home + "/mne_data/MNE-sample-data/subjects";
+    if (std::filesystem::is_directory(mne::path_from_utf8(stdPath + "/sample/mri"))) {
         return stdPath;
     }
 
-    return QString();
+    return std::string();
 }
 
 //=============================================================================================================
 
 void TestMneSetupMri::initTestCase()
 {
-    QVERIFY(m_tempDir.isValid());
+    MNE_VERIFY(m_tempDir.is_valid());
 
     m_sAppPath = findApplication();
-    m_bAppAvailable = !m_sAppPath.isEmpty();
+    m_bAppAvailable = !m_sAppPath.empty();
     if (m_bAppAvailable) {
-        mne::Log::debug("Application found at {}", m_sAppPath.toStdString());
+        mne::Log::debug("Application found at {}", m_sAppPath);
     } else {
         mne::Log::debug("mne_setup_mri executable not found — skipping app tests");
     }
 
     m_sSubjectsDir = findSubjectsDir();
-    m_bDataAvailable = !m_sSubjectsDir.isEmpty();
+    m_bDataAvailable = !m_sSubjectsDir.empty();
     if (m_bDataAvailable) {
-        mne::Log::debug("Sample data found at {}", m_sSubjectsDir.toStdString());
+        mne::Log::debug("Sample data found at {}", m_sSubjectsDir);
     } else {
         mne::Log::debug("MNE sample data not found — skipping data-dependent tests");
     }
@@ -213,19 +233,20 @@ void TestMneSetupMri::initTestCase()
 void TestMneSetupMri::testHelp()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_setup_mri executable not found");
+        MNE_SKIP("mne_setup_mri executable not found");
     }
 
-    QProcess proc;
-    proc.start(m_sAppPath, QStringList() << "--help");
-    QVERIFY(proc.waitForFinished(10000));
+    mne::ProcessOptions procOptions;
+    procOptions.timeout = std::chrono::milliseconds(10000);
+    const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sAppPath), mne::StringList{"--help"}, procOptions);
+    MNE_VERIFY(!proc.timed_out);
 
     // --help should exit with code 0 and produce output
-    QCOMPARE(proc.exitCode(), 0);
-    QString output = proc.readAllStandardOutput();
-    QVERIFY2(output.contains("mne_setup_mri"), "Help output should mention mne_setup_mri");
-    QVERIFY2(output.contains("--subject"), "Help output should mention --subject option");
-    QVERIFY2(output.contains("--subjects-dir"), "Help output should mention --subjects-dir option");
+    MNE_COMPARE(proc.exit_code, 0);
+    std::string output = proc.std_out;
+    MNE_VERIFY2(output.contains("mne_setup_mri"), "Help output should mention mne_setup_mri");
+    MNE_VERIFY2(output.contains("--subject"), "Help output should mention --subject option");
+    MNE_VERIFY2(output.contains("--subjects-dir"), "Help output should mention --subjects-dir option");
 }
 
 //=============================================================================================================
@@ -233,16 +254,17 @@ void TestMneSetupMri::testHelp()
 void TestMneSetupMri::testMissingArgs()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_setup_mri executable not found");
+        MNE_SKIP("mne_setup_mri executable not found");
     }
 
     // Running with no args should produce an error (non-zero exit code or error output)
-    QProcess proc;
-    proc.start(m_sAppPath, QStringList());
-    QVERIFY(proc.waitForFinished(10000));
+    mne::ProcessOptions procOptions;
+    procOptions.timeout = std::chrono::milliseconds(10000);
+    const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sAppPath), mne::StringList(), procOptions);
+    MNE_VERIFY(!proc.timed_out);
 
     // Should fail because --subject is required
-    QVERIFY2(proc.exitCode() != 0, "Should fail without required --subject");
+    MNE_VERIFY2(proc.exit_code != 0, "Should fail without required --subject");
 }
 
 //=============================================================================================================
@@ -250,64 +272,68 @@ void TestMneSetupMri::testMissingArgs()
 void TestMneSetupMri::testFullRun()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_setup_mri executable not found");
+        MNE_SKIP("mne_setup_mri executable not found");
     }
     if (!m_bDataAvailable) {
-        QSKIP("Sample data not available");
+        MNE_SKIP("Sample data not available");
     }
 
     // Create a temporary subject directory structure replicating the expected layout
     // Copy (or symlink) the mri directory from sample data
-    QString tempSubjectsDir = m_tempDir.path() + "/subjects_run1";
-    QString tempSubjectDir = tempSubjectsDir + "/sample";
-    QString tempMriDir = tempSubjectDir + "/mri";
-    QDir().mkpath(tempMriDir);
+    std::string tempSubjectsDir = mne::utf8_from_path(m_tempDir.file_path("subjects_run1"));
+    std::string tempSubjectDir = tempSubjectsDir + "/sample";
+    std::string tempMriDir = tempSubjectDir + "/mri";
+    std::filesystem::create_directories(mne::path_from_utf8(tempMriDir));
 
     // Symlink (or copy on Windows) the T1.mgz from sample data
-    QString srcT1 = m_sSubjectsDir + "/sample/mri/T1.mgz";
-    QString dstT1 = tempMriDir + "/T1.mgz";
-    if (QFile::exists(srcT1)) {
-        QVERIFY2(linkOrCopy(srcT1, dstT1), "Failed to link/copy T1.mgz");
+    std::string srcT1 = m_sSubjectsDir + "/sample/mri/T1.mgz";
+    std::string dstT1 = tempMriDir + "/T1.mgz";
+    if (std::filesystem::exists(mne::path_from_utf8(srcT1))) {
+        MNE_VERIFY2(linkOrCopy(srcT1, dstT1), "Failed to link/copy T1.mgz");
     } else {
-        QSKIP("T1.mgz not found in sample data");
+        MNE_SKIP("T1.mgz not found in sample data");
     }
 
     // Also need the transforms directory for talairach xfm
-    QString srcTransforms = m_sSubjectsDir + "/sample/mri/transforms";
-    QString dstTransforms = tempMriDir + "/transforms";
-    if (QDir(srcTransforms).exists()) {
-        QVERIFY2(linkOrCopyDir(srcTransforms, dstTransforms),
-                 "Failed to link/copy transforms dir");
+    std::string srcTransforms = m_sSubjectsDir + "/sample/mri/transforms";
+    std::string dstTransforms = tempMriDir + "/transforms";
+    if (std::filesystem::is_directory(mne::path_from_utf8(srcTransforms))) {
+        MNE_VERIFY2(linkOrCopyDir(srcTransforms, dstTransforms),
+                    "Failed to link/copy transforms dir");
     }
 
     // Run mne_setup_mri
-    QProcess proc;
-    QStringList args;
-    args << "--subjects-dir" << tempSubjectsDir
-         << "--subject" << "sample"
-         << "--mri" << "T1"
-         << "--overwrite"
-         << "--verbose";
+    mne::ProcessOptions procOptions;
+    mne::StringList args;
+    args.push_back("--subjects-dir");
+    args.push_back(tempSubjectsDir);
+    args.push_back("--subject");
+    args.push_back("sample");
+    args.push_back("--mri");
+    args.push_back("T1");
+    args.push_back("--overwrite");
+    args.push_back("--verbose");
 
-    proc.start(m_sAppPath, args);
-    QVERIFY2(proc.waitForFinished(60000), "mne_setup_mri timed out");
+    procOptions.timeout = std::chrono::milliseconds(60000);
+    const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sAppPath), args, procOptions);
+    MNE_VERIFY2(!proc.timed_out, "mne_setup_mri timed out");
 
-    if (proc.exitCode() != 0) {
-        QString stdErr = proc.readAllStandardError();
-        QString stdOut = proc.readAllStandardOutput();
-        mne::Log::debug("stdout: {}", stdOut.toStdString());
-        mne::Log::debug("stderr: {}", stdErr.toStdString());
+    if (proc.exit_code != 0) {
+        std::string stdErr = proc.std_err;
+        std::string stdOut = proc.std_out;
+        mne::Log::debug("stdout: {}", stdOut);
+        mne::Log::debug("stderr: {}", stdErr);
     }
-    QCOMPARE(proc.exitCode(), 0);
+    MNE_COMPARE(proc.exit_code, 0);
 
     // Verify COR.fif was created in the neuromag sets directory
-    QString corFif = tempMriDir + "/T1-neuromag/sets/COR.fif";
-    QVERIFY2(QFile::exists(corFif), qPrintable("COR.fif not found at: " + corFif));
+    std::string corFif = tempMriDir + "/T1-neuromag/sets/COR.fif";
+    MNE_VERIFY2(std::filesystem::exists(mne::path_from_utf8(corFif)), ("COR.fif not found at: " + corFif));
 
     // Check file size (256×256×256 bytes of pixel data + FIFF overhead ≈ 16MB)
-    QFileInfo fi(corFif);
-    QVERIFY2(fi.size() > 10 * 1024 * 1024, "COR.fif too small");
-    QVERIFY2(fi.size() < 30 * 1024 * 1024, "COR.fif too large");
+    const std::uintmax_t size = std::filesystem::file_size(mne::path_from_utf8(corFif));
+    MNE_VERIFY2(size > 10 * 1024 * 1024, "COR.fif too small");
+    MNE_VERIFY2(size < 30 * 1024 * 1024, "COR.fif too large");
 }
 
 //=============================================================================================================
@@ -315,81 +341,86 @@ void TestMneSetupMri::testFullRun()
 void TestMneSetupMri::testOverwrite()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_setup_mri executable not found");
+        MNE_SKIP("mne_setup_mri executable not found");
     }
     if (!m_bDataAvailable) {
-        QSKIP("Sample data not available");
+        MNE_SKIP("Sample data not available");
     }
 
     // Setup temp directory
-    QString tempSubjectsDir = m_tempDir.path() + "/subjects_run2";
-    QString tempSubjectDir = tempSubjectsDir + "/sample";
-    QString tempMriDir = tempSubjectDir + "/mri";
-    QDir().mkpath(tempMriDir);
+    std::string tempSubjectsDir = mne::utf8_from_path(m_tempDir.file_path("subjects_run2"));
+    std::string tempSubjectDir = tempSubjectsDir + "/sample";
+    std::string tempMriDir = tempSubjectDir + "/mri";
+    std::filesystem::create_directories(mne::path_from_utf8(tempMriDir));
 
-    QString srcT1 = m_sSubjectsDir + "/sample/mri/T1.mgz";
-    QString dstT1 = tempMriDir + "/T1.mgz";
-    QVERIFY2(linkOrCopy(srcT1, dstT1), "Failed to link/copy T1.mgz");
+    std::string srcT1 = m_sSubjectsDir + "/sample/mri/T1.mgz";
+    std::string dstT1 = tempMriDir + "/T1.mgz";
+    MNE_VERIFY2(linkOrCopy(srcT1, dstT1), "Failed to link/copy T1.mgz");
 
-    QString srcTransforms = m_sSubjectsDir + "/sample/mri/transforms";
-    QString dstTransforms = tempMriDir + "/transforms";
-    if (QDir(srcTransforms).exists()) {
-        QVERIFY2(linkOrCopyDir(srcTransforms, dstTransforms),
-                 "Failed to link/copy transforms dir");
+    std::string srcTransforms = m_sSubjectsDir + "/sample/mri/transforms";
+    std::string dstTransforms = tempMriDir + "/transforms";
+    if (std::filesystem::is_directory(mne::path_from_utf8(srcTransforms))) {
+        MNE_VERIFY2(linkOrCopyDir(srcTransforms, dstTransforms),
+                    "Failed to link/copy transforms dir");
     }
 
-    QStringList baseArgs;
-    baseArgs << "--subjects-dir" << tempSubjectsDir
-             << "--subject" << "sample"
-             << "--mri" << "T1";
+    mne::StringList baseArgs;
+    baseArgs.push_back("--subjects-dir");
+    baseArgs.push_back(tempSubjectsDir);
+    baseArgs.push_back("--subject");
+    baseArgs.push_back("sample");
+    baseArgs.push_back("--mri");
+    baseArgs.push_back("T1");
 
     // First run — should succeed
     {
-        QProcess proc;
-        proc.start(m_sAppPath, baseArgs + QStringList{"--overwrite"});
-        QVERIFY(proc.waitForFinished(60000));
-        QCOMPARE(proc.exitCode(), 0);
+        mne::ProcessOptions procOptions;
+        procOptions.timeout = std::chrono::milliseconds(60000);
+        const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sAppPath), baseArgs + mne::StringList{"--overwrite"}, procOptions);
+        MNE_VERIFY(!proc.timed_out);
+        MNE_COMPARE(proc.exit_code, 0);
     }
 
     // Second run WITHOUT --overwrite — should fail because COR.fif already exists
     {
-        QProcess proc;
-        proc.start(m_sAppPath, baseArgs);
-        QVERIFY(proc.waitForFinished(60000));
-        QVERIFY2(proc.exitCode() != 0, "Should fail without --overwrite when COR.fif exists");
+        mne::ProcessOptions procOptions;
+        procOptions.timeout = std::chrono::milliseconds(60000);
+        const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sAppPath), baseArgs, procOptions);
+        MNE_VERIFY(!proc.timed_out);
+        MNE_VERIFY2(proc.exit_code != 0, "Should fail without --overwrite when COR.fif exists");
     }
 
     // Third run WITH --overwrite — should succeed again
     {
-        QProcess proc;
-        proc.start(m_sAppPath, baseArgs + QStringList{"--overwrite"});
-        QVERIFY(proc.waitForFinished(60000));
-        QCOMPARE(proc.exitCode(), 0);
+        mne::ProcessOptions procOptions;
+        procOptions.timeout = std::chrono::milliseconds(60000);
+        const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sAppPath), baseArgs + mne::StringList{"--overwrite"}, procOptions);
+        MNE_VERIFY(!proc.timed_out);
+        MNE_COMPARE(proc.exit_code, 0);
     }
 }
 
 //=============================================================================================================
 
-int TestMneSetupMri::run(const QStringList& args, const QProcessEnvironment& env)
+int TestMneSetupMri::run(const mne::StringList& args, const mne::ProcessOptions& options)
 {
-    QProcess proc;
-    proc.setProcessEnvironment(env);
-    proc.start(m_sAppPath, args);
-    if (!proc.waitForFinished(60000)) {
-        proc.kill();
+    mne::ProcessOptions withTimeout = options;
+    withTimeout.timeout = std::chrono::milliseconds(60000);
+    const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sAppPath), args, withTimeout);
+    if (proc.timed_out) {
         return -1;
     }
-    m_sLastOutput = QString::fromLocal8Bit(proc.readAllStandardOutput() + proc.readAllStandardError());
-    return proc.exitStatus() == QProcess::NormalExit ? proc.exitCode() : -1;
+    m_sLastOutput = proc.std_out + proc.std_err;
+    return proc.started && !proc.crashed ? proc.exit_code : -1;
 }
 
 //=============================================================================================================
 
-QList<QByteArray> TestMneSetupMri::corFifSlices(const QString& corFif)
+std::vector<std::string> TestMneSetupMri::corFifSlices(const std::string& corFif)
 {
     // The pixel data of every FIFFB_MRI_SLICE, in file order
-    QList<QByteArray> slices;
-    mne::FIFFStream stream(corFif.toStdU16String());
+    std::vector<std::string> slices;
+    mne::FIFFStream stream(corFif);
     if (!stream.open())
         return slices;
     stream.byte_stream().seek(0);
@@ -398,7 +429,7 @@ QList<QByteArray> TestMneSetupMri::corFifSlices(const QString& corFif)
         if (!tag)
             break;
         if (tag->kind == FIFF_MRI_PIXEL_DATA)
-            slices << QByteArray(reinterpret_cast<const char*>(tag->data()), static_cast<qsizetype>(tag->size())); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): raw bytes
+            slices.emplace_back(reinterpret_cast<const char*>(tag->data()), static_cast<std::size_t>(tag->size())); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): raw bytes
     }
     stream.close();
     return slices;
@@ -409,47 +440,46 @@ QList<QByteArray> TestMneSetupMri::corFifSlices(const QString& corFif)
 void TestMneSetupMri::testVolumeFixtures()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_setup_mri executable not found");
+        MNE_SKIP("mne_setup_mri executable not found");
     }
 
-    const QString subjectsDir = m_tempDir.filePath("subjects_fixtures");
-    const QString mriDir = subjectsDir + "/small/mri";
-    QVERIFY(QDir().mkpath(mriDir));
-    QVERIFY(QFile::copy(DATA_DIR "/T1.mgz", mriDir + "/T1.mgz"));
-    QVERIFY(QFile::copy(DATA_DIR "/brain.mgh", mriDir + "/brain.mgh"));
+    const std::string subjectsDir = mne::utf8_from_path(m_tempDir.file_path("subjects_fixtures"));
+    const std::string mriDir = subjectsDir + "/small/mri";
+    MNE_VERIFY(mne::test::make_path(mne::path_from_utf8(mriDir)));
+    MNE_VERIFY(mne::test::copy_file(DATA_DIR "/T1.mgz", mriDir + "/T1.mgz"));
+    MNE_VERIFY(mne::test::copy_file(DATA_DIR "/brain.mgh", mriDir + "/brain.mgh"));
 
     // Subject and subjects directory from the environment, both default sets (.mgz, and .mgh in place of .mgz)
-    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert("SUBJECTS_DIR", subjectsDir);
-    env.insert("SUBJECT", "small");
-    QCOMPARE(run({"--verbose"}, env), 0);
+    mne::ProcessOptions env;
+    env.environment = {{"SUBJECTS_DIR", subjectsDir}, {"SUBJECT", "small"}};
+    MNE_COMPARE(run({"--verbose"}, env), 0);
 
     const int nx = 8, ny = 6, nz = 5;
-    const QList<QByteArray> t1 = corFifSlices(mriDir + "/T1-neuromag/sets/COR.fif");
-    const QList<QByteArray> brain = corFifSlices(mriDir + "/brain-neuromag/sets/COR.fif");
-    QCOMPARE(t1.size(), nz);
-    QCOMPARE(brain.size(), nz);
+    const std::vector<std::string> t1 = corFifSlices(mriDir + "/T1-neuromag/sets/COR.fif");
+    const std::vector<std::string> brain = corFifSlices(mriDir + "/brain-neuromag/sets/COR.fif");
+    MNE_COMPARE(t1.size(), nz);
+    MNE_COMPARE(brain.size(), nz);
     for (int k = 0; k < nz; ++k) {
-        QCOMPARE(t1[k].size(), nx * ny);
-        QCOMPARE(brain[k].size(), nx * ny);
+        MNE_COMPARE(t1[k].size(), nx * ny);
+        MNE_COMPARE(brain[k].size(), nx * ny);
         for (int j = 0; j < ny; ++j) {
             for (int i = 0; i < nx; ++i) {
-                QCOMPARE(static_cast<unsigned char>(t1[k][j * nx + i]), static_cast<unsigned char>((i + 8 * j + 3 * k) % 256));
-                QCOMPARE(static_cast<unsigned char>(brain[k][j * nx + i]), static_cast<unsigned char>((200 - i - j - k) % 256));
+                MNE_COMPARE(static_cast<unsigned char>(t1[k][j * nx + i]), static_cast<unsigned char>((i + 8 * j + 3 * k) % 256));
+                MNE_COMPARE(static_cast<unsigned char>(brain[k][j * nx + i]), static_cast<unsigned char>((200 - i - j - k) % 256));
             }
         }
     }
 
     // A set given as a path: the -neuromag directory goes next to it
-    const QString elsewhere = m_tempDir.filePath("elsewhere");
-    QVERIFY(QDir().mkpath(elsewhere));
-    QVERIFY(QFile::copy(DATA_DIR "/T1.mgz", elsewhere + "/vol.mgz"));
-    QCOMPARE(run({"--subjects-dir", subjectsDir, "--subject", "small", "--mri", elsewhere + "/vol"}), 0);
-    QCOMPARE(corFifSlices(elsewhere + "/vol-neuromag/sets/COR.fif"), t1);
+    const std::string elsewhere = mne::utf8_from_path(m_tempDir.file_path("elsewhere"));
+    MNE_VERIFY(mne::test::make_path(mne::path_from_utf8(elsewhere)));
+    MNE_VERIFY(mne::test::copy_file(DATA_DIR "/T1.mgz", elsewhere + "/vol.mgz"));
+    MNE_COMPARE(run({"--subjects-dir", subjectsDir, "--subject", "small", "--mri", elsewhere + "/vol"}), 0);
+    MNE_COMPARE(corFifSlices(elsewhere + "/vol-neuromag/sets/COR.fif"), t1);
 
     // An existing destination is kept without --overwrite
-    QVERIFY(run({"--subjects-dir", subjectsDir, "--subject", "small", "--mri", "T1"}) != 0);
-    QVERIFY(m_sLastOutput.contains("already exists"));
+    MNE_VERIFY(run({"--subjects-dir", subjectsDir, "--subject", "small", "--mri", "T1"}) != 0);
+    MNE_VERIFY(m_sLastOutput.contains("already exists"));
 }
 
 //=============================================================================================================
@@ -457,42 +487,39 @@ void TestMneSetupMri::testVolumeFixtures()
 void TestMneSetupMri::testCorSlices()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_setup_mri executable not found");
+        MNE_SKIP("mne_setup_mri executable not found");
     }
 
     // 256 COR slices of 256 x 256 bytes; slice k holds (k + 3 * row + column) % 256
-    const QString subjectsDir = m_tempDir.filePath("subjects_cor");
-    const QString corDir = subjectsDir + "/small/mri/cor";
-    QVERIFY(QDir().mkpath(corDir));
+    const std::string subjectsDir = mne::utf8_from_path(m_tempDir.file_path("subjects_cor"));
+    const std::string corDir = subjectsDir + "/small/mri/cor";
+    MNE_VERIFY(mne::test::make_path(mne::path_from_utf8(corDir)));
     for (int k = 0; k < 256; ++k) {
-        QByteArray pixels(256 * 256, '\0');
+        std::string pixels(256 * 256, '\0');
         for (int row = 0; row < 256; ++row) {
             for (int column = 0; column < 256; ++column)
                 pixels[row * 256 + column] = static_cast<char>((k + 3 * row + column) % 256);
         }
-        QFile slice(QString("%1/COR-%2").arg(corDir).arg(k + 1, 3, 10, QChar('0')));
-        QVERIFY(slice.open(QIODevice::WriteOnly));
-        QCOMPARE(slice.write(pixels), pixels.size());
+        const std::string slice = std::format("{}/COR-{:03}", corDir, k + 1);
+        MNE_VERIFY(mne::test::write_file(slice, pixels));
+        MNE_COMPARE(std::filesystem::file_size(mne::path_from_utf8(slice)), pixels.size());
     }
 
-    QCOMPARE(run({"--subjects-dir", subjectsDir, "--subject", "small", "--mri", "cor"}), 0);
-    const QList<QByteArray> slices = corFifSlices(subjectsDir + "/small/mri/cor-neuromag/sets/COR.fif");
-    QCOMPARE(slices.size(), 256);
+    MNE_COMPARE(run({"--subjects-dir", subjectsDir, "--subject", "small", "--mri", "cor"}), 0);
+    const std::vector<std::string> slices = corFifSlices(subjectsDir + "/small/mri/cor-neuromag/sets/COR.fif");
+    MNE_COMPARE(slices.size(), 256);
     for (int k : {0, 1, 128, 255}) {
-        QFile slice(QString("%1/COR-%2").arg(corDir).arg(k + 1, 3, 10, QChar('0')));
-        QVERIFY(slice.open(QIODevice::ReadOnly));
-        QVERIFY2(slices[k] == slice.readAll(), qPrintable(QString::number(k)));
+        const std::optional<std::string> slice = mne::test::read_file(std::format("{}/COR-{:03}", corDir, k + 1));
+        MNE_VERIFY(slice.has_value());
+        MNE_VERIFY2(slices[k] == *slice, std::format("{}", k));
     }
     // The slices directory links the COR files, as the mne_setup_mri script does
-    QVERIFY(QFileInfo::exists(subjectsDir + "/small/mri/cor-neuromag/slices/COR-001"));
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(subjectsDir + "/small/mri/cor-neuromag/slices/COR-001")));
 
     // A truncated COR slice cannot be read
-    QFile truncated(corDir + "/COR-100");
-    QVERIFY(truncated.open(QIODevice::WriteOnly | QIODevice::Truncate));
-    truncated.write("short");
-    truncated.close();
-    QVERIFY(run({"--subjects-dir", subjectsDir, "--subject", "small", "--mri", "cor", "--overwrite"}) != 0);
-    QVERIFY(m_sLastOutput.contains("Failed to read COR slices"));
+    MNE_VERIFY(mne::test::write_file(corDir + "/COR-100", "short"));
+    MNE_VERIFY(run({"--subjects-dir", subjectsDir, "--subject", "small", "--mri", "cor", "--overwrite"}) != 0);
+    MNE_VERIFY(m_sLastOutput.contains("Failed to read COR slices"));
 }
 
 //=============================================================================================================
@@ -500,21 +527,17 @@ void TestMneSetupMri::testCorSlices()
 void TestMneSetupMri::testInputErrors()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_setup_mri executable not found");
+        MNE_SKIP("mne_setup_mri executable not found");
     }
 
-    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.remove("SUBJECTS_DIR");
-    env.remove("SUBJECT");
-    const QString subjectsDir = m_tempDir.filePath("subjects_errors");
-    QVERIFY(QDir().mkpath(subjectsDir + "/nomri"));
-    QVERIFY(QDir().mkpath(subjectsDir + "/small/mri"));
-    QFile garbage(subjectsDir + "/small/mri/bad.mgz");
-    QVERIFY(garbage.open(QIODevice::WriteOnly));
-    garbage.write("not a gzip-compressed MGH volume");
-    garbage.close();
+    mne::ProcessOptions env;
+    env.removed_environment = {"SUBJECTS_DIR", "SUBJECT"};
+    const std::string subjectsDir = mne::utf8_from_path(m_tempDir.file_path("subjects_errors"));
+    MNE_VERIFY(mne::test::make_path(mne::path_from_utf8(subjectsDir + "/nomri")));
+    MNE_VERIFY(mne::test::make_path(mne::path_from_utf8(subjectsDir + "/small/mri")));
+    MNE_VERIFY(mne::test::write_file(subjectsDir + "/small/mri/bad.mgz", "not a gzip-compressed MGH volume"));
 
-    const QList<QPair<QStringList, QString>> cases = {
+    const std::vector<std::pair<mne::StringList, std::string>> cases = {
         {{"--subject", "small"}, "SUBJECTS_DIR"},
         {{"--subjects-dir", subjectsDir}, "The subject name is not set"},
         {{"--subjects-dir", subjectsDir, "--subject", "nobody"}, "Could not find the MRI data directory"},
@@ -523,8 +546,8 @@ void TestMneSetupMri::testInputErrors()
         {{"--subjects-dir", subjectsDir, "--subject", "small", "--mri", "bad"}, "Failed to read MGZ/MGH file"},
     };
     for (const auto& [args, message] : cases) {
-        QVERIFY2(run(args, env) != 0, qPrintable(args.join(' ')));
-        QVERIFY2(m_sLastOutput.contains(message), qPrintable(args.join(' ') + ": " + m_sLastOutput));
+        MNE_VERIFY2(run(args, env) != 0, mne::join(args, " "));
+        MNE_VERIFY2(m_sLastOutput.contains(message), (mne::join(args, " ") + ": " + m_sLastOutput));
     }
 }
 
@@ -538,5 +561,4 @@ void TestMneSetupMri::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestMneSetupMri)
-#include "test_mne_setup_mri.moc"
+MNE_TEST_MAIN(TestMneSetupMri, MNE_TEST(testHelp), MNE_TEST(testMissingArgs), MNE_TEST(testFullRun), MNE_TEST(testOverwrite), MNE_TEST(testVolumeFixtures), MNE_TEST(testCorSlices), MNE_TEST(testInputErrors))

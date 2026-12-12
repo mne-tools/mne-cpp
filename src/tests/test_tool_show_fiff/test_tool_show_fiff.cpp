@@ -17,68 +17,71 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/mne_test.h"
+#include "../common/test_files.h"
+#include <mne/base/process.h>
+#include <mne/base/json.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_stream.h>
+#include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
 
 //=============================================================================================================
-// QT INCLUDES
+// STL INCLUDES
 //=============================================================================================================
 
-#include <QtTest>
-#include <QProcess>
-#include <QCoreApplication>
-#include <QFile>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QProcessEnvironment>
-#include <QTemporaryDir>
+#include <string>
+#include <filesystem>
+#include <cstdint>
+#include <vector>
+#include <utility>
+#include <optional>
+#include <chrono>
+#include <string_view>
 
 //=============================================================================================================
 // TEST CLASS
 //=============================================================================================================
 
-class TestToolShowFiff : public QObject
+class TestToolShowFiff
 {
-    Q_OBJECT
-
 private:
-    QString m_sToolPath;
-    QString m_sResourcePath;
+    std::string m_sToolPath;
+    std::string m_sResourcePath;
 
-    QString runTool(const QStringList& args, int timeoutMs = 10000)
+    std::string runTool(const mne::StringList& args, int timeoutMs = 10000)
     {
-        QProcess proc;
-        proc.setProgram(m_sToolPath);
-        proc.setArguments(args);
-        proc.start();
-        proc.waitForFinished(timeoutMs);
-        return proc.readAllStandardOutput() + proc.readAllStandardError();
+        mne::ProcessOptions options;
+        options.timeout = std::chrono::milliseconds(timeoutMs);
+        const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sToolPath), args, options);
+        return proc.std_out + proc.std_err;
     }
 
     /** Runs the tool with @p args; @p out and @p err get what it wrote. @return Its exit code, -1 if it did not end. */
-    int runJson(const QStringList& args, QJsonObject& out, QJsonObject& err, const QProcessEnvironment& environment = QProcessEnvironment::systemEnvironment())
+    int runJson(const mne::StringList& args, mne::JSONObject& out, mne::JSONObject& err, const std::vector<std::pair<std::string, std::string>>& environment = {})
     {
-        QProcess proc;
-        proc.setProcessEnvironment(environment);
-        proc.start(m_sToolPath, args);
-        if (!proc.waitForFinished(30000) || proc.exitStatus() != QProcess::NormalExit) {
+        mne::ProcessOptions options;
+        options.environment = environment;
+        options.timeout = std::chrono::milliseconds(30000);
+        const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sToolPath), args, options);
+        if (!proc.started || proc.timed_out || proc.crashed) {
             return -1;
         }
-        out = QJsonDocument::fromJson(proc.readAllStandardOutput()).object();
+        out = mne::JSONDocument::from_json(proc.std_out).object();
         // The error object is the last line on standard error
-        err = QJsonDocument::fromJson(proc.readAllStandardError().trimmed().split('\n').last()).object();
-        return proc.exitCode();
+        const mne::StringList errLines = mne::split(mne::trimmed(proc.std_err), '\n');
+        err = mne::JSONDocument::from_json(errLines.empty() ? std::string() : errLines.back()).object();
+        return proc.exit_code;
     }
 
     /** @return The first block @p id below @p parent, depth first, or an empty object. */
-    static QJsonObject findBlock(const QJsonObject& parent, int id)
+    static mne::JSONObject findBlock(const mne::JSONObject& parent, int id)
     {
-        for (const QJsonValue& child : parent["blocks"].toArray()) {
-            if (child.toObject()["block"].toInt() == id) {
-                return child.toObject();
+        for (const mne::JSONValue& child : parent["blocks"].to_array()) {
+            if (child.to_object()["block"].to_int() == id) {
+                return child.to_object();
             }
-            if (const QJsonObject found = findBlock(child.toObject(), id); !found.isEmpty()) {
+            if (const mne::JSONObject found = findBlock(child.to_object(), id); !found.empty()) {
                 return found;
             }
         }
@@ -86,43 +89,42 @@ private:
     }
 
     /** @return The first run of tags of @p kind in @p block, or an empty object. */
-    static QJsonObject findTags(const QJsonObject& block, int kind)
+    static mne::JSONObject findTags(const mne::JSONObject& block, int kind)
     {
-        for (const QJsonValue& run : block["tags"].toArray()) {
-            if (run.toObject()["kind"].toInt() == kind) {
-                return run.toObject();
+        for (const mne::JSONValue& run : block["tags"].to_array()) {
+            if (run.to_object()["kind"].to_int() == kind) {
+                return run.to_object();
             }
         }
         return {};
     }
 
     /** @return The number of tags in @p block and its blocks, each block counting its start and end. */
-    static qint64 countEntries(const QJsonObject& block)
+    static std::int64_t countEntries(const mne::JSONObject& block)
     {
-        qint64 entries = 0;
-        for (const QJsonValue& run : block["tags"].toArray()) {
-            entries += run.toObject()["count"].toInteger();
+        std::int64_t entries = 0;
+        for (const mne::JSONValue& run : block["tags"].to_array()) {
+            entries += run.to_object()["count"].to_integer();
         }
-        for (const QJsonValue& child : block["blocks"].toArray()) {
-            entries += 2 + countEntries(child.toObject());
+        for (const mne::JSONValue& child : block["blocks"].to_array()) {
+            entries += 2 + countEntries(child.to_object());
         }
         return entries;
     }
 
-private slots:
-
+public:
     void initTestCase()
     {
-        QString binDir = QCoreApplication::applicationDirPath();
+        std::string binDir = mne::utf8_from_path(mne::executable_dir());
         // Tests live in out/<config>/tests/, tools in out/<config>/bin/
         m_sToolPath = binDir + "/../bin/mne_show_fiff";
-#ifdef Q_OS_WIN
+#ifdef _WIN32
         m_sToolPath += ".exe";
 #endif
         m_sResourcePath = binDir + "/../resources/data/mne-cpp-test-data/";
 
-        if (!QFile::exists(m_sToolPath)) {
-            QSKIP("mne_show_fiff binary not found — build tools first");
+        if (!std::filesystem::exists(mne::path_from_utf8(m_sToolPath))) {
+            MNE_SKIP("mne_show_fiff binary not found — build tools first");
         }
     }
 
@@ -132,16 +134,15 @@ private slots:
 
     void testNoArgs()
     {
-        QProcess proc;
-        proc.setProgram(m_sToolPath);
-        proc.start();
-        proc.waitForFinished(5000);
-        QString output = proc.readAllStandardOutput() + proc.readAllStandardError();
+        mne::ProcessOptions options;
+        options.timeout = std::chrono::milliseconds(5000);
+        const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sToolPath), mne::StringList{}, options);
+        std::string output = proc.std_out + proc.std_err;
 
         // Should mention usage or the tool name
-        QVERIFY(output.contains("show_fiff", Qt::CaseInsensitive) ||
-                output.contains("usage", Qt::CaseInsensitive) ||
-                output.contains("file", Qt::CaseInsensitive));
+        MNE_VERIFY(mne::to_lower(output).contains("show_fiff") ||
+                   mne::to_lower(output).contains("usage") ||
+                   mne::to_lower(output).contains("file"));
     }
 
     //=========================================================================================================
@@ -150,23 +151,23 @@ private slots:
 
     void testShowRawFiff()
     {
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile)) {
-            QSKIP("sample_audvis_trunc_raw.fif not available");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile))) {
+            MNE_SKIP("sample_audvis_trunc_raw.fif not available");
         }
 
-        QString output = runTool({rawFile});
+        std::string output = runTool({rawFile});
 
         // Output should contain FIFF block names
-        QVERIFY(output.contains("meas", Qt::CaseInsensitive) ||
-                output.contains("FIFF_BLOCK", Qt::CaseInsensitive) ||
-                output.contains("raw", Qt::CaseInsensitive));
+        MNE_VERIFY(mne::to_lower(output).contains("meas") ||
+                   mne::to_lower(output).contains("fiff_block") ||
+                   mne::to_lower(output).contains("raw"));
 
         // Should mention channel info or nchan
-        QVERIFY(output.contains("ch_info", Qt::CaseInsensitive) ||
-                output.contains("nchan", Qt::CaseInsensitive) ||
-                output.contains("FIFF_NCHAN", Qt::CaseInsensitive) ||
-                output.contains("MEG", Qt::CaseInsensitive));
+        MNE_VERIFY(mne::to_lower(output).contains("ch_info") ||
+                   mne::to_lower(output).contains("nchan") ||
+                   mne::to_lower(output).contains("fiff_nchan") ||
+                   mne::to_lower(output).contains("meg"));
     }
 
     //=========================================================================================================
@@ -175,15 +176,15 @@ private slots:
 
     void testShowCovFiff()
     {
-        QString covFile = m_sResourcePath + "MEG/sample/sample_audvis-cov.fif";
-        if (!QFile::exists(covFile)) {
-            QSKIP("sample_audvis-cov.fif not available");
+        std::string covFile = m_sResourcePath + "MEG/sample/sample_audvis-cov.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(covFile))) {
+            MNE_SKIP("sample_audvis-cov.fif not available");
         }
 
-        QString output = runTool({covFile});
+        std::string output = runTool({covFile});
         // Should contain covariance-related tags
-        QVERIFY(output.contains("cov", Qt::CaseInsensitive) ||
-                output.contains("noise", Qt::CaseInsensitive));
+        MNE_VERIFY(mne::to_lower(output).contains("cov") ||
+                   mne::to_lower(output).contains("noise"));
     }
 
     //=========================================================================================================
@@ -192,16 +193,16 @@ private slots:
 
     void testShowBemFiff()
     {
-        QString bemFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
-        if (!QFile::exists(bemFile)) {
-            QSKIP("sample-5120-bem.fif not available");
+        std::string bemFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(bemFile))) {
+            MNE_SKIP("sample-5120-bem.fif not available");
         }
 
-        QString output = runTool({bemFile});
+        std::string output = runTool({bemFile});
         // Should contain BEM-related tags
-        QVERIFY(output.contains("bem", Qt::CaseInsensitive) ||
-                output.contains("surf", Qt::CaseInsensitive) ||
-                output.contains("surface", Qt::CaseInsensitive));
+        MNE_VERIFY(mne::to_lower(output).contains("bem") ||
+                   mne::to_lower(output).contains("surf") ||
+                   mne::to_lower(output).contains("surface"));
     }
 
     //=========================================================================================================
@@ -210,14 +211,14 @@ private slots:
 
     void testShowSourceSpaceFiff()
     {
-        QString srcFile = m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
-        if (!QFile::exists(srcFile)) {
-            QSKIP("sample-oct-6-src.fif not available");
+        std::string srcFile = m_sResourcePath + "subjects/sample/bem/sample-oct-6-src.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(srcFile))) {
+            MNE_SKIP("sample-oct-6-src.fif not available");
         }
 
-        QString output = runTool({srcFile});
-        QVERIFY(output.contains("source", Qt::CaseInsensitive) ||
-                output.contains("src", Qt::CaseInsensitive));
+        std::string output = runTool({srcFile});
+        MNE_VERIFY(mne::to_lower(output).contains("source") ||
+                   mne::to_lower(output).contains("src"));
     }
 
     //=========================================================================================================
@@ -226,18 +227,18 @@ private slots:
 
     void testBlocksMode()
     {
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile)) {
-            QSKIP("sample_audvis_trunc_raw.fif not available");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile))) {
+            MNE_SKIP("sample_audvis_trunc_raw.fif not available");
         }
 
-        QString output = runTool({"--in", rawFile, "--blocks"});
+        std::string output = runTool({"--in", rawFile, "--blocks"});
         // Block mode should show tree-like block structure
-        QVERIFY(!output.isEmpty());
+        MNE_VERIFY(!output.empty());
         // Should contain measurement block indicators
-        QVERIFY(output.contains("meas", Qt::CaseInsensitive) ||
-                output.contains("block", Qt::CaseInsensitive) ||
-                output.contains("root", Qt::CaseInsensitive));
+        MNE_VERIFY(mne::to_lower(output).contains("meas") ||
+                   mne::to_lower(output).contains("block") ||
+                   mne::to_lower(output).contains("root"));
     }
 
     //=========================================================================================================
@@ -246,16 +247,16 @@ private slots:
 
     void testVerboseMode()
     {
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile)) {
-            QSKIP("sample_audvis_trunc_raw.fif not available");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile))) {
+            MNE_SKIP("sample_audvis_trunc_raw.fif not available");
         }
 
-        QString terseOutput = runTool({"--in", rawFile});
-        QString verboseOutput = runTool({"--in", rawFile, "--verbose"});
+        std::string terseOutput = runTool({"--in", rawFile});
+        std::string verboseOutput = runTool({"--in", rawFile, "--verbose"});
 
         // Verbose should produce at least as much output
-        QVERIFY(verboseOutput.length() >= terseOutput.length());
+        MNE_VERIFY(verboseOutput.length() >= terseOutput.length());
     }
 
     //=========================================================================================================
@@ -264,15 +265,15 @@ private slots:
 
     void testTagMode()
     {
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile)) {
-            QSKIP("sample_audvis_trunc_raw.fif not available");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile))) {
+            MNE_SKIP("sample_audvis_trunc_raw.fif not available");
         }
 
         // Tag 100 = FIFF_BLOCK_START, Tag 200 = FIFF_NCHAN — common tags
-        QString output = runTool({"--in", rawFile, "--tag", "100", "--tag", "200"});
+        std::string output = runTool({"--in", rawFile, "--tag", "100", "--tag", "200"});
         // Should produce some filtered output
-        QVERIFY(!output.isEmpty());
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -281,18 +282,18 @@ private slots:
 
     void testShowForwardSolutionFiff()
     {
-        QString fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
-        if (!QFile::exists(fwdFile)) {
-            QSKIP("forward solution file not available");
+        std::string fwdFile = m_sResourcePath + "Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(fwdFile))) {
+            MNE_SKIP("forward solution file not available");
         }
 
-        QString output = runTool({"--in", fwdFile, "--verbose"});
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool({"--in", fwdFile, "--verbose"});
+        MNE_VERIFY(!output.empty());
         // Forward solution should contain forward-related tags
-        QVERIFY(output.contains("forward", Qt::CaseInsensitive) ||
-                output.contains("fwd", Qt::CaseInsensitive) ||
-                output.contains("source", Qt::CaseInsensitive) ||
-                output.contains("mne", Qt::CaseInsensitive));
+        MNE_VERIFY(mne::to_lower(output).contains("forward") ||
+                   mne::to_lower(output).contains("fwd") ||
+                   mne::to_lower(output).contains("source") ||
+                   mne::to_lower(output).contains("mne"));
     }
 
     //=========================================================================================================
@@ -301,18 +302,18 @@ private slots:
 
     void testShowAveragedFiff()
     {
-        QString aveFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
-        if (!QFile::exists(aveFile)) {
-            QSKIP("sample_audvis-ave.fif not available");
+        std::string aveFile = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(aveFile))) {
+            MNE_SKIP("sample_audvis-ave.fif not available");
         }
 
-        QString output = runTool({"--in", aveFile, "--verbose"});
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool({"--in", aveFile, "--verbose"});
+        MNE_VERIFY(!output.empty());
         // Averaged data should contain evoked-related info
-        QVERIFY(output.contains("evoked", Qt::CaseInsensitive) ||
-                output.contains("average", Qt::CaseInsensitive) ||
-                output.contains("meas", Qt::CaseInsensitive) ||
-                output.contains("nave", Qt::CaseInsensitive));
+        MNE_VERIFY(mne::to_lower(output).contains("evoked") ||
+                   mne::to_lower(output).contains("average") ||
+                   mne::to_lower(output).contains("meas") ||
+                   mne::to_lower(output).contains("nave"));
     }
 
     //=========================================================================================================
@@ -321,15 +322,15 @@ private slots:
 
     void testShowTransformFiff()
     {
-        QString transFile = m_sResourcePath + "Result/icp-trans.fif";
-        if (!QFile::exists(transFile)) {
-            QSKIP("icp-trans.fif not available");
+        std::string transFile = m_sResourcePath + "Result/icp-trans.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(transFile))) {
+            MNE_SKIP("icp-trans.fif not available");
         }
 
-        QString output = runTool({"--in", transFile, "--verbose"});
-        QVERIFY(!output.isEmpty());
-        QVERIFY(output.contains("coord", Qt::CaseInsensitive) ||
-                output.contains("trans", Qt::CaseInsensitive));
+        std::string output = runTool({"--in", transFile, "--verbose"});
+        MNE_VERIFY(!output.empty());
+        MNE_VERIFY(mne::to_lower(output).contains("coord") ||
+                   mne::to_lower(output).contains("trans"));
     }
 
     //=========================================================================================================
@@ -338,13 +339,13 @@ private slots:
 
     void testIndentOption()
     {
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile)) {
-            QSKIP("sample_audvis_trunc_raw.fif not available");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile))) {
+            MNE_SKIP("sample_audvis_trunc_raw.fif not available");
         }
 
-        QString output = runTool({"--in", rawFile, "--indent", "4"});
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool({"--in", rawFile, "--indent", "4"});
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -353,13 +354,13 @@ private slots:
 
     void testLongStrings()
     {
-        QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile)) {
-            QSKIP("sample_audvis_trunc_raw.fif not available");
+        std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile))) {
+            MNE_SKIP("sample_audvis_trunc_raw.fif not available");
         }
 
-        QString output = runTool({"--in", rawFile, "--verbose", "--long"});
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool({"--in", rawFile, "--verbose", "--long"});
+        MNE_VERIFY(!output.empty());
     }
 
     //=========================================================================================================
@@ -368,17 +369,17 @@ private slots:
 
     void testShowBemSolutionFiff()
     {
-        QString bemSolFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem-sol.fif";
-        if (!QFile::exists(bemSolFile)) {
-            QSKIP("sample-5120-bem-sol.fif not available");
+        std::string bemSolFile = m_sResourcePath + "subjects/sample/bem/sample-5120-bem-sol.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(bemSolFile))) {
+            MNE_SKIP("sample-5120-bem-sol.fif not available");
         }
 
-        QString output = runTool({"--in", bemSolFile, "--verbose"});
-        QVERIFY(!output.isEmpty());
+        std::string output = runTool({"--in", bemSolFile, "--verbose"});
+        MNE_VERIFY(!output.empty());
         // BEM solution should have solver-related info
-        QVERIFY(output.contains("bem", Qt::CaseInsensitive) ||
-                output.contains("surf", Qt::CaseInsensitive) ||
-                output.contains("sol", Qt::CaseInsensitive));
+        MNE_VERIFY(mne::to_lower(output).contains("bem") ||
+                   mne::to_lower(output).contains("surf") ||
+                   mne::to_lower(output).contains("sol"));
     }
 
     //=========================================================================================================
@@ -387,35 +388,35 @@ private slots:
 
     void testJsonContents()
     {
-        const QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile)) {
-            QSKIP("sample_audvis_trunc_raw.fif not available");
+        const std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile))) {
+            MNE_SKIP("sample_audvis_trunc_raw.fif not available");
         }
-        QJsonObject out;
-        QJsonObject err;
-        QCOMPARE(runJson({"--in", rawFile, "--json"}, out, err), 0);
-        QCOMPARE(out["file"].toString(), rawFile);
+        mne::JSONObject out;
+        mne::JSONObject err;
+        MNE_COMPARE(runJson({"--in", rawFile, "--json"}, out, err), 0);
+        MNE_COMPARE(out["file"].to_std_string(), rawFile);
         // Every entry of the directory but the end of directory is a tag or a block start or end
-        QCOMPARE(countEntries(out), out["entries"].toInteger() - 1);
+        MNE_COMPARE(countEntries(out), out["entries"].to_integer() - 1);
 
-        const QJsonArray top = out["tags"].toArray();
-        QCOMPARE(top.size(), 4);
-        QCOMPARE(top[0].toObject()["kind"].toInt(), 100);
-        QCOMPARE(top[0].toObject()["name"].toString(), QString("file ID"));
+        const mne::JSONArray top = out["tags"].to_array();
+        MNE_COMPARE(top.size(), 4);
+        MNE_COMPARE(top[0].to_object()["kind"].to_int(), 100);
+        MNE_COMPARE(top[0].to_object()["name"].to_std_string(), std::string("file ID"));
 
-        const QJsonArray blocks = out["blocks"].toArray();
-        QCOMPARE(blocks.size(), 1);
-        QCOMPARE(blocks[0].toObject()["block"].toInt(), 100);
-        QCOMPARE(blocks[0].toObject()["name"].toString(), QString("measurement"));
-        const QJsonObject info = findBlock(out, 101);
-        QCOMPARE(info["name"].toString(), QString("meas. info"));
-        const QJsonObject chs = findTags(info, 203);
-        QCOMPARE(chs["count"].toInt(), 376);
-        QCOMPARE(chs["bytes"].toInt(), 376 * 96);
-        QVERIFY(!chs.contains("value"));
-        QCOMPARE(findTags(findBlock(out, 107), 213)["count"].toInt(), 146);
-        QCOMPARE(findBlock(findBlock(out, 108), 110)["tags"].toArray().size(), 4);
-        QCOMPARE(findBlock(out, 313)["blocks"].toArray().size(), 4);
+        const mne::JSONArray blocks = out["blocks"].to_array();
+        MNE_COMPARE(blocks.size(), 1);
+        MNE_COMPARE(blocks[0].to_object()["block"].to_int(), 100);
+        MNE_COMPARE(blocks[0].to_object()["name"].to_std_string(), std::string("measurement"));
+        const mne::JSONObject info = findBlock(out, 101);
+        MNE_COMPARE(info["name"].to_std_string(), std::string("meas. info"));
+        const mne::JSONObject chs = findTags(info, 203);
+        MNE_COMPARE(chs["count"].to_int(), 376);
+        MNE_COMPARE(chs["bytes"].to_int(), 376 * 96);
+        MNE_VERIFY(!chs.contains("value"));
+        MNE_COMPARE(findTags(findBlock(out, 107), 213)["count"].to_int(), 146);
+        MNE_COMPARE(findBlock(findBlock(out, 108), 110)["tags"].to_array().size(), 4);
+        MNE_COMPARE(findBlock(out, 313)["blocks"].to_array().size(), 4);
     }
 
     //=========================================================================================================
@@ -424,35 +425,35 @@ private slots:
 
     void testJsonVerboseValues()
     {
-        const QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile)) {
-            QSKIP("sample_audvis_trunc_raw.fif not available");
+        const std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile))) {
+            MNE_SKIP("sample_audvis_trunc_raw.fif not available");
         }
-        QJsonObject out;
-        QJsonObject err;
-        QCOMPARE(runJson({"--in", rawFile, "--json", "--verbose"}, out, err), 0);
-        const QJsonObject info = findBlock(out, 101);
-        QCOMPARE(findTags(info, 200)["value"].toInt(), 376);
-        QCOMPARE(findTags(info, 201)["value"].toDouble(), double(300.3075f));
-        QCOMPARE(findTags(info, 219)["value"].toDouble(), 80.0);
+        mne::JSONObject out;
+        mne::JSONObject err;
+        MNE_COMPARE(runJson({"--in", rawFile, "--json", "--verbose"}, out, err), 0);
+        const mne::JSONObject info = findBlock(out, 101);
+        MNE_COMPARE(findTags(info, 200)["value"].to_int(), 376);
+        MNE_COMPARE(findTags(info, 201)["value"].to_double(), double(300.3075f));
+        MNE_COMPARE(findTags(info, 219)["value"].to_double(), 80.0);
         // Not merged: each channel is its own entry, without a value
-        QCOMPARE(findTags(info, 203)["count"].toInt(), 1);
-        QVERIFY(!findTags(info, 203).contains("value"));
+        MNE_COMPARE(findTags(info, 203)["count"].to_int(), 1);
+        MNE_VERIFY(!findTags(info, 203).contains("value"));
         // Two ints are no single number
-        QVERIFY(!findTags(info, 204).contains("value"));
-        QCOMPARE(findTags(findBlock(out, 108), 113)["value"].toString(), QString("hpi_psd 1.0"));
+        MNE_VERIFY(!findTags(info, 204).contains("value"));
+        MNE_COMPARE(findTags(findBlock(out, 108), 113)["value"].to_std_string(), std::string("hpi_psd 1.0"));
         // A matrix has no value
-        const QJsonObject item = findBlock(out, 314);
-        QVERIFY(!findTags(item, 3415).contains("value"));
-        QCOMPARE(findTags(item, 233)["value"].toString(), QString("PCA-v1"));
+        const mne::JSONObject item = findBlock(out, 314);
+        MNE_VERIFY(!findTags(item, 3415).contains("value"));
+        MNE_COMPARE(findTags(item, 233)["value"].to_std_string(), std::string("PCA-v1"));
         // The 917 characters of the channel names are cut after 80 unless --long
-        const QString names = findTags(item, 3417)["value"].toString();
-        QCOMPARE(names.size(), 83);
-        QVERIFY(names.startsWith("MEG 0111:MEG 0121:"));
-        QVERIFY(names.endsWith("..."));
+        const std::string names = findTags(item, 3417)["value"].to_std_string();
+        MNE_COMPARE(names.size(), 83);
+        MNE_VERIFY(names.starts_with("MEG 0111:MEG 0121:"));
+        MNE_VERIFY(names.ends_with("..."));
 
-        QCOMPARE(runJson({"--in", rawFile, "--json", "--verbose", "--long"}, out, err), 0);
-        QCOMPARE(findTags(findBlock(out, 314), 3417)["value"].toString().size(), 917);
+        MNE_COMPARE(runJson({"--in", rawFile, "--json", "--verbose", "--long"}, out, err), 0);
+        MNE_COMPARE(findTags(findBlock(out, 314), 3417)["value"].to_std_string().size(), 917);
     }
 
     //=========================================================================================================
@@ -461,27 +462,27 @@ private slots:
 
     void testJsonBlocksAndTags()
     {
-        const QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile)) {
-            QSKIP("sample_audvis_trunc_raw.fif not available");
+        const std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile))) {
+            MNE_SKIP("sample_audvis_trunc_raw.fif not available");
         }
-        QJsonObject out;
-        QJsonObject err;
-        QCOMPARE(runJson({"--in", rawFile, "--json", "--blocks"}, out, err), 0);
-        QVERIFY(out["tags"].toArray().isEmpty());
-        QVERIFY(findBlock(out, 101)["tags"].toArray().isEmpty());
-        QCOMPARE(findBlock(out, 313)["blocks"].toArray().size(), 4);
-        QCOMPARE(findBlock(out, 102)["name"].toString(), QString("raw data"));
+        mne::JSONObject out;
+        mne::JSONObject err;
+        MNE_COMPARE(runJson({"--in", rawFile, "--json", "--blocks"}, out, err), 0);
+        MNE_VERIFY(out["tags"].to_array().empty());
+        MNE_VERIFY(findBlock(out, 101)["tags"].to_array().empty());
+        MNE_COMPARE(findBlock(out, 313)["blocks"].to_array().size(), 4);
+        MNE_COMPARE(findBlock(out, 102)["name"].to_std_string(), std::string("raw data"));
 
-        QCOMPARE(runJson({"--in", rawFile, "--json", "--tag", "200", "--tag", "300"}, out, err), 0);
-        QVERIFY(out["tags"].toArray().isEmpty());
-        const QJsonArray infoTags = findBlock(out, 101)["tags"].toArray();
-        QCOMPARE(infoTags.size(), 1);
-        QCOMPARE(infoTags[0].toObject()["kind"].toInt(), 200);
-        const QJsonArray rawTags = findBlock(out, 102)["tags"].toArray();
-        QCOMPARE(rawTags.size(), 1);
-        QCOMPARE(rawTags[0].toObject()["kind"].toInt(), 300);
-        QCOMPARE(rawTags[0].toObject()["count"].toInt(), 2);
+        MNE_COMPARE(runJson({"--in", rawFile, "--json", "--tag", "200", "--tag", "300"}, out, err), 0);
+        MNE_VERIFY(out["tags"].to_array().empty());
+        const mne::JSONArray infoTags = findBlock(out, 101)["tags"].to_array();
+        MNE_COMPARE(infoTags.size(), 1);
+        MNE_COMPARE(infoTags[0].to_object()["kind"].to_int(), 200);
+        const mne::JSONArray rawTags = findBlock(out, 102)["tags"].to_array();
+        MNE_COMPARE(rawTags.size(), 1);
+        MNE_COMPARE(rawTags[0].to_object()["kind"].to_int(), 300);
+        MNE_COMPARE(rawTags[0].to_object()["count"].to_int(), 2);
     }
 
     //=========================================================================================================
@@ -490,11 +491,11 @@ private slots:
 
     void testJsonScalarValues()
     {
-        QTemporaryDir dir;
-        const QString path = dir.filePath("values.fif");
+        mne::TemporaryDirectory dir;
+        const std::string path = mne::utf8_from_path(dir.file_path("values.fif"));
         {
-            auto stream = mne::FIFFStream::start_file(path.toStdString());
-            QVERIFY(stream);
+            auto stream = mne::FIFFStream::start_file(path);
+            MNE_VERIFY(stream);
             stream->start_block(FIFFB_MEAS);
             stream->start_block(FIFFB_MEAS_INFO);
             // The measurement date of the sample data, 2002-12-03 19:01:10 UTC
@@ -512,22 +513,21 @@ private slots:
             stream->end_file();
         }
         // The date is local time, as MNE-C prints it
-        QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
-        environment.insert("TZ", "UTC0");
-        QJsonObject out;
-        QJsonObject err;
-        QCOMPARE(runJson({"--in", path, "--json", "--verbose"}, out, err, environment), 0);
-        const QJsonObject info = findBlock(out, FIFFB_MEAS_INFO);
-        QCOMPARE(findTags(info, FIFF_MEAS_DATE)["value"].toString(), QString("Tue Dec 3 19:01:10 2002"));
-        QCOMPARE(findTags(info, FIFF_SFREQ)["value"].toDouble(), 1000.5);
-        QCOMPARE(findTags(info, FIFF_SFREQ)["type"].toInt(), 5);
-        QVERIFY(!findTags(info, FIFF_HIGHPASS).contains("value"));
-        QCOMPARE(findTags(info, FIFF_HIGHPASS)["bytes"].toInt(), 16);
+        const std::vector<std::pair<std::string, std::string>> environment{{"TZ", "UTC0"}};
+        mne::JSONObject out;
+        mne::JSONObject err;
+        MNE_COMPARE(runJson({"--in", path, "--json", "--verbose"}, out, err, environment), 0);
+        const mne::JSONObject info = findBlock(out, FIFFB_MEAS_INFO);
+        MNE_COMPARE(findTags(info, FIFF_MEAS_DATE)["value"].to_std_string(), std::string("Tue Dec 3 19:01:10 2002"));
+        MNE_COMPARE(findTags(info, FIFF_SFREQ)["value"].to_double(), 1000.5);
+        MNE_COMPARE(findTags(info, FIFF_SFREQ)["type"].to_int(), 5);
+        MNE_VERIFY(!findTags(info, FIFF_HIGHPASS).contains("value"));
+        MNE_COMPARE(findTags(info, FIFF_HIGHPASS)["bytes"].to_int(), 16);
         // Like MNE-C, a text loses its newline and the character after it
-        QCOMPARE(findTags(info, FIFF_COMMENT)["value"].toString(), QString("first lineecond line"));
-        const QJsonObject unknownTag = findTags(info, 31999);
-        QCOMPARE(unknownTag["name"].toString(), QString("Not explained"));
-        QCOMPARE(unknownTag["value"].toInt(), 5);
+        MNE_COMPARE(findTags(info, FIFF_COMMENT)["value"].to_std_string(), std::string("first lineecond line"));
+        const mne::JSONObject unknownTag = findTags(info, 31999);
+        MNE_COMPARE(unknownTag["name"].to_std_string(), std::string("Not explained"));
+        MNE_COMPARE(unknownTag["value"].to_int(), 5);
     }
 
     //=========================================================================================================
@@ -536,31 +536,29 @@ private slots:
 
     void testJsonFileCutShort()
     {
-        const QString rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-        if (!QFile::exists(rawFile)) {
-            QSKIP("sample_audvis_trunc_raw.fif not available");
+        const std::string rawFile = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+        if (!std::filesystem::exists(mne::path_from_utf8(rawFile))) {
+            MNE_SKIP("sample_audvis_trunc_raw.fif not available");
         }
-        QTemporaryDir dir;
-        const QString cut = dir.filePath("cut_raw.fif");
+        mne::TemporaryDirectory dir;
+        const std::string cut = mne::utf8_from_path(dir.file_path("cut_raw.fif"));
         {
-            QFile in(rawFile);
-            QVERIFY(in.open(QIODevice::ReadOnly));
-            QFile file(cut);
-            QVERIFY(file.open(QIODevice::WriteOnly));
-            file.write(in.read(30000));
+            const std::optional<std::string> in = mne::test::read_file(rawFile);
+            MNE_VERIFY(in.has_value());
+            MNE_VERIFY(mne::test::write_file(cut, std::string_view(*in).substr(0, 30000)));
         }
-        QJsonObject out;
-        QJsonObject err;
-        QCOMPARE(runJson({"--in", cut, "--json"}, out, err), 0);
+        mne::JSONObject out;
+        mne::JSONObject err;
+        MNE_COMPARE(runJson({"--in", cut, "--json"}, out, err), 0);
         // The cut falls into the first HPI epoch: the HPI result block is whole, the coil has its number only
-        QCOMPARE(out["blocks"].toArray().size(), 1);
-        QCOMPARE(findBlock(out, 109)["tags"].toArray().size(), 9);
-        const QJsonArray coil = findBlock(findBlock(out, 108), 110)["tags"].toArray();
-        QCOMPARE(coil.size(), 1);
-        QCOMPARE(coil[0].toObject()["kind"].toInt(), 245);
-        QVERIFY(findBlock(out, 102).isEmpty());
+        MNE_COMPARE(out["blocks"].to_array().size(), 1);
+        MNE_COMPARE(findBlock(out, 109)["tags"].to_array().size(), 9);
+        const mne::JSONArray coil = findBlock(findBlock(out, 108), 110)["tags"].to_array();
+        MNE_COMPARE(coil.size(), 1);
+        MNE_COMPARE(coil[0].to_object()["kind"].to_int(), 245);
+        MNE_VERIFY(findBlock(out, 102).empty());
         // Measurement, measurement info, HPI measurement and HPI coil were never closed
-        QCOMPARE(countEntries(out), out["entries"].toInteger() - 1 + 4);
+        MNE_COMPARE(countEntries(out), out["entries"].to_integer() - 1 + 4);
     }
 
     //=========================================================================================================
@@ -569,34 +567,33 @@ private slots:
 
     void testJsonErrors()
     {
-        QJsonObject out;
-        QJsonObject err;
-        QCOMPARE(runJson({"--json"}, out, err), 1);
-        QVERIFY(out.isEmpty());
-        QCOMPARE(err["type"].toString(), QString("error"));
-        QCOMPARE(err["code"].toString(), QString("usage"));
-        QCOMPARE(err["exit_code"].toInt(), 1);
-        QVERIFY(err["message"].toString().contains("--in"));
+        mne::JSONObject out;
+        mne::JSONObject err;
+        MNE_COMPARE(runJson({"--json"}, out, err), 1);
+        MNE_VERIFY(out.empty());
+        MNE_COMPARE(err["type"].to_std_string(), std::string("error"));
+        MNE_COMPARE(err["code"].to_std_string(), std::string("usage"));
+        MNE_COMPARE(err["exit_code"].to_int(), 1);
+        MNE_VERIFY(err["message"].to_std_string().contains("--in"));
 
-        QCOMPARE(runJson({"--json", "--in", "/no/such/file.fif"}, out, err), 1);
-        QVERIFY(out.isEmpty());
-        QCOMPARE(err["code"].toString(), QString("format"));
-        QVERIFY(err["message"].toString().contains("/no/such/file.fif"));
+        MNE_COMPARE(runJson({"--json", "--in", "/no/such/file.fif"}, out, err), 1);
+        MNE_VERIFY(out.empty());
+        MNE_COMPARE(err["code"].to_std_string(), std::string("format"));
+        MNE_VERIFY(err["message"].to_std_string().contains("/no/such/file.fif"));
 
-        QCOMPARE(runJson({"--json", "--in", "a.fif", "extra"}, out, err), 1);
-        QCOMPARE(err["code"].toString(), QString("usage"));
-        QVERIFY(err["message"].toString().contains("extra"));
-        QVERIFY(!err["hint"].toString().isEmpty());
+        MNE_COMPARE(runJson({"--json", "--in", "a.fif", "extra"}, out, err), 1);
+        MNE_COMPARE(err["code"].to_std_string(), std::string("usage"));
+        MNE_VERIFY(err["message"].to_std_string().contains("extra"));
+        MNE_VERIFY(!err["hint"].to_std_string().empty());
 
-        QCOMPARE(runJson({"--json", "--in", "a.fif", "--indent", "wide"}, out, err), 1);
-        QCOMPARE(err["code"].toString(), QString("usage"));
-        QVERIFY(err["message"].toString().contains("wide"));
+        MNE_COMPARE(runJson({"--json", "--in", "a.fif", "--indent", "wide"}, out, err), 1);
+        MNE_COMPARE(err["code"].to_std_string(), std::string("usage"));
+        MNE_VERIFY(err["message"].to_std_string().contains("wide"));
 
-        QCOMPARE(runJson({"--json", "--in", "a.fif", "--tag", "x1"}, out, err), 1);
-        QCOMPARE(err["code"].toString(), QString("usage"));
-        QVERIFY(err["message"].toString().contains("x1"));
+        MNE_COMPARE(runJson({"--json", "--in", "a.fif", "--tag", "x1"}, out, err), 1);
+        MNE_COMPARE(err["code"].to_std_string(), std::string("usage"));
+        MNE_VERIFY(err["message"].to_std_string().contains("x1"));
     }
 };
 
-QTEST_GUILESS_MAIN(TestToolShowFiff)
-#include "test_tool_show_fiff.moc"
+MNE_TEST_MAIN(TestToolShowFiff, MNE_TEST(testNoArgs), MNE_TEST(testShowRawFiff), MNE_TEST(testShowCovFiff), MNE_TEST(testShowBemFiff), MNE_TEST(testShowSourceSpaceFiff), MNE_TEST(testBlocksMode), MNE_TEST(testVerboseMode), MNE_TEST(testTagMode), MNE_TEST(testShowForwardSolutionFiff), MNE_TEST(testShowAveragedFiff), MNE_TEST(testShowTransformFiff), MNE_TEST(testIndentOption), MNE_TEST(testLongStrings), MNE_TEST(testShowBemSolutionFiff), MNE_TEST(testJsonContents), MNE_TEST(testJsonVerboseValues), MNE_TEST(testJsonBlocksAndTags), MNE_TEST(testJsonScalarValues), MNE_TEST(testJsonFileCutShort), MNE_TEST(testJsonErrors))

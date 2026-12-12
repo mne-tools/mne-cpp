@@ -16,19 +16,12 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/mne_test.h"
+#include <mne/base/process.h>
+#include "../common/test_files.h"
 #include <mne/base/raster_image.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QDir>
-#include <QFile>
-#include <QProcess>
-#include <QRegularExpression>
-#include <QTemporaryDir>
-#include <QtTest>
+#include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -37,6 +30,11 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <chrono>
+#include <format>
+#include <regex>
+#include <system_error>
+#include <string>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -47,54 +45,63 @@ using namespace mne;
 namespace
 {
 
+/** The arguments of @p a followed by those of @p b, as QStringList::operator+(). */
+mne::StringList operator+(mne::StringList a, const mne::StringList& b)
+{
+    a.insert(a.end(), b.begin(), b.end());
+    return a;
+}
+
 struct ToolResult
 {
     int exitCode = -1;
-    QString out;
-    QString err;
+    std::string out;
+    std::string err;
 };
 
 /** Process output as text, with Windows line ends (\r\n) as \n. */
-QString outputText(const QByteArray& bytes)
+std::string outputText(std::string text)
 {
-    return QString::fromUtf8(bytes).replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+    for (std::size_t at = text.find("\r\n"); at != std::string::npos; at = text.find("\r\n", at)) {
+        text.erase(at, 1);
+    }
+    return text;
 }
 
-QString toolPath()
+std::string toolPath()
 {
-    return QCoreApplication::applicationDirPath() + QStringLiteral("/../bin/mne_screenshot_regression");
+    return mne::utf8_from_path(mne::executable_dir()) + std::string("/../bin/mne_screenshot_regression");
 }
 
-QString fixtures()
+std::string fixtures()
 {
-    return QStringLiteral(MNE_SCREENSHOT_FIXTURES);
+    return std::string(MNE_SCREENSHOT_FIXTURES);
 }
 
-ToolResult runTool(const QStringList& arguments)
+ToolResult runTool(const mne::StringList& arguments)
 {
-    QProcess process;
-    process.start(toolPath(), arguments);
+    mne::ProcessOptions options;
+    options.timeout = std::chrono::milliseconds(60000);
+    const mne::ProcessResult process = mne::run_process(mne::path_from_utf8(toolPath()), arguments, options);
     ToolResult result;
-    if (!process.waitForFinished(60000)) {
-        process.kill();
-        process.waitForFinished();
-        result.err = QStringLiteral("timed out");
+    if (process.timed_out) {
+        result.err = std::string("timed out");
         return result;
     }
-    result.exitCode = process.exitStatus() == QProcess::NormalExit ? process.exitCode() : -1;
-    result.out = outputText(process.readAllStandardOutput());
-    result.err = outputText(process.readAllStandardError());
+    result.exitCode = process.started && !process.crashed ? process.exit_code : -1;
+    result.out = outputText(process.std_out);
+    result.err = outputText(process.std_err);
     return result;
 }
 
 /** The software rendering of the fixture subject, compared against @p ref with @p tolerance if given. */
-ToolResult render(const QString& subjectsDir, const QString& out, const QString& ref = {}, const QString& tolerance = {})
+ToolResult render(const std::string& subjectsDir, const std::string& out, const std::string& ref = {}, const std::string& tolerance = {})
 {
-    QStringList arguments = {QStringLiteral("--renderer"), QStringLiteral("software"), QStringLiteral("--subjects-dir"), subjectsDir,
-                             QStringLiteral("--subject"), QStringLiteral("tiny"), QStringLiteral("--width"), QStringLiteral("320"),
-                             QStringLiteral("--height"), QStringLiteral("240"), QStringLiteral("--out"), out};
-    if (!ref.isEmpty()) {
-        arguments << QStringLiteral("--ref") << ref << QStringLiteral("--tolerance") << tolerance;
+    mne::StringList arguments = {std::string("--renderer"), std::string("software"), std::string("--subjects-dir"), subjectsDir,
+                                 std::string("--subject"), std::string("tiny"), std::string("--width"), std::string("320"),
+                                 std::string("--height"), std::string("240"), std::string("--out"), out};
+    if (!ref.empty()) {
+        arguments.insert(arguments.end(), {std::string("--ref"), ref, std::string("--tolerance"), tolerance});
     }
     return runTool(arguments);
 }
@@ -102,8 +109,9 @@ ToolResult render(const QString& subjectsDir, const QString& out, const QString&
 /** The RMSE the tool reports, from its log; NaN if it reports none. */
 double reportedRmse(const ToolResult& result)
 {
-    const QRegularExpressionMatch match = QRegularExpression(QStringLiteral("RMSE: ([0-9.eE+-]+) \\(tolerance")).match(result.out + result.err);
-    return match.hasMatch() ? match.captured(1).toDouble() : std::nan("");
+    const std::string log = result.out + result.err;
+    std::smatch match;
+    return std::regex_search(log, match, std::regex("RMSE: ([0-9.eE+-]+) \\(tolerance")) ? mne::to_double(match.str(1)).value_or(0.0) : std::nan("");
 }
 
 /**
@@ -126,9 +134,9 @@ double expectedRmse(const RasterImage& a, const RasterImage& b)
     return std::sqrt(sum / (4.0 * a.width() * a.height())) / 255.0;
 }
 
-std::filesystem::path path(const QString& file)
+std::filesystem::path path(const std::string& file)
 {
-    return std::filesystem::path(file.toStdU16String());
+    return mne::path_from_utf8(file);
 }
 
 } // namespace
@@ -137,11 +145,9 @@ std::filesystem::path path(const QString& file)
 /**
  * Runs the built mne_screenshot_regression next to the test binaries on a small FreeSurfer subject.
  */
-class TestToolScreenshotRegression : public QObject
+class TestToolScreenshotRegression
 {
-    Q_OBJECT
-
-private slots:
+public:
     void initTestCase();
     void usageErrors();
     void softwareRenderMatchesGolden();
@@ -152,49 +158,49 @@ private slots:
     void brainViewRenders();
 
 private:
-    QTemporaryDir m_dir;
-    QString m_shot;
+    mne::TemporaryDirectory m_dir;
+    std::string m_shot;
 };
 
 //=============================================================================================================
 
 void TestToolScreenshotRegression::initTestCase()
 {
-    if (!QFile::exists(toolPath()) && !QFile::exists(toolPath() + QStringLiteral(".exe"))) {
-        QSKIP("mne_screenshot_regression was not built");
+    if (!std::filesystem::exists(mne::path_from_utf8(toolPath())) && !std::filesystem::exists(mne::path_from_utf8(toolPath() + std::string(".exe")))) {
+        MNE_SKIP("mne_screenshot_regression was not built");
     }
-    QVERIFY(m_dir.isValid());
-    m_shot = m_dir.filePath(QStringLiteral("shot.png"));
-    const ToolResult shot = render(fixtures() + QStringLiteral("/subjects"), m_shot);
-    QVERIFY2(shot.exitCode == 0, qPrintable(shot.out + shot.err));
+    MNE_VERIFY(m_dir.is_valid());
+    m_shot = mne::utf8_from_path(m_dir.file_path("shot.png"));
+    const ToolResult shot = render(fixtures() + std::string("/subjects"), m_shot);
+    MNE_VERIFY2(shot.exitCode == 0, (shot.out + shot.err));
 }
 
 //=============================================================================================================
 
 void TestToolScreenshotRegression::usageErrors()
 {
-    const QString subjects = fixtures() + QStringLiteral("/subjects");
-    const QString out = m_dir.filePath(QStringLiteral("usage.png"));
-    const ToolResult noSubjects = runTool({QStringLiteral("--renderer"), QStringLiteral("software"), QStringLiteral("--out"), out});
-    QCOMPARE(noSubjects.exitCode, 1);
-    QVERIFY2(noSubjects.err.contains(QStringLiteral("--subjects-dir")), qPrintable(noSubjects.err));
-    const ToolResult width = runTool({QStringLiteral("--subjects-dir"), subjects, QStringLiteral("--subject"), QStringLiteral("tiny"),
-                                      QStringLiteral("--width"), QStringLiteral("0"), QStringLiteral("--out"), out});
-    QCOMPARE(width.exitCode, 1);
-    QVERIFY2(width.err.contains(QStringLiteral("--width")), qPrintable(width.err));
-    const ToolResult height = runTool({QStringLiteral("--subjects-dir"), subjects, QStringLiteral("--subject"), QStringLiteral("tiny"),
-                                       QStringLiteral("--renderer"), QStringLiteral("software"), QStringLiteral("--height"), QStringLiteral("tall"),
-                                       QStringLiteral("--out"), out});
-    QCOMPARE(height.exitCode, 1);
-    QVERIFY2(height.err.contains(QStringLiteral("--height")), qPrintable(height.err));
-    const ToolResult renderer = runTool({QStringLiteral("--subjects-dir"), subjects, QStringLiteral("--renderer"), QStringLiteral("vulkan")});
-    QCOMPARE(renderer.exitCode, 1);
-    QVERIFY2(renderer.err.contains(QStringLiteral("vulkan")), qPrintable(renderer.err));
-    const ToolResult nobody = runTool({QStringLiteral("--subjects-dir"), subjects, QStringLiteral("--subject"), QStringLiteral("nobody"),
-                                       QStringLiteral("--renderer"), QStringLiteral("software"), QStringLiteral("--out"), out});
-    QCOMPARE(nobody.exitCode, 1);
-    QVERIFY2(nobody.err.contains(QStringLiteral("No surfaces found")), qPrintable(nobody.err));
-    QVERIFY(!QFile::exists(out));
+    const std::string subjects = fixtures() + std::string("/subjects");
+    const std::string out = mne::utf8_from_path(m_dir.file_path("usage.png"));
+    const ToolResult noSubjects = runTool({std::string("--renderer"), std::string("software"), std::string("--out"), out});
+    MNE_COMPARE(noSubjects.exitCode, 1);
+    MNE_VERIFY2(noSubjects.err.contains(std::string("--subjects-dir")), noSubjects.err);
+    const ToolResult width = runTool({std::string("--subjects-dir"), subjects, std::string("--subject"), std::string("tiny"),
+                                      std::string("--width"), std::string("0"), std::string("--out"), out});
+    MNE_COMPARE(width.exitCode, 1);
+    MNE_VERIFY2(width.err.contains(std::string("--width")), width.err);
+    const ToolResult height = runTool({std::string("--subjects-dir"), subjects, std::string("--subject"), std::string("tiny"),
+                                       std::string("--renderer"), std::string("software"), std::string("--height"), std::string("tall"),
+                                       std::string("--out"), out});
+    MNE_COMPARE(height.exitCode, 1);
+    MNE_VERIFY2(height.err.contains(std::string("--height")), height.err);
+    const ToolResult renderer = runTool({std::string("--subjects-dir"), subjects, std::string("--renderer"), std::string("vulkan")});
+    MNE_COMPARE(renderer.exitCode, 1);
+    MNE_VERIFY2(renderer.err.contains(std::string("vulkan")), renderer.err);
+    const ToolResult nobody = runTool({std::string("--subjects-dir"), subjects, std::string("--subject"), std::string("nobody"),
+                                       std::string("--renderer"), std::string("software"), std::string("--out"), out});
+    MNE_COMPARE(nobody.exitCode, 1);
+    MNE_VERIFY2(nobody.err.contains(std::string("No surfaces found")), nobody.err);
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(out)));
 }
 
 //=============================================================================================================
@@ -202,9 +208,9 @@ void TestToolScreenshotRegression::usageErrors()
 void TestToolScreenshotRegression::softwareRenderMatchesGolden()
 {
     const auto shot = RasterImage::load_png(path(m_shot));
-    QVERIFY(shot.has_value());
-    QCOMPARE(shot->width(), 320);
-    QCOMPARE(shot->height(), 240);
+    MNE_VERIFY(shot.has_value());
+    MNE_COMPARE(shot->width(), 320);
+    MNE_COMPARE(shot->height(), 240);
     // Two lit hemispheres on the black background of the brain view
     int lit = 0;
     for (int y = 0; y < shot->height(); ++y) {
@@ -212,23 +218,23 @@ void TestToolScreenshotRegression::softwareRenderMatchesGolden()
             lit += shot->pixel(x, y) == RGB{0, 0, 0} ? 0 : 1;
         }
     }
-    QVERIFY2(lit > 320 * 240 / 10 && lit < 320 * 240 * 9 / 10, qPrintable(QString::number(lit)));
-    QVERIFY(shot->pixel(0, 0) == (RGB{0, 0, 0}));
+    MNE_VERIFY2(lit > 320 * 240 / 10 && lit < 320 * 240 * 9 / 10, std::format("{}", lit));
+    MNE_VERIFY(shot->pixel(0, 0) == (RGB{0, 0, 0}));
 
     // The committed golden, with a tolerance for the floating-point differences between compilers
-    const ToolResult golden = render(fixtures() + QStringLiteral("/subjects"), m_dir.filePath(QStringLiteral("golden_run.png")),
-                                     fixtures() + QStringLiteral("/golden_software.png"), QStringLiteral("0.02"));
-    QVERIFY2(golden.exitCode == 0, qPrintable(golden.out + golden.err));
-    QVERIFY2(golden.out.contains(QStringLiteral("PASS")), qPrintable(golden.out));
-    const auto goldenImage = RasterImage::load_png(path(fixtures() + QStringLiteral("/golden_software.png")));
-    QVERIFY(goldenImage.has_value());
-    QVERIFY(std::abs(reportedRmse(golden) - expectedRmse(*goldenImage, *shot)) <= 1e-9);
+    const ToolResult golden = render(fixtures() + std::string("/subjects"), mne::utf8_from_path(m_dir.file_path("golden_run.png")),
+                                     fixtures() + std::string("/golden_software.png"), std::string("0.02"));
+    MNE_VERIFY2(golden.exitCode == 0, (golden.out + golden.err));
+    MNE_VERIFY2(golden.out.contains(std::string("PASS")), golden.out);
+    const auto goldenImage = RasterImage::load_png(path(fixtures() + std::string("/golden_software.png")));
+    MNE_VERIFY(goldenImage.has_value());
+    MNE_VERIFY(std::abs(reportedRmse(golden) - expectedRmse(*goldenImage, *shot)) <= 1e-9);
 
     // The software renderer is deterministic: a second rendering is identical
-    const ToolResult again = render(fixtures() + QStringLiteral("/subjects"), m_dir.filePath(QStringLiteral("again.png")), m_shot,
-                                    QStringLiteral("0"));
-    QVERIFY2(again.exitCode == 0, qPrintable(again.out + again.err));
-    QCOMPARE(reportedRmse(again), 0.0);
+    const ToolResult again = render(fixtures() + std::string("/subjects"), mne::utf8_from_path(m_dir.file_path("again.png")), m_shot,
+                                    std::string("0"));
+    MNE_VERIFY2(again.exitCode == 0, (again.out + again.err));
+    MNE_COMPARE(reportedRmse(again), 0.0);
 }
 
 //=============================================================================================================
@@ -236,7 +242,7 @@ void TestToolScreenshotRegression::softwareRenderMatchesGolden()
 void TestToolScreenshotRegression::deliberateMismatchesFail()
 {
     auto image = RasterImage::load_png(path(m_shot));
-    QVERIFY(image.has_value());
+    MNE_VERIFY(image.has_value());
     const RasterImage original = *image;
     // Invert a block that covers background and brain
     for (int y = 100; y < 140; ++y) {
@@ -245,46 +251,43 @@ void TestToolScreenshotRegression::deliberateMismatchesFail()
             image->set_pixel(x, y, RGB{static_cast<std::uint8_t>(255 - c.r), static_cast<std::uint8_t>(255 - c.g), static_cast<std::uint8_t>(255 - c.b)});
         }
     }
-    const QString changed = m_dir.filePath(QStringLiteral("changed.png"));
-    QVERIFY(image->save_png(path(changed)).has_value());
+    const std::string changed = mne::utf8_from_path(m_dir.file_path("changed.png"));
+    MNE_VERIFY(image->save_png(path(changed)).has_value());
     const double expected = expectedRmse(original, *image);
-    QVERIFY(expected > 0.05);
+    MNE_VERIFY(expected > 0.05);
 
-    const QString out = m_dir.filePath(QStringLiteral("mismatch.png"));
-    const ToolResult strict = render(fixtures() + QStringLiteral("/subjects"), out, changed, QString::number(expected * 0.999, 'g', 17));
-    QCOMPARE(strict.exitCode, 1);
-    QVERIFY2(strict.err.contains(QStringLiteral("FAIL")), qPrintable(strict.err));
-    QVERIFY2(std::abs(reportedRmse(strict) - expected) <= 1e-9 * expected, qPrintable(strict.out + strict.err));
-    const ToolResult lenient = render(fixtures() + QStringLiteral("/subjects"), out, changed, QString::number(expected * 1.001, 'g', 17));
-    QVERIFY2(lenient.exitCode == 0, qPrintable(lenient.out + lenient.err));
-    QVERIFY(lenient.out.contains(QStringLiteral("PASS")));
+    const std::string out = mne::utf8_from_path(m_dir.file_path("mismatch.png"));
+    const ToolResult strict = render(fixtures() + std::string("/subjects"), out, changed, mne::format_number(expected * 0.999, 'g', 17));
+    MNE_COMPARE(strict.exitCode, 1);
+    MNE_VERIFY2(strict.err.contains(std::string("FAIL")), strict.err);
+    MNE_VERIFY2(std::abs(reportedRmse(strict) - expected) <= 1e-9 * expected, (strict.out + strict.err));
+    const ToolResult lenient = render(fixtures() + std::string("/subjects"), out, changed, mne::format_number(expected * 1.001, 'g', 17));
+    MNE_VERIFY2(lenient.exitCode == 0, (lenient.out + lenient.err));
+    MNE_VERIFY(lenient.out.contains(std::string("PASS")));
 
     // Images of different sizes differ by 1, the largest RMSE; only a tolerance of 1 accepts them
-    const QString smaller = m_dir.filePath(QStringLiteral("smaller.png"));
-    QVERIFY(RasterImage(160, 120, RGB{0, 0, 0}).save_png(path(smaller)).has_value());
-    const ToolResult size = render(fixtures() + QStringLiteral("/subjects"), out, smaller, QStringLiteral("0.99"));
-    QCOMPARE(size.exitCode, 1);
-    QCOMPARE(reportedRmse(size), 1.0);
-    QCOMPARE(render(fixtures() + QStringLiteral("/subjects"), out, smaller, QStringLiteral("1")).exitCode, 0);
+    const std::string smaller = mne::utf8_from_path(m_dir.file_path("smaller.png"));
+    MNE_VERIFY(RasterImage(160, 120, RGB{0, 0, 0}).save_png(path(smaller)).has_value());
+    const ToolResult size = render(fixtures() + std::string("/subjects"), out, smaller, std::string("0.99"));
+    MNE_COMPARE(size.exitCode, 1);
+    MNE_COMPARE(reportedRmse(size), 1.0);
+    MNE_COMPARE(render(fixtures() + std::string("/subjects"), out, smaller, std::string("1")).exitCode, 0);
 }
 
 //=============================================================================================================
 
 void TestToolScreenshotRegression::unreadableReferencesFail()
 {
-    const QString out = m_dir.filePath(QStringLiteral("unreadable.png"));
-    const ToolResult missing = render(fixtures() + QStringLiteral("/subjects"), out, m_dir.filePath(QStringLiteral("missing.png")),
-                                      QStringLiteral("0.01"));
-    QCOMPARE(missing.exitCode, 1);
-    QVERIFY2(missing.err.contains(QStringLiteral("cannot load reference image")), qPrintable(missing.err));
-    const QString text = m_dir.filePath(QStringLiteral("text.png"));
-    QFile file(text);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    file.write("not a png");
-    file.close();
-    const ToolResult notPng = render(fixtures() + QStringLiteral("/subjects"), out, text, QStringLiteral("0.01"));
-    QCOMPARE(notPng.exitCode, 1);
-    QVERIFY2(notPng.err.contains(QStringLiteral("cannot load reference image")), qPrintable(notPng.err));
+    const std::string out = mne::utf8_from_path(m_dir.file_path("unreadable.png"));
+    const ToolResult missing = render(fixtures() + std::string("/subjects"), out, mne::utf8_from_path(m_dir.file_path("missing.png")),
+                                      std::string("0.01"));
+    MNE_COMPARE(missing.exitCode, 1);
+    MNE_VERIFY2(missing.err.contains(std::string("cannot load reference image")), missing.err);
+    const std::string text = mne::utf8_from_path(m_dir.file_path("text.png"));
+    MNE_VERIFY(mne::test::write_file(text, "not a png"));
+    const ToolResult notPng = render(fixtures() + std::string("/subjects"), out, text, std::string("0.01"));
+    MNE_COMPARE(notPng.exitCode, 1);
+    MNE_VERIFY2(notPng.err.contains(std::string("cannot load reference image")), notPng.err);
 }
 
 //=============================================================================================================
@@ -292,15 +295,15 @@ void TestToolScreenshotRegression::unreadableReferencesFail()
 void TestToolScreenshotRegression::renderWithoutAnnotationOrRightHemisphere()
 {
     // A subject with only the left white surface and no labels still renders, and differs from the full one
-    QVERIFY(QDir(m_dir.path()).mkpath(QStringLiteral("subjects/tiny/surf")));
-    QVERIFY(QFile::copy(fixtures() + QStringLiteral("/subjects/tiny/surf/lh.white"), m_dir.filePath(QStringLiteral("subjects/tiny/surf/lh.white"))));
-    const ToolResult left = render(m_dir.filePath(QStringLiteral("subjects")), m_dir.filePath(QStringLiteral("left.png")), m_shot,
-                                   QStringLiteral("0"));
-    QCOMPARE(left.exitCode, 1);
-    QVERIFY2(reportedRmse(left) > 0.0, qPrintable(left.out + left.err));
-    const auto image = RasterImage::load_png(path(m_dir.filePath(QStringLiteral("left.png"))));
-    QVERIFY(image.has_value());
-    QCOMPARE(image->width(), 320);
+    MNE_VERIFY(mne::test::make_path(m_dir.file_path("subjects/tiny/surf")));
+    MNE_VERIFY(mne::test::copy_file(fixtures() + std::string("/subjects/tiny/surf/lh.white"), mne::utf8_from_path(m_dir.file_path("subjects/tiny/surf/lh.white"))));
+    const ToolResult left = render(mne::utf8_from_path(m_dir.file_path("subjects")), mne::utf8_from_path(m_dir.file_path("left.png")), m_shot,
+                                   std::string("0"));
+    MNE_COMPARE(left.exitCode, 1);
+    MNE_VERIFY2(reportedRmse(left) > 0.0, (left.out + left.err));
+    const auto image = RasterImage::load_png(path(mne::utf8_from_path(m_dir.file_path("left.png"))));
+    MNE_VERIFY(image.has_value());
+    MNE_COMPARE(image->width(), 320);
 }
 
 //=============================================================================================================
@@ -308,13 +311,11 @@ void TestToolScreenshotRegression::renderWithoutAnnotationOrRightHemisphere()
 void TestToolScreenshotRegression::unwritableOutputFails()
 {
     // The parent of the output is a regular file
-    const QString blocker = m_dir.filePath(QStringLiteral("blocker"));
-    QFile file(blocker);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    file.close();
-    const ToolResult result = render(fixtures() + QStringLiteral("/subjects"), blocker + QStringLiteral("/shot.png"));
-    QCOMPARE(result.exitCode, 1);
-    QVERIFY2(result.err.contains(QStringLiteral("cannot write")), qPrintable(result.err));
+    const std::string blocker = mne::utf8_from_path(m_dir.file_path("blocker"));
+    MNE_VERIFY(mne::test::write_file(blocker, ""));
+    const ToolResult result = render(fixtures() + std::string("/subjects"), blocker + std::string("/shot.png"));
+    MNE_COMPARE(result.exitCode, 1);
+    MNE_VERIFY2(result.err.contains(std::string("cannot write")), result.err);
 }
 
 //=============================================================================================================
@@ -323,33 +324,32 @@ void TestToolScreenshotRegression::brainViewRenders()
 {
     // The brain view (BrainSceneView) renders on the CPU, so it needs no GPU, window system or toolkit: the default
     // renderer writes two lit hemispheres of the requested size, and does so deterministically
-    const QStringList scene = {QStringLiteral("--subjects-dir"), fixtures() + QStringLiteral("/subjects"), QStringLiteral("--subject"),
-                               QStringLiteral("tiny"), QStringLiteral("--width"), QStringLiteral("320"), QStringLiteral("--height"),
-                               QStringLiteral("240")};
-    const QString out = m_dir.filePath(QStringLiteral("brain_view.png"));
-    const ToolResult result = runTool(scene + QStringList{QStringLiteral("--out"), out});
-    QVERIFY2(result.exitCode == 0, qPrintable(result.out + result.err));
+    const mne::StringList scene = {std::string("--subjects-dir"), fixtures() + std::string("/subjects"), std::string("--subject"),
+                                   std::string("tiny"), std::string("--width"), std::string("320"), std::string("--height"),
+                                   std::string("240")};
+    const std::string out = mne::utf8_from_path(m_dir.file_path("brain_view.png"));
+    const ToolResult result = runTool(scene + mne::StringList{std::string("--out"), out});
+    MNE_VERIFY2(result.exitCode == 0, (result.out + result.err));
     const auto image = RasterImage::load_png(path(out));
-    QVERIFY(image.has_value());
-    QCOMPARE(image->width(), 320);
-    QCOMPARE(image->height(), 240);
+    MNE_VERIFY(image.has_value());
+    MNE_COMPARE(image->width(), 320);
+    MNE_COMPARE(image->height(), 240);
     int lit = 0;
     for (int y = 0; y < image->height(); ++y) {
         for (int x = 0; x < image->width(); ++x) {
             lit += image->pixel(x, y) == RGB{0, 0, 0} ? 0 : 1;
         }
     }
-    QVERIFY2(lit > 320 * 240 / 20 && lit < 320 * 240 * 9 / 10, qPrintable(QString::number(lit)));
+    MNE_VERIFY2(lit > 320 * 240 / 20 && lit < 320 * 240 * 9 / 10, std::format("{}", lit));
 
     // "qt", the former name of this renderer, is an alias of "view"
-    const ToolResult alias = runTool(scene + QStringList{QStringLiteral("--renderer"), QStringLiteral("qt"), QStringLiteral("--out"), m_dir.filePath(QStringLiteral("brain_view_qt.png")), QStringLiteral("--ref"), out, QStringLiteral("--tolerance"), QStringLiteral("0")});
-    QVERIFY2(alias.exitCode == 0, qPrintable(alias.out + alias.err));
-    QCOMPARE(reportedRmse(alias), 0.0);
+    const ToolResult alias = runTool(scene + mne::StringList{std::string("--renderer"), std::string("qt"), std::string("--out"), mne::utf8_from_path(m_dir.file_path("brain_view_qt.png")), std::string("--ref"), out, std::string("--tolerance"), std::string("0")});
+    MNE_VERIFY2(alias.exitCode == 0, (alias.out + alias.err));
+    MNE_COMPARE(reportedRmse(alias), 0.0);
 }
 
 //=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestToolScreenshotRegression)
-#include "test_tool_screenshot_regression.moc"
+MNE_TEST_MAIN(TestToolScreenshotRegression, MNE_TEST(usageErrors), MNE_TEST(softwareRenderMatchesGolden), MNE_TEST(deliberateMismatchesFail), MNE_TEST(unreadableReferencesFail), MNE_TEST(renderWithoutAnnotationOrRightHemisphere), MNE_TEST(unwritableOutputFails), MNE_TEST(brainViewRenders))

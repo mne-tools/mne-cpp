@@ -26,20 +26,27 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/mne_test.h"
+#include <mne/base/process.h>
+#include "../common/test_files.h"
 #include "../common/freesurfer_stub.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/fs/freesurfer_surface.h>
+#include <mne/base/temporary_directory.h>
 
 //=============================================================================================================
-// QT INCLUDES
+// STL INCLUDES
 //=============================================================================================================
 
-#include <QtTest>
-#include <QProcess>
-#include <QFile>
-#include <QDir>
-#include <QTemporaryDir>
+#include <format>
+#include <vector>
+#include <string>
+#include <filesystem>
+#include <chrono>
+#include <cstdint>
+#include <system_error>
+#include <string_view>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -52,14 +59,12 @@
  *
  * @brief Integration tests for the mne_flash_bem application.
  */
-class TestMneFlashBem : public QObject
+class TestMneFlashBem
 {
-    Q_OBJECT
-
 public:
     TestMneFlashBem();
 
-private slots:
+public:
     void initTestCase();
 
     void testHelp();
@@ -76,19 +81,19 @@ private slots:
     void cleanupTestCase();
 
 private:
-    QString findApplication();
+    std::string findApplication();
     bool hasFreeSurfer();
-    QString makeSubject(const QString& subjectsDir, const QString& subject, bool withBrain = true);
-    int runStubbed(const FreeSurferStub& stub, const QString& subjectsDir, const QStringList& args,
-                   const QString& fail = QString(), const QString& omit = QString(), const QString& mneBinDir = QString());
-    void compareSurfaces(const QString& bemFlashDir);
+    std::string makeSubject(const std::string& subjectsDir, const std::string& subject, bool withBrain = true);
+    int runStubbed(const FreeSurferStub& stub, const std::string& subjectsDir, const mne::StringList& args,
+                   const std::string& fail = std::string(), const std::string& omit = std::string(), const std::string& mneBinDir = std::string());
+    void compareSurfaces(const std::string& bemFlashDir);
 
-    QString m_sAppPath;          /**< Path to the mne_flash_bem executable. */
-    bool m_bAppAvailable;        /**< Whether the app is found. */
-    bool m_bFreeSurferAvailable; /**< Whether FreeSurfer is installed. */
-    QString m_sFreeSurferHome;   /**< Path to FreeSurfer home. */
-    QTemporaryDir m_tempDir;     /**< Temporary directory for test output. */
-    QString m_sLastOutput;       /**< Standard output and error of the last runStubbed(). */
+    std::string m_sAppPath;            /**< Path to the mne_flash_bem executable. */
+    bool m_bAppAvailable;              /**< Whether the app is found. */
+    bool m_bFreeSurferAvailable;       /**< Whether FreeSurfer is installed. */
+    std::string m_sFreeSurferHome;     /**< Path to FreeSurfer home. */
+    mne::TemporaryDirectory m_tempDir; /**< Temporary directory for test output. */
+    std::string m_sLastOutput;         /**< Standard output and error of the last runStubbed(). */
 };
 
 //=============================================================================================================
@@ -101,39 +106,38 @@ TestMneFlashBem::TestMneFlashBem()
 
 //=============================================================================================================
 
-QString TestMneFlashBem::findApplication()
+std::string TestMneFlashBem::findApplication()
 {
-    QString appDir = QCoreApplication::applicationDirPath();
+    std::string appDir = mne::utf8_from_path(mne::executable_dir());
 
-    QStringList candidates;
-#ifdef Q_OS_WIN
-    candidates << appDir + "/../apps/mne_flash_bem.exe"
-               << appDir + "/mne_flash_bem.exe"
-               << appDir + "/../bin/mne_flash_bem.exe";
+    mne::StringList candidates;
+#ifdef _WIN32
+    candidates.push_back(appDir + "/../apps/mne_flash_bem.exe");
+    candidates.push_back(appDir + "/mne_flash_bem.exe");
+    candidates.push_back(appDir + "/../bin/mne_flash_bem.exe");
 #else
-    candidates << appDir + "/../apps/mne_flash_bem"
-               << appDir + "/mne_flash_bem"
-               << appDir + "/../bin/mne_flash_bem";
+    candidates.push_back(appDir + "/../apps/mne_flash_bem");
+    candidates.push_back(appDir + "/mne_flash_bem");
+    candidates.push_back(appDir + "/../bin/mne_flash_bem");
 #endif
 
-    for (const QString& path : candidates) {
-        QFileInfo fi(path);
-        if (fi.exists() && fi.isExecutable()) {
-            return fi.canonicalFilePath();
+    for (const std::string& path : candidates) {
+        std::error_code fiError;
+        if (std::filesystem::is_regular_file(mne::path_from_utf8(path), fiError)) {
+            return mne::utf8_from_path(std::filesystem::canonical(mne::path_from_utf8(path), fiError));
         }
     }
 
-    return QString();
+    return std::string();
 }
 
 //=============================================================================================================
 
 bool TestMneFlashBem::hasFreeSurfer()
 {
-    m_sFreeSurferHome = qEnvironmentVariable("FREESURFER_HOME");
-    if (!m_sFreeSurferHome.isEmpty()) {
-        QFileInfo fi(m_sFreeSurferHome + "/bin/mri_convert");
-        return fi.exists() && fi.isExecutable();
+    m_sFreeSurferHome = mne::test::environment_variable("FREESURFER_HOME");
+    if (!m_sFreeSurferHome.empty()) {
+        return std::filesystem::is_regular_file(mne::path_from_utf8(m_sFreeSurferHome + "/bin/mri_convert"));
     }
     return false;
 }
@@ -142,19 +146,19 @@ bool TestMneFlashBem::hasFreeSurfer()
 
 void TestMneFlashBem::initTestCase()
 {
-    QVERIFY(m_tempDir.isValid());
+    MNE_VERIFY(m_tempDir.is_valid());
 
     m_sAppPath = findApplication();
-    m_bAppAvailable = !m_sAppPath.isEmpty();
+    m_bAppAvailable = !m_sAppPath.empty();
     if (m_bAppAvailable) {
-        mne::Log::debug("Application found at {}", m_sAppPath.toStdString());
+        mne::Log::debug("Application found at {}", m_sAppPath);
     } else {
         mne::Log::debug("mne_flash_bem executable not found — skipping app tests");
     }
 
     m_bFreeSurferAvailable = hasFreeSurfer();
     if (m_bFreeSurferAvailable) {
-        mne::Log::debug("FreeSurfer found at {}", m_sFreeSurferHome.toStdString());
+        mne::Log::debug("FreeSurfer found at {}", m_sFreeSurferHome);
     } else {
         mne::Log::debug("FreeSurfer not found — skipping full-run test");
     }
@@ -165,28 +169,29 @@ void TestMneFlashBem::initTestCase()
 void TestMneFlashBem::testHelp()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_flash_bem executable not found");
+        MNE_SKIP("mne_flash_bem executable not found");
     }
 
-    QProcess proc;
-    proc.start(m_sAppPath, QStringList() << "--help");
-    QVERIFY2(proc.waitForFinished(10000), "Process did not finish in time");
+    mne::ProcessOptions procOptions;
+    procOptions.timeout = std::chrono::milliseconds(10000);
+    const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sAppPath), mne::StringList{"--help"}, procOptions);
+    MNE_VERIFY2(!proc.timed_out, "Process did not finish in time");
 
-    QCOMPARE(proc.exitCode(), 0);
+    MNE_COMPARE(proc.exit_code, 0);
 
-    QString output = proc.readAllStandardOutput();
-    QVERIFY2(output.contains("mne_flash_bem") || output.contains("flash"),
-             "Help output should mention the application or flash");
-    QVERIFY2(output.contains("--noflash30"),
-             "Help output should mention --noflash30 option");
-    QVERIFY2(output.contains("--noconvert"),
-             "Help output should mention --noconvert option");
-    QVERIFY2(output.contains("--subject"),
-             "Help output should mention --subject option");
-    QVERIFY2(output.contains("--subjects-dir"),
-             "Help output should mention --subjects-dir option");
-    QVERIFY2(output.contains("FREESURFER_HOME") || output.contains("FreeSurfer"),
-             "Help output should mention FreeSurfer");
+    std::string output = proc.std_out;
+    MNE_VERIFY2(output.contains("mne_flash_bem") || output.contains("flash"),
+                "Help output should mention the application or flash");
+    MNE_VERIFY2(output.contains("--noflash30"),
+                "Help output should mention --noflash30 option");
+    MNE_VERIFY2(output.contains("--noconvert"),
+                "Help output should mention --noconvert option");
+    MNE_VERIFY2(output.contains("--subject"),
+                "Help output should mention --subject option");
+    MNE_VERIFY2(output.contains("--subjects-dir"),
+                "Help output should mention --subjects-dir option");
+    MNE_VERIFY2(output.contains("FREESURFER_HOME") || output.contains("FreeSurfer"),
+                "Help output should mention FreeSurfer");
 }
 
 //=============================================================================================================
@@ -194,18 +199,19 @@ void TestMneFlashBem::testHelp()
 void TestMneFlashBem::testVersion()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_flash_bem executable not found");
+        MNE_SKIP("mne_flash_bem executable not found");
     }
 
-    QProcess proc;
-    proc.start(m_sAppPath, QStringList() << "--version");
-    QVERIFY2(proc.waitForFinished(10000), "Process did not finish in time");
+    mne::ProcessOptions procOptions;
+    procOptions.timeout = std::chrono::milliseconds(10000);
+    const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sAppPath), mne::StringList{"--version"}, procOptions);
+    MNE_VERIFY2(!proc.timed_out, "Process did not finish in time");
 
-    QCOMPARE(proc.exitCode(), 0);
+    MNE_COMPARE(proc.exit_code, 0);
 
-    QString output = proc.readAllStandardOutput();
-    QVERIFY2(!output.trimmed().isEmpty(),
-             "Version output should not be empty");
+    std::string output = proc.std_out;
+    MNE_VERIFY2(!std::string(mne::trimmed(output)).empty(),
+                "Version output should not be empty");
 }
 
 //=============================================================================================================
@@ -213,25 +219,23 @@ void TestMneFlashBem::testVersion()
 void TestMneFlashBem::testMissingFreeSurferHome()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_flash_bem executable not found");
+        MNE_SKIP("mne_flash_bem executable not found");
     }
 
-    QProcess proc;
-    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.remove("FREESURFER_HOME");
-    env.insert("SUBJECTS_DIR", m_tempDir.path());
-    env.insert("SUBJECT", "test_subject");
-    proc.setProcessEnvironment(env);
+    mne::ProcessOptions procOptions;
+    procOptions.environment = {{"SUBJECTS_DIR", mne::utf8_from_path(m_tempDir.path())}, {"SUBJECT", "test_subject"}};
+    procOptions.removed_environment = {"FREESURFER_HOME"};
 
-    proc.start(m_sAppPath, QStringList());
-    QVERIFY2(proc.waitForFinished(10000), "Process did not finish in time");
+    procOptions.timeout = std::chrono::milliseconds(10000);
+    const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sAppPath), mne::StringList(), procOptions);
+    MNE_VERIFY2(!proc.timed_out, "Process did not finish in time");
 
-    QVERIFY2(proc.exitCode() != 0,
-             "Should fail when FREESURFER_HOME is not set");
+    MNE_VERIFY2(proc.exit_code != 0,
+                "Should fail when FREESURFER_HOME is not set");
 
-    QString stdErr = proc.readAllStandardError();
-    QVERIFY2(stdErr.contains("FREESURFER_HOME") || stdErr.contains("FreeSurfer"),
-             "Error message should mention FREESURFER_HOME");
+    std::string stdErr = proc.std_err;
+    MNE_VERIFY2(stdErr.contains("FREESURFER_HOME") || stdErr.contains("FreeSurfer"),
+                "Error message should mention FREESURFER_HOME");
 }
 
 //=============================================================================================================
@@ -239,25 +243,23 @@ void TestMneFlashBem::testMissingFreeSurferHome()
 void TestMneFlashBem::testMissingSubjectsDir()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_flash_bem executable not found");
+        MNE_SKIP("mne_flash_bem executable not found");
     }
 
-    QProcess proc;
-    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.remove("SUBJECTS_DIR");
-    env.insert("FREESURFER_HOME", "/tmp/fake_freesurfer_home");
-    env.insert("SUBJECT", "test_subject");
-    proc.setProcessEnvironment(env);
+    mne::ProcessOptions procOptions;
+    procOptions.environment = {{"FREESURFER_HOME", "/tmp/fake_freesurfer_home"}, {"SUBJECT", "test_subject"}};
+    procOptions.removed_environment = {"SUBJECTS_DIR"};
 
-    proc.start(m_sAppPath, QStringList());
-    QVERIFY2(proc.waitForFinished(10000), "Process did not finish in time");
+    procOptions.timeout = std::chrono::milliseconds(10000);
+    const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sAppPath), mne::StringList(), procOptions);
+    MNE_VERIFY2(!proc.timed_out, "Process did not finish in time");
 
-    QVERIFY2(proc.exitCode() != 0,
-             "Should fail when SUBJECTS_DIR is not set");
+    MNE_VERIFY2(proc.exit_code != 0,
+                "Should fail when SUBJECTS_DIR is not set");
 
-    QString stdErr = proc.readAllStandardError();
-    QVERIFY2(stdErr.contains("SUBJECTS_DIR"),
-             "Error message should mention SUBJECTS_DIR");
+    std::string stdErr = proc.std_err;
+    MNE_VERIFY2(stdErr.contains("SUBJECTS_DIR"),
+                "Error message should mention SUBJECTS_DIR");
 }
 
 //=============================================================================================================
@@ -265,25 +267,23 @@ void TestMneFlashBem::testMissingSubjectsDir()
 void TestMneFlashBem::testMissingSubject()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_flash_bem executable not found");
+        MNE_SKIP("mne_flash_bem executable not found");
     }
 
-    QProcess proc;
-    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.remove("SUBJECT");
-    env.insert("FREESURFER_HOME", "/tmp/fake_freesurfer_home");
-    env.insert("SUBJECTS_DIR", m_tempDir.path());
-    proc.setProcessEnvironment(env);
+    mne::ProcessOptions procOptions;
+    procOptions.environment = {{"FREESURFER_HOME", "/tmp/fake_freesurfer_home"}, {"SUBJECTS_DIR", mne::utf8_from_path(m_tempDir.path())}};
+    procOptions.removed_environment = {"SUBJECT"};
 
-    proc.start(m_sAppPath, QStringList());
-    QVERIFY2(proc.waitForFinished(10000), "Process did not finish in time");
+    procOptions.timeout = std::chrono::milliseconds(10000);
+    const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sAppPath), mne::StringList(), procOptions);
+    MNE_VERIFY2(!proc.timed_out, "Process did not finish in time");
 
-    QVERIFY2(proc.exitCode() != 0,
-             "Should fail when SUBJECT is not set");
+    MNE_VERIFY2(proc.exit_code != 0,
+                "Should fail when SUBJECT is not set");
 
-    QString stdErr = proc.readAllStandardError();
-    QVERIFY2(stdErr.contains("SUBJECT"),
-             "Error message should mention SUBJECT");
+    std::string stdErr = proc.std_err;
+    MNE_VERIFY2(stdErr.contains("SUBJECT"),
+                "Error message should mention SUBJECT");
 }
 
 //=============================================================================================================
@@ -291,24 +291,25 @@ void TestMneFlashBem::testMissingSubject()
 void TestMneFlashBem::testNonExistentSubjectDir()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_flash_bem executable not found");
+        MNE_SKIP("mne_flash_bem executable not found");
     }
 
-    QProcess proc;
-    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert("FREESURFER_HOME", "/tmp/fake_freesurfer_home");
-    proc.setProcessEnvironment(env);
+    mne::ProcessOptions procOptions;
+    procOptions.environment = {{"FREESURFER_HOME", "/tmp/fake_freesurfer_home"}};
 
-    QStringList args;
-    args << "--subject" << "nonexistent_subject"
-         << "--subjects-dir" << "/tmp/nonexistent_subjects_dir_xyz"
-         << "--noconvert";
+    mne::StringList args;
+    args.push_back("--subject");
+    args.push_back("nonexistent_subject");
+    args.push_back("--subjects-dir");
+    args.push_back("/tmp/nonexistent_subjects_dir_xyz");
+    args.push_back("--noconvert");
 
-    proc.start(m_sAppPath, args);
-    QVERIFY2(proc.waitForFinished(10000), "Process did not finish in time");
+    procOptions.timeout = std::chrono::milliseconds(10000);
+    const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sAppPath), args, procOptions);
+    MNE_VERIFY2(!proc.timed_out, "Process did not finish in time");
 
-    QVERIFY2(proc.exitCode() != 0,
-             "Should fail when subject directory does not exist");
+    MNE_VERIFY2(proc.exit_code != 0,
+                "Should fail when subject directory does not exist");
 }
 
 //=============================================================================================================
@@ -317,30 +318,28 @@ namespace
 {
 
 // The FreeSurfer programs mne_flash_bem runs, and the surfaces it makes
-QStringList fsPrograms()
+mne::StringList fsPrograms()
 {
     return {"mri_convert", "mri_ms_fitparms", "mri_synthesize", "mri_average", "fsl_rigid_register", "mri_make_bem_surfaces", "grad_unwarp"};
 }
 
-QStringList bemSurfaces()
+mne::StringList bemSurfaces()
 {
     return {"inner_skull", "outer_skull", "outer_skin"};
 }
 
-void touch(const QString& path, const QByteArray& content = "x")
+void touch(const std::string& path, std::string_view content = "x")
 {
-    QDir().mkpath(QFileInfo(path).path());
-    QFile file(path);
-    if (file.open(QIODevice::WriteOnly))
-        file.write(content);
+    std::filesystem::create_directories(mne::path_from_utf8(path).parent_path());
+    static_cast<void>(mne::test::write_file(path, content));
 }
 
 // The program names of the recorded calls
-QStringList programs(const QList<QStringList>& calls)
+mne::StringList programs(const std::vector<mne::StringList>& calls)
 {
-    QStringList names;
-    for (const QStringList& call : calls)
-        names << call.front();
+    mne::StringList names;
+    for (const mne::StringList& call : calls)
+        names.push_back(call.front());
     return names;
 }
 
@@ -348,51 +347,49 @@ QStringList programs(const QList<QStringList>& calls)
 
 //=============================================================================================================
 
-QString TestMneFlashBem::makeSubject(const QString& subjectsDir, const QString& subject, bool withBrain)
+std::string TestMneFlashBem::makeSubject(const std::string& subjectsDir, const std::string& subject, bool withBrain)
 {
-    const QString mriDir = subjectsDir + "/" + subject + "/mri";
-    QDir().mkpath(mriDir + "/flash");
-    QFile::copy(QStringLiteral(DATA_DIR "/volume.mgz"), mriDir + "/T1.mgz");
+    const std::string mriDir = subjectsDir + "/" + subject + "/mri";
+    std::filesystem::create_directories(mne::path_from_utf8(mriDir + "/flash"));
+    mne::test::copy_file(std::string(DATA_DIR "/volume.mgz"), mriDir + "/T1.mgz");
     if (withBrain)
-        QFile::copy(QStringLiteral(DATA_DIR "/volume.mgz"), mriDir + "/brain.mgz");
+        mne::test::copy_file(std::string(DATA_DIR "/volume.mgz"), mriDir + "/brain.mgz");
     return subjectsDir + "/" + subject;
 }
 
 //=============================================================================================================
 
-int TestMneFlashBem::runStubbed(const FreeSurferStub& stub, const QString& subjectsDir, const QStringList& args,
-                                const QString& fail, const QString& omit, const QString& mneBinDir)
+int TestMneFlashBem::runStubbed(const FreeSurferStub& stub, const std::string& subjectsDir, const mne::StringList& args,
+                                const std::string& fail, const std::string& omit, const std::string& mneBinDir)
 {
-    QProcess proc;
-    QProcessEnvironment env = stub.environment(fail, omit);
-    env.insert("SUBJECTS_DIR", subjectsDir);
-    env.insert("SUBJECT", "synthetic");
-    if (!mneBinDir.isEmpty())
-        env.insert("MNE_BIN_DIR", mneBinDir);
-    proc.setProcessEnvironment(env);
-    proc.start(m_sAppPath, args);
-    if (!proc.waitForFinished(30000)) {
-        proc.kill();
+    mne::ProcessOptions options = stub.processOptions(fail, omit);
+    options.environment.emplace_back("SUBJECTS_DIR", subjectsDir);
+    options.environment.emplace_back("SUBJECT", "synthetic");
+    if (!mneBinDir.empty())
+        options.environment.emplace_back("MNE_BIN_DIR", mneBinDir);
+    options.timeout = std::chrono::milliseconds(30000);
+    const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(m_sAppPath), args, options);
+    if (proc.timed_out) {
         return -1;
     }
-    m_sLastOutput = QString::fromLocal8Bit(proc.readAllStandardOutput() + proc.readAllStandardError());
-    return proc.exitStatus() == QProcess::NormalExit ? proc.exitCode() : -1;
+    m_sLastOutput = proc.std_out + proc.std_err;
+    return proc.started && !proc.crashed ? proc.exit_code : -1;
 }
 
 //=============================================================================================================
 
-void TestMneFlashBem::compareSurfaces(const QString& bemFlashDir)
+void TestMneFlashBem::compareSurfaces(const std::string& bemFlashDir)
 {
     // The .surf files against mne.read_tri(swap=True) of the same .tri, written in millimetres as make_flash_bem does
-    for (const QString& surface : bemSurfaces()) {
-        QVERIFY(QFileInfo(bemFlashDir + "/" + surface + ".tri").size() > 0);
-        const auto made = mne::FreeSurferSurface::read_geometry(mne::path_from_utf8((bemFlashDir + "/" + surface + ".surf").toStdString()));
-        QVERIFY2(made.has_value(), qPrintable(surface));
-        const auto reference = mne::FreeSurferSurface::read_geometry(mne::path_from_utf8((QStringLiteral(DATA_DIR "/") + surface + ".surf").toStdString()));
-        QVERIFY(reference.has_value());
-        QCOMPARE(made->rr.rows(), reference->rr.rows());
-        QVERIFY(made->tris == reference->tris);
-        QVERIFY2((made->rr - reference->rr).cwiseAbs().maxCoeff() < 1e-7f, qPrintable(surface));
+    for (const std::string& surface : bemSurfaces()) {
+        MNE_VERIFY(static_cast<std::int64_t>(std::filesystem::file_size(mne::path_from_utf8(bemFlashDir + "/" + surface + ".tri"))) > 0);
+        const auto made = mne::FreeSurferSurface::read_geometry(mne::path_from_utf8((bemFlashDir + "/" + surface + ".surf")));
+        MNE_VERIFY2(made.has_value(), surface);
+        const auto reference = mne::FreeSurferSurface::read_geometry(mne::path_from_utf8((std::string(DATA_DIR "/") + surface + ".surf")));
+        MNE_VERIFY(reference.has_value());
+        MNE_COMPARE(made->rr.rows(), reference->rr.rows());
+        MNE_VERIFY(made->tris == reference->tris);
+        MNE_VERIFY2((made->rr - reference->rr).cwiseAbs().maxCoeff() < 1e-7f, surface);
     }
 }
 
@@ -401,35 +398,35 @@ void TestMneFlashBem::compareSurfaces(const QString& bemFlashDir)
 void TestMneFlashBem::testStubNoFlash30()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_flash_bem executable not found");
+        MNE_SKIP("mne_flash_bem executable not found");
     }
 
-    FreeSurferStub stub(m_tempDir.filePath("fs_noflash30"), DATA_DIR);
-    QVERIFY(stub.install(fsPrograms()));
-    const QString subjectsDir = m_tempDir.filePath("subjects_noflash30");
-    const QString subjectDir = makeSubject(subjectsDir, "synthetic");
-    const QString mriDir = subjectDir + "/mri";
-    const QString paramDir = mriDir + "/flash/parameter_maps";
-    QVERIFY(QFile::copy(DATA_DIR "/volume.mgz", mriDir + "/flash/mef05_001.mgz"));
-    QVERIFY(QFile::copy(DATA_DIR "/volume.mgz", mriDir + "/flash/mef05_002.mgz"));
+    FreeSurferStub stub(mne::utf8_from_path(m_tempDir.file_path("fs_noflash30")), DATA_DIR);
+    MNE_VERIFY(stub.install(fsPrograms()));
+    const std::string subjectsDir = mne::utf8_from_path(m_tempDir.file_path("subjects_noflash30"));
+    const std::string subjectDir = makeSubject(subjectsDir, "synthetic");
+    const std::string mriDir = subjectDir + "/mri";
+    const std::string paramDir = mriDir + "/flash/parameter_maps";
+    MNE_VERIFY(mne::test::copy_file(DATA_DIR "/volume.mgz", mriDir + "/flash/mef05_001.mgz"));
+    MNE_VERIFY(mne::test::copy_file(DATA_DIR "/volume.mgz", mriDir + "/flash/mef05_002.mgz"));
 
-    QCOMPARE(runStubbed(stub, subjectsDir, {"--noconvert", "--noflash30"}), 0);
+    MNE_COMPARE(runStubbed(stub, subjectsDir, {"--noconvert", "--noflash30"}), 0);
 
     // The commands of the mne_flash_bem script for already converted flash-5 echoes
-    const QList<QStringList> calls = stub.calls();
-    QCOMPARE(programs(calls), QStringList({"mri_average", "fsl_rigid_register", "mri_convert", "mri_convert", "mri_convert", "mri_make_bem_surfaces"}));
-    QCOMPARE(calls[0], QStringList({"mri_average", "-noconform", mriDir + "/flash/mef05_001.mgz", mriDir + "/flash/mef05_002.mgz", paramDir + "/flash5.mgz"}));
-    QCOMPARE(calls[1], QStringList({"fsl_rigid_register", "-r", mriDir + "/T1.mgz", "-i", paramDir + "/flash5.mgz", "-o", paramDir + "/flash5_reg.mgz"}));
-    QCOMPARE(calls[2], QStringList({"mri_convert", paramDir + "/flash5_reg.mgz", mriDir + "/flash5"}));
-    QCOMPARE(calls[3], QStringList({"mri_convert", mriDir + "/T1.mgz", mriDir + "/T1"}));
-    QCOMPARE(calls[4], QStringList({"mri_convert", mriDir + "/brain.mgz", mriDir + "/brain"}));
-    QCOMPARE(calls[5], QStringList({"mri_make_bem_surfaces", "synthetic"}));
+    const std::vector<mne::StringList> calls = stub.calls();
+    MNE_COMPARE(programs(calls), mne::StringList({"mri_average", "fsl_rigid_register", "mri_convert", "mri_convert", "mri_convert", "mri_make_bem_surfaces"}));
+    MNE_COMPARE(calls[0], mne::StringList({"mri_average", "-noconform", mriDir + "/flash/mef05_001.mgz", mriDir + "/flash/mef05_002.mgz", paramDir + "/flash5.mgz"}));
+    MNE_COMPARE(calls[1], mne::StringList({"fsl_rigid_register", "-r", mriDir + "/T1.mgz", "-i", paramDir + "/flash5.mgz", "-o", paramDir + "/flash5_reg.mgz"}));
+    MNE_COMPARE(calls[2], mne::StringList({"mri_convert", paramDir + "/flash5_reg.mgz", mriDir + "/flash5"}));
+    MNE_COMPARE(calls[3], mne::StringList({"mri_convert", mriDir + "/T1.mgz", mriDir + "/T1"}));
+    MNE_COMPARE(calls[4], mne::StringList({"mri_convert", mriDir + "/brain.mgz", mriDir + "/brain"}));
+    MNE_COMPARE(calls[5], mne::StringList({"mri_make_bem_surfaces", "synthetic"}));
 
     compareSurfaces(subjectDir + "/bem/flash");
-    QVERIFY(!QFileInfo::exists(subjectDir + "/bem/inner_skull_tmp.tri"));
-    QVERIFY(!QDir(mriDir + "/flash5").exists());
-    QVERIFY(!QDir(mriDir + "/T1").exists());
-    QVERIFY(!QDir(mriDir + "/brain").exists());
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(subjectDir + "/bem/inner_skull_tmp.tri")));
+    MNE_VERIFY(!std::filesystem::is_directory(mne::path_from_utf8(mriDir + "/flash5")));
+    MNE_VERIFY(!std::filesystem::is_directory(mne::path_from_utf8(mriDir + "/T1")));
+    MNE_VERIFY(!std::filesystem::is_directory(mne::path_from_utf8(mriDir + "/brain")));
 }
 
 //=============================================================================================================
@@ -437,71 +434,82 @@ void TestMneFlashBem::testStubNoFlash30()
 void TestMneFlashBem::testStubConvertFlash30Unwarp()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_flash_bem executable not found");
+        MNE_SKIP("mne_flash_bem executable not found");
     }
 
-    FreeSurferStub stub(m_tempDir.filePath("fs_flash30"), DATA_DIR);
-    QVERIFY(stub.install(fsPrograms()));
-    QVERIFY(stub.install({"mne_convert_surface"}));
-    const QString subjectsDir = m_tempDir.filePath("subjects_flash30");
-    const QString subjectDir = makeSubject(subjectsDir, "synthetic");
-    const QString mriDir = subjectDir + "/mri";
-    const QString paramDir = mriDir + "/flash/parameter_maps";
+    FreeSurferStub stub(mne::utf8_from_path(m_tempDir.file_path("fs_flash30")), DATA_DIR);
+    MNE_VERIFY(stub.install(fsPrograms()));
+    MNE_VERIFY(stub.install({"mne_convert_surface"}));
+    const std::string subjectsDir = mne::utf8_from_path(m_tempDir.file_path("subjects_flash30"));
+    const std::string subjectDir = makeSubject(subjectsDir, "synthetic");
+    const std::string mriDir = subjectDir + "/mri";
+    const std::string paramDir = mriDir + "/flash/parameter_maps";
     touch(mriDir + "/T1/COR-001");
 
     // DICOM directories numbered 002-009, the second numbering the script accepts
-    const QString dicomDir = m_tempDir.filePath("dicom");
-    for (const QString& flash : QStringList{"05", "30"}) {
+    const std::string dicomDir = mne::utf8_from_path(m_tempDir.file_path("dicom"));
+    for (const std::string& flash : mne::StringList{"05", "30"}) {
         for (int echo = 2; echo <= 9; ++echo) {
-            const QString dir = QString("%1/flash%2/%3").arg(dicomDir, flash).arg(echo, 3, 10, QChar('0'));
+            const std::string dir = std::format("{}/flash{}/{:03}", dicomDir, flash, echo);
             touch(dir + "/b.dcm");
             touch(dir + "/a.dcm");
         }
     }
 
-    const QStringList args = {"--flash-dir", dicomDir, "--unwarp", "allegra"};
-    QCOMPARE(runStubbed(stub, subjectsDir, args, QString(), QString(), stub.binDir()), 0);
+    const mne::StringList args = {"--flash-dir", dicomDir, "--unwarp", "allegra"};
+    MNE_COMPARE(runStubbed(stub, subjectsDir, args, std::string(), std::string(), stub.binDir()), 0);
 
-    const QList<QStringList> calls = stub.calls();
-    QStringList expected;
+    const std::vector<mne::StringList> calls = stub.calls();
+    mne::StringList expected;
     for (int k = 0; k < 16; ++k)
-        expected << "mri_convert";
+        expected.push_back("mri_convert");
     for (int k = 0; k < 16; ++k)
-        expected << "grad_unwarp";
-    expected << "mri_ms_fitparms" << "mri_synthesize" << "fsl_rigid_register" << "mri_convert" << "mri_convert"
-             << "mri_make_bem_surfaces" << "mne_convert_surface" << "mne_convert_surface" << "mne_convert_surface";
-    QCOMPARE(programs(calls), expected);
+        expected.push_back("grad_unwarp");
+    expected.push_back("mri_ms_fitparms");
+    expected.push_back("mri_synthesize");
+    expected.push_back("fsl_rigid_register");
+    expected.push_back("mri_convert");
+    expected.push_back("mri_convert");
+    expected.push_back("mri_make_bem_surfaces");
+    expected.push_back("mne_convert_surface");
+    expected.push_back("mne_convert_surface");
+    expected.push_back("mne_convert_surface");
+    MNE_COMPARE(programs(calls), expected);
     // Each echo is converted from the first file of its directory
-    QCOMPARE(calls[0], QStringList({"mri_convert", dicomDir + "/flash05/002/a.dcm", mriDir + "/flash/mef05_002.mgz"}));
-    QCOMPARE(calls[15], QStringList({"mri_convert", dicomDir + "/flash30/009/a.dcm", mriDir + "/flash/mef30_009.mgz"}));
-    QCOMPARE(calls[16], QStringList({"grad_unwarp", "-i", mriDir + "/flash/mef05_002.mgz", "-o", mriDir + "/flash/mef05_002u.mgz", "-unwarp", "allegra"}));
+    MNE_COMPARE(calls[0], mne::StringList({"mri_convert", dicomDir + "/flash05/002/a.dcm", mriDir + "/flash/mef05_002.mgz"}));
+    MNE_COMPARE(calls[15], mne::StringList({"mri_convert", dicomDir + "/flash30/009/a.dcm", mriDir + "/flash/mef30_009.mgz"}));
+    MNE_COMPARE(calls[16], mne::StringList({"grad_unwarp", "-i", mriDir + "/flash/mef05_002.mgz", "-o", mriDir + "/flash/mef05_002u.mgz", "-unwarp", "allegra"}));
     // mri_ms_fitparms gets the unwarped echoes of both flip angles and the parameter map directory
-    QCOMPARE(calls[32].size(), 1 + 16 + 1);
-    QCOMPARE(calls[32][1], mriDir + "/flash/mef05_002u.mgz");
-    QCOMPARE(calls[32][16], mriDir + "/flash/mef30_009u.mgz");
-    QCOMPARE(calls[32][17], paramDir);
-    QCOMPARE(calls[33], QStringList({"mri_synthesize", "20", "5", "5", paramDir + "/T1.mgz", paramDir + "/PD.mgz", paramDir + "/flash5.mgz"}));
+    MNE_COMPARE(calls[32].size(), 1 + 16 + 1);
+    MNE_COMPARE(calls[32][1], mriDir + "/flash/mef05_002u.mgz");
+    MNE_COMPARE(calls[32][16], mriDir + "/flash/mef30_009u.mgz");
+    MNE_COMPARE(calls[32][17], paramDir);
+    MNE_COMPARE(calls[33], mne::StringList({"mri_synthesize", "20", "5", "5", paramDir + "/T1.mgz", paramDir + "/PD.mgz", paramDir + "/flash5.mgz"}));
     // The T1 volume is already in COR format; only brain needs a conversion
-    QCOMPARE(calls[36], QStringList({"mri_convert", mriDir + "/brain.mgz", mriDir + "/brain"}));
-    const QString bemFlashDir = subjectDir + "/bem/flash";
-    QCOMPARE(calls[38], QStringList({"mne_convert_surface", "--tri", bemFlashDir + "/inner_skull.tri", "--surfout", bemFlashDir + "/inner_skull.surf", "--swap", "--mghmri", paramDir + "/flash5_reg.mgz"}));
+    MNE_COMPARE(calls[36], mne::StringList({"mri_convert", mriDir + "/brain.mgz", mriDir + "/brain"}));
+    const std::string bemFlashDir = subjectDir + "/bem/flash";
+    MNE_COMPARE(calls[38], mne::StringList({"mne_convert_surface", "--tri", bemFlashDir + "/inner_skull.tri", "--surfout", bemFlashDir + "/inner_skull.surf", "--swap", "--mghmri", paramDir + "/flash5_reg.mgz"}));
     compareSurfaces(bemFlashDir);
-    QVERIFY(QFileInfo::exists(mriDir + "/T1/COR-001"));
-    QVERIFY(!QDir(mriDir + "/brain").exists());
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(mriDir + "/T1/COR-001")));
+    MNE_VERIFY(!std::filesystem::is_directory(mne::path_from_utf8(mriDir + "/brain")));
 
     // A second run reuses the converted echoes, the parameter maps and the flash-5 volumes; unwarping is repeated
     stub.clearCalls();
-    QCOMPARE(runStubbed(stub, subjectsDir, args), 0);
-    QVERIFY(m_sLastOutput.contains("is already there"));
-    QVERIFY(m_sLastOutput.contains("Parameter maps were already computed"));
-    QVERIFY(m_sLastOutput.contains("Synthesized flash 5 volume is already there"));
-    QVERIFY(m_sLastOutput.contains("Registered flash 5 image is already there"));
+    MNE_COMPARE(runStubbed(stub, subjectsDir, args), 0);
+    MNE_VERIFY(m_sLastOutput.contains("is already there"));
+    MNE_VERIFY(m_sLastOutput.contains("Parameter maps were already computed"));
+    MNE_VERIFY(m_sLastOutput.contains("Synthesized flash 5 volume is already there"));
+    MNE_VERIFY(m_sLastOutput.contains("Registered flash 5 image is already there"));
     expected.clear();
     for (int k = 0; k < 16; ++k)
-        expected << "grad_unwarp";
-    expected << "mri_convert" << "mri_convert" << "mri_make_bem_surfaces" << "mne_convert_surface"
-             << "mne_convert_surface" << "mne_convert_surface";
-    QCOMPARE(programs(stub.calls()), expected);
+        expected.push_back("grad_unwarp");
+    expected.push_back("mri_convert");
+    expected.push_back("mri_convert");
+    expected.push_back("mri_make_bem_surfaces");
+    expected.push_back("mne_convert_surface");
+    expected.push_back("mne_convert_surface");
+    expected.push_back("mne_convert_surface");
+    MNE_COMPARE(programs(stub.calls()), expected);
     compareSurfaces(bemFlashDir);
 }
 
@@ -510,67 +518,67 @@ void TestMneFlashBem::testStubConvertFlash30Unwarp()
 void TestMneFlashBem::testStubFailures()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_flash_bem executable not found");
+        MNE_SKIP("mne_flash_bem executable not found");
     }
 
-    FreeSurferStub stub(m_tempDir.filePath("fs_fail"), DATA_DIR);
-    QVERIFY(stub.install(fsPrograms()));
-    const QString subjectsDir = m_tempDir.filePath("subjects_fail");
-    const QString mriDir = makeSubject(subjectsDir, "synthetic") + "/mri";
-    QVERIFY(QFile::copy(DATA_DIR "/volume.mgz", mriDir + "/flash/mef05_001.mgz"));
-    const QStringList noConvert = {"--noconvert", "--noflash30"};
+    FreeSurferStub stub(mne::utf8_from_path(m_tempDir.file_path("fs_fail")), DATA_DIR);
+    MNE_VERIFY(stub.install(fsPrograms()));
+    const std::string subjectsDir = mne::utf8_from_path(m_tempDir.file_path("subjects_fail"));
+    const std::string mriDir = makeSubject(subjectsDir, "synthetic") + "/mri";
+    MNE_VERIFY(mne::test::copy_file(DATA_DIR "/volume.mgz", mriDir + "/flash/mef05_001.mgz"));
+    const mne::StringList noConvert = {"--noconvert", "--noflash30"};
 
     // Missing and empty DICOM echo directories
-    const QString dicomDir = m_tempDir.filePath("dicom_fail");
-    QVERIFY(QDir().mkpath(dicomDir + "/flash05/001"));
-    QVERIFY(runStubbed(stub, subjectsDir, {"--noflash30", "--flash-dir", dicomDir}) != 0);
-    QVERIFY(m_sLastOutput.contains("is missing"));
+    const std::string dicomDir = mne::utf8_from_path(m_tempDir.file_path("dicom_fail"));
+    MNE_VERIFY(mne::test::make_path(mne::path_from_utf8(dicomDir + "/flash05/001")));
+    MNE_VERIFY(runStubbed(stub, subjectsDir, {"--noflash30", "--flash-dir", dicomDir}) != 0);
+    MNE_VERIFY(m_sLastOutput.contains("is missing"));
     for (int echo = 1; echo <= 8; ++echo)
-        QVERIFY(QDir().mkpath(QString("%1/flash05/%2").arg(dicomDir).arg(echo, 3, 10, QChar('0'))));
-    QVERIFY(runStubbed(stub, subjectsDir, {"--noflash30", "--flash-dir", dicomDir}) != 0);
-    QVERIFY(m_sLastOutput.contains("No files found"));
+        MNE_VERIFY(mne::test::make_path(mne::path_from_utf8(std::format("{}/flash05/{:03}", dicomDir, echo))));
+    MNE_VERIFY(runStubbed(stub, subjectsDir, {"--noflash30", "--flash-dir", dicomDir}) != 0);
+    MNE_VERIFY(m_sLastOutput.contains("No files found"));
 
     // Every FreeSurfer step that fails stops the run; each run starts from the converted flash-5 echo only
-    const QString paramDir = mriDir + "/flash/parameter_maps";
+    const std::string paramDir = mriDir + "/flash/parameter_maps";
     const auto reset = [&]() {
-        for (const QString& dir : {mriDir + "/T1", mriDir + "/brain", mriDir + "/flash5", paramDir, subjectsDir + "/synthetic/bem"})
-            QDir(dir).removeRecursively();
+        for (const std::string& dir : {mriDir + "/T1", mriDir + "/brain", mriDir + "/flash5", paramDir, subjectsDir + "/synthetic/bem"})
+            std::filesystem::remove_all(mne::path_from_utf8(dir));
     };
-    for (const QString& program : QStringList{"mri_average", "fsl_rigid_register", "mri_convert", "mri_make_bem_surfaces"}) {
+    for (const std::string& program : mne::StringList{"mri_average", "fsl_rigid_register", "mri_convert", "mri_make_bem_surfaces"}) {
         reset();
-        QVERIFY2(runStubbed(stub, subjectsDir, noConvert, program) != 0, qPrintable(program));
-        QVERIFY2(m_sLastOutput.contains(program + " failed with exit code 3"), qPrintable(m_sLastOutput));
+        MNE_VERIFY2(runStubbed(stub, subjectsDir, noConvert, program) != 0, program);
+        MNE_VERIFY2(m_sLastOutput.contains(program + " failed with exit code 3"), m_sLastOutput);
     }
     reset();
-    QVERIFY(runStubbed(stub, subjectsDir, {"--noflash30", "--noconvert", "--unwarp", "x"}, "grad_unwarp") != 0);
-    QVERIFY(m_sLastOutput.contains("Could not unwarp with option x"));
+    MNE_VERIFY(runStubbed(stub, subjectsDir, {"--noflash30", "--noconvert", "--unwarp", "x"}, "grad_unwarp") != 0);
+    MNE_VERIFY(m_sLastOutput.contains("Could not unwarp with option x"));
     reset();
-    QVERIFY(runStubbed(stub, subjectsDir, {"--noconvert"}, "mri_ms_fitparms") != 0);
-    QVERIFY(m_sLastOutput.contains("mri_ms_fitparms failed with exit code 3"));
+    MNE_VERIFY(runStubbed(stub, subjectsDir, {"--noconvert"}, "mri_ms_fitparms") != 0);
+    MNE_VERIFY(m_sLastOutput.contains("mri_ms_fitparms failed with exit code 3"));
 
     // A missing .tri file
     reset();
-    QVERIFY(runStubbed(stub, subjectsDir, noConvert, QString(), "outer_skin.tri") != 0);
-    QVERIFY(m_sLastOutput.contains("Could not find outer_skin .tri file"));
+    MNE_VERIFY(runStubbed(stub, subjectsDir, noConvert, std::string(), "outer_skin.tri") != 0);
+    MNE_VERIFY(m_sLastOutput.contains("Could not find outer_skin .tri file"));
 
     // No registered flash-5 volume to read the conversion from
     reset();
-    QVERIFY(runStubbed(stub, subjectsDir, noConvert, QString(), "flash5_reg.mgz") != 0);
-    QVERIFY(m_sLastOutput.contains("Could not read MGH file"));
+    MNE_VERIFY(runStubbed(stub, subjectsDir, noConvert, std::string(), "flash5_reg.mgz") != 0);
+    MNE_VERIFY(m_sLastOutput.contains("Could not read MGH file"));
 
     // No brain volume, and no T1 volume at all
     reset();
-    QVERIFY(QFile::remove(mriDir + "/brain.mgz"));
-    QVERIFY(runStubbed(stub, subjectsDir, noConvert) != 0);
-    QVERIFY(m_sLastOutput.contains("Both brain mgz and brain COR volumes missing"));
+    MNE_VERIFY(std::filesystem::remove(mne::path_from_utf8(mriDir + "/brain.mgz")));
+    MNE_VERIFY(runStubbed(stub, subjectsDir, noConvert) != 0);
+    MNE_VERIFY(m_sLastOutput.contains("Both brain mgz and brain COR volumes missing"));
     reset();
-    QVERIFY(QFile::remove(mriDir + "/T1.mgz"));
-    QVERIFY(QDir().mkpath(mriDir + "/T1"));
-    QVERIFY(runStubbed(stub, subjectsDir, noConvert) != 0);
-    QVERIFY(m_sLastOutput.contains("Both T1 mgz and T1 COR volumes missing"));
+    MNE_VERIFY(std::filesystem::remove(mne::path_from_utf8(mriDir + "/T1.mgz")));
+    MNE_VERIFY(mne::test::make_path(mne::path_from_utf8(mriDir + "/T1")));
+    MNE_VERIFY(runStubbed(stub, subjectsDir, noConvert) != 0);
+    MNE_VERIFY(m_sLastOutput.contains("Both T1 mgz and T1 COR volumes missing"));
     reset();
-    QVERIFY(runStubbed(stub, subjectsDir, noConvert) != 0);
-    QVERIFY(m_sLastOutput.contains("Could not find T1 reference volume"));
+    MNE_VERIFY(runStubbed(stub, subjectsDir, noConvert) != 0);
+    MNE_VERIFY(m_sLastOutput.contains("Could not find T1 reference volume"));
 }
 
 //=============================================================================================================
@@ -578,10 +586,10 @@ void TestMneFlashBem::testStubFailures()
 void TestMneFlashBem::testFullRun()
 {
     if (!m_bAppAvailable) {
-        QSKIP("mne_flash_bem executable not found");
+        MNE_SKIP("mne_flash_bem executable not found");
     }
     if (!m_bFreeSurferAvailable) {
-        QSKIP("FreeSurfer not available — mri_convert and mri_watershed required");
+        MNE_SKIP("FreeSurfer not available — mri_convert and mri_watershed required");
     }
 
     //
@@ -594,8 +602,8 @@ void TestMneFlashBem::testFullRun()
     // It is provided for local development testing when FreeSurfer
     // and appropriate data are available.
     //
-    QSKIP("Full flash_bem run requires FreeSurfer and flash MRI data — "
-          "enable manually for local testing");
+    MNE_SKIP("Full flash_bem run requires FreeSurfer and flash MRI data — "
+             "enable manually for local testing");
 }
 
 //=============================================================================================================
@@ -608,5 +616,4 @@ void TestMneFlashBem::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestMneFlashBem)
-#include "test_mne_flash_bem.moc"
+MNE_TEST_MAIN(TestMneFlashBem, MNE_TEST(testHelp), MNE_TEST(testVersion), MNE_TEST(testMissingFreeSurferHome), MNE_TEST(testMissingSubjectsDir), MNE_TEST(testMissingSubject), MNE_TEST(testNonExistentSubjectDir), MNE_TEST(testStubNoFlash30), MNE_TEST(testStubConvertFlash30Unwarp), MNE_TEST(testStubFailures), MNE_TEST(testFullRun))

@@ -34,24 +34,31 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/mne_test.h"
+#include "../common/test_files.h"
+#include <mne/base/process.h>
 #include <mne/base/log.h>
+#include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
 
 //=============================================================================================================
-// QT INCLUDES
+// STL INCLUDES
 //=============================================================================================================
 
-#include <QCoreApplication>
-#include <QDir>
-#include <QDirIterator>
-#include <QFile>
-#include <QFileInfo>
-#include <QMap>
-#include <QProcess>
-#include <QProcessEnvironment>
-#include <QRegularExpression>
-#include <QSet>
-#include <QTemporaryDir>
-#include <QtTest>
+#include <algorithm>
+#include <chrono>
+#include <cstdint>
+#include <cstdlib>
+#include <format>
+#include <iterator>
+#include <map>
+#include <optional>
+#include <regex>
+#include <set>
+#include <system_error>
+#include <vector>
+#include <string>
+#include <filesystem>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -59,6 +66,27 @@
 
 namespace
 {
+
+/** Whether a file may be run, as QFileInfo::isExecutable(). */
+bool isExecutable(const std::filesystem::path& path)
+{
+#ifdef _WIN32
+    static_cast<void>(path);
+    return true;
+#else
+    std::error_code error;
+    const std::filesystem::perms permissions = std::filesystem::status(path, error).permissions();
+    return (permissions & (std::filesystem::perms::owner_exec | std::filesystem::perms::group_exec | std::filesystem::perms::others_exec)) !=
+        std::filesystem::perms::none;
+#endif
+}
+
+/** The arguments of @p a followed by those of @p b, as QStringList::operator+(). */
+mne::StringList operator+(mne::StringList a, const mne::StringList& b)
+{
+    a.insert(a.end(), b.begin(), b.end());
+    return a;
+}
 
 /** The checks of the command-line contract. */
 enum class Check
@@ -78,27 +106,27 @@ enum class Check
  */
 struct ToolContract
 {
-    QString sourceDir;                  /**< Directory of the executable's CMakeLists.txt, relative to src/. */
-    QStringList nonexistentInput;       /**< Arguments that name a nonexistent input file. */
-    QStringList missingInput;           /**< Arguments that omit a required input; empty runs the bare tool. */
-    QMap<Check, QString> notApplicable; /**< Checks the tool cannot satisfy, with the reason. */
+    std::string sourceDir;                      /**< Directory of the executable's CMakeLists.txt, relative to src/. */
+    mne::StringList nonexistentInput;           /**< Arguments that name a nonexistent input file. */
+    mne::StringList missingInput;               /**< Arguments that omit a required input; empty runs the bare tool. */
+    std::map<Check, std::string> notApplicable; /**< Checks the tool cannot satisfy, with the reason. */
 
     /** The executable name, the last component of the source directory. */
-    QString name() const
+    std::string name() const
     {
-        return sourceDir.section('/', -1);
+        return sourceDir.substr(sourceDir.rfind('/') + 1);
     }
 
     /** This row with @p check marked as not applicable for @p reason. */
-    ToolContract without(Check check, const QString& reason) const
+    ToolContract without(Check check, const std::string& reason) const
     {
         ToolContract row = *this;
-        row.notApplicable.insert(check, reason);
+        row.notApplicable.insert_or_assign(check, reason);
         return row;
     }
 
     /** This row with @p arguments as the missing-input case instead of running the bare tool. */
-    ToolContract missing(const QStringList& arguments) const
+    ToolContract missing(const mne::StringList& arguments) const
     {
         ToolContract row = *this;
         row.missingInput = arguments;
@@ -106,21 +134,21 @@ struct ToolContract
     }
 };
 
-ToolContract tool(const QString& sourceDir, const QStringList& nonexistentInput)
+ToolContract tool(const std::string& sourceDir, const mne::StringList& nonexistentInput)
 {
     return ToolContract{sourceDir, nonexistentInput, {}, {}};
 }
 
 // Placeholders for a missing input and output path
 // NOLINTNEXTLINE(bugprone-throwing-static-initialization): QStringLiteral data is static and does not allocate
-const QString M = QStringLiteral("__MISSING__");
+const std::string M = std::string("__MISSING__");
 // NOLINTNEXTLINE(bugprone-throwing-static-initialization): QStringLiteral data is static and does not allocate
-const QString O = QStringLiteral("__MISSING_OUT__");
+const std::string O = std::string("__MISSING_OUT__");
 
 /** The contract table: one row per executable in src/tools, plus command-line tools that live elsewhere. */
-const QList<ToolContract>& contractTable()
+const std::vector<ToolContract>& contractTable()
 {
-    static const QList<ToolContract> table = {
+    static const std::vector<ToolContract> table = {
         // Acquisition
         tool("tools/acquisition/mne_acq", {"info", "fiff://" + M}),
         tool("tools/acquisition/mne_acq_bench", {})
@@ -252,8 +280,8 @@ struct ToolRun
     bool finished = false; /**< Whether it finished before the timeout. */
     bool crashed = false;  /**< Whether it ended through a signal or an uncaught exception. */
     int exitCode = -1;     /**< Exit status of a normal exit. */
-    QString stdOut;        /**< Everything written to stdout. */
-    QString stdErr;        /**< Everything written to stderr. */
+    std::string stdOut;    /**< Everything written to stdout. */
+    std::string stdErr;    /**< Everything written to stderr. */
 
     /** Whether the tool ended normally with a non-zero status. */
     bool failedCleanly() const
@@ -262,24 +290,24 @@ struct ToolRun
     }
 
     /** A short description of the outcome for failure messages. */
-    QString describe() const
+    std::string describe() const
     {
         if (!started)
-            return QStringLiteral("could not be started");
+            return std::string("could not be started");
         if (!finished)
-            return QStringLiteral("did not finish in time");
+            return std::string("did not finish in time");
         if (crashed)
-            return QStringLiteral("crashed; stderr: ") + stdErr.trimmed().left(300);
-        return QStringLiteral("exited %1; stderr: ").arg(exitCode) + stdErr.trimmed().left(300);
+            return std::string("crashed; stderr: ") + std::string(mne::trimmed(stdErr).substr(0, 300));
+        return std::format("exited {}; stderr: ", exitCode) + std::string(mne::trimmed(stdErr).substr(0, 300));
     }
 };
 
 /** The tool of a data row as resolved for one check. */
 struct ContractTool
 {
-    QString path;    /**< The executable, empty when the check is skipped or failed. */
-    QString skip;    /**< Why the check is skipped, empty otherwise. */
-    QString failure; /**< Why the check fails before running the tool, empty otherwise. */
+    std::string path;    /**< The executable, empty when the check is skipped or failed. */
+    std::string skip;    /**< Why the check is skipped, empty otherwise. */
+    std::string failure; /**< Why the check fails before running the tool, empty otherwise. */
 };
 
 } // namespace
@@ -291,14 +319,12 @@ struct ContractTool
  * @brief The TestToolExitCodes class checks the command-line contract of every tool.
  *
  */
-class TestToolExitCodes : public QObject
+class TestToolExitCodes
 {
-    Q_OBJECT
-
 public:
     TestToolExitCodes();
 
-private slots:
+public:
     void initTestCase();
     void everyToolHasContractRow();
     void helpNamesTool_data();
@@ -317,16 +343,16 @@ private slots:
 
 private:
     /** Locate a tool next to the test binary, or an empty string when it was not built. */
-    QString findTool(const QString& name) const;
+    std::string findTool(const std::string& name) const;
 
     /** Give the child process a chance of finding the Qt and MNE-CPP libraries, and a deterministic environment. */
-    void setupProcess(QProcess& proc) const;
+    mne::ProcessOptions processOptions() const;
 
     /** Run a tool and capture its exit status and output. */
-    ToolRun runToolCaptured(const QString& path, const QStringList& arguments) const;
+    ToolRun runToolCaptured(const std::string& path, const mne::StringList& arguments) const;
 
     /** Run a tool and return its exit code, or -1 when it could not be run at all. */
-    int runTool(const QString& path, const QStringList& arguments) const;
+    int runTool(const std::string& path, const mne::StringList& arguments) const;
 
     /** Delete anything a previous case left behind at the missing-input paths. */
     void clearMissingPaths() const;
@@ -337,10 +363,10 @@ private:
     /** Resolve the tool of the current data row: its path, why the check is skipped, or why the test fails. */
     ContractTool resolveContractTool() const;
 
-    QTemporaryDir m_tempDir;
-    QString m_sMissingFile;
-    QString m_sMissingOutFile;
-    QString m_sWorkDir;
+    mne::TemporaryDirectory m_tempDir;
+    std::string m_sMissingFile;
+    std::string m_sMissingOutFile;
+    std::string m_sWorkDir;
 };
 
 //=============================================================================================================
@@ -359,115 +385,111 @@ void TestToolExitCodes::initTestCase()
     // their input read-write and so leave an empty file behind on failure, which
     // would make a fixed path in the system temp directory exist on the second
     // run and quietly turn these into different tests.
-    QVERIFY(m_tempDir.isValid());
-    m_sMissingFile = m_tempDir.path() + "/no_such_file.fif";
-    m_sMissingOutFile = m_tempDir.path() + "/no_such_output.fif";
+    MNE_VERIFY(m_tempDir.is_valid());
+    m_sMissingFile = mne::utf8_from_path(m_tempDir.file_path("no_such_file.fif"));
+    m_sMissingOutFile = mne::utf8_from_path(m_tempDir.file_path("no_such_output.fif"));
     // Tools that write next to the current directory do so here, not in the build tree
-    m_sWorkDir = m_tempDir.path() + "/work";
-    QVERIFY(QDir().mkpath(m_sWorkDir));
+    m_sWorkDir = mne::utf8_from_path(m_tempDir.file_path("work"));
+    MNE_VERIFY(mne::test::make_path(mne::path_from_utf8(m_sWorkDir)));
 }
 
 //=============================================================================================================
 
 void TestToolExitCodes::clearMissingPaths() const
 {
-    for (const QString& path : {m_sMissingFile, m_sMissingOutFile}) {
-        QFile::remove(path);
-        QDir(path).removeRecursively();
+    for (const std::string& path : {m_sMissingFile, m_sMissingOutFile}) {
+        std::filesystem::remove(mne::path_from_utf8(path));
+        std::error_code error;
+        std::filesystem::remove_all(mne::path_from_utf8(path), error);
     }
 }
 
 //=============================================================================================================
 
-QString TestToolExitCodes::findTool(const QString& name) const
+std::string TestToolExitCodes::findTool(const std::string& name) const
 {
-    const QString appDir = QCoreApplication::applicationDirPath();
+    const std::string appDir = mne::utf8_from_path(mne::executable_dir());
 
-#ifdef Q_OS_WIN
-    const QString suffix = ".exe";
+#ifdef _WIN32
+    const std::string suffix = ".exe";
 #else
-    const QString suffix = QString();
+    const std::string suffix = std::string();
 #endif
 
-    const QStringList candidates = {
+    const mne::StringList candidates = {
         appDir + "/" + name + suffix,
         appDir + "/../apps/" + name + suffix,
         appDir + "/../bin/" + name + suffix,
         // Tools with a GUI mode are macOS app bundles when BUILD_MAC_APP_BUNDLE is on.
         appDir + "/../bin/" + name + ".app/Contents/MacOS/" + name};
 
-    for (const QString& path : candidates) {
-        const QFileInfo info(path);
-        if (info.exists() && info.isExecutable()) {
-            return info.canonicalFilePath();
+    for (const std::string& path : candidates) {
+        std::error_code error;
+        if (std::filesystem::is_regular_file(mne::path_from_utf8(path), error) && isExecutable(mne::path_from_utf8(path))) {
+            return mne::utf8_from_path(std::filesystem::canonical(mne::path_from_utf8(path), error));
         }
     }
 
-    return QString();
+    return std::string();
 }
 
 //=============================================================================================================
 
-void TestToolExitCodes::setupProcess(QProcess& proc) const
+mne::ProcessOptions TestToolExitCodes::processOptions() const
 {
-    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    mne::ProcessOptions options;
 
     // The Windows loader does not resolve ".." inside PATH entries, so these
     // have to be cleaned into absolute paths before they are of any use.
-    const QString qtBinDir = QDir::cleanPath(
-        QCoreApplication::applicationDirPath() + "/../../../src/3rdparty/qt/dynamic/bin");
-    const QString appDir = QDir::cleanPath(QCoreApplication::applicationDirPath());
+    const std::string qtBinDir = mne::utf8_from_path((mne::executable_dir() / "../../../src/3rdparty/qt/dynamic/bin").lexically_normal());
+    const std::string appDir = mne::utf8_from_path(mne::executable_dir().lexically_normal());
 
-#ifdef Q_OS_WIN
-    const QChar separator = ';';
+#ifdef _WIN32
+    const char separator = ';';
 #else
-    const QChar separator = ':';
+    const char separator = ':';
 #endif
 
-    env.insert("PATH", appDir + separator + qtBinDir + separator + env.value("PATH"));
-    env.insert("QT_QPA_PLATFORM", "offscreen");
+    const char* path = std::getenv("PATH");
+    options.environment = {{"PATH", appDir + separator + qtBinDir + separator + (path != nullptr ? path : "")},
+                           {"QT_QPA_PLATFORM", "offscreen"},
+                           {"FREESURFER_HOME", mne::utf8_from_path(m_tempDir.file_path("no_freesurfer_home"))}};
 
     // The FreeSurfer tools fall back to these variables; a developer's own
     // setup must not decide which input the contract checks see.
-    env.remove("SUBJECTS_DIR");
-    env.remove("SUBJECT");
-    env.insert("FREESURFER_HOME", m_tempDir.path() + "/no_freesurfer_home");
+    options.removed_environment = {"SUBJECTS_DIR", "SUBJECT"};
 
-    proc.setProcessEnvironment(env);
-    proc.setWorkingDirectory(m_sWorkDir);
-    // A tool that asks for confirmation must not wait for the test
-    proc.setStandardInputFile(QProcess::nullDevice());
+    options.working_dir = mne::path_from_utf8(m_sWorkDir);
+    // A tool that asks for confirmation must not wait for the test: its standard input is empty
+    options.timeout = std::chrono::milliseconds(120000);
+    return options;
 }
 
 //=============================================================================================================
 
-ToolRun TestToolExitCodes::runToolCaptured(const QString& path, const QStringList& arguments) const
+ToolRun TestToolExitCodes::runToolCaptured(const std::string& path, const mne::StringList& arguments) const
 {
     ToolRun run;
-    QProcess proc;
-    setupProcess(proc);
-    proc.start(path, arguments);
+    const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(path), arguments, processOptions());
 
-    run.started = proc.waitForStarted(30000);
+    run.started = proc.started;
     if (!run.started) {
         return run;
     }
-    run.finished = proc.waitForFinished(120000);
+    run.finished = !proc.timed_out;
     if (!run.finished) {
-        proc.kill();
-        proc.waitForFinished(5000);
         return run;
     }
-    run.crashed = proc.exitStatus() != QProcess::NormalExit;
-    run.exitCode = run.crashed ? -1 : proc.exitCode();
-    run.stdOut = QString::fromLocal8Bit(proc.readAllStandardOutput());
-    run.stdErr = QString::fromLocal8Bit(proc.readAllStandardError());
+    run.crashed = proc.crashed;
+    run.exitCode = run.crashed ? -1 : proc.exit_code;
+    run.stdOut = proc.std_out;
+    run.stdErr = proc.std_err;
     return run;
 }
 
 //=============================================================================================================
 
-int TestToolExitCodes::runTool(const QString& path, const QStringList& arguments) const
+int TestToolExitCodes::runTool(const std::string& path, const mne::StringList& arguments) const
 {
     const ToolRun run = runToolCaptured(path, arguments);
     return run.started && run.finished && !run.crashed ? run.exitCode : -1;
@@ -477,12 +499,12 @@ int TestToolExitCodes::runTool(const QString& path, const QStringList& arguments
 
 void TestToolExitCodes::addContractRows(Check check) const
 {
-    QTest::addColumn<QString>("tool");
-    QTest::addColumn<QStringList>("arguments");
-    QTest::addColumn<QString>("notApplicable");
+    mne::test::add_column<std::string>("tool");
+    mne::test::add_column<mne::StringList>("arguments");
+    mne::test::add_column<std::string>("notApplicable");
 
     for (const ToolContract& row : contractTable()) {
-        QStringList arguments;
+        mne::StringList arguments;
         switch (check) {
             case Check::Help:
                 arguments = {"--help"};
@@ -500,7 +522,7 @@ void TestToolExitCodes::addContractRows(Check check) const
                 arguments = row.nonexistentInput;
                 break;
         }
-        QTest::newRow(row.name().toUtf8().constData()) << row.name() << arguments << row.notApplicable.value(check);
+        mne::test::new_row(row.name().c_str()) << row.name() << arguments << (row.notApplicable.contains(check) ? row.notApplicable.at(check) : std::string());
     }
 }
 
@@ -508,20 +530,20 @@ void TestToolExitCodes::addContractRows(Check check) const
 
 ContractTool TestToolExitCodes::resolveContractTool() const
 {
-    QFETCH(QString, tool);
-    QFETCH(QString, notApplicable);
+    MNE_FETCH(std::string, tool);
+    MNE_FETCH(std::string, notApplicable);
 
     ContractTool resolved;
-    if (!notApplicable.isEmpty()) {
+    if (!notApplicable.empty()) {
         resolved.skip = "not applicable: " + notApplicable;
         return resolved;
     }
 
     resolved.path = findTool(tool);
-    if (resolved.path.isEmpty()) {
+    if (resolved.path.empty()) {
         // Only a tool switched off in this configuration may be absent
-        const QStringList built = QStringLiteral(BUILT_CLI_TOOLS).split(',', Qt::SkipEmptyParts);
-        if (built.contains(tool)) {
+        const mne::StringList built = mne::split(std::string(BUILT_CLI_TOOLS), ',', true);
+        if (std::ranges::find(built, tool) != built.end()) {
             resolved.failure = tool + " is a target of this build but its executable was not found";
         } else {
             resolved.skip = tool + " is disabled in this build configuration";
@@ -534,51 +556,53 @@ ContractTool TestToolExitCodes::resolveContractTool() const
 
 void TestToolExitCodes::everyToolHasContractRow()
 {
-    const QDir sourceRoot(QDir::cleanPath(QStringLiteral(MNE_CPP_SOURCE_DIR)));
-    QVERIFY2(sourceRoot.exists("tools"), qPrintable("no src/tools below " + sourceRoot.path()));
+    const std::filesystem::path sourceRoot = mne::path_from_utf8(MNE_CPP_SOURCE_DIR).lexically_normal();
+    MNE_VERIFY2(std::filesystem::exists(sourceRoot / "tools"), ("no src/tools below " + mne::utf8_from_path(sourceRoot)));
 
     // A tool is a directory below src/tools whose CMakeLists.txt adds an executable
-    static const QRegularExpression executable(QStringLiteral("^\\s*(qt_)?add_executable\\s*\\("),
-                                               QRegularExpression::MultilineOption);
-    QSet<QString> toolDirs;
-    QDirIterator it(sourceRoot.filePath("tools"), {"CMakeLists.txt"}, QDir::Files, QDirIterator::Subdirectories);
-    while (it.hasNext()) {
-        QFile file(it.next());
-        QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
-        if (executable.match(QString::fromUtf8(file.readAll())).hasMatch()) {
-            toolDirs.insert(sourceRoot.relativeFilePath(QFileInfo(file.fileName()).path()));
+    static const std::regex executable(R"((^|\n)\s*(qt_)?add_executable\s*\()");
+    std::set<std::string> toolDirs;
+    for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator(sourceRoot / "tools")) {
+        if (!entry.is_regular_file() || entry.path().filename() != "CMakeLists.txt") {
+            continue;
+        }
+        const std::optional<std::string> text = mne::test::read_file(mne::utf8_from_path(entry.path()));
+        MNE_VERIFY(text.has_value());
+        if (std::regex_search(*text, executable)) {
+            const std::u8string relative = entry.path().parent_path().lexically_relative(sourceRoot).generic_u8string();
+            toolDirs.insert(std::string(relative.begin(), relative.end()));
         }
     }
-    QVERIFY2(!toolDirs.isEmpty(), "no executables found below src/tools");
+    MNE_VERIFY2(!toolDirs.empty(), "no executables found below src/tools");
 
-    QSet<QString> rowDirs;
-    QSet<QString> rowNames;
+    std::set<std::string> rowDirs;
+    std::set<std::string> rowNames;
     for (const ToolContract& row : contractTable()) {
-        QVERIFY2(!rowDirs.contains(row.sourceDir), qPrintable("duplicate contract row: " + row.sourceDir));
-        QVERIFY2(!rowNames.contains(row.name()), qPrintable("duplicate tool name: " + row.name()));
+        MNE_VERIFY2(!rowDirs.contains(row.sourceDir), ("duplicate contract row: " + row.sourceDir));
+        MNE_VERIFY2(!rowNames.contains(row.name()), ("duplicate tool name: " + row.name()));
         rowDirs.insert(row.sourceDir);
         rowNames.insert(row.name());
-        for (const QString& reason : row.notApplicable) {
-            QVERIFY2(!reason.trimmed().isEmpty(), qPrintable(row.name() + " skips a check without a reason"));
+        for (const auto& [check, reason] : row.notApplicable) {
+            MNE_VERIFY2(!std::string(mne::trimmed(reason)).empty(), (row.name() + " skips a check without a reason"));
         }
-        if (!row.sourceDir.startsWith("tools/")) {
-            QVERIFY2(sourceRoot.exists(row.sourceDir), qPrintable("contract row for a missing directory: " + row.sourceDir));
+        if (!row.sourceDir.starts_with("tools/")) {
+            MNE_VERIFY2(std::filesystem::exists(sourceRoot / mne::path_from_utf8(row.sourceDir)), ("contract row for a missing directory: " + row.sourceDir));
         }
     }
 
-    QStringList withoutRow = QSet<QString>(toolDirs).subtract(rowDirs).values();
-    withoutRow.sort();
-    QVERIFY2(withoutRow.isEmpty(),
-             qPrintable("tools without a row in the contract table: " + withoutRow.join(", ")));
+    mne::StringList withoutRow;
+    std::ranges::set_difference(toolDirs, rowDirs, std::back_inserter(withoutRow));
+    MNE_VERIFY2(withoutRow.empty(),
+                ("tools without a row in the contract table: " + mne::join(withoutRow, ", ")));
 
-    QStringList stale;
-    for (const QString& dir : rowDirs) {
-        if (dir.startsWith("tools/") && !toolDirs.contains(dir)) {
-            stale.append(dir);
+    mne::StringList stale;
+    for (const std::string& dir : rowDirs) {
+        if (dir.starts_with("tools/") && !toolDirs.contains(dir)) {
+            stale.push_back(dir);
         }
     }
-    stale.sort();
-    QVERIFY2(stale.isEmpty(), qPrintable("contract rows without a tool in src/tools: " + stale.join(", ")));
+    std::ranges::sort(stale);
+    MNE_VERIFY2(stale.empty(), ("contract rows without a tool in src/tools: " + mne::join(stale, ", ")));
 }
 
 //=============================================================================================================
@@ -593,18 +617,18 @@ void TestToolExitCodes::helpNamesTool_data()
 void TestToolExitCodes::helpNamesTool()
 {
     const ContractTool resolved = resolveContractTool();
-    if (!resolved.skip.isEmpty()) {
-        QSKIP(qPrintable(resolved.skip));
+    if (!resolved.skip.empty()) {
+        MNE_SKIP(resolved.skip);
     }
-    QVERIFY2(!resolved.path.isEmpty(), qPrintable(resolved.failure));
-    const QString& path = resolved.path;
-    QFETCH(QString, tool);
-    QFETCH(QStringList, arguments);
+    MNE_VERIFY2(!resolved.path.empty(), resolved.failure);
+    const std::string& path = resolved.path;
+    MNE_FETCH(std::string, tool);
+    MNE_FETCH(mne::StringList, arguments);
 
     const ToolRun run = runToolCaptured(path, arguments);
-    QVERIFY2(run.started && run.finished && !run.crashed, qPrintable(tool + " --help " + run.describe()));
-    QVERIFY2(run.exitCode == 0, qPrintable(tool + " --help " + run.describe()));
-    QVERIFY2((run.stdOut + run.stdErr).contains(tool), qPrintable(tool + " --help does not name the tool"));
+    MNE_VERIFY2(run.started && run.finished && !run.crashed, (tool + " --help " + run.describe()));
+    MNE_VERIFY2(run.exitCode == 0, (tool + " --help " + run.describe()));
+    MNE_VERIFY2((run.stdOut + run.stdErr).contains(tool), (tool + " --help does not name the tool"));
 }
 
 //=============================================================================================================
@@ -619,19 +643,19 @@ void TestToolExitCodes::versionReportsRelease_data()
 void TestToolExitCodes::versionReportsRelease()
 {
     const ContractTool resolved = resolveContractTool();
-    if (!resolved.skip.isEmpty()) {
-        QSKIP(qPrintable(resolved.skip));
+    if (!resolved.skip.empty()) {
+        MNE_SKIP(resolved.skip);
     }
-    QVERIFY2(!resolved.path.isEmpty(), qPrintable(resolved.failure));
-    const QString& path = resolved.path;
-    QFETCH(QString, tool);
-    QFETCH(QStringList, arguments);
+    MNE_VERIFY2(!resolved.path.empty(), resolved.failure);
+    const std::string& path = resolved.path;
+    MNE_FETCH(std::string, tool);
+    MNE_FETCH(mne::StringList, arguments);
 
     const ToolRun run = runToolCaptured(path, arguments);
-    QVERIFY2(run.started && run.finished && !run.crashed, qPrintable(tool + " --version " + run.describe()));
-    QVERIFY2(run.exitCode == 0, qPrintable(tool + " --version " + run.describe()));
-    QVERIFY2((run.stdOut + run.stdErr).contains(QStringLiteral(MNE_CPP_VERSION)),
-             qPrintable(tool + " --version does not report " MNE_CPP_VERSION ": " + run.stdOut.trimmed().left(200)));
+    MNE_VERIFY2(run.started && run.finished && !run.crashed, (tool + " --version " + run.describe()));
+    MNE_VERIFY2(run.exitCode == 0, (tool + " --version " + run.describe()));
+    MNE_VERIFY2((run.stdOut + run.stdErr).contains(std::string(MNE_CPP_VERSION)),
+                (tool + " --version does not report " MNE_CPP_VERSION ": " + std::string(mne::trimmed(run.stdOut).substr(0, 200))));
 }
 
 //=============================================================================================================
@@ -646,17 +670,17 @@ void TestToolExitCodes::unknownOptionFails_data()
 void TestToolExitCodes::unknownOptionFails()
 {
     const ContractTool resolved = resolveContractTool();
-    if (!resolved.skip.isEmpty()) {
-        QSKIP(qPrintable(resolved.skip));
+    if (!resolved.skip.empty()) {
+        MNE_SKIP(resolved.skip);
     }
-    QVERIFY2(!resolved.path.isEmpty(), qPrintable(resolved.failure));
-    const QString& path = resolved.path;
-    QFETCH(QString, tool);
-    QFETCH(QStringList, arguments);
+    MNE_VERIFY2(!resolved.path.empty(), resolved.failure);
+    const std::string& path = resolved.path;
+    MNE_FETCH(std::string, tool);
+    MNE_FETCH(mne::StringList, arguments);
 
     const ToolRun run = runToolCaptured(path, arguments);
-    QVERIFY2(run.failedCleanly(), qPrintable(tool + " with an unknown option " + run.describe()));
-    QVERIFY2(!run.stdErr.trimmed().isEmpty(), qPrintable(tool + " rejected an unknown option without a diagnostic on stderr"));
+    MNE_VERIFY2(run.failedCleanly(), (tool + " with an unknown option " + run.describe()));
+    MNE_VERIFY2(!std::string(mne::trimmed(run.stdErr)).empty(), (tool + " rejected an unknown option without a diagnostic on stderr"));
 }
 
 //=============================================================================================================
@@ -671,19 +695,19 @@ void TestToolExitCodes::missingRequiredInputFails_data()
 void TestToolExitCodes::missingRequiredInputFails()
 {
     const ContractTool resolved = resolveContractTool();
-    if (!resolved.skip.isEmpty()) {
-        QSKIP(qPrintable(resolved.skip));
+    if (!resolved.skip.empty()) {
+        MNE_SKIP(resolved.skip);
     }
-    QVERIFY2(!resolved.path.isEmpty(), qPrintable(resolved.failure));
-    const QString& path = resolved.path;
-    QFETCH(QString, tool);
-    QFETCH(QStringList, arguments);
+    MNE_VERIFY2(!resolved.path.empty(), resolved.failure);
+    const std::string& path = resolved.path;
+    MNE_FETCH(std::string, tool);
+    MNE_FETCH(mne::StringList, arguments);
 
     const ToolRun run = runToolCaptured(path, arguments);
-    QVERIFY2(run.failedCleanly(),
-             qPrintable(tool + " without its required input " + run.describe()));
-    QVERIFY2(!run.stdErr.trimmed().isEmpty(),
-             qPrintable(tool + " failed without its required input but gave no diagnostic on stderr"));
+    MNE_VERIFY2(run.failedCleanly(),
+                (tool + " without its required input " + run.describe()));
+    MNE_VERIFY2(!std::string(mne::trimmed(run.stdErr)).empty(),
+                (tool + " failed without its required input but gave no diagnostic on stderr"));
 }
 
 //=============================================================================================================
@@ -698,155 +722,160 @@ void TestToolExitCodes::nonexistentInputFileFails_data()
 void TestToolExitCodes::nonexistentInputFileFails()
 {
     const ContractTool resolved = resolveContractTool();
-    if (!resolved.skip.isEmpty()) {
-        QSKIP(qPrintable(resolved.skip));
+    if (!resolved.skip.empty()) {
+        MNE_SKIP(resolved.skip);
     }
-    QVERIFY2(!resolved.path.isEmpty(), qPrintable(resolved.failure));
-    const QString& path = resolved.path;
-    QFETCH(QString, tool);
-    QFETCH(QStringList, arguments);
+    MNE_VERIFY2(!resolved.path.empty(), resolved.failure);
+    const std::string& path = resolved.path;
+    MNE_FETCH(std::string, tool);
+    MNE_FETCH(mne::StringList, arguments);
+    mne::StringList withPaths = arguments;
 
     clearMissingPaths();
-    QVERIFY(!QFileInfo::exists(m_sMissingFile));
+    MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(m_sMissingFile)));
 
-    arguments.replaceInStrings("__MISSING__", m_sMissingFile);
-    arguments.replaceInStrings("__MISSING_OUT__", m_sMissingOutFile);
+    // As QStringList::replaceInStrings()
+    const auto replaceInStrings = [&withPaths](std::string_view before, const std::string& after) {
+        for (std::string& argument : withPaths) {
+            for (std::size_t at = argument.find(before); at != std::string::npos; at = argument.find(before, at + after.size())) {
+                argument.replace(at, before.size(), after);
+            }
+        }
+    };
+    replaceInStrings("__MISSING__", m_sMissingFile);
+    replaceInStrings("__MISSING_OUT__", m_sMissingOutFile);
 
-    const ToolRun run = runToolCaptured(path, arguments);
-    QVERIFY2(run.failedCleanly(),
-             qPrintable(tool + " with a nonexistent input file " + run.describe()));
-    QVERIFY2(!run.stdErr.trimmed().isEmpty(),
-             qPrintable(tool + " failed on a nonexistent input file but gave no diagnostic on stderr"));
-    QVERIFY2(!QFileInfo::exists(m_sMissingFile),
-             qPrintable(tool + " created the input file it was supposed to be unable to read"));
+    const ToolRun run = runToolCaptured(path, withPaths);
+    MNE_VERIFY2(run.failedCleanly(),
+                (tool + " with a nonexistent input file " + run.describe()));
+    MNE_VERIFY2(!std::string(mne::trimmed(run.stdErr)).empty(),
+                (tool + " failed on a nonexistent input file but gave no diagnostic on stderr"));
+    MNE_VERIFY2(!std::filesystem::exists(mne::path_from_utf8(m_sMissingFile)),
+                (tool + " created the input file it was supposed to be unable to read"));
 }
 
 //=============================================================================================================
 
 void TestToolExitCodes::invalidListSourceSpaceInputs()
 {
-    const QString listSourceSpace = findTool("mne_list_source_space");
-    if (listSourceSpace.isEmpty()) {
-        QSKIP("mne_list_source_space was not built in this configuration");
+    const std::string listSourceSpace = findTool("mne_list_source_space");
+    if (listSourceSpace.empty()) {
+        MNE_SKIP("mne_list_source_space was not built in this configuration");
     }
 
-    const QString sourceFile = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/"
-                                                                        "sample-oct-6-src.fif";
-    if (!QFileInfo::exists(sourceFile)) {
-        QSKIP("source-space test data is not available");
+    const std::string sourceFile = mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/"
+                                                                                "sample-oct-6-src.fif";
+    if (!std::filesystem::exists(mne::path_from_utf8(sourceFile))) {
+        MNE_SKIP("source-space test data is not available");
     }
 
-    QCOMPARE(runTool(listSourceSpace, {"--src", sourceFile, "--coord", "scanner"}), 1);
+    MNE_COMPARE(runTool(listSourceSpace, {"--src", sourceFile, "--coord", "scanner"}), 1);
 
-    const QString malformedFile = m_tempDir.filePath("malformed-source-space.fif");
-    QFile file(malformedFile);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    QCOMPARE(file.write("not a FIFF file"), 15);
-    file.close();
-    QCOMPARE(runTool(listSourceSpace, {"--src", malformedFile}), 1);
+    const std::string malformedFile = mne::utf8_from_path(m_tempDir.file_path("malformed-source-space.fif"));
+    MNE_VERIFY(mne::test::write_file(malformedFile, "not a FIFF file"));
+    MNE_COMPARE(std::filesystem::file_size(mne::path_from_utf8(malformedFile)), std::uintmax_t(15));
+    MNE_COMPARE(runTool(listSourceSpace, {"--src", malformedFile}), 1);
 
-    QCOMPARE(runTool(listSourceSpace, {"--src", sourceFile, "--pnt", m_tempDir.path()}), 1);
-    QCOMPARE(runTool(listSourceSpace, {"--src", sourceFile, "--dip", m_tempDir.path()}), 1);
+    MNE_COMPARE(runTool(listSourceSpace, {"--src", sourceFile, "--pnt", mne::utf8_from_path(m_tempDir.path())}), 1);
+    MNE_COMPARE(runTool(listSourceSpace, {"--src", sourceFile, "--dip", mne::utf8_from_path(m_tempDir.path())}), 1);
 }
 
 //=============================================================================================================
 
 void TestToolExitCodes::invalidCmneModes()
 {
-    const QString computeCmne = findTool("mne_compute_cmne");
-    if (computeCmne.isEmpty()) {
-        QSKIP("mne_compute_cmne was not built in this configuration");
+    const std::string computeCmne = findTool("mne_compute_cmne");
+    if (computeCmne.empty()) {
+        MNE_SKIP("mne_compute_cmne was not built in this configuration");
     }
 
-    QCOMPARE(runTool(computeCmne, {"--mode", "unknown"}), 1);
-    QCOMPARE(runTool(computeCmne, {"--mode", "train"}), 1);
-    QCOMPARE(runTool(computeCmne, {"--mode", "finetune"}), 1);
+    MNE_COMPARE(runTool(computeCmne, {"--mode", "unknown"}), 1);
+    MNE_COMPARE(runTool(computeCmne, {"--mode", "train"}), 1);
+    MNE_COMPARE(runTool(computeCmne, {"--mode", "finetune"}), 1);
 
-    const QString missingPython = m_tempDir.filePath("missing-python");
-    const QStringList trainingArguments = {
+    const std::string missingPython = mne::utf8_from_path(m_tempDir.file_path("missing-python"));
+    const mne::StringList trainingArguments = {
         "--fwd", m_sMissingFile,
         "--cov", m_sMissingFile,
         "--epochs", m_sMissingFile,
-        "--onnx-out", m_tempDir.filePath("cmne.onnx"),
+        "--onnx-out", mne::utf8_from_path(m_tempDir.file_path("cmne.onnx")),
         "--python", missingPython};
-    QCOMPARE(runTool(computeCmne,
-                     QStringList{"--mode", "train"} + trainingArguments),
-             1);
+    MNE_COMPARE(runTool(computeCmne,
+                        mne::StringList{"--mode", "train"} + trainingArguments),
+                1);
 
-    const QString existingOnnx = m_tempDir.filePath("existing.onnx");
-    QFile onnxFile(existingOnnx);
-    QVERIFY(onnxFile.open(QIODevice::WriteOnly));
-    QCOMPARE(onnxFile.write("placeholder"), 11);
-    onnxFile.close();
-    QCOMPARE(runTool(computeCmne,
-                     QStringList{"--mode", "finetune", "--finetune", existingOnnx} + trainingArguments),
-             1);
+    const std::string existingOnnx = mne::utf8_from_path(m_tempDir.file_path("existing.onnx"));
+    MNE_VERIFY(mne::test::write_file(existingOnnx, "placeholder"));
+    MNE_COMPARE(std::filesystem::file_size(mne::path_from_utf8(existingOnnx)), std::uintmax_t(11));
+    MNE_COMPARE(runTool(computeCmne,
+                        mne::StringList{"--mode", "finetune", "--finetune", existingOnnx} + trainingArguments),
+                1);
 }
 
 //=============================================================================================================
 
 void TestToolExitCodes::validFiffFileOperations()
 {
-    const QString dataDir = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/";
-    const QString covFile = dataDir + "sample_audvis-cov.fif";
-    const QString evokedFile = dataDir + "sample_audvis-ave.fif";
-    const QString rawFile = dataDir + "sample_audvis_trunc_raw.fif";
-    const QString transFile = dataDir + "all-trans.fif";
-    QVERIFY(QFileInfo::exists(covFile));
-    QVERIFY(QFileInfo::exists(evokedFile));
-    QVERIFY(QFileInfo::exists(rawFile));
-    QVERIFY(QFileInfo::exists(transFile));
+    const std::string dataDir = mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/MEG/sample/";
+    const std::string covFile = dataDir + "sample_audvis-cov.fif";
+    const std::string evokedFile = dataDir + "sample_audvis-ave.fif";
+    const std::string rawFile = dataDir + "sample_audvis_trunc_raw.fif";
+    const std::string transFile = dataDir + "all-trans.fif";
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(covFile)));
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(evokedFile)));
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(rawFile)));
+    MNE_VERIFY(std::filesystem::exists(mne::path_from_utf8(transFile)));
 
-    const QString cov2proj = findTool("mne_cov2proj");
-    const QString compareFif = findTool("mne_compare_fif_files");
-    if (!cov2proj.isEmpty()) {
-        const QString outputFile = m_tempDir.filePath("covariance-projections.fif");
-        QCOMPARE(runTool(cov2proj,
-                         {"--cov", covFile, "--nproj", "2", "--out", outputFile}),
-                 0);
-        QVERIFY(QFileInfo(outputFile).size() > 0);
-        if (!compareFif.isEmpty()) {
-            QCOMPARE(runTool(compareFif, {"--file1", outputFile, "--file2", outputFile}), 0);
+    const std::string cov2proj = findTool("mne_cov2proj");
+    const std::string compareFif = findTool("mne_compare_fif_files");
+    if (!cov2proj.empty()) {
+        const std::string outputFile = mne::utf8_from_path(m_tempDir.file_path("covariance-projections.fif"));
+        MNE_COMPARE(runTool(cov2proj,
+                            {"--cov", covFile, "--nproj", "2", "--out", outputFile}),
+                    0);
+        MNE_VERIFY(static_cast<std::int64_t>(std::filesystem::file_size(mne::path_from_utf8(outputFile))) > 0);
+        if (!compareFif.empty()) {
+            MNE_COMPARE(runTool(compareFif, {"--file1", outputFile, "--file2", outputFile}), 0);
         }
     }
 
-    if (!compareFif.isEmpty()) {
-        QCOMPARE(runTool(compareFif, {"--file1", covFile, "--file2", covFile}), 0);
-        QCOMPARE(runTool(compareFif, {"--file1", covFile, "--file2", evokedFile}), 1);
+    if (!compareFif.empty()) {
+        MNE_COMPARE(runTool(compareFif, {"--file1", covFile, "--file2", covFile}), 0);
+        MNE_COMPARE(runTool(compareFif, {"--file1", covFile, "--file2", evokedFile}), 1);
     }
 
-    const QString collectTransforms = findTool("mne_collect_transforms");
-    if (!collectTransforms.isEmpty()) {
-        const QString outputFile = m_tempDir.filePath("collected-transforms.fif");
-        QCOMPARE(runTool(collectTransforms,
-                         {"--meas", rawFile, "--mri", transFile, "--out", outputFile}),
-                 0);
-        QVERIFY(QFileInfo(outputFile).size() > 0);
-        if (!compareFif.isEmpty()) {
-            QCOMPARE(runTool(compareFif, {"--file1", outputFile, "--file2", outputFile}), 0);
+    const std::string collectTransforms = findTool("mne_collect_transforms");
+    if (!collectTransforms.empty()) {
+        const std::string outputFile = mne::utf8_from_path(m_tempDir.file_path("collected-transforms.fif"));
+        MNE_COMPARE(runTool(collectTransforms,
+                            {"--meas", rawFile, "--mri", transFile, "--out", outputFile}),
+                    0);
+        MNE_VERIFY(static_cast<std::int64_t>(std::filesystem::file_size(mne::path_from_utf8(outputFile))) > 0);
+        if (!compareFif.empty()) {
+            MNE_COMPARE(runTool(compareFif, {"--file1", outputFile, "--file2", outputFile}), 0);
         }
     }
 
-    const QString addPatchInfo = findTool("mne_add_patch_info");
-    const QString listSourceSpace = findTool("mne_list_source_space");
-    const QString sourceFile = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/"
-                                                                        "sample-oct-6-src.fif";
-    if (!addPatchInfo.isEmpty() && QFileInfo::exists(sourceFile)) {
-        const QString outputFile = m_tempDir.filePath("source-space-with-patches.fif");
-        QCOMPARE(runTool(addPatchInfo, {"--src", sourceFile, "--out", outputFile}), 0);
-        QVERIFY(QFileInfo(outputFile).size() > 0);
-        if (!listSourceSpace.isEmpty()) {
-            const QString pointFile = m_tempDir.filePath("source-space.pnt");
-            const QString dipoleFile = m_tempDir.filePath("source-space.dip");
-            const QString vertexFile = m_tempDir.filePath("source-space.vert");
-            QCOMPARE(runTool(listSourceSpace,
-                             {"--src", outputFile, "--coord", "head",
-                              "--pnt", pointFile, "--dip", dipoleFile,
-                              "--vert", vertexFile}),
-                     0);
-            QVERIFY(QFileInfo(pointFile).size() > 0);
-            QVERIFY(QFileInfo(dipoleFile).size() > 0);
-            QVERIFY(QFileInfo(vertexFile).size() > 0);
+    const std::string addPatchInfo = findTool("mne_add_patch_info");
+    const std::string listSourceSpace = findTool("mne_list_source_space");
+    const std::string sourceFile = mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/"
+                                                                                "sample-oct-6-src.fif";
+    if (!addPatchInfo.empty() && std::filesystem::exists(mne::path_from_utf8(sourceFile))) {
+        const std::string outputFile = mne::utf8_from_path(m_tempDir.file_path("source-space-with-patches.fif"));
+        MNE_COMPARE(runTool(addPatchInfo, {"--src", sourceFile, "--out", outputFile}), 0);
+        MNE_VERIFY(static_cast<std::int64_t>(std::filesystem::file_size(mne::path_from_utf8(outputFile))) > 0);
+        if (!listSourceSpace.empty()) {
+            const std::string pointFile = mne::utf8_from_path(m_tempDir.file_path("source-space.pnt"));
+            const std::string dipoleFile = mne::utf8_from_path(m_tempDir.file_path("source-space.dip"));
+            const std::string vertexFile = mne::utf8_from_path(m_tempDir.file_path("source-space.vert"));
+            MNE_COMPARE(runTool(listSourceSpace,
+                                {"--src", outputFile, "--coord", "head",
+                                 "--pnt", pointFile, "--dip", dipoleFile,
+                                 "--vert", vertexFile}),
+                        0);
+            MNE_VERIFY(static_cast<std::int64_t>(std::filesystem::file_size(mne::path_from_utf8(pointFile))) > 0);
+            MNE_VERIFY(static_cast<std::int64_t>(std::filesystem::file_size(mne::path_from_utf8(dipoleFile))) > 0);
+            MNE_VERIFY(static_cast<std::int64_t>(std::filesystem::file_size(mne::path_from_utf8(vertexFile))) > 0);
         }
     }
 }
@@ -855,5 +884,4 @@ void TestToolExitCodes::validFiffFileOperations()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestToolExitCodes)
-#include "test_tool_exit_codes.moc"
+MNE_TEST_MAIN(TestToolExitCodes, MNE_TEST(everyToolHasContractRow), MNE_TEST_DATA(helpNamesTool), MNE_TEST_DATA(versionReportsRelease), MNE_TEST_DATA(unknownOptionFails), MNE_TEST_DATA(missingRequiredInputFails), MNE_TEST_DATA(nonexistentInputFileFails), MNE_TEST(invalidListSourceSpaceInputs), MNE_TEST(invalidCmneModes), MNE_TEST(validFiffFileOperations))

@@ -22,25 +22,32 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/child_process.h"
+#include "../common/mne_test.h"
 #include <mne/inv/source_estimate.h>
 #include <mne/base/log.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QtTest>
-#include <QFile>
-#include <QDir>
-#include <QTemporaryDir>
-#include <QProcess>
-#include <QCoreApplication>
+#include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
+#include <mne/base/process.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
 #include <Eigen/Core>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <format>
+#include <string>
+#include <algorithm>
+#include <filesystem>
+#include <utility>
+#include <cstdlib>
+#include <chrono>
+#include <system_error>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -67,14 +74,12 @@ using namespace mne;
  *  6. testMissingArgs    – missing --in/--inv returns non-zero exit code
  *  7. testMatchesMnePython – compare dSPM output against mne-python STCs
  */
-class TestMneComputeRawInverse : public QObject
+class TestMneComputeRawInverse
 {
-    Q_OBJECT
-
 public:
     TestMneComputeRawInverse();
 
-private slots:
+public:
     void initTestCase();
     void testDSPM();
     void testSLORETA();
@@ -87,19 +92,19 @@ private slots:
 
 private:
     /** Locate MNE sample data directory. */
-    QString findDataPath();
+    std::string findDataPath();
     /** Locate the mne_compute_raw_inverse executable. */
-    QString findExecutable();
+    std::string findExecutable();
     /** Locate python with mne installed. */
-    QString findPython();
+    std::string findPython();
     /** Locate the generate_reference_stc.py helper. */
-    QString findGenerateScript();
+    std::string findGenerateScript();
 
     /** Run the application with the given arguments. Returns exit code. */
-    int runApp(const QStringList& args, QString& stdoutStr, int timeoutMs = 300000);
+    int runApp(const mne::StringList& args, std::string& stdoutStr, int timeoutMs = 300000);
 
     /** Read an STC file and return a SourceEstimate. */
-    static bool readStc(const QString& path, SourceEstimate& stc);
+    static bool readStc(const std::string& path, SourceEstimate& stc);
 
     /**
      * Discover the LH/RH STC file pair produced by an application run.
@@ -119,14 +124,14 @@ private:
      * @param[out] rhPath   Receives the discovered RH path.
      * @return true if both files were found.
      */
-    static bool findStcPair(const QString& outBase, QString& lhPath, QString& rhPath);
+    static bool findStcPair(const std::string& outBase, std::string& lhPath, std::string& rhPath);
 
-    QString m_sDataPath;   /**< Path to MNE-sample-data. */
-    QString m_sEvokedFile; /**< sample_audvis-ave.fif */
-    QString m_sInvFile;    /**< Inverse operator file. */
-    QString m_sExecutable; /**< Path to mne_compute_raw_inverse binary. */
-    bool m_bDataAvailable; /**< Whether sample data was found. */
-    bool m_bExeAvailable;  /**< Whether the executable was found. */
+    std::string m_sDataPath;   /**< Path to MNE-sample-data. */
+    std::string m_sEvokedFile; /**< sample_audvis-ave.fif */
+    std::string m_sInvFile;    /**< Inverse operator file. */
+    std::string m_sExecutable; /**< Path to mne_compute_raw_inverse binary. */
+    bool m_bDataAvailable;     /**< Whether sample data was found. */
+    bool m_bExeAvailable;      /**< Whether the executable was found. */
 };
 
 //=============================================================================================================
@@ -139,142 +144,144 @@ TestMneComputeRawInverse::TestMneComputeRawInverse()
 
 //=============================================================================================================
 
-QString TestMneComputeRawInverse::findDataPath()
+std::string TestMneComputeRawInverse::findDataPath()
 {
-    QStringList candidates;
+    mne::StringList candidates;
 
     // 1. mne-cpp-test-data (CI / submodule)
-    candidates << QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data";
+    candidates.push_back(mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/mne-cpp-test-data");
 
     // 2. MNE sample data (standard mne-python location)
-    candidates << QDir::homePath() + "/mne_data/MNE-sample-data";
+    candidates.push_back(mne::test::home_path() + "/mne_data/MNE-sample-data");
 
     // 3. Local resources
-    candidates << QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data";
+    candidates.push_back(mne::utf8_from_path(mne::executable_dir()) + "/../resources/data/MNE-sample-data");
 
     // 4. Environment variable
-    QString envPath = qEnvironmentVariable("MNE_DATA");
-    if (!envPath.isEmpty()) {
-        candidates.prepend(envPath + "/MNE-sample-data");
-        candidates.prepend(envPath);
+    const char* envValue = std::getenv("MNE_DATA");
+    std::string envPath = envValue != nullptr ? envValue : "";
+    if (!envPath.empty()) {
+        candidates.insert(candidates.begin(), envPath + "/MNE-sample-data");
+        candidates.insert(candidates.begin(), envPath);
     }
 
-    for (const QString& path : candidates) {
-        QString evokedFile = path + "/MEG/sample/sample_audvis-ave.fif";
-        QString invFile = path + "/MEG/sample/sample_audvis-meg-eeg-oct-6-meg-eeg-inv.fif";
-        if (QFile::exists(evokedFile) && QFile::exists(invFile)) {
+    for (const std::string& path : candidates) {
+        std::string evokedFile = path + "/MEG/sample/sample_audvis-ave.fif";
+        std::string invFile = path + "/MEG/sample/sample_audvis-meg-eeg-oct-6-meg-eeg-inv.fif";
+        if (std::filesystem::exists(mne::path_from_utf8(evokedFile)) && std::filesystem::exists(mne::path_from_utf8(invFile))) {
             return path;
         }
     }
-    return QString();
+    return std::string();
 }
 
 //=============================================================================================================
 
-QString TestMneComputeRawInverse::findExecutable()
+std::string TestMneComputeRawInverse::findExecutable()
 {
-    QStringList candidates;
-    QString appDir = QCoreApplication::applicationDirPath();
+    mne::StringList candidates;
+    std::string appDir = mne::utf8_from_path(mne::executable_dir());
 
     // The test binary is in out/<config>/tests/, the app in out/<config>/apps/
-#ifdef Q_OS_WIN
-    QString exeName = "mne_compute_raw_inverse.exe";
+#ifdef _WIN32
+    std::string exeName = "mne_compute_raw_inverse.exe";
 #else
-    QString exeName = "mne_compute_raw_inverse";
+    std::string exeName = "mne_compute_raw_inverse";
 #endif
 
     // Relative to test binary
-    candidates << appDir + "/../apps/" + exeName;
-    candidates << appDir + "/../bin/" + exeName;
-    candidates << appDir + "/" + exeName; // Windows: tests and apps share same dir
+    candidates.push_back(appDir + "/../apps/" + exeName);
+    candidates.push_back(appDir + "/../bin/" + exeName);
+    candidates.push_back(appDir + "/" + exeName); // Windows: tests and apps share same dir
 
     // Absolute fallbacks
-    candidates << appDir + "/../../Release/apps/" + exeName;
-    candidates << QDir::homePath() + "/Programming/mne-cpp/out/Release/apps/" + exeName;
+    candidates.push_back(appDir + "/../../Release/apps/" + exeName);
+    candidates.push_back(mne::test::home_path() + "/Programming/mne-cpp/out/Release/apps/" + exeName);
 
-    for (const QString& path : candidates) {
-        if (QFile::exists(path)) {
-            return QFileInfo(path).absoluteFilePath();
+    for (const std::string& path : candidates) {
+        if (std::filesystem::exists(mne::path_from_utf8(path))) {
+            return mne::utf8_from_path(std::filesystem::absolute(mne::path_from_utf8(path)));
         }
     }
-    return QString();
+    return std::string();
 }
 
 //=============================================================================================================
 
-QString TestMneComputeRawInverse::findPython()
+std::string TestMneComputeRawInverse::findPython()
 {
-    QStringList candidates;
-    candidates << "python3" << "python" << "python3.14" << "python3.13"
-               << "python3.12" << "python3.11" << "python3.10";
+    mne::StringList candidates;
+    candidates.push_back("python3");
+    candidates.push_back("python");
+    candidates.push_back("python3.14");
+    candidates.push_back("python3.13");
+    candidates.push_back("python3.12");
+    candidates.push_back("python3.11");
+    candidates.push_back("python3.10");
 
-    for (const QString& py : candidates) {
-        QProcess proc;
-        proc.start(py, QStringList() << "-c" << "import mne; print(mne.__version__)");
-        proc.waitForFinished(10000);
-        if (proc.exitCode() == 0) {
+    for (const std::string& py : candidates) {
+        mne::ProcessOptions options;
+        options.timeout = std::chrono::milliseconds(10000);
+        const mne::ProcessResult proc = mne::run_process(mne::path_from_utf8(py), mne::StringList{"-c", "import mne; print(mne.__version__)"}, options);
+        if (proc.ok()) {
             return py;
         }
     }
-    return QString();
+    return std::string();
 }
 
 //=============================================================================================================
 
-QString TestMneComputeRawInverse::findGenerateScript()
+std::string TestMneComputeRawInverse::findGenerateScript()
 {
-    QStringList candidates;
-    QString appDir = QCoreApplication::applicationDirPath();
+    mne::StringList candidates;
+    std::string appDir = mne::utf8_from_path(mne::executable_dir());
 
     // Relative to test executable (several levels up into source tree)
-    candidates << appDir + "/../../../src/tests/test_compute_raw_inverse/generate_reference_stc.py";
-    candidates << appDir + "/../../../../src/tests/test_compute_raw_inverse/generate_reference_stc.py";
+    candidates.push_back(appDir + "/../../../src/tests/test_compute_raw_inverse/generate_reference_stc.py");
+    candidates.push_back(appDir + "/../../../../src/tests/test_compute_raw_inverse/generate_reference_stc.py");
 
     // Relative to this source file at compile time
-    candidates << QString::fromUtf8(__FILE__).replace(
-        "test_mne_compute_raw_inverse/test_mne_compute_raw_inverse.cpp",
-        "test_compute_raw_inverse/generate_reference_stc.py");
+    std::string thisFile(__FILE__);
+    const std::string_view name = "test_mne_compute_raw_inverse/test_mne_compute_raw_inverse.cpp";
+    if (const std::size_t at = thisFile.find(name); at != std::string::npos) {
+        thisFile.replace(at, name.size(), "test_compute_raw_inverse/generate_reference_stc.py");
+    }
+    candidates.push_back(thisFile);
 
     // Absolute fallback
-    candidates << QDir::homePath() + "/Programming/mne-cpp/src/tests/test_compute_raw_inverse/generate_reference_stc.py";
+    candidates.push_back(mne::test::home_path() + "/Programming/mne-cpp/src/tests/test_compute_raw_inverse/generate_reference_stc.py");
 
-    for (const QString& path : candidates) {
-        if (QFile::exists(path)) {
-            return QFileInfo(path).absoluteFilePath();
+    for (const std::string& path : candidates) {
+        if (std::filesystem::exists(mne::path_from_utf8(path))) {
+            return mne::utf8_from_path(std::filesystem::absolute(mne::path_from_utf8(path)));
         }
     }
-    return QString();
+    return std::string();
 }
 
 //=============================================================================================================
 
-int TestMneComputeRawInverse::runApp(const QStringList& args, QString& stdoutStr, int timeoutMs)
+int TestMneComputeRawInverse::runApp(const mne::StringList& args, std::string& stdoutStr, int timeoutMs)
 {
-    QProcess proc;
-    proc.setProcessChannelMode(QProcess::MergedChannels);
+    // The environment is the test's, so gcov .gcda files are written properly
+    mne::ProcessOptions options;
+    options.timeout = std::chrono::milliseconds(timeoutMs);
+    const mne::ProcessResult proc = mne::test::run_process_merged(mne::path_from_utf8(m_sExecutable), args, options);
+    stdoutStr = proc.std_out;
 
-    // Propagate environment so gcov .gcda files are written properly
-    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    proc.setProcessEnvironment(env);
-
-    proc.start(m_sExecutable, args);
-    bool finished = proc.waitForFinished(timeoutMs);
-    stdoutStr = QString::fromUtf8(proc.readAll());
-
-    if (!finished) {
+    if (proc.timed_out) {
         printf("  WARNING: Process timed out after %d ms\n", timeoutMs);
-        proc.kill();
-        proc.waitForFinished(5000);
         return -1;
     }
-    return proc.exitCode();
+    return proc.exit_code;
 }
 
 //=============================================================================================================
 
-bool TestMneComputeRawInverse::readStc(const QString& path, SourceEstimate& stc)
+bool TestMneComputeRawInverse::readStc(const std::string& path, SourceEstimate& stc)
 {
-    auto read = SourceEstimate::read(path.toStdU16String());
+    auto read = SourceEstimate::read(path);
     if (read) {
         stc = std::move(*read);
     }
@@ -288,8 +295,8 @@ void TestMneComputeRawInverse::initTestCase()
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> mne_compute_raw_inverse Integration Test Init >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
     m_sDataPath = findDataPath();
-    if (m_sDataPath.isEmpty()) {
-        QSKIP("MNE sample data not found. Set MNE_DATA or download sample data.");
+    if (m_sDataPath.empty()) {
+        MNE_SKIP("MNE sample data not found. Set MNE_DATA or download sample data.");
         return;
     }
 
@@ -298,33 +305,45 @@ void TestMneComputeRawInverse::initTestCase()
     m_bDataAvailable = true;
 
     m_sExecutable = findExecutable();
-    if (m_sExecutable.isEmpty()) {
-        QSKIP("mne_compute_raw_inverse executable not found. Build the application first.");
+    if (m_sExecutable.empty()) {
+        MNE_SKIP("mne_compute_raw_inverse executable not found. Build the application first.");
         return;
     }
     m_bExeAvailable = true;
 
-    printf("  Data path  : %s\n", m_sDataPath.toUtf8().constData());
-    printf("  Executable : %s\n", m_sExecutable.toUtf8().constData());
+    printf("  Data path  : %s\n", m_sDataPath.c_str());
+    printf("  Executable : %s\n", m_sExecutable.c_str());
 }
 
 //=============================================================================================================
 
-bool TestMneComputeRawInverse::findStcPair(const QString& outBase, QString& lhPath, QString& rhPath)
+bool TestMneComputeRawInverse::findStcPair(const std::string& outBase, std::string& lhPath, std::string& rhPath)
 {
-    QFileInfo fi(outBase);
-    QString dir = fi.absolutePath();
-    QString prefix = fi.fileName(); // e.g. "dspm_out"
+    const std::filesystem::path base = std::filesystem::absolute(mne::path_from_utf8(outBase));
+    std::string dir = mne::utf8_from_path(base.parent_path());
+    std::string prefix = mne::utf8_from_path(base.filename()); // e.g. "dspm_out"
 
-    QDir d(dir);
-    QStringList lhFiles = d.entryList(QStringList() << (prefix + "*-lh.stc"), QDir::Files);
-    QStringList rhFiles = d.entryList(QStringList() << (prefix + "*-rh.stc"), QDir::Files);
+    // The files "<prefix>*-lh.stc" and "<prefix>*-rh.stc", sorted by name as QDir::entryList() sorts them
+    mne::StringList lhFiles;
+    mne::StringList rhFiles;
+    std::error_code error;
+    for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(mne::path_from_utf8(dir), error)) {
+        const std::string name = mne::utf8_from_path(entry.path().filename());
+        if (!entry.is_regular_file() || !name.starts_with(prefix))
+            continue;
+        if (name.ends_with("-lh.stc"))
+            lhFiles.push_back(name);
+        else if (name.ends_with("-rh.stc"))
+            rhFiles.push_back(name);
+    }
+    std::ranges::sort(lhFiles);
+    std::ranges::sort(rhFiles);
 
-    if (lhFiles.isEmpty() || rhFiles.isEmpty())
+    if (lhFiles.empty() || rhFiles.empty())
         return false;
 
-    lhPath = dir + "/" + lhFiles.first();
-    rhPath = dir + "/" + rhFiles.first();
+    lhPath = dir + "/" + lhFiles.front();
+    rhPath = dir + "/" + rhFiles.front();
     return true;
 }
 
@@ -333,59 +352,64 @@ bool TestMneComputeRawInverse::findStcPair(const QString& outBase, QString& lhPa
 void TestMneComputeRawInverse::testDSPM()
 {
     if (!m_bDataAvailable || !m_bExeAvailable)
-        QSKIP("Prerequisites missing");
+        MNE_SKIP("Prerequisites missing");
 
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> Test dSPM (application) >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
-    QTemporaryDir tmpDir;
-    QVERIFY2(tmpDir.isValid(), "Failed to create temp dir");
+    mne::TemporaryDirectory tmpDir;
+    MNE_VERIFY2(tmpDir.is_valid(), "Failed to create temp dir");
 
-    QString outBase = tmpDir.path() + "/dspm_out";
-    QStringList args;
-    args << "--in" << m_sEvokedFile
-         << "--inv" << m_sInvFile
-         << "--snr" << "3"
-         << "--spm"
-         << "--set" << "0"
-         << "--out" << outBase;
+    std::string outBase = mne::utf8_from_path(tmpDir.file_path("dspm_out"));
+    mne::StringList args;
+    args.push_back("--in");
+    args.push_back(m_sEvokedFile);
+    args.push_back("--inv");
+    args.push_back(m_sInvFile);
+    args.push_back("--snr");
+    args.push_back("3");
+    args.push_back("--spm");
+    args.push_back("--set");
+    args.push_back("0");
+    args.push_back("--out");
+    args.push_back(outBase);
 
-    QString output;
+    std::string output;
     int exitCode = runApp(args, output);
 
     printf("  Exit code: %d\n", exitCode);
-    QCOMPARE(exitCode, 0);
+    MNE_COMPARE(exitCode, 0);
 
     // Discover output files (the comment tag depends on the evoked data)
-    QString lhPath, rhPath;
-    QVERIFY2(findStcPair(outBase, lhPath, rhPath),
-             qPrintable("STC pair not found for prefix: " + outBase));
+    std::string lhPath, rhPath;
+    MNE_VERIFY2(findStcPair(outBase, lhPath, rhPath),
+                ("STC pair not found for prefix: " + outBase));
 
     // Read and validate
     SourceEstimate stcLh, stcRh;
-    QVERIFY2(readStc(lhPath, stcLh), "Failed to read LH STC");
-    QVERIFY2(readStc(rhPath, stcRh), "Failed to read RH STC");
+    MNE_VERIFY2(readStc(lhPath, stcLh), "Failed to read LH STC");
+    MNE_VERIFY2(readStc(rhPath, stcRh), "Failed to read RH STC");
 
     printf("  LH: %d sources, %d times\n", (int)stcLh.data.rows(), (int)stcLh.data.cols());
     printf("  RH: %d sources, %d times\n", (int)stcRh.data.rows(), (int)stcRh.data.cols());
 
     // Expected sizes for oct-6 MEG+EEG inverse
-    QCOMPARE((int)stcLh.data.rows(), 3732);
-    QCOMPARE((int)stcRh.data.rows(), 3766);
-    QVERIFY2(stcLh.data.cols() > 400, "Too few time points (LH)");
-    QVERIFY2(stcRh.data.cols() > 400, "Too few time points (RH)");
+    MNE_COMPARE((int)stcLh.data.rows(), 3732);
+    MNE_COMPARE((int)stcRh.data.rows(), 3766);
+    MNE_VERIFY2(stcLh.data.cols() > 400, "Too few time points (LH)");
+    MNE_VERIFY2(stcRh.data.cols() > 400, "Too few time points (RH)");
 
     // dSPM values should be non-negative and finite
-    QVERIFY2(stcLh.data.allFinite(), "LH contains NaN/Inf");
-    QVERIFY2(stcRh.data.allFinite(), "RH contains NaN/Inf");
-    QVERIFY2(stcLh.data.minCoeff() >= 0.0, "LH has negative dSPM values");
-    QVERIFY2(stcRh.data.minCoeff() >= 0.0, "RH has negative dSPM values");
+    MNE_VERIFY2(stcLh.data.allFinite(), "LH contains NaN/Inf");
+    MNE_VERIFY2(stcRh.data.allFinite(), "RH contains NaN/Inf");
+    MNE_VERIFY2(stcLh.data.minCoeff() >= 0.0, "LH has negative dSPM values");
+    MNE_VERIFY2(stcRh.data.minCoeff() >= 0.0, "RH has negative dSPM values");
 
     // Peak should be reasonable
     double maxLh = stcLh.data.maxCoeff();
     double maxRh = stcRh.data.maxCoeff();
     printf("  LH max: %.4f, RH max: %.4f\n", maxLh, maxRh);
-    QVERIFY2(maxLh > 1.0 && maxLh < 1000.0, "LH peak out of range");
-    QVERIFY2(maxRh > 1.0 && maxRh < 1000.0, "RH peak out of range");
+    MNE_VERIFY2(maxLh > 1.0 && maxLh < 1000.0, "LH peak out of range");
+    MNE_VERIFY2(maxRh > 1.0 && maxRh < 1000.0, "RH peak out of range");
 
     printf("<<<<<<<<<<<<<<<<<<<<<<<<< Test dSPM Finished <<<<<<<<<<<<<<<<<<<<<<<<<\n");
 }
@@ -395,45 +419,50 @@ void TestMneComputeRawInverse::testDSPM()
 void TestMneComputeRawInverse::testSLORETA()
 {
     if (!m_bDataAvailable || !m_bExeAvailable)
-        QSKIP("Prerequisites missing");
+        MNE_SKIP("Prerequisites missing");
 
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> Test sLORETA (application) >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
-    QTemporaryDir tmpDir;
-    QVERIFY2(tmpDir.isValid(), "Failed to create temp dir");
+    mne::TemporaryDirectory tmpDir;
+    MNE_VERIFY2(tmpDir.is_valid(), "Failed to create temp dir");
 
-    QString outBase = tmpDir.path() + "/sloreta_out";
-    QStringList args;
-    args << "--in" << m_sEvokedFile
-         << "--inv" << m_sInvFile
-         << "--snr" << "3"
-         << "--sloreta"
-         << "--set" << "0"
-         << "--out" << outBase;
+    std::string outBase = mne::utf8_from_path(tmpDir.file_path("sloreta_out"));
+    mne::StringList args;
+    args.push_back("--in");
+    args.push_back(m_sEvokedFile);
+    args.push_back("--inv");
+    args.push_back(m_sInvFile);
+    args.push_back("--snr");
+    args.push_back("3");
+    args.push_back("--sloreta");
+    args.push_back("--set");
+    args.push_back("0");
+    args.push_back("--out");
+    args.push_back(outBase);
 
-    QString output;
+    std::string output;
     int exitCode = runApp(args, output);
 
     printf("  Exit code: %d\n", exitCode);
-    QCOMPARE(exitCode, 0);
+    MNE_COMPARE(exitCode, 0);
 
     // Discover and verify output files
-    QString lhPath, rhPath;
-    QVERIFY2(findStcPair(outBase, lhPath, rhPath),
-             qPrintable("STC pair not found for prefix: " + outBase));
+    std::string lhPath, rhPath;
+    MNE_VERIFY2(findStcPair(outBase, lhPath, rhPath),
+                ("STC pair not found for prefix: " + outBase));
 
     SourceEstimate stcLh, stcRh;
-    QVERIFY2(readStc(lhPath, stcLh), "Failed to read LH STC");
-    QVERIFY2(readStc(rhPath, stcRh), "Failed to read RH STC");
+    MNE_VERIFY2(readStc(lhPath, stcLh), "Failed to read LH STC");
+    MNE_VERIFY2(readStc(rhPath, stcRh), "Failed to read RH STC");
 
     printf("  LH: %d sources, %d times\n", (int)stcLh.data.rows(), (int)stcLh.data.cols());
     printf("  RH: %d sources, %d times\n", (int)stcRh.data.rows(), (int)stcRh.data.cols());
 
-    QCOMPARE((int)stcLh.data.rows(), 3732);
-    QCOMPARE((int)stcRh.data.rows(), 3766);
-    QVERIFY2(stcLh.data.allFinite(), "LH contains NaN/Inf");
-    QVERIFY2(stcRh.data.allFinite(), "RH contains NaN/Inf");
-    QVERIFY2(stcLh.data.minCoeff() >= 0.0, "LH has negative sLORETA values");
+    MNE_COMPARE((int)stcLh.data.rows(), 3732);
+    MNE_COMPARE((int)stcRh.data.rows(), 3766);
+    MNE_VERIFY2(stcLh.data.allFinite(), "LH contains NaN/Inf");
+    MNE_VERIFY2(stcRh.data.allFinite(), "RH contains NaN/Inf");
+    MNE_VERIFY2(stcLh.data.minCoeff() >= 0.0, "LH has negative sLORETA values");
 
     printf("<<<<<<<<<<<<<<<<<<<<<<<<< Test sLORETA Finished <<<<<<<<<<<<<<<<<<<<<<<<<\n");
 }
@@ -443,48 +472,53 @@ void TestMneComputeRawInverse::testSLORETA()
 void TestMneComputeRawInverse::testMNE()
 {
     if (!m_bDataAvailable || !m_bExeAvailable)
-        QSKIP("Prerequisites missing");
+        MNE_SKIP("Prerequisites missing");
 
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> Test MNE (application) >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
-    QTemporaryDir tmpDir;
-    QVERIFY2(tmpDir.isValid(), "Failed to create temp dir");
+    mne::TemporaryDirectory tmpDir;
+    MNE_VERIFY2(tmpDir.is_valid(), "Failed to create temp dir");
 
-    QString outBase = tmpDir.path() + "/mne_out";
-    QStringList args;
-    args << "--in" << m_sEvokedFile
-         << "--inv" << m_sInvFile
-         << "--snr" << "3"
-         << "--set" << "0"
-         << "--out" << outBase;
+    std::string outBase = mne::utf8_from_path(tmpDir.file_path("mne_out"));
+    mne::StringList args;
+    args.push_back("--in");
+    args.push_back(m_sEvokedFile);
+    args.push_back("--inv");
+    args.push_back(m_sInvFile);
+    args.push_back("--snr");
+    args.push_back("3");
+    args.push_back("--set");
+    args.push_back("0");
+    args.push_back("--out");
+    args.push_back(outBase);
 
     // Neither --spm nor --sloreta → MNE method
-    QString output;
+    std::string output;
     int exitCode = runApp(args, output);
 
     printf("  Exit code: %d\n", exitCode);
-    QCOMPARE(exitCode, 0);
+    MNE_COMPARE(exitCode, 0);
 
-    QString lhPath, rhPath;
-    QVERIFY2(findStcPair(outBase, lhPath, rhPath),
-             qPrintable("STC pair not found for prefix: " + outBase));
+    std::string lhPath, rhPath;
+    MNE_VERIFY2(findStcPair(outBase, lhPath, rhPath),
+                ("STC pair not found for prefix: " + outBase));
 
     SourceEstimate stcLh, stcRh;
-    QVERIFY2(readStc(lhPath, stcLh), "Failed to read LH STC");
-    QVERIFY2(readStc(rhPath, stcRh), "Failed to read RH STC");
+    MNE_VERIFY2(readStc(lhPath, stcLh), "Failed to read LH STC");
+    MNE_VERIFY2(readStc(rhPath, stcRh), "Failed to read RH STC");
 
     printf("  LH: %d sources, %d times\n", (int)stcLh.data.rows(), (int)stcLh.data.cols());
     printf("  RH: %d sources, %d times\n", (int)stcRh.data.rows(), (int)stcRh.data.cols());
 
-    QCOMPARE((int)stcLh.data.rows(), 3732);
-    QCOMPARE((int)stcRh.data.rows(), 3766);
-    QVERIFY2(stcLh.data.allFinite(), "LH contains NaN/Inf");
-    QVERIFY2(stcRh.data.allFinite(), "RH contains NaN/Inf");
+    MNE_COMPARE((int)stcLh.data.rows(), 3732);
+    MNE_COMPARE((int)stcRh.data.rows(), 3766);
+    MNE_VERIFY2(stcLh.data.allFinite(), "LH contains NaN/Inf");
+    MNE_VERIFY2(stcRh.data.allFinite(), "RH contains NaN/Inf");
 
     // MNE values can be negative (current estimate, not noise-normalized)
     double maxVal = std::max(stcLh.data.maxCoeff(), stcRh.data.maxCoeff());
     printf("  Combined max: %.6e\n", maxVal);
-    QVERIFY2(maxVal > 0.0, "MNE has no positive signal");
+    MNE_VERIFY2(maxVal > 0.0, "MNE has no positive signal");
 
     printf("<<<<<<<<<<<<<<<<<<<<<<<<< Test MNE Finished <<<<<<<<<<<<<<<<<<<<<<<<<\n");
 }
@@ -494,66 +528,78 @@ void TestMneComputeRawInverse::testMNE()
 void TestMneComputeRawInverse::testWithBaseline()
 {
     if (!m_bDataAvailable || !m_bExeAvailable)
-        QSKIP("Prerequisites missing");
+        MNE_SKIP("Prerequisites missing");
 
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> Test dSPM with Baseline (application) >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
-    QTemporaryDir tmpDir;
-    QVERIFY2(tmpDir.isValid(), "Failed to create temp dir");
+    mne::TemporaryDirectory tmpDir;
+    MNE_VERIFY2(tmpDir.is_valid(), "Failed to create temp dir");
 
     // Run without baseline
-    QString outNobl = tmpDir.path() + "/nobl";
+    std::string outNobl = mne::utf8_from_path(tmpDir.file_path("nobl"));
     {
-        QStringList args;
-        args << "--in" << m_sEvokedFile
-             << "--inv" << m_sInvFile
-             << "--snr" << "3"
-             << "--spm"
-             << "--set" << "0"
-             << "--out" << outNobl;
-        QString output;
+        mne::StringList args;
+        args.push_back("--in");
+        args.push_back(m_sEvokedFile);
+        args.push_back("--inv");
+        args.push_back(m_sInvFile);
+        args.push_back("--snr");
+        args.push_back("3");
+        args.push_back("--spm");
+        args.push_back("--set");
+        args.push_back("0");
+        args.push_back("--out");
+        args.push_back(outNobl);
+        std::string output;
         int exitCode = runApp(args, output);
-        QCOMPARE(exitCode, 0);
+        MNE_COMPARE(exitCode, 0);
     }
 
     // Run with baseline
-    QString outBl = tmpDir.path() + "/withbl";
+    std::string outBl = mne::utf8_from_path(tmpDir.file_path("withbl"));
     {
-        QStringList args;
-        args << "--in" << m_sEvokedFile
-             << "--inv" << m_sInvFile
-             << "--snr" << "3"
-             << "--spm"
-             << "--set" << "0"
-             << "--bmin" << "-200"
-             << "--bmax" << "0"
-             << "--out" << outBl;
-        QString output;
+        mne::StringList args;
+        args.push_back("--in");
+        args.push_back(m_sEvokedFile);
+        args.push_back("--inv");
+        args.push_back(m_sInvFile);
+        args.push_back("--snr");
+        args.push_back("3");
+        args.push_back("--spm");
+        args.push_back("--set");
+        args.push_back("0");
+        args.push_back("--bmin");
+        args.push_back("-200");
+        args.push_back("--bmax");
+        args.push_back("0");
+        args.push_back("--out");
+        args.push_back(outBl);
+        std::string output;
         int exitCode = runApp(args, output);
-        QCOMPARE(exitCode, 0);
+        MNE_COMPARE(exitCode, 0);
     }
 
     // Discover & read both LH outputs and compare
-    QString noblLh, noblRh;
-    QVERIFY2(findStcPair(outNobl, noblLh, noblRh),
-             qPrintable("STC pair not found for: " + outNobl));
-    QString blLh, blRh;
-    QVERIFY2(findStcPair(outBl, blLh, blRh),
-             qPrintable("STC pair not found for: " + outBl));
+    std::string noblLh, noblRh;
+    MNE_VERIFY2(findStcPair(outNobl, noblLh, noblRh),
+                ("STC pair not found for: " + outNobl));
+    std::string blLh, blRh;
+    MNE_VERIFY2(findStcPair(outBl, blLh, blRh),
+                ("STC pair not found for: " + outBl));
 
     SourceEstimate stcNobl, stcBl;
-    QVERIFY2(readStc(noblLh, stcNobl), "Failed to read no-baseline LH");
-    QVERIFY2(readStc(blLh, stcBl), "Failed to read baseline LH");
+    MNE_VERIFY2(readStc(noblLh, stcNobl), "Failed to read no-baseline LH");
+    MNE_VERIFY2(readStc(blLh, stcBl), "Failed to read baseline LH");
 
-    QCOMPARE((int)stcNobl.data.rows(), (int)stcBl.data.rows());
-    QCOMPARE((int)stcNobl.data.cols(), (int)stcBl.data.cols());
+    MNE_COMPARE((int)stcNobl.data.rows(), (int)stcBl.data.rows());
+    MNE_COMPARE((int)stcNobl.data.cols(), (int)stcBl.data.cols());
 
     // Baseline correction should change the values
     double diff = (stcNobl.data - stcBl.data).norm();
     double norm = stcNobl.data.norm();
     double relDiff = diff / norm;
     printf("  Relative difference (no-baseline vs baseline): %.6e\n", relDiff);
-    QVERIFY2(relDiff > 1e-3, "Baseline correction had no effect on dSPM output");
+    MNE_VERIFY2(relDiff > 1e-3, "Baseline correction had no effect on dSPM output");
 
     printf("<<<<<<<<<<<<<<<<<<<<<<<<< Test Baseline Finished <<<<<<<<<<<<<<<<<<<<<<<<<\n");
 }
@@ -563,23 +609,23 @@ void TestMneComputeRawInverse::testWithBaseline()
 void TestMneComputeRawInverse::testHelp()
 {
     if (!m_bExeAvailable)
-        QSKIP("Executable not found");
+        MNE_SKIP("Executable not found");
 
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> Test --help >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
-    QString output;
-    int exitCode = runApp(QStringList() << "--help", output);
+    std::string output;
+    int exitCode = runApp(mne::StringList{"--help"}, output);
 
     printf("  Exit code: %d\n", exitCode);
-    QCOMPARE(exitCode, 0);
+    MNE_COMPARE(exitCode, 0);
 
     // Check that help text contains expected keywords
-    QVERIFY2(output.contains("--in"), "Help missing --in option");
-    QVERIFY2(output.contains("--inv"), "Help missing --inv option");
-    QVERIFY2(output.contains("--snr"), "Help missing --snr option");
-    QVERIFY2(output.contains("--spm"), "Help missing --spm option");
-    QVERIFY2(output.contains("--sloreta"), "Help missing --sloreta option");
-    QVERIFY2(output.contains("inverse", Qt::CaseInsensitive), "Help missing 'inverse' keyword");
+    MNE_VERIFY2(output.contains("--in"), "Help missing --in option");
+    MNE_VERIFY2(output.contains("--inv"), "Help missing --inv option");
+    MNE_VERIFY2(output.contains("--snr"), "Help missing --snr option");
+    MNE_VERIFY2(output.contains("--spm"), "Help missing --spm option");
+    MNE_VERIFY2(output.contains("--sloreta"), "Help missing --sloreta option");
+    MNE_VERIFY2(mne::to_lower(output).contains("inverse"), "Help missing 'inverse' keyword");
 
     printf("<<<<<<<<<<<<<<<<<<<<<<<<< Test --help Finished <<<<<<<<<<<<<<<<<<<<<<<<<\n");
 }
@@ -589,32 +635,32 @@ void TestMneComputeRawInverse::testHelp()
 void TestMneComputeRawInverse::testMissingArgs()
 {
     if (!m_bExeAvailable)
-        QSKIP("Executable not found");
+        MNE_SKIP("Executable not found");
 
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> Test Missing Arguments >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
     // No arguments at all → should fail
     {
-        QString output;
-        int exitCode = runApp(QStringList(), output);
+        std::string output;
+        int exitCode = runApp(mne::StringList(), output);
         printf("  No args:        exit code = %d\n", exitCode);
-        QVERIFY2(exitCode != 0, "Should fail with no arguments");
+        MNE_VERIFY2(exitCode != 0, "Should fail with no arguments");
     }
 
     // Only --in, missing --inv → should fail
     {
-        QString output;
-        int exitCode = runApp(QStringList() << "--in" << "dummy.fif", output);
+        std::string output;
+        int exitCode = runApp(mne::StringList{"--in", "dummy.fif"}, output);
         printf("  Missing --inv:  exit code = %d\n", exitCode);
-        QVERIFY2(exitCode != 0, "Should fail without --inv");
+        MNE_VERIFY2(exitCode != 0, "Should fail without --inv");
     }
 
     // Only --inv, missing --in → should fail
     {
-        QString output;
-        int exitCode = runApp(QStringList() << "--inv" << "dummy.fif", output);
+        std::string output;
+        int exitCode = runApp(mne::StringList{"--inv", "dummy.fif"}, output);
         printf("  Missing --in:   exit code = %d\n", exitCode);
-        QVERIFY2(exitCode != 0, "Should fail without --in");
+        MNE_VERIFY2(exitCode != 0, "Should fail without --in");
     }
 
     printf("<<<<<<<<<<<<<<<<<<<<<<<<< Test Missing Args Finished <<<<<<<<<<<<<<<<<<<<<<<<<\n");
@@ -625,85 +671,89 @@ void TestMneComputeRawInverse::testMissingArgs()
 void TestMneComputeRawInverse::testMatchesMnePython()
 {
     if (!m_bDataAvailable || !m_bExeAvailable)
-        QSKIP("Prerequisites missing");
+        MNE_SKIP("Prerequisites missing");
 
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> Test Matches MNE-Python >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
     // --- 1. Find Python with MNE ---
-    QString python = findPython();
-    if (python.isEmpty()) {
-        QSKIP("Python with MNE not found. Install mne-python to run this test.");
+    std::string python = findPython();
+    if (python.empty()) {
+        MNE_SKIP("Python with MNE not found. Install mne-python to run this test.");
         return;
     }
 
-    QString script = findGenerateScript();
-    if (script.isEmpty()) {
-        QSKIP("generate_reference_stc.py not found.");
+    std::string script = findGenerateScript();
+    if (script.empty()) {
+        MNE_SKIP("generate_reference_stc.py not found.");
         return;
     }
-    printf("  Python: %s\n", python.toUtf8().constData());
-    printf("  Script: %s\n", script.toUtf8().constData());
+    printf("  Python: %s\n", python.c_str());
+    printf("  Script: %s\n", script.c_str());
 
     // --- 2. Create temp directory ---
-    QTemporaryDir tmpDir;
-    QVERIFY2(tmpDir.isValid(), "Failed to create temp dir");
+    mne::TemporaryDirectory tmpDir;
+    MNE_VERIFY2(tmpDir.is_valid(), "Failed to create temp dir");
 
-    QString cppDir = tmpDir.path() + "/cpp";
-    QString pyDir = tmpDir.path() + "/python";
-    QDir().mkpath(cppDir);
-    QDir().mkpath(pyDir);
+    std::string cppDir = mne::utf8_from_path(tmpDir.file_path("cpp"));
+    std::string pyDir = mne::utf8_from_path(tmpDir.file_path("python"));
+    std::filesystem::create_directories(mne::path_from_utf8(cppDir));
+    std::filesystem::create_directories(mne::path_from_utf8(pyDir));
 
     // --- 3. Run mne_compute_raw_inverse (dSPM, SNR=3, set 0, no baseline) ---
-    QString outBase = cppDir + "/result";
+    std::string outBase = cppDir + "/result";
     {
-        QStringList args;
-        args << "--in" << m_sEvokedFile
-             << "--inv" << m_sInvFile
-             << "--snr" << "3"
-             << "--spm"
-             << "--set" << "0"
-             << "--out" << outBase;
-        QString output;
+        mne::StringList args;
+        args.push_back("--in");
+        args.push_back(m_sEvokedFile);
+        args.push_back("--inv");
+        args.push_back(m_sInvFile);
+        args.push_back("--snr");
+        args.push_back("3");
+        args.push_back("--spm");
+        args.push_back("--set");
+        args.push_back("0");
+        args.push_back("--out");
+        args.push_back(outBase);
+        std::string output;
         int exitCode = runApp(args, output);
-        QCOMPARE(exitCode, 0);
+        MNE_COMPARE(exitCode, 0);
     }
 
-    QString cppLhPath, cppRhPath;
-    QVERIFY2(findStcPair(outBase, cppLhPath, cppRhPath),
-             qPrintable("C++ STC pair not found for prefix: " + outBase));
+    std::string cppLhPath, cppRhPath;
+    MNE_VERIFY2(findStcPair(outBase, cppLhPath, cppRhPath),
+                ("C++ STC pair not found for prefix: " + outBase));
 
     // --- 4. Generate mne-python reference ---
     printf("  Generating mne-python reference STCs...\n");
     {
-        QProcess proc;
-        proc.setProcessChannelMode(QProcess::MergedChannels);
-        proc.start(python, QStringList() << script << pyDir << m_sDataPath);
-        bool finished = proc.waitForFinished(120000);
-        QString pyOut = QString::fromUtf8(proc.readAll());
-        for (const QString& line : pyOut.split('\n')) {
-            printf("    %s\n", line.toUtf8().constData());
+        mne::ProcessOptions options;
+        options.timeout = std::chrono::milliseconds(120000);
+        const mne::ProcessResult proc = mne::test::run_process_merged(mne::path_from_utf8(python), mne::StringList{script, pyDir, m_sDataPath}, options);
+        const std::string& pyOut = proc.std_out;
+        for (const std::string& line : mne::split(pyOut, '\n')) {
+            printf("    %s\n", line.c_str());
         }
-        if (!finished || proc.exitCode() != 0) {
-            QSKIP("mne-python reference generation failed");
+        if (proc.timed_out || proc.exit_code != 0) {
+            MNE_SKIP("mne-python reference generation failed");
             return;
         }
     }
 
     // --- 5. Read both sets of STCs ---
     SourceEstimate cppLh, cppRh, pyLh, pyRh;
-    QVERIFY2(readStc(cppLhPath, cppLh), "Failed to read C++ LH");
-    QVERIFY2(readStc(cppRhPath, cppRh), "Failed to read C++ RH");
-    QVERIFY2(readStc(pyDir + "/ref-lh.stc", pyLh), "Failed to read Python LH");
-    QVERIFY2(readStc(pyDir + "/ref-rh.stc", pyRh), "Failed to read Python RH");
+    MNE_VERIFY2(readStc(cppLhPath, cppLh), "Failed to read C++ LH");
+    MNE_VERIFY2(readStc(cppRhPath, cppRh), "Failed to read C++ RH");
+    MNE_VERIFY2(readStc(pyDir + "/ref-lh.stc", pyLh), "Failed to read Python LH");
+    MNE_VERIFY2(readStc(pyDir + "/ref-rh.stc", pyRh), "Failed to read Python RH");
 
     // --- 6. Compare LH ---
     printf("\n  === Left Hemisphere ===\n");
     printf("  C++:    %d vertices, %d times\n", (int)cppLh.data.rows(), (int)cppLh.data.cols());
     printf("  Python: %d vertices, %d times\n", (int)pyLh.data.rows(), (int)pyLh.data.cols());
 
-    QCOMPARE((int)cppLh.data.rows(), (int)pyLh.data.rows());
-    QCOMPARE((int)cppLh.data.cols(), (int)pyLh.data.cols());
-    QVERIFY2(cppLh.vertices == pyLh.vertices, "LH vertex indices mismatch");
+    MNE_COMPARE((int)cppLh.data.rows(), (int)pyLh.data.rows());
+    MNE_COMPARE((int)cppLh.data.cols(), (int)pyLh.data.cols());
+    MNE_VERIFY2(cppLh.vertices == pyLh.vertices, "LH vertex indices mismatch");
 
     VectorXd cppFlatLh = Map<const VectorXd>(cppLh.data.data(), cppLh.data.size());
     VectorXd pyFlatLh = Map<const VectorXd>(pyLh.data.data(), pyLh.data.size());
@@ -715,17 +765,17 @@ void TestMneComputeRawInverse::testMatchesMnePython()
     printf("  Correlation: %.10f\n", corrLh);
     printf("  Rel error:   %.2e\n", relErrLh);
 
-    QVERIFY2(corrLh > 0.999, qPrintable(QString("LH correlation too low: %1").arg(corrLh)));
-    QVERIFY2(relErrLh < 0.01, qPrintable(QString("LH relative error too high: %1").arg(relErrLh)));
+    MNE_VERIFY2(corrLh > 0.999, std::format("LH correlation too low: {}", corrLh));
+    MNE_VERIFY2(relErrLh < 0.01, std::format("LH relative error too high: {}", relErrLh));
 
     // --- 7. Compare RH ---
     printf("\n  === Right Hemisphere ===\n");
     printf("  C++:    %d vertices, %d times\n", (int)cppRh.data.rows(), (int)cppRh.data.cols());
     printf("  Python: %d vertices, %d times\n", (int)pyRh.data.rows(), (int)pyRh.data.cols());
 
-    QCOMPARE((int)cppRh.data.rows(), (int)pyRh.data.rows());
-    QCOMPARE((int)cppRh.data.cols(), (int)pyRh.data.cols());
-    QVERIFY2(cppRh.vertices == pyRh.vertices, "RH vertex indices mismatch");
+    MNE_COMPARE((int)cppRh.data.rows(), (int)pyRh.data.rows());
+    MNE_COMPARE((int)cppRh.data.cols(), (int)pyRh.data.cols());
+    MNE_VERIFY2(cppRh.vertices == pyRh.vertices, "RH vertex indices mismatch");
 
     VectorXd cppFlatRh = Map<const VectorXd>(cppRh.data.data(), cppRh.data.size());
     VectorXd pyFlatRh = Map<const VectorXd>(pyRh.data.data(), pyRh.data.size());
@@ -737,8 +787,8 @@ void TestMneComputeRawInverse::testMatchesMnePython()
     printf("  Correlation: %.10f\n", corrRh);
     printf("  Rel error:   %.2e\n", relErrRh);
 
-    QVERIFY2(corrRh > 0.999, qPrintable(QString("RH correlation too low: %1").arg(corrRh)));
-    QVERIFY2(relErrRh < 0.01, qPrintable(QString("RH relative error too high: %1").arg(relErrRh)));
+    MNE_VERIFY2(corrRh > 0.999, std::format("RH correlation too low: {}", corrRh));
+    MNE_VERIFY2(relErrRh < 0.01, std::format("RH relative error too high: {}", relErrRh));
 
     printf("\n  === Summary ===\n");
     printf("  LH: corr=%.10f, relErr=%.2e\n", corrLh, relErrLh);
@@ -758,5 +808,4 @@ void TestMneComputeRawInverse::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestMneComputeRawInverse)
-#include "test_mne_compute_raw_inverse.moc"
+MNE_TEST_MAIN(TestMneComputeRawInverse, MNE_TEST(testDSPM), MNE_TEST(testSLORETA), MNE_TEST(testMNE), MNE_TEST(testWithBaseline), MNE_TEST(testHelp), MNE_TEST(testMissingArgs), MNE_TEST(testMatchesMnePython))

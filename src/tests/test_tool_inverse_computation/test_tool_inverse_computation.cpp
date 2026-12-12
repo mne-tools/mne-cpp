@@ -30,20 +30,30 @@
 #undef main
 
 //=============================================================================================================
-// QT INCLUDES
+// INCLUDES
 //=============================================================================================================
 
-#include <QtTest>
-#include <QCoreApplication>
-#include <QTemporaryDir>
+#include "../common/mne_test.h"
+#include "../common/test_files.h"
+#include <mne/base/byte_stream.h>
+#include <mne/base/string_utils.h>
+#include <mne/base/temporary_directory.h>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <string>
+#include <cmath>
+#include <filesystem>
+#include <cstdint>
+#include <memory>
 
 //=============================================================================================================
 
-class TestToolInverseComputation : public QObject
+class TestToolInverseComputation
 {
-    Q_OBJECT
-
-private slots:
+public:
     void initTestCase();
 
     // --- collapseData tests ---
@@ -96,17 +106,17 @@ private slots:
     void cleanupTestCase();
 
 private:
-    QString m_sResourcePath;
-    QTemporaryDir m_tempDir;
+    std::string m_sResourcePath;
+    mne::TemporaryDirectory m_tempDir;
 };
 
 //=============================================================================================================
 
 void TestToolInverseComputation::initTestCase()
 {
-    QString binDir = QCoreApplication::applicationDirPath();
+    std::string binDir = mne::utf8_from_path(mne::executable_dir());
     m_sResourcePath = binDir + "/../resources/data/mne-cpp-test-data/";
-    QVERIFY(m_tempDir.isValid());
+    MNE_VERIFY(m_tempDir.is_valid());
 }
 
 //=============================================================================================================
@@ -124,9 +134,9 @@ void TestToolInverseComputation::testCollapseMax()
 
     // After collapse, all columns should be identical
     for (int t = 0; t < 4; t++) {
-        QCOMPARE(data(0, t), -5.0); // Preserves sign
-        QCOMPARE(data(1, t), 4.0);
-        QCOMPARE(data(2, t), -4.0);
+        MNE_COMPARE(data(0, t), -5.0); // Preserves sign
+        MNE_COMPARE(data(1, t), 4.0);
+        MNE_COMPARE(data(2, t), -4.0);
     }
 }
 
@@ -135,7 +145,7 @@ void TestToolInverseComputation::testCollapseMaxNegative()
     MatrixXd data(1, 3);
     data << -10, -3, -7;
     collapseData(data, COLLAPSE_MAX);
-    QCOMPARE(data(0, 0), -10.0); // Max absolute, preserving sign
+    MNE_COMPARE(data(0, 0), -10.0); // Max absolute, preserving sign
 }
 
 void TestToolInverseComputation::testCollapseL1()
@@ -147,8 +157,8 @@ void TestToolInverseComputation::testCollapseL1()
     collapseData(data, COLLAPSE_L1);
 
     for (int t = 0; t < 4; t++) {
-        QVERIFY(qAbs(data(0, t) - 2.0) < 1e-10);
-        QVERIFY(qAbs(data(1, t) - 2.0) < 1e-10);
+        MNE_VERIFY(std::abs(data(0, t) - 2.0) < 1e-10);
+        MNE_VERIFY(std::abs(data(1, t) - 2.0) < 1e-10);
     }
 }
 
@@ -161,7 +171,7 @@ void TestToolInverseComputation::testCollapseL2()
 
     collapseData(data, COLLAPSE_L2);
 
-    QVERIFY(qAbs(data(0, 0) - expected) < 1e-10);
+    MNE_VERIFY(std::abs(data(0, 0) - expected) < 1e-10);
 }
 
 void TestToolInverseComputation::testCollapseSingleTime()
@@ -179,9 +189,9 @@ void TestToolInverseComputation::testCollapseSingleTime()
 
     collapseData(data, COLLAPSE_MAX);
 
-    QCOMPARE(data(0, 0), dExpected0);
-    QCOMPARE(data(1, 0), dExpected1);
-    QCOMPARE(data(2, 0), dExpected2);
+    MNE_COMPARE(data(0, 0), dExpected0);
+    MNE_COMPARE(data(1, 0), dExpected1);
+    MNE_COMPARE(data(2, 0), dExpected2);
 }
 
 void TestToolInverseComputation::testCollapseReplication()
@@ -192,7 +202,7 @@ void TestToolInverseComputation::testCollapseReplication()
 
     for (int t = 1; t < 10; t++) {
         for (int s = 0; s < 5; s++) {
-            QCOMPARE(data(s, t), data(s, 0));
+            MNE_COMPARE(data(s, t), data(s, 0));
         }
     }
 }
@@ -211,7 +221,7 @@ void TestToolInverseComputation::testScaleDataScaleTo()
     scaleData(data, 100.0, 0.0, false);
 
     double maxVal = data.cwiseAbs().maxCoeff();
-    QVERIFY(qAbs(maxVal - 100.0) < 1e-6);
+    MNE_VERIFY(std::abs(maxVal - 100.0) < 1e-6);
 }
 
 void TestToolInverseComputation::testScaleDataScaleBy()
@@ -221,9 +231,9 @@ void TestToolInverseComputation::testScaleDataScaleBy()
 
     scaleData(data, 0.0, 2.0, false);
 
-    QCOMPARE(data(0, 0), 20.0);
-    QCOMPARE(data(0, 1), 40.0);
-    QCOMPARE(data(0, 2), 60.0);
+    MNE_COMPARE(data(0, 0), 20.0);
+    MNE_COMPARE(data(0, 1), 40.0);
+    MNE_COMPARE(data(0, 2), 60.0);
 }
 
 void TestToolInverseComputation::testScaleDataSiCurrents()
@@ -238,8 +248,8 @@ void TestToolInverseComputation::testScaleDataSiCurrents()
 
     scaleData(data, 100.0, 2.0, true); // siCurrents → no change
 
-    QCOMPARE(data(0, 0), dExpected0);
-    QCOMPARE(data(0, 1), dExpected1);
+    MNE_COMPARE(data(0, 0), dExpected0);
+    MNE_COMPARE(data(0, 1), dExpected1);
 }
 
 void TestToolInverseComputation::testScaleDataZeroMax()
@@ -247,7 +257,7 @@ void TestToolInverseComputation::testScaleDataZeroMax()
     // If all zeros → scaleTo does nothing (avoids division by zero)
     MatrixXd data = MatrixXd::Zero(2, 3);
     scaleData(data, 50.0, 0.0, false);
-    QVERIFY(data.isZero());
+    MNE_VERIFY(data.isZero());
 }
 
 //=============================================================================================================
@@ -256,25 +266,25 @@ void TestToolInverseComputation::testScaleDataZeroMax()
 
 void TestToolInverseComputation::testIsRawFileWithRawData()
 {
-    QString rawPath = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
-    if (!QFile::exists(rawPath))
-        QSKIP("Raw test data not available");
+    std::string rawPath = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+    if (!std::filesystem::exists(mne::path_from_utf8(rawPath)))
+        MNE_SKIP("Raw test data not available");
 
-    QVERIFY(isRawFile(rawPath.toStdString()));
+    MNE_VERIFY(isRawFile(rawPath));
 }
 
 void TestToolInverseComputation::testIsRawFileWithEvokedData()
 {
-    QString avePath = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
-    if (!QFile::exists(avePath))
-        QSKIP("Evoked test data not available");
+    std::string avePath = m_sResourcePath + "MEG/sample/sample_audvis-ave.fif";
+    if (!std::filesystem::exists(mne::path_from_utf8(avePath)))
+        MNE_SKIP("Evoked test data not available");
 
-    QVERIFY(!isRawFile(avePath.toStdString()));
+    MNE_VERIFY(!isRawFile(avePath));
 }
 
 void TestToolInverseComputation::testIsRawFileNonexistent()
 {
-    QVERIFY(!isRawFile("/nonexistent/path.fif"));
+    MNE_VERIFY(!isRawFile("/nonexistent/path.fif"));
 }
 
 //=============================================================================================================
@@ -283,28 +293,28 @@ void TestToolInverseComputation::testIsRawFileNonexistent()
 
 void TestToolInverseComputation::testSanitizeNormal()
 {
-    QCOMPARE(sanitizeForFilename("hello_world"), std::string("hello_world"));
+    MNE_COMPARE(sanitizeForFilename("hello_world"), std::string("hello_world"));
 }
 
 void TestToolInverseComputation::testSanitizeSpecialChars()
 {
-    const QString result = QString::fromStdString(sanitizeForFilename("My File (v2.1)!"));
-    QVERIFY(!result.contains(' '));
-    QVERIFY(!result.contains('('));
-    QVERIFY(!result.contains(')'));
-    QVERIFY(!result.contains('!'));
+    const std::string result = sanitizeForFilename("My File (v2.1)!");
+    MNE_VERIFY(!result.contains(' '));
+    MNE_VERIFY(!result.contains('('));
+    MNE_VERIFY(!result.contains(')'));
+    MNE_VERIFY(!result.contains('!'));
 }
 
 void TestToolInverseComputation::testSanitizeSpaces()
 {
-    const QString result = QString::fromStdString(sanitizeForFilename("hello  world"));
-    QCOMPARE(result, QString("hello_world"));
+    const std::string result = sanitizeForFilename("hello  world");
+    MNE_COMPARE(result, std::string("hello_world"));
 }
 
 void TestToolInverseComputation::testSanitizeEmpty()
 {
-    QCOMPARE(sanitizeForFilename(""), std::string("unknown"));
-    QCOMPARE(sanitizeForFilename("!!!"), std::string("unknown"));
+    MNE_COMPARE(sanitizeForFilename(""), std::string("unknown"));
+    MNE_COMPARE(sanitizeForFilename("!!!"), std::string("unknown"));
 }
 
 //=============================================================================================================
@@ -313,29 +323,29 @@ void TestToolInverseComputation::testSanitizeEmpty()
 
 void TestToolInverseComputation::testComposeOutNameRaw()
 {
-    const QString result = QString::fromStdString(composeOutName("/data/lh.V1.label", "dSPM", true));
-    QVERIFY(result.endsWith("_raw.fif"));
-    QVERIFY(result.contains("dSPM"));
+    const std::string result = composeOutName("/data/lh.V1.label", "dSPM", true);
+    MNE_VERIFY(result.ends_with("_raw.fif"));
+    MNE_VERIFY(result.contains("dSPM"));
 }
 
 void TestToolInverseComputation::testComposeOutNameStc()
 {
-    const QString result = QString::fromStdString(composeOutName("/data/lh.V1.label", "MNE", false));
-    QVERIFY(result.endsWith("-stc.fif"));
-    QVERIFY(result.contains("MNE"));
+    const std::string result = composeOutName("/data/lh.V1.label", "MNE", false);
+    MNE_VERIFY(result.ends_with("-stc.fif"));
+    MNE_VERIFY(result.contains("MNE"));
 }
 
 void TestToolInverseComputation::testComposeOutNameWithTag()
 {
-    const QString result = QString::fromStdString(composeOutName("/path/to/my.label", "tag", false));
-    QVERIFY(result.contains("-tag"));
+    const std::string result = composeOutName("/path/to/my.label", "tag", false);
+    MNE_VERIFY(result.contains("-tag"));
 }
 
 void TestToolInverseComputation::testComposeOutNameNoTag()
 {
-    const QString result = QString::fromStdString(composeOutName("/path/to/my.label", "", false));
-    QVERIFY(!result.contains("--"));
-    QVERIFY(result.endsWith("-stc.fif"));
+    const std::string result = composeOutName("/path/to/my.label", "", false);
+    MNE_VERIFY(!result.contains("--"));
+    MNE_VERIFY(result.ends_with("-stc.fif"));
 }
 
 //=============================================================================================================
@@ -344,26 +354,26 @@ void TestToolInverseComputation::testComposeOutNameNoTag()
 
 void TestToolInverseComputation::testLabelHemisphereLeft()
 {
-    QCOMPARE(labelHemisphere("/path/to/lh.V1.label"), 0);
-    QCOMPARE(labelHemisphere("label-lh.label"), 0);
+    MNE_COMPARE(labelHemisphere("/path/to/lh.V1.label"), 0);
+    MNE_COMPARE(labelHemisphere("label-lh.label"), 0);
 }
 
 void TestToolInverseComputation::testLabelHemisphereRight()
 {
-    QCOMPARE(labelHemisphere("/path/to/rh.V1.label"), 1);
-    QCOMPARE(labelHemisphere("label-rh.label"), 1);
+    MNE_COMPARE(labelHemisphere("/path/to/rh.V1.label"), 1);
+    MNE_COMPARE(labelHemisphere("label-rh.label"), 1);
 }
 
 void TestToolInverseComputation::testLabelHemisphereUnknown()
 {
-    QCOMPARE(labelHemisphere("/path/to/unknown.label"), -1);
-    QCOMPARE(labelHemisphere("no_hemisphere.txt"), -1);
+    MNE_COMPARE(labelHemisphere("/path/to/unknown.label"), -1);
+    MNE_COMPARE(labelHemisphere("no_hemisphere.txt"), -1);
 }
 
 void TestToolInverseComputation::testLabelHemispherePrefix()
 {
-    QCOMPARE(labelHemisphere("lh.aparc.label"), 0);
-    QCOMPARE(labelHemisphere("rh.aparc.label"), 1);
+    MNE_COMPARE(labelHemisphere("lh.aparc.label"), 0);
+    MNE_COMPARE(labelHemisphere("rh.aparc.label"), 1);
 }
 
 //=============================================================================================================
@@ -372,38 +382,38 @@ void TestToolInverseComputation::testLabelHemispherePrefix()
 
 void TestToolInverseComputation::testFindLabelsInDirEmpty()
 {
-    QString emptyDir = m_tempDir.path() + "/empty_labels";
-    QDir().mkpath(emptyDir);
-    const StringList labels = findLabelsInDir(emptyDir.toStdString());
-    QCOMPARE(labels.size(), std::size_t(0));
+    std::string emptyDir = mne::utf8_from_path(m_tempDir.file_path("empty_labels"));
+    std::filesystem::create_directories(mne::path_from_utf8(emptyDir));
+    const StringList labels = findLabelsInDir(emptyDir);
+    MNE_COMPARE(labels.size(), std::size_t(0));
 }
 
 void TestToolInverseComputation::testFindLabelsInDirSorted()
 {
-    QString labelDir = m_tempDir.path() + "/test_labels";
-    QDir().mkpath(labelDir);
+    std::string labelDir = mne::utf8_from_path(m_tempDir.file_path("test_labels"));
+    std::filesystem::create_directories(mne::path_from_utf8(labelDir));
 
     // Create label files out of order
-    (void)QFile(labelDir + "/rh.V1.label").open(QIODevice::WriteOnly);
-    (void)QFile(labelDir + "/lh.V1.label").open(QIODevice::WriteOnly);
-    (void)QFile(labelDir + "/lh.MT.label").open(QIODevice::WriteOnly);
-    (void)QFile(labelDir + "/not_a_label.txt").open(QIODevice::WriteOnly);
+    static_cast<void>(mne::test::write_file(labelDir + "/rh.V1.label", ""));
+    static_cast<void>(mne::test::write_file(labelDir + "/lh.V1.label", ""));
+    static_cast<void>(mne::test::write_file(labelDir + "/lh.MT.label", ""));
+    static_cast<void>(mne::test::write_file(labelDir + "/not_a_label.txt", ""));
 
-    const StringList labels = findLabelsInDir(labelDir.toStdString());
-    QCOMPARE(labels.size(), std::size_t(3)); // Only .label files
+    const StringList labels = findLabelsInDir(labelDir);
+    MNE_COMPARE(labels.size(), std::size_t(3)); // Only .label files
     // Should be sorted
-    QVERIFY(labels[0] < labels[1]);
-    QVERIFY(labels[1] < labels[2]);
+    MNE_VERIFY(labels[0] < labels[1]);
+    MNE_VERIFY(labels[1] < labels[2]);
 }
 
 void TestToolInverseComputation::testFindLabelsInDirRealData()
 {
-    QString labelDir = m_sResourcePath + "subjects/sample/label/";
-    if (!QDir(labelDir).exists())
-        QSKIP("Label test data not available");
+    std::string labelDir = m_sResourcePath + "subjects/sample/label/";
+    if (!std::filesystem::is_directory(mne::path_from_utf8(labelDir)))
+        MNE_SKIP("Label test data not available");
 
-    const StringList labels = findLabelsInDir(labelDir.toStdString());
-    QVERIFY(labels.size() >= 1); // At least lh.V1.label
+    const StringList labels = findLabelsInDir(labelDir);
+    MNE_VERIFY(labels.size() >= 1); // At least lh.V1.label
 }
 
 //=============================================================================================================
@@ -413,84 +423,91 @@ void TestToolInverseComputation::testFindLabelsInDirRealData()
 void TestToolInverseComputation::testReadWFileSynthetic()
 {
     // Create a synthetic W file (big-endian format)
-    QString wPath = m_tempDir.path() + "/test.w";
-    QFile file(wPath);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    QDataStream out(&file);
-    out.setByteOrder(QDataStream::BigEndian);
-    // w files store 4-byte floats, as MNE-Python's _read_w reads them
-    out.setFloatingPointPrecision(QDataStream::SinglePrecision);
+    std::string wPath = mne::utf8_from_path(m_tempDir.file_path("test.w"));
+    std::unique_ptr<mne::FileByteStream> file = mne::FileByteStream::open(mne::path_from_utf8(wPath), mne::FileByteStream::Mode::Write);
+    MNE_VERIFY(file != nullptr);
+    // Big-endian; w files store 4-byte floats, as MNE-Python's _read_w reads them
+    const auto put = [&file](auto value) {
+        file->write_big_endian(value);
+    };
 
-    quint16 header = 0;
-    out << header;
+    std::uint16_t header = 0;
+    put(header);
 
     // Number of vertices (3 bytes)
-    qint32 nvert = 3;
-    out << (quint8)((nvert >> 16) & 0xFF);
-    out << (quint8)((nvert >> 8) & 0xFF);
-    out << (quint8)(nvert & 0xFF);
+    std::int32_t nvert = 3;
+    put((std::uint8_t)((nvert >> 16) & 0xFF));
+    put((std::uint8_t)((nvert >> 8) & 0xFF));
+    put((std::uint8_t)(nvert & 0xFF));
 
     // Vertex 0
-    out << (quint8)0 << (quint8)0 << (quint8)0;
+    put((std::uint8_t)0);
+    put((std::uint8_t)0);
+    put((std::uint8_t)0);
     float val0 = 1.5f;
-    out << val0;
+    put(val0);
 
     // Vertex 100
-    out << (quint8)0 << (quint8)0 << (quint8)100;
+    put((std::uint8_t)0);
+    put((std::uint8_t)0);
+    put((std::uint8_t)100);
     float val1 = 2.5f;
-    out << val1;
+    put(val1);
 
     // Vertex 500
-    out << (quint8)0 << (quint8)1 << (quint8)244; // 500 = 1*256 + 244
+    put((std::uint8_t)0);
+    put((std::uint8_t)1);
+    put((std::uint8_t)244); // 500 = 1*256 + 244
     float val2 = 3.5f;
-    out << val2;
+    put(val2);
 
-    file.close();
+    file->close();
 
     VectorXd data;
     VectorXi vertices;
-    QVERIFY(readWFile(wPath.toStdString(), data, vertices));
-    QCOMPARE(data.size(), (Eigen::Index)3);
-    QCOMPARE(vertices.size(), (Eigen::Index)3);
-    QCOMPARE(vertices(0), 0);
-    QCOMPARE(vertices(1), 100);
-    QCOMPARE(vertices(2), 500);
-    QVERIFY(qAbs(data(0) - 1.5) < 0.01);
-    QVERIFY(qAbs(data(1) - 2.5) < 0.01);
-    QVERIFY(qAbs(data(2) - 3.5) < 0.01);
+    MNE_VERIFY(readWFile(wPath, data, vertices));
+    MNE_COMPARE(data.size(), (Eigen::Index)3);
+    MNE_COMPARE(vertices.size(), (Eigen::Index)3);
+    MNE_COMPARE(vertices(0), 0);
+    MNE_COMPARE(vertices(1), 100);
+    MNE_COMPARE(vertices(2), 500);
+    MNE_VERIFY(std::abs(data(0) - 1.5) < 0.01);
+    MNE_VERIFY(std::abs(data(1) - 2.5) < 0.01);
+    MNE_VERIFY(std::abs(data(2) - 3.5) < 0.01);
 }
 
 void TestToolInverseComputation::testReadStcFileSynthetic()
 {
-    QString stcPath = m_tempDir.path() + "/test.stc";
+    std::string stcPath = mne::utf8_from_path(m_tempDir.file_path("test.stc"));
     MatrixXd inputData(2, 3);
     inputData << 1.0, 3.0, 5.0,
         2.0, 4.0, 6.0;
     VectorXi inputVertices(2);
     inputVertices << 10, 20;
     SourceEstimate input(inputData, make_indices<VertexIndex>(inputVertices), 0.0f, 0.001f);
-    QVERIFY(input.write(stcPath.toStdU16String()));
+    MNE_VERIFY(input.write(stcPath));
 
     MatrixXd data;
     VectorXi vertices;
-    float tminOut, tstepOut;
-    QVERIFY(readStcFile(stcPath.toStdString(), data, vertices, tminOut, tstepOut));
-    QCOMPARE(vertices.size(), (Eigen::Index)2);
-    QCOMPARE(vertices(0), 10);
-    QCOMPARE(vertices(1), 20);
-    QVERIFY(qAbs(tminOut) < 1e-6);
-    QVERIFY(qAbs(tstepOut - 0.001f) < 1e-6f);
-    QCOMPARE(data.rows(), (Eigen::Index)2);
-    QCOMPARE(data.cols(), (Eigen::Index)3);
-    QVERIFY(qAbs(data(0, 0) - 1.0) < 0.01);
-    QVERIFY(qAbs(data(1, 2) - 6.0) < 0.01);
+    float tminOut = 0.0f;
+    float tstepOut = 0.0f;
+    MNE_VERIFY(readStcFile(stcPath, data, vertices, tminOut, tstepOut));
+    MNE_COMPARE(vertices.size(), (Eigen::Index)2);
+    MNE_COMPARE(vertices(0), 10);
+    MNE_COMPARE(vertices(1), 20);
+    MNE_VERIFY(std::abs(tminOut) < 1e-6);
+    MNE_VERIFY(std::abs(tstepOut - 0.001f) < 1e-6f);
+    MNE_COMPARE(data.rows(), (Eigen::Index)2);
+    MNE_COMPARE(data.cols(), (Eigen::Index)3);
+    MNE_VERIFY(std::abs(data(0, 0) - 1.0) < 0.01);
+    MNE_VERIFY(std::abs(data(1, 2) - 6.0) < 0.01);
 }
 
 void TestToolInverseComputation::testReadWFileEmpty()
 {
     VectorXd data;
     VectorXi vertices;
-    QVERIFY(!readWFile("/nonexistent/file.w", data, vertices));
+    MNE_VERIFY(!readWFile("/nonexistent/file.w", data, vertices));
 }
 
 //=============================================================================================================
@@ -501,5 +518,4 @@ void TestToolInverseComputation::cleanupTestCase()
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestToolInverseComputation)
-#include "test_tool_inverse_computation.moc"
+MNE_TEST_MAIN(TestToolInverseComputation, MNE_TEST(testCollapseMax), MNE_TEST(testCollapseMaxNegative), MNE_TEST(testCollapseL1), MNE_TEST(testCollapseL2), MNE_TEST(testCollapseSingleTime), MNE_TEST(testCollapseReplication), MNE_TEST(testScaleDataScaleTo), MNE_TEST(testScaleDataScaleBy), MNE_TEST(testScaleDataSiCurrents), MNE_TEST(testScaleDataZeroMax), MNE_TEST(testIsRawFileWithRawData), MNE_TEST(testIsRawFileWithEvokedData), MNE_TEST(testIsRawFileNonexistent), MNE_TEST(testSanitizeNormal), MNE_TEST(testSanitizeSpecialChars), MNE_TEST(testSanitizeSpaces), MNE_TEST(testSanitizeEmpty), MNE_TEST(testComposeOutNameRaw), MNE_TEST(testComposeOutNameStc), MNE_TEST(testComposeOutNameWithTag), MNE_TEST(testComposeOutNameNoTag), MNE_TEST(testLabelHemisphereLeft), MNE_TEST(testLabelHemisphereRight), MNE_TEST(testLabelHemisphereUnknown), MNE_TEST(testLabelHemispherePrefix), MNE_TEST(testFindLabelsInDirEmpty), MNE_TEST(testFindLabelsInDirSorted), MNE_TEST(testFindLabelsInDirRealData), MNE_TEST(testReadWFileSynthetic), MNE_TEST(testReadStcFileSynthetic), MNE_TEST(testReadWFileEmpty))
