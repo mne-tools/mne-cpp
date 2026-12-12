@@ -665,11 +665,16 @@ void TestVizQtSurfaceView::window_buildsNativeMenus()
 
 void TestVizQtSurfaceView::window_takesDroppedFiles()
 {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+    const QPointF dragPosition(10, 10); // Qt 6.12 added the constructor taking QPointF; the one taking QPoint is deprecated
+#else
+    const QPoint dragPosition(10, 10);
+#endif
     // Without a drop handler the window refuses a drag of files; with one it takes it and hands the local files over
     WorkbenchWindow window;
     QMimeData files;
     files.setUrls({QUrl::fromLocalFile(QStringLiteral("/data/sample_audvis-ave.fif")), QUrl(QStringLiteral("https://mne.tools/x.fif"))});
-    QDragEnterEvent refused(QPoint(10, 10), Qt::CopyAction, &files, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent refused(dragPosition, Qt::CopyAction, &files, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(&window, &refused);
     QVERIFY(!refused.isAccepted());
     std::vector<std::filesystem::path> dropped;
@@ -677,7 +682,7 @@ void TestVizQtSurfaceView::window_takesDroppedFiles()
     window.setDropHandler([&dropped](const std::vector<std::filesystem::path>& paths) { dropped.insert(dropped.end(), paths.begin(), paths.end()); },
                           [&accepts]() { return accepts; });
     QVERIFY(window.acceptDrops());
-    QDragEnterEvent taken(QPoint(10, 10), Qt::CopyAction, &files, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent taken(dragPosition, Qt::CopyAction, &files, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(&window, &taken);
     QVERIFY(taken.isAccepted());
     QDropEvent drop(QPointF(10, 10), Qt::CopyAction, &files, Qt::LeftButton, Qt::NoModifier);
@@ -690,7 +695,7 @@ void TestVizQtSurfaceView::window_takesDroppedFiles()
     QVERIFY(dropped.back() == std::filesystem::path("/data/T1.mgz"));
     // The handler says when it takes none
     accepts = false;
-    QDragEnterEvent later(QPoint(10, 10), Qt::CopyAction, &files, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent later(dragPosition, Qt::CopyAction, &files, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(&window, &later);
     QVERIFY(!later.isAccepted());
 }
