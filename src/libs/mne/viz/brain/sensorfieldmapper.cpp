@@ -502,6 +502,27 @@ void SensorFieldMapper::setMegFieldMapOnHead(bool onHead)
 
 //=============================================================================================================
 
+bool SensorFieldMapper::megFieldMapOnHead() const
+{
+    return m_megOnHead;
+}
+
+//=============================================================================================================
+
+void SensorFieldMapper::setColormap(const std::string& name)
+{
+    m_colormap = name;
+}
+
+//=============================================================================================================
+
+const std::string& SensorFieldMapper::colormap() const
+{
+    return m_colormap;
+}
+
+//=============================================================================================================
+
 void SensorFieldMapper::computeNormRange()
 {
     m_megVmax = 0.0f;

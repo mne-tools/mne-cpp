@@ -135,10 +135,7 @@ public:
      */
     void setMegFieldMapOnHead(bool onHead);
 
-    bool megFieldMapOnHead() const
-    {
-        return m_megOnHead;
-    }
+    bool megFieldMapOnHead() const;
 
     //=========================================================================================================
     /**
@@ -146,15 +143,9 @@ public:
      *
      * @param[in] name  Colormap identifier (e.g. "mne", "hot", "RdBu_r").
      */
-    void setColormap(const std::string& name)
-    {
-        m_colormap = name;
-    }
+    void setColormap(const std::string& name);
 
-    const std::string& colormap() const
-    {
-        return m_colormap;
-    }
+    const std::string& colormap() const;
 
     //=========================================================================================================
     /**
