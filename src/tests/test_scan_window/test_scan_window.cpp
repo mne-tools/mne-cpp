@@ -21,6 +21,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/mne_test.h"
 #include <scan_command_model.h>
 #include <scan_live_data.h>
 #include <scan_modality_views.h>
@@ -31,7 +32,6 @@
 #include <scan_window.h>
 #include <scan_window_host.h>
 #include <scan_window_private.h>
-
 #include <mne/base/cbor.h>
 #include <mne/core/constants.h>
 #include <mne/base/process.h>
@@ -45,14 +45,9 @@
 #include <mne/viz/workbench/tile_workspace.h>
 #include <mne/viz/workbench/workbench_host.h>
 #include <mne/viz/workbench/workbench_shell.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QTemporaryDir>
-#include <QtTest>
+#include <mne/base/temporary_directory.h>
+#include <mne/base/json.h>
+#include <mne/base/log.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -73,6 +68,13 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include <cmath>
+#include <algorithm>
+#include <utility>
+#include <optional>
+#include <cstdint>
+#include <cstddef>
+#include <string_view>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -91,7 +93,7 @@ namespace
 
 std::filesystem::path here()
 {
-    return path_from_utf8(QCoreApplication::applicationDirPath().toStdString());
+    return mne::executable_dir();
 }
 
 /** @return The mne_scan executable next to this test, or in ../bin. */
@@ -360,11 +362,9 @@ void dismiss_toasts(ScanWindow& window)
 /**
  * @brief The MNE Scan window on the service, without a host.
  */
-class TestScanWindow : public QObject
+class TestScanWindow
 {
-    Q_OBJECT
-
-private slots:
+public:
     void initTestCase();
     void generatesControlsFromTheRegistry();
     void describesSetupsSourcesAndAxes();
@@ -390,7 +390,7 @@ private slots:
 private:
     ScanWindow::Options options() const;
 
-    QTemporaryDir m_dir;
+    mne::TemporaryDirectory m_dir;
     std::unique_ptr<ScanWindow> m_window;
     bool m_closed = false;
 };
@@ -401,7 +401,7 @@ ScanWindow::Options TestScanWindow::options() const
 {
     ScanWindow::Options options;
     options.service.executable = mne_scan();
-    options.service.arguments = {"--output", m_dir.filePath("output").toStdString()};
+    options.service.arguments = {"--output", mne::utf8_from_path(m_dir.file_path("output"))};
     options.service.name = "test window";
     options.resources = here() / ".." / "resources" / "mne_scan";
     options.sample_data = sample_data();
@@ -414,8 +414,8 @@ ScanWindow::Options TestScanWindow::options() const
 
 void TestScanWindow::initTestCase()
 {
-    QVERIFY(m_dir.isValid());
-    qputenv("MNE_CPP_SETTINGS_DIR", m_dir.filePath("settings").toUtf8());
+    MNE_VERIFY(m_dir.is_valid());
+    static_cast<void>(mne::test::set_environment("MNE_CPP_SETTINGS_DIR", mne::utf8_from_path(m_dir.file_path("settings"))));
 }
 
 //=============================================================================================================
@@ -440,34 +440,34 @@ void TestScanWindow::generatesControlsFromTheRegistry()
                        JSONObject{{"id", "setup.load"}, {"label", "Open setup"}, {"group", "Setup"}, {"kind", "dialog"}, {"menu_path", "File/Open Setup"}, {"effects", JSONArray{"configure"}}, {"enabled", true}, {"params", JSONObject{{"type", "object"}, {"properties", JSONObject{{"file", JSONObject{{"type", "string"}}}}}, {"required", JSONArray{"file"}}}}}};
     ScanCommandModel model;
     model.set_registry(JSONObject{{"version", 7}, {"commands", commands}});
-    QCOMPARE(model.version(), std::uint64_t{7});
-    QCOMPARE(model.parameter_nodes(), (std::vector<std::string>{"average", "filter"}));
-    QCOMPARE(model.device_names(), std::vector<std::string>{"eeg"});
-    QCOMPARE(model.live_entries("pipeline/average/").size(), std::size_t{3}); // results are left out
-    QVERIFY(model.find("setup.load")->needs_arguments());
-    QVERIFY(!model.find("scan.start")->needs_arguments());
+    MNE_COMPARE(model.version(), std::uint64_t{7});
+    MNE_COMPARE(model.parameter_nodes(), (std::vector<std::string>{"average", "filter"}));
+    MNE_COMPARE(model.device_names(), std::vector<std::string>{"eeg"});
+    MNE_COMPARE(model.live_entries("pipeline/average/").size(), std::size_t{3}); // results are left out
+    MNE_VERIFY(model.find("setup.load")->needs_arguments());
+    MNE_VERIFY(!model.find("scan.start")->needs_arguments());
 
     // T/m are shown in fT/cm and go back in T/m
     const ControlDescription reject = ScanCommandModel::control_of(*model.find("pipeline/average/reject_grad"), JSONValue(4e-10));
-    QCOMPARE(reject.kind, ControlDescription::Kind::Double);
-    QCOMPARE(reject.unit, std::string("fT/cm"));
-    QVERIFY(std::abs(std::get<double>(reject.value) - 4000.0) < 1e-6);
-    QVERIFY(reject.maximum >= 4000.0);
-    QVERIFY(std::abs(ScanCommandModel::json_of(*model.find("pipeline/average/reject_grad"), SettingValue(2000.0)).to_double() - 2e-10) < 1e-20);
+    MNE_COMPARE(reject.kind, ControlDescription::Kind::Double);
+    MNE_COMPARE(reject.unit, std::string("fT/cm"));
+    MNE_VERIFY(std::abs(std::get<double>(reject.value) - 4000.0) < 1e-6);
+    MNE_VERIFY(reject.maximum >= 4000.0);
+    MNE_VERIFY(std::abs(ScanCommandModel::json_of(*model.find("pipeline/average/reject_grad"), SettingValue(2000.0)).to_double() - 2e-10) < 1e-20);
     // A list is text
     const ControlDescription baseline = ScanCommandModel::control_of(*model.find("pipeline/average/baseline"), JSONValue(JSONArray{-0.2, 0.0}));
-    QCOMPARE(baseline.kind, ControlDescription::Kind::Text);
-    QCOMPARE(std::get<std::string>(baseline.value), std::string("-0.2, 0"));
+    MNE_COMPARE(baseline.kind, ControlDescription::Kind::Text);
+    MNE_COMPARE(std::get<std::string>(baseline.value), std::string("-0.2, 0"));
     const JSONValue list = ScanCommandModel::json_of(*model.find("pipeline/average/baseline"), SettingValue(std::string("-0.1, 0.05")));
-    QCOMPARE(list.to_array().size(), std::size_t{2});
-    QVERIFY(std::abs(list.to_array().at(0).to_double() + 0.1) < 1e-12);
+    MNE_COMPARE(list.to_array().size(), std::size_t{2});
+    MNE_VERIFY(std::abs(list.to_array().at(0).to_double() + 0.1) < 1e-12);
     // A choice, an integer, a command and a status
-    QCOMPARE(ScanCommandModel::control_of(*model.find("pipeline/filter/type"), JSONValue("highpass")).kind, ControlDescription::Kind::Choice);
-    QCOMPARE(ScanCommandModel::json_of(*model.find("pipeline/average/averages"), SettingValue(12.4)).to_integer(), std::int64_t{12});
-    QCOMPARE(ScanCommandModel::control_of(*model.find("devices/eeg/impedance"), JSONValue()).kind, ControlDescription::Kind::Command);
-    QCOMPARE(ScanCommandModel::control_of(*model.find("pipeline/average/results/evoked"), JSONValue(3)).kind, ControlDescription::Kind::Status);
-    QCOMPARE(ScanCommandModel::value_of_result(JSONValue(JSONObject{{"value", 5}})).to_integer(), std::int64_t{5});
-    QCOMPARE(ScanCommandModel::owner_of("pipeline/filter/h_freq"), std::string("filter"));
+    MNE_COMPARE(ScanCommandModel::control_of(*model.find("pipeline/filter/type"), JSONValue("highpass")).kind, ControlDescription::Kind::Choice);
+    MNE_COMPARE(ScanCommandModel::json_of(*model.find("pipeline/average/averages"), SettingValue(12.4)).to_integer(), std::int64_t{12});
+    MNE_COMPARE(ScanCommandModel::control_of(*model.find("devices/eeg/impedance"), JSONValue()).kind, ControlDescription::Kind::Command);
+    MNE_COMPARE(ScanCommandModel::control_of(*model.find("pipeline/average/results/evoked"), JSONValue(3)).kind, ControlDescription::Kind::Status);
+    MNE_COMPARE(ScanCommandModel::value_of_result(JSONValue(JSONObject{{"value", 5}})).to_integer(), std::int64_t{5});
+    MNE_COMPARE(ScanCommandModel::owner_of("pipeline/filter/h_freq"), std::string("filter"));
 
     // Palette: window commands first, service commands without live entries; menus by path in their order
     WindowCommand mine;
@@ -476,15 +476,15 @@ void TestScanWindow::generatesControlsFromTheRegistry()
     mine.menu_path = "View/Add View/Spectrum";
     model.set_window_commands({mine});
     const std::vector<PaletteEntry> palette = model.palette_entries();
-    QCOMPARE(palette.front().id, std::string("view.add.spectrum"));
-    QVERIFY(std::ranges::none_of(palette, [](const PaletteEntry& e) { return e.id.starts_with("pipeline/"); }));
-    QVERIFY(std::ranges::any_of(palette, [](const PaletteEntry& e) { return e.id == "setup.load" && e.label.ends_with("\xE2\x80\xA6"); }));
+    MNE_COMPARE(palette.front().id, std::string("view.add.spectrum"));
+    MNE_VERIFY(std::ranges::none_of(palette, [](const PaletteEntry& e) { return e.id.starts_with("pipeline/"); }));
+    MNE_VERIFY(std::ranges::any_of(palette, [](const PaletteEntry& e) { return e.id == "setup.load" && e.label.ends_with("\xE2\x80\xA6"); }));
     const std::vector<MenuItemDescription> menus = model.menus();
-    QCOMPARE(menus.size(), std::size_t{3});
-    QCOMPARE(menus[0].label, std::string("File"));
-    QCOMPARE(menus[1].label, std::string("Acquisition"));
-    QCOMPARE(menus[2].label, std::string("View"));
-    QCOMPARE(menus[2].children.front().label, std::string("Add View"));
+    MNE_COMPARE(menus.size(), std::size_t{3});
+    MNE_COMPARE(menus[0].label, std::string("File"));
+    MNE_COMPARE(menus[1].label, std::string("Acquisition"));
+    MNE_COMPARE(menus[2].label, std::string("View"));
+    MNE_COMPARE(menus[2].children.front().label, std::string("Add View"));
 }
 
 //=============================================================================================================
@@ -494,31 +494,31 @@ void TestScanWindow::describesSetupsSourcesAndAxes()
     // The examples are tagged by the modality of their setup, as the Record step lays them out
     const std::filesystem::path setups = here() / ".." / "resources" / "mne_scan" / "setups";
     if (!std::filesystem::exists(setups / "scan_rtfmri.mna")) {
-        QSKIP("the bundled setups are missing");
+        MNE_SKIP("the bundled setups are missing");
     }
-    QCOMPARE(scan_describe_setup((setups / "scan_rtfmri.mna").string()).tags, std::vector<std::string>{"fMRI"});
-    QCOMPARE(scan_describe_setup((setups / "scan_mri.mna").string()).tags, std::vector<std::string>{"MRI"});
-    QCOMPARE(scan_describe_setup((setups / "scan_fnirs.mna").string()).tags, std::vector<std::string>{"fNIRS"});
-    QCOMPARE(scan_describe_setup((setups / "scan_fus.mna").string()).tags, std::vector<std::string>{"fUS"});
-    QCOMPARE(scan_describe_setup((setups / "scan_hpi.mna").string()).tags, (std::vector<std::string>{"MEG", "HPI"}));
-    QCOMPARE(scan_describe_setup((setups / "scan_dspm.mna").string()).tags, (std::vector<std::string>{"MEG", "EEG"}));
-    QCOMPARE(scan_describe_setup((setups / "scan_default.mna").string()).tags, std::vector<std::string>{"EEG"});
-    QCOMPARE(scan_setup_modality(JSONObject{{"sources", JSONArray{JSONObject{{"type", "volume_folder_source"}}}}}), std::string("rtfmri"));
+    MNE_COMPARE(scan_describe_setup((setups / "scan_rtfmri.mna").string()).tags, std::vector<std::string>{"fMRI"});
+    MNE_COMPARE(scan_describe_setup((setups / "scan_mri.mna").string()).tags, std::vector<std::string>{"MRI"});
+    MNE_COMPARE(scan_describe_setup((setups / "scan_fnirs.mna").string()).tags, std::vector<std::string>{"fNIRS"});
+    MNE_COMPARE(scan_describe_setup((setups / "scan_fus.mna").string()).tags, std::vector<std::string>{"fUS"});
+    MNE_COMPARE(scan_describe_setup((setups / "scan_hpi.mna").string()).tags, (std::vector<std::string>{"MEG", "HPI"}));
+    MNE_COMPARE(scan_describe_setup((setups / "scan_dspm.mna").string()).tags, (std::vector<std::string>{"MEG", "EEG"}));
+    MNE_COMPARE(scan_describe_setup((setups / "scan_default.mna").string()).tags, std::vector<std::string>{"EEG"});
+    MNE_COMPARE(scan_setup_modality(JSONObject{{"sources", JSONArray{JSONObject{{"type", "volume_folder_source"}}}}}), std::string("rtfmri"));
 
     // A source shows its scheme and file name; its folders stay off the screen
-    QCOMPARE(scan_source_label("fiff:///Users/someone/data/sample_audvis_raw.fif?realtime=1"), std::string("fiff://sample_audvis_raw.fif"));
-    QCOMPARE(scan_source_label("fiff://C:\\Data\\run_raw.fif"), std::string("fiff://run_raw.fif"));
-    QCOMPARE(scan_source_label("/home/someone/recordings/"), std::string("recordings"));
-    QCOMPARE(scan_source_label("synthetic://?eeg=32&sfreq=1000"), std::string("synthetic://?eeg=32&sfreq=1000"));
-    QCOMPARE(scan_source_label("blochsim://?matrix=64"), std::string("blochsim://?matrix=64"));
-    QCOMPARE(scan_source_label("volume_folder_source"), std::string("volume_folder_source"));
+    MNE_COMPARE(scan_source_label("fiff:///Users/someone/data/sample_audvis_raw.fif?realtime=1"), std::string("fiff://sample_audvis_raw.fif"));
+    MNE_COMPARE(scan_source_label("fiff://C:\\Data\\run_raw.fif"), std::string("fiff://run_raw.fif"));
+    MNE_COMPARE(scan_source_label("/home/someone/recordings/"), std::string("recordings"));
+    MNE_COMPARE(scan_source_label("synthetic://?eeg=32&sfreq=1000"), std::string("synthetic://?eeg=32&sfreq=1000"));
+    MNE_COMPARE(scan_source_label("blochsim://?matrix=64"), std::string("blochsim://?matrix=64"));
+    MNE_COMPARE(scan_source_label("volume_folder_source"), std::string("volume_folder_source"));
 
     // Time axes have round, distinct ticks, also while the window is still filling
-    QCOMPARE(scan_time_ticks(0.0, 60.0), (std::vector<double>{0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0}));
-    QCOMPARE(scan_time_ticks(0.4, 60.0, 4), (std::vector<double>{20.0, 40.0, 60.0}));
-    QCOMPARE(scan_time_ticks(65.3, 60.0), (std::vector<double>{70.0, 80.0, 90.0, 100.0, 110.0, 120.0}));
-    QCOMPARE(scan_time_ticks(3.0, 5.0), (std::vector<double>{3.0, 4.0, 5.0, 6.0, 7.0, 8.0}));
-    QVERIFY(scan_time_ticks(0.0, 0.0).empty());
+    MNE_COMPARE(scan_time_ticks(0.0, 60.0), (std::vector<double>{0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0}));
+    MNE_COMPARE(scan_time_ticks(0.4, 60.0, 4), (std::vector<double>{20.0, 40.0, 60.0}));
+    MNE_COMPARE(scan_time_ticks(65.3, 60.0), (std::vector<double>{70.0, 80.0, 90.0, 100.0, 110.0, 120.0}));
+    MNE_COMPARE(scan_time_ticks(3.0, 5.0), (std::vector<double>{3.0, 4.0, 5.0, 6.0, 7.0, 8.0}));
+    MNE_VERIFY(scan_time_ticks(0.0, 0.0).empty());
 }
 
 //=============================================================================================================
@@ -531,28 +531,28 @@ void TestScanWindow::readsStreamsAndResults()
                           {"channels", JSONArray{JSONObject{{"name", "EEG 001"}, {"type", "eeg"}, {"loc", JSONArray{0.05, 0.0, 0.08}}}, JSONObject{{"name", "EEG 002"}, {"type", "eeg"}, {"bad", true}}, JSONObject{{"name", "STI 014"}, {"type", "stim"}}}}};
     ScanStreamData stream;
     stream.configure("raw_view", info, 1.0);
-    QCOMPARE(stream.channels().size(), std::size_t{3});
-    QVERIFY(stream.channels()[0].has_position);
-    QVERIFY(stream.channels()[1].bad);
-    QCOMPARE(stream.capacity(), std::int64_t{100});
+    MNE_COMPARE(stream.channels().size(), std::size_t{3});
+    MNE_VERIFY(stream.channels()[0].has_position);
+    MNE_VERIFY(stream.channels()[1].bad);
+    MNE_COMPARE(stream.capacity(), std::int64_t{100});
     Eigen::MatrixXd frames = Eigen::MatrixXd::Zero(3, 150);
     frames(2, 40) = 3.0;
     frames(2, 41) = 3.0;
     frames(2, 120) = 1.0;
     stream.append(frames);
-    QCOMPARE(stream.frames(), std::int64_t{150});
-    QCOMPARE(stream.oldest(), std::int64_t{50});
+    MNE_COMPARE(stream.frames(), std::int64_t{150});
+    MNE_COMPARE(stream.oldest(), std::int64_t{50});
     // The trigger at 40 left the history but stays for the event strip's minute
-    QCOMPARE(stream.triggers().size(), std::size_t{2});
-    QVERIFY(stream.triggers().front().frame < stream.oldest());
-    QCOMPARE(stream.triggers().back().code, 1);
-    QVERIFY(stream.has_stimulus_channel());
-    QCOMPARE(stream.index_of("STI 014"), 2);
-    QCOMPARE(stream.first_of(ScanChannelType::EEG), 0);
-    QVERIFY(std::abs(stream.time_of(149) - stream.time_of(148) - 0.01) < 1e-9);
-    QCOMPARE(scan_channel_type("grad"), ScanChannelType::Grad);
-    QCOMPARE(scan_amplitude_text(ScanChannelType::Grad, 6e-11), std::string("600 fT/cm"));
-    QCOMPARE(scan_amplitude_text(ScanChannelType::EEG, 5e-5), std::string("50 \xC2\xB5V"));
+    MNE_COMPARE(stream.triggers().size(), std::size_t{2});
+    MNE_VERIFY(stream.triggers().front().frame < stream.oldest());
+    MNE_COMPARE(stream.triggers().back().code, 1);
+    MNE_VERIFY(stream.has_stimulus_channel());
+    MNE_COMPARE(stream.index_of("STI 014"), 2);
+    MNE_COMPARE(stream.first_of(ScanChannelType::EEG), 0);
+    MNE_VERIFY(std::abs(stream.time_of(149) - stream.time_of(148) - 0.01) < 1e-9);
+    MNE_COMPARE(scan_channel_type("grad"), ScanChannelType::Grad);
+    MNE_COMPARE(scan_amplitude_text(ScanChannelType::Grad, 6e-11), std::string("600 fT/cm"));
+    MNE_COMPARE(scan_amplitude_text(ScanChannelType::EEG, 5e-5), std::string("50 \xC2\xB5V"));
 
     // A published result in its CBOR form decodes; a JSON summary does not
     Eigen::MatrixXd matrix(2, 2);
@@ -564,13 +564,13 @@ void TestScanWindow::readsStreamsAndResults()
                                       .to_cbor();
     const std::optional<ScanResultData> decoded =
         decode_scan_result(JSONObject{{"node", "covariance"}, {"name", "covariance"}, {"encoding", "cbor"}, {"data", to_base64(encoded)}});
-    QVERIFY(decoded.has_value());
-    QCOMPARE(decoded->kind, std::string("covariance"));
-    QCOMPARE(decoded->channels, (std::vector<std::string>{"A", "B"}));
-    QVERIFY(decoded->matrix.isApprox(matrix));
-    QCOMPARE(decoded->scalars["nfree"].to_integer(), std::int64_t{10});
-    QVERIFY(!decode_scan_result(JSONObject{{"encoding", "json"}}).has_value());
-    QCOMPARE(scan_head_plane({Eigen::Vector3f(0.0f, 0.0f, 0.1f), Eigen::Vector3f(0.05f, 0.0f, 0.08f)}).size(), std::size_t{2});
+    MNE_VERIFY(decoded.has_value());
+    MNE_COMPARE(decoded->kind, std::string("covariance"));
+    MNE_COMPARE(decoded->channels, (std::vector<std::string>{"A", "B"}));
+    MNE_VERIFY(decoded->matrix.isApprox(matrix));
+    MNE_COMPARE(decoded->scalars["nfree"].to_integer(), std::int64_t{10});
+    MNE_VERIFY(!decode_scan_result(JSONObject{{"encoding", "json"}}).has_value());
+    MNE_COMPARE(scan_head_plane({Eigen::Vector3f(0.0f, 0.0f, 0.1f), Eigen::Vector3f(0.05f, 0.0f, 0.08f)}).size(), std::size_t{2});
 }
 
 //=============================================================================================================
@@ -584,10 +584,10 @@ void TestScanWindow::takesTheTriggersOfAStreamWithoutAStimulusChannel()
     }
     ScanStreamData stream;
     stream.configure("nirs", JSONObject{{"sfreq", 10.0}, {"channels", channels}}, 120.0);
-    QVERIFY(!stream.has_stimulus_channel());
+    MNE_VERIFY(!stream.has_stimulus_channel());
     // A trigger logged before its frame arrives waits for it, one logged after it is placed back in the history
     stream.add_trigger(150, 3, 150);
-    QVERIFY(stream.triggers().empty());
+    MNE_VERIFY(stream.triggers().empty());
     Eigen::MatrixXd frames(4, 1000);
     for (int f = 0; f < 1000; ++f) {
         // A haemodynamic response to the blocks at 15 s and 45 s (frames 149 and 449)
@@ -599,11 +599,11 @@ void TestScanWindow::takesTheTriggersOfAStreamWithoutAStimulusChannel()
     stream.append(frames); // samples 1 to 1000
     stream.add_trigger(450, 3, 150);
     stream.add_trigger(5000, 3, 150); // not read yet
-    QCOMPARE(stream.triggers().size(), std::size_t{2});
-    QCOMPARE(stream.triggers()[0].frame, std::int64_t{149});
-    QCOMPARE(stream.triggers()[1].frame, std::int64_t{449});
-    QCOMPARE(stream.triggers()[0].code, 3);
-    QCOMPARE(stream.triggers()[1].duration, std::int64_t{150});
+    MNE_COMPARE(stream.triggers().size(), std::size_t{2});
+    MNE_COMPARE(stream.triggers()[0].frame, std::int64_t{149});
+    MNE_COMPARE(stream.triggers()[1].frame, std::int64_t{449});
+    MNE_COMPARE(stream.triggers()[0].code, 3);
+    MNE_COMPARE(stream.triggers()[1].duration, std::int64_t{150});
 
     // The block average fills from them, with the block length they give
     const Theme theme = Theme::light(); // the view keeps a reference to it
@@ -616,7 +616,7 @@ void TestScanWindow::takesTheTriggersOfAStreamWithoutAStimulusChannel()
     target.pixel_height = 480;
     target.device_pixel_ratio = 1.0;
     static_cast<void>(average.frame(target));
-    QCOMPARE(average.blocks(), 2);
+    MNE_COMPARE(average.blocks(), 2);
 }
 
 //=============================================================================================================
@@ -632,19 +632,19 @@ void TestScanWindow::parsesTheCommandLine()
         return parse_scan_window_arguments(static_cast<int>(argv.size()), argv.data());
     };
     const ScanWindowArguments arguments = parse({"mne_scan", "project.mna", "--backend", "sdl", "--dark", "--attach", "--no-control", "--size", "1280x800", "--frames", "5"});
-    QVERIFY(arguments.window.error.empty());
-    QCOMPARE(arguments.window.project, std::string("project.mna"));
-    QCOMPARE(arguments.window.backend, std::string("sdl"));
-    QVERIFY(arguments.window.dark);
-    QVERIFY(!arguments.options.service.start_service);
-    QVERIFY(!arguments.window.control);
-    QCOMPARE(arguments.window.width, 1280);
-    QCOMPARE(arguments.window.height, 800);
-    QCOMPARE(arguments.window.frames, 5);
-    QVERIFY(parse({"mne_scan"}).window.control);
-    QCOMPARE(parse({"mne_scan", "--service", "/opt/mne_scan"}).options.service.executable, std::string("/opt/mne_scan"));
-    QVERIFY(!parse({"mne_scan", "--size", "10x10", "--bogus"}).window.error.empty());
-    QVERIFY(parse({"mne_scan", "--help"}).window.help);
+    MNE_VERIFY(arguments.window.error.empty());
+    MNE_COMPARE(arguments.window.project, std::string("project.mna"));
+    MNE_COMPARE(arguments.window.backend, std::string("sdl"));
+    MNE_VERIFY(arguments.window.dark);
+    MNE_VERIFY(!arguments.options.service.start_service);
+    MNE_VERIFY(!arguments.window.control);
+    MNE_COMPARE(arguments.window.width, 1280);
+    MNE_COMPARE(arguments.window.height, 800);
+    MNE_COMPARE(arguments.window.frames, 5);
+    MNE_VERIFY(parse({"mne_scan"}).window.control);
+    MNE_COMPARE(parse({"mne_scan", "--service", "/opt/mne_scan"}).options.service.executable, std::string("/opt/mne_scan"));
+    MNE_VERIFY(!parse({"mne_scan", "--size", "10x10", "--bogus"}).window.error.empty());
+    MNE_VERIFY(parse({"mne_scan", "--help"}).window.help);
 
     // The backend: the first one built by default; an unknown one or one not built is a wrong command line
     static bool made = false;
@@ -652,18 +652,18 @@ void TestScanWindow::parsesTheCommandLine()
                                                                             made = options.title == "MNE Scan";
                                                                             return nullptr;
                                                                         }}};
-    QVERIFY(window_usage(scan_application_description(), backends).find("--backend") != std::string::npos);
-    QVERIFY(window_usage(scan_application_description(), backends).find("built: sdl; default sdl") != std::string::npos);
-    QVERIFY(window_usage(scan_application_description(), backends).find("--attach") != std::string::npos);
-    QCOMPARE(run_scan_window(parse({"mne_scan", "--help"}), backends), int(ScanExitSuccess));
-    QCOMPARE(run_scan_window(parse({"mne_scan", "--backend", "gtk"}), backends), int(ScanExitUsage));
-    QCOMPARE(run_scan_window(parse({"mne_scan", "--backend", "qt"}), backends), int(ScanExitUsage));
-    QCOMPARE(run_scan_window(parse({"mne_scan", "--bogus"}), backends), int(ScanExitUsage));
-    QCOMPARE(run_scan_window(parse({"mne_scan"}), std::span<const ApplicationBackend>()), int(ScanExitUsage));
-    QVERIFY(!made);
+    MNE_VERIFY(window_usage(scan_application_description(), backends).find("--backend") != std::string::npos);
+    MNE_VERIFY(window_usage(scan_application_description(), backends).find("built: sdl; default sdl") != std::string::npos);
+    MNE_VERIFY(window_usage(scan_application_description(), backends).find("--attach") != std::string::npos);
+    MNE_COMPARE(run_scan_window(parse({"mne_scan", "--help"}), backends), int(ScanExitSuccess));
+    MNE_COMPARE(run_scan_window(parse({"mne_scan", "--backend", "gtk"}), backends), int(ScanExitUsage));
+    MNE_COMPARE(run_scan_window(parse({"mne_scan", "--backend", "qt"}), backends), int(ScanExitUsage));
+    MNE_COMPARE(run_scan_window(parse({"mne_scan", "--bogus"}), backends), int(ScanExitUsage));
+    MNE_COMPARE(run_scan_window(parse({"mne_scan"}), std::span<const ApplicationBackend>()), int(ScanExitUsage));
+    MNE_VERIFY(!made);
     // A host that does not open fails
-    QCOMPARE(run_scan_window(parse({"mne_scan", "--size", "800x500"}), backends), int(ScanExitFailure));
-    QVERIFY(made);
+    MNE_COMPARE(run_scan_window(parse({"mne_scan", "--size", "800x500"}), backends), int(ScanExitFailure));
+    MNE_VERIFY(made);
 }
 
 //=============================================================================================================
@@ -748,17 +748,17 @@ void TestScanWindow::drawsTheViewsInBothThemes()
             // from the right), and a view knows its resources once it built a frame
             const GPUFrame frame = view->frame(target);
             const Image picture = renderer.render(frame, view->resources());
-            QVERIFY2(drawn(picture), view->kind().c_str());
+            MNE_VERIFY2(drawn(picture), view->kind().c_str());
             // The traces are drawn by mne_viz's raw browser, the other views paint their canvas once
-            QCOMPARE(view->paints(), view->kind() == "traces" ? std::uint64_t{0} : std::uint64_t{1});
-            QVERIFY(!view->inspect()["kind"].to_string().empty());
+            MNE_COMPARE(view->paints(), view->kind() == "traces" ? std::uint64_t{0} : std::uint64_t{1});
+            MNE_VERIFY(!view->inspect()["kind"].to_string().empty());
         }
         // A row shows its full text as a tooltip, nothing beside the rows
-        QCOMPARE(views[13]->tooltip(100.0, 90.0), std::string("brainamp://192.168.1.10"));
-        QVERIFY(views[13]->tooltip(100.0, 400.0).empty());
-        QCOMPARE(static_cast<ScanImpedanceView*>(views[12].get())->good(), 1);
-        QVERIFY(static_cast<ScanBlockAverageView*>(views[4].get())->blocks() >= 2);
-        QVERIFY(std::abs(static_cast<ScanHeadPositionView*>(views[8].get())->displacement() - 1.8) < 1e-9);
+        MNE_COMPARE(views[13]->tooltip(100.0, 90.0), std::string("brainamp://192.168.1.10"));
+        MNE_VERIFY(views[13]->tooltip(100.0, 400.0).empty());
+        MNE_COMPARE(static_cast<ScanImpedanceView*>(views[12].get())->good(), 1);
+        MNE_VERIFY(static_cast<ScanBlockAverageView*>(views[4].get())->blocks() >= 2);
+        MNE_VERIFY(std::abs(static_cast<ScanHeadPositionView*>(views[8].get())->displacement() - 1.8) < 1e-9);
     }
 }
 
@@ -796,27 +796,27 @@ void TestScanWindow::sweepsTheLiveTracesInTheirDamage()
     target.pixel_height = 400;
 
     // The first pull fills the sweep with the last window of the history
-    QCOMPARE(traces.pull(), std::int64_t{400});
-    QCOMPARE(traces.pull(), std::int64_t{0});
+    MNE_COMPARE(traces.pull(), std::int64_t{400});
+    MNE_COMPARE(traces.pull(), std::int64_t{0});
     SoftwareRenderer renderer;
     renderer.set_fonts(FontLibrary::shared());
     GPUFrame first = traces.frame(target);
-    QVERIFY(!first.damage.has_value());
-    QVERIFY(drawn(renderer.redraw(first, traces.resources())));
-    QCOMPARE(traces.inspect()["shown"].to_integer(), std::int64_t{400});
-    QVERIFY(traces.browser().source().trigger_detection_active());
+    MNE_VERIFY(!first.damage.has_value());
+    MNE_VERIFY(drawn(renderer.redraw(first, traces.resources())));
+    MNE_COMPARE(traces.inspect()["shown"].to_integer(), std::int64_t{400});
+    MNE_VERIFY(traces.browser().source().trigger_detection_active());
 
     // Half a second: a strip of the traces (and the level bars of the labels) is damaged, not the whole view
     stream.append(frames(400, 50));
-    QCOMPARE(traces.pull(), std::int64_t{50});
+    MNE_COMPARE(traces.pull(), std::int64_t{50});
     GPUFrame next = traces.frame(target);
-    QVERIFY(next.damage.has_value());
-    QVERIFY(!next.damage->empty());
+    MNE_VERIFY(next.damage.has_value());
+    MNE_VERIFY(!next.damage->empty());
     std::int64_t damaged = 0;
     for (const GPURect& rect : *next.damage) {
         damaged += static_cast<std::int64_t>(rect.width) * rect.height;
     }
-    QVERIFY2(damaged < 800 * 400 / 3, std::format("{} of {} pixels damaged", damaged, 800 * 400).c_str());
+    MNE_VERIFY2(damaged < 800 * 400 / 3, std::format("{} of {} pixels damaged", damaged, 800 * 400).c_str());
     // Redrawing only the damage gives the picture of a whole repaint
     const Image incremental = renderer.redraw(next, traces.resources());
     SoftwareRenderer whole;
@@ -824,28 +824,28 @@ void TestScanWindow::sweepsTheLiveTracesInTheirDamage()
     GPUFrame full = next;
     full.damage.reset();
     const Image repainted = whole.render(full, traces.resources());
-    QCOMPARE(incremental.width, repainted.width);
+    MNE_COMPARE(incremental.width, repainted.width);
     int differing = 0;
     for (int y = 0; y < repainted.height; ++y) {
         for (int x = 0; x < repainted.width; ++x) {
             differing += incremental.pixel(x, y) == repainted.pixel(x, y) ? 0 : 1;
         }
     }
-    QCOMPARE(differing, 0);
+    MNE_COMPARE(differing, 0);
 
     // A theme switch, the gain and the window reach the browser; they repaint the whole view
-    QCOMPARE(traces.browser().source().channel_colors().front(), theme.trace_color(Theme::TraceType::EEG));
-    QCOMPARE(traces.browser().client().background_color(), theme.surface);
+    MNE_COMPARE(traces.browser().source().channel_colors().front(), theme.trace_color(Theme::TraceType::EEG));
+    MNE_COMPARE(traces.browser().client().background_color(), theme.surface);
     theme = Theme::dark();
     traces.changed();
-    QVERIFY(!traces.frame(target).damage.has_value());
-    QCOMPARE(traces.browser().client().background_color(), theme.surface);
+    MNE_VERIFY(!traces.frame(target).damage.has_value());
+    MNE_COMPARE(traces.browser().client().background_color(), theme.surface);
     const float before = traces.browser().scale_map().at(FIFFV_EEG_CH);
     traces.set_gain(2.0);
-    QCOMPARE(traces.browser().scale_map().at(FIFFV_EEG_CH), before / 2.f);
+    MNE_COMPARE(traces.browser().scale_map().at(FIFFV_EEG_CH), before / 2.f);
     traces.set_window(2.0);
-    QCOMPARE(traces.browser().window_size(), 2);
-    QVERIFY(traces.scale_text().find("\xC2\xB5V") != std::string::npos);
+    MNE_COMPARE(traces.browser().window_size(), 2);
+    MNE_VERIFY(traces.scale_text().find("\xC2\xB5V") != std::string::npos);
 }
 
 //=============================================================================================================
@@ -853,7 +853,7 @@ void TestScanWindow::sweepsTheLiveTracesInTheirDamage()
 void TestScanWindow::startsTheServiceAndShowsTheWelcome()
 {
     if (!std::filesystem::exists(mne_scan())) {
-        QSKIP("mne_scan is not built");
+        MNE_SKIP("mne_scan is not built");
     }
     m_window = std::make_unique<ScanWindow>(options());
     ApplicationHostHooks hooks;
@@ -862,25 +862,25 @@ void TestScanWindow::startsTheServiceAndShowsTheWelcome()
     };
     m_window->set_host(hooks);
     m_window->start();
-    QVERIFY(pump(*m_window, [&]() { return m_window->link().state() == ScanServiceLink::State::Connected && m_window->commands().version() > 0; }, 60s));
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->link().state() == ScanServiceLink::State::Connected && m_window->commands().version() > 0; }, 60s));
     const JSONObject inspected = m_window->inspect();
-    QCOMPARE(inspected["connection"].to_string(), std::string_view("connected"));
-    QCOMPARE(m_window->step(), std::string("session"));
-    QVERIFY(m_window->commands().find("scan.start") != nullptr);
+    MNE_COMPARE(inspected["connection"].to_string(), std::string_view("connected"));
+    MNE_COMPARE(m_window->step(), std::string("session"));
+    MNE_VERIFY(m_window->commands().find("scan.start") != nullptr);
     const std::vector<MenuItemDescription> menus = m_window->menus();
-    QVERIFY(std::ranges::any_of(menus, [](const MenuItemDescription& m) { return m.label == "File"; }));
-    QVERIFY(std::ranges::any_of(menus, [](const MenuItemDescription& m) { return m.label == "View"; }));
+    MNE_VERIFY(std::ranges::any_of(menus, [](const MenuItemDescription& m) { return m.label == "File"; }));
+    MNE_VERIFY(std::ranges::any_of(menus, [](const MenuItemDescription& m) { return m.label == "View"; }));
     const std::optional<Image> welcome = m_window->screenshot({}, 1280, 800, 1.0);
-    QVERIFY(welcome.has_value());
-    QCOMPARE(welcome->width, 1280);
-    QVERIFY(drawn(*welcome));
+    MNE_VERIFY(welcome.has_value());
+    MNE_COMPARE(welcome->width, 1280);
+    MNE_VERIFY(drawn(*welcome));
     // The palette opens with Ctrl+K and lists the registry's commands
     m_window->trigger("palette.open");
-    QVERIFY(m_window->shell().palette().is_open());
+    MNE_VERIFY(m_window->shell().palette().is_open());
     m_window->shell().palette().close();
     // The Devices step lists the presets of the service
     m_window->trigger("step.devices");
-    QVERIFY(pump(*m_window, [&]() { return m_window->inspect()["side_panel"].to_string() == "sources"; }, 10s));
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->inspect()["side_panel"].to_string() == "sources"; }, 10s));
     m_window->trigger("step.session");
 }
 
@@ -889,7 +889,7 @@ void TestScanWindow::startsTheServiceAndShowsTheWelcome()
 void TestScanWindow::opensInItsHosts()
 {
     if (!m_window) {
-        QSKIP("no service");
+        MNE_SKIP("no service");
     }
     // The window attaches to the running service in each backend built, draws a few frames and quits; the service
     // keeps running
@@ -897,12 +897,13 @@ void TestScanWindow::opensInItsHosts()
     offscreen.environment = {{"QT_QPA_PLATFORM", "offscreen"}, {"SDL_VIDEODRIVER", "dummy"}};
     offscreen.timeout = 120s;
     const ProcessResult usage = run_process(mne_scan(), std::vector<std::string>{"--size", "1x1"}, offscreen);
-    QCOMPARE(usage.exit_code, int(ScanExitUsage));
-    QCOMPARE(run_process(mne_scan(), std::vector<std::string>{"--backend", "gtk"}, offscreen).exit_code, int(ScanExitUsage));
+    MNE_COMPARE(usage.exit_code, int(ScanExitUsage));
+    MNE_COMPARE(run_process(mne_scan(), std::vector<std::string>{"--backend", "gtk"}, offscreen).exit_code, int(ScanExitUsage));
     const ProcessResult help = run_process(mne_scan(), std::vector<std::string>{"--help"}, offscreen);
-    QVERIFY(help.ok() && help.std_out.find("--frames") != std::string::npos && help.std_out.find("--backend") != std::string::npos &&
-            help.std_out.find("--control") != std::string::npos);
+    MNE_VERIFY(help.ok() && help.std_out.find("--frames") != std::string::npos && help.std_out.find("--backend") != std::string::npos &&
+               help.std_out.find("--control") != std::string::npos);
     int opened = 0;
+    bool windowless = false;
     for (const std::string backend : {"qt", "sdl"}) {
         // --stats draws every frame and reports the frame times and the renderer at the end
         const std::vector<std::string> args = {"--backend", backend, "--frames", "60", "--size", "800x500", "--no-control", "--stats"};
@@ -910,13 +911,20 @@ void TestScanWindow::opensInItsHosts()
         if (run.exit_code == int(ScanExitUsage) && run.std_err.find("built without the " + backend + " backend") != std::string::npos) {
             continue;
         }
-        QVERIFY2(run.ok(), (backend + ": " + run.std_out + run.std_err).c_str());
-        QVERIFY2(run.std_out.find("MNE Scan frame times, " + backend + " host, ") != std::string::npos && run.std_out.find("unchanged") != std::string::npos,
-                 run.std_out.c_str());
+        if (run.exit_code == int(ScanExitUsage) && run.std_err.find("built without a window") != std::string::npos) {
+            windowless = true;
+            break;
+        }
+        MNE_VERIFY2(run.ok(), (backend + ": " + run.std_out + run.std_err).c_str());
+        MNE_VERIFY2(run.std_out.find("MNE Scan frame times, " + backend + " host, ") != std::string::npos && run.std_out.find("unchanged") != std::string::npos,
+                    run.std_out.c_str());
         ++opened;
     }
-    QVERIFY(opened > 0);
-    QCOMPARE(m_window->link().state(), ScanServiceLink::State::Connected);
+    if (windowless) {
+        MNE_SKIP("mne_scan is built without a window (neither Qt nor SDL)");
+    }
+    MNE_VERIFY(opened > 0);
+    MNE_COMPARE(m_window->link().state(), ScanServiceLink::State::Connected);
 }
 
 //=============================================================================================================
@@ -924,7 +932,7 @@ void TestScanWindow::opensInItsHosts()
 void TestScanWindow::runsInAWorkbenchHost()
 {
     if (!m_window) {
-        QSKIP("no service");
+        MNE_SKIP("no service");
     }
     // The window logic of mne_scan in a host without a toolkit: menus, the close request and --frames
     ScanWindowArguments arguments;
@@ -936,15 +944,15 @@ void TestScanWindow::runsInAWorkbenchHost()
     FakeScanHost native(true);
     native.ask_close_after = 5;
     // Not recording: the window agrees to close when the user asks
-    QCOMPARE(run_scan_window(native, arguments), int(ScanExitSuccess));
-    QCOMPARE(native.frames, std::int64_t{5});
-    QVERIFY(std::ranges::any_of(native.menus, [](const MenuItemDescription& m) { return m.label == "File"; }));
+    MNE_COMPARE(run_scan_window(native, arguments), int(ScanExitSuccess));
+    MNE_COMPARE(native.frames, std::int64_t{5});
+    MNE_VERIFY(std::ranges::any_of(native.menus, [](const MenuItemDescription& m) { return m.label == "File"; }));
     // Without native menus the window draws its own; --frames ends the loop
     FakeScanHost drawn(false);
     arguments.window.frames = 8;
-    QCOMPARE(run_scan_window(drawn, arguments), int(ScanExitSuccess));
-    QCOMPARE(drawn.frames, std::int64_t{8});
-    QCOMPARE(m_window->link().state(), ScanServiceLink::State::Connected);
+    MNE_COMPARE(run_scan_window(drawn, arguments), int(ScanExitSuccess));
+    MNE_COMPARE(drawn.frames, std::int64_t{8});
+    MNE_COMPARE(m_window->link().state(), ScanServiceLink::State::Connected);
 }
 
 //=============================================================================================================
@@ -952,15 +960,15 @@ void TestScanWindow::runsInAWorkbenchHost()
 void TestScanWindow::walksTheWorkflowOnTheSampleReplay()
 {
     if (!m_window) {
-        QSKIP("no window");
+        MNE_SKIP("no window");
     }
     if (sample_data().empty()) {
-        QSKIP("MNE-sample-data not found");
+        MNE_SKIP("MNE-sample-data not found");
     }
     m_window->trigger("welcome.preset.replay");
-    QVERIFY(pump(*m_window, [&]() { return m_window->step() == "record" && tile_of(m_window->inspect(), "raw").contains("view"); }, 90s));
-    QCOMPARE(m_window->modality(), std::string("meg"));
-    QVERIFY(pump(
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->step() == "record" && tile_of(m_window->inspect(), "raw").contains("view"); }, 90s));
+    MNE_COMPARE(m_window->modality(), std::string("meg"));
+    MNE_VERIFY(pump(
         *m_window,
         [&]() {
             const JSONObject raw = tile_of(m_window->inspect(), "raw");
@@ -968,44 +976,44 @@ void TestScanWindow::walksTheWorkflowOnTheSampleReplay()
         },
         60s));
     // The averages of the four conditions arrive as tabs, the topography and the covariance beside them
-    QVERIFY(pump(*m_window, [&]() { return tile_of(m_window->inspect(), "evoked_0")["view"]["averages"].to_integer(0) > 0; }, 120s));
-    QVERIFY(pump(*m_window, [&]() { return !tile_of(m_window->inspect(), "evoked_3").empty(); }, 30s));
-    QVERIFY(!tile_of(m_window->inspect(), "topo").empty());
-    QVERIFY(tile_of(m_window->inspect(), "evoked_0")["title"].to_string().find("Auditory left") != std::string_view::npos);
+    MNE_VERIFY(pump(*m_window, [&]() { return tile_of(m_window->inspect(), "evoked_0")["view"]["averages"].to_integer(0) > 0; }, 120s));
+    MNE_VERIFY(pump(*m_window, [&]() { return !tile_of(m_window->inspect(), "evoked_3").empty(); }, 30s));
+    MNE_VERIFY(!tile_of(m_window->inspect(), "topo").empty());
+    MNE_VERIFY(tile_of(m_window->inspect(), "evoked_0")["title"].to_string().find("Auditory left") != std::string_view::npos);
     // Narrow windows, also with the Pipeline rail open: every shown tile keeps its icon and names itself, and the
     // evoked responses keep their averages
     for (const auto& [width, height] : {std::pair{1440, 900}, std::pair{1280, 800}, std::pair{1024, 640}}) {
         const std::string problems = header_problems(*m_window, width, height);
-        QVERIFY2(problems.empty(), problems.c_str());
+        MNE_VERIFY2(problems.empty(), problems.c_str());
     }
     m_window->trigger("rail.pipeline");
     for (const auto& [width, height] : {std::pair{1440, 900}, std::pair{1280, 800}}) {
         const std::string problems = header_problems(*m_window, width, height);
-        QVERIFY2(problems.empty(), problems.c_str());
+        MNE_VERIFY2(problems.empty(), problems.c_str());
     }
     m_window->trigger("rail.pipeline");
     const std::optional<Image> raw = m_window->screenshot("raw", 0, 0, 1.0);
-    QVERIFY(raw.has_value());
-    QVERIFY2(drawn(*raw), (std::to_string(raw->width) + "x" + std::to_string(raw->height)).c_str());
+    MNE_VERIFY(raw.has_value());
+    MNE_VERIFY2(drawn(*raw), (std::to_string(raw->width) + "x" + std::to_string(raw->height)).c_str());
     // A view added from the palette, its kind switched, and the layout saved in the project
     m_window->trigger("view.add.spectrum");
-    QVERIFY(!tile_of(m_window->inspect(), "spectrum").empty());
-    QVERIFY(pump(*m_window, [&]() { return m_window->link().call_now("workspace.get")->to_object()["workspace"]["tiles"].to_array().size() >= 4; }, 20s));
+    MNE_VERIFY(!tile_of(m_window->inspect(), "spectrum").empty());
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->link().call_now("workspace.get")->to_object()["workspace"]["tiles"].to_array().size() >= 4; }, 20s));
     // Switching the step and back restores the layout from the workspace
     m_window->trigger("step.check");
-    QVERIFY(!tile_of(m_window->inspect(), "raw").empty());
+    MNE_VERIFY(!tile_of(m_window->inspect(), "raw").empty());
     m_window->trigger("step.record");
-    QVERIFY(pump(*m_window, [&]() { return !tile_of(m_window->inspect(), "spectrum").empty(); }, 10s));
+    MNE_VERIFY(pump(*m_window, [&]() { return !tile_of(m_window->inspect(), "spectrum").empty(); }, 10s));
     // A tile the person hides stays hidden in the Record step, after another step and back; Reset shows it (D57)
-    QVERIFY(m_window->window_layout().hide("topo"));
-    QCOMPARE(m_window->window_layout().step(), std::string("record.meg"));
+    MNE_VERIFY(m_window->window_layout().hide("topo"));
+    MNE_COMPARE(m_window->window_layout().step(), std::string("record.meg"));
     m_window->trigger("step.check");
-    QVERIFY(!m_window->workspace().is_hidden("topo"));
+    MNE_VERIFY(!m_window->workspace().is_hidden("topo"));
     m_window->trigger("step.record");
-    QVERIFY(pump(*m_window, [&]() { return !tile_of(m_window->inspect(), "spectrum").empty(); }, 10s));
-    QVERIFY(m_window->workspace().is_hidden("topo"));
+    MNE_VERIFY(pump(*m_window, [&]() { return !tile_of(m_window->inspect(), "spectrum").empty(); }, 10s));
+    MNE_VERIFY(m_window->workspace().is_hidden("topo"));
     m_window->trigger("layout.reset");
-    QVERIFY(!m_window->workspace().is_hidden("topo") && m_window->workspace().layout().contains("topo"));
+    MNE_VERIFY(!m_window->workspace().is_hidden("topo") && m_window->workspace().layout().contains("topo"));
 }
 
 //=============================================================================================================
@@ -1013,11 +1021,11 @@ void TestScanWindow::walksTheWorkflowOnTheSampleReplay()
 void TestScanWindow::changesANodeParameterFromItsPanel()
 {
     if (!m_window || m_window->step() != "record") {
-        QSKIP("no running setup");
+        MNE_SKIP("no running setup");
     }
     // The averaging node's panel in the inspector, generated from its registry entries
     FormView* panel = nullptr;
-    QVERIFY(pump(
+    MNE_VERIFY(pump(
         *m_window,
         [&]() {
             for (const InspectorSection& section : m_window->shell().inspector_sections()) {
@@ -1028,12 +1036,12 @@ void TestScanWindow::changesANodeParameterFromItsPanel()
             return panel != nullptr && panel->form().field("pipeline/average/averages") != nullptr;
         },
         20s));
-    QVERIFY(panel->form().set_value("pipeline/average/averages", SettingValue(37)));
+    MNE_VERIFY(panel->form().set_value("pipeline/average/averages", SettingValue(37)));
     // The change goes to the service as a command and is applied by the graph
-    QVERIFY(pump(*m_window, [&]() { return m_window->link().call_now("pipeline/average/averages")->to_object()["value"].to_integer(0) == 37; }, 20s));
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->link().call_now("pipeline/average/averages")->to_object()["value"].to_integer(0) == 37; }, 20s));
     // A change by another client reaches the panel through the event log
-    QVERIFY(m_window->link().call_now("pipeline/average/averages", JSONObject{{"value", 52}}).has_value());
-    QVERIFY(pump(
+    MNE_VERIFY(m_window->link().call_now("pipeline/average/averages", JSONObject{{"value", 52}}).has_value());
+    MNE_VERIFY(pump(
         *m_window,
         [&]() {
             const std::optional<SettingValue> value = panel->form().value("pipeline/average/averages");
@@ -1047,7 +1055,7 @@ void TestScanWindow::changesANodeParameterFromItsPanel()
 void TestScanWindow::usesTheServicesOfItsHost()
 {
     if (!m_window || m_window->inspect()["setup"].to_string().empty()) {
-        QSKIP("no setup");
+        MNE_SKIP("no setup");
     }
     ServiceSurface host;
     m_window->root().attach(&host);
@@ -1061,74 +1069,74 @@ void TestScanWindow::usesTheServicesOfItsHost()
 
     // The palette takes input methods and the clipboard
     m_window->shell().open_palette();
-    QVERIFY(host.text_input);
+    MNE_VERIFY(host.text_input);
     host.clipboard = "spectrum\nsecond line";
-    QVERIFY(m_window->root().handle_key(key(U'V', Modifier::Meta)));
-    QCOMPARE(m_window->shell().palette().query(), std::string("spectrum"));
+    MNE_VERIFY(m_window->root().handle_key(key(U'V', Modifier::Meta)));
+    MNE_COMPARE(m_window->shell().palette().query(), std::string("spectrum"));
     TextEditingEvent composing;
     composing.text = "\xE3\x81\x8B";
-    QVERIFY(m_window->root().handle_text_editing(composing));
-    QCOMPARE(m_window->shell().palette().composition(), composing.text);
+    MNE_VERIFY(m_window->root().handle_text_editing(composing));
+    MNE_COMPARE(m_window->shell().palette().composition(), composing.text);
     KeyEvent escape;
     escape.key = Key::Escape;
     m_window->root().handle_key(escape);
-    QVERIFY(!m_window->shell().palette().is_open());
-    QVERIFY(!host.text_input);
+    MNE_VERIFY(!m_window->shell().palette().is_open());
+    MNE_VERIFY(!host.text_input);
 
     // Save as and open through the host's file dialogs
-    const std::filesystem::path saved = std::filesystem::path(m_dir.path().toStdString()) / "saved_from_window.mna";
+    const std::filesystem::path saved = m_dir.path() / "saved_from_window.mna";
     host.answer = saved.string();
     m_window->trigger("file.save_as");
-    QVERIFY(pump(*m_window, [&]() { return std::filesystem::exists(saved); }, 30s));
-    QCOMPARE(host.requests.back().kind, FileDialogRequest::Kind::Save);
-    QCOMPARE(host.requests.back().filters.front().pattern, std::string("mna"));
+    MNE_VERIFY(pump(*m_window, [&]() { return std::filesystem::exists(saved); }, 30s));
+    MNE_COMPARE(host.requests.back().kind, FileDialogRequest::Kind::Save);
+    MNE_COMPARE(host.requests.back().filters.front().pattern, std::string("mna"));
     m_window->trigger("file.open");
-    QCOMPARE(host.requests.back().kind, FileDialogRequest::Kind::Open);
-    QVERIFY(pump(*m_window, [&]() { return m_window->inspect()["project"].to_string().ends_with("saved_from_window.mna"); }, 60s));
+    MNE_COMPARE(host.requests.back().kind, FileDialogRequest::Kind::Open);
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->inspect()["project"].to_string().ends_with("saved_from_window.mna"); }, 60s));
     host.answer.clear();
     const std::size_t before = host.requests.size();
     m_window->trigger("file.open"); // cancelled: nothing happens
-    QCOMPARE(host.requests.size(), before + 1);
+    MNE_COMPARE(host.requests.size(), before + 1);
 
     // A file of a preset is browsed with the dialog; a text field pastes and composes
     m_window->trigger("preset.select.fiff_replay");
     const WorkbenchTile* tile = m_window->workspace().tile("preset");
-    QVERIFY(tile != nullptr);
+    MNE_VERIFY(tile != nullptr);
     auto* form = dynamic_cast<FormView*>(tile->client);
-    QVERIFY(form != nullptr);
+    MNE_VERIFY(form != nullptr);
     form->attach(&host);
     form->resize(RenderSurfaceSize{560, 400, 560, 400, 1.0});
     const std::optional<Rect> browse = form->editor_rect("file", FormView::Part::Browse);
-    QVERIFY(browse.has_value());
+    MNE_VERIFY(browse.has_value());
     host.answer = "/data/run_01_raw.fif";
     PointerEvent press;
     press.type = PointerEvent::Type::Press;
     press.button = MouseButton::Left;
     press.x = browse->center().x;
     press.y = browse->center().y;
-    QVERIFY(form->handle_pointer(press));
+    MNE_VERIFY(form->handle_pointer(press));
     PointerEvent release = press;
     release.type = PointerEvent::Type::Release;
-    QVERIFY(form->handle_pointer(release));
-    QCOMPARE(host.requests.back().kind, FileDialogRequest::Kind::Open);
-    QCOMPARE(host.requests.back().filters.front().pattern, std::string("fif;fiff"));
-    QCOMPARE(form->form().get<std::string>("file"), std::string("/data/run_01_raw.fif"));
+    MNE_VERIFY(form->handle_pointer(release));
+    MNE_COMPARE(host.requests.back().kind, FileDialogRequest::Kind::Open);
+    MNE_COMPARE(host.requests.back().filters.front().pattern, std::string("fif;fiff"));
+    MNE_COMPARE(form->form().get<std::string>("file"), std::string("/data/run_01_raw.fif"));
     // Typing into the field: input methods on, a paste appends, a composition is shown until committed
     const std::optional<Rect> field = form->editor_rect("file");
     press.x = field->x + 20.0;
     press.y = field->center().y;
-    QVERIFY(form->handle_pointer(press));
-    QVERIFY(host.text_input);
+    MNE_VERIFY(form->handle_pointer(press));
+    MNE_VERIFY(host.text_input);
     host.clipboard = "_tsss";
-    QVERIFY(form->handle_key(key(U'V', Modifier::Ctrl)));
-    QVERIFY(form->handle_text_editing(composing));
-    QVERIFY(form->handle_key(key(U'C', Modifier::Ctrl)));
-    QCOMPARE(host.clipboard, std::string("/data/run_01_raw.fif_tsss"));
+    MNE_VERIFY(form->handle_key(key(U'V', Modifier::Ctrl)));
+    MNE_VERIFY(form->handle_text_editing(composing));
+    MNE_VERIFY(form->handle_key(key(U'C', Modifier::Ctrl)));
+    MNE_COMPARE(host.clipboard, std::string("/data/run_01_raw.fif_tsss"));
     KeyEvent enter;
     enter.key = Key::Return;
-    QVERIFY(form->handle_key(enter));
-    QVERIFY(!host.text_input);
-    QCOMPARE(form->form().get<std::string>("file"), std::string("/data/run_01_raw.fif_tsss"));
+    MNE_VERIFY(form->handle_key(enter));
+    MNE_VERIFY(!host.text_input);
+    MNE_COMPARE(form->form().get<std::string>("file"), std::string("/data/run_01_raw.fif_tsss"));
     form->attach(nullptr);
     m_window->root().attach(nullptr);
     m_window->trigger("step.record");
@@ -1139,52 +1147,52 @@ void TestScanWindow::usesTheServicesOfItsHost()
 void TestScanWindow::answersOnItsControlEndpoint()
 {
     if (!m_window || m_window->endpoint() == nullptr) {
-        QSKIP("no window");
+        MNE_SKIP("no window");
     }
     const ApplicationInstance instance = m_window->endpoint()->instance();
-    QVERIFY(std::ranges::any_of(find_instances(ScanWindow::kEndpointApplication), [&](const ApplicationInstance& i) { return i.pid == instance.pid; }));
+    MNE_VERIFY(std::ranges::any_of(find_instances(ScanWindow::kEndpointApplication), [&](const ApplicationInstance& i) { return i.pid == instance.pid; }));
     auto operatorClient = ControlClient::connect(instance, "test operator", ControlClientKind::Operator);
-    QVERIFY(operatorClient.has_value());
+    MNE_VERIFY(operatorClient.has_value());
     const CommandOutcome inspected = call_while_pumping(*m_window, [&]() { return (*operatorClient)->call("ui.inspect"); });
-    QVERIFY(inspected.has_value());
-    QCOMPARE(inspected->to_object()["step"].to_string(), std::string_view(m_window->step()));
+    MNE_VERIFY(inspected.has_value());
+    MNE_COMPARE(inspected->to_object()["step"].to_string(), std::string_view(m_window->step()));
     const CommandOutcome shot = call_while_pumping(*m_window, [&]() {
         // A whole window in software takes long on a loaded machine (the gate runs every test at once)
         return (*operatorClient)->call("ui.screenshot", JSONObject{{"width", 640}, {"height", 400}, {"theme", "dark"}}, 120s);
     });
-    QVERIFY2(shot.has_value(), shot.has_value() ? "" : (shot.error().code + ": " + shot.error().message).c_str());
+    MNE_VERIFY2(shot.has_value(), shot.has_value() ? "" : (shot.error().code + ": " + shot.error().message).c_str());
     const std::optional<std::vector<std::byte>> png = from_base64(shot->to_object()["png"].to_string());
-    QVERIFY(png.has_value());
+    MNE_VERIFY(png.has_value());
     const auto decoded = RasterImage::decode_png(std::span(reinterpret_cast<const std::uint8_t*>(png->data()), png->size())); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): bytes
-    QVERIFY(decoded.has_value());
-    QCOMPARE(decoded->width(), 640);
-    QCOMPARE(decoded->height(), 400);
-    QVERIFY(!m_window->theme().is_dark); // the screenshot's theme does not stay
-    const std::string file = m_dir.filePath("tile.png").toStdString();
-    QVERIFY(call_while_pumping(*m_window, [&]() { return (*operatorClient)->call("ui.screenshot", JSONObject{{"tile", "unknown"}}); }).has_value() == false);
-    QVERIFY(call_while_pumping(*m_window, [&]() { return (*operatorClient)->call("ui.screenshot", JSONObject{{"file", file}, {"width", 320}, {"height", 200}}, 120s); }).has_value());
-    QVERIFY(std::filesystem::exists(file));
-    QVERIFY(call_while_pumping(*m_window, [&]() { return (*operatorClient)->call("ui.commands"); })->to_object()["commands"].to_array().size() > 20);
+    MNE_VERIFY(decoded.has_value());
+    MNE_COMPARE(decoded->width(), 640);
+    MNE_COMPARE(decoded->height(), 400);
+    MNE_VERIFY(!m_window->theme().is_dark); // the screenshot's theme does not stay
+    const std::string file = mne::utf8_from_path(m_dir.file_path("tile.png"));
+    MNE_VERIFY(call_while_pumping(*m_window, [&]() { return (*operatorClient)->call("ui.screenshot", JSONObject{{"tile", "unknown"}}); }).has_value() == false);
+    MNE_VERIFY(call_while_pumping(*m_window, [&]() { return (*operatorClient)->call("ui.screenshot", JSONObject{{"file", file}, {"width", 320}, {"height", 200}}, 120s); }).has_value());
+    MNE_VERIFY(std::filesystem::exists(file));
+    MNE_VERIFY(call_while_pumping(*m_window, [&]() { return (*operatorClient)->call("ui.commands"); })->to_object()["commands"].to_array().size() > 20);
 
     // An agent observes until the operator grants it to act
     auto agent = ControlClient::connect(instance, "test agent", ControlClientKind::Agent);
-    QVERIFY(agent.has_value());
-    QVERIFY(call_while_pumping(*m_window, [&]() { return (*agent)->call("ui.inspect"); }).has_value());
+    MNE_VERIFY(agent.has_value());
+    MNE_VERIFY(call_while_pumping(*m_window, [&]() { return (*agent)->call("ui.inspect"); }).has_value());
     const CommandOutcome refused = call_while_pumping(*m_window, [&]() { return (*agent)->call("ui.invoke", JSONObject{{"command", "theme.toggle"}}); });
-    QVERIFY(!refused.has_value());
+    MNE_VERIFY(!refused.has_value());
     m_window->trigger("agent.grant");
-    QCOMPARE(m_window->inspect()["dialog"]["id"].to_string(), std::string_view("grant"));
+    MNE_COMPARE(m_window->inspect()["dialog"]["id"].to_string(), std::string_view("grant"));
     m_window->trigger("dialog.confirm.grant"); // refused until the operator ticked the acknowledgement
-    QVERIFY(!m_window->inspect()["agents_may_act"].to_bool());
+    MNE_VERIFY(!m_window->inspect()["agents_may_act"].to_bool());
     m_window->trigger("dialog.acknowledge.grant");
     m_window->trigger("dialog.confirm.grant");
-    QVERIFY(pump(*m_window, [&]() { return m_window->inspect()["agents_may_act"].to_bool(); }, 20s));
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->inspect()["agents_may_act"].to_bool(); }, 20s));
     const CommandOutcome invoked = call_while_pumping(*m_window, [&]() { return (*agent)->call("ui.invoke", JSONObject{{"command", "theme.toggle"}}); });
-    QVERIFY2(invoked.has_value(), invoked ? "" : invoked.error().message.c_str());
-    QVERIFY(m_window->theme().is_dark);
+    MNE_VERIFY2(invoked.has_value(), invoked ? "" : invoked.error().message.c_str());
+    MNE_VERIFY(m_window->theme().is_dark);
     m_window->trigger("theme.toggle");
     m_window->trigger("agent.revoke");
-    QVERIFY(pump(*m_window, [&]() { return !m_window->inspect()["agents_may_act"].to_bool(); }, 20s));
+    MNE_VERIFY(pump(*m_window, [&]() { return !m_window->inspect()["agents_may_act"].to_bool(); }, 20s));
 }
 
 //=============================================================================================================
@@ -1192,32 +1200,32 @@ void TestScanWindow::answersOnItsControlEndpoint()
 void TestScanWindow::recordsReviewsAndAsksBeforeClosing()
 {
     if (!m_window || m_window->step() != "record") {
-        QSKIP("no running setup");
+        MNE_SKIP("no running setup");
     }
     m_window->trigger("record.toggle");
-    QVERIFY(pump(*m_window, [&]() { return m_window->status()["recording"]["state"].to_string() == "recording"; }, 30s));
-    QCOMPARE(m_window->shell().recording(), RecordingState::Recording);
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->status()["recording"]["state"].to_string() == "recording"; }, 30s));
+    MNE_COMPARE(m_window->shell().recording(), RecordingState::Recording);
     m_window->trigger("marker.add.1");
-    QVERIFY(pump(*m_window, [&]() { return m_window->status()["recording"]["samples"].to_integer(0) > 1200; }, 30s));
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->status()["recording"]["samples"].to_integer(0) > 1200; }, 30s));
     // Closing the window while recording asks; the window stays
-    QVERIFY(!m_window->request_close());
-    QCOMPARE(m_window->inspect()["dialog"]["id"].to_string(), std::string_view("close_keep"));
+    MNE_VERIFY(!m_window->request_close());
+    MNE_COMPARE(m_window->inspect()["dialog"]["id"].to_string(), std::string_view("close_keep"));
     m_window->shell().close_dialog();
     // Stopping asks for confirmation, then the Review step shows the file
     m_window->trigger("record.stop");
-    QCOMPARE(m_window->inspect()["dialog"]["id"].to_string(), std::string_view("stop"));
+    MNE_COMPARE(m_window->inspect()["dialog"]["id"].to_string(), std::string_view("stop"));
     m_window->trigger("dialog.confirm.stop");
-    QVERIFY(pump(*m_window, [&]() { return m_window->step() == "review" && !tile_of(m_window->inspect(), "review").empty(); }, 30s));
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->step() == "review" && !tile_of(m_window->inspect(), "review").empty(); }, 30s));
     const std::optional<Image> review = m_window->screenshot("review", 800, 500, 1.0);
-    QVERIFY(review.has_value() && drawn(*review));
-    QVERIFY(m_window->request_close()); // nothing records now
+    MNE_VERIFY(review.has_value() && drawn(*review));
+    MNE_VERIFY(m_window->request_close()); // nothing records now
     // Close while recording again, and choose to stop: the host is asked to close once the recording stopped
     m_window->trigger("step.record");
     m_window->trigger("record.toggle");
-    QVERIFY(pump(*m_window, [&]() { return m_window->status()["recording"]["state"].to_string() == "recording"; }, 30s));
-    QVERIFY(!m_window->request_close());
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->status()["recording"]["state"].to_string() == "recording"; }, 30s));
+    MNE_VERIFY(!m_window->request_close());
     m_window->trigger("dialog.cancel.close_keep");
-    QVERIFY(pump(*m_window, [&]() { return m_closed; }, 30s));
+    MNE_VERIFY(pump(*m_window, [&]() { return m_closed; }, 30s));
 }
 
 //=============================================================================================================
@@ -1226,7 +1234,7 @@ void TestScanWindow::writesTheScreenshotsOfTheDocumentation()
 {
     const char* dir = std::getenv("MNE_SCAN_SCREENSHOT_DIR"); // NOLINT(concurrency-mt-unsafe): read-only
     if (!m_window || dir == nullptr || *dir == '\0') {
-        QSKIP("set MNE_SCAN_SCREENSHOT_DIR to write the screenshots of the documentation");
+        MNE_SKIP("set MNE_SCAN_SCREENSHOT_DIR to write the screenshots of the documentation");
     }
     const std::filesystem::path out(dir);
     std::filesystem::create_directories(out);
@@ -1234,10 +1242,10 @@ void TestScanWindow::writesTheScreenshotsOfTheDocumentation()
         if (step == "review") {
             // A recording of a few seconds to review
             m_window->trigger("record.toggle");
-            QVERIFY(pump(*m_window, [&]() { return m_window->status()["recording"]["samples"].to_integer(0) > 3000; }, 30s));
+            MNE_VERIFY(pump(*m_window, [&]() { return m_window->status()["recording"]["samples"].to_integer(0) > 3000; }, 30s));
             m_window->trigger("record.stop");
             m_window->trigger("dialog.confirm.stop");
-            QVERIFY(pump(*m_window, [&]() { return m_window->step() == "review" && !tile_of(m_window->inspect(), "review").empty(); }, 30s));
+            MNE_VERIFY(pump(*m_window, [&]() { return m_window->step() == "review" && !tile_of(m_window->inspect(), "review").empty(); }, 30s));
         }
         m_window->trigger("step." + step);
         if (step == "record") {
@@ -1250,11 +1258,11 @@ void TestScanWindow::writesTheScreenshotsOfTheDocumentation()
             for (const auto& [width, height] : {std::pair{1280, 800}, std::pair{1920, 1200}}) {
                 for (const double ratio : {1.0, 2.0}) {
                     const std::optional<Image> image = m_window->screenshot({}, width, height, ratio);
-                    QVERIFY(image.has_value());
+                    MNE_VERIFY(image.has_value());
                     const std::vector<std::uint8_t> png = png_of(*image, "MNE Scan");
                     const std::filesystem::path file = out / std::format("scan_{}_{}_{}x{}@{:.0f}x.png", step, dark ? "dark" : "light", width, height, ratio);
                     std::FILE* f = std::fopen(file.string().c_str(), "wb"); // NOLINT(cppcoreguidelines-owning-memory): closed below
-                    QVERIFY(f != nullptr);
+                    MNE_VERIFY(f != nullptr);
                     std::fwrite(png.data(), 1, png.size(), f);
                     std::fclose(f);
                 }
@@ -1269,10 +1277,10 @@ void TestScanWindow::writesTheScreenshotsOfTheDocumentation()
     dismiss_toasts(*m_window);
     for (const double ratio : {1.0, 2.0}) {
         const std::optional<Image> image = m_window->screenshot({}, 1280, 800, ratio);
-        QVERIFY(image.has_value());
+        MNE_VERIFY(image.has_value());
         const std::vector<std::uint8_t> png = png_of(*image, "MNE Scan");
         std::FILE* f = std::fopen((out / std::format("scan_pipeline_light_1280x800@{:.0f}x.png", ratio)).string().c_str(), "wb"); // NOLINT(cppcoreguidelines-owning-memory): closed below
-        QVERIFY(f != nullptr);
+        MNE_VERIFY(f != nullptr);
         std::fwrite(png.data(), 1, png.size(), f);
         std::fclose(f);
     }
@@ -1284,7 +1292,7 @@ void TestScanWindow::writesTheScreenshotsOfTheDocumentation()
 void TestScanWindow::showsEveryModality()
 {
     if (!m_window) {
-        QSKIP("no window");
+        MNE_SKIP("no window");
     }
     const char* dir = std::getenv("MNE_SCAN_SCREENSHOT_DIR"); // NOLINT(concurrency-mt-unsafe): read-only
     struct Modality
@@ -1301,34 +1309,34 @@ void TestScanWindow::showsEveryModality()
     for (const Modality& modality : modalities) {
         // The preset is chosen and connected in the Devices step, then recorded with the layout of its modality
         m_window->trigger("preset.select." + modality.preset);
-        QCOMPARE(m_window->step(), std::string("devices"));
+        MNE_COMPARE(m_window->step(), std::string("devices"));
         m_window->trigger("device.connect");
-        QVERIFY2(pump(
-                     *m_window,
-                     [&]() {
-                         const JSONObject inspected = m_window->inspect();
-                         return inspected["project"].to_string().ends_with(modality.setup) && inspected["state"].to_string() == "ready";
-                     },
-                     60s),
-                 (modality.preset + ": " + JSONDocument(m_window->inspect()).to_json(JSONDocument::Compact).substr(0, 1500)).c_str());
+        MNE_VERIFY2(pump(
+                        *m_window,
+                        [&]() {
+                            const JSONObject inspected = m_window->inspect();
+                            return inspected["project"].to_string().ends_with(modality.setup) && inspected["state"].to_string() == "ready";
+                        },
+                        60s),
+                    (modality.preset + ": " + JSONDocument(m_window->inspect()).to_json(JSONDocument::Compact).substr(0, 1500)).c_str());
         m_window->trigger("step.record");
-        QVERIFY2(pump(
-                     *m_window,
-                     [&]() {
-                         const JSONObject inspected = m_window->inspect();
-                         return m_window->modality() == modality.modality &&
-                             std::ranges::all_of(modality.tiles, [&](const std::string& tile) { return tile_of(inspected, tile).contains("view"); });
-                     },
-                     60s),
-                 (modality.preset + ": " + JSONDocument(m_window->inspect()["tiles"].to_array()).to_json(JSONDocument::Compact).substr(0, 1500)).c_str());
+        MNE_VERIFY2(pump(
+                        *m_window,
+                        [&]() {
+                            const JSONObject inspected = m_window->inspect();
+                            return m_window->modality() == modality.modality &&
+                                std::ranges::all_of(modality.tiles, [&](const std::string& tile) { return tile_of(inspected, tile).contains("view"); });
+                        },
+                        60s),
+                    (modality.preset + ": " + JSONDocument(m_window->inspect()["tiles"].to_array()).to_json(JSONDocument::Compact).substr(0, 1500)).c_str());
         pump(*m_window, []() { return false; }, 3000ms);
         for (const auto& [width, height] : {std::pair{1280, 800}, std::pair{1024, 640}}) {
             const std::string problems = header_problems(*m_window, width, height);
-            QVERIFY2(problems.empty(), problems.c_str());
+            MNE_VERIFY2(problems.empty(), problems.c_str());
         }
         const std::optional<Image> image = m_window->screenshot(modality.tiles.front(), 640, 480, 1.0);
-        QVERIFY(image.has_value());
-        QVERIFY2(drawn(*image), modality.preset.c_str());
+        MNE_VERIFY(image.has_value());
+        MNE_VERIFY2(drawn(*image), modality.preset.c_str());
         if (dir == nullptr || *dir == '\0') {
             continue;
         }
@@ -1343,11 +1351,11 @@ void TestScanWindow::showsEveryModality()
             m_window->set_dark(dark);
             for (const auto& [width, height] : {std::pair{1280, 800}, std::pair{1920, 1200}}) {
                 const std::optional<Image> shot = m_window->screenshot({}, width, height, 1.0);
-                QVERIFY(shot.has_value());
+                MNE_VERIFY(shot.has_value());
                 const std::vector<std::uint8_t> png = png_of(*shot, "MNE Scan");
                 const std::filesystem::path file = out / std::format("scan_{}_{}_{}x{}.png", modality.modality, dark ? "dark" : "light", width, height);
                 std::FILE* f = std::fopen(file.string().c_str(), "wb"); // NOLINT(cppcoreguidelines-owning-memory): closed below
-                QVERIFY(f != nullptr);
+                MNE_VERIFY(f != nullptr);
                 std::fwrite(png.data(), 1, png.size(), f);
                 std::fclose(f);
             }
@@ -1361,7 +1369,7 @@ void TestScanWindow::showsEveryModality()
 void TestScanWindow::showsTheTaskBlocksOfFNIRSAndFUS()
 {
     if (!m_window) {
-        QSKIP("no service");
+        MNE_SKIP("no service");
     }
     // The fNIRS and fUS setups with task blocks of 2 s at four times real time, opened through the host's file dialog
     ServiceSurface host;
@@ -1385,35 +1393,35 @@ void TestScanWindow::showsTheTaskBlocksOfFNIRSAndFUS()
         std::ifstream in(here() / ".." / "resources" / "mne_scan" / "setups" / c.setup);
         std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
         const std::size_t at = text.find(c.from);
-        QVERIFY2(at != std::string::npos, c.setup.c_str());
+        MNE_VERIFY2(at != std::string::npos, c.setup.c_str());
         text.replace(at, c.from.size(), c.to);
-        const std::filesystem::path file = std::filesystem::path(m_dir.path().toStdString()) / ("blocks_" + c.setup);
+        const std::filesystem::path file = m_dir.path() / ("blocks_" + c.setup);
         std::ofstream(file) << text;
         host.answer = file.string();
         m_window->trigger("file.open");
-        QVERIFY2(pump(
-                     *m_window,
-                     [&]() {
-                         const JSONObject inspected = m_window->inspect();
-                         return inspected["project"].to_string().ends_with("blocks_" + c.setup) && m_window->modality() == c.modality &&
-                             inspected["state"].to_string() == "running" && tile_of(inspected, c.tile).contains("view");
-                     },
-                     90s),
-                 (c.setup + ": " + JSONDocument(m_window->inspect()).to_json(JSONDocument::Compact).substr(0, 1500)).c_str());
+        MNE_VERIFY2(pump(
+                        *m_window,
+                        [&]() {
+                            const JSONObject inspected = m_window->inspect();
+                            return inspected["project"].to_string().ends_with("blocks_" + c.setup) && m_window->modality() == c.modality &&
+                                inspected["state"].to_string() == "running" && tile_of(inspected, c.tile).contains("view");
+                        },
+                        90s),
+                    (c.setup + ": " + JSONDocument(m_window->inspect()).to_json(JSONDocument::Compact).substr(0, 1500)).c_str());
         // The task blocks reach the event strip as boxes, as the triggers of a stimulus channel do
-        QVERIFY2(pump(*m_window, [&]() { return m_window->inspect()["strip"]["blocks"].to_integer(0) >= 2; }, 60s), (c.setup + ": " + JSONDocument(m_window->inspect()["strip"].to_object()).to_json(JSONDocument::Compact)).c_str());
-        QVERIFY2(m_window->inspect()["strip"]["summary"].to_string().ends_with("blocks \xC2\xB7 0 markers in the last minute"),
-                 std::string(m_window->inspect()["strip"]["summary"].to_string()).c_str());
+        MNE_VERIFY2(pump(*m_window, [&]() { return m_window->inspect()["strip"]["blocks"].to_integer(0) >= 2; }, 60s), (c.setup + ": " + JSONDocument(m_window->inspect()["strip"].to_object()).to_json(JSONDocument::Compact)).c_str());
+        MNE_VERIFY2(m_window->inspect()["strip"]["summary"].to_string().ends_with("blocks \xC2\xB7 0 markers in the last minute"),
+                    std::string(m_window->inspect()["strip"]["summary"].to_string()).c_str());
         if (c.modality == "fnirs") {
             // The block average fills after the first block and its recovery (2 s of rest, 2 s of task, 10 s after)
-            QVERIFY2(pump(*m_window, [&]() { return tile_of(m_window->inspect(), "block")["view"]["blocks"].to_integer(0) >= 1; }, 60s), JSONDocument(tile_of(m_window->inspect(), "block")).to_json(JSONDocument::Compact).c_str());
+            MNE_VERIFY2(pump(*m_window, [&]() { return tile_of(m_window->inspect(), "block")["view"]["blocks"].to_integer(0) >= 1; }, 60s), JSONDocument(tile_of(m_window->inspect(), "block")).to_json(JSONDocument::Compact).c_str());
         }
         const std::string problems = header_problems(*m_window, 1024, 640);
-        QVERIFY2(problems.empty(), problems.c_str());
+        MNE_VERIFY2(problems.empty(), problems.c_str());
     }
     host.answer.clear();
     m_window->trigger("scan.stop");
-    QVERIFY(pump(*m_window, [&]() { return m_window->inspect()["state"].to_string() != "running"; }, 30s));
+    MNE_VERIFY(pump(*m_window, [&]() { return m_window->inspect()["state"].to_string() != "running"; }, 30s));
 }
 
 //=============================================================================================================
@@ -1421,52 +1429,52 @@ void TestScanWindow::showsTheTaskBlocksOfFNIRSAndFUS()
 void TestScanWindow::showsTheSourceEstimateOnTheCortex()
 {
     if (!m_window) {
-        QSKIP("no window");
+        MNE_SKIP("no window");
     }
     const std::filesystem::path data = sample_data();
     if (data.empty() || !std::filesystem::exists(data / "MEG" / "sample" / "sample_audvis-meg-oct-6-fwd.fif")) {
-        QSKIP("the forward solution of MNE-sample-data is missing");
+        MNE_SKIP("the forward solution of MNE-sample-data is missing");
     }
     // The dSPM example: the MEG layout with the cortex next to the field map
     m_window->trigger("example.scan_dspm");
-    QVERIFY2(pump(
-                 *m_window,
-                 [&]() {
-                     const JSONObject inspected = m_window->inspect();
-                     return m_window->modality() == "meg" && tile_of(inspected, "sources").contains("view") && inspected["state"].to_string() == "running";
-                 },
-                 90s),
-             JSONDocument(m_window->inspect()).to_json(JSONDocument::Compact).substr(0, 1500).c_str());
+    MNE_VERIFY2(pump(
+                    *m_window,
+                    [&]() {
+                        const JSONObject inspected = m_window->inspect();
+                        return m_window->modality() == "meg" && tile_of(inspected, "sources").contains("view") && inspected["state"].to_string() == "running";
+                    },
+                    90s),
+                JSONDocument(m_window->inspect()).to_json(JSONDocument::Compact).substr(0, 1500).c_str());
     auto* sources = dynamic_cast<ScanSourceView*>(m_window->view("sources"));
-    QVERIFY(sources != nullptr);
+    MNE_VERIFY(sources != nullptr);
     // The source space of the forward solution, on the inflated cortex of the subject, then a first estimate
-    QVERIFY(pump(*m_window, [&]() { return sources->has_source_space(); }, 60s));
-    QVERIFY2(sources->inspect()["subject"].to_string() == "sample", JSONDocument(sources->inspect()).to_json(JSONDocument::Compact).c_str());
-    QVERIFY(sources->inspect()["sources"].to_integer() > 7000);
-    QVERIFY(sources->inflated());
-    QVERIFY2(pump(*m_window, [&]() { return sources->peak() > 0.0; }, 90s), JSONDocument(sources->inspect()).to_json(JSONDocument::Compact).c_str());
-    QVERIFY(sources->active_vertices() > 0);
+    MNE_VERIFY(pump(*m_window, [&]() { return sources->has_source_space(); }, 60s));
+    MNE_VERIFY2(sources->inspect()["subject"].to_string() == "sample", JSONDocument(sources->inspect()).to_json(JSONDocument::Compact).c_str());
+    MNE_VERIFY(sources->inspect()["sources"].to_integer() > 7000);
+    MNE_VERIFY(sources->inflated());
+    MNE_VERIFY2(pump(*m_window, [&]() { return sources->peak() > 0.0; }, 90s), JSONDocument(sources->inspect()).to_json(JSONDocument::Compact).c_str());
+    MNE_VERIFY(sources->active_vertices() > 0);
     const std::optional<Image> image = m_window->screenshot("sources", 640, 480, 1.0);
-    QVERIFY(image.has_value());
-    QVERIFY(drawn(*image));
+    MNE_VERIFY(image.has_value());
+    MNE_VERIFY(drawn(*image));
 
     // The side switches through the tile's views; a drag turns the brain
     m_window->workspace().callbacks().view_kind_changed("sources", 2);
-    QCOMPARE(sources->side(), ScanSourceView::Side::Top);
+    MNE_COMPARE(sources->side(), ScanSourceView::Side::Top);
     PointerEvent press;
     press.type = PointerEvent::Type::Press;
     press.button = MouseButton::Left;
     press.x = 100;
     press.y = 100;
-    QVERIFY(sources->handle_pointer(press));
+    MNE_VERIFY(sources->handle_pointer(press));
     PointerEvent move = press;
     move.type = PointerEvent::Type::Move;
     move.x = 160;
-    QVERIFY(sources->handle_pointer(move));
+    MNE_VERIFY(sources->handle_pointer(move));
     WheelEvent wheel;
     wheel.angle_delta_y = 120.0;
-    QVERIFY(sources->handle_wheel(wheel));
-    QVERIFY(!sources->tooltip(10, 10).empty());
+    MNE_VERIFY(sources->handle_wheel(wheel));
+    MNE_VERIFY(!sources->tooltip(10, 10).empty());
 
     const char* dir = std::getenv("MNE_SCAN_SCREENSHOT_DIR"); // NOLINT(concurrency-mt-unsafe): read-only
     if (dir != nullptr && *dir != '\0') {
@@ -1475,10 +1483,10 @@ void TestScanWindow::showsTheSourceEstimateOnTheCortex()
         for (int side = 0; side < 4; ++side) {
             m_window->workspace().callbacks().view_kind_changed("sources", side);
             const std::optional<Image> tile = m_window->screenshot("sources", 640, 480, 2.0);
-            QVERIFY(tile.has_value());
+            MNE_VERIFY(tile.has_value());
             const std::vector<std::uint8_t> png = png_of(*tile, "MNE Scan");
             std::FILE* f = std::fopen((out / std::format("scan_sources_tile_{}.png", side)).string().c_str(), "wb"); // NOLINT(cppcoreguidelines-owning-memory): closed below
-            QVERIFY(f != nullptr);
+            MNE_VERIFY(f != nullptr);
             std::fwrite(png.data(), 1, png.size(), f);
             std::fclose(f);
         }
@@ -1490,11 +1498,11 @@ void TestScanWindow::showsTheSourceEstimateOnTheCortex()
             for (const auto& [width, height] : {std::pair{1280, 800}, std::pair{1920, 1200}}) {
                 for (const double ratio : {1.0, 2.0}) {
                     const std::optional<Image> shot = m_window->screenshot({}, width, height, ratio);
-                    QVERIFY(shot.has_value());
+                    MNE_VERIFY(shot.has_value());
                     const std::vector<std::uint8_t> png = png_of(*shot, "MNE Scan");
                     const std::filesystem::path file = out / std::format("scan_sources_{}_{}x{}@{:.0f}x.png", dark ? "dark" : "light", width, height, ratio);
                     std::FILE* f = std::fopen(file.string().c_str(), "wb"); // NOLINT(cppcoreguidelines-owning-memory): closed below
-                    QVERIFY(f != nullptr);
+                    MNE_VERIFY(f != nullptr);
                     std::fwrite(png.data(), 1, png.size(), f);
                     std::fclose(f);
                 }
@@ -1511,7 +1519,7 @@ void TestScanWindow::cleanupTestCase()
 {
     if (m_window) {
         if (!m_window->link().call_now("scan.quit")) {
-            qWarning("the service did not answer scan.quit");
+            mne::Log::warning("the service did not answer scan.quit");
         }
         m_window.reset();
     }
@@ -1521,5 +1529,4 @@ void TestScanWindow::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestScanWindow)
-#include "test_scan_window.moc"
+MNE_TEST_MAIN(TestScanWindow, MNE_TEST(generatesControlsFromTheRegistry), MNE_TEST(describesSetupsSourcesAndAxes), MNE_TEST(readsStreamsAndResults), MNE_TEST(takesTheTriggersOfAStreamWithoutAStimulusChannel), MNE_TEST(parsesTheCommandLine), MNE_TEST(drawsTheViewsInBothThemes), MNE_TEST(sweepsTheLiveTracesInTheirDamage), MNE_TEST(startsTheServiceAndShowsTheWelcome), MNE_TEST(opensInItsHosts), MNE_TEST(runsInAWorkbenchHost), MNE_TEST(walksTheWorkflowOnTheSampleReplay), MNE_TEST(changesANodeParameterFromItsPanel), MNE_TEST(usesTheServicesOfItsHost), MNE_TEST(answersOnItsControlEndpoint), MNE_TEST(recordsReviewsAndAsksBeforeClosing), MNE_TEST(writesTheScreenshotsOfTheDocumentation), MNE_TEST(showsEveryModality), MNE_TEST(showsTheTaskBlocksOfFNIRSAndFUS), MNE_TEST(showsTheSourceEstimateOnTheCortex))

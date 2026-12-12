@@ -12,7 +12,7 @@
 
 The conversion is mechanical and only touches what Qt Test owns:
 
-* the checks: ``QVERIFY``, ``QVERIFY2``, ``QCOMPARE``, ``QSKIP``, ``QFAIL``, ``QFETCH``, ``QTRY_VERIFY*``,
+* the checks: ``QVERIFY``, ``QVERIFY2``, ``QCOMPARE``, ``QSKIP``, ``QFAIL``, ``QFETCH``, ``QTRY_VERIFY*`` (also ``QTRY_VERIFY2*``),
   ``QTRY_COMPARE*`` and ``QVERIFY_THROWS_EXCEPTION`` become their ``MNE_`` macros; a ``qPrintable(x)`` or
   ``x.toUtf8().constData()`` message of ``QVERIFY2``, ``QFAIL`` or ``QSKIP`` becomes ``x.toStdString()``;
 * the data tables: ``QTest::addColumn``, ``QTest::newRow``, ``QTest::addRow``, ``QTest::currentDataTag()`` and
@@ -61,8 +61,10 @@ SPECIAL_FUNCTIONS = {"initTestCase", "cleanupTestCase", "init", "cleanup"}
 # Longest names first, so QVERIFY2 is not read as QVERIFY
 MACROS = [
     ("QVERIFY_THROWS_EXCEPTION", "MNE_VERIFY_THROWS_EXCEPTION"),
+    ("QTRY_VERIFY2_WITH_TIMEOUT", "MNE_TRY_VERIFY2_WITH_TIMEOUT"),
     ("QTRY_VERIFY_WITH_TIMEOUT", "MNE_TRY_VERIFY_WITH_TIMEOUT"),
     ("QTRY_COMPARE_WITH_TIMEOUT", "MNE_TRY_COMPARE_WITH_TIMEOUT"),
+    ("QTRY_VERIFY2", "MNE_TRY_VERIFY2"),
     ("QTRY_VERIFY", "MNE_TRY_VERIFY"),
     ("QTRY_COMPARE", "MNE_TRY_COMPARE"),
     ("QVERIFY2", "MNE_VERIFY2"),
@@ -81,7 +83,7 @@ CALLS = [
 ]
 _MACRO_RE = re.compile(r"\b(" + "|".join(name for name, _ in MACROS) + r")\b")
 _BENCHMARK_RE = re.compile(r"\bQBENCHMARK(?:_ONCE)?\b[ \t]*")
-_CHECK_RE = re.compile(r"\b(?:Q|MNE_)(?:VERIFY2?|COMPARE|TRY_VERIFY(?:_WITH_TIMEOUT)?|TRY_COMPARE(?:_WITH_TIMEOUT)?"
+_CHECK_RE = re.compile(r"\b(?:Q|MNE_)(?:VERIFY2?|COMPARE|TRY_VERIFY2?(?:_WITH_TIMEOUT)?|TRY_COMPARE(?:_WITH_TIMEOUT)?"
                        r"|VERIFY_THROWS_EXCEPTION)\s*\(|\bMNE_CHECK\s*\(")
 # Tests of Qt user-interface code: events, signals and the event loop
 _REFUSED_RE = re.compile(r"\bQSignalSpy\b|\bQTest::(?:mouse\w*|key\w*|qWait\w*|touchEvent|sendKeyEvent|simulateEvent)\b"
@@ -99,7 +101,7 @@ _ACCESS_RE = re.compile(r"\b(private|public|protected)(\s+(?:slots|Q_SLOTS))?\s*
 _VOID_DECL_RE = re.compile(r"\bvoid\s+(\w+)\s*\(\s*(?:void)?\s*\)")
 _MAIN_RE = re.compile(r"\bQTEST_(?:GUILESS_|APPLESS_)?MAIN\s*\(\s*(\w+)\s*\)[ \t]*;?")
 _QEXEC_RE = re.compile(r"\bQTest::qExec\s*\(\s*&\s*(\w+)\s*(?:,\s*(\w+)\s*,\s*(\w+)\s*)?\)")
-_MESSAGE_MACROS = ("MNE_VERIFY2", "MNE_FAIL", "MNE_SKIP")
+_MESSAGE_MACROS = ("MNE_VERIFY2", "MNE_TRY_VERIFY2", "MNE_TRY_VERIFY2_WITH_TIMEOUT", "MNE_FAIL", "MNE_SKIP")
 _PRINTABLE_RE = re.compile(r"^\s*q(?:Utf8)?Printable\s*\((.*)\)\s*$", re.DOTALL)
 _CONST_DATA_RE = re.compile(r"^\s*(.*?)\s*\.\s*to(?:Utf8|Latin1|Local8Bit)\s*\(\s*\)\s*\.\s*(?:constData|data)\s*\(\s*\)\s*$",
                             re.DOTALL)
@@ -388,7 +390,7 @@ def convert_source(text: str, suite_texts: dict[str, str] | None = None, allow_q
 
 
 def _convert_messages(text: str) -> str:
-    """``qPrintable(x)`` and ``x.toUtf8().constData()`` messages of MNE_VERIFY2, MNE_FAIL and MNE_SKIP pass
+    """``qPrintable(x)`` and ``x.toUtf8().constData()`` messages of the VERIFY2 forms, MNE_FAIL and MNE_SKIP pass
     ``x.toStdString()``."""
     mask = code_mask(text)
     edits: list[Edit] = []
@@ -398,9 +400,11 @@ def _convert_messages(text: str) -> str:
         if close < 0:
             continue
         spans = _split_arguments(mask, open_index + 1, close)
-        start, end = spans[1] if match.group(1) == "MNE_VERIFY2" and len(spans) == 2 else spans[0]
-        if match.group(1) == "MNE_VERIFY2" and len(spans) != 2:
+        # The message: the second argument of the VERIFY2 forms, the first of FAIL and SKIP
+        expected = {"MNE_VERIFY2": 2, "MNE_TRY_VERIFY2": 2, "MNE_TRY_VERIFY2_WITH_TIMEOUT": 3}.get(match.group(1))
+        if expected is not None and len(spans) != expected:
             continue
+        start, end = spans[1] if expected is not None else spans[0]
         replaced = as_std_string(text[start:end])
         if replaced is not None:
             edits.append(Edit(start, end, replaced))

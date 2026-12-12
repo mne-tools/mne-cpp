@@ -771,6 +771,19 @@ int run(const char* suiteName, std::vector<detail::Function<Suite>> functions, i
 /** MNE_TRY_VERIFY_WITH_TIMEOUT with Qt Test's 5 s. @since 3.0.0 */
 #define MNE_TRY_VERIFY(condition) MNE_TRY_VERIFY_WITH_TIMEOUT(condition, 5000)
 
+/** Polls until @p condition holds or @p timeout_ms have passed; then as MNE_VERIFY2 with @p message. @since 3.0.0 */
+#define MNE_TRY_VERIFY2_WITH_TIMEOUT(condition, message, timeout_ms)                                        \
+    do {                                                                                                    \
+        const auto mneTestUntil = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms); \
+        while (!static_cast<bool>(condition) && std::chrono::steady_clock::now() < mneTestUntil) {          \
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));                                     \
+        }                                                                                                   \
+        MNE_VERIFY2(condition, message);                                                                    \
+    } while (false)
+
+/** MNE_TRY_VERIFY2_WITH_TIMEOUT with Qt Test's 5 s. @since 3.0.0 */
+#define MNE_TRY_VERIFY2(condition, message) MNE_TRY_VERIFY2_WITH_TIMEOUT(condition, message, 5000)
+
 /** Polls until @p actual equals @p expected or @p timeout_ms have passed; then as MNE_COMPARE. @since 3.0.0 */
 #define MNE_TRY_COMPARE_WITH_TIMEOUT(actual, expected, timeout_ms)                                                   \
     do {                                                                                                             \

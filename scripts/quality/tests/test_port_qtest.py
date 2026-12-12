@@ -219,6 +219,13 @@ class ConversionTests(unittest.TestCase):
         result = port.convert_source('void f() { QTest::ignoreMessage(QtWarningMsg, "x"); QEXPECT_FAIL("", "x", Abort); }\n')
         self.assertEqual([what for _, what in result.unsupported], ["QTest::ignoreMessage", "QEXPECT_FAIL"])
 
+    def test_try_verify_with_a_message(self) -> None:
+        text = 'void f() { QTRY_VERIFY2_WITH_TIMEOUT(ready(), qPrintable(log), 20000); QTRY_VERIFY2(done(), "x"); }\n'
+        result = port.convert_source(text)
+        self.assertIn("MNE_TRY_VERIFY2_WITH_TIMEOUT(ready(), log.toStdString(), 20000)", result.text)
+        self.assertIn('MNE_TRY_VERIFY2(done(), "x")', result.text)
+        self.assertEqual((result.checks_before, result.checks_after), (2, 2))
+
     def test_checks_are_counted_in_code_only(self) -> None:
         self.assertEqual(port.count_checks('QVERIFY(a); QCOMPARE(a, b); // QVERIFY(c)\n"QVERIFY(d)"; MNE_CHECK(e);'
                                            " QVERIFY2(f, g); QFETCH(int, h); QSKIP(\"x\");"), 4)

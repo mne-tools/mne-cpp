@@ -26,6 +26,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/mne_test.h"
 #include <mne/base/json.h>
 #include <mne/base/process.h>
 #include <mne/base/string_utils.h>
@@ -35,15 +36,8 @@
 #include <mne/core/constants.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QCoreApplication>
-#include <QDir>
-#include <QTemporaryDir>
-#include <QtTest>
+#include <mne/base/temporary_directory.h>
+#include <mne/base/log.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -63,6 +57,8 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <algorithm>
+#include <cstdint>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -99,8 +95,8 @@ std::filesystem::path sample_data()
     if (const char* env = std::getenv("MNE_DATA"); env != nullptr && *env != '\0') { // NOLINT(concurrency-mt-unsafe): read-only
         candidates.emplace_back(std::filesystem::path(env) / "MNE-sample-data");
     }
-    candidates.emplace_back(path_from_utf8(QDir::homePath().toStdString()) / "mne_data" / "MNE-sample-data");
-    candidates.emplace_back(path_from_utf8(QCoreApplication::applicationDirPath().toStdString()) / ".." / "resources" / "data" / "MNE-sample-data");
+    candidates.emplace_back(path_from_utf8(mne::test::home_path()) / "mne_data" / "MNE-sample-data");
+    candidates.emplace_back(mne::executable_dir() / ".." / "resources" / "data" / "MNE-sample-data");
     for (const auto& candidate : candidates) {
         if (std::filesystem::exists(candidate / "MEG" / "sample" / "sample_audvis_raw.fif") &&
             std::filesystem::exists(candidate / "MEG" / "sample" / "sample_audvis-ave.fif")) {
@@ -113,7 +109,7 @@ std::filesystem::path sample_data()
 /** @return The mne_scan executable next to this test, or in ../bin. */
 std::filesystem::path mne_scan()
 {
-    const std::filesystem::path here = path_from_utf8(QCoreApplication::applicationDirPath().toStdString());
+    const std::filesystem::path here = mne::executable_dir();
 #if defined(_WIN32)
     return here / "mne_scan.exe";
 #else
@@ -141,27 +137,25 @@ std::multimap<std::string, JSONObject> json_lines(const std::string& text)
 /**
  * @brief Acceptance of `mne_scan --headless` (T4.5).
  */
-class TestScanHeadless : public QObject
+class TestScanHeadless
 {
-    Q_OBJECT
-
-private slots:
+public:
     void initTestCase();
     void reportsUsageErrors();
     void averagesTheSampleRecordingLikeTheFile();
 
 private:
-    QTemporaryDir m_dir;
+    mne::TemporaryDirectory m_dir;
 };
 
 //=============================================================================================================
 
 void TestScanHeadless::initTestCase()
 {
-    QVERIFY(m_dir.isValid());
-    qputenv("MNE_CPP_SETTINGS_DIR", m_dir.filePath("settings").toUtf8());
+    MNE_VERIFY(m_dir.is_valid());
+    static_cast<void>(mne::test::set_environment("MNE_CPP_SETTINGS_DIR", mne::utf8_from_path(m_dir.file_path("settings"))));
     if (!std::filesystem::exists(mne_scan())) {
-        QSKIP("mne_scan is not built");
+        MNE_SKIP("mne_scan is not built");
     }
 }
 
@@ -174,17 +168,17 @@ void TestScanHeadless::reportsUsageErrors()
         options.timeout = 60s;
         return run_process(mne_scan(), args, options);
     };
-    QCOMPARE(run({"--size", "1x1"}).exit_code, 2);                             // a wrong option of the window
-    QCOMPARE(run({"--headless"}).exit_code, 2);                                // neither a project nor --control
-    QCOMPARE(run({"--headless", "--duration", "soon", "x.mna"}).exit_code, 2); // not a number
-    QCOMPARE(run({"--headless", "--unknown"}).exit_code, 2);
-    QCOMPARE(run({"--version"}).exit_code, 0);
-    QVERIFY(run({"--help"}).std_out.find("--control") != std::string::npos);
-    const ProcessResult missing = run({"--headless", "--json", m_dir.filePath("none.mna").toStdString()});
-    QCOMPARE(missing.exit_code, 1);
+    MNE_COMPARE(run({"--size", "1x1"}).exit_code, 2);                             // a wrong option of the window
+    MNE_COMPARE(run({"--headless"}).exit_code, 2);                                // neither a project nor --control
+    MNE_COMPARE(run({"--headless", "--duration", "soon", "x.mna"}).exit_code, 2); // not a number
+    MNE_COMPARE(run({"--headless", "--unknown"}).exit_code, 2);
+    MNE_COMPARE(run({"--version"}).exit_code, 0);
+    MNE_VERIFY(run({"--help"}).std_out.find("--control") != std::string::npos);
+    const ProcessResult missing = run({"--headless", "--json", mne::utf8_from_path(m_dir.file_path("none.mna"))});
+    MNE_COMPARE(missing.exit_code, 1);
     const auto lines = json_lines(missing.std_out);
-    QVERIFY(lines.contains("error"));
-    QCOMPARE(lines.find("error")->second["code"].to_std_string(), std::string("setup"));
+    MNE_VERIFY(lines.contains("error"));
+    MNE_COMPARE(lines.find("error")->second["code"].to_std_string(), std::string("setup"));
 }
 
 //=============================================================================================================
@@ -193,12 +187,12 @@ void TestScanHeadless::averagesTheSampleRecordingLikeTheFile()
 {
     const std::filesystem::path data = sample_data();
     if (data.empty()) {
-        QSKIP("MNE-sample-data not found (MNE_DATA, ~/mne_data or resources/data)");
+        MNE_SKIP("MNE-sample-data not found (MNE_DATA, ~/mne_data or resources/data)");
     }
     const std::filesystem::path raw = data / "MEG" / "sample" / "sample_audvis_raw.fif";
-    const std::filesystem::path output = path_from_utf8(m_dir.filePath("output").toStdString());
+    const std::filesystem::path output = m_dir.file_path("output");
     const std::filesystem::path setup =
-        path_from_utf8(QCoreApplication::applicationDirPath().toStdString()) / ".." / "resources" / "mne_scan" / "setups" / "mna_scan_auditory.mna";
+        mne::executable_dir() / ".." / "resources" / "mne_scan" / "setups" / "mna_scan_auditory.mna";
     const std::string uri = "fiff://" + std::filesystem::absolute(raw).lexically_normal().generic_string() + "?realtime=0";
 
     // The whole recording replayed as fast as the setup computes, headless
@@ -206,29 +200,29 @@ void TestScanHeadless::averagesTheSampleRecordingLikeTheFile()
     options.timeout = 600s;
     const ProcessResult run =
         run_process(mne_scan(), std::vector<std::string>{"--headless", setup.string(), "--uri", uri, "--output", output.string(), "--json"}, options);
-    QVERIFY2(run.ok(), (run.std_out + run.std_err).c_str());
+    MNE_VERIFY2(run.ok(), (run.std_out + run.std_err).c_str());
     const auto lines = json_lines(run.std_out);
-    QVERIFY(lines.contains("loaded"));
-    QVERIFY(!lines.contains("error"));
+    MNE_VERIFY(lines.contains("loaded"));
+    MNE_VERIFY(!lines.contains("error"));
     const auto result = lines.find("result");
-    QVERIFY(result != lines.end());
-    QCOMPARE(result->second["files"].to_array().size(), std::size_t{2});
-    QVERIFY(result->second["status"]["run"]["samples"].to_integer() > 166000);
-    QCOMPARE(result->second["status"]["run"]["lost"].to_integer(), std::int64_t{0});
+    MNE_VERIFY(result != lines.end());
+    MNE_COMPARE(result->second["files"].to_array().size(), std::size_t{2});
+    MNE_VERIFY(result->second["status"]["run"]["samples"].to_integer() > 166000);
+    MNE_COMPARE(result->second["status"]["run"]["lost"].to_integer(), std::int64_t{0});
 
     const auto ours = read_evokeds(output / "average-ave.fif");
-    QVERIFY2(ours, ours ? "" : ours.error().what());
+    MNE_VERIFY2(ours, ours ? "" : ours.error().what());
     const auto file = read_evokeds(data / "MEG" / "sample" / "sample_audvis-ave.fif");
-    QVERIFY(file);
-    QCOMPARE(ours->evoked.size(), std::size_t{4});
+    MNE_VERIFY(file);
+    MNE_COMPARE(ours->evoked.size(), std::size_t{4});
     const std::map<std::string, std::string> codes{{"Left Auditory", "1"}, {"Right Auditory", "2"}, {"Left visual", "3"}, {"Right visual", "4"}};
     for (const Evoked& expected : file->evoked) {
         const auto found = std::ranges::find(ours->evoked, codes.at(expected.comment), &Evoked::comment);
-        QVERIFY2(found != ours->evoked.end(), expected.comment.c_str());
+        MNE_VERIFY2(found != ours->evoked.end(), expected.comment.c_str());
         const Evoked& average = *found;
-        QVERIFY2(std::abs(average.nave - expected.nave) <= kMaxEpochDifference, std::format("{}: {} epochs, the file {}", expected.comment, average.nave, expected.nave).c_str());
-        QCOMPARE(average.data.cols(), expected.data.cols());
-        QCOMPARE(average.first, expected.first);
+        MNE_VERIFY2(std::abs(average.nave - expected.nave) <= kMaxEpochDifference, std::format("{}: {} epochs, the file {}", expected.comment, average.nave, expected.nave).c_str());
+        MNE_COMPARE(average.data.cols(), expected.data.cols());
+        MNE_COMPARE(average.first, expected.first);
 
         // The good gradiometers of both, the file's baseline-corrected; the magnetometers of the file carry its SSP
         // projections (PCA-v1 to v3 act on them only), which the setup does not apply
@@ -240,11 +234,11 @@ void TestScanHeadless::averagesTheSampleRecordingLikeTheFile()
                 continue;
             }
             const auto at = std::ranges::find(average.info.ch_names, expected.info.ch_names[static_cast<std::size_t>(c)]);
-            QVERIFY(at != average.info.ch_names.end());
+            MNE_VERIFY(at != average.info.ch_names.end());
             rows.push_back(std::distance(average.info.ch_names.begin(), at));
             fileRows.push_back(c);
         }
-        QCOMPARE(rows.size(), std::size_t{203}); // MEG 2443 is bad
+        MNE_COMPARE(rows.size(), std::size_t{203}); // MEG 2443 is bad
         const Eigen::Index cols = expected.data.cols();
         Eigen::MatrixXd a(static_cast<Eigen::Index>(rows.size()), cols);
         Eigen::MatrixXd b(static_cast<Eigen::Index>(rows.size()), cols);
@@ -265,20 +259,17 @@ void TestScanHeadless::averagesTheSampleRecordingLikeTheFile()
         }
         const double peak = a.cwiseAbs().maxCoeff();
         const double filePeak = b.cwiseAbs().maxCoeff();
-        qInfo("%s: %d epochs (file %d), correlation %.4f at a delay of %d samples (%.4f without), peak %.3g T/m (file %.3g T/m)", expected.comment.c_str(),
-              average.nave, expected.nave, best, delay, correlation(a, b), peak, filePeak);
-        QVERIFY2(best >= kMinCorrelation, std::format("{}: correlation {:.4f}", expected.comment, best).c_str());
-        QVERIFY2(delay >= kMinDelay && delay <= kMaxDelay, std::format("{}: delay {} samples", expected.comment, delay).c_str());
-        QVERIFY2(std::abs(peak - filePeak) <= kMaxPeakDifference * filePeak, std::format("{}: peak {:.3g}, file {:.3g}", expected.comment, peak, filePeak).c_str());
+        mne::Log::info("{}: {} epochs (file {}), correlation {:.4f} at a delay of {} samples ({:.4f} without), peak {:.3g} T/m (file {:.3g} T/m)", expected.comment, average.nave, expected.nave, best, delay, correlation(a, b), peak, filePeak);
+        MNE_VERIFY2(best >= kMinCorrelation, std::format("{}: correlation {:.4f}", expected.comment, best).c_str());
+        MNE_VERIFY2(delay >= kMinDelay && delay <= kMaxDelay, std::format("{}: delay {} samples", expected.comment, delay).c_str());
+        MNE_VERIFY2(std::abs(peak - filePeak) <= kMaxPeakDifference * filePeak, std::format("{}: peak {:.3g}, file {:.3g}", expected.comment, peak, filePeak).c_str());
     }
 
     // The running covariance of the whole recording
     const auto covariance = read_cov(output / "covariance-cov.fif");
-    QVERIFY2(covariance, covariance ? "" : covariance.error().what());
-    QCOMPARE(covariance->dim, 366); // the MEG and EEG channels CovarianceStream selects
-    QVERIFY(covariance->nfree > 166000);
+    MNE_VERIFY2(covariance, covariance ? "" : covariance.error().what());
+    MNE_COMPARE(covariance->dim, 366); // the MEG and EEG channels CovarianceStream selects
+    MNE_VERIFY(covariance->nfree > 166000);
 }
 
-QTEST_GUILESS_MAIN(TestScanHeadless)
-
-#include "test_scan_headless.moc"
+MNE_TEST_MAIN(TestScanHeadless, MNE_TEST(reportsUsageErrors), MNE_TEST(averagesTheSampleRecordingLikeTheFile))

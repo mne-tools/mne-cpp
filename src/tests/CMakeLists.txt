@@ -332,6 +332,9 @@ add_subdirectory(test_resolution_matrix)
 add_subdirectory(test_rtserver_commands)
 add_subdirectory(test_rtserver_observer_pattern)
 add_subdirectory(test_scan2x_references)
+add_subdirectory(test_scan_headless)
+add_subdirectory(test_scan_session)
+add_subdirectory(test_scan_window)
 add_subdirectory(test_setup_forward_model)
 add_subdirectory(test_signalModel)
 add_subdirectory(test_source_estimate_io)
@@ -424,9 +427,6 @@ add_subdirectory(test_ml_ubm_encoder_python)
 add_subdirectory(test_dsp_display_preprocessing)
 
 # Coverage boost tests
-add_subdirectory(test_scan_session)
-add_subdirectory(test_scan_headless)
-add_subdirectory(test_scan_window)
 
 # Data-driven coverage tests
 
