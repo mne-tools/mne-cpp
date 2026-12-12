@@ -349,15 +349,22 @@ void BrainFrameComposer::draw_pane(const BrainScene& scene, const BrainScenePane
             } else {
                 drawSurface(*surface, view.brainShader, scientific);
             }
+        } else if (key.starts_with("sens_contour_")) {
+            // Contour lines are opaque, drawn before the translucent surface they lie on: an additive glow would vanish
+            // on the bright colours of the field (red lines on its yellow peak)
+            drawSurface(*surface, ShaderMode::Standard, scientific);
         } else if (key.starts_with("sens_") || key.starts_with("bem_")) {
             // A field map surface shows plain colours while no field map on it is shown (MEG and EEG may share the head)
+            // A helmet showing a field is solid, as MNE-Python's plot_evoked_field draws it: a glow would wash it out
             float overlay = scientific;
             const bool megHere = key == scene.meg_field_key;
             const bool eegHere = key == scene.eeg_field_key;
-            if ((megHere || eegHere) && !(megHere && view.visibility.megFieldMap) && !(eegHere && view.visibility.eegFieldMap)) {
+            const bool fieldShown = (megHere && view.visibility.megFieldMap) || (eegHere && view.visibility.eegFieldMap);
+            if ((megHere || eegHere) && !fieldShown) {
                 overlay = static_cast<float>(ModeSurface);
             }
-            translucent.push_back({surface.get(), key.starts_with("bem_") ? view.bemShader : ShaderMode::Holographic, overlay, distanceTo(*surface)});
+            const ShaderMode shader = key.starts_with("bem_") ? view.bemShader : (fieldShown ? ShaderMode::Standard : ShaderMode::Holographic);
+            translucent.push_back({surface.get(), shader, overlay, distanceTo(*surface)});
         }
     }
 

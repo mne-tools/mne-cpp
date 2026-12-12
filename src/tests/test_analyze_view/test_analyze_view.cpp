@@ -68,15 +68,18 @@ JSONDocument read_json(const std::filesystem::path& path)
     return JSONDocument::from_json(text);
 }
 
-/** @return The largest difference of a field from MNE-Python's, relative to the largest value of MNE-Python's. */
+/**
+ * @return The largest difference of a field from MNE-Python's at MNE-Python's vertices, the first of the subdivided
+ * surface, relative to the largest value of MNE-Python's.
+ */
 double relative_error(const Eigen::VectorXf& field, const JSONArray& expected)
 {
-    if (field.size() != std::ssize(expected)) {
+    if (field.size() < std::ssize(expected)) {
         return 1e9;
     }
     double largest = 0.0;
     double error = 0.0;
-    for (Eigen::Index i = 0; i < field.size(); ++i) {
+    for (Eigen::Index i = 0; i < std::ssize(expected); ++i) {
         const double value = expected.at(static_cast<std::size_t>(i)).to_double();
         largest = std::max(largest, std::abs(value));
         error = std::max(error, std::abs(static_cast<double>(field(i)) - value));
@@ -228,8 +231,10 @@ void TestAnalyzeView::testFieldMatchesMakeFieldMap()
     MNE_COMPARE(head->coord_frame, FIFFV_COORD_MRI);
     const Expected<Transform> headToMri = read_trans(meg / "sample_audvis_raw-trans.fif", FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
     MNE_VERIFY(headToMri.has_value());
+    // Both are split for the field to be smooth, MNE-Python's vertices first
     auto scalp = std::make_shared<viz::BrainSurface>();
-    scalp->fromBemSurface(*head);
+    scalp->fromBemSurface(*head, viz::Color::white(), viz::SensorFieldMapper::kMinFieldVertices);
+    MNE_COMPARE(scalp->vertexPositions().rows(), Eigen::Index(4 * 2562 - 6));
     viz::BrainDataLoader::SensorLoadResult sensors = viz::BrainDataLoader::loadSensors(meg / "sample_audvis-ave.fif");
     MNE_VERIFY(sensors.helmetSurface != nullptr);
     // The helmet of MNE-Python's get_meg_helmet_surf, vertex for vertex, where it lies in the MRI
@@ -237,7 +242,7 @@ void TestAnalyzeView::testFieldMatchesMakeFieldMap()
     const Eigen::MatrixX3f helmetMri = sensors.helmetSurface->vertexPositions();
     MNE_COMPARE(oracle["helmet_frame"].to_integer(), static_cast<std::int64_t>(FIFFV_COORD_MRI));
     const JSONArray helmetRr = oracle["helmet_rr_mri"].to_array();
-    MNE_COMPARE(static_cast<std::size_t>(helmetMri.rows()), helmetRr.size());
+    MNE_VERIFY(static_cast<std::size_t>(helmetMri.rows()) >= static_cast<std::size_t>(viz::SensorFieldMapper::kMinFieldVertices));
     double helmetOffset = 0.0;
     for (std::size_t v = 0; v < helmetRr.size() && static_cast<Eigen::Index>(v) < helmetMri.rows(); ++v) {
         const JSONArray xyz = helmetRr.at(v).to_array();

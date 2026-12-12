@@ -166,11 +166,16 @@ first `bem/<subject>*bem.fif`, else `bem/<subject>-head.fif`), in MRI coordinate
 peak of the left auditory response of the sample data it agrees with MNE-Python within 0.1 % of the largest value on
 the helmet and on the scalp, MEG and EEG (`test_analyze_view`). MNE-Python's default `mode="fast"` interpolates a table
 of the Legendre series and differs from the full series by up to 60 % of the largest MEG value at the edge of the
-helmet. The scalp shows one field at a time; the helmet is shown with the MEG field on it.
+helmet. The scalp shows one field at a time; the helmet is shown with the MEG field on it, solid as in
+`plot_evoked_field`. The colour scale (the MNE colour map) is symmetric, from minus to plus the largest magnitude the
+field reaches on its surface at any time, so no time point is clipped; at the N100 of the sample data this is the
+largest value MNE-Python's `plot_evoked_field` takes at that time. The contour lines are MNE-Python's 21 levels between
+the two, blue below zero, black at zero, red above. The helmet and the scalp are split into at least 4000 vertices,
+MNE-Python's first, so that the field, evaluated at every vertex, is smooth where MNE-Python interpolates it.
 
-![The MEG field of the left auditory N100m on the helmet from above: the dipolar patterns over both temporal lobes](/img/manual/auto/mne-analyze/field-helmet.png)
+![The MEG field of the left auditory N100m on the helmet from the left: the dipolar pattern over the left temporal lobe, positive above and behind, negative below and in front](/img/manual/auto/mne-analyze/field-helmet.png)
 
-![The EEG field of the N100 on the scalp from above: the fronto-central negativity](/img/manual/auto/mne-analyze/field-scalp-eeg.png)
+![The EEG field of the N100 on the scalp from the left: negative fronto-central, positive posterior and below](/img/manual/auto/mne-analyze/field-scalp-eeg.png)
 
 ![The MEG field on the scalp from the left](/img/manual/auto/mne-analyze/field-scalp-meg.png)
 

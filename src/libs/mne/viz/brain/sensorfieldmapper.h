@@ -94,6 +94,11 @@ public:
     void setEvoked(const mne::Evoked& evoked);
 
     //=========================================================================================================
+    /** The vertices a helmet or scalp is split into at least (BrainSurface::fromBemSurface()), for its field to be
+     * smooth and its contour lines round where MNE-Python interpolates the field between the vertices. @since 3.0.0 */
+    static constexpr int kMinFieldVertices = 4000;
+
+    //=========================================================================================================
     /**
      * @return @c true if evoked data has been loaded and is non-empty.
      */
@@ -128,10 +133,7 @@ public:
      *
      * @param[in] onHead    @c true to map onto head, @c false for helmet.
      */
-    void setMegFieldMapOnHead(bool onHead)
-    {
-        m_megOnHead = onHead;
-    }
+    void setMegFieldMapOnHead(bool onHead);
 
     bool megFieldMapOnHead() const
     {
@@ -306,17 +308,10 @@ public:
                                            float* radius = nullptr);
 
     /**
-     * Compute the normalization range anchored at the peak-GFP time.
-     *
-     * For each modality the Global Field Power (GFP = sqrt(mean(V_i^2)))
-     * is evaluated across all time samples and we pick the time of
-     * maximum GFP.  vmax = max(|mapped|) is then computed at that peak
-     * time, giving the colour-map range [-vmax, +vmax].
-     *
-     * This matches MNE-Python's plot_field behaviour, where the initial
-     * view shows the evoked peak, so the colour scale is anchored to it.
-     * The range stays fixed during time scrubbing until explicitly
-     * recomputed (e.g. by switching to a new evoked data set).
+     * Compute the symmetric colour-map range [-vmax, +vmax] of each modality: vmax is the largest magnitude the
+     * mapped field reaches on its surface at any time, so no time point is clipped. At the peak of the response this
+     * is MNE-Python's plot_evoked_field range (the largest value at the peak it shows). The range stays fixed during
+     * time scrubbing until recomputed (e.g. by switching to a new evoked data set).
      *
      * Must be called after building or reusing a mapping matrix with
      * new evoked data.  @c buildMapping() calls this automatically.
@@ -367,8 +362,8 @@ private:
     std::shared_ptr<Eigen::MatrixXf> m_megMapping;
     std::shared_ptr<Eigen::MatrixXf> m_eegMapping;
 
-    float m_megVmax = 0.0f; /**< Colour-map normalisation: max |mapped| at peak-GFP time for MEG. */
-    float m_eegVmax = 0.0f; /**< Colour-map normalisation: max |mapped| at peak-GFP time for EEG. */
+    float m_megVmax = 0.0f; /**< Colour-map normalisation: max |mapped| over all times for MEG. */
+    float m_eegVmax = 0.0f; /**< Colour-map normalisation: max |mapped| over all times for EEG. */
 };
 
 } // namespace mne::viz

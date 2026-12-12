@@ -70,6 +70,38 @@ uint32_t overCortex(uint32_t overlay, uint32_t gray)
     return withAlpha(rgb, gray);
 }
 
+/**
+ * Splits every triangle into four at the midpoints of its edges until there are at least @p minVertices vertices. The
+ * vertices so far keep their indices and the new ones follow; a new normal is the normalized mean of its edge's.
+ */
+void subdivide(std::vector<VertexData>& vertices, std::vector<uint32_t>& indices, int minVertices)
+{
+    while (std::ssize(vertices) < minVertices && !indices.empty()) {
+        std::unordered_map<std::uint64_t, uint32_t> midpoints;
+        const auto midpoint = [&vertices, &midpoints](uint32_t a, uint32_t b) {
+            const std::uint64_t key = (static_cast<std::uint64_t>(std::min(a, b)) << 32) | std::max(a, b);
+            const auto [it, inserted] = midpoints.try_emplace(key, static_cast<uint32_t>(vertices.size()));
+            if (inserted) {
+                const VertexData middle{0.5f * (vertices[a].pos + vertices[b].pos), (vertices[a].norm + vertices[b].norm).normalized()};
+                vertices.push_back(middle);
+            }
+            return it->second;
+        };
+        std::vector<uint32_t> refined;
+        refined.reserve(indices.size() * 4);
+        for (std::size_t t = 0; t + 2 < indices.size(); t += 3) {
+            const uint32_t a = indices[t];
+            const uint32_t b = indices[t + 1];
+            const uint32_t c = indices[t + 2];
+            const uint32_t ab = midpoint(a, b);
+            const uint32_t bc = midpoint(b, c);
+            const uint32_t ca = midpoint(c, a);
+            refined.insert(refined.end(), {a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca});
+        }
+        indices = std::move(refined);
+    }
+}
+
 /** The neighbours of each of @p vertexCount vertices along the edges of @p triangleCount triangles, ascending. */
 template<typename Corner>
 std::vector<Eigen::VectorXi> mesh_neighbors(std::size_t vertexCount, std::size_t triangleCount, const Corner& corner)
@@ -179,7 +211,7 @@ void BrainSurface::fromSurface(const mne::FreeSurferSurface& surf)
 
 //=============================================================================================================
 
-void BrainSurface::fromBemSurface(const mne::BEMSurface& surf, const Color& color)
+void BrainSurface::fromBemSurface(const mne::BEMSurface& surf, const Color& color, int minVertices)
 {
     m_curvature.clear();
 
@@ -195,6 +227,7 @@ void BrainSurface::fromBemSurface(const mne::BEMSurface& surf, const Color& colo
     for (int i = 0; i < surf.itris.rows(); ++i)
         for (int j = 0; j < 3; ++j)
             indices[3 * i + j] = surf.itris(i, j);
+    subdivide(vertices, indices, minVertices);
     setGeometry(std::move(vertices), std::move(indices), color);
 }
 

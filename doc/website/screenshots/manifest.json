@@ -724,7 +724,7 @@
                     {"run": "analyze.view.time", "params": {"time": 0.1}},
                     {"run": "analyze.view.layer", "params": {"layer": "digitizer", "visible": false}},
                     {"run": "analyze.view.layer", "params": {"layer": "field", "visible": true}},
-                    {"run": "analyze.view.preset", "params": {"preset": "dorsal"}}
+                    {"run": "analyze.view.preset", "params": {"preset": "lateral"}}
                 ]
             }
         },
@@ -743,7 +743,7 @@
                     {"run": "analyze.view.layer", "params": {"layer": "digitizer", "visible": false}},
                     {"run": "analyze.view.layer", "params": {"layer": "field", "visible": true}},
                     {"run": "analyze.view.field", "params": {"meg": false, "eeg": true}},
-                    {"run": "analyze.view.preset", "params": {"preset": "dorsal"}}
+                    {"run": "analyze.view.preset", "params": {"preset": "lateral"}}
                 ]
             }
         },

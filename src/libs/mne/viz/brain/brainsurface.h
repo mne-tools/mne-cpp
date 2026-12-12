@@ -210,8 +210,10 @@ public:
      *
      * @param[in] surf       Input BEM surface.
      * @param[in] color      Base color for the surface.
+     * @param[in] minVertices Splits the triangles in four until there are as many vertices, the vertices of @p surf
+     *                        first, e.g. for a field to be smooth on a coarse helmet or scalp (since 3.0.0).
      */
-    void fromBemSurface(const mne::BEMSurface& surf, const Color& color = Color::white());
+    void fromBemSurface(const mne::BEMSurface& surf, const Color& color = Color::white(), int minVertices = 0);
 
     //=========================================================================================================
     /**

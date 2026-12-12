@@ -17,6 +17,7 @@
 #include "brain_data_loader.h"
 
 #include "brainsurface.h"
+#include "sensorfieldmapper.h"
 #include <mne/core/evoked_set.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_stream.h>
@@ -234,7 +235,7 @@ BrainDataLoader::SensorLoadResult BrainDataLoader::loadSensors(const std::filesy
                     }
 
                     auto helmetSurface = std::make_shared<BrainSurface>();
-                    helmetSurface->fromBemSurface(helmetSurf, Color{0, 0, 77, 200});
+                    helmetSurface->fromBemSurface(helmetSurf, Color{0, 0, 77, 200}, SensorFieldMapper::kMinFieldVertices);
                     helmetSurface->setVisible(true);
                     result.helmetSurface = helmetSurface;
                 } else {
@@ -288,7 +289,7 @@ std::shared_ptr<BrainSurface> BrainDataLoader::loadHelmetSurface(
     }
 
     auto surface = std::make_shared<BrainSurface>();
-    surface->fromBemSurface(helmetSurf, Color{0, 0, 77, 200});
+    surface->fromBemSurface(helmetSurf, Color{0, 0, 77, 200}, SensorFieldMapper::kMinFieldVertices);
     surface->setVisible(true);
 
     return surface;

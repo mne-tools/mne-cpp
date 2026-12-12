@@ -495,6 +495,13 @@ Eigen::Vector3f SensorFieldMapper::fitSphereOrigin(const mne::Info& info,
 
 //=============================================================================================================
 
+void SensorFieldMapper::setMegFieldMapOnHead(bool onHead)
+{
+    m_megOnHead = onHead;
+}
+
+//=============================================================================================================
+
 void SensorFieldMapper::computeNormRange()
 {
     m_megVmax = 0.0f;
@@ -503,53 +510,21 @@ void SensorFieldMapper::computeNormRange()
     if (!m_loaded || m_evoked.empty())
         return;
 
-    const int nTimes = static_cast<int>(m_evoked.data.cols());
-
-    // ── Helper: find peak-GFP time for a set of channels ───────────────
-    // GFP = sqrt(mean(V_i^2)).  We only need the argmax, so comparing
-    // the sum-of-squares is sufficient (avoids sqrt).
-    auto peakGfpTime = [&](const Eigen::VectorXi& pick) -> int {
-        if (pick.size() == 0 || nTimes == 0)
-            return 0;
-        int best = 0;
-        double bestSS = -1.0;
-        for (int t = 0; t < nTimes; ++t) {
-            double ss = 0.0;
-            for (int i = 0; i < pick.size(); ++i) {
-                double v = m_evoked.data(pick(i), t);
-                ss += v * v;
-            }
-            if (ss > bestSS) {
-                bestSS = ss;
-                best = t;
-            }
+    // The colour scale is symmetric, [-vmax, vmax], with vmax the largest magnitude the field reaches on its surface at
+    // any time: no time point is clipped, a time point keeps its colours while the time moves, and at the peak of the
+    // response vmax is MNE-Python's (plot_evoked_field takes the largest value of the field at the peak it shows)
+    const auto largestMagnitude = [this](const Eigen::MatrixXf& mapping, const Eigen::VectorXi& pick) {
+        Eigen::MatrixXf measured(pick.size(), m_evoked.data.cols());
+        for (Eigen::Index i = 0; i < pick.size(); ++i) {
+            measured.row(i) = m_evoked.data.row(pick(i)).cast<float>();
         }
-        return best;
+        return measured.size() > 0 ? (mapping * measured).cwiseAbs().maxCoeff() : 0.0f;
     };
-
-    // MEG: anchor vmax to the peak-GFP time point.
-    // MNE-Python's plot_field defaults to showing the evoked peak, so its
-    // vmax = max(|mapped|) is effectively computed at peak GFP.  Using
-    // abs so the symmetric range [-vmax, vmax] always covers both poles.
-    if (m_megMapping && m_megMapping->rows() > 0 && m_megPick.size() > 0) {
-        const int tPeak = peakGfpTime(m_megPick);
-        Eigen::VectorXf meas(m_megPick.size());
-        for (int i = 0; i < m_megPick.size(); ++i)
-            meas(i) = static_cast<float>(m_evoked.data(m_megPick(i), tPeak));
-
-        Eigen::VectorXf mapped = (*m_megMapping) * meas;
-        m_megVmax = mapped.cwiseAbs().maxCoeff();
+    if (m_megMapping && m_megMapping->rows() > 0 && m_megPick.size() > 0 && m_megMapping->cols() == m_megPick.size()) {
+        m_megVmax = largestMagnitude(*m_megMapping, m_megPick);
     }
-
-    // EEG: same strategy
-    if (m_eegMapping && m_eegMapping->rows() > 0 && m_eegPick.size() > 0) {
-        const int tPeak = peakGfpTime(m_eegPick);
-        Eigen::VectorXf meas(m_eegPick.size());
-        for (int i = 0; i < m_eegPick.size(); ++i)
-            meas(i) = static_cast<float>(m_evoked.data(m_eegPick(i), tPeak));
-
-        Eigen::VectorXf mapped = (*m_eegMapping) * meas;
-        m_eegVmax = mapped.cwiseAbs().maxCoeff();
+    if (m_eegMapping && m_eegMapping->rows() > 0 && m_eegPick.size() > 0 && m_eegMapping->cols() == m_eegPick.size()) {
+        m_eegVmax = largestMagnitude(*m_eegMapping, m_eegPick);
     }
 
     if (m_megVmax <= 0.0f)
@@ -600,8 +575,7 @@ void SensorFieldMapper::apply(
 
         Eigen::VectorXf mapped = (*mat) * meas;
 
-        // Use normalisation range (computed at the anchor time point,
-        // matching MNE-Python's plot_field vmax behaviour).
+        // The symmetric range of computeNormRange()
         const float maxAbs = globalMaxAbs;
 
         // Per-vertex ABGR colours
@@ -834,9 +808,9 @@ void SensorFieldMapper::updateContourSurfaces(
         csurf->setVisible(true);
     };
 
-    updateSurf("_neg", negBuf, Color{0, 0, 255, 200}, visible && !negBuf.verts.empty());
-    updateSurf("_zero", zeroBuf, Color{0, 0, 0, 220}, visible && !zeroBuf.verts.empty());
-    updateSurf("_pos", posBuf, Color{255, 0, 0, 200}, visible && !posBuf.verts.empty());
+    updateSurf("_neg", negBuf, Color{0, 0, 255}, visible && !negBuf.verts.empty());
+    updateSurf("_zero", zeroBuf, Color{0, 0, 0}, visible && !zeroBuf.verts.empty());
+    updateSurf("_pos", posBuf, Color{255, 0, 0}, visible && !posBuf.verts.empty());
 }
 
 } // namespace mne::viz

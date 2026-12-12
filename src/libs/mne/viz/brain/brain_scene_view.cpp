@@ -590,7 +590,8 @@ void BrainSceneView::insertNode(int id)
         case Kind::BEM: {
             const auto& bem = std::get<std::shared_ptr<const mne::BEMSurface>>(node.payload);
             auto surface = std::make_shared<BrainSurface>();
-            surface->fromBemSurface(*bem, m_tree->effectiveColor(id));
+            // The head carries the EEG field (and the MEG field on the scalp)
+            surface->fromBemSurface(*bem, m_tree->effectiveColor(id), bem->id == FIFFV_BEM_SURF_ID_HEAD ? SensorFieldMapper::kMinFieldVertices : 0);
             surface->setVisible(node.visible);
             // A known compartment is keyed by its BEM id, whatever the node is called, so that several surfaces named
             // alike do not replace each other and setBemVisible() reaches them
