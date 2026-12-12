@@ -311,6 +311,15 @@ def differences(want: Any, got: Any, pointer: str = "") -> List[str]:
     return [] if want == got else [f"{pointer or '/'} {describe(got)} instead of {describe(want)}"]
 
 
+def placement_warnings(log: Path, offset: int) -> List[str]:
+    """The [placement/...] warnings the application logged after @p offset, as failures."""
+    if not log.exists():
+        return []
+    with open(log, encoding="utf-8", errors="replace") as handle:
+        handle.seek(offset)
+        return [f"placement warning: {line.strip()}" for line in handle if PLACEMENT_TAG.search(line)]
+
+
 def data_missing(scenario: Dict[str, Any]) -> str:
     missing = [name for name in scenario.get("data", {}).get("requires", []) if not (REPO_ROOT / DATA_SETS[name]).exists()]
     missing += [path for path in scenario.get("data", {}).get("files", {}).values() if not (REPO_ROOT / path).exists()]
@@ -353,10 +362,7 @@ class ScenarioRun:
         report.seconds = time.monotonic() - started
         if "budget_s" in step and report.seconds > step["budget_s"]:
             report.failures.append(f"took {report.seconds:.1f} s, the budget is {step['budget_s']} s")
-        if log.exists():
-            with open(log, encoding="utf-8", errors="replace") as handle:
-                handle.seek(log_offset)
-                report.failures += [f"placement warning: {line.strip()}" for line in handle if PLACEMENT_TAG.search(line)]
+        report.failures += placement_warnings(log, log_offset)
         if result is None and report.failures:
             return report
         for expectation in expectations:
