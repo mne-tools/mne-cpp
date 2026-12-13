@@ -29,9 +29,9 @@ This gate checks, without building anything:
    tolerances go with a number or an oracle.
 
 With ``--registry <application>=<registry.json>`` (the output of ``<application> --registry-json``), as the replay
-runner calls it once the applications are built, it also checks that every command exists (and that a command an
-``error`` expectation names as ``withheld`` does not), that its parameters match the command's schema (placeholders
-replaced by a path) and that a job is waited for.
+runner calls it once the applications are built, it also checks that every command exists (the state command of an
+``until`` too, and that a command an ``error`` expectation names as ``withheld`` does not), that its parameters match
+the command's schema (placeholders replaced by a path) and that a job is waited for.
 
 Usage
 -----
@@ -248,6 +248,8 @@ def check_against_registry(where: str, step: Dict[str, Any], registry: Dict[str,
 
     problems: List[str] = []
     calls: List[Tuple[str, Dict[str, Any], str]] = [(step["command"], step.get("params", {}), "")]
+    if "until" in step:
+        calls.append((step["until"]["command"], step["until"].get("params", {}), ""))
     for expectation in step.get("expect", []):
         if expectation["kind"] == "error":
             calls.append((expectation.get("command", step["command"]), {}, "withheld" if expectation.get("withheld", False) else "error"))

@@ -23,6 +23,16 @@ command exactly. The runner checks every expectation of the step:
 - ``error``: invalid input gives the structured error with a hint and changes nothing;
 - ``budget_s``: the step, its job included, ends in time.
 
+A step with ``until`` polls a state command after its command until a value is reached (the end of a replay); its
+expectations then see that command's last result.
+
+MNE Scan has no tool of its own: its acquisition service is served by the consolidated tools of mne_mcp, and the
+gateway starts it with agents observing only (D23). The runner, standing in for the operator, starts the service
+itself with ``mne_scan --headless --control --grant-agents --window``: agents may act from the start, on simulated
+devices and file replays only (the service refuses hardware for its whole life), and the service draws its window
+without showing it, so ``ui.inspect`` and ``ui.screenshot`` work. Every command then runs through ``mne_command``
+(action ``run``) of mne_mcp, which reaches the running service, and the service ends with ``scan.quit``.
+
 It writes ``report.json`` and ``report.md`` with the screenshots to ``--out`` and fails when an expectation is not
 met. Scenarios whose data is missing are skipped and say so.
 
@@ -63,9 +73,15 @@ PLACEMENT_TAG = re.compile(r"\[placement/[a-z-]+\]")
 
 # The tool of mne_mcp per application of a scenario
 TOOLS = {"mne_analyze": "mne_app_analyze", "mne_inspect": "mne_app_inspect", "mne_browse": "mne_app_browse", "mne_anonymize": "mne_app_anonymize_gui", "mne_digitize": "mne_app_digitize", "mne_launcher": "mne_app_launcher"}
+# Applications served by a consolidated tool of mne_mcp, which the runner starts itself as the operator would
+CONSOLIDATED = {"mne_scan": "mne_command"}
+# How the runner starts them: MNE Scan's acquisition service letting agents act on simulated devices only, with its
+# window drawn offscreen for ui.inspect and ui.screenshot
+SERVICE_OPTIONS = {"mne_scan": ["--headless", "--control", "--grant-agents", "--window"]}
+SERVICE_QUIT = {"mne_scan": "scan.quit"}
 # The state of a profile of another application's core is that application's, e.g. MNE Inspect's of MNE Analyze;
 # MNE Launcher's is its list of installed components (its status fetches the manifest)
-STATE_COMMANDS = {"mne_inspect": "analyze.status", "mne_launcher": "launcher.list"}
+STATE_COMMANDS = {"mne_inspect": "analyze.status", "mne_launcher": "launcher.list", "mne_scan": "scan.status"}
 # How the applications name the coordinate frames of a placement
 FRAMES = {
     "mri_surface_ras": ("MRI (surface RAS)", "mri_surface_ras"),
@@ -138,8 +154,12 @@ class McpSession:
                 return message["result"]
 
     def call(self, tool: str, command: str, params: Dict[str, Any]) -> Dict[str, Any]:
-        """Run a command; return {"result": ...} or {"error": {"code", "message", "hint"}}."""
-        reply = self.request("tools/call", {"name": tool, "arguments": {"command": command, "params": params}})
+        """Run a command; return {"result": ...} or {"error": {"code", "message", "hint"}}. Through a consolidated tool
+        (mne_command) the command is its action "run"; the result is never shortened."""
+        arguments: Dict[str, Any] = {"command": command, "params": params, "detail": "full"}
+        if tool in CONSOLIDATED.values():
+            arguments["action"] = "run"
+        reply = self.request("tools/call", {"name": tool, "arguments": arguments})
         content = reply.get("structuredContent")
         if content is None:
             texts = [item.get("text", "") for item in reply.get("content", []) if item.get("type") == "text"]
@@ -154,6 +174,12 @@ class McpSession:
     def log_file(self, application: str) -> Path:
         return self.settings / "logs" / f"{application}_mcp.log"
 
+    def instances(self, application: str) -> List[Dict[str, Any]]:
+        """The running instances of an application that mne_mcp reaches."""
+        reply = self.request("tools/call", {"name": "mne_instances", "arguments": {"action": "list"}})
+        listed = ((reply.get("structuredContent") or {}).get("result") or {}).get("instances", [])
+        return [instance for instance in listed if instance.get("application") == application]
+
     def close(self) -> None:
         try:
             if self.process.stdin:
@@ -162,6 +188,53 @@ class McpSession:
         except subprocess.TimeoutExpired:
             self.process.kill()
         self.stderr.close()
+
+
+class Service:
+    """An application the runner starts itself, as its operator would (MNE Scan's acquisition service), with its output
+    in the log mne_mcp would give it; ended by its quit command, else by force."""
+
+    def __init__(self, program: Path, options: List[str], session: McpSession, application: str, environment: Dict[str, str], timeout_s: float) -> None:
+        self.application = application
+        log = session.log_file(application)
+        log.parent.mkdir(parents=True, exist_ok=True)
+        self.log = open(log, "w", encoding="utf-8")
+        variables = {**os.environ, "MNE_CPP_UPDATE_CHECK": "0", "MNE_CPP_SETTINGS_DIR": str(session.settings), **environment}
+        self.process = subprocess.Popen([str(program), *options], stdout=self.log, stderr=subprocess.STDOUT, env=variables)
+        deadline = time.monotonic() + timeout_s
+        while not session.instances(application):
+            if self.process.poll() is not None:
+                self.log.close()
+                raise RunnerError(f"{program.name} {' '.join(options)} ended ({self.process.returncode}) before it opened its control channel; see {log}")
+            if time.monotonic() > deadline:
+                self.stop(None)
+                raise RunnerError(f"{program.name} {' '.join(options)} opened no control channel in {timeout_s:.0f} s")
+            time.sleep(0.2)
+
+    def stop(self, quit_call: Optional[Any]) -> None:
+        """Asks the service to quit through @p quit_call, waits for it, ends it by force if it does not."""
+        if self.process.poll() is None:
+            if quit_call is None:
+                self.process.kill()
+            else:
+                try:
+                    quit_call()
+                except RunnerError:
+                    pass
+        try:
+            self.process.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            self.process.wait(timeout=30)
+        self.log.close()
+
+
+def find_program(bin_dir: Path, name: str) -> Optional[Path]:
+    """A program in the folder of the programs, also inside its macOS bundle."""
+    for candidate in (bin_dir / name, bin_dir / f"{name}.exe", bin_dir / f"{name}.app" / "Contents" / "MacOS" / name):
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 @dataclass
@@ -276,6 +349,9 @@ def check_placement(expectation: Dict[str, Any], result: Any, oracles: Dict[str,
 def check_ui(expectation: Dict[str, Any], inspected: Dict[str, Any]) -> List[str]:
     failures: List[str] = []
     state = inspected.get("state", {}) if isinstance(inspected, dict) else {}
+    if not isinstance(state, dict):
+        # MNE Scan's window names its step and side panel at the top, its "state" is the acquisition's
+        state = inspected
     if "step" in expectation and state.get("step") != expectation["step"]:
         failures.append(f"the window shows the step {describe(state.get('step'))}, expected {expectation['step']}")
     if "panel" in expectation and state.get("side_panel") != expectation["panel"]:
@@ -342,7 +418,7 @@ class ScenarioRun:
         self.out = out
         self.out_root = out_root
         self.application = scenario["application"]["name"]
-        self.tool = TOOLS[self.application]
+        self.tool = TOOLS.get(self.application) or CONSOLIDATED[self.application]
         self.oracles = {name: json.loads((REPO_ROOT / spec["file"]).read_text(encoding="utf-8")) for name, spec in scenario.get("oracles", {}).items()}
         self.data = scenario.get("data", {}).get("files", {})
         self.theme = scenario["application"].get("theme", "")
@@ -366,6 +442,8 @@ class ScenarioRun:
 
         started = time.monotonic()
         result = self.run_command(step, report)
+        if result is not None and "until" in step:
+            result = self.wait_until(step["until"], step.get("budget_s", 600) - (time.monotonic() - started), report)
         report.seconds = time.monotonic() - started
         if "budget_s" in step and report.seconds > step["budget_s"]:
             report.failures.append(f"took {report.seconds:.1f} s, the budget is {step['budget_s']} s")
@@ -396,6 +474,20 @@ class ScenarioRun:
         if status.get("state") != "done":
             report.failures.append(f"the job of {step['command']} is {status.get('state')}: {describe(status.get('error') or status.get('message'))}")
         return status.get("result")
+
+    def wait_until(self, until: Dict[str, Any], seconds: float, report: StepReport) -> Any:
+        """Polls until.command until the value at until.pointer equals until.equals, for at most @p seconds; returns
+        its last result, which the expectations of the step see."""
+        deadline = time.monotonic() + max(0.0, seconds)
+        while True:
+            polled = self.call(until["command"], until.get("params", {})).get("result")
+            found, value = resolve_pointer(polled, until["pointer"])
+            if found and value == until["equals"]:
+                return polled
+            if time.monotonic() >= deadline:
+                report.failures.append(f"{until['command']} {until['pointer']} is {describe(value) if found else 'missing'}, it did not become {describe(until['equals'])} in time")
+                return None
+            time.sleep(0.2)
 
     def check(self, expectation: Dict[str, Any], step: Dict[str, Any], result: Any, before: Dict[str, Any], report: StepReport) -> List[str]:
         kind = expectation["kind"]
@@ -498,8 +590,13 @@ def prepare_data(scenario: Dict[str, Any], bin_dir: Path, out: Path) -> StepRepo
 def run_scenario(path: Path, mcp: Path, out_root: Path, timeout_s: float) -> ScenarioReport:
     scenario = json.loads(path.read_text(encoding="utf-8"))
     report = ScenarioReport(scenario["id"], scenario["title"])
-    if scenario["application"]["name"] not in TOOLS:
-        report.skipped = f"the runner does not drive {scenario['application']['name']} yet"
+    application = scenario["application"]["name"]
+    if application not in TOOLS and application not in CONSOLIDATED:
+        report.skipped = f"the runner does not drive {application} yet"
+        return report
+    program = find_program(mcp.parent, application) if application in SERVICE_OPTIONS else None
+    if application in SERVICE_OPTIONS and program is None:
+        report.skipped = f"{application} is not in {mcp.parent}: build it with the applications"
         return report
     missing = data_missing(scenario)
     if missing:
@@ -516,10 +613,20 @@ def run_scenario(path: Path, mcp: Path, out_root: Path, timeout_s: float) -> Sce
     variables = substitute(scenario["application"].get("environment", {}), scenario.get("data", {}).get("files", {}), out)
     session = McpSession(mcp, work, out, timeout_s, variables)
     run = ScenarioRun(scenario, session, out, out_root)
+    service: Optional[Service] = None
     try:
-        for step in scenario["steps"]:
-            report.steps.append(run.run_step(step))
+        if program is not None:
+            options = [*SERVICE_OPTIONS[application], "--output", str(out), *scenario["application"].get("options", [])]
+            try:
+                service = Service(program, options, session, application, variables, 120.0)
+            except RunnerError as error:
+                report.steps.append(StepReport("start", f"Start {application}", " ".join(options), failures=[str(error)]))
+        if service is not None or program is None:
+            for step in scenario["steps"]:
+                report.steps.append(run.run_step(step))
     finally:
+        if service is not None:
+            service.stop(lambda: run.call(SERVICE_QUIT[application]))
         session.close()
         log = session.log_file(run.application)
         if log.exists():

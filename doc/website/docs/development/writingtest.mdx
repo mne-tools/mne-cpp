@@ -161,6 +161,14 @@ python3 scripts/quality/validate_workflow_scenarios.py --registry mne_analyze=an
 command exactly and checks its expectations; it writes `report.json` and `report.md` with the screenshots for the
 figure review. The `WorkflowScenarios` job of every Staging run does this and uploads the report as an artifact.
 
+A step with `until` polls a state command after its reference command until a value is reached within the step's
+budget (`{"command": "scan.status", "pointer": "/state", "equals": "stopped"}`, the end of a replay); its expectations
+see that command's last result. MNE Scan has no tool of its own in `mne_mcp`: the runner, standing in for the
+operator, starts its acquisition service itself with `mne_scan --headless --control --grant-agents --window`, so
+agents may act on simulated devices and file replays only (the service refuses hardware for its whole life, D23) and
+the window is drawn without being shown for `ui.inspect` and `ui.screenshot`; every command then runs through
+`mne_command` (action `run`), and `scan.quit` ends the service. The agent runner leaves MNE Scan's scenarios out.
+
 ```bash
 python3 scripts/workflows/run_scenarios.py --bin out/Release/bin --out build/workflows --scenario mne-analyze/dipole-fitting
 ```

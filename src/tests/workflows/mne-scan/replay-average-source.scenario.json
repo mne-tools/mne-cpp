@@ -1,0 +1,140 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-scan/replay-average-source",
+  "title": "Replay the sample data in MNE Scan, average the auditory responses and localize them",
+  "description": "MNE Scan (T23.4) replays sample_audvis_raw.fif through its file replay device as fast as the setup computes (scan_sample_inverse.mna): SSP projections, the averages of the left auditory tones as mne.Epochs averages them, and their dSPM with the MEG inverse operator of the sample data (its forward solution and noise covariance with loose 0.2 and depth 0.8, as sample_audvis-meg-oct-6-meg-inv.fif was made). The number of epochs, the peak channels and values of the averages and the dSPM peak (value, vertex, aparc label and position on the superior temporal gyrus) equal MNE-Python's (test_scan_replay, make_replay_oracle.py). The service refuses hardware while agents act on its simulations.",
+  "application": {
+    "name": "mne_scan",
+    "theme": "light",
+    "size": [1440, 900]
+  },
+  "data": {
+    "requires": ["MNE-sample-data"],
+    "files": {
+      "raw": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif",
+      "forward": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-fwd.fif",
+      "covariance": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif",
+      "setup": "resources/mne_scan/setups/scan_sample_inverse.mna"
+    }
+  },
+  "oracles": {
+    "replay": {
+      "file": "src/tests/test_scan_replay/data/replay_oracle.json",
+      "generator": "src/tests/test_scan_replay/data/make_replay_oracle.py",
+      "mne_python": "1.11.0"
+    }
+  },
+  "agent": {
+    "goal": "Replay the MNE sample recording as if it were acquired, average the responses to the tones in the left ear and see where the brain responds to them about 100 ms after the tone, with the inverse operator of the sample subject."
+  },
+  "steps": [
+    {
+      "id": "open",
+      "goal": "Open the setup that replays the sample recording into averages and source estimates",
+      "command": "setup.load",
+      "params": {"file": "${data:setup}"},
+      "budget_s": 120,
+      "expect": [
+        {"kind": "value", "pointer": "/setup", "equals": "scan_sample_inverse"},
+        {"kind": "value", "pointer": "/sources", "length": 1},
+        {
+          "kind": "error",
+          "params": {"file": "${data:setup}", "uri": "brainamp://"},
+          "code": "simulation_only",
+          "hint_contains": "--grant-agents"
+        }
+      ]
+    },
+    {
+      "id": "replay",
+      "goal": "Replay the whole recording and wait until it has been processed",
+      "command": "scan.start",
+      "until": {"command": "scan.status", "pointer": "/state", "equals": "stopped"},
+      "budget_s": 600,
+      "expect": [
+        {"kind": "value", "pointer": "/state", "equals": "stopped"},
+        {"kind": "value", "pointer": "/run/samples", "min": 166800},
+        {"kind": "value", "pointer": "/run/lost", "equals": 0}
+      ]
+    },
+    {
+      "id": "views",
+      "goal": "Go to the Record step, where the traces, the averages, the field map and the cortex are shown",
+      "command": "ui.invoke",
+      "params": {"command": "step.record"},
+      "budget_s": 60,
+      "expect": [
+        {"kind": "value", "pointer": "/step", "equals": "record"},
+        {"kind": "ui", "step": "record", "tiles_visible": ["raw", "evoked_0", "topo", "sources"]}
+      ]
+    },
+    {
+      "id": "averages",
+      "goal": "Look at the averaged responses to the left-ear tones and where they peak",
+      "command": "observe.result",
+      "params": {"node": "average", "name": "evoked"},
+      "budget_s": 60,
+      "expect": [
+        {"kind": "value", "pointer": "/summary/responses/0/comment", "equals": "1"},
+        {"kind": "value", "pointer": "/summary/responses/0/nave", "equals": {"oracle": "replay:/evoked/nave"}},
+        {"kind": "value", "pointer": "/summary/responses/0/samples", "equals": {"oracle": "replay:/evoked/samples"}},
+        {"kind": "value", "pointer": "/summary/responses/0/peaks/grad/channel", "equals": {"oracle": "replay:/evoked/peaks/grad/channel"}},
+        {"kind": "value", "pointer": "/summary/responses/0/peaks/grad/time", "equals": {"oracle": "replay:/evoked/peaks/grad/time"}, "abs_tol": 1e-6},
+        {"kind": "value", "pointer": "/summary/responses/0/peaks/grad/value", "equals": {"oracle": "replay:/evoked/peaks/grad/value"}, "rel_tol": 1e-6},
+        {"kind": "value", "pointer": "/summary/responses/0/peaks/mag/channel", "equals": {"oracle": "replay:/evoked/peaks/mag/channel"}},
+        {"kind": "value", "pointer": "/summary/responses/0/peaks/mag/value", "equals": {"oracle": "replay:/evoked/peaks/mag/value"}, "rel_tol": 1e-6},
+        {"kind": "value", "pointer": "/summary/responses/0/peaks/eeg/channel", "equals": {"oracle": "replay:/evoked/peaks/eeg/channel"}},
+        {"kind": "value", "pointer": "/summary/responses/0/peaks/eeg/value", "equals": {"oracle": "replay:/evoked/peaks/eeg/value"}, "rel_tol": 1e-6},
+        {"kind": "ui", "step": "record", "tiles_visible": ["evoked_0", "topo"]},
+        {
+          "kind": "screenshot",
+          "name": "replay-averages",
+          "tile": "evoked_0",
+          "expected_anatomy": "Butterfly of the left auditory average (55 epochs): the N100m between 80 and 100 ms, largest on the temporal gradiometers (MEG 1332 over the right temporal lobe at 85 ms)"
+        },
+        {
+          "kind": "screenshot",
+          "name": "replay-field-map",
+          "tile": "topo",
+          "expected_anatomy": "Field map of the magnetometers of the left auditory average at its peak (about 90 ms): a dipolar pattern over each temporal lobe, nose up"
+        }
+      ]
+    },
+    {
+      "id": "source",
+      "goal": "See where on the cortex the averaged response comes from about 100 ms after the tone",
+      "command": "observe.result",
+      "params": {"node": "inverse", "name": "evoked_estimate"},
+      "budget_s": 120,
+      "expect": [
+        {"kind": "value", "pointer": "/summary/nave", "equals": {"oracle": "replay:/evoked/nave"}},
+        {"kind": "value", "pointer": "/summary/method", "equals": "dSPM"},
+        {
+          "kind": "placement",
+          "pointer": "/summary/peak",
+          "frame": "mri_surface_ras",
+          "hemisphere": "lh",
+          "vertex": {"oracle": "replay:/dspm/inverse_file/peak/vertex"},
+          "label": {"oracle": "replay:/dspm/inverse_file/peak/label"},
+          "position_mm": {"oracle": "replay:/dspm/inverse_file/peak/position_mm"},
+          "position_tol_mm": 0.01
+        },
+        {"kind": "value", "pointer": "/summary/peak/value", "equals": {"oracle": "replay:/dspm/inverse_file/peak/value"}, "rel_tol": 1e-4},
+        {"kind": "value", "pointer": "/summary/peak/label", "equals": "superiortemporal-lh"},
+        {"kind": "ui", "tiles_visible": ["sources"]},
+        {
+          "kind": "screenshot",
+          "name": "replay-dspm",
+          "tile": "sources",
+          "expected_anatomy": "dSPM of the left auditory average at 101.6 ms on the inflated left hemisphere of the sample subject seen from the side (frontal lobe to the left, temporal lobe below the Sylvian fissure), strongest on the superior temporal gyrus around Heschl's gyrus (vertex 70819, superiortemporal-lh), nothing outside the temporal lobe and the Sylvian fissure"
+        },
+        {
+          "kind": "screenshot",
+          "name": "replay-window",
+          "expected_anatomy": "MNE Scan after the replay: the traces of the sample recording, the left auditory average, its field map over the helmet and its dSPM on the cortex with the auditory cortex active"
+        }
+      ]
+    }
+  ]
+}

@@ -138,6 +138,29 @@
       ]
     },
     {
+      "id": "wait-fit",
+      "goal": "Wait until the head position is fitted with the digitized coils",
+      "command": "scan.status",
+      "until": {
+        "command": "scan.status",
+        "pointer": "/digitization/fitted",
+        "equals": true
+      },
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/digitization/hpi_fit",
+          "equals": true
+        },
+        {
+          "kind": "value",
+          "pointer": "/digitization/complete",
+          "equals": true
+        }
+      ]
+    },
+    {
       "id": "fit",
       "goal": "See that the head position is fitted from the four coils",
       "command": "observe.result",

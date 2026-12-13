@@ -128,6 +128,18 @@
         "command": {"description": "The reference command of the registry.", "type": "string", "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$"},
         "params": {"type": "object"},
         "wait": {"description": "For a job: wait for it (app.job) and check the expectations against its result.", "type": "boolean"},
+        "until": {
+          "description": "After the command, poll a state command until a value of its result is reached within the step's budget, e.g. the end of a replay; the expectations see the state command's last result.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["command", "pointer", "equals"],
+          "properties": {
+            "command": {"description": "The state command of the registry, e.g. scan.status.", "type": "string", "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$"},
+            "params": {"description": "Its parameters.", "type": "object"},
+            "pointer": {"$ref": "#/$defs/pointer"},
+            "equals": {"oneOf": [{"type": "number"}, {"type": "string"}, {"type": "boolean"}]}
+          }
+        },
         "budget_s": {"description": "Time budget of the step, s, including the job.", "type": "number", "exclusiveMinimum": 0},
         "expect": {"type": "array", "items": {"$ref": "#/$defs/expectation"}}
       }

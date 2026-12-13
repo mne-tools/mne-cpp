@@ -228,6 +228,21 @@ class TestScenarios(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("is a job; set \"wait\": true", output)
 
+    def test_until_names_a_state_command_of_the_registry(self) -> None:
+        """A step that waits polls a command of the registry; the schema wants its pointer and value."""
+        scenario = copy.deepcopy(SCENARIO)
+        scenario["steps"][0]["until"] = {"command": "analyze.status", "pointer": "/state", "equals": "ready"}
+        code, output = self.run_validator(scenario, registry=True)
+        self.assertEqual(code, 0, output)
+        scenario["steps"][0]["until"]["command"] = "analyze.state"
+        code, output = self.run_validator(scenario, registry=True)
+        self.assertEqual(code, 1)
+        self.assertIn("'analyze.state' is no command of the registry", output)
+        del scenario["steps"][0]["until"]["equals"]
+        code, output = self.run_validator(scenario)
+        self.assertEqual(code, 1)
+        self.assertIn("'equals' is a required property", output)
+
     def test_id_follows_the_file(self) -> None:
         code, output = self.run_validator(SCENARIO, name="other")
         self.assertEqual(code, 1)

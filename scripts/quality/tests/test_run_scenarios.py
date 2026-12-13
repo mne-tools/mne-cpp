@@ -61,6 +61,12 @@ class TestChecks(unittest.TestCase):
         failures = runner.check_ui({"step": "results", "tiles_visible": ["mri"]}, inspected)
         self.assertEqual(len(failures), 2)
 
+    def test_ui_of_the_scan_window(self) -> None:
+        """MNE Scan's window names its step and side panel at the top; its "state" is the acquisition's."""
+        inspected = {"state": "stopped", "step": "record", "side_panel": "", "tiles": [{"id": "sources"}]}
+        self.assertEqual(runner.check_ui({"step": "record", "panel": "", "tiles_visible": ["sources"]}, inspected), [])
+        self.assertEqual(len(runner.check_ui({"step": "check"}, inspected)), 1)
+
     def test_comparable_ignores_volatile_and_named_pointers(self) -> None:
         before = {"step": "results", "job": {"seconds": 1}, "labels": None}
         after = {"step": "labels", "job": {"seconds": 9}, "labels": None}
@@ -104,6 +110,87 @@ class TestChecks(unittest.TestCase):
         value = runner.substitute({"file": "${out}/a.fif", "raw": "${data:raw}"}, {"raw": "resources/data/x.fif"}, out)
         self.assertEqual(value["file"], "/tmp/out/a.fif")
         self.assertEqual(value["raw"], str(runner.REPO_ROOT / "resources/data/x.fif"))
+
+
+
+class FakeSession:
+    """What the runner asks of mne_mcp: the calls are recorded, the states and instances come from lists."""
+
+    def __init__(self, folder: Path, states: list, instances: list) -> None:
+        self.settings = folder / "settings"
+        self.calls: list = []
+        self.states = states
+        self.listed = instances
+
+    def call(self, tool: str, command: str, params: dict) -> dict:
+        self.calls.append((tool, command, params))
+        return {"result": self.states.pop(0) if len(self.states) > 1 else self.states[0]}
+
+    def log_file(self, application: str) -> Path:
+        return self.settings / "logs" / f"{application}_mcp.log"
+
+    def instances(self, application: str) -> list:
+        return self.listed.pop(0) if len(self.listed) > 1 else self.listed[0]
+
+
+class TestScan(unittest.TestCase):
+    """MNE Scan: the consolidated tool, the service the runner starts as the operator, steps that wait."""
+
+    def test_commands_run_through_the_consolidated_tool(self) -> None:
+        session = object.__new__(runner.McpSession)
+        sent: list = []
+        session.request = lambda method, params: sent.append(params) or {"structuredContent": {"result": {"state": "ready"}}}  # type: ignore[method-assign]
+        self.assertEqual(session.call("mne_command", "scan.status", {}), {"result": {"state": "ready"}})
+        self.assertEqual(sent[-1], {"name": "mne_command", "arguments": {"command": "scan.status", "params": {}, "detail": "full", "action": "run"}})
+        session.call("mne_app_analyze", "analyze.status", {"x": 1})
+        self.assertEqual(sent[-1]["arguments"], {"command": "analyze.status", "params": {"x": 1}, "detail": "full"})
+        scenario = {"application": {"name": "mne_scan"}, "steps": []}
+        with tempfile.TemporaryDirectory() as folder:
+            run = runner.ScenarioRun(scenario, FakeSession(Path(folder), [{}], [[]]), Path(folder), Path(folder))
+        self.assertEqual((run.tool, run.state_command), ("mne_command", "scan.status"))
+
+    def test_a_step_waits_until_the_replay_ends(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            session = FakeSession(Path(folder), [{"state": "running"}, {"state": "running"}, {"state": "stopped"}], [[]])
+            run = runner.ScenarioRun({"application": {"name": "mne_scan"}, "steps": []}, session, Path(folder), Path(folder))
+            report = run.run_step({"id": "replay", "goal": "Replay it", "command": "scan.start", "budget_s": 30,
+                                   "until": {"command": "scan.status", "pointer": "/state", "equals": "stopped"},
+                                   "expect": [{"kind": "value", "pointer": "/state", "equals": "stopped"}]})
+            self.assertEqual(report.failures, [])
+            self.assertEqual([call[1] for call in session.calls], ["scan.start", "scan.status", "scan.status"])
+            stuck = runner.ScenarioRun({"application": {"name": "mne_scan"}, "steps": []}, FakeSession(Path(folder), [{"state": "running"}], [[]]), Path(folder), Path(folder))
+            report = stuck.run_step({"id": "replay", "goal": "Replay it", "command": "scan.start", "budget_s": 0.1,
+                                     "until": {"command": "scan.status", "pointer": "/state", "equals": "stopped"}})
+            self.assertIn('scan.status /state is "running", it did not become "stopped" in time', report.failures[0])
+
+    def test_the_runner_starts_and_quits_the_service(self) -> None:
+        if os.name == "nt":
+            return
+        with tempfile.TemporaryDirectory() as folder:
+            bin_dir = Path(folder) / "bin"
+            (bin_dir / "mne_scan.app" / "Contents" / "MacOS").mkdir(parents=True)
+            self.assertIsNone(runner.find_program(bin_dir, "mne_scan"))
+            program = bin_dir / "mne_scan.app" / "Contents" / "MacOS" / "mne_scan"
+            program.symlink_to(sys.executable)
+            self.assertEqual(runner.find_program(bin_dir, "mne_scan"), program)
+            # A service that opens its control channel and ends when asked to quit
+            session = FakeSession(Path(folder), [{}], [[], [{"application": "mne_scan"}]])
+            service = runner.Service(program, ["-c", "print('serving', flush=True); import time; time.sleep(60)"], session, "mne_scan", {}, 30.0)
+            service.stop(lambda: service.process.terminate())
+            self.assertIsNotNone(service.process.returncode)
+            self.assertTrue(session.log_file("mne_scan").is_file())
+            # One that ends before, and one that never opens it
+            ended = FakeSession(Path(folder), [{}], [[]])
+            with self.assertRaisesRegex(runner.RunnerError, "ended \\(4\\) before it opened its control channel"):
+                runner.Service(program, ["-c", "import sys; sys.exit(4)"], ended, "mne_scan", {}, 30.0)
+            with self.assertRaisesRegex(runner.RunnerError, "opened no control channel in 0 s"):
+                runner.Service(program, ["-c", "import time; time.sleep(60)"], ended, "mne_scan", {}, 0.5)
+
+    def test_a_scan_scenario_needs_mne_scan(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            mcp = Path(folder) / "mne_mcp"
+            report = runner.run_scenario(runner.SCENARIO_DIR / "mne-scan" / "replay-average-source.scenario.json", mcp, Path(folder), 10.0)
+            self.assertIn("mne_scan is not in", report.skipped)
 
 
 if __name__ == "__main__":
