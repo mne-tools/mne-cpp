@@ -191,6 +191,7 @@ public:
     void startsADetachedProgram();
     void reportsAMissingDetachedProgram();
     void knowsWhichProcessesRun();
+    void listsTheRunningProgramsWithTheirExecutables();
     void terminatesAProcess();
     void findsTheSettingsFolder();
     void opensOnlyAPathThatExists();
@@ -468,6 +469,33 @@ void TestBaseProcess::knowsWhichProcessesRun()
 
 //=============================================================================================================
 
+void TestBaseProcess::listsTheRunningProgramsWithTheirExecutables()
+{
+#ifdef __EMSCRIPTEN__
+    MNE_SKIP("No processes in WebAssembly");
+#else
+    const auto runs_from = [](std::int64_t pid) {
+        std::filesystem::path executable;
+        for (const RunningProcess& process : running_processes()) {
+            if (process.pid == pid) {
+                executable = process.executable;
+            }
+        }
+        return executable;
+    };
+    std::error_code ec;
+    MNE_VERIFY(std::filesystem::equivalent(runs_from(current_process_id()), self(), ec));
+    const auto pid = start_detached_process(self(), std::vector<std::string>{std::string(kChild), "sleep"});
+    MNE_VERIFY2(pid, pid ? "" : pid.error().what());
+    MNE_TRY_VERIFY(std::filesystem::equivalent(runs_from(*pid), self(), ec));
+    MNE_VERIFY(terminate_process(*pid, true));
+    MNE_TRY_VERIFY_WITH_TIMEOUT(!process_running(*pid), 20000);
+    MNE_VERIFY(runs_from(*pid).empty());
+#endif
+}
+
+//=============================================================================================================
+
 void TestBaseProcess::terminatesAProcess()
 {
 #ifdef __EMSCRIPTEN__
@@ -611,7 +639,7 @@ int main(int argc, char* argv[])
     if (argc > 1 && std::string_view(argv[1]) == kChild)
         return child(argc, argv);
     using MneTestSuite = TestBaseProcess;
-    return mne::test::run<TestBaseProcess>("TestBaseProcess", {MNE_TEST(capturesBothStreamsAndTheExitCode), MNE_TEST(passesArgumentsVerbatim), MNE_TEST(setsEnvironmentAndWorkingDirectory), MNE_TEST(removesEnvironmentVariables), MNE_TEST(reportsTheProcessId), MNE_TEST(streamsOutputToTheCallback), MNE_TEST(killsAProgramThatTimesOut), MNE_TEST(killsAProgramThatIsCancelled), MNE_TEST(reportsAMissingProgram), MNE_TEST(reportsACrash), MNE_TEST(writesTheStandardInput), MNE_TEST(startsADetachedProgram), MNE_TEST(reportsAMissingDetachedProgram), MNE_TEST(knowsWhichProcessesRun), MNE_TEST(terminatesAProcess), MNE_TEST(findsTheSettingsFolder), MNE_TEST(opensOnlyAPathThatExists), MNE_TEST(describesTheHostLikeQSysInfo), MNE_TEST(measuresThePeakMemory), MNE_TEST(listsTheHardwareAddressesTheSystemReports)}, argc, argv);
+    return mne::test::run<TestBaseProcess>("TestBaseProcess", {MNE_TEST(capturesBothStreamsAndTheExitCode), MNE_TEST(passesArgumentsVerbatim), MNE_TEST(setsEnvironmentAndWorkingDirectory), MNE_TEST(removesEnvironmentVariables), MNE_TEST(reportsTheProcessId), MNE_TEST(streamsOutputToTheCallback), MNE_TEST(killsAProgramThatTimesOut), MNE_TEST(killsAProgramThatIsCancelled), MNE_TEST(reportsAMissingProgram), MNE_TEST(reportsACrash), MNE_TEST(writesTheStandardInput), MNE_TEST(startsADetachedProgram), MNE_TEST(reportsAMissingDetachedProgram), MNE_TEST(knowsWhichProcessesRun), MNE_TEST(listsTheRunningProgramsWithTheirExecutables), MNE_TEST(terminatesAProcess), MNE_TEST(findsTheSettingsFolder), MNE_TEST(opensOnlyAPathThatExists), MNE_TEST(describesTheHostLikeQSysInfo), MNE_TEST(measuresThePeakMemory), MNE_TEST(listsTheHardwareAddressesTheSystemReports)}, argc, argv);
 }
 
 //=============================================================================================================

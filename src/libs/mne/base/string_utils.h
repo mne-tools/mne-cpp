@@ -152,6 +152,15 @@ BASESHARED_EXPORT bool is_utf8(std::string_view text);
 BASESHARED_EXPORT std::string to_hex(std::span<const std::byte> data);
 
 /**
+ * @param[in] hex   Hex digits, two per byte, in upper or lower case.
+ *
+ * @return The bytes, or nothing if @p hex has an odd length or another character.
+ *
+ * @since 3.0.0
+ */
+BASESHARED_EXPORT std::optional<std::vector<std::byte>> from_hex(std::string_view hex);
+
+/**
  * @param[in] data   Any bytes.
  * @param[in] url    Whether to use the URL-safe alphabet without padding (RFC 4648 section 5).
  *

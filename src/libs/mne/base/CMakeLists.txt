@@ -59,6 +59,7 @@ set(SOURCES
   command_line.cpp
   cycle_clock.cpp
   duration_histogram.cpp
+  ed25519.cpp
   json.cpp
   json_stream_parser.cpp
   xml.cpp
@@ -66,8 +67,10 @@ set(SOURCES
   process.cpp
   raster_image.cpp
   sha256.cpp
+  sha512.cpp
   shared_memory.cpp
   string_utils.cpp
+  tar_archive.cpp
   temporary_directory.cpp
   thread_pool.cpp
 )
@@ -83,6 +86,7 @@ set(HEADERS
   command_line.h
   cycle_clock.h
   duration_histogram.h
+  ed25519.h
   denormal_flush.h
   json.h
   json_stream_parser.h
@@ -95,9 +99,11 @@ set(HEADERS
   raster_image.h
   realtime.h
   sha256.h
+  sha512.h
   shared_memory.h
   string_utils.h
   strong_index.h
+  tar_archive.h
   temporary_directory.h
   thread_pool.h
 )

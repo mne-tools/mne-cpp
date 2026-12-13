@@ -597,6 +597,9 @@
       "test_base_command_line": {
         "qt_free": true
       },
+      "test_base_ed25519": {
+        "qt_free": true
+      },
       "test_base_json": {
         "qt_free": true
       },
@@ -622,6 +625,9 @@
         "qt_free": true
       },
       "test_base_string_utils": {
+        "qt_free": true
+      },
+      "test_base_tar_archive": {
         "qt_free": true
       },
       "test_base_strong_index": {
