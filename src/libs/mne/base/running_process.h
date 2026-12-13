@@ -7,7 +7,8 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    RunningProcess and running_processes(): the processes of this computer and their executables.
+ * @brief    RunningProcess and running_processes(): the processes of this computer and their executables;
+ *           process_cpu_time(): the CPU time a process used.
  */
 
 #ifndef BASE_RUNNING_PROCESS_H
@@ -23,8 +24,10 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <vector>
 
 //=============================================================================================================
@@ -57,6 +60,20 @@ struct BASESHARED_EXPORT RunningProcess
  * @since 3.0.0
  */
 BASESHARED_EXPORT std::vector<RunningProcess> running_processes();
+
+//=============================================================================================================
+/**
+ * The CPU time, user and system, a process used since it started: of this process or another of the same user
+ * (proc_pidinfo on macOS, /proc/\<pid\>/stat on Linux, GetProcessTimes on Windows). Tests use it to see that a
+ * program sleeps while it waits (MNE Launcher's background process).
+ *
+ * @param[in] pid   The process.
+ *
+ * @return Its CPU time; nothing if the process is not there or not readable (and in WebAssembly).
+ *
+ * @since 3.0.0
+ */
+BASESHARED_EXPORT std::optional<std::chrono::microseconds> process_cpu_time(std::int64_t pid);
 
 } // namespace mne
 

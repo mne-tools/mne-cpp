@@ -489,9 +489,24 @@ void TestBaseProcess::listsTheRunningProgramsWithTheirExecutables()
     const auto pid = start_detached_process(self(), std::vector<std::string>{std::string(kChild), "sleep"});
     MNE_VERIFY2(pid, pid ? "" : pid.error().what());
     MNE_TRY_VERIFY(std::filesystem::equivalent(runs_from(*pid), self(), ec));
+    // The CPU time: a sleeping child uses next to none; this process uses some when it works
+    const std::optional<std::chrono::microseconds> sleeping = process_cpu_time(*pid);
+    MNE_VERIFY(sleeping.has_value());
+    const std::optional<std::chrono::microseconds> before = process_cpu_time(current_process_id());
+    MNE_VERIFY(before.has_value());
+    volatile double sink = 0.0;
+    for (const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(200); std::chrono::steady_clock::now() < until;) {
+        for (int i = 0; i < 10000; ++i) {
+            sink = sink + std::sqrt(static_cast<double>(i));
+        }
+    }
+    const std::optional<std::chrono::microseconds> after = process_cpu_time(current_process_id());
+    MNE_VERIFY(after.has_value() && *after > *before);
     MNE_VERIFY(terminate_process(*pid, true));
     MNE_TRY_VERIFY_WITH_TIMEOUT(!process_running(*pid), 20000);
     MNE_VERIFY(runs_from(*pid).empty());
+    MNE_VERIFY(!process_cpu_time(0).has_value());
+    MNE_VERIFY(!process_cpu_time(*pid).has_value());
 #endif
 }
 
