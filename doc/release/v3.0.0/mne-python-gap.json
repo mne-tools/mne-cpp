@@ -9,17 +9,17 @@
   "summary": {
     "total": 443,
     "by_status": {
-      "implemented": 196,
-      "partial": 94,
-      "missing": 145,
+      "implemented": 194,
+      "partial": 93,
+      "missing": 148,
       "not-applicable": 8
     },
     "equivalent": 115,
     "by_domain": {
       "io": {
-        "implemented": 18,
+        "implemented": 17,
         "partial": 2,
-        "missing": 39,
+        "missing": 40,
         "not-applicable": 0,
         "equivalent": 7
       },
@@ -51,9 +51,9 @@
         "equivalent": 8
       },
       "epochs": {
-        "implemented": 13,
+        "implemented": 12,
         "partial": 2,
-        "missing": 1,
+        "missing": 2,
         "not-applicable": 0,
         "equivalent": 10
       },
@@ -73,8 +73,8 @@
       },
       "inverse": {
         "implemented": 31,
-        "partial": 14,
-        "missing": 15,
+        "partial": 13,
+        "missing": 16,
         "not-applicable": 0,
         "equivalent": 19
       },
@@ -131,21 +131,9 @@
       }
     },
     "denominator_excludes_not_applicable": 435,
-    "parity_percent": 55.9
+    "parity_percent": 55.3
   },
   "apis": [
-    {
-      "python": "mne.concatenate_raws",
-      "name": "concatenate_raws",
-      "submodule": "(top-level)",
-      "kind": "function",
-      "domain": "io",
-      "status": "implemented",
-      "mne_cpp": "Raw concatenation",
-      "note": "",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
     {
       "python": "mne.io.BaseRaw",
       "name": "BaseRaw",
@@ -371,6 +359,18 @@
       "status": "partial",
       "mne_cpp": "read_raw",
       "note": "dispatch by extension to read_raw_fif (.fif), read_raw_edf (.edf), read_raw_bdf (.bdf) and read_raw_brainvision (.vhdr, .ahdr); the other formats of mne.io are not ported",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
+      "python": "mne.concatenate_raws",
+      "name": "concatenate_raws",
+      "submodule": "(top-level)",
+      "kind": "function",
+      "domain": "io",
+      "status": "missing",
+      "mne_cpp": "",
+      "note": "no API joins recordings end to end",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -2715,18 +2715,6 @@
       "equivalence": "equivalent"
     },
     {
-      "python": "mne.read_epochs",
-      "name": "read_epochs",
-      "submodule": "(top-level)",
-      "kind": "function",
-      "domain": "epochs",
-      "status": "implemented",
-      "mne_cpp": "Epochs",
-      "note": "",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
       "python": "mne.read_events",
       "name": "read_events",
       "submodule": "(top-level)",
@@ -2783,6 +2771,18 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "Elekta acquisition-parameter parser not ported",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
+      "python": "mne.read_epochs",
+      "name": "read_epochs",
+      "submodule": "(top-level)",
+      "kind": "function",
+      "domain": "epochs",
+      "status": "missing",
+      "mne_cpp": "",
+      "note": "no reader of -epo.fif files; Epochs::readEpochs cuts epochs from raw data",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -3699,18 +3699,6 @@
       "equivalence": ""
     },
     {
-      "python": "mne.grade_to_tris",
-      "name": "grade_to_tris",
-      "submodule": "(top-level)",
-      "kind": "function",
-      "domain": "inverse",
-      "status": "partial",
-      "mne_cpp": "generateIcoVertices",
-      "note": "ico vertices only (file-private); no triangles returned",
-      "evidence": "parity-record",
-      "equivalence": ""
-    },
-    {
       "python": "mne.inverse_sparse.gamma_map",
       "name": "gamma_map",
       "submodule": "inverse_sparse",
@@ -3899,6 +3887,18 @@
       "status": "missing",
       "mne_cpp": "",
       "note": "Beamformer has no I/O",
+      "evidence": "parity-record",
+      "equivalence": ""
+    },
+    {
+      "python": "mne.grade_to_tris",
+      "name": "grade_to_tris",
+      "submodule": "(top-level)",
+      "kind": "function",
+      "domain": "inverse",
+      "status": "missing",
+      "mne_cpp": "",
+      "note": "the icosahedron triangles are file-private (generateIcoVertices); no API returns them",
       "evidence": "parity-record",
       "equivalence": ""
     },

@@ -8,11 +8,11 @@
 ## Summary
 
 - **Total public MNE-Python APIs inventoried:** 443
-- Implemented: **196**, of which **115** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
-- Partial: **94**
-- Missing: **145**
+- Implemented: **194**, of which **115** cross-validated against embedded MNE-Python values (`equivalent`/`exceeds`)
+- Partial: **93**
+- Missing: **148**
 - Not-applicable: **8**
-- **Parity** (implemented + ½·partial, excluding not-applicable): **55.9%** of 435 in-scope APIs
+- **Parity** (implemented + ½·partial, excluding not-applicable): **55.3%** of 435 in-scope APIs
 
 Every parity figure exposes its denominator (in-scope = implemented + partial + missing; not-applicable excluded) and the pinned reference version.
 
@@ -20,14 +20,14 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 | Domain | Implemented | of which equivalent | Partial | Missing | N/A | Total |
 |---|---:|---:|---:|---:|---:|---:|
-| I/O & Readers | 18 | 7 | 2 | 39 | 0 | 59 |
+| I/O & Readers | 17 | 7 | 2 | 40 | 0 | 59 |
 | Core Data Containers | 40 | 25 | 14 | 4 | 3 | 61 |
 | Preprocessing & Artifacts | 16 | 8 | 9 | 17 | 1 | 43 |
 | Channels & Montages | 15 | 8 | 10 | 16 | 1 | 42 |
-| Epochs & Evoked | 13 | 10 | 2 | 1 | 0 | 16 |
+| Epochs & Evoked | 12 | 10 | 2 | 2 | 0 | 16 |
 | Covariance & Whitening | 6 | 2 | 1 | 0 | 0 | 7 |
 | Forward Modelling | 25 | 17 | 9 | 1 | 0 | 35 |
-| Inverse & Source Estimation | 31 | 19 | 14 | 15 | 0 | 60 |
+| Inverse & Source Estimation | 31 | 19 | 13 | 16 | 0 | 60 |
 | Source Space & Morphing | 15 | 6 | 4 | 8 | 0 | 27 |
 | Time-Frequency | 2 | 2 | 22 | 17 | 0 | 41 |
 | Decoding & Machine Learning | 4 | 0 | 4 | 14 | 2 | 24 |
@@ -44,6 +44,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 |---|---|---|---|
 | `mne.io.get_channel_type_constants` | partial | FIFFV_MEG_CH | macros only; no name→constants map |
 | `mne.io.read_raw` | partial | read_raw | dispatch by extension to read_raw_fif (.fif), read_raw_edf (.edf), read_raw_bdf (.bdf) and read_raw_brainvision (.vhdr, .ahdr); the other formats of mne.io are not ported |
+| `mne.concatenate_raws` | missing | — | no API joins recordings end to end |
 | `mne.export.export_epochs` | missing | — | only mne_epochs2mat (.mat output) |
 | `mne.export.export_evokeds` | missing | — |  |
 | `mne.export.export_evokeds_mff` | missing | — | EGI-MFF evoked export not ported |
@@ -176,6 +177,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.BaseEpochs` | partial | mne::Epochs | no crop/resample/save/metadata |
 | `mne.EpochsArray` | partial | mne::EpochData, mne::Epochs::makeFixedLengthEpochs | no info/events-bearing array constructor |
 | `mne.AcqParserFIF` | missing | — | Elekta acquisition-parameter parser not ported |
+| `mne.read_epochs` | missing | — | no reader of -epo.fif files; Epochs::readEpochs cuts epochs from raw data |
 
 ### Covariance & Whitening
 
@@ -205,7 +207,6 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.VolSourceEstimate` | partial | mne::VolSourceEstimate | no NIfTI export |
 | `mne.beamformer.Beamformer` | partial | mne::Beamformer | no save/read |
 | `mne.beamformer.apply_lcmv_cov` | partial | Lcmv (partial) | covariance source power |
-| `mne.grade_to_tris` | partial | generateIcoVertices | ico vertices only (file-private); no triangles returned |
 | `mne.inverse_sparse.gamma_map` | partial | GammaMAP::compute | solver only; no evoked/forward/whitening wrapper |
 | `mne.inverse_sparse.mixed_norm` | partial | MxNE::compute | IRLS solver only; no whitening/depth/debias |
 | `mne.inverse_sparse.tf_mixed_norm` | partial | mne::TFMxNE::compute | dictionary of 2*nFreqs atoms at one time point, not mne's STFT Gabor frame; no whitening/depth/loose |
@@ -222,6 +223,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.VolVectorSourceEstimate` | missing | — | volume vector STC not ported |
 | `mne.beamformer.apply_dics_tfr_epochs` | missing | — | TFR-epochs DICS not ported |
 | `mne.beamformer.read_beamformer` | missing | — | Beamformer has no I/O |
+| `mne.grade_to_tris` | missing | — | the icosahedron triangles are file-private (generateIcoVertices); no API returns them |
 | `mne.inverse_sparse.make_stc_from_dipoles` | missing | — | no dipole-list→STC conversion |
 | `mne.minimum_norm.apply_inverse_cov` | missing | — | covariance source power convenience |
 | `mne.minimum_norm.apply_inverse_tfr_epochs` | missing | — | TFR-epochs inverse convenience not ported |
@@ -344,5 +346,5 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 ## Already implemented (do not re-implement)
 
-196 MNE-Python APIs already have an MNE-CPP equivalent. See `mne-python-gap.json` (`status == "implemented"`) for the full mapping. New parity work must not target any API listed there.
+194 MNE-Python APIs already have an MNE-CPP equivalent. See `mne-python-gap.json` (`status == "implemented"`) for the full mapping. New parity work must not target any API listed there.
 

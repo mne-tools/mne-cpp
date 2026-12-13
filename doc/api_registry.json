@@ -18639,10 +18639,9 @@
       },
       {
         "python": "mne.concatenate_raws",
-        "status": "implemented",
-        "mne_cpp": "Raw concatenation",
-        "note": "",
-        "test": "test_fiff_raw_io"
+        "status": "missing",
+        "mne_cpp": "",
+        "note": "no API joins recordings end to end"
       },
       {
         "python": "mne.convert_forward_solution",
@@ -19038,10 +19037,9 @@
       },
       {
         "python": "mne.grade_to_tris",
-        "status": "partial",
-        "mne_cpp": "generateIcoVertices",
-        "note": "ico vertices only (file-private); no triangles returned",
-        "test": "test_fwd_source_space_ops_python"
+        "status": "missing",
+        "mne_cpp": "",
+        "note": "the icosahedron triangles are file-private (generateIcoVertices); no API returns them"
       },
       {
         "python": "mne.grade_to_vertices",
@@ -20020,10 +20018,9 @@
       },
       {
         "python": "mne.read_epochs",
-        "status": "implemented",
-        "mne_cpp": "Epochs",
-        "note": "",
-        "test": "test_epochs"
+        "status": "missing",
+        "mne_cpp": "",
+        "note": "no reader of -epo.fif files; Epochs::readEpochs cuts epochs from raw data"
       },
       {
         "python": "mne.read_epochs_eeglab",

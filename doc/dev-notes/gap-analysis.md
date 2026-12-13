@@ -13,8 +13,8 @@ MNE-C SVN) to identify features and algorithms not yet ported.
 > context and must not contradict the generated data.
 
 - Generated reference: **MNE-Python 1.11.0** (pinned 1.11.x).
-- Inventoried public APIs: **443** — implemented **195**, partial **95**, missing **145**, not-applicable **8**.
-- Machine-rendered parity: **55.7%** of 435 in-scope APIs (implemented + ½·partial; not-applicable excluded).
+- Inventoried public APIs: **443** — implemented **194**, partial **93**, missing **148**, not-applicable **8**.
+- Machine-rendered parity: **55.3%** of 435 in-scope APIs (implemented + ½·partial; not-applicable excluded).
 
 ---
 
