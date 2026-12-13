@@ -214,7 +214,7 @@ class ReferenceModel:
 
 def application_title(scenario: Dict[str, Any]) -> str:
     return {"mne_analyze": "MNE Analyze", "mne_browse": "MNE Browse", "mne_anonymize": "MNE Anonymize",
-            "mne_scan": "MNE Scan", "mne_digitize": "MNE Digitize"}.get(scenario["application"]["name"], scenario["application"]["name"])
+            "mne_scan": "MNE Scan", "mne_digitize": "MNE Digitize", "mne_launcher": "MNE Launcher"}.get(scenario["application"]["name"], scenario["application"]["name"])
 
 
 def system_prompt(scenario: Dict[str, Any], app_tool: str, out: Path) -> str:
@@ -685,8 +685,10 @@ def verdict(report: AgentStep) -> str:
 # ----------------------------------------------------------------------------------------------------------------
 
 
-def run_agent_scenario(scenario: Dict[str, Any], run_number: int, out_root: Path, session_factory: Callable[[Path, Path], Any],
-                       model: Any, options: Options) -> AgentRun:
+def run_agent_scenario(scenario: Dict[str, Any], run_number: int, out_root: Path, session_factory: Callable[[Path, Path, Dict[str, str]], Any],
+                       model: Any, options: Options, bin_dir: Optional[Path] = None) -> AgentRun:
+    """One run of the agent on a scenario: its data prepared as the replay does (data.prepare from @p bin_dir), the
+    application started through the session of @p session_factory(work, out, environment of the application)."""
     report = AgentRun(scenario["id"], scenario["title"], run_number,
                       shortest_path=scenario.get("agent", {}).get("shortest_path", len(scenario["steps"])))
     if scenario["application"]["name"] not in replay.TOOLS:
@@ -702,7 +704,13 @@ def run_agent_scenario(scenario: Dict[str, Any], run_number: int, out_root: Path
     work = out_root / ".work" / scenario["id"].replace("/", "-") / f"run-{run_number}"
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
-    session = session_factory(work, out)
+    if scenario.get("data", {}).get("prepare"):
+        prepared = replay.prepare_data(scenario, bin_dir or Path(), out)
+        if prepared.failures:
+            report.steps.append(AgentStep("prepare", prepared.goal, prepared.command, verdict="failed", failures=prepared.failures))
+            return report
+    files = scenario.get("data", {}).get("files", {})
+    session = session_factory(work, out, replay.substitute(scenario["application"].get("environment", {}), files, out))
     run = AgentScenarioRun(scenario, session, out, out_root, model, options)
     try:
         run.prepare()
@@ -968,8 +976,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         out_root = arguments.out.resolve()
         out_root.mkdir(parents=True, exist_ok=True)
 
-        def factory(work: Path, out: Path) -> Any:
-            return replay.McpSession(mcp, work, out, arguments.timeout)
+        def factory(work: Path, out: Path, variables: Dict[str, str]) -> Any:
+            return replay.McpSession(mcp, work, out, arguments.timeout, variables)
 
         runs: List[AgentRun] = []
         halted = ""
@@ -978,7 +986,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 if halted:
                     runs.append(AgentRun(scenario["id"], scenario["title"], number, skipped=f"not run: {halted}"))
                     continue
-                run = run_agent_scenario(scenario, number, out_root, factory, model, options)
+                run = run_agent_scenario(scenario, number, out_root, factory, model, options, mcp.parent)
                 runs.append(run)
                 if run.stopped:
                     halted = run.stopped

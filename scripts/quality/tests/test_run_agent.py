@@ -18,6 +18,7 @@ so no token, network or application is needed.
 from __future__ import annotations
 
 import contextlib
+import copy
 import importlib.util
 import io
 import json
@@ -78,6 +79,7 @@ class FakeSession(replay.McpSession):
         self.files: List[str] = []
         self.undone: List[str] = []
         self.calls: List[Tuple[str, Dict[str, Any]]] = []
+        self.variables: Dict[str, str] = {}
 
     def request(self, method: str, params: Dict[str, Any]) -> Dict[str, Any]:
         if method == "tools/list":
@@ -204,12 +206,38 @@ class AgentRunnerTest(unittest.TestCase):
     def run_scenario(self, script: Dict[str, List[Any]], options: Any = None) -> Tuple[Any, FakeModel]:
         model = FakeModel(script)
 
-        def factory(work: Path, out: Path) -> FakeSession:
+        def factory(work: Path, out: Path, variables: Dict[str, str]) -> FakeSession:
             session = FakeSession(work)
+            session.variables = variables
             self.sessions.append(session)
             return session
 
         return agent.run_agent_scenario(SCENARIO, 1, self.root, factory, model, options or agent.Options()), model
+
+    def test_prepared_data_and_environment(self) -> None:
+        """The data is prepared as the replay does it, the application gets the scenario's environment; a failed
+        preparation is a failed step and starts nothing."""
+        scenario = copy.deepcopy(SCENARIO)
+        scenario["application"]["environment"] = {"MNE_LAUNCHER_ROOT": "${out}/root"}
+        scenario["data"] = {"prepare": [{"script": "scripts/release/make_manifest.py", "args": ["demo", "--out", "${out}/channels", "--installable", "runtime"]}]}
+        sessions: List[FakeSession] = []
+
+        def factory(work: Path, out: Path, variables: Dict[str, str]) -> FakeSession:
+            session = FakeSession(work)
+            session.variables = variables
+            sessions.append(session)
+            return session
+
+        agent.run_agent_scenario(scenario, 1, self.root, factory, FakeModel(GOOD_SCRIPT), agent.Options())
+        out = self.root / SCENARIO["id"] / "run-1"
+        self.assertEqual(sessions[0].variables, {"MNE_LAUNCHER_ROOT": str(out / "root")})
+        self.assertTrue((out / "channels" / "policy.json").is_file())
+        scenario["data"]["prepare"][0]["args"] = ["nothing"]
+        failed = agent.run_agent_scenario(scenario, 2, self.root, factory, FakeModel(GOOD_SCRIPT), agent.Options())
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(failed.steps[0].id, "prepare")
+        self.assertIn("failed (2)", failed.steps[0].failures[0])
+        self.assertFalse(failed.passed)
 
     def test_success_with_registry_search(self) -> None:
         run, model = self.run_scenario(GOOD_SCRIPT)
@@ -279,7 +307,7 @@ class AgentRunnerTest(unittest.TestCase):
             raise agent.ModelUnavailable("HTTP 429, retry after 86400 s")
 
         model.complete = unavailable  # type: ignore[method-assign]
-        run = agent.run_agent_scenario(SCENARIO, 1, self.root, lambda work, out: FakeSession(work), model, agent.Options())
+        run = agent.run_agent_scenario(SCENARIO, 1, self.root, lambda work, out, variables: FakeSession(work), model, agent.Options())
         self.assertEqual(run.steps[0].limit, "model")
         self.assertIn("86400", run.stopped)
         self.assertEqual([step.verdict for step in run.steps], ["not_run", "not_run", "not_run"])
