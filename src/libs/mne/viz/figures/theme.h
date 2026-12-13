@@ -61,7 +61,7 @@ enum class ThemeAccent
     Violet,  /**< The violet of the MNE Anonymize icon (94, 53, 177) with its lavender (168, 136, 230). @since 3.0.0 */
     Gold,    /**< The gold of the MNE Inspect icon (219, 170, 0), darkened to a text-safe ochre in the Light theme. @since 3.0.0 */
     Teal,    /**< The teal of the MNE Digitize icon (0, 122, 116) with its light teal (64, 184, 170), greener than the low-priority alarm teal. @since 3.0.0 */
-    Orange   /**< The orange of the MNE Launcher icon (232, 100, 26), darkened to a text-safe burnt orange (196, 78, 10) in the Light theme; the hue no other application has, between the red and the amber of the alarms. @since 3.0.0 */
+    Logo     /**< The colours of the MNE-CPP logo, of MNE Launcher's window: the dark blue-teal of the wordmark (3, 48, 69) brightened to a text-safe accent (0, 100, 140), the sky blue (28, 172, 227) and green (89, 186, 72) of the brain for the brand waves, the halo and lime. @since 3.0.0 */
 };
 
 //=============================================================================================================

@@ -54,40 +54,15 @@ constexpr double kBanner = 52.0;   // a banner under the toolbar
 constexpr const char* kDot = " \xC2\xB7 ";
 constexpr const char* kArrow = " \xE2\x86\x92 ";
 
-/** The monogram and colour of a component without an icon of its own, in the style of the application icons. */
-struct Monogram
+/** The two letters of a component without an icon of its own, in the style of the icons: its name after "MNE ". */
+std::string monogram_of(const LauncherCard& card)
 {
-    std::string letters;
-    Color color;
-};
-
-Monogram monogram_of(const LauncherCard& card)
-{
-    if (card.kind == "tool") {
-        return {"Tl", Color{70, 86, 108}};
-    }
-    if (card.kind == "sdk") {
-        return {"Sd", Color{1, 76, 163}};
-    }
-    if (card.kind == "data") {
-        return {"Da", Color{46, 122, 22}};
-    }
-    if (card.kind == "model") {
-        return {"Ml", Color{94, 53, 177}};
-    }
-    if (card.kind == "python-env") {
-        return {"Py", Color{30, 105, 160}};
-    }
-    if (card.kind == "runtime") {
-        return {"Rt", Color{96, 104, 116}};
-    }
-    // An application without an icon: its first two letters after "MNE "
-    std::string name = card.name.starts_with("MNE ") ? card.name.substr(4) : card.name;
+    const std::string name = card.name.starts_with("MNE ") ? card.name.substr(4) : card.name;
     std::string letters = name.substr(0, std::min<std::size_t>(2, name.size()));
     if (letters.size() == 2) {
         letters[1] = static_cast<char>(std::tolower(static_cast<unsigned char>(letters[1])));
     }
-    return {letters, Color{232, 100, 26}};
+    return letters;
 }
 
 std::string kind_label(std::string_view kind)
@@ -150,7 +125,7 @@ Font semibold(const Theme& theme, double size)
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-std::shared_ptr<const Image> mne::launcher_rounded_icon(std::span<const std::uint8_t> png, int side, double radius)
+std::shared_ptr<const Image> mne::launcher_icon_image(std::span<const std::uint8_t> png, int side)
 {
     const Expected<RasterImage> raster = RasterImage::decode_png(png);
     if (!raster || side <= 0) {
@@ -158,10 +133,8 @@ std::shared_ptr<const Image> mne::launcher_rounded_icon(std::span<const std::uin
     }
     auto image = std::make_shared<Image>(Image::transparent(side, side));
     const double scale = static_cast<double>(raster->width()) / side;
-    constexpr int kSamples = 4;
     for (int y = 0; y < side; ++y) {
         for (int x = 0; x < side; ++x) {
-            // The pixel's colour: an average over its area; its coverage of the rounded square: 4 x 4 samples
             double r = 0.0;
             double g = 0.0;
             double b = 0.0;
@@ -175,20 +148,8 @@ std::shared_ptr<const Image> mne::launcher_rounded_icon(std::span<const std::uin
                     n += 1.0;
                 }
             }
-            int inside = 0;
-            for (int sy = 0; sy < kSamples; ++sy) {
-                for (int sx = 0; sx < kSamples; ++sx) {
-                    const double px = x + (sx + 0.5) / kSamples;
-                    const double py = y + (sy + 0.5) / kSamples;
-                    const double dx = std::max({radius - px, px - (side - radius), 0.0});
-                    const double dy = std::max({radius - py, py - (side - radius), 0.0});
-                    inside += dx * dx + dy * dy <= radius * radius ? 1 : 0;
-                }
-            }
-            if (n > 0.0 && inside > 0) {
-                image->set_pixel(x, y,
-                                 Color{static_cast<std::uint8_t>(std::lround(r / n)), static_cast<std::uint8_t>(std::lround(g / n)), static_cast<std::uint8_t>(std::lround(b / n)),
-                                       static_cast<std::uint8_t>(inside * 255 / (kSamples * kSamples))});
+            if (n > 0.0) {
+                image->set_pixel(x, y, Color{static_cast<std::uint8_t>(std::lround(r / n)), static_cast<std::uint8_t>(std::lround(g / n)), static_cast<std::uint8_t>(std::lround(b / n)), 255});
             }
         }
     }
@@ -202,7 +163,7 @@ std::shared_ptr<const Image> mne::launcher_rounded_icon(std::span<const std::uin
 LauncherCatalogFigure::LauncherCatalogFigure(const LauncherCatalog& catalog, Action act)
 : m_catalog(catalog)
 , m_act(std::move(act))
-, m_theme(Theme::light(ThemeAccent::Orange))
+, m_theme(Theme::light(ThemeAccent::Logo))
 {
 }
 
@@ -232,9 +193,17 @@ void LauncherCatalogFigure::refresh()
 
 void LauncherCatalogFigure::set_icon(const std::string& id, std::span<const std::uint8_t> png)
 {
-    if (std::shared_ptr<const Image> icon = launcher_rounded_icon(png, 128, 28.0)) {
-        m_icons[id] = std::move(icon);
+    if (std::shared_ptr<const Image> icon = launcher_icon_image(png, 128)) {
+        m_icons[id] = ApplicationIcon::of(std::move(icon));
     }
+}
+
+//=============================================================================================================
+
+const ApplicationIcon* LauncherCatalogFigure::icon(std::string_view id) const
+{
+    const auto found = m_icons.find(id);
+    return found == m_icons.end() ? nullptr : &found->second;
 }
 
 //=============================================================================================================
@@ -342,7 +311,7 @@ void LauncherCatalogFigure::draw(Canvas& canvas, const TextMetrics& metrics, con
         if (!m_catalog.query().empty()) {
             painter.empty_state(rest, Icon::Search, std::format("Nothing matches \xE2\x80\x9C{}\xE2\x80\x9D", m_catalog.query()), "Try another word, or clear the search");
         } else {
-            painter.empty_state(rest, Icon::Download, "No catalog yet", "MNE Launcher reads the channel's catalog when the network is there (\xE2\x86\xBB checks again)");
+            painter.empty_state(rest, Icon::Download, "No catalog yet", "MNE-CPP reads the channel's catalog when the network is there (\xE2\x86\xBB checks again)");
         }
     } else {
         const std::size_t updates = m_catalog.updates().size();
@@ -522,41 +491,23 @@ double LauncherCatalogFigure::draw_section(Canvas& canvas, const ChromePainter& 
 
 void LauncherCatalogFigure::draw_component_icon(Canvas& canvas, const ChromePainter& painter, const LauncherCard& card, const Rect& box) const
 {
-    if (const auto found = m_icons.find(card.id); found != m_icons.end()) {
-        canvas.draw_image(box, found->second, true);
-        // A hairline around the white of the icon on a white card
-        Pen outline;
-        outline.color = with_alpha(m_theme.text, m_theme.is_dark ? 0 : 28);
-        outline.width = 1.0;
-        canvas.set_pen(outline);
-        canvas.set_brush(Brush());
-        canvas.draw_rounded_rect(box, box.width * 0.22, box.width * 0.22);
+    if (const ApplicationIcon* known = icon(card.id)) {
+        painter.application_icon(box, *known);
         return;
     }
-    // A monogram in the style of the application icons: white, a frame and two letters of the colour
-    const Monogram mark = monogram_of(card);
-    const double radius = box.width * 0.22;
+    // A monogram in the style of the icons: white, the frame along the rounded outline and two letters of the accent
+    const double radius = box.width * 0.225;
+    const double border = std::max(1.0, box.width * 0.016);
+    canvas.save();
+    canvas.set_antialiasing(true);
     canvas.set_pen(Pen::none());
-    canvas.set_brush(Brush::solid(Color{255, 255, 255}));
+    canvas.set_brush(Brush::solid(m_theme.accent));
     canvas.draw_rounded_rect(box, radius, radius);
-    Pen frame;
-    frame.color = mark.color;
-    frame.width = std::max(1.5, box.width * 0.035);
-    canvas.set_pen(frame);
-    canvas.set_brush(Brush());
-    const double inset = frame.width / 2.0 + box.width * 0.02;
-    canvas.draw_rounded_rect(Rect{box.x + inset, box.y + inset, box.width - 2.0 * inset, box.height - 2.0 * inset}, radius - inset, radius - inset);
-    painter.text(Rect{box.x + box.width * 0.16, box.y + box.height * 0.10, box.width * 0.8, box.height * 0.5}, mark.letters, m_theme.font(box.height * 0.40),
-                 mark.color);
-    // The trail of the family's icons, in the colour
-    Pen trail;
-    trail.color = with_alpha(mark.color, 150);
-    trail.width = std::max(1.0, box.width * 0.03);
-    trail.cap = LineCap::Round;
-    canvas.set_pen(trail);
-    const std::array<Point, 4> curve{Point{box.x + box.width * 0.06, box.y + box.height * 0.88}, Point{box.x + box.width * 0.4, box.y + box.height * 0.86},
-                                     Point{box.x + box.width * 0.66, box.y + box.height * 0.80}, Point{box.x + box.width * 0.9, box.y + box.height * 0.62}};
-    canvas.draw_bezier(curve);
+    canvas.set_brush(Brush::solid(Color{255, 255, 255}));
+    canvas.draw_rounded_rect(box.adjusted(border, border, -border, -border), radius - border, radius - border);
+    canvas.restore();
+    painter.text(Rect{box.x + box.width * 0.12, box.y + box.height * 0.08, box.width * 0.8, box.height * 0.5}, monogram_of(card), m_theme.font(box.height * 0.40),
+                 m_theme.accent);
 }
 
 //=============================================================================================================

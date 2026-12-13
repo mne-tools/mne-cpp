@@ -7,9 +7,9 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    LauncherWindow: MNE Launcher on the shared application frame - the catalog, the details of a component
- *           in the inspector, the settings (channel, scope, background process, AI agents and their MCP clients) and
- *           the palette, driven by the launcher.* commands.
+ * @brief    LauncherWindow: MNE Launcher on the shared application frame, called "MNE-CPP" - the catalog, the details
+ *           of a component in the inspector, the settings (channel, scope, background process, AI agents and their
+ *           MCP clients), About and the palette, driven by the launcher.* commands; its icon in the menu bar or tray.
  */
 
 #ifndef MNE_LAUNCHER_WINDOW_H
@@ -20,6 +20,7 @@
 //=============================================================================================================
 
 #include "launcher_catalog_figure.h"
+#include "launcher_menu_bar.h"
 
 #include <launcher_service.h>
 #include <launcher_session.h>
@@ -46,8 +47,8 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @return The description of MNE Launcher's window: mne_launcher (its instance and its tool mne_app_launcher),
- *         its orange icon and accent.
+ * @return The description of MNE Launcher's window: mne_launcher (its instance and its tool mne_app_launcher), called
+ *         MNE-CPP, with the brain of the MNE-CPP logo as its icon and the logo's colours (ThemeAccent::Logo).
  *
  * @since 3.0.0
  */
@@ -66,16 +67,6 @@ viz::ApplicationDescription launcher_application_description();
  * @since 3.0.0
  */
 EngineExpected<void> register_launcher_commands(viz::Application& application, LauncherSession& session);
-
-//=============================================================================================================
-/**
- * @param[in] badge   With the badge of updates.
- *
- * @return The tray icon of the background process, 64 x 64 RGBA: the launch trail on an orange rounded square.
- *
- * @since 3.0.0
- */
-viz::Image launcher_tray_image(bool badge);
 
 //=============================================================================================================
 /**
@@ -107,10 +98,12 @@ public:
      * @param[in] frame         The frame it fills.
      * @param[in] application   The application with the commands of register_launcher_commands().
      * @param[in] session       The session.
+     * @param[in] trays         The tray icons of the backends (application_trays()): the window shows MNE-CPP's icon
+     *                          in the menu bar or tray unless the background process does; empty: none.
      *
      * @since 3.0.0
      */
-    LauncherWindow(viz::ApplicationFrame& frame, viz::Application& application, LauncherSession& session);
+    LauncherWindow(viz::ApplicationFrame& frame, viz::Application& application, LauncherSession& session, std::span<const viz::TrayBackend> trays = {});
     ~LauncherWindow();
     LauncherWindow(const LauncherWindow&) = delete;
     LauncherWindow& operator=(const LauncherWindow&) = delete;
@@ -154,6 +147,46 @@ public:
     /** @return The actions of the component in the inspector. @since 3.0.0 */
     [[nodiscard]] viz::SettingsForm& details_form() noexcept;
 
+    /** @return The About panel; nullptr unless it is shown. @since 3.0.0 */
+    [[nodiscard]] viz::SettingsForm* about_form() noexcept;
+
+    //=========================================================================================================
+    /**
+     * An entry of the menu of MNE-CPP's icon (launcher_menu()): "open", "open.<id>", "updates", "update_all",
+     * "check", "self_update", "settings" or "quit".
+     *
+     * @param[in] id   The entry.
+     *
+     * @since 3.0.0
+     */
+    void menu_command(const std::string& id);
+
+    /** @return The window's icon in the menu bar or tray; nullptr without trays. @since 3.0.0 */
+    [[nodiscard]] LauncherMenuBar* menu_bar() noexcept;
+
+    /** @return What the menu of MNE-CPP's icon shows now. @since 3.0.0 */
+    [[nodiscard]] LauncherMenuState menu_state() const;
+
+    //=========================================================================================================
+    /**
+     * Updates MNE Launcher itself ("Update MNE-CPP to x.y and restart"): when the job ends, the background process
+     * of the old version stops, the new version's window starts with --restart and this application quits.
+     *
+     * @since 3.0.0
+     */
+    void update_and_restart();
+
+    //=========================================================================================================
+    /**
+     * The window closes: its icon goes to the background process, which is started if it is on and does not run
+     * (LauncherMenuBar::leave()); nothing after a restart.
+     *
+     * @return Whether the background process was started.
+     *
+     * @since 3.0.0
+     */
+    bool leave();
+
 private:
     void on_change(LauncherSession::Change change);
     void apply_theme(const viz::Theme& theme);
@@ -168,6 +201,9 @@ private:
     void update_status();
     void update_inspector();
     void update_palette();
+    void update_menu_bar();
+    void restart();
+    [[nodiscard]] std::string version() const;
     [[nodiscard]] std::vector<viz::RailEntry> rail_entries() const;
 
     viz::ApplicationFrame& m_frame;
@@ -181,9 +217,12 @@ private:
     std::unique_ptr<viz::FormView> m_detailsView;
     std::unique_ptr<viz::SettingsForm> m_panelForm;
     std::unique_ptr<viz::FormView> m_panelView;
+    std::unique_ptr<LauncherMenuBar> m_menuBar;
     std::string m_sidePanel;
     std::string m_paletteFor;
     bool m_applying = false;
+    bool m_restartAfterUpdate = false; /**< The update of the launcher itself runs: restart when it ends. */
+    bool m_restarting = false;         /**< The new version starts: the icon is not handed over. */
 };
 
 } // namespace mne

@@ -164,31 +164,34 @@ Theme Theme::light(ThemeAccent accent)
         theme.shadow_raised = ThemeShadow{{16, 48, 48, 24}, 1.0, 4.0};
         theme.shadow_overlay = ThemeShadow{{16, 48, 48, 32}, 6.0, 18.0};
         theme.shadow_modal = ThemeShadow{{16, 48, 48, 44}, 12.0, 32.0};
-    } else if (accent == ThemeAccent::Orange) {
-        // The icon's orange (3.4:1 on white) is the brand waves and the halo; darkened to a burnt orange of 4.7:1 on
-        // white it is the accent. The greys lean a little towards the orange.
-        theme.background = Color{244, 239, 235};
-        theme.surface_sunken = Color{249, 246, 243};
-        theme.border = Color{231, 223, 217};
-        theme.border_strong = Color{206, 194, 185};
-        theme.separator = Color{238, 232, 227};
-        theme.field_border = Color{210, 198, 189};
-        theme.hover = Color{72, 36, 8, 14};
-        theme.pressed = Color{72, 36, 8, 28};
-        theme.text = Color{38, 28, 22};
-        theme.muted_text = Color{102, 88, 78};
-        theme.subtle_text = Color{144, 130, 120};
-        theme.accent = Color{196, 78, 10};
-        theme.accent_hover = Color{212, 90, 18};
-        theme.accent_pressed = Color{168, 64, 6};
-        theme.accent_foreground = Color{186, 72, 6};
-        theme.accent_subtle = Color{253, 237, 226};
-        theme.ice = Color{232, 100, 26};
-        theme.selection = Color{252, 232, 218};
-        theme.focus_ring = Color{246, 150, 86};
-        theme.shadow_raised = ThemeShadow{{64, 32, 8, 24}, 1.0, 4.0};
-        theme.shadow_overlay = ThemeShadow{{64, 32, 8, 32}, 6.0, 18.0};
-        theme.shadow_modal = ThemeShadow{{64, 32, 8, 44}, 12.0, 32.0};
+    } else if (accent == ThemeAccent::Logo) {
+        // The wordmark's dark blue-teal brightened in its hue to an accent with white text on it (6.6:1) and as
+        // text (7.1:1 on white); the brain's sky blue is the brand waves and the halo, its green the lime. The greys
+        // lean a little towards the blue-teal.
+        theme.background = Color{236, 240, 243};
+        theme.surface_sunken = Color{245, 248, 250};
+        theme.border = Color{216, 224, 229};
+        theme.border_strong = Color{187, 199, 206};
+        theme.separator = Color{229, 235, 239};
+        theme.field_border = Color{192, 204, 211};
+        theme.hover = Color{8, 40, 56, 14};
+        theme.pressed = Color{8, 40, 56, 28};
+        theme.text = Color{20, 30, 38};
+        theme.muted_text = Color{82, 96, 106};
+        theme.subtle_text = Color{124, 138, 148};
+        theme.accent = Color{0, 100, 140};
+        theme.accent_hover = Color{14, 116, 158};
+        theme.accent_pressed = Color{0, 84, 118};
+        theme.accent_foreground = Color{0, 96, 136};
+        theme.accent_subtle = Color{226, 241, 248};
+        theme.ice = Color{28, 172, 227};
+        theme.lime = Color{89, 186, 72};
+        theme.lime_light = Color{123, 194, 78};
+        theme.selection = Color{220, 238, 247};
+        theme.focus_ring = Color{28, 172, 227};
+        theme.shadow_raised = ThemeShadow{{8, 32, 48, 24}, 1.0, 4.0};
+        theme.shadow_overlay = ThemeShadow{{8, 32, 48, 32}, 6.0, 18.0};
+        theme.shadow_modal = ThemeShadow{{8, 32, 48, 44}, 12.0, 32.0};
     }
     return theme;
 }
@@ -372,33 +375,35 @@ Theme Theme::dark(ThemeAccent accent)
         theme.ice = Color{64, 184, 170};
         theme.selection = Color{18, 58, 60};
         theme.focus_ring = Color{100, 205, 196};
-    } else if (accent == ThemeAccent::Orange) {
-        // The icon's orange itself fills the accent on warm dark surfaces, with dark text on it (5.8:1); a light
-        // orange is readable on the surfaces (8:1)
-        theme.background = Color{16, 13, 11};
-        theme.surface = Color{28, 23, 20};
-        theme.surface_sunken = Color{21, 18, 15};
-        theme.surface_raised = Color{38, 32, 28};
-        theme.chrome = Color{23, 19, 16};
-        theme.field = Color{19, 16, 14};
-        theme.field_border = Color{80, 66, 56};
-        theme.hover = Color{250, 225, 205, 16};
-        theme.pressed = Color{250, 225, 205, 30};
-        theme.border = Color{50, 42, 36};
-        theme.border_strong = Color{82, 70, 60};
-        theme.separator = Color{41, 35, 30};
-        theme.text = Color{238, 230, 224};
-        theme.muted_text = Color{178, 164, 154};
-        theme.subtle_text = Color{128, 116, 107};
-        theme.accent = Color{232, 106, 26};
-        theme.accent_hover = Color{244, 120, 40};
-        theme.accent_pressed = Color{206, 92, 18};
-        theme.accent_text = Color{30, 14, 0};
-        theme.accent_foreground = Color{255, 158, 92};
-        theme.accent_subtle = Color{66, 34, 14};
-        theme.ice = Color{232, 100, 26};
-        theme.selection = Color{74, 38, 16};
-        theme.focus_ring = Color{255, 160, 90};
+    } else if (accent == ThemeAccent::Logo) {
+        // A lighter blue-teal of the wordmark's hue fills the accent on cool dark surfaces, with dark text on it
+        // (5.6:1); a light sky blue is readable on the surfaces (9:1)
+        theme.background = Color{10, 14, 17};
+        theme.surface = Color{19, 25, 30};
+        theme.surface_sunken = Color{15, 20, 24};
+        theme.surface_raised = Color{27, 35, 41};
+        theme.chrome = Color{16, 21, 25};
+        theme.field = Color{14, 19, 23};
+        theme.field_border = Color{56, 72, 82};
+        theme.hover = Color{200, 230, 245, 16};
+        theme.pressed = Color{200, 230, 245, 30};
+        theme.border = Color{36, 46, 53};
+        theme.border_strong = Color{60, 76, 86};
+        theme.separator = Color{30, 38, 44};
+        theme.text = Color{220, 230, 236};
+        theme.muted_text = Color{152, 168, 178};
+        theme.subtle_text = Color{106, 122, 132};
+        theme.accent = Color{28, 150, 200};
+        theme.accent_hover = Color{44, 164, 212};
+        theme.accent_pressed = Color{20, 130, 176};
+        theme.accent_text = Color{0, 20, 30};
+        theme.accent_foreground = Color{110, 200, 240};
+        theme.accent_subtle = Color{12, 46, 62};
+        theme.ice = Color{28, 172, 227};
+        theme.lime = Color{89, 186, 72};
+        theme.lime_light = Color{123, 194, 78};
+        theme.selection = Color{14, 52, 70};
+        theme.focus_ring = Color{110, 200, 240};
     }
     return theme;
 }

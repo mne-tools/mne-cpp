@@ -26,6 +26,7 @@
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <map>
 #include <optional>
@@ -55,6 +56,12 @@ std::span<const std::uint8_t> launcher_icon_browse_png();
 std::span<const std::uint8_t> launcher_icon_anonymize_png();
 std::span<const std::uint8_t> launcher_icon_digitize_png();
 std::span<const std::uint8_t> launcher_icon_inspect_png();
+std::span<const std::uint8_t> launcher_icon_tools_png();
+std::span<const std::uint8_t> launcher_icon_sdk_png();
+std::span<const std::uint8_t> launcher_icon_sample_data_png();
+std::span<const std::uint8_t> launcher_icon_models_png();
+std::span<const std::uint8_t> launcher_icon_python_env_png();
+std::span<const std::uint8_t> launcher_icon_runtime_png();
 } // namespace mne
 
 namespace
@@ -117,7 +124,6 @@ std::string plural(std::size_t count, const char* one, const char* many)
     return std::format("{} {}", count, count == 1 ? one : many);
 }
 
-/** The name of a component, for messages. */
 /** @return @p folder with the home folder written as "~" (macOS, Linux). */
 std::string shown_folder(const std::string& folder)
 {
@@ -134,9 +140,14 @@ std::string shown_folder(const std::string& folder)
     return folder;
 }
 
+/** The name of a component, for messages. */
 std::string name_of(const LauncherCatalog& catalog, const std::string& id)
 {
     const LauncherCard* card = catalog.find(id);
+    if (card == nullptr && catalog.self() != nullptr && catalog.self()->id == id) {
+        // The launcher is MNE-CPP to people
+        return "MNE-CPP";
+    }
     return card != nullptr ? card->name : id;
 }
 
@@ -176,19 +187,6 @@ std::string_view client_key(McpClient client)
     return mcp_client_id(client);
 }
 
-/** The pixel coverage of a shape given by a test, with 4 x 4 samples. */
-template<typename Inside>
-double coverage(int x, int y, const Inside& inside)
-{
-    int hits = 0;
-    for (int sy = 0; sy < 4; ++sy) {
-        for (int sx = 0; sx < 4; ++sx) {
-            hits += inside(x + (sx + 0.5) / 4.0, y + (sy + 0.5) / 4.0) ? 1 : 0;
-        }
-    }
-    return hits / 16.0;
-}
-
 } // namespace
 
 //=============================================================================================================
@@ -199,74 +197,22 @@ viz::ApplicationDescription mne::launcher_application_description()
 {
     viz::ApplicationDescription description;
     description.program = "mne_launcher";
-    description.title = "MNE Launcher";
-    description.summary = "  Installs, updates and opens every part of MNE-CPP - the applications, the command-line tools, the SDK,\n"
-                          "  data and models - from the signed catalog of a channel (launcher.*); mne_launcher is its twin without a window.\n";
+    description.title = "MNE-CPP";
+    description.summary = "  MNE-CPP's launcher: installs, updates and opens every part of MNE-CPP - the applications, the command-line tools,\n"
+                          "  the SDK, data and models - from the signed catalog of a channel (launcher.*), managed from its icon in the menu\n"
+                          "  bar or tray; mne_launcher is its twin without a window.\n";
     description.icon_png = launcher_icon_png();
     description.project_argument = "session.json";
     description.project_help = "open this session (app.save writes one)";
-    description.options_synopsis = "[--background [--no-tray]] [--root DIR] [--manifest URL]";
-    description.options_help = "  --background    the background process: update checks, downloads, the tray icon and the MCP gateway\n"
+    description.options_synopsis = "[--background [--no-tray]] [--settings] [--restart] [--root DIR] [--manifest URL]";
+    description.options_help = "  --background    the background process: update checks, downloads, the menu-bar or tray icon and the MCP gateway\n"
                                "  --no-tray       with --background: no tray icon (servers, tests)\n"
+                               "  --settings      open on the settings\n"
+                               "  --restart       started by \"Update MNE-CPP and restart\": switch to the staged version once the old one ended\n"
                                "  --root DIR      keep components and records in DIR (portable installs, tests); also MNE_LAUNCHER_ROOT\n"
                                "  --manifest URL  the catalog: a URL or file, {channel} for the channel (mirrors, tests)\n";
-    description.accent = ThemeAccent::Orange;
+    description.accent = ThemeAccent::Logo;
     return description;
-}
-
-//=============================================================================================================
-
-viz::Image mne::launcher_tray_image(bool badge)
-{
-    constexpr int kSide = 64;
-    Image image = Image::transparent(kSide, kSide);
-    const Color orange{232, 100, 26};
-    // The rising trail: a cubic Bezier sampled densely, a point at its end
-    std::vector<Point> trail;
-    for (int i = 0; i <= 200; ++i) {
-        const double t = i / 200.0;
-        const double u = 1.0 - t;
-        trail.push_back(Point{u * u * u * 10.0 + 3.0 * u * u * t * 26.0 + 3.0 * u * t * t * 38.0 + t * t * t * 46.0,
-                              u * u * u * 50.0 + 3.0 * u * u * t * 49.0 + 3.0 * u * t * t * 42.0 + t * t * t * 24.0});
-    }
-    const auto in_square = [](double x, double y) {
-        const double r = 14.0;
-        const double dx = std::max({2.0 + r - x, x - (62.0 - r), 0.0});
-        const double dy = std::max({2.0 + r - y, y - (62.0 - r), 0.0});
-        return x >= 2.0 && x <= 62.0 && y >= 2.0 && y <= 62.0 && dx * dx + dy * dy <= r * r;
-    };
-    const auto in_trail = [&trail](double x, double y) {
-        if ((x - 46.0) * (x - 46.0) + (y - 24.0) * (y - 24.0) <= 49.0) {
-            return true;
-        }
-        return std::ranges::any_of(trail, [x, y](const Point& p) { return (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) <= 3.2 * 3.2; });
-    };
-    const auto in_badge = [](double x, double y, double r) {
-        return (x - 53.0) * (x - 53.0) + (y - 11.0) * (y - 11.0) <= r * r;
-    };
-    for (int y = 0; y < kSide; ++y) {
-        for (int x = 0; x < kSide; ++x) {
-            const double square = coverage(x, y, in_square);
-            const double white = std::min(square, coverage(x, y, in_trail));
-            double r = orange.r * (square - white) + 255.0 * white;
-            double g = orange.g * (square - white) + 255.0 * white;
-            double b = orange.b * (square - white) + 255.0 * white;
-            double a = square;
-            if (badge) {
-                // A white ring with a blue dot in the upper right corner
-                const double ring = coverage(x, y, [&](double px, double py) { return in_badge(px, py, 11.0); });
-                const double dot = coverage(x, y, [&](double px, double py) { return in_badge(px, py, 8.0); });
-                r = r * (1.0 - ring) + 255.0 * (ring - dot) + 20.0 * dot;
-                g = g * (1.0 - ring) + 255.0 * (ring - dot) + 94.0 * dot;
-                b = b * (1.0 - ring) + 255.0 * (ring - dot) + 180.0 * dot;
-                a = std::max(a, ring);
-            }
-            if (a > 0.0) {
-                image.set_pixel(x, y, Color{static_cast<std::uint8_t>(std::lround(r / a)), static_cast<std::uint8_t>(std::lround(g / a)), static_cast<std::uint8_t>(std::lround(b / a)), static_cast<std::uint8_t>(std::lround(a * 255.0))});
-            }
-        }
-    }
-    return image;
 }
 
 //=============================================================================================================
@@ -275,9 +221,10 @@ int mne::run_launcher_background(LauncherBackgroundService::Options options, std
 {
     LauncherBackgroundService service(std::move(options));
     std::unique_ptr<viz::TrayIcon> icon;
-    viz::TrayIconOptions trayOptions;
-    trayOptions.tooltip = "MNE Launcher";
-    trayOptions.icon = launcher_tray_image(false);
+    LauncherMenuState first;
+    first.version = service.menu_state().version;
+    viz::TrayIconOptions trayOptions = launcher_tray_options(first);
+    trayOptions.tooltip = "MNE-CPP";
     for (const viz::TrayBackend& backend : trays) {
         if (backend.make != nullptr && (icon = backend.make(trayOptions))) {
             break;
@@ -296,19 +243,14 @@ int mne::run_launcher_background(LauncherBackgroundService::Options options, std
         }
         return std::nullopt;
     };
-    const auto menu_changed = [&icon](const std::vector<BackgroundMenuItem>& items, const std::string& tooltip) {
+    const auto menu_changed = [&icon, &service](const std::vector<BackgroundMenuItem>& /*items*/, const std::string& tooltip) {
         if (!icon) {
             return;
         }
-        std::vector<viz::TrayMenuItem> menu;
-        bool updates = false;
-        for (const BackgroundMenuItem& item : items) {
-            menu.push_back(viz::TrayMenuItem{.id = item.id, .label = item.label, .enabled = item.enabled});
-            updates = updates || (item.id == "updates" && item.enabled);
-        }
-        icon->set_menu(menu);
+        const viz::TrayIconOptions changed = launcher_tray_options(service.menu_state());
+        icon->set_menu(changed.menu);
         icon->set_tooltip(tooltip);
-        icon->set_icon(launcher_tray_image(updates));
+        icon->set_icon(changed.icon);
     };
     return service.run(wait, menu_changed, interrupted);
 }
@@ -317,7 +259,14 @@ int mne::run_launcher_background(LauncherBackgroundService::Options options, std
 
 EngineExpected<void> mne::register_launcher_commands(viz::Application& application, LauncherSession& session)
 {
-    for (LauncherCommand& command : launcher_commands(session.launcher(), session.turns())) {
+    std::vector<LauncherCommand> commands = launcher_commands(session.launcher(), session.turns());
+    LauncherCommand::Work update;
+    for (const LauncherCommand& command : commands) {
+        if (command.entry.id == "launcher.update") {
+            update = command.work;
+        }
+    }
+    for (LauncherCommand& command : commands) {
         if (!command.work) {
             const std::string id = command.entry.id;
             if (id == "launcher.channel" || id == "launcher.scope") {
@@ -336,17 +285,30 @@ EngineExpected<void> mne::register_launcher_commands(viz::Application& applicati
             continue;
         }
         const std::string id = command.entry.id;
+        if (id == "launcher.update_all") {
+            // The window's Update all: the components the catalog shows; MNE-CPP itself updates with its own entry
+            command.entry.description = "Updates every installed component with a newer version in the channel; MNE-CPP itself (the component launcher) "
+                                        "updates with launcher.update and restarts (Update MNE-CPP and restart).";
+            command.work = [update](const JSONObject& params, const LauncherTask& task) -> CommandOutcome {
+                if (params["components"].to_array().empty()) {
+                    return JSONValue(JSONObject{{"installed", JSONArray{}}, {"unchanged", JSONArray{}}});
+                }
+                return update(params, task);
+            };
+        }
         EngineExpected<void> added = application.add_job_command(
             std::move(command.entry), [&session, work = std::move(command.work), id](const JSONObject& params) -> std::expected<JobPlan, CommandError> {
                 std::vector<std::string> ids = params["components"].to_array().to_string_list();
+                JSONObject planned = params;
                 if (id == "launcher.update_all") {
                     ids = session.catalog().updates();
+                    planned.insert("components", JSONArray::from_string_list(ids));
                 }
                 const std::string job = session.next_job();
                 LauncherTask task = session.task_for(job, ids);
                 JobPlan plan;
                 plan.label = job_label(id, ids, session.catalog());
-                plan.work = [&session, work, params, task, job, id](const JobContext& context) -> std::expected<JSONValue, CommandError> {
+                plan.work = [&session, work, params = std::move(planned), task, job, id](const JobContext& context) -> std::expected<JSONValue, CommandError> {
                     LauncherTask own = task;
                     own.cancelled = [&context, cancelled = task.cancelled]() {
                         return context.cancelled() || (cancelled && cancelled());
@@ -426,7 +388,7 @@ EngineExpected<void> mne::register_launcher_commands(viz::Application& applicati
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-LauncherWindow::LauncherWindow(ApplicationFrame& frame, Application& application, LauncherSession& session)
+LauncherWindow::LauncherWindow(ApplicationFrame& frame, Application& application, LauncherSession& session, std::span<const TrayBackend> trays)
 : m_frame(frame)
 , m_application(application)
 , m_session(session)
@@ -435,13 +397,19 @@ LauncherWindow::LauncherWindow(ApplicationFrame& frame, Application& application
     m_figure = std::make_unique<LauncherCatalogFigure>(session.catalog(),
                                                        [this](const std::string& action, const std::string& id, const std::string& value) { act(action, id, value); });
     m_figure->set_text_metrics(&frame.text_metrics());
-    const std::array<std::pair<const char*, std::span<const std::uint8_t> (*)()>, 7> icons{{{"mne_scan", &launcher_icon_scan_png},
-                                                                                            {"mne_analyze", &launcher_icon_analyze_png},
-                                                                                            {"mne_browse", &launcher_icon_browse_png},
-                                                                                            {"mne_anonymize", &launcher_icon_anonymize_png},
-                                                                                            {"mne_digitize", &launcher_icon_digitize_png},
-                                                                                            {"mne_inspect", &launcher_icon_inspect_png},
-                                                                                            {"launcher", &launcher_icon_png}}};
+    // The applications' icons and the components' of the same family (resources/components)
+    const std::array<std::pair<const char*, std::span<const std::uint8_t> (*)()>, 12> icons{{{"mne_scan", &launcher_icon_scan_png},
+                                                                                             {"mne_analyze", &launcher_icon_analyze_png},
+                                                                                             {"mne_browse", &launcher_icon_browse_png},
+                                                                                             {"mne_anonymize", &launcher_icon_anonymize_png},
+                                                                                             {"mne_digitize", &launcher_icon_digitize_png},
+                                                                                             {"mne_inspect", &launcher_icon_inspect_png},
+                                                                                             {"tools", &launcher_icon_tools_png},
+                                                                                             {"sdk", &launcher_icon_sdk_png},
+                                                                                             {"sample-data", &launcher_icon_sample_data_png},
+                                                                                             {"models", &launcher_icon_models_png},
+                                                                                             {"python-env", &launcher_icon_python_env_png},
+                                                                                             {"runtime", &launcher_icon_runtime_png}}};
     for (const auto& [id, png] : icons) {
         m_figure->set_icon(id, png());
     }
@@ -469,12 +437,19 @@ LauncherWindow::LauncherWindow(ApplicationFrame& frame, Application& application
     frame.set_chrome_handler([this](const std::string& command) { return chrome_command(command); });
     frame.set_inspect_handler([this]() { return inspect(); });
     frame.set_theme_listener([this](const Theme& theme) { apply_theme(theme); });
-    frame.set_frame_handler([this](std::int64_t) {
+    if (!trays.empty()) {
+        // The menu's entries run after the frame, as clicks do
+        m_menuBar = std::make_unique<LauncherMenuBar>(trays, session.background(), [this](const std::string& id) { m_application.post([this, id]() { menu_command(id); }); });
+    }
+    frame.set_frame_handler([this](std::int64_t now) {
         // The frame gives the palette the registry's entries again when the registry changes: the components come back
         const std::vector<PaletteEntry>& entries = m_frame.shell().palette().entries();
         if (std::ranges::none_of(entries, [](const PaletteEntry& entry) { return entry.id.starts_with("component."); }) && !m_session.catalog().cards().empty()) {
             m_paletteFor.clear();
             update_palette();
+        }
+        if (m_menuBar) {
+            m_menuBar->update(now);
         }
     });
     m_listener = session.add_listener([this](LauncherSession::Change change) { on_change(change); });
@@ -482,11 +457,12 @@ LauncherWindow::LauncherWindow(ApplicationFrame& frame, Application& application
 
     frame.shell().set_rail(rail_entries(), "apps");
     frame.add_view(tile_of("catalog", "Catalog", Icon::Grid, m_view.get()));
-    frame.workspace().set_empty_text("No catalog", "MNE Launcher shows the components of MNE-CPP here.");
+    frame.workspace().set_empty_text("No catalog", "MNE-CPP shows its components here.");
     apply_theme(m_theme);
     update_identity();
     update_status();
     update_inspector();
+    update_menu_bar();
     // The status of what is here at once; the channel's catalog from the network on the session's thread
     session.refresh(false);
     session.refresh(true);
@@ -519,6 +495,135 @@ SettingsForm* LauncherWindow::settings_form() noexcept
 SettingsForm& LauncherWindow::details_form() noexcept
 {
     return *m_detailsForm;
+}
+
+//=============================================================================================================
+
+SettingsForm* LauncherWindow::about_form() noexcept
+{
+    return m_sidePanel == "about" ? m_panelForm.get() : nullptr;
+}
+
+//=============================================================================================================
+
+LauncherMenuBar* LauncherWindow::menu_bar() noexcept
+{
+    return m_menuBar.get();
+}
+
+//=============================================================================================================
+
+std::string LauncherWindow::version() const
+{
+    const std::string& running = m_session.catalog().launcher_version();
+    return running.empty() ? m_application.description().version : running;
+}
+
+//=============================================================================================================
+
+LauncherMenuState LauncherWindow::menu_state() const
+{
+    const LauncherCatalog& listing = m_session.catalog();
+    LauncherMenuState state;
+    state.version = version();
+    for (const LauncherCard& card : listing.cards()) {
+        if (card.is_installed() && card.opens()) {
+            state.applications.emplace_back(card.id, card.name);
+        }
+    }
+    std::ranges::sort(state.applications, [](const auto& a, const auto& b) { return to_lower(a.second) < to_lower(b.second); });
+    const std::vector<std::string> updates = listing.updates();
+    state.updates = updates.size();
+    state.downloaded = std::ranges::all_of(updates, [&listing](const std::string& id) { return listing.find(id)->downloaded; });
+    state.self_update = listing.self_update();
+    state.agents = m_session.agents().allowed.value_or(false);
+    return state;
+}
+
+//=============================================================================================================
+
+void LauncherWindow::update_menu_bar()
+{
+    if (m_menuBar) {
+        m_menuBar->set_state(menu_state());
+    }
+}
+
+//=============================================================================================================
+
+void LauncherWindow::menu_command(const std::string& id)
+{
+    if (id == "open") {
+        if (m_menuBar) {
+            m_menuBar->show_windows();
+        }
+    } else if (id.starts_with("open.")) {
+        act("open", id.substr(5), {});
+    } else if (id == "updates") {
+        if (m_menuBar) {
+            m_menuBar->show_windows();
+        }
+        show_side_panel("apps");
+        run("launcher.view", JSONObject{{"query", ""}, {"show", "all"}});
+    } else if (id == "update_all") {
+        act("update_all", {}, {});
+    } else if (id == "check") {
+        act("refresh", {}, {});
+    } else if (id == "self_update") {
+        update_and_restart();
+    } else if (id == "settings") {
+        if (m_menuBar) {
+            m_menuBar->show_windows();
+        }
+        show_side_panel("settings");
+    } else if (id == "quit") {
+        m_application.request_quit();
+    }
+}
+
+//=============================================================================================================
+
+void LauncherWindow::update_and_restart()
+{
+    const std::string version = m_session.catalog().self_update();
+    if (version.empty()) {
+        m_frame.notify("MNE-CPP is up to date", "This is the newest MNE-CPP of the " + m_session.catalog().channel() + " channel.", StatusSeverity::Info);
+        return;
+    }
+    m_restartAfterUpdate = true;
+    m_frame.notify("Updating MNE-CPP to " + version, "MNE-CPP restarts when the update is in place.", StatusSeverity::Info);
+    run("launcher.update", JSONObject{{"components", JSONArray{"launcher"}}});
+}
+
+//=============================================================================================================
+
+void LauncherWindow::restart()
+{
+    // The background process runs the old version: it ends, and the new window shows the icon and starts it again
+    // when it closes
+    const std::shared_ptr<const LauncherBackgroundControl>& background = m_session.background();
+    if (const LauncherBackgroundState state = LauncherBackgroundState::read(background->state_file); state.running()) {
+        std::ignore = background->stop ? background->stop(state.pid) : terminate_process(state.pid, false);
+    }
+    const LauncherEnvironment& environment = m_session.environment();
+    std::vector<std::string> arguments{"--restart"};
+    if (!environment.autostart.root.empty()) {
+        arguments.insert(arguments.end(), {"--root", utf8_from_path(environment.launcher.user_layout.components)});
+    }
+    const std::filesystem::path program = launcher_program(*m_session.launcher(), environment.program, true);
+    if (const Expected<std::int64_t> started = environment.start ? environment.start(program, arguments) : start_detached_process(program, arguments); !started) {
+        m_frame.notify("MNE-CPP does not restart", started.error().what(), StatusSeverity::Negative);
+        return;
+    }
+    m_restarting = true;
+    m_application.request_quit();
+}
+
+//=============================================================================================================
+
+bool LauncherWindow::leave()
+{
+    return !m_restarting && m_menuBar && m_menuBar->leave();
 }
 
 //=============================================================================================================
@@ -564,7 +669,7 @@ void LauncherWindow::act(const std::string& action, const std::string& id, const
         run("launcher.update_all");
     } else if (action == "refresh") {
         m_session.refresh(true);
-        m_frame.notify("Checking for updates", "MNE Launcher reads the catalog of the " + listing.channel() + " channel.", StatusSeverity::Info);
+        m_frame.notify("Checking for updates", "MNE-CPP reads the catalog of the " + listing.channel() + " channel.", StatusSeverity::Info);
     } else if (action == "channel") {
         run("launcher.channel", JSONObject{{"value", value}});
     } else if (action == "search") {
@@ -645,6 +750,9 @@ void LauncherWindow::on_change(LauncherSession::Change change)
         update_inspector();
         update_palette();
     }
+    if (change != LauncherSession::Change::Progress) {
+        update_menu_bar();
+    }
     if (m_sidePanel == "settings" || m_sidePanel == "about") {
         if (m_sidePanel == "about" && change != LauncherSession::Change::Progress) {
             show_side_panel("about");
@@ -659,6 +767,13 @@ void LauncherWindow::on_change(LauncherSession::Change change)
 
 void LauncherWindow::on_job(const std::string& command, const CommandOutcome& outcome)
 {
+    if (m_restartAfterUpdate && command == "launcher.update") {
+        m_restartAfterUpdate = false;
+        if (outcome) {
+            restart();
+            return;
+        }
+    }
     if (!outcome) {
         const CommandError& error = outcome.error();
         if (error.code == "cancelled") {
@@ -737,13 +852,22 @@ void LauncherWindow::show_side_panel(const std::string& id)
         title = "Settings";
         build_settings(*form);
     } else if (id == "about") {
-        title = "About MNE Launcher";
+        title = "About MNE-CPP";
         const LauncherCatalog& listing = m_session.catalog();
         const JSONObject background = m_session.background_status();
-        form->add_info("version", "Version", listing.launcher_version().empty() ? m_application.description().version : listing.launcher_version());
-        form->add_info("what", "MNE Launcher",
-                       "Installs, updates and opens every part of MNE-CPP from the signed catalog of a channel. Every action is also a command (Ctrl+K), "
-                       "reachable by agents through mne_mcp; mne_launcher does the same without a window.");
+        const std::string newer = listing.self_update();
+        form->add_info("version", "Version", newer.empty() ? version() : version() + std::string(kDot) + newer + " is available");
+        SettingField update;
+        update.key = "self_update";
+        update.kind = SettingField::Kind::Action;
+        update.label = newer.empty() ? std::string("MNE-CPP is up to date") : "Update MNE-CPP to " + newer + " and restart";
+        update.secondary = newer.empty();
+        form->add(update);
+        form->set_enabled("self_update", !newer.empty() && !listing.busy());
+        form->add_info("what", "MNE-CPP",
+                       "Installs, updates and opens every part of MNE-CPP from the signed catalog of a channel; its icon in the menu bar opens the "
+                       "applications. Every action is also a command (Ctrl+K), reachable by agents through mne_mcp; mne_launcher does the same "
+                       "without a window.");
         form->add_info("channel", "Channel", capitalized(listing.channel()) + (listing.published().empty() ? std::string() : ", published " + listing.published()));
         form->add_info("folder", "Components", listing.components_folder().empty() ? std::string("\xE2\x80\x94") : shown_folder(listing.components_folder()));
         const JSONValue& schedule = background["schedule"];
@@ -752,6 +876,12 @@ void LauncherWindow::show_side_panel(const std::string& id)
                                                                      schedule["next_check"].to_string().empty() ? std::string("soon") : schedule["next_check"].to_std_string())
                                                        : (background["enabled"].to_bool() ? std::string("on, starts at the next login") : std::string("off")));
         form->add_info("license", "License", "BSD-3-Clause \xC2\xB7 MNE-CPP Authors");
+        form->add_listener([this](const std::string& key, const std::optional<SettingValue>&) {
+            if (key == "self_update") {
+                // The form changes while the command runs
+                m_application.post([this]() { update_and_restart(); });
+            }
+        });
     } else {
         return;
     }
@@ -805,11 +935,18 @@ void LauncherWindow::build_settings(SettingsForm& form)
     check.secondary = true;
     check.group = "Updates";
     form.add(check);
+    SettingField update;
+    update.key = "self_update";
+    update.kind = SettingField::Kind::Action;
+    update.label = "MNE-CPP is up to date";
+    update.group = "Updates";
+    form.add(update);
 
     segmented("scope", "Install for", {SettingChoice{"user", "Only me"}, SettingChoice{"all", "Everyone"}}, "Installation");
     form.add_info("folder", "Folder", "", "Installation");
 
-    toggle("background", "Run in the background", "Checks for updates once a day, downloads them, shows the tray icon and keeps the MCP gateway ready", "Background");
+    toggle("background", "Run in the background", "Keeps MNE-CPP in the menu bar when its window closes: checks for updates once a day, downloads them and keeps the MCP gateway ready",
+           "Background");
     toggle("metered", "Download on metered connections", "Also on mobile data and connections with a limit", "Background");
     toggle("install", "Install updates when nothing runs", "Downloaded updates are installed when the component does not run and MNE Scan does not acquire",
            "Background");
@@ -851,6 +988,8 @@ void LauncherWindow::on_setting(const std::string& key, const SettingValue& valu
         run("launcher.scope", JSONObject{{"value", text()}});
     } else if (key == "check") {
         act("refresh", {}, {});
+    } else if (key == "self_update") {
+        update_and_restart();
     } else if (key == "background") {
         run(flag() ? "launcher.background.enable" : "launcher.background.disable");
     } else if (key == "metered") {
@@ -893,6 +1032,9 @@ void LauncherWindow::read_settings()
     m_applying = true;
     form.set_value("channel", listing.channel());
     form.set_enabled("channel", !listing.channel_managed());
+    const std::string newer = listing.self_update();
+    form.set_label("self_update", newer.empty() ? "MNE-CPP " + version() + " is up to date" : "Update MNE-CPP to " + newer + " and restart");
+    form.set_enabled("self_update", !newer.empty() && !listing.busy());
     form.set_value("scope", listing.default_scope());
     form.set_value("folder", shown_folder(listing.components_folder()));
     const JSONObject background = m_session.background_status();
@@ -958,7 +1100,7 @@ void LauncherWindow::read_details()
 
 void LauncherWindow::update_identity()
 {
-    m_frame.shell().set_identity("MNE Launcher", {}, {});
+    m_frame.shell().set_identity("MNE-CPP", {}, {});
     m_frame.shell().set_rail(rail_entries(), m_sidePanel.empty() ? std::string("apps") : m_sidePanel);
 }
 
@@ -979,11 +1121,11 @@ void LauncherWindow::update_status()
         items.push_back(status_of("busy", "Working", Icon::Refresh, StatusSeverity::Info));
     }
     items.push_back(status_of("background", background["running"].to_bool() ? std::string("Background: on") : (background["enabled"].to_bool() ? std::string("Background: at login") : std::string("Background: off")),
-                              Icon::Clock, StatusSeverity::Neutral, true, "The background process: update checks, downloads, the tray icon and the MCP gateway"));
+                              Icon::Clock, StatusSeverity::Neutral, true, "The background process: update checks, downloads, the menu-bar icon and the MCP gateway"));
     items.push_back(status_of("agents", agents ? std::string("Agents: on") : std::string("Agents: off"), Icon::Sparkle, agents ? StatusSeverity::Positive : StatusSeverity::Neutral,
                               true, "Whether AI agents may use MNE-CPP apps"));
     items.push_back(status_of("theme", m_theme.name, m_theme.is_dark ? Icon::Moon : Icon::Sun, StatusSeverity::Neutral, true, "Switch theme"));
-    items.push_back(status_of("version", "MNE Launcher " + m_application.description().version, std::nullopt, StatusSeverity::Neutral, true));
+    items.push_back(status_of("version", "MNE-CPP " + version(), std::nullopt, StatusSeverity::Neutral, true));
     m_frame.shell().set_status(std::move(items));
 }
 

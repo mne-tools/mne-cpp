@@ -40,11 +40,13 @@
 
 #include <atomic>
 #include <chrono>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -62,10 +64,60 @@ namespace mne
  */
 struct BackgroundMenuItem
 {
-    std::string id{};    /**< "open", "updates", "check", "quit"; empty for a separator. */
+    std::string id{};    /**< "version", "open", "open.<application>", "updates", "update_all", "check", "self_update", "agents", "settings", "quit"; empty for a separator. */
     std::string label{}; /**< What it says. */
     bool enabled = true; /**< Whether it can be chosen. */
 };
+
+//=============================================================================================================
+/**
+ * @brief What the menu of MNE-CPP's icon in the menu bar or the tray shows, in the window and in the background
+ *        process alike.
+ *
+ * @since 3.0.0
+ */
+struct LauncherMenuState
+{
+    std::string version{};                                           /**< This launcher's version. */
+    std::vector<std::pair<std::string, std::string>> applications{}; /**< The installed applications to open: id and name, in the catalog's order. */
+    std::size_t updates = 0;                                         /**< The components with an update, MNE Launcher itself not counted. */
+    bool downloaded = false;                                         /**< Whether every one of them is downloaded already. */
+    std::string self_update{};                                       /**< The newer version of MNE Launcher; empty if none. */
+    bool agents = false;                                             /**< Whether AI agents reach MNE-CPP through the MCP gateway. */
+};
+
+//=============================================================================================================
+/**
+ * The menu of MNE-CPP's icon: "MNE-CPP <version>", Open MNE-CPP, an entry to open each installed application,
+ * the updates (Updates available (n) and Update all, or up to date), Check for updates, "Update MNE-CPP to x.y and
+ * restart" when there is a newer launcher, Settings... and Quit.
+ *
+ * @param[in] state   What it shows.
+ *
+ * @return The entries, top to bottom.
+ *
+ * @since 3.0.0
+ */
+std::vector<BackgroundMenuItem> launcher_menu(const LauncherMenuState& state);
+
+/** @param[in] state What the menu shows. @return The tooltip of the icon, e.g. "MNE-CPP: 2 updates available". @since 3.0.0 */
+std::string launcher_tooltip(const LauncherMenuState& state);
+
+//=============================================================================================================
+/**
+ * The window of MNE Launcher to start: of the installed version, with @p staged of the version an update staged (it
+ * switches to it when it starts: "Update MNE-CPP to x.y and restart"); @p fallback for a launcher that is not
+ * installed (a build).
+ *
+ * @param[in] launcher   The launcher.
+ * @param[in] fallback   The program beside this one.
+ * @param[in] staged     The version an update staged, if there is one.
+ *
+ * @return The program.
+ *
+ * @since 3.0.0
+ */
+std::filesystem::path launcher_program(const Launcher& launcher, const std::filesystem::path& fallback, bool staged);
 
 //=============================================================================================================
 /**
@@ -145,8 +197,10 @@ public:
 
     //=========================================================================================================
     /**
-     * Handles an entry of the menu: "open" and "updates" open the window, "check" checks at the next step, "quit"
-     * ends the process (it starts again at the next login).
+     * Handles an entry of the menu (launcher_menu()): "open" and "updates" open the window, "settings" opens it on
+     * its settings, "open.<id>" opens an application, "check" checks at the next step, "update_all" updates at the
+     * next step what does not run, "self_update" updates MNE Launcher at the next step and restarts it (its window
+     * opens with --restart and this process ends), "quit" ends the process (it starts again at the next login).
      *
      * @param[in] id   The entry.
      *
@@ -166,6 +220,9 @@ public:
     /** @return The menu of the tray icon. @since 3.0.0 */
     [[nodiscard]] std::vector<BackgroundMenuItem> menu() const;
 
+    /** @return What the menu shows. @since 3.0.0 */
+    [[nodiscard]] LauncherMenuState menu_state() const;
+
     /** @return The tooltip of the tray icon. @since 3.0.0 */
     [[nodiscard]] std::string tooltip() const;
 
@@ -180,6 +237,11 @@ public:
 
 private:
     void check();
+    void list_applications();
+    void update_all();
+    void update_self();
+    void open_window(std::vector<std::string> arguments, bool staged = false);
+    [[nodiscard]] std::vector<std::string> install_free(const std::vector<std::string>& ids, const LauncherTask& task);
     void update_gateway();
     void open_gateway();
     void close_gateway();
@@ -197,7 +259,12 @@ private:
     LauncherBackgroundState m_state;
     std::atomic<bool> m_quit{false};
     std::atomic<bool> m_checkNow{false};
+    std::atomic<bool> m_updateAll{false};
+    std::atomic<bool> m_updateSelf{false};
     bool m_started = false;
+    std::vector<std::pair<std::string, std::string>> m_applications; /**< The installed applications: id and name. */
+    std::chrono::steady_clock::time_point m_listed{};                /**< When they were listed. */
+    std::string m_selfVersion;                                       /**< The newer version of MNE Launcher; empty if none. */
 };
 
 } // namespace mne

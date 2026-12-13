@@ -55,7 +55,7 @@
         {
           "kind": "screenshot",
           "name": "catalog",
-          "expected_anatomy": "No anatomy: MNE Launcher in orange with the cards of the stable channel under Available (MNE Analyze, MNE Browse, MNE Scan, ...) each with Install and its size, nothing under Installed"
+          "expected_anatomy": "No anatomy: MNE Launcher, titled MNE-CPP, in the blue-teal of the MNE-CPP logo with the cards of the stable channel under Available (MNE Analyze, MNE Browse, MNE Scan, ...) each with its rounded icon, Install and its size, no card of the launcher itself, nothing under Installed"
         }
       ]
     },
@@ -105,7 +105,7 @@
         {
           "kind": "screenshot",
           "name": "installed-list",
-          "expected_anatomy": "No anatomy: the list of MNE Launcher with MNE Analyze and the MNE-CPP runtime under Installed at version 3.0.0, MNE Analyze with Open, the other components under Available"
+          "expected_anatomy": "No anatomy: the list of MNE Launcher (MNE-CPP) with MNE Analyze and the MNE-CPP runtime (the brown Li icon) under Installed at version 3.0.0, MNE Analyze with Open, the other components under Available"
         }
       ]
     },

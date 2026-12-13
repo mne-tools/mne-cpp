@@ -24,6 +24,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <string>
@@ -44,12 +45,13 @@ namespace mne
  */
 struct LauncherEnvironment
 {
-    Launcher::Options launcher{};                           /**< The launcher's folders, manifest, settings and policy. */
-    McpClientHome clients{};                                /**< Where the MCP clients keep their configuration files. */
-    AutostartOptions autostart{};                           /**< Where the background process is registered at login. */
-    std::filesystem::path program{};                        /**< mne_launcher_gui, the window and the background process. */
-    std::filesystem::path gateway{};                        /**< mne_mcp, the MCP gateway the clients start. */
-    std::function<void(const std::string& url)> open_url{}; /**< Opens release notes; empty: the default browser. */
+    Launcher::Options launcher{};                                                                                 /**< The launcher's folders, manifest, settings and policy. */
+    McpClientHome clients{};                                                                                      /**< Where the MCP clients keep their configuration files. */
+    AutostartOptions autostart{};                                                                                 /**< Where the background process is registered at login. */
+    std::filesystem::path program{};                                                                              /**< mne_launcher_gui, the window and the background process. */
+    std::filesystem::path gateway{};                                                                              /**< mne_mcp, the MCP gateway the clients start. */
+    std::function<void(const std::string& url)> open_url{};                                                       /**< Opens release notes; empty: the default browser. */
+    std::function<Expected<std::int64_t>(const std::filesystem::path&, const std::vector<std::string>&)> start{}; /**< Starts a program of the launcher detached (the window, the background process); empty: start_detached_process(). @since 3.0.0 */
 
     //=========================================================================================================
     /**
@@ -75,6 +77,17 @@ struct LauncherEnvironment
     /** @return The background process's files, program and registration. @since 3.0.0 */
     [[nodiscard]] LauncherBackgroundControl background() const;
 };
+
+//=============================================================================================================
+/**
+ * @param[in] executable_dir   The folder of this program (executable_dir()).
+ *
+ * @return The folder of MNE-CPP's programs: @p executable_dir, or for a program in an app bundle of macOS
+ *         (bin/mne_launcher_gui.app/Contents/MacOS) the folder of the bundle (bin), where mne_mcp and the others are.
+ *
+ * @since 3.0.0
+ */
+std::filesystem::path launcher_programs_dir(const std::filesystem::path& executable_dir);
 
 } // namespace mne
 

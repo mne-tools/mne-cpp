@@ -40,13 +40,26 @@ namespace
 std::filesystem::path program_of(const char* name)
 {
 #if defined(_WIN32)
-    return executable_dir() / (std::string(name) + ".exe");
+    return launcher_programs_dir(executable_dir()) / (std::string(name) + ".exe");
 #else
-    return executable_dir() / name;
+    return launcher_programs_dir(executable_dir()) / name;
 #endif
 }
 
 } // namespace
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+std::filesystem::path mne::launcher_programs_dir(const std::filesystem::path& executable_dir)
+{
+    const std::filesystem::path contents = executable_dir.parent_path();
+    if (executable_dir.filename() == "MacOS" && contents.filename() == "Contents" && contents.parent_path().extension() == ".app") {
+        return contents.parent_path().parent_path();
+    }
+    return executable_dir;
+}
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -108,6 +121,7 @@ LauncherBackgroundControl LauncherEnvironment::background() const
     control.policy_files = policies();
     control.autostart = autostart;
     control.program = program;
+    control.start = start;
     control.arguments = {"--background"};
     if (!autostart.root.empty()) {
         // A root: the process it starts works on the same root

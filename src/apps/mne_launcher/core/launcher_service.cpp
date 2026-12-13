@@ -23,6 +23,8 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <cstdio>
+#include <filesystem>
 #include <format>
 #include <utility>
 
@@ -49,7 +51,70 @@ std::string plural(std::size_t count, const char* one, const char* many)
     return std::format("{} {}", count, count == 1 ? one : many);
 }
 
+constexpr const char* kSelf = "launcher"; // Launcher::kSelfId
+
 } // namespace
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+std::vector<BackgroundMenuItem> mne::launcher_menu(const LauncherMenuState& state)
+{
+    std::vector<BackgroundMenuItem> items;
+    items.push_back(BackgroundMenuItem{"version", "MNE-CPP " + state.version, false});
+    items.push_back(BackgroundMenuItem{"", "", true});
+    items.push_back(BackgroundMenuItem{"open", "Open MNE-CPP", true});
+    for (const auto& [id, name] : state.applications) {
+        items.push_back(BackgroundMenuItem{"open." + id, name, true});
+    }
+    items.push_back(BackgroundMenuItem{"", "", true});
+    if (state.updates == 0) {
+        items.push_back(BackgroundMenuItem{"updates", "MNE-CPP is up to date", false});
+    } else {
+        items.push_back(BackgroundMenuItem{"updates", std::format("{} ({})", state.downloaded ? "Updates ready to install" : "Updates available", state.updates), true});
+        items.push_back(BackgroundMenuItem{"update_all", "Update all", true});
+    }
+    items.push_back(BackgroundMenuItem{"check", "Check for updates", true});
+    if (!state.self_update.empty()) {
+        items.push_back(BackgroundMenuItem{"self_update", std::format("Update MNE-CPP to {} and restart", state.self_update), true});
+    }
+    if (state.agents) {
+        items.push_back(BackgroundMenuItem{"agents", "AI agents may use MNE-CPP apps", false});
+    }
+    items.push_back(BackgroundMenuItem{"", "", true});
+    items.push_back(BackgroundMenuItem{"settings", "Settings\xE2\x80\xA6", true});
+    items.push_back(BackgroundMenuItem{"quit", "Quit", true});
+    return items;
+}
+
+//=============================================================================================================
+
+std::string mne::launcher_tooltip(const LauncherMenuState& state)
+{
+    if (!state.self_update.empty() && state.updates == 0) {
+        return std::format("MNE-CPP: MNE-CPP {} is available", state.self_update);
+    }
+    if (state.updates == 0) {
+        return "MNE-CPP: up to date";
+    }
+    return std::format("MNE-CPP: {}", plural(state.updates, "update available", "updates available"));
+}
+
+//=============================================================================================================
+
+std::filesystem::path mne::launcher_program(const Launcher& launcher, const std::filesystem::path& fallback, bool staged)
+{
+    std::optional<InstalledComponent> self = launcher.find_installed(kSelf);
+    if (!self || !self->managed()) {
+        return fallback;
+    }
+    if (staged && !self->staged.empty() && !self->location.empty()) {
+        self->location = self->location.parent_path() / path_from_utf8(self->staged);
+    }
+    std::filesystem::path program = launcher.program_path(*self);
+    return program.empty() ? fallback : program;
+}
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -90,12 +155,12 @@ LauncherBackgroundService::Clock::time_point LauncherBackgroundService::now() co
 LauncherExpected<void> LauncherBackgroundService::start()
 {
     if (!LauncherBackgroundSettings::read(m_control->settings_file, m_control->policy_files).enabled) {
-        return refuse("off", "the background process of MNE Launcher is turned off (mne_launcher background on turns it on)");
+        return refuse("off", "the background process of MNE-CPP is turned off (mne_launcher background on turns it on)");
     }
     const std::lock_guard lock(m_stateMutex);
     m_state = LauncherBackgroundState::read(m_control->state_file);
     if (m_state.pid != current_process_id() && m_state.running()) {
-        return refuse("running", std::format("the background process of MNE Launcher runs already (pid {})", m_state.pid));
+        return refuse("running", std::format("the background process of MNE-CPP runs already (pid {})", m_state.pid));
     }
     m_state.pid = current_process_id();
     m_state.started = format_iso8601(std::chrono::time_point_cast<std::chrono::milliseconds>(Clock::now()));
@@ -104,6 +169,27 @@ LauncherExpected<void> LauncherBackgroundService::start()
     std::ignore = m_state.write(m_control->state_file);
     m_started = true;
     return {};
+}
+
+//=============================================================================================================
+
+void LauncherBackgroundService::list_applications()
+{
+    std::vector<InstalledComponent> found;
+    {
+        const std::scoped_lock turn(*m_turns);
+        found = m_launcher->installed();
+    }
+    std::vector<std::pair<std::string, std::string>> applications;
+    for (const InstalledComponent& component : found) {
+        if (component.kind == ComponentKind::Application && component.id != kSelf) {
+            applications.emplace_back(component.id, component.name.empty() ? component.id : component.name);
+        }
+    }
+    std::ranges::sort(applications, [](const auto& a, const auto& b) { return to_lower(a.second) < to_lower(b.second); });
+    const std::lock_guard lock(m_stateMutex);
+    m_applications = std::move(applications);
+    m_listed = std::chrono::steady_clock::now();
 }
 
 //=============================================================================================================
@@ -146,6 +232,19 @@ std::chrono::milliseconds LauncherBackgroundService::step()
         return std::chrono::milliseconds{0};
     }
     update_gateway();
+    // The applications of the menu: what was installed or removed meanwhile shows within a minute
+    if (std::chrono::steady_clock::now() - m_listed >= std::chrono::minutes(1)) {
+        list_applications();
+    }
+    if (m_updateAll.exchange(false)) {
+        update_all();
+    }
+    if (m_updateSelf.exchange(false)) {
+        update_self();
+        if (m_quit.load()) {
+            return std::chrono::milliseconds{0};
+        }
+    }
     bool due = m_checkNow.exchange(false);
     {
         const std::lock_guard lock(m_stateMutex);
@@ -190,9 +289,13 @@ void LauncherBackgroundService::check()
         return;
     }
     std::vector<std::string> updates;
+    std::string selfVersion;
     for (const JSONValue& row : status["components"].to_array()) {
         if (row["installed"].is_object() && row["update_available"].to_bool()) {
             updates.push_back(row["id"].to_std_string());
+            if (row["id"].to_string() == kSelf) {
+                selfVersion = row["available"].to_std_string();
+            }
         }
     }
     const LauncherBackgroundSettings settings = LauncherBackgroundSettings::read(m_control->settings_file, m_control->policy_files);
@@ -213,22 +316,12 @@ void LauncherBackgroundService::check()
             }
         }
         if (settings.install && error.empty()) {
-            // Only what does not run, and nothing while MNE Scan acquires: the rest stays staged for later
-            for (const std::string& id : downloaded) {
-                if (!m_launcher->locked_out().empty()) {
-                    break;
-                }
-                const std::optional<InstalledComponent> there = m_launcher->find_installed(id);
-                if (!there || !m_launcher->running_programs(*there).empty()) {
-                    continue;
-                }
-                if (m_launcher->update({id}, task)) {
-                    installed.push_back(id);
-                }
-            }
+            installed = install_free(downloaded, task);
         }
     }
+    list_applications();
     const std::lock_guard lock(m_stateMutex);
+    m_selfVersion = std::ranges::find(installed, kSelf) != installed.end() ? std::string() : selfVersion;
     for (const std::string& id : installed) {
         std::erase(updates, id);
         std::erase(downloaded, id);
@@ -242,6 +335,103 @@ void LauncherBackgroundService::check()
         m_state.schedule.failed(at, error);
     }
     std::ignore = m_state.write(m_control->state_file);
+}
+
+//=============================================================================================================
+
+std::vector<std::string> LauncherBackgroundService::install_free(const std::vector<std::string>& ids, const LauncherTask& task)
+{
+    // Only what does not run, and nothing while MNE Scan acquires: the rest stays staged for later
+    std::vector<std::string> installed;
+    for (const std::string& id : ids) {
+        if (!m_launcher->locked_out().empty()) {
+            break;
+        }
+        const std::optional<InstalledComponent> there = m_launcher->find_installed(id);
+        if (!there || !m_launcher->running_programs(*there).empty()) {
+            continue;
+        }
+        if (m_launcher->update({id}, task)) {
+            installed.push_back(id);
+        }
+    }
+    return installed;
+}
+
+//=============================================================================================================
+
+void LauncherBackgroundService::update_all()
+{
+    std::vector<std::string> ids;
+    {
+        const std::lock_guard lock(m_stateMutex);
+        ids = m_state.updates;
+    }
+    // MNE Launcher has its own entry: it restarts
+    std::erase(ids, std::string(kSelf));
+    LauncherTask task;
+    task.cancelled = [this]() {
+        return m_quit.load();
+    };
+    std::vector<std::string> installed;
+    {
+        const std::scoped_lock turn(*m_turns);
+        installed = install_free(ids, task);
+    }
+    list_applications();
+    const std::lock_guard lock(m_stateMutex);
+    for (const std::string& id : installed) {
+        std::erase(m_state.updates, id);
+        std::erase(m_state.downloaded, id);
+    }
+    m_state.installed.insert(m_state.installed.end(), installed.begin(), installed.end());
+    std::ignore = m_state.write(m_control->state_file);
+}
+
+//=============================================================================================================
+
+void LauncherBackgroundService::update_self()
+{
+    LauncherTask task;
+    task.cancelled = [this]() {
+        return m_quit.load();
+    };
+    LauncherExpected<JSONObject> updated;
+    {
+        const std::scoped_lock turn(*m_turns);
+        updated = m_launcher->update({kSelf}, task);
+    }
+    if (!updated) {
+        std::fputs(std::format("mne_launcher_gui: MNE-CPP was not updated: {}\n", updated.error().message).c_str(), stderr);
+        return;
+    }
+    {
+        const std::lock_guard lock(m_stateMutex);
+        std::erase(m_state.updates, std::string(kSelf));
+        std::erase(m_state.downloaded, std::string(kSelf));
+        m_selfVersion.clear();
+        std::ignore = m_state.write(m_control->state_file);
+    }
+    // The new version starts with its window (it switches to a staged version once this process has ended) and
+    // owns the icon from then on; when its window closes, it starts the background process again
+    open_window({"--restart"}, true);
+    request_quit();
+}
+
+//=============================================================================================================
+
+void LauncherBackgroundService::open_window(std::vector<std::string> arguments, bool staged)
+{
+    if (!m_options.environment.autostart.root.empty()) {
+        arguments.insert(arguments.end(), {"--root", utf8_from_path(m_options.environment.launcher.user_layout.components)});
+    }
+    if (m_options.open) {
+        m_options.open(arguments);
+        return;
+    }
+    // The window of the launcher installed now (after an update its new version), else the one beside this program
+    const std::filesystem::path program = launcher_program(*m_launcher, m_options.environment.program, staged);
+    std::ignore = m_options.environment.start ? m_options.environment.start(program, arguments) : start_detached_process(program, arguments);
 }
 
 //=============================================================================================================
@@ -370,15 +560,18 @@ void LauncherBackgroundService::choose(const std::string& id)
         request_quit();
     } else if (id == "check") {
         check_now();
+    } else if (id == "update_all") {
+        m_updateAll.store(true);
+    } else if (id == "self_update") {
+        m_updateSelf.store(true);
     } else if (id == "open" || id == "updates") {
-        std::vector<std::string> arguments;
-        if (!m_options.environment.autostart.root.empty()) {
-            arguments = {"--root", utf8_from_path(m_options.environment.launcher.user_layout.components)};
-        }
-        if (m_options.open) {
-            m_options.open(arguments);
-        } else {
-            std::ignore = start_detached_process(m_options.environment.program, arguments);
+        open_window({});
+    } else if (id == "settings") {
+        open_window({"--settings"});
+    } else if (id.starts_with("open.")) {
+        const std::scoped_lock turn(*m_turns);
+        if (auto opened = m_launcher->open(id.substr(5)); !opened) {
+            std::fputs(std::format("mne_launcher_gui: {}\n", opened.error().message).c_str(), stderr);
         }
     }
 }
@@ -406,36 +599,36 @@ bool LauncherBackgroundService::quit_requested() const noexcept
 
 //=============================================================================================================
 
+LauncherMenuState LauncherBackgroundService::menu_state() const
+{
+    const std::lock_guard lock(m_stateMutex);
+    LauncherMenuState menu;
+    menu.version = m_options.version;
+    menu.applications = m_applications;
+    menu.downloaded = true;
+    for (const std::string& id : m_state.updates) {
+        if (id != kSelf) {
+            ++menu.updates;
+            menu.downloaded = menu.downloaded && std::ranges::find(m_state.downloaded, id) != m_state.downloaded.end();
+        }
+    }
+    menu.self_update = m_selfVersion;
+    menu.agents = m_state.gateway;
+    return menu;
+}
+
+//=============================================================================================================
+
 std::vector<BackgroundMenuItem> LauncherBackgroundService::menu() const
 {
-    const LauncherBackgroundState current = state();
-    std::vector<BackgroundMenuItem> items;
-    items.push_back(BackgroundMenuItem{"open", "Open MNE Launcher", true});
-    if (current.updates.empty()) {
-        items.push_back(BackgroundMenuItem{"updates", "MNE-CPP is up to date", false});
-    } else if (current.downloaded.size() >= current.updates.size()) {
-        items.push_back(BackgroundMenuItem{"updates", std::format("Updates ready to install ({})", current.updates.size()), true});
-    } else {
-        items.push_back(BackgroundMenuItem{"updates", std::format("Updates available ({})", current.updates.size()), true});
-    }
-    items.push_back(BackgroundMenuItem{"check", "Check for updates", true});
-    if (current.gateway) {
-        items.push_back(BackgroundMenuItem{"agents", "AI agents may use MNE-CPP apps", false});
-    }
-    items.push_back(BackgroundMenuItem{"", "", true});
-    items.push_back(BackgroundMenuItem{"quit", "Quit", true});
-    return items;
+    return launcher_menu(menu_state());
 }
 
 //=============================================================================================================
 
 std::string LauncherBackgroundService::tooltip() const
 {
-    const LauncherBackgroundState current = state();
-    if (current.updates.empty()) {
-        return "MNE Launcher: MNE-CPP is up to date";
-    }
-    return std::format("MNE Launcher: {}", plural(current.updates.size(), "update available", "updates available"));
+    return launcher_tooltip(menu_state());
 }
 
 //=============================================================================================================

@@ -69,7 +69,7 @@ struct LauncherCard
     /** @return Whether it is installed here. @since 3.0.0 */
     [[nodiscard]] bool is_installed() const noexcept;
 
-    /** @return Whether it has a program to open (an application, the launcher). @since 3.0.0 */
+    /** @return Whether it has a program to open (an application). @since 3.0.0 */
     [[nodiscard]] bool opens() const noexcept;
 
     /** @return Whether a job changes it now. @since 3.0.0 */
@@ -106,7 +106,9 @@ std::optional<CatalogLayout> parse_catalog_layout(std::string_view name) noexcep
  *
  * Installed components come first (the applications, then tools, SDK, data, models, Python and the runtime, each by
  * name), then those that can be installed; a search keeps those whose name, id, kind or description contains every
- * word of it, and the kinds shown (all, applications, tools, data) those of these kinds.
+ * word of it, and the kinds shown (all, applications, tools, data) those of these kinds. MNE Launcher itself (the
+ * component "launcher", how it updates itself) is not among them: it is managed from its menu-bar icon and its
+ * window's About and settings (self()).
  *
  * @since 3.0.0
  */
@@ -137,6 +139,12 @@ public:
 
     /** @return The installed components with an update. @since 3.0.0 */
     [[nodiscard]] std::vector<std::string> updates() const;
+
+    /** @return MNE Launcher itself, which cards() leaves out; nullptr if neither the channel nor the computer has it. @since 3.0.0 */
+    [[nodiscard]] const LauncherCard* self() const noexcept;
+
+    /** @return The newer version of MNE Launcher in the channel ("Update MNE-CPP to x.y and restart"); empty if none. @since 3.0.0 */
+    [[nodiscard]] std::string self_update() const;
 
     /** @return The channel followed ("stable", "beta", "nightly"). @since 3.0.0 */
     [[nodiscard]] const std::string& channel() const noexcept;
@@ -221,7 +229,7 @@ public:
     /** @return Whether a job changes a component now. @since 3.0.0 */
     [[nodiscard]] bool busy() const;
 
-    /** @return {"channel", "layout", "show", "query", "selected", "installed": [ids], "available": [ids], "updates", "busy": [ids]}. @since 3.0.0 */
+    /** @return {"channel", "layout", "show", "query", "selected", "installed": [ids], "available": [ids], "updates", "busy": [ids], "self": the launcher's card or null}. @since 3.0.0 */
     [[nodiscard]] JSONObject to_json() const;
 
 private:
@@ -229,6 +237,7 @@ private:
     LauncherCard* find_mutable(std::string_view id);
 
     std::vector<LauncherCard> m_cards;
+    std::optional<LauncherCard> m_self;
     std::string m_channel{"stable"};
     bool m_channelManaged = false;
     std::string m_scope{"user"};

@@ -79,11 +79,15 @@ public:
     //=========================================================================================================
     /**
      * @param[in] id    A component.
-     * @param[in] png   Its icon, a PNG (an application's); drawn with rounded corners.
+     * @param[in] png   Its icon, a PNG (an application's or a component's); drawn as a rounded square
+     *                  (viz::ChromePainter::application_icon()).
      *
      * @since 3.0.0
      */
     void set_icon(const std::string& id, std::span<const std::uint8_t> png);
+
+    /** @param[in] id A component. @return Its icon; nullptr if it has none (a monogram is drawn). @since 3.0.0 */
+    [[nodiscard]] const viz::ApplicationIcon* icon(std::string_view id) const;
 
     //=========================================================================================================
     /**
@@ -163,7 +167,7 @@ private:
     const viz::TextMetrics* m_metrics = nullptr;
     double m_width = 1100.0;
     double m_height = 760.0;
-    std::map<std::string, std::shared_ptr<const viz::Image>, std::less<>> m_icons;
+    std::map<std::string, viz::ApplicationIcon, std::less<>> m_icons;
     std::string m_hovered;
     std::string m_pressed;
     viz::PopupMenu m_menu;
@@ -174,15 +178,14 @@ private:
 
 //=============================================================================================================
 /**
- * @param[in] png      An icon, a PNG.
+ * @param[in] png      An icon, a PNG (RGB).
  * @param[in] side     The side of the image, pixels.
- * @param[in] radius   The radius of its rounded corners, pixels; they are transparent.
  *
- * @return The icon resampled to @p side with rounded corners; nullptr if the PNG cannot be read.
+ * @return The icon resampled to @p side, each pixel the mean of its area; nullptr if the PNG cannot be read.
  *
  * @since 3.0.0
  */
-std::shared_ptr<const viz::Image> launcher_rounded_icon(std::span<const std::uint8_t> png, int side, double radius);
+std::shared_ptr<const viz::Image> launcher_icon_image(std::span<const std::uint8_t> png, int side);
 
 } // namespace mne
 

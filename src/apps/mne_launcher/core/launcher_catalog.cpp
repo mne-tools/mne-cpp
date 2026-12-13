@@ -48,12 +48,8 @@ int kind_rank(std::string_view kind)
 
 bool before(const LauncherCard* a, const LauncherCard* b)
 {
-    // MNE Launcher itself after the other applications
-    const auto rank = [](const LauncherCard& card) {
-        return 2 * kind_rank(card.kind) + (card.id == "launcher" ? 1 : 0);
-    };
-    if (rank(*a) != rank(*b)) {
-        return rank(*a) < rank(*b);
+    if (kind_rank(a->kind) != kind_rank(b->kind)) {
+        return kind_rank(a->kind) < kind_rank(b->kind);
     }
     return to_lower(a->name) < to_lower(b->name);
 }
@@ -113,8 +109,7 @@ bool LauncherCard::is_installed() const noexcept
 
 bool LauncherCard::opens() const noexcept
 {
-    // The launcher is open already
-    return kind == "application" && id != "launcher";
+    return kind == "application";
 }
 
 //=============================================================================================================
@@ -164,6 +159,7 @@ JSONObject LauncherCard::to_json() const
 void LauncherCatalog::set_status(const JSONObject& status)
 {
     std::vector<LauncherCard> fresh;
+    m_self.reset();
     for (const JSONValue& row : status["components"].to_array()) {
         LauncherCard card;
         card.id = row["id"].to_std_string();
@@ -193,7 +189,12 @@ void LauncherCatalog::set_status(const JSONObject& status)
             card.fraction = before->fraction;
             card.message = before->message;
         }
-        fresh.push_back(std::move(card));
+        // MNE Launcher itself (Launcher::kSelfId) is kept apart
+        if (card.id == "launcher") {
+            m_self = std::move(card);
+        } else {
+            fresh.push_back(std::move(card));
+        }
     }
     m_cards = std::move(fresh);
     m_channel = status["channel"].to_string("stable");
@@ -297,6 +298,20 @@ std::vector<std::string> LauncherCatalog::updates() const
         }
     }
     return out;
+}
+
+//=============================================================================================================
+
+const LauncherCard* LauncherCatalog::self() const noexcept
+{
+    return m_self ? &*m_self : nullptr;
+}
+
+//=============================================================================================================
+
+std::string LauncherCatalog::self_update() const
+{
+    return m_self && m_self->is_installed() && m_self->update ? m_self->available : std::string();
 }
 
 //=============================================================================================================
@@ -496,5 +511,6 @@ JSONObject LauncherCatalog::to_json() const
                       {"installed", installedIds},
                       {"available", availableIds},
                       {"updates", JSONArray::from_string_list(updates())},
-                      {"busy", busyIds}};
+                      {"busy", busyIds},
+                      {"self", m_self ? JSONValue(m_self->to_json()) : JSONValue(nullptr)}};
 }

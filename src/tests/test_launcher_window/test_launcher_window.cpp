@@ -78,6 +78,13 @@ namespace
 {
 
 constexpr const char* kExitChild = "--exit-child";
+constexpr const char* kSleepChild = "--sleep-child";
+
+#if defined(__APPLE__)
+constexpr bool kMacOS = true;
+#else
+constexpr bool kMacOS = false;
+#endif
 
 #if defined(_WIN32)
 constexpr const char* kSelf = "test_launcher_window.exe";
@@ -142,6 +149,34 @@ LauncherEnvironment environment_of(const std::filesystem::path& root, const std:
         }
     };
     return environment;
+}
+
+/** Hands what the session posts to an application while it lives; nothing afterwards. */
+class SessionPosting
+{
+public:
+    SessionPosting(LauncherSession& session, viz::Application& application)
+    : m_session(session)
+    {
+        session.set_post([&application](std::function<void()> task) { application.post(std::move(task)); });
+    }
+    ~SessionPosting()
+    {
+        m_session.close();
+    }
+    SessionPosting(const SessionPosting&) = delete;
+    SessionPosting& operator=(const SessionPosting&) = delete;
+    SessionPosting(SessionPosting&&) = delete;
+    SessionPosting& operator=(SessionPosting&&) = delete;
+
+private:
+    LauncherSession& m_session;
+};
+
+/** Turns the background process on or off in the settings of @p environment. */
+void set_background(const LauncherEnvironment& environment, bool on)
+{
+    std::ignore = write_setting(environment.settings(), "launcher", "background", on);
 }
 
 /** A status as Launcher::status() reports it. */
@@ -253,7 +288,7 @@ public:
     }
     void set_icon(const viz::Image& icon) override
     {
-        g_tray.icons += icon.width == 64 ? 1 : 0;
+        g_tray.icons += icon.width > 0 ? 1 : 0;
     }
     std::optional<std::string> wait(std::chrono::milliseconds timeout) override
     {
@@ -275,6 +310,63 @@ std::unique_ptr<viz::TrayIcon> make_fake_tray(const viz::TrayIconOptions& option
 {
     g_tray.tooltips.push_back(options.tooltip);
     return std::make_unique<FakeTray>();
+}
+
+/** What the window's fake tray icon was given, and the entries the test chooses. */
+struct WindowTrayLog
+{
+    std::vector<std::vector<viz::TrayMenuItem>> menus;
+    std::vector<std::string> tooltips;
+    std::vector<std::string> choices;
+    int shown = 0;
+    int made = 0;
+};
+
+WindowTrayLog g_window;
+
+/** A tray icon of the window: hands out the entries the test chose, one a frame. */
+class WindowTray final : public viz::TrayIcon
+{
+public:
+    void set_menu(const std::vector<viz::TrayMenuItem>& items) override
+    {
+        g_window.menus.push_back(items);
+    }
+    void set_tooltip(const std::string& tooltip) override
+    {
+        g_window.tooltips.push_back(tooltip);
+    }
+    void set_icon(const viz::Image& /*icon*/) override
+    {
+    }
+    std::optional<std::string> wait(std::chrono::milliseconds timeout) override
+    {
+        if (timeout.count() != 0 || g_window.choices.empty()) {
+            return std::nullopt;
+        }
+        std::string chosen = g_window.choices.front();
+        g_window.choices.erase(g_window.choices.begin());
+        return chosen;
+    }
+    void show_windows() override
+    {
+        ++g_window.shown;
+    }
+};
+
+std::unique_ptr<viz::TrayIcon> make_window_tray(const viz::TrayIconOptions& options)
+{
+    ++g_window.made;
+    g_window.menus.push_back(options.menu);
+    g_window.tooltips.push_back(options.tooltip);
+    return std::make_unique<WindowTray>();
+}
+
+/** @return Whether the last menu has an entry @p id saying @p label (any label if empty). */
+bool has_entry(std::string_view id, std::string_view label = {})
+{
+    return !g_window.menus.empty() &&
+        std::ranges::any_of(g_window.menus.back(), [&](const viz::TrayMenuItem& item) { return item.id == id && (label.empty() || item.label == label); });
 }
 
 /** A click on a control of the catalog figure, where it was drawn last. */
@@ -305,6 +397,7 @@ public:
     void windowDrivesTheCatalogWithCommandsAndClicks();
     void drawsIconsAndTheTrayImage();
     void runsTheBackgroundWithATrayIcon();
+    void managesItselfFromTheMenuBar();
 };
 
 //=============================================================================================================
@@ -322,12 +415,16 @@ void TestLauncherWindow::catalogOrdersFiltersAndTracksProgress()
     MNE_COMPARE(catalog.launcher_version(), std::string("3.0.0"));
     MNE_VERIFY(catalog.manifest_error().empty() && catalog.locked_out().empty() && !catalog.channel_managed());
     MNE_COMPARE(catalog.default_scope(), std::string("user"));
-    // Installed: the applications (the launcher after them), the tools, the runtime last
+    // Installed: the applications, the tools, the runtime last; MNE Launcher itself is not among them
     std::vector<std::string> installed;
     for (const LauncherCard* card : catalog.installed()) {
         installed.push_back(card->id);
     }
-    MNE_COMPARE(installed, (std::vector<std::string>{"analyze", "launcher", "tools", "runtime"}));
+    MNE_COMPARE(installed, (std::vector<std::string>{"analyze", "tools", "runtime"}));
+    MNE_VERIFY(catalog.find("launcher") == nullptr);
+    MNE_VERIFY(catalog.self() != nullptr && catalog.self()->installed == "3.0.1");
+    MNE_VERIFY(catalog.self_update().empty());
+    MNE_COMPARE(catalog.to_json()["self"]["installed"].to_std_string(), std::string("3.0.1"));
     std::vector<std::string> available;
     for (const LauncherCard* card : catalog.available()) {
         available.push_back(card->id);
@@ -336,10 +433,10 @@ void TestLauncherWindow::catalogOrdersFiltersAndTracksProgress()
     MNE_COMPARE(catalog.updates(), (std::vector<std::string>{"runtime", "tools", "analyze"}));
     // What each card offers
     MNE_COMPARE(catalog.find("analyze")->primary(), std::string("update"));
-    MNE_COMPARE(catalog.find("launcher")->primary(), std::string("installed"));
+    MNE_COMPARE(catalog.find("tools")->primary(), std::string("update"));
     MNE_COMPARE(catalog.find("scan")->primary(), std::string("install"));
     MNE_COMPARE(catalog.find("models")->primary(), std::string("unavailable"));
-    MNE_VERIFY(catalog.find("analyze")->opens() && !catalog.find("launcher")->opens() && !catalog.find("tools")->opens());
+    MNE_VERIFY(catalog.find("analyze")->opens() && !catalog.find("tools")->opens());
     MNE_COMPARE(catalog.find("analyze")->previous, std::string("0.9.0"));
     MNE_VERIFY(catalog.find("nothing") == nullptr);
     // A search keeps what contains every word; kinds narrow it
@@ -371,9 +468,11 @@ void TestLauncherWindow::catalogOrdersFiltersAndTracksProgress()
     catalog.progress("analyze", "download", 2.0, "downloading");
     MNE_VERIFY(!catalog.find("runtime")->busy());
     MNE_COMPARE(catalog.find("analyze")->fraction, 1.0);
-    // A new status keeps the progress
-    catalog.set_status(status_of(JSONArray{row_of("analyze", "application", "3.0.1", "3.0.0", true)}));
+    // A new status keeps the progress; a newer launcher is its own update, not one of the catalog's
+    catalog.set_status(status_of(JSONArray{row_of("analyze", "application", "3.0.1", "3.0.0", true), row_of("launcher", "application", "3.0.2", "3.0.1", true)}));
     MNE_COMPARE(catalog.find("analyze")->stage, std::string("download"));
+    MNE_COMPARE(catalog.self_update(), std::string("3.0.2"));
+    MNE_COMPARE(catalog.updates(), std::vector<std::string>{"analyze"});
     MNE_VERIFY(catalog.selected().empty());
     const JSONObject json = catalog.to_json();
     MNE_COMPARE(json["busy"].to_array().size(), std::size_t{1});
@@ -491,6 +590,11 @@ void TestLauncherWindow::sessionRefreshesAndReportsJobs()
     MNE_VERIFY(own.background().arguments == std::vector<std::string>{"--background"});
     MNE_VERIFY(!own.policies().empty());
     MNE_COMPARE(own.settings(), user_settings_file());
+    // In an app bundle of macOS the other programs lie beside the bundle
+    const std::filesystem::path bin = dir.path() / "bin";
+    MNE_COMPARE(launcher_programs_dir(bin / "mne_launcher_gui.app" / "Contents" / "MacOS"), bin);
+    MNE_COMPARE(launcher_programs_dir(bin), bin);
+    MNE_COMPARE(launcher_programs_dir(bin / "Contents" / "MacOS"), bin / "Contents" / "MacOS");
 }
 
 //=============================================================================================================
@@ -509,7 +613,8 @@ void TestLauncherWindow::windowDrivesTheCatalogWithCommandsAndClicks()
         viz::Application application(launcher_application_description(), dir.path() / "window");
         session.set_post([&application](std::function<void()> task) { application.post(std::move(task)); });
         MNE_VERIFY(register_launcher_commands(application, session).has_value());
-        MNE_COMPARE(application.description().accent, viz::ThemeAccent::Orange);
+        MNE_COMPARE(application.description().accent, viz::ThemeAccent::Logo);
+        MNE_COMPARE(application.description().title, std::string("MNE-CPP"));
         MNE_COMPARE(application.description().program, std::string("mne_launcher"));
         // Every command is there, the long ones as jobs
         const JSONObject registry = application.registry_json();
@@ -695,42 +800,83 @@ void TestLauncherWindow::windowDrivesTheCatalogWithCommandsAndClicks()
 
 void TestLauncherWindow::drawsIconsAndTheTrayImage()
 {
-    // The orange of MNE Launcher: text on the accent and the accent as text are readable (WCAG AA, 4.5:1) in both
-    // themes, the brand orange is the icon's
-    const viz::Theme light = viz::Theme::light(viz::ThemeAccent::Orange);
-    const viz::Theme dark = viz::Theme::dark(viz::ThemeAccent::Orange);
+    // The colours of the MNE-CPP logo: text on the accent and the accent as text are readable (WCAG AA, 4.5:1) in
+    // both themes; the brand waves are the brain's sky blue
+    const viz::Theme light = viz::Theme::light(viz::ThemeAccent::Logo);
+    const viz::Theme dark = viz::Theme::dark(viz::ThemeAccent::Logo);
     MNE_VERIFY(viz::contrast_ratio(light.accent_text, light.accent) >= 4.5);
     MNE_VERIFY(viz::contrast_ratio(light.accent_foreground, light.surface) >= 4.5);
+    MNE_VERIFY(viz::contrast_ratio(light.accent_foreground, light.background) >= 4.5);
     MNE_VERIFY(viz::contrast_ratio(light.text, light.background) >= 7.0);
     MNE_VERIFY(viz::contrast_ratio(dark.accent_text, dark.accent) >= 4.5);
     MNE_VERIFY(viz::contrast_ratio(dark.accent_foreground, dark.surface) >= 4.5);
+    MNE_VERIFY(viz::contrast_ratio(dark.accent_foreground, dark.background) >= 4.5);
     MNE_VERIFY(viz::contrast_ratio(dark.text, dark.background) >= 7.0);
-    MNE_VERIFY(light.ice == (viz::Color{232, 100, 26}) && dark.ice == light.ice);
+    MNE_VERIFY(light.ice == (viz::Color{28, 172, 227}) && dark.ice == light.ice);
     MNE_VERIFY(dark.is_dark && !light.is_dark);
 
-    // The tray image: transparent corners, the orange square, the white trail, the blue badge
-    const viz::Image plain = launcher_tray_image(false);
-    MNE_COMPARE(plain.width, 64);
-    MNE_COMPARE(plain.height, 64);
     const auto pixel = [](const viz::Image& image, int x, int y) {
         const std::size_t at = (static_cast<std::size_t>(y) * static_cast<std::size_t>(image.width) + static_cast<std::size_t>(x)) * 4U;
         return viz::Color{image.rgba[at], image.rgba[at + 1], image.rgba[at + 2], image.rgba[at + 3]};
     };
-    MNE_COMPARE(pixel(plain, 0, 0).a, std::uint8_t{0});
-    const viz::Color square = pixel(plain, 20, 20);
-    MNE_VERIFY(square.a == 255 && square.r == 232 && square.g == 100 && square.b == 26);
-    const viz::Color point = pixel(plain, 46, 24);
-    MNE_VERIFY(point.r == 255 && point.g == 255 && point.b == 255);
-    const viz::Color badge = pixel(launcher_tray_image(true), 53, 11);
-    MNE_VERIFY(badge.b > 150 && badge.r < 60);
-    MNE_COMPARE(pixel(plain, 53, 11).g, std::uint8_t{100});
+    const auto covered = [&pixel](const viz::Image& image) {
+        int count = 0;
+        for (int y = 0; y < image.height; ++y) {
+            for (int x = 0; x < image.width; ++x) {
+                count += pixel(image, x, y).a > 128 ? 1 : 0;
+            }
+        }
+        return count;
+    };
+    // The menu bar of macOS: a black template image of 44 x 44 (22 points), transparent around the outline of the brain
+    const viz::Image menuBar = launcher_tray_image(false, true);
+    MNE_COMPARE(menuBar.width, 44);
+    MNE_COMPARE(pixel(menuBar, 0, 0).a, std::uint8_t{0});
+    MNE_VERIFY(covered(menuBar) > 150 && covered(menuBar) < 44 * 44 / 2);
+    for (int y = 0; y < menuBar.height; ++y) {
+        for (int x = 0; x < menuBar.width; ++x) {
+            MNE_VERIFY(pixel(menuBar, x, y).r == 0 && pixel(menuBar, x, y).g == 0 && pixel(menuBar, x, y).b == 0);
+        }
+    }
+    // Its badge: a dot in the upper right corner, cut out of the outline by a ring
+    const viz::Image badged = launcher_tray_image(true, true);
+    MNE_COMPARE(pixel(badged, 36, 8).a, std::uint8_t{255});
+    MNE_COMPARE(pixel(badged, 36, 1).a, std::uint8_t{0});
+    // The tray of Windows and Linux: the brain in its colours, 64 x 64, with the badge in the logo's accent
+    const viz::Image tray = launcher_tray_image(false, false);
+    MNE_COMPARE(tray.width, 64);
+    MNE_COMPARE(pixel(tray, 0, 0).a, std::uint8_t{0});
+    bool magenta = false;
+    bool yellow = false;
+    for (int y = 0; y < tray.height; ++y) {
+        for (int x = 0; x < tray.width; ++x) {
+            const viz::Color c = pixel(tray, x, y);
+            magenta = magenta || (c.a == 255 && c.r > 200 && c.g < 60 && c.b > 100);
+            yellow = yellow || (c.a == 255 && c.r > 230 && c.g > 200 && c.b < 80);
+        }
+    }
+    MNE_VERIFY(magenta && yellow);
+    const viz::Color dot = pixel(launcher_tray_image(true, false), 52, 11);
+    MNE_VERIFY(dot.r == 0 && dot.g == 100 && dot.b == 140 && dot.a == 255);
+    MNE_COMPARE(launcher_tray_monochrome(), kMacOS);
+    // The options of the icon follow the menu: the tooltip, the badge with updates, the entries
+    LauncherMenuState state;
+    state.version = "3.0.0";
+    state.self_update = "3.0.1";
+    const viz::TrayIconOptions options = launcher_tray_options(state);
+    MNE_COMPARE(options.tooltip, std::string("MNE-CPP: MNE-CPP 3.0.1 is available"));
+    MNE_COMPARE(options.menu.front().label, std::string("MNE-CPP 3.0.0"));
+    MNE_VERIFY(options.icon == launcher_tray_image(true, launcher_tray_monochrome()));
 
-    // The icon of the window with rounded, transparent corners; nothing for a PNG that is none
-    const std::shared_ptr<const viz::Image> icon = launcher_rounded_icon(launcher_icon_png(), 64, 14.0);
+    // The icons of the catalog: a framed application icon keeps its drawing and frame colour, the window's icon (the
+    // brain on white) has no frame
+    const std::shared_ptr<const viz::Image> icon = launcher_icon_image(launcher_icon_png(), 64);
     MNE_VERIFY(icon != nullptr);
-    MNE_COMPARE(pixel(*icon, 0, 0).a, std::uint8_t{0});
-    MNE_COMPARE(pixel(*icon, 32, 32).a, std::uint8_t{255});
-    MNE_VERIFY(launcher_rounded_icon(std::span<const std::uint8_t>(), 64, 12.0) == nullptr);
+    MNE_COMPARE(icon->width, 64);
+    MNE_VERIFY(pixel(*icon, 0, 0) == (viz::Color{255, 255, 255, 255}));
+    const viz::ApplicationIcon brain = viz::ApplicationIcon::of(icon);
+    MNE_VERIFY(!brain.frame && !brain.shaped && brain.artwork == icon);
+    MNE_VERIFY(launcher_icon_image(std::span<const std::uint8_t>(), 64) == nullptr);
 }
 
 //=============================================================================================================
@@ -755,15 +901,147 @@ void TestLauncherWindow::runsTheBackgroundWithATrayIcon()
     MNE_COMPARE(run_launcher_background(options, trays, running), 0);
     MNE_COMPARE(g_tray.waits, 4);
     MNE_VERIFY(!g_tray.menus.empty());
-    MNE_COMPARE(g_tray.menus.front().front().label, std::string("Open MNE Launcher"));
-    MNE_COMPARE(g_tray.tooltips.front(), std::string("MNE Launcher"));
-    MNE_COMPARE(g_tray.tooltips.back(), std::string("MNE Launcher: MNE-CPP is up to date"));
+    MNE_COMPARE(g_tray.menus.front().front().label, std::string("MNE-CPP 3.0.0"));
+    MNE_COMPARE(g_tray.tooltips.front(), std::string("MNE-CPP"));
+    MNE_COMPARE(g_tray.tooltips.back(), std::string("MNE-CPP: up to date"));
     MNE_VERIFY(g_tray.icons > 0);
     MNE_COMPARE(LauncherBackgroundState::read(LauncherBackgroundState::file_of(options.environment.launcher.user_layout)).pid, std::int64_t{0});
+
+    // A tray icon brings no windows of its own to the front
+    FakeTray().show_windows();
 
     // Without a tray icon it sleeps on a timer until it is interrupted
     const std::atomic<bool> interrupted{true};
     MNE_COMPARE(run_launcher_background(options, {}, interrupted), 0);
+}
+
+//=============================================================================================================
+
+void TestLauncherWindow::managesItselfFromTheMenuBar()
+{
+    const TemporaryDirectory dir("test_launcher_window");
+    MNE_VERIFY(dir.is_valid());
+    const Ed25519Seed seed = mne::test::make_test_key();
+    const std::string program = program_bytes();
+    MNE_VERIFY(!program.empty());
+    const auto publish = [&](const std::string& version, std::int64_t serial) {
+        return mne::test::publish(dir.path() / "repo", {runtime(version), tools(version), app_component("mne_analyze", version, program), app_component("launcher", version, program)},
+                                  serial, seed);
+    };
+    const std::filesystem::path manifest = publish("1.0.0", 1);
+    LauncherEnvironment environment = environment_of(dir.path(), manifest, seed);
+    std::vector<std::pair<std::filesystem::path, std::vector<std::string>>> started;
+    environment.start = [&started](const std::filesystem::path& file, const std::vector<std::string>& arguments) -> Expected<std::int64_t> {
+        started.emplace_back(file, arguments);
+        return std::int64_t{4711};
+    };
+    const std::filesystem::path stateFile = LauncherBackgroundState::file_of(environment.launcher.user_layout);
+    const std::vector<std::string> root{"--root", utf8_from_path(dir.path() / "components")};
+    LauncherSession session(environment);
+    MNE_VERIFY(session.launcher()->install({"mne_analyze", "launcher"}, std::nullopt).has_value());
+    const std::array<viz::TrayBackend, 1> trays{viz::TrayBackend{"sdl", &make_window_tray}};
+    {
+        viz::Application application(launcher_application_description(), dir.path() / "window");
+        const SessionPosting posting(session, application);
+        MNE_VERIFY(register_launcher_commands(application, session).has_value());
+        // The frame goes before the window, whose views it shows
+        std::unique_ptr<LauncherWindow> window;
+        viz::ApplicationFrame frame(application, viz::ApplicationFrame::Options{});
+        window = std::make_unique<LauncherWindow>(frame, application, session, trays);
+        frame.start();
+        MNE_VERIFY(pump(frame, [&]() { return !session.refreshing() && session.catalog().cards().size() == 3; }));
+        // MNE Launcher is not one of the components; no background process runs, so the window shows the icon
+        MNE_VERIFY(session.catalog().find("launcher") == nullptr && session.catalog().self() != nullptr);
+        MNE_VERIFY(pump(frame, [&]() { return window->menu_bar()->shown(); }));
+        MNE_COMPARE(g_window.made, 1);
+        MNE_COMPARE(g_window.menus.back().front().label, std::string("MNE-CPP 3.0.0"));
+        MNE_VERIFY(has_entry("open.mne_analyze", "Fake mne_analyze"));
+        MNE_VERIFY(!has_entry("self_update"));
+        MNE_COMPARE(g_window.tooltips.back(), std::string("MNE-CPP: up to date"));
+        // Nothing newer: the window says so
+        window->update_and_restart();
+        MNE_VERIFY(started.empty());
+
+        // The entries reach the window: open, the settings, the updates, check, update all
+        g_window.choices = {"open", "settings"};
+        MNE_VERIFY(pump(frame, [&]() { return window->settings_form() != nullptr && g_window.shown == 2; }));
+        g_window.choices = {"updates", "open.nothing", "check"};
+        MNE_VERIFY(pump(frame, [&]() { return g_window.choices.empty() && window->inspect()["side_panel"].to_string().empty() && !session.refreshing(); }));
+        g_window.choices = {"update_all"};
+        MNE_VERIFY(pump(frame, [&]() { return g_window.choices.empty() && !session.catalog().busy() && !session.refreshing(); }));
+
+        // A background process takes the icon over: the window gives it up within a second, and takes it back
+        const auto sleeper = start_detached_process(self(), std::vector<std::string>{kSleepChild});
+        MNE_VERIFY(sleeper.has_value());
+        LauncherBackgroundState background;
+        background.pid = *sleeper;
+        MNE_VERIFY(background.write(stateFile).has_value());
+        MNE_VERIFY(pump(frame, [&]() { return !window->menu_bar()->shown(); }));
+        MNE_VERIFY(!window->leave());
+        background.pid = 0;
+        MNE_VERIFY(background.write(stateFile).has_value());
+        MNE_VERIFY(pump(frame, [&]() { return window->menu_bar()->shown(); }));
+        MNE_COMPARE(g_window.made, 2);
+
+        // A newer MNE-CPP: the menu, About and the settings offer to update to it and restart
+        publish("2.0.0", 2);
+        window->act("refresh", {}, {});
+        MNE_VERIFY(pump(frame, [&]() { return !session.refreshing() && session.catalog().self_update() == "2.0.0"; }));
+        MNE_VERIFY(pump(frame, [&]() { return has_entry("self_update", "Update MNE-CPP to 2.0.0 and restart"); }));
+        MNE_VERIFY(window->chrome_command("rail.about"));
+        MNE_COMPARE(window->about_form()->field("self_update")->label, std::string("Update MNE-CPP to 2.0.0 and restart"));
+        MNE_VERIFY(window->about_form()->is_enabled("self_update"));
+        MNE_VERIFY(frame.screenshot({}, 1440, 900, 1.0).has_value());
+        MNE_VERIFY(window->chrome_command("rail.settings"));
+        MNE_COMPARE(window->settings_form()->field("self_update")->label, std::string("Update MNE-CPP to 2.0.0 and restart"));
+        MNE_COMPARE(window->menu_state().self_update, std::string("2.0.0"));
+        MNE_COMPARE(window->menu_state().updates, std::size_t{2});
+
+        // Update and restart while the old background process runs: it is stopped, the new version's window starts
+        // with --restart, this one quits and does not hand the icon over
+        background.pid = *sleeper;
+        MNE_VERIFY(background.write(stateFile).has_value());
+        window->settings_form()->trigger("self_update");
+        MNE_VERIFY(pump(frame, [&]() { return application.quit_requested(); }));
+        MNE_COMPARE(session.launcher()->find_installed("launcher")->current, std::string("2.0.0"));
+        MNE_COMPARE(started.size(), std::size_t{1});
+        MNE_COMPARE(started.back().first, session.environment().launcher.user_layout.version_dir("launcher", "2.0.0") / "bin" / kSelf);
+        std::vector<std::string> restart{"--restart"};
+        restart.insert(restart.end(), root.begin(), root.end());
+        MNE_COMPARE(started.back().second, restart);
+#if !defined(_WIN32)
+        MNE_TRY_VERIFY_WITH_TIMEOUT(!process_running(*sleeper), 20000);
+#endif
+        terminate_process(*sleeper, true);
+        MNE_VERIFY(!window->leave());
+    }
+    // The window closes with the background process on: it starts it, which shows the icon from then on; with it
+    // off the window takes the icon with it
+    for (const bool on : {true, false}) {
+        set_background(environment, on);
+        viz::Application application(launcher_application_description(), dir.path() / "window");
+        const SessionPosting posting(session, application);
+        MNE_VERIFY(register_launcher_commands(application, session).has_value());
+        // The frame goes before the window, whose views it shows
+        std::unique_ptr<LauncherWindow> window;
+        viz::ApplicationFrame frame(application, viz::ApplicationFrame::Options{});
+        window = std::make_unique<LauncherWindow>(frame, application, session, trays);
+        frame.start();
+        MNE_VERIFY(pump(frame, [&]() { return window->menu_bar()->shown() && !session.refreshing(); }));
+        g_window.choices = {"quit"};
+        MNE_VERIFY(pump(frame, [&]() { return application.quit_requested(); }));
+        const std::size_t before = started.size();
+        MNE_COMPARE(window->leave(), on);
+        MNE_VERIFY(!window->menu_bar()->shown());
+        if (on) {
+            std::vector<std::string> arguments{"--background"};
+            arguments.insert(arguments.end(), root.begin(), root.end());
+            MNE_COMPARE(started.back().first, environment.program);
+            MNE_COMPARE(started.back().second, arguments);
+        } else {
+            MNE_COMPARE(started.size(), before);
+        }
+    }
 }
 
 //=============================================================================================================
@@ -776,11 +1054,16 @@ int main(int argc, char* argv[])
         // A stand-in for an application that is opened
         return 0;
     }
+    if (argc > 1 && std::strcmp(argv[1], kSleepChild) == 0) {
+        // A stand-in for the background process: ended by the test
+        std::this_thread::sleep_for(std::chrono::minutes(5));
+        return 0;
+    }
     mne::test::let_children_find_the_libraries();
     using MneTestSuite = TestLauncherWindow;
     return mne::test::run<TestLauncherWindow>("TestLauncherWindow",
                                               {MNE_TEST(catalogOrdersFiltersAndTracksProgress), MNE_TEST(sessionRefreshesAndReportsJobs),
                                                MNE_TEST(windowDrivesTheCatalogWithCommandsAndClicks), MNE_TEST(drawsIconsAndTheTrayImage),
-                                               MNE_TEST(runsTheBackgroundWithATrayIcon)},
+                                               MNE_TEST(runsTheBackgroundWithATrayIcon), MNE_TEST(managesItselfFromTheMenuBar)},
                                               argc, argv);
 }

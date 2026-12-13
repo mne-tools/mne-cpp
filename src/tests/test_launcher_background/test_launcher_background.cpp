@@ -106,6 +106,17 @@ FakeComponent viewer(const std::string& version)
                          .executables = {"mne_fake_viewer"}};
 }
 
+/** MNE Launcher itself, the component "launcher" with its window. */
+FakeComponent self(const std::string& version)
+{
+    return FakeComponent{.id = "launcher",
+                         .version = version,
+                         .kind = "application",
+                         .files = {{"bin/" + std::string(kProgram), "launcher " + version}},
+                         .dependencies = {{"runtime", version}},
+                         .executables = {"mne_launcher", "mne_launcher_gui"}};
+}
+
 /** A clock the test moves. */
 struct FakeClock
 {
@@ -135,6 +146,7 @@ public:
     void checksDownloadsAndInstallsOnItsSchedule();
     void hostsTheGatewayWhileAgentsAreAllowed();
     void offersItsMenuAndRunsOneAtATime();
+    void opensApplicationsAndUpdatesFromItsMenu();
     void sleepsWithoutCpuAndStopsCleanly();
 };
 
@@ -173,7 +185,7 @@ void TestLauncherBackground::checksDownloadsAndInstallsOnItsSchedule()
     MNE_VERIFY(state.updates.empty());
     MNE_COMPARE(state.schedule.last_check, clock.now);
     MNE_COMPARE(state.schedule.next_check - clock.now, UpdateSchedule::Clock::duration(std::chrono::hours(24)));
-    MNE_COMPARE(service.tooltip(), std::string("MNE Launcher: MNE-CPP is up to date"));
+    MNE_COMPARE(service.tooltip(), std::string("MNE-CPP: up to date"));
 
     // A new version: not before the day is over
     mne::test::publish(dir.path() / "repo", {runtime("2.0.0"), tools("2.0.0"), viewer("2.0.0")}, 2, seed);
@@ -196,7 +208,7 @@ void TestLauncherBackground::checksDownloadsAndInstallsOnItsSchedule()
     MNE_COMPARE(state.updates, (std::vector<std::string>{"runtime", "tools", "viewer"}));
     MNE_VERIFY(state.downloaded.empty());
     MNE_VERIFY(state.network.metered);
-    MNE_COMPARE(service.tooltip(), std::string("MNE Launcher: 3 updates available"));
+    MNE_COMPARE(service.tooltip(), std::string("MNE-CPP: 3 updates available"));
     MNE_VERIFY(std::ranges::any_of(service.menu(), [](const BackgroundMenuItem& item) { return item.label == "Updates available (3)"; }));
     // Allowed on metered connections: downloaded with the runtime, not installed
     MNE_VERIFY(write_setting(environment.settings(), "launcher", "background_downloads", "always").has_value());
@@ -337,16 +349,18 @@ void TestLauncherBackground::offersItsMenuAndRunsOneAtATime()
     options.heartbeat = std::chrono::milliseconds(50);
     LauncherBackgroundService service(options);
 
-    // The menu: open, the updates, check, quit
+    // The menu: its version, open, the updates, check, the settings, quit
     std::vector<std::string> ids;
     for (const BackgroundMenuItem& item : service.menu()) {
         ids.push_back(item.id);
     }
-    MNE_COMPARE(ids, (std::vector<std::string>{"open", "updates", "check", "", "quit"}));
+    MNE_COMPARE(ids, (std::vector<std::string>{"version", "", "open", "", "updates", "check", "", "settings", "quit"}));
     service.choose("open");
     service.choose("updates");
-    MNE_COMPARE(opened.size(), std::size_t{2});
+    service.choose("settings");
+    MNE_COMPARE(opened.size(), std::size_t{3});
     MNE_COMPARE(opened.front(), (std::vector<std::string>{"--root", utf8_from_path(dir.path() / "components")}));
+    MNE_COMPARE(opened.back(), (std::vector<std::string>{"--settings", "--root", utf8_from_path(dir.path() / "components")}));
     service.choose("nothing");
 
     // One process at a time: another one that runs refuses to start
@@ -404,6 +418,98 @@ void TestLauncherBackground::offersItsMenuAndRunsOneAtATime()
     LauncherBackgroundService third(options);
     const std::atomic<bool> stopped{true};
     MNE_COMPARE(third.run([](std::chrono::milliseconds) { return std::nullopt; }, {}, stopped), 0);
+}
+
+//=============================================================================================================
+
+void TestLauncherBackground::opensApplicationsAndUpdatesFromItsMenu()
+{
+    const TemporaryDirectory dir("test_launcher_background");
+    MNE_VERIFY(dir.is_valid());
+    const Ed25519Seed seed = mne::test::make_test_key();
+    const std::filesystem::path manifest = mne::test::publish(dir.path() / "repo", {runtime("1.0.0"), tools("1.0.0"), viewer("1.0.0"), self("1.0.0")}, 1, seed);
+    LauncherEnvironment environment = environment_of(dir.path(), manifest, seed);
+    std::vector<std::pair<std::filesystem::path, std::vector<std::string>>> started;
+    environment.start = [&started](const std::filesystem::path& program, const std::vector<std::string>& arguments) -> Expected<std::int64_t> {
+        started.emplace_back(program, arguments);
+        return std::int64_t{4711};
+    };
+    // This launcher runs from the installed one: its update is staged and switched by the next start
+    const InstallLayout layout = environment.launcher.user_layout;
+    environment.launcher.self_executable = layout.version_dir("launcher", "1.0.0") / "bin" / kProgram;
+    auto launcher = std::make_shared<Launcher>(environment.launcher);
+    MNE_VERIFY(launcher->install({"tools", "viewer", "launcher"}, std::nullopt).has_value());
+
+    LauncherBackgroundService::Options options;
+    options.environment = environment;
+    options.launcher = launcher;
+    options.network = []() {
+        return NetworkState{};
+    };
+    options.version = "1.0.0";
+    LauncherBackgroundService service(options);
+    MNE_VERIFY(service.start().has_value());
+    service.step();
+    // The applications to open, MNE Launcher not among them; up to date
+    LauncherMenuState state = service.menu_state();
+    MNE_COMPARE(state.version, std::string("1.0.0"));
+    MNE_COMPARE(state.applications, (std::vector<std::pair<std::string, std::string>>{{"viewer", "Fake viewer"}}));
+    MNE_COMPARE(state.updates, std::size_t{0});
+    MNE_VERIFY(state.self_update.empty());
+    std::vector<BackgroundMenuItem> items = service.menu();
+    MNE_COMPARE(items.front().label, std::string("MNE-CPP 1.0.0"));
+    MNE_VERIFY(!items.front().enabled);
+    MNE_VERIFY(std::ranges::any_of(items, [](const BackgroundMenuItem& item) { return item.id == "open.viewer" && item.label == "Fake viewer"; }));
+    // Opening an application starts its program (a placeholder here, which does not start) or says why not
+    service.choose("open.viewer");
+    service.choose("open.nothing");
+    // Opening the window starts the installed launcher's
+    service.choose("open");
+    MNE_COMPARE(started.size(), std::size_t{1});
+    MNE_COMPARE(started.back().first, layout.version_dir("launcher", "1.0.0") / "bin" / kProgram);
+
+    // A new version of everything: the updates and, apart, the launcher's own
+    mne::test::publish(dir.path() / "repo", {runtime("2.0.0"), tools("2.0.0"), viewer("2.0.0"), self("2.0.0")}, 2, seed);
+    service.check_now();
+    service.step();
+    state = service.menu_state();
+    MNE_COMPARE(state.updates, std::size_t{3});
+    MNE_COMPARE(state.self_update, std::string("2.0.0"));
+    items = service.menu();
+    MNE_VERIFY(std::ranges::any_of(items, [](const BackgroundMenuItem& item) { return item.id == "update_all" && item.enabled; }));
+    MNE_VERIFY(std::ranges::any_of(items, [](const BackgroundMenuItem& item) { return item.id == "self_update" && item.label == "Update MNE-CPP to 2.0.0 and restart"; }));
+    // Update all: everything but the launcher, at the next step
+    service.choose("update_all");
+    service.step();
+    MNE_COMPARE(launcher->find_installed("viewer")->current, std::string("2.0.0"));
+    MNE_COMPARE(launcher->find_installed("launcher")->current, std::string("1.0.0"));
+    MNE_COMPARE(service.menu_state().updates, std::size_t{0});
+    MNE_COMPARE(service.state().updates, std::vector<std::string>{"launcher"});
+    MNE_COMPARE(service.tooltip(), std::string("MNE-CPP: MNE-CPP 2.0.0 is available"));
+    // Update and restart: staged, the new version's window starts with --restart, this process ends
+    service.choose("self_update");
+    MNE_COMPARE(service.step().count(), std::int64_t{0});
+    MNE_VERIFY(service.quit_requested());
+    MNE_COMPARE(launcher->find_installed("launcher")->staged, std::string("2.0.0"));
+    MNE_COMPARE(started.size(), std::size_t{2});
+    MNE_COMPARE(started.back().first, layout.version_dir("launcher", "2.0.0") / "bin" / kProgram);
+    MNE_COMPARE(started.back().second, (std::vector<std::string>{"--restart", "--root", utf8_from_path(dir.path() / "components")}));
+    MNE_VERIFY(service.menu_state().self_update.empty());
+    service.stop();
+
+    // A launcher that is not installed (a build) opens the window beside it and cannot update itself: it stays
+    LauncherBackgroundService::Options build = options;
+    build.environment = environment_of(dir.path() / "build", manifest, seed);
+    build.environment.start = environment.start;
+    build.launcher = nullptr;
+    LauncherBackgroundService again(build);
+    MNE_VERIFY(again.start().has_value());
+    again.choose("open");
+    MNE_COMPARE(started.back().first, build.environment.program);
+    again.choose("self_update");
+    again.step();
+    MNE_VERIFY(!again.quit_requested());
+    again.stop();
 }
 
 //=============================================================================================================
@@ -485,6 +591,7 @@ int main(int argc, char* argv[])
     using MneTestSuite = TestLauncherBackground;
     return mne::test::run<TestLauncherBackground>("TestLauncherBackground",
                                                   {MNE_TEST(checksDownloadsAndInstallsOnItsSchedule), MNE_TEST(hostsTheGatewayWhileAgentsAreAllowed),
-                                                   MNE_TEST(offersItsMenuAndRunsOneAtATime), MNE_TEST(sleepsWithoutCpuAndStopsCleanly)},
+                                                   MNE_TEST(offersItsMenuAndRunsOneAtATime), MNE_TEST(opensApplicationsAndUpdatesFromItsMenu),
+                                                   MNE_TEST(sleepsWithoutCpuAndStopsCleanly)},
                                                   argc, argv);
 }
