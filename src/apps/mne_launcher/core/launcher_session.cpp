@@ -277,14 +277,20 @@ void LauncherSession::job_ended(const std::string& job, const std::string& comma
         const std::lock_guard lock(m_cancelMutex);
         m_cancels.erase(job);
     }
-    post([this, job, command, outcome]() {
+    // The catalog shows the change before the job is reported done: an agent that waited for it sees it at once
+    JSONObject status;
+    {
+        const std::scoped_lock turn(*m_turns);
+        status = m_launcher->status(false);
+    }
+    post([this, job, command, outcome, status = std::move(status)]() {
         m_catalog.end(job);
-        notify(Change::Progress);
+        m_catalog.set_status(status);
+        notify(Change::Catalog);
         if (m_jobListener) {
             m_jobListener(command, outcome);
         }
     });
-    refresh(false);
 }
 
 //=============================================================================================================
