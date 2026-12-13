@@ -3327,6 +3327,44 @@ converts what is left; `audit_tests.py` finds tests that start programs without 
   ThreadSanitizer -> 0, and the mapping no longer depends on display transforms (on the inflated surface the 52 mm
   display shift changed two weights at the cutoff by up to 1.1e-4); the white surface is bitwise unchanged.
 
+### MNE Digitize: live head digitization (TASK 25, T25.1, T25.2, D59, D62)
+
+MNE Digitize is the application for digitizing a head before a measurement that the retirement of MNE Align left
+missing. One Qt-free core, which MNE Scan's Digitize step (T25.3) will share:
+
+- `mne_acq_fiff` gains `HeadDigitization`: the points of a head taken with a stylus relative to a head reference
+  sensor, in the order fiducials (LPA, nasion, RPA), HPI coils, EEG electrodes of a montage and head shape points; head
+  coordinates from the fiducials as `mne.transforms.get_ras_to_neuromag_trans` (`ras_to_neuromag_transform()`); repeat,
+  remove and skip of a point; checks as structured warnings (`fiducial_asymmetry`, `far_from_head_shape`,
+  `far_from_montage`, `reference_moved`); saved as `mne.io.write_dig` writes a `-dig.fif` and as MNE-BIDS writes the
+  electrodes and coordinate systems (EEG in CapTrak, MEG in ElektaNeuromag with the head shape in a CTF `.pos` file).
+  `SimulatedDigitizer` places a head of known points in front of the transmitter with a seeded rigid transform
+  (SplitMix64 and Shoemake, the same on every platform), moves it and lets the reference sensor slip.
+- `src/apps/mne_digitize`: the session over `PolhemusDigitizer` (`polhemus://`, stylus on station 1, head reference
+  sensor on station 2, its button takes points) or the simulated digitizer, 19 `digitize.*` registry commands with undo
+  (the points of one command are one change) and structured errors with hints, and the window on the shared frame in
+  Qt, SDL and headless: steps Connect, Fiducials, HPI coils, EEG, Head shape, Save; the head in 3-D (fsaverage fitted
+  to the points, or the subject's scalp with its `-trans.fif`) with the points, the next point where it should be and
+  the live stylus; the next point with the progress and the checks; the list of points with their distances. Its own
+  colour scheme: `ThemeAccent::Teal` (`#007A74`, Light and Dark), a hue no other application uses (D59, revised by
+  D62: MNE Inspect keeps its gold); the Dg icon. `mne_mcp` serves it as `mne_app_digitize`; installers (IFW, Linux
+  packages, macOS bundle) list it.
+- Parity (oracle `make_digitize_oracle.py`, pinned MNE-Python 1.11.0 with MNE-BIDS 0.17.0): the MNE sample subject
+  digitized by the simulated stylus while the head moves comes back within 7.3e-9 m of `mne.channels.read_dig_fif`,
+  in the order and idents of `make_dig_montage`; MNE-Python reads the `-dig.fif` and the `.pos` back; the BIDS values
+  are within 8.3e-9 m of `mne_bids.write_raw_bids`; every check fires on a constructed head and none on the sample.
+- **Fix**: `make_standard_montage("standard_1020")` returned 21 electrodes and every standard montage the Nz, LPA and
+  RPA of its table; MNE-Python's has 94 electrodes (its own `standard_1020.elc`, now embedded) and takes the fiducials
+  of fsaverage, so the montages in their head frame lay up to 12 mm off. Now within 7.4e-9 m.
+- Tests `test_acq_fiff_head_digitization`, `test_digitize_core`, `test_digitize_window` and the executable's registry,
+  headless, Qt and SDL runs; the workflow scenario `mne-digitize/digitize-head`; doc shots `mne_digitize_window`; the
+  manual page [MNE Digitize](doc/website/docs/manual/digitize.mdx).
+
+| Ratchet | Before | Now |
+|---|---|---|
+| Qt usage `src/apps/mne_digitize`, `test_acq_fiff_head_digitization`, `test_digitize_core`, `test_digitize_window` | - | `qt_free` |
+| coverage floor `src/apps/mne_digitize/` | - | the G2 application floor (60 %) until measured |
+
 ### Agents on the workflow scenarios (TASK 23, T23.3; N11)
 
 - `scripts/workflows/run_agent.py` lets an LLM agent reach the goals of every workflow scenario over `mne_mcp` from
