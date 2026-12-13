@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 608 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 611 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -129,6 +129,7 @@ Index of 608 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **DeviceControlEventKind** `[enum]` in [mne](/docs/api/core/) — What a [`DeviceControlEvent`](/docs/api/acq/device-control-event) reports.
 - **DeviceControlKind** `[enum]` in [mne](/docs/api/core/) — What a control is.
 - **DeviceState** `[enum]` in [mne](/docs/api/core/) — State of a source.
+- **DigitizationPhase** `[enum]` in [mne](/docs/api/core/) — Where a digitization stands: what its next point belongs to.
 - **DigitizedPointKind** `[enum]` in [mne](/docs/api/core/) — Logical category of a captured point.
 - **dipoleFitFuncs** `[type]` in [mne](/docs/api/core/) — Pointer alias for dipoleFitFuncsRec, used throughout the dipole fitting module.
 - **DipoleFitProgress** `[type]` in [mne](/docs/api/core/) — Told how far a dipole fit has come: the fraction done, 0 to 1, and what it does.
@@ -268,7 +269,7 @@ Index of 608 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **make_head_surface** `[fn]` in [mne](/docs/api/core/) — The dense head surface of a subject as mne.bem.make_scalp_surfaces writes it to bem/&lt;subject&gt;-head-dense.fif: surf/lh.seghead (or lh.smseghead) of mkheadsurf, checked, as a BEM surface of the head (id 4, sigma 1) in MRI coordinates in m.
 - **make_indices** `[fn]` in [mne](/docs/api/core/) — Makes indices of the ints of a list, e.g.
 - **make_sphara_projector** `[fn]` in [mne](/docs/api/core/) — Constructs a SPHARA operator.
-- **make_standard_montage** `[fn]` in [mne](/docs/api/core/) — Makes a standard EEG montage of MNE-Python's standard_1005 positions, as mne.channels.make_standard_montage does.
+- **make_standard_montage** `[fn]` in [mne](/docs/api/core/) — Makes a standard EEG montage of MNE-Python's positions, as mne.channels.make_standard_montage does.
 - **map** `[fn]` in [mne](/docs/api/core/) — Maps part `i` of `view` as a channels x samples matrix of the native type, without copy.
 - **map_range_exact** `[fn]` in [mne](/docs/api/core/) — The samples of `to` whose instants lie in the time span of samples [`first`, `end`) of `from`, e.g.
 - **map_sample** `[fn]` in [mne](/docs/api/core/) — Maps a sample of one stream to the sample of another stream at the same physical time through host time, so the result carries both clocks' uncertainty.
@@ -396,6 +397,7 @@ Index of 608 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **random_normal** `[fn]` in [mne](/docs/api/core/) — A normally distributed value (Box-Muller, one value per call).
 - **random_uniform** `[fn]` in [mne](/docs/api/core/) — A uniformly distributed value in [low, high): 53 random bits of a 64-bit word scaled to [0, 1).
 - **rank_variants** `[fn]` in [mne](/docs/api/core/) — Ranks every way to run `variants` on `backends` (see the file description for the ranking); the first is the best, the CPU comes last.
+- **ras_to_neuromag_transform** `[fn]` in [mne](/docs/api/core/) — The transform from an arbitrary RAS frame into the Neuromag head frame defined by three fiducials, as mne.transforms.get_ras_to_neuromag_trans computes it: the x axis runs from the LPA through the RPA, the origin is where the nasion projects onto that axis, the y axis points from the origin to the nasion and z = x cross y.
 - **raw_covariance** `[fn]` in [mne](/docs/api/core/)
 - **raw_filter_kernel** `[fn]` in [mne](/docs/api/core/)
 - **raw_filter_problem** `[fn]` in [mne](/docs/api/core/)
@@ -559,6 +561,7 @@ Index of 608 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **to_int** `[fn]` in [mne](/docs/api/core/)
 - **to_little_endian** `[fn]` in [mne](/docs/api/core/)
 - **to_lower** `[fn]` in [mne](/docs/api/core/)
+- **to_string** `[fn]` in [mne](/docs/api/core/)
 - **to_string** `[fn]` in [mne](/docs/api/core/)
 - **to_string** `[fn]` in [mne](/docs/api/core/)
 - **to_string** `[fn]` in [mne](/docs/api/core/)

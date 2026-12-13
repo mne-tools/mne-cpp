@@ -1,0 +1,157 @@
+---
+id: simulated-digitizer
+title: "mne::SimulatedDigitizer"
+sidebar_label: SimulatedDigitizer
+sidebar_position: 79
+---
+
+# SimulatedDigitizer
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/fiff/simulated_digitizer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/fiff/simulated_digitizer.h)
+
+`#include <mne/acq/fiff/acq_fiff.h>`
+
+Minimal include: `#include <mne/acq/fiff/simulated_digitizer.h>`
+
+```cpp
+class mne::SimulatedDigitizer
+```
+
+A digitizer without hardware: a head whose points are known in head coordinates (e.g.
+
+the digitization of a recording) sits in the frame of the transmitter at a place drawn from a seed, with a head reference sensor fixed on it; the stylus touches the head's points exactly. What it reports is what a Polhemus Fastrak would: the stylus tip and the reference sensor's pose in the transmitter frame, so a [`HeadDigitization`](/docs/api/acq/head-digitization) fed with it must give the head's points back. The head can move (the sensor moves with it) and the sensor can slip on the head, which the digitization's reference check must notice.
+
+The place of the head is drawn with SplitMix64 and Shoemake's uniform rotation, so it is the same on every platform.
+
+```cpp
+mne::SimulatedDigitizer digitizer(*mne::read_dig_fif("sample_audvis_raw.fif"), 7);
+mne::HeadDigitization digitization;
+const mne::DigitizationTarget next = digitization.next_target();
+digitization.take(*digitizer.touch(next.kind, next.ident));
+```
+
+---
+
+## Public Methods
+
+### SimulatedDigitizer(head, seed)
+
+**Parameters:**
+
+- **head** : *[DigPointSet](/docs/api/core/dig-point-set)*
+  The points of the head in head coordinates, m; points in other frames are left out.
+
+- **seed** : *std::uint64_t*
+  Seed of the head's place in the transmitter frame and of the sensor's orientation.
+
+---
+
+### head()
+
+**Returns:**
+
+- *const [DigPointSet](/docs/api/core/dig-point-set) &* — The points of the head, head coordinates.
+
+---
+
+### seed()
+
+**Returns:**
+
+- *std::uint64_t* — The seed.
+
+---
+
+### head_to_device()
+
+**Returns:**
+
+- *const Eigen::Isometry3d &* — The head frame in the transmitter frame: transmitter coordinates of head coordinates.
+
+---
+
+### reference_to_head()
+
+**Returns:**
+
+- *const Eigen::Isometry3d &* — The head reference sensor's pose on the head: head coordinates of sensor coordinates.
+
+---
+
+### at(position)
+
+**Parameters:**
+
+- **position** : *const Eigen::Vector3d &*
+  A position on the head, head coordinates, m.
+
+**Returns:**
+
+- *[StylusSample](/docs/api/acq/stylus-sample)* — The digitizer's update with the stylus tip there.
+
+---
+
+### touch(kind, ident)
+
+**Parameters:**
+
+- **kind** : *int*
+  FIFFV_POINT_CARDINAL, _HPI, _EEG or _EXTRA.
+
+- **ident** : *int*
+  The point's ident.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [StylusSample](/docs/api/acq/stylus-sample) &gt;* — The digitizer's update with the stylus on that point of the head, or NotFound.
+
+---
+
+### hover(kind, ident, distance)
+
+**Parameters:**
+
+- **kind** : *int*
+  FIFFV_POINT_CARDINAL, _HPI, _EEG or _EXTRA.
+
+- **ident** : *int*
+  The point's ident.
+
+- **distance** : *double*
+  How far off the head, m, on the line from the centre of the head's points.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [StylusSample](/docs/api/acq/stylus-sample) &gt;* — The digitizer's update with the stylus moving towards that point, or NotFound.
+
+---
+
+### move_head(motion)
+
+Moves the head in the transmitter frame; the reference sensor moves with it.
+
+**Parameters:**
+
+- **motion** : *const Eigen::Isometry3d &*
+  The motion, transmitter coordinates.
+
+---
+
+### slip_reference(offset)
+
+Lets the head reference sensor slip on the head.
+
+**Parameters:**
+
+- **offset** : *const Eigen::Vector3d &*
+  The slip, head coordinates, m.
+
+---
+
+## Example
+
+No example of its own: Simulated stylus and head reference sensor behind HeadDigitization for tests, doc shots and headless runs of MNE Digitize; exercised by test_acq_fiff_head_digitization and test_digitize_core.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

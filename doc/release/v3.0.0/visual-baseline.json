@@ -2,14 +2,15 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_visual_assets.py",
   "summary": {
-    "manifest_shots": 91,
-    "referenced_images": 91,
+    "manifest_shots": 97,
+    "referenced_images": 97,
     "referenced_without_producer": 0,
     "produced_without_consumer": 0,
     "implemented_kinds": [
       "mne_analyze_window",
       "mne_anonymize_window",
       "mne_browse_window",
+      "mne_digitize_window",
       "mne_inspect_window",
       "mne_scan_window",
       "widget_mockup"
@@ -913,6 +914,78 @@
       "producer": "implemented",
       "consumers": [
         "doc/website/docs/manual/browse-raw.mdx"
+      ]
+    },
+    {
+      "id": "mne-digitize/next-point",
+      "kind": "mne_digitize_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/digitize.mdx"
+      ]
+    },
+    {
+      "id": "mne-digitize/reference-check",
+      "kind": "mne_digitize_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/digitize.mdx"
+      ]
+    },
+    {
+      "id": "mne-digitize/sample-head",
+      "kind": "mne_digitize_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/digitize.mdx"
+      ]
+    },
+    {
+      "id": "mne-digitize/sample-head-tile",
+      "kind": "mne_digitize_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/digitize.mdx"
+      ]
+    },
+    {
+      "id": "mne-digitize/standard-1020",
+      "kind": "mne_digitize_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/digitize.mdx"
+      ]
+    },
+    {
+      "id": "mne-digitize/welcome",
+      "kind": "mne_digitize_window",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/digitize.mdx"
       ]
     },
     {

@@ -72,7 +72,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 10,
+      "files": 14,
       "modules": []
     },
     "base": {
@@ -1160,14 +1160,14 @@
       }
     },
     "summary": {
-      "units": 5,
+      "units": 6,
       "with_qt": [],
       "tokens": 0,
       "non_ui_tokens": 0,
       "ui_replaceable_tokens": 0,
       "ui_files": 0,
       "non_ui_files": 0,
-      "files": 99
+      "files": 112
     },
     "units": {
       "mne_analyze": {
@@ -1196,6 +1196,16 @@
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
         "files": 9,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "mne_digitize": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 13,
         "ui_files": 0,
         "non_ui_files": 0,
         "modules": []
@@ -2207,7 +2217,7 @@
       "test_wasm_multi_pass": "QRhi on WebAssembly (WebGL)"
     },
     "summary": {
-      "units": 345,
+      "units": 348,
       "with_qt": [
         "test_doc_shots",
         "test_project_resume_layout",
@@ -2268,6 +2278,14 @@
         "tokens": 0,
         "by_category": {},
         "files": 2,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_acq_fiff_head_digitization": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
         "qt_files": 0,
         "qt_test": false,
         "modules": []
@@ -2841,6 +2859,22 @@
         "modules": []
       },
       "test_description_parser": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_digitize_core": {
+        "tokens": 0,
+        "by_category": {},
+        "files": 1,
+        "qt_files": 0,
+        "qt_test": false,
+        "modules": []
+      },
+      "test_digitize_window": {
         "tokens": 0,
         "by_category": {},
         "files": 1,

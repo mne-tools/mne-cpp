@@ -1,0 +1,32 @@
+---
+id: digitization-warning
+title: "mne::DigitizationWarning"
+sidebar_label: DigitizationWarning
+sidebar_position: 76
+---
+
+# DigitizationWarning
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/fiff/head_digitization.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/fiff/head_digitization.h)
+
+`#include <mne/acq/fiff/acq_fiff.h>`
+
+Minimal include: `#include <mne/acq/fiff/head_digitization.h>`
+
+```cpp
+struct mne::DigitizationWarning
+```
+
+A check that found something to look at: a stable code, a message and a hint for people and agents, the point concerned and the distance against its threshold.
+
+Codes: "fiducial_asymmetry" (the LPA and RPA lie at different distances from the origin), "far_from_head_shape" (a point lies away from the sphere fitted to the other points), "far_from_montage" (an electrode lies away from its place in the montage, scaled to this head), "reference_moved" (a fiducial taken again lies away from where it was taken: the head reference sensor moved on the head).
+
+---
+
+## Example
+
+No example of its own: Value type of HeadDigitization's API (a stylus sample, the next point, a taken point, a montage electrode, thresholds, a warning or the distances of a point); exercised with HeadDigitization by test_acq_fiff_head_digitization.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

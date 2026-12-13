@@ -56,6 +56,7 @@
     },
     "tests_by_relation": {
       "cross-validated-static": [
+        "test_acq_fiff_head_digitization",
         "test_analyze_core",
         "test_analyze_dipoles",
         "test_analyze_headless",
@@ -73,6 +74,7 @@
         "test_core_info",
         "test_core_projection_python",
         "test_core_transform",
+        "test_digitize_core",
         "test_dipole_fit_python",
         "test_dsp_annotate_artifact",
         "test_dsp_artifact_detector",
@@ -1660,7 +1662,7 @@
       "equivalence": null,
       "test": "test_channels_standard_montage",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-07 to 0.005"
+      "tolerance": "1e-09 to 0.005"
     },
     {
       "source": "parity",
@@ -1679,7 +1681,7 @@
       "equivalence": null,
       "test": "test_channels_standard_montage",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-07 to 0.005"
+      "tolerance": "1e-09 to 0.005"
     },
     {
       "source": "parity",

@@ -3,8 +3,8 @@
   "source": "doc/api_registry.json",
   "modules": {
     "acq": {
-      "classes": 66,
-      "tested": 66,
+      "classes": 77,
+      "tested": 77,
       "untested": [],
       "missing_tests": []
     },

@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 345,
+    "directories": 348,
     "registration": {
-      "unconditional": 338,
+      "unconditional": 341,
       "conditional": 4,
       "unregistered": 3
     },
@@ -18,12 +18,12 @@
     "without_timeout": 0,
     "requirements": {
       "freesurfer": 4,
-      "python": 14,
-      "sample-data": 37,
+      "python": 15,
+      "sample-data": 40,
       "test-data": 125
     },
     "gui": 6,
-    "with_qskip": 101,
+    "with_qskip": 104,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -35,6 +35,7 @@
           "test_acq_acquisition_device",
           "test_acq_blochsim",
           "test_acq_dlpack_export",
+          "test_acq_fiff_head_digitization",
           "test_acq_fiff_recorder",
           "test_acq_minimal_program",
           "test_acq_output_capture",
@@ -82,6 +83,8 @@
           "test_core_transform",
           "test_core_transform_ops",
           "test_description_parser",
+          "test_digitize_core",
+          "test_digitize_window",
           "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
@@ -364,6 +367,7 @@
           "test_acq_acquisition_device",
           "test_acq_blochsim",
           "test_acq_dlpack_export",
+          "test_acq_fiff_head_digitization",
           "test_acq_fiff_recorder",
           "test_acq_minimal_program",
           "test_acq_output_capture",
@@ -411,6 +415,8 @@
           "test_core_transform",
           "test_core_transform_ops",
           "test_description_parser",
+          "test_digitize_core",
+          "test_digitize_window",
           "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
@@ -693,6 +699,7 @@
           "test_acq_acquisition_device",
           "test_acq_blochsim",
           "test_acq_dlpack_export",
+          "test_acq_fiff_head_digitization",
           "test_acq_fiff_recorder",
           "test_acq_minimal_program",
           "test_acq_output_capture",
@@ -740,6 +747,8 @@
           "test_core_transform",
           "test_core_transform_ops",
           "test_description_parser",
+          "test_digitize_core",
+          "test_digitize_window",
           "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
@@ -1022,6 +1031,7 @@
           "test_acq_acquisition_device",
           "test_acq_blochsim",
           "test_acq_dlpack_export",
+          "test_acq_fiff_head_digitization",
           "test_acq_fiff_recorder",
           "test_acq_minimal_program",
           "test_acq_output_capture",
@@ -1069,6 +1079,8 @@
           "test_core_transform",
           "test_core_transform_ops",
           "test_description_parser",
+          "test_digitize_core",
+          "test_digitize_window",
           "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
@@ -1351,6 +1363,7 @@
           "test_acq_acquisition_device",
           "test_acq_blochsim",
           "test_acq_dlpack_export",
+          "test_acq_fiff_head_digitization",
           "test_acq_fiff_recorder",
           "test_acq_minimal_program",
           "test_acq_output_capture",
@@ -1398,6 +1411,8 @@
           "test_core_transform",
           "test_core_transform_ops",
           "test_description_parser",
+          "test_digitize_core",
+          "test_digitize_window",
           "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
@@ -1680,6 +1695,7 @@
           "test_acq_acquisition_device",
           "test_acq_blochsim",
           "test_acq_dlpack_export",
+          "test_acq_fiff_head_digitization",
           "test_acq_fiff_recorder",
           "test_acq_minimal_program",
           "test_acq_output_capture",
@@ -1727,6 +1743,8 @@
           "test_core_transform",
           "test_core_transform_ops",
           "test_description_parser",
+          "test_digitize_core",
+          "test_digitize_window",
           "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
@@ -2152,6 +2170,54 @@
         "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
+    },
+    {
+      "name": "test_acq_fiff_head_digitization",
+      "cmake": "src/tests/test_acq_fiff_head_digitization/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_acq_fiff_head_digitization"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 600,
+      "requirements": [
+        "python",
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 2,
+      "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "DigitizationDistances",
+        "DigitizationElectrode",
+        "DigitizationMontage",
+        "DigitizationPoint",
+        "DigitizationTarget",
+        "DigitizationThresholds",
+        "DigitizationVerification",
+        "DigitizationWarning",
+        "HeadDigitization",
+        "SimulatedDigitizer",
+        "StylusSample"
+      ]
     },
     {
       "name": "test_acq_fiff_recorder",
@@ -4738,6 +4804,80 @@
       ],
       "gui": false,
       "qskip_sites": 3,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_digitize_core",
+      "cmake": "src/tests/test_digitize_core/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_digitize_core"
+      ],
+      "labels": [
+        "integration",
+        "parity"
+      ],
+      "timeout": 300,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 3,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_digitize_window",
+      "cmake": "src/tests/test_digitize_window/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "mne_digitize_registry",
+        "mne_digitize_headless",
+        "mne_digitize_qt",
+        "mne_digitize_sdl",
+        "test_digitize_window"
+      ],
+      "labels": [
+        "integration",
+        "unit"
+      ],
+      "timeout": 300,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 1,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {

@@ -1,0 +1,50 @@
+---
+id: stylus-sample
+title: "mne::StylusSample"
+sidebar_label: StylusSample
+sidebar_position: 70
+---
+
+# StylusSample
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/fiff/head_digitization.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/fiff/head_digitization.h)
+
+`#include <mne/acq/fiff/acq_fiff.h>`
+
+Minimal include: `#include <mne/acq/fiff/head_digitization.h>`
+
+```cpp
+struct mne::StylusSample
+```
+
+One update of a digitizer: the stylus tip and the pose of the head reference sensor, in the frame of the transmitter.
+
+Positions are in metres; the orientation turns the sensor's axes into the transmitter's (a Polhemus station's quaternion w, x, y, z).
+
+---
+
+## Public Methods
+
+### stylus_in_reference()
+
+**Returns:**
+
+- *Eigen::Vector3d* — The stylus tip in the frame of the head reference sensor, which moves with the head.
+
+---
+
+### valid()
+
+**Returns:**
+
+- *bool* — Whether every value is finite and the orientation a rotation.
+
+---
+
+## Example
+
+No example of its own: Value type of HeadDigitization's API (a stylus sample, the next point, a taken point, a montage electrode, thresholds, a warning or the distances of a point); exercised with HeadDigitization by test_acq_fiff_head_digitization.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

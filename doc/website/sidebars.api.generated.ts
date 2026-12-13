@@ -1040,7 +1040,18 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/acq/stream-geometry',
         'api/acq/mr-readout-header',
         'api/acq/mr-readout-decoder',
-        'api/acq/stream-channel-location'
+        'api/acq/stream-channel-location',
+        'api/acq/head-digitization',
+        'api/acq/stylus-sample',
+        'api/acq/digitization-target',
+        'api/acq/digitization-point',
+        'api/acq/digitization-electrode',
+        'api/acq/digitization-montage',
+        'api/acq/digitization-thresholds',
+        'api/acq/digitization-warning',
+        'api/acq/digitization-verification',
+        'api/acq/digitization-distances',
+        'api/acq/simulated-digitizer'
       ],
     },
     {type: 'doc', id: 'api/acq-fiff/index', label: "Acquisition: FIFF Bridge"}
