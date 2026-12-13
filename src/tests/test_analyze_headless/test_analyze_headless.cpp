@@ -764,8 +764,17 @@ void check_cookbook(ControlClient& client, const std::filesystem::path& sample, 
 // MAIN
 //=============================================================================================================
 
-int main()
+int main(int argc, char** argv)
 {
+    // The part to check (each runs as a test of its own); all of them without an argument
+    const std::string part = argc > 1 ? std::string(argv[1]) : std::string("all");
+    if (part != "all" && part != "results" && part != "anatomy" && part != "cookbook") {
+        std::fprintf(stderr, "test_analyze_headless [results|anatomy|cookbook]: unknown part '%s'\n", part.c_str());
+        return 2;
+    }
+    const auto checks = [&part](const char* name) {
+        return part == "all" || part == name;
+    };
     const TemporaryDirectory dir("test_analyze_headless");
     const JSONDocument oracle = read_json(ORACLE_FILE);
     const std::filesystem::path sample = resource_path("data") / "MNE-sample-data";
@@ -816,34 +825,40 @@ int main()
     const JSONValue status = call(client, "analyze.status");
     CHECK(status["head_to_mri"].to_std_string() == "sample_audvis_raw-trans.fif");
 
-    // The MEG and EEG inverse operator, applied to the same response
-    const std::filesystem::path megEeg = sample / "MEG" / "sample" / "sample_audvis-meg-eeg-oct-6-meg-eeg-inv.fif";
-    const JSONValue file = call(client, "analyze.file.open", JSONObject{{"file", utf8_from_path(megEeg)}});
-    CHECK(file["kind"].to_std_string() == "inverse");
-    const JSONValue applied = call(client, "analyze.results.apply_inverse", JSONObject{{"method", "dSPM"}, {"snr", 3.0}, {"condition", 0}});
-    CHECK(applied["method"].to_std_string() == "dSPM" && applied["condition"].to_std_string() == "Left Auditory");
-    CHECK(applied["sources"].to_integer() == oracle["meg_eeg"]["nsource"].to_integer());
-    check_peak("MEG and EEG inverse", applied["peak"], oracle["meg_eeg"]);
+    if (checks("results")) {
+        // The MEG and EEG inverse operator, applied to the same response
+        const std::filesystem::path megEeg = sample / "MEG" / "sample" / "sample_audvis-meg-eeg-oct-6-meg-eeg-inv.fif";
+        const JSONValue file = call(client, "analyze.file.open", JSONObject{{"file", utf8_from_path(megEeg)}});
+        CHECK(file["kind"].to_std_string() == "inverse");
+        const JSONValue applied = call(client, "analyze.results.apply_inverse", JSONObject{{"method", "dSPM"}, {"snr", 3.0}, {"condition", 0}});
+        CHECK(applied["method"].to_std_string() == "dSPM" && applied["condition"].to_std_string() == "Left Auditory");
+        CHECK(applied["sources"].to_integer() == oracle["meg_eeg"]["nsource"].to_integer());
+        check_peak("MEG and EEG inverse", applied["peak"], oracle["meg_eeg"]);
 
-    // A view command and its undo, as the window's controls run them
-    CHECK(!call(client, "analyze.view.surface", JSONObject{{"surface", "pial"}}).is_null());
-    CHECK(call(client, "analyze.view.state")["surface"].to_std_string() == "pial");
-    CHECK(!call(client, "edit.undo").is_null());
-    CHECK(call(client, "analyze.view.state")["surface"].to_std_string() == "inflated");
+        // A view command and its undo, as the window's controls run them
+        CHECK(!call(client, "analyze.view.surface", JSONObject{{"surface", "pial"}}).is_null());
+        CHECK(call(client, "analyze.view.state")["surface"].to_std_string() == "pial");
+        CHECK(!call(client, "edit.undo").is_null());
+        CHECK(call(client, "analyze.view.state")["surface"].to_std_string() == "inflated");
 
-    // The window state behind the headless frame, and a screenshot of it
-    const JSONValue inspected = call(client, "ui.inspect");
-    CHECK(inspected["application"].to_std_string() == "mne_analyze" && inspected["state"]["step"].to_std_string() == "results");
-    CHECK(inspected["state"]["tiles_shown"].to_bool());
-    const std::filesystem::path shot = shots / "mne_analyze_headless_meg_eeg.png";
-    const JSONValue screenshot = call(client, "ui.screenshot", JSONObject{{"width", 1600}, {"height", 1000}, {"file", utf8_from_path(shot)}});
-    CHECK(screenshot["width"].to_integer() == 1600 && std::filesystem::exists(shot) && std::filesystem::file_size(shot) > 10000);
-    std::printf("wrote %s\n", utf8_from_path(shot).c_str());
+        // The window state behind the headless frame, and a screenshot of it
+        const JSONValue inspected = call(client, "ui.inspect");
+        CHECK(inspected["application"].to_std_string() == "mne_analyze" && inspected["state"]["step"].to_std_string() == "results");
+        CHECK(inspected["state"]["tiles_shown"].to_bool());
+        const std::filesystem::path shot = shots / "mne_analyze_headless_meg_eeg.png";
+        const JSONValue screenshot = call(client, "ui.screenshot", JSONObject{{"width", 1600}, {"height", 1000}, {"file", utf8_from_path(shot)}});
+        CHECK(screenshot["width"].to_integer() == 1600 && std::filesystem::exists(shot) && std::filesystem::file_size(shot) > 10000);
+        std::printf("wrote %s\n", utf8_from_path(shot).c_str());
+    }
 
-    check_anatomy(client, dir.path(), shots);
-    check_coreg(client, sample, dir.path(), shots);
-    check_cookbook(client, sample, dir.path(), shots);
-    check_estimators(client, sample, dir.path());
+    if (checks("anatomy")) {
+        check_anatomy(client, dir.path(), shots);
+        check_coreg(client, sample, dir.path(), shots);
+    }
+    if (checks("cookbook")) {
+        check_cookbook(client, sample, dir.path(), shots);
+        check_estimators(client, sample, dir.path());
+    }
 
     // app.quit ends the process
     CHECK(!call(client, "app.quit").is_null());
@@ -859,6 +874,6 @@ int main()
         std::fprintf(stderr, "%s\n%d check(s) failed\n", std::string((std::istreambuf_iterator<char>(log)), std::istreambuf_iterator<char>()).c_str(), g_failures);
         return 1;
     }
-    std::printf("test_analyze_headless: all checks passed\n");
+    std::printf("test_analyze_headless %s: all checks passed\n", part.c_str());
     return 0;
 }

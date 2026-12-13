@@ -946,7 +946,9 @@ void TestMneAnonymize::testDefaultAnonymizationOfTags()
 
     verifyTags(*outStream);
 
-    std::filesystem::remove(mne::path_from_utf8(sFileOut));
+    // Closed first: Windows does not remove a file that is open (and std::filesystem::remove() throws)
+    outStream.reset();
+    MNE_VERIFY(std::filesystem::remove(mne::path_from_utf8(sFileOut)));
 }
 
 //=============================================================================================================
@@ -986,7 +988,9 @@ void TestMneAnonymize::compareBirthdayOffsetOption()
 
     verifyTags(outStream, "SubjBirthdayOffset");
 
-    std::filesystem::remove(mne::path_from_utf8(sFileOut));
+    // Closed first: Windows does not remove a file that is open (and std::filesystem::remove() throws)
+    MNE_VERIFY(outStream.close());
+    MNE_VERIFY(std::filesystem::remove(mne::path_from_utf8(sFileOut)));
 }
 
 //=============================================================================================================
@@ -1027,7 +1031,9 @@ void TestMneAnonymize::compareMeasureDateOffsetOption()
 
     verifyTags(outStream, "MeasDateOffset");
 
-    std::filesystem::remove(mne::path_from_utf8(sFileOut));
+    // Closed first: Windows does not remove a file that is open (and std::filesystem::remove() throws)
+    MNE_VERIFY(outStream.close());
+    MNE_VERIFY(std::filesystem::remove(mne::path_from_utf8(sFileOut)));
 }
 
 //=============================================================================================================

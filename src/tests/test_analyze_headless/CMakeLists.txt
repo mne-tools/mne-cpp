@@ -21,11 +21,9 @@ mne_add_test(mne_analyze_qt COMMAND $<TARGET_FILE:mne_analyze> --backend qt --fr
 mne_add_test(mne_analyze_sdl COMMAND $<TARGET_FILE:mne_analyze> --backend sdl --frames 5 ENVIRONMENT SDL_VIDEODRIVER=dummy
              LABELS unit TIMEOUT 120 REQUIRES_TARGETS mne_analyze mne_viz_sdl)
 
-mne_add_test(${PROJECT_NAME}
-    LABELS integration parity
-    TIMEOUT 900
-    REQUIRES_TARGETS mne_analyze
-    REQUIRES_DATA
+# One application per part, so each part has the time limit to itself (the coverage build is five times slower):
+# the sample data and its estimates, the Anatomy and Alignment steps, and the cookbook with the covariance estimators
+set(HEADLESS_DATA
         MNE-sample-data/MEG/sample/sample_audvis-ave.fif
         MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif
         MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-meg-eeg-inv.fif
@@ -44,6 +42,24 @@ mne_add_test(${PROJECT_NAME}
         MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem-sol.fif
         MNE-sample-data/subjects/fsaverage/surf/lh.sphere.reg
         MNE-sample-data/subjects/fsaverage/label/lh.aparc.annot)
+mne_add_test(${PROJECT_NAME}
+    COMMAND $<TARGET_FILE:${PROJECT_NAME}> results
+    LABELS integration parity
+    TIMEOUT 900
+    REQUIRES_TARGETS mne_analyze
+    REQUIRES_DATA ${HEADLESS_DATA})
+mne_add_test(${PROJECT_NAME}_anatomy
+    COMMAND $<TARGET_FILE:${PROJECT_NAME}> anatomy
+    LABELS integration parity
+    TIMEOUT 900
+    REQUIRES_TARGETS mne_analyze
+    REQUIRES_DATA ${HEADLESS_DATA})
+mne_add_test(${PROJECT_NAME}_cookbook
+    COMMAND $<TARGET_FILE:${PROJECT_NAME}> cookbook
+    LABELS integration parity
+    TIMEOUT 900
+    REQUIRES_TARGETS mne_analyze
+    REQUIRES_DATA ${HEADLESS_DATA})
 if(MNE_TEST_SKIPPED)
     return()
 endif()
