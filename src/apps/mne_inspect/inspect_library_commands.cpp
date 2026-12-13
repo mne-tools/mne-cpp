@@ -654,8 +654,17 @@ void InspectLibraryCommands::register_previews()
             auto outcomes = std::make_shared<std::vector<InspectPreviewOutcome>>();
             auto seconds = std::make_shared<double>(0.0);
             viz::ComputePlan plan;
-            plan.compute = [items, outcomes, seconds, cache = m_library.cache()]() -> std::expected<void, CommandError> {
+            // The service of the previews lives as long as the session, which outlives the commands
+            plan.compute = [items, outcomes, seconds, cache = m_library.cache(), previews = &m_library.previews()]() -> std::expected<void, CommandError> {
                 const auto started = std::chrono::steady_clock::now();
+                // Those the background has not started are drawn here at once; one it draws now is taken from the
+                // cache when it is done, not drawn twice
+                std::vector<std::string> ids;
+                for (const InspectLibraryItem& item : *items) {
+                    ids.push_back(item.id);
+                }
+                static_cast<void>(previews->take_back(ids));
+                static_cast<void>(previews->wait_for(ids, std::chrono::minutes(2)));
                 for (const InspectLibraryItem& item : *items) {
                     outcomes->push_back(InspectPreviews::make(item, cache));
                 }

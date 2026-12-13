@@ -235,6 +235,10 @@ Expected<RasterImage> raw_preview(const InspectLibraryItem& item, int width, int
     if (!raw) {
         return std::unexpected(raw.error());
     }
+    // The bad channels the library knows, e.g. those of channels.tsv, are left out as those of the file
+    if (item.info.source.contains("bads")) {
+        raw->info.bads = item.info.bads;
+    }
     const double sfreq = static_cast<double>(raw->info.sfreq);
     if (sfreq <= 0.0 || raw->last_samp < raw->first_samp) {
         return fail(ErrorCode::Format, "{} has no samples", utf8_from_path(item.path.filename()));
@@ -332,18 +336,29 @@ Expected<RasterImage> estimate_preview(const InspectLibraryItem& item, int width
     const std::string hemisphere = hemi == 0 ? "lh" : "rh";
 
     const char* subjects = std::getenv("SUBJECTS_DIR"); // NOLINT(concurrency-mt-unsafe): read-only
-    const std::optional<AnalyzeSubjectFolder> subject = analyze_subject_beside(item.path, subjects != nullptr ? path_from_utf8(subjects) : std::filesystem::path());
-    if (!subject) {
+    std::optional<AnalyzeSubjectFolder> subject = analyze_subject_beside(item.path, subjects != nullptr ? path_from_utf8(subjects) : std::filesystem::path());
+    // An estimate morphed to another subject names it first, as MNE-Python's examples do ("fsaverage_audvis-meg-lh.stc")
+    if (subject) {
+        const std::string name = utf8_from_path(item.path.filename());
+        const std::size_t end = name.find_first_of("_-");
+        if (end != std::string::npos && name.substr(0, end) != subject->subject) {
+            if (std::optional<AnalyzeSubjectFolder> named = analyze_subject_folder(subject->subjects_dir / path_from_utf8(name.substr(0, end)))) {
+                subject = std::move(named);
+            }
+        }
+    }
+    const FreeSurferSurface surface = subject ? FreeSurferSurface(subject->subject, hemi, "inflated", subject->subjects_dir) : FreeSurferSurface();
+    const auto largest = std::ranges::max_element(own->vertices);
+    // The estimate's sources must be vertices of the surface it is drawn on, else it is drawn nowhere rather than wrong
+    const bool fits = surface.rr().rows() > 0 && (largest == own->vertices.end() || static_cast<Eigen::Index>(largest->value()) < surface.rr().rows());
+    if (!fits) {
         // Without the cortex: the course of the strongest source over time
-        Canvas canvas = canvas_of(width, height, std::format("{} \xC2\xB7 no subject found \xC2\xB7 peak {:.0f} ms", hemisphere, peakMs));
-        Band band{"max", Color{200, 60, 20, 255}, {}};
+        const std::string why = !subject ? std::string("no subject found") : std::format("not of {}", subject->subject);
+        Canvas canvas = canvas_of(width, height, std::format("{} \xC2\xB7 {} \xC2\xB7 peak {:.0f} ms", hemisphere, why, peakMs));
+        Band band{"max", Color{60, 60, 60, 255}, {}};
         band.traces.push_back(own->data.cwiseAbs().colwise().maxCoeff());
         draw_bands(canvas, Rect{2.0, 2.0, static_cast<double>(width) - 4.0, static_cast<double>(height) - 16.0}, {band}, std::nullopt, 1.0);
         return raster_of(canvas);
-    }
-    const FreeSurferSurface surface(subject->subject, hemi, "inflated", subject->subjects_dir);
-    if (surface.rr().rows() == 0) {
-        return fail(ErrorCode::NotFound, "the subject {} has no inflated {} surface", subject->subject, hemisphere);
     }
     auto brain = std::make_shared<BrainSurface>();
     brain->fromSurface(surface);
@@ -360,7 +375,8 @@ Expected<RasterImage> estimate_preview(const InspectLibraryItem& item, int width
     snapshot.view().surfaceType = "inflated";
     snapshot.view().overlayMode = ModeSourceEstimate;
     snapshot.view().preset = static_cast<int>(hemi == 0 ? ViewPreset::Left : ViewPreset::Right);
-    snapshot.view().zoom = 2.3f;
+    // Closer than the fitted distance (1.5 extents): the hemisphere fills the preview
+    snapshot.view().zoom = 10.0f;
     snapshot.set_background(Color::white());
     const int brainHeight = height - 14;
     auto picture = std::make_shared<Image>(snapshot.render(width, brainHeight, kScale));
@@ -448,7 +464,8 @@ std::filesystem::path InspectPreviewCache::folder_of(const std::filesystem::path
 
 std::filesystem::path InspectPreviewCache::file_of(const InspectLibraryItem& item) const
 {
-    const std::string key = std::format("{}|{}|{}|{}", utf8_from_path(item.path), item.size, item.modified, kVersion);
+    // The bad channels are left out of the drawing: a change of them (in channels.tsv) draws it again
+    const std::string key = std::format("{}|{}|{}|{}|{}", utf8_from_path(item.path), item.size, item.modified, join(item.info.bads, ","), kVersion);
     return m_folder / (hash_of(key, 16) + ".png");
 }
 
@@ -532,6 +549,31 @@ bool InspectPreviews::wait_idle(std::chrono::milliseconds timeout)
 {
     std::unique_lock lock(m_mutex);
     return m_changed.wait_for(lock, timeout, [this]() { return m_busy.empty(); });
+}
+
+//=============================================================================================================
+
+std::size_t InspectPreviews::take_back(const std::vector<std::string>& ids)
+{
+    const std::scoped_lock lock(m_mutex);
+    const std::size_t before = m_queue.size();
+    std::erase_if(m_queue, [this, &ids](const Task& task) {
+        const bool taken = std::ranges::find(ids, task.item.id) != ids.end();
+        if (taken) {
+            m_busy.erase(task.item.id);
+        }
+        return taken;
+    });
+    m_changed.notify_all();
+    return before - m_queue.size();
+}
+
+//=============================================================================================================
+
+bool InspectPreviews::wait_for(const std::vector<std::string>& ids, std::chrono::milliseconds timeout)
+{
+    std::unique_lock lock(m_mutex);
+    return m_changed.wait_for(lock, timeout, [this, &ids]() { return std::ranges::none_of(ids, [this](const std::string& id) { return m_busy.contains(id); }); });
 }
 
 //=============================================================================================================

@@ -81,7 +81,7 @@ bool inspect_has_preview(AnalyzeFileKind kind) noexcept;
 //=============================================================================================================
 /**
  * @brief The previews of a library on disk: one PNG per file in a folder of the library under user_cache_dir(),
- * named by a hash of the file's path, size and last write time, so a changed file gets a new preview.
+ * named by a hash of the file's path, size, last write time and bad channels, so a changed file gets a new preview.
  *
  * @since 3.0.0
  */
@@ -222,6 +222,32 @@ public:
      * @since 3.0.0
      */
     bool wait_idle(std::chrono::milliseconds timeout);
+
+    //=========================================================================================================
+    /**
+     * Takes files asked for and not started yet back, e.g. for a computation that draws them at once itself.
+     *
+     * @param[in] ids   The files.
+     *
+     * @return How many were taken back.
+     *
+     * @since 3.0.0
+     */
+    std::size_t take_back(const std::vector<std::string>& ids);
+
+    //=========================================================================================================
+    /**
+     * Waits until none of some files is asked for or being drawn, e.g. so a computation that needs their previews
+     * takes them from the cache rather than drawing them a second time.
+     *
+     * @param[in] ids       The files.
+     * @param[in] timeout   How long to wait at most.
+     *
+     * @return Whether none of them is.
+     *
+     * @since 3.0.0
+     */
+    bool wait_for(const std::vector<std::string>& ids, std::chrono::milliseconds timeout);
 
     /** @return The files asked for or being drawn. @since 3.0.0 */
     [[nodiscard]] std::size_t pending() const;

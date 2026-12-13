@@ -609,6 +609,29 @@ void TestInspectLibrary::previewsInBackgroundAndCached()
         const double hot = hot_fraction(*brain);
         std::printf("  the dSPM preview colours %.1f %% of its pixels hot\n", hot * 100.0);
         MNE_VERIFY(hot > 0.002 && hot < 0.3);
+        // The right hemisphere's file on the right hemisphere, coloured with the limits of both
+        estimate.path = test_data("MNE-sample-data/MEG/sample/sample_audvis-meg-rh.stc");
+        const Expected<RasterImage> right = inspect_render_preview(estimate);
+        MNE_VERIFY(right.has_value());
+        kept(right, "dspm_rh.png");
+        MNE_VERIFY(hot_fraction(*right) > 0.002);
+        // Morphed to fsaverage, it is drawn on fsaverage's cortex, not on the subject of the folder it lies in
+        const std::filesystem::path morphed = test_data("MNE-sample-data/MEG/sample/fsaverage_audvis-meg-lh.stc");
+        if (std::filesystem::exists(morphed) && std::filesystem::exists(test_data("MNE-sample-data/subjects/fsaverage/surf/lh.inflated"))) {
+            estimate.path = morphed;
+            const Expected<RasterImage> fsaverage = inspect_render_preview(estimate);
+            MNE_VERIFY(fsaverage.has_value());
+            kept(fsaverage, "dspm_fsaverage.png");
+            MNE_VERIFY(hot_fraction(*fsaverage) > 0.002);
+        }
+        // Sources beyond the cortex it would be drawn on are drawn as a course, not on the wrong vertices
+        const std::filesystem::path foreign = m_dir.path() / "MEG" / "sample" / "x-lh.stc";
+        std::filesystem::create_directories(foreign.parent_path());
+        std::filesystem::copy_file(test_data("mne-cpp-test-data/Result/parity/compute_raw_inverse/ref-lh.stc"), foreign);
+        estimate.path = foreign;
+        const Expected<RasterImage> course = inspect_render_preview(estimate);
+        MNE_VERIFY(course.has_value());
+        MNE_COMPARE(hot_fraction(*course), 0.0);
     }
 
     // Background: drawn on the workers, never the asking thread, each file once; a second time from the cache
@@ -622,6 +645,13 @@ void TestInspectLibrary::previewsInBackgroundAndCached()
     for (const InspectLibraryItem& item : library->items()) {
         previews.request(item, cache);
         previews.request(item, cache);
+    }
+    // A file asked for and not started can be taken back, e.g. to draw it at once; an unknown one cannot
+    MNE_VERIFY(previews.take_back({"not-asked-for.fif"}) == 0);
+    const std::size_t taken = previews.take_back({library->items().back().id});
+    MNE_VERIFY(taken <= 1);
+    if (taken == 1) {
+        previews.request(library->items().back(), cache);
     }
     MNE_VERIFY(previews.wait_idle(std::chrono::seconds(240)));
     MNE_COMPARE(drawnOn.size(), library->items().size());

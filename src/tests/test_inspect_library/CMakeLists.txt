@@ -20,7 +20,8 @@ mne_add_test(${PROJECT_NAME}
         mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif
         mne-cpp-test-data/EEG/test_reduced.edf
         mne-cpp-test-data/BIDS/sub-02/ses-01/eeg/sub-02_ses-01_task-rest_eeg.edf
-        mne-cpp-test-data/BIDS/sub-01/ses-01/ieeg/sub-01_ses-01_task-rest_ieeg.vhdr)
+        mne-cpp-test-data/BIDS/sub-01/ses-01/ieeg/sub-01_ses-01_task-rest_ieeg.vhdr
+        mne-cpp-test-data/Result/parity/compute_raw_inverse/ref-lh.stc)
 if(MNE_TEST_SKIPPED)
     return()
 endif()
