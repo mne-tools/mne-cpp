@@ -475,6 +475,12 @@ jobs:
         python3 -m pip install --quiet mne==1.11.0 numpy==2.2.6 scipy==1.15.3 scikit-learn==1.7.2 nibabel==5.4.2
         python3 scripts/parity/gap_analysis.py --check
 
+    # T24.1 (D58): every API of the pinned MNE-Python, mne-bids and mne-connectivity is classified in the parity
+    # matrix, every mapping names a command, class and oracle test that exist, and the share at parity does not
+    # fall below the ratchet of scripts/quality/parity_matrix_policy.json.
+    - name: Check the parity matrix
+      run: python3 scripts/parity/parity_matrix.py --check
+
     # Gate G5: layering violations and dependency cycles are cheap to prevent
     # and expensive to unpick once they have been built on.
     - name: Audit dependency architecture
