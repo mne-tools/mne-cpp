@@ -116,7 +116,10 @@ std::pair<RowSparse, int> upsample(const std::vector<VertexIndex>& from, const R
     VectorXd rowSum = VectorXd::Zero(n);
     int k = 0;
     for (; k < 100; ++k) {
-        data = (edges * data).pruned();
+        // The conservative product, then the exact zeros removed: Eigen's product with pruning (.pruned() on the
+        // product) gathers every row in a sparse accumulator and was a hundred times slower here
+        data = edges * data;
+        data.prune(0.0, 0.0);
         if (recompute) {
             if (nReached == n) {
                 rowSum = edges * VectorXd::Ones(n);
@@ -227,7 +230,8 @@ Expected<SourceMorph> SourceMorph::computeSurface(const std::array<std::vector<V
             }
             picked.setFromTriplets(rows.begin(), rows.end());
             // Weights of zero in the morph map make no entries, as scipy's product leaves none
-            const RowSparse block = (picked * spread).pruned(0.0, 0.0);
+            RowSparse block = picked * spread;
+            block.prune(0.0, 0.0);
             for (Index r = 0; r < block.outerSize(); ++r) {
                 for (RowSparse::InnerIterator it(block, r); it; ++it) {
                     entries.emplace_back(rowOffset + r, colOffset + it.col(), it.value());
