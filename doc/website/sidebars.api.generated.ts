@@ -662,7 +662,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/engine/agent-consent',
         'api/engine/policy-value',
         'api/engine/component-manifest',
-        'api/engine/recording-head-info',
         'api/engine/launcher-component',
         'api/engine/component-archive',
         'api/engine/component-dependency',
@@ -674,7 +673,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/engine/launcher-error',
         'api/engine/launcher-progress',
         'api/engine/launcher-task',
-        'api/engine/launcher-command'
+        'api/engine/launcher-command',
+        'api/engine/recording-head-info'
       ],
     },
     {
