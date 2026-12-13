@@ -65,7 +65,7 @@
       "used_by": "ml_onnx (the ONNX Runtime backend of ml)",
       "purpose": "Inference of user-supplied ONNX models.",
       "risk": "Wrong model output; a crash inside the runtime.",
-      "mitigation": "Optional; no built-in processing step depends on it. The archives are built in CI from the mirror chdinh/onnxruntime at the commit pinned in scripts/ci/onnxruntime_pin.json (submodules and cmake/deps.txt verified, telemetry off) and published after the review recorded there; download_toolchain verifies the archives against scripts/ci/toolchain_checksums.sha256. test_ml_models and test_ml_inference_backends check the model wrapper and every offered execution provider against a closed form.",
+      "mitigation": "Optional; no built-in processing step depends on it. The archives are built in CI from microsoft/onnxruntime (the mirror chdinh/onnxruntime as a fallback) at the commit pinned in scripts/ci/onnxruntime_pin.json (submodules and cmake/deps.txt verified, telemetry off) and published after the review recorded there; download_toolchain verifies the archives against scripts/ci/toolchain_checksums.sha256. test_ml_models and test_ml_inference_backends check the model wrapper and every offered execution provider against a closed form.",
       "safety_relevant": false,
       "version": "1.31.0"
     },
