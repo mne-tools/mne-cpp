@@ -78,7 +78,9 @@ AnalyzeWindowProfile inspect_window_profile();
  * those that change only what is shown (effects observe and configure), and withholds the others - every command
  * that writes files ("read_only") or talks to the network - and the steps of the analysis, which belong to MNE
  * Analyze ("analysis_only": the cookbook's step, anatomy, alignment, forward, covariance, inverse, morph, movie and
- * dipole fit, computing an estimate, label time courses or connectivity, and the sample data with its dSPM).
+ * dipole fit, computing an estimate, label time courses or connectivity, and the sample data with its dSPM). The one
+ * exception is explicit: the library's flag, rate and note (InspectLibraryCommands::kSidecarWriters) may write files,
+ * as they write the library's sidecar .mne_inspect.json and nothing else.
  *
  * @param[in] entry     An entry of the registry.
  *

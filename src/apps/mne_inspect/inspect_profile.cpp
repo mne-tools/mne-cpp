@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "inspect_profile.h"
+#include "inspect_library_commands.h"
 
 #include <mne/base/base.h>
 
@@ -139,7 +140,10 @@ AnalyzeWindowProfile mne::inspect_window_profile()
 
 std::optional<CommandError> mne::inspect_admission(const CommandEntry& entry)
 {
-    if ((entry.effects & ~kViewerEffects) != 0U) {
+    // The one permission to write: the library's sidecar of flags, stars and notes, by these commands only
+    const bool sidecar = std::ranges::find(InspectLibraryCommands::kSidecarWriters, entry.id) != InspectLibraryCommands::kSidecarWriters.end();
+    const std::uint32_t allowed = sidecar ? (kViewerEffects | EffectWriteFile) : kViewerEffects;
+    if ((entry.effects & ~allowed) != 0U) {
         return CommandError{"read_only",
                             std::format("MNE Inspect only views files: '{}' {}", entry.id, effects_text(entry.effects & ~kViewerEffects)),
                             "Continue in MNE Analyze (inspect.handover.analyze) to do it there."};

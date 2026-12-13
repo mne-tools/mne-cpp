@@ -1,0 +1,175 @@
+{
+ "entities": {
+  "run": [
+   "01",
+   "02"
+  ],
+  "session": [
+   "01",
+   "02"
+  ],
+  "subject": [
+   "01",
+   "02",
+   "03"
+  ],
+  "task": [
+   "audvis",
+   "rest"
+  ]
+ },
+ "generator": "src/tests/test_inspect_library/data/make_library_oracle.py",
+ "mne_bids": "0.17.0",
+ "mne_python": "1.11.0",
+ "recordings": {
+  "sub-01/ses-01/meg/sub-01_ses-01_task-audvis_run-01_meg.fif": {
+   "bads": [
+    "MEG 2443",
+    "EEG 053"
+   ],
+   "channel_types": {
+    "eeg": 60,
+    "eog": 1,
+    "grad": 204,
+    "mag": 102,
+    "stim": 9
+   },
+   "datatype": "meg",
+   "digitized": true,
+   "duration": 4.998210249179003,
+   "events": 3,
+   "line_freq": null,
+   "nchan": 376,
+   "run": "01",
+   "session": "01",
+   "sfreq": 300.3074951171875,
+   "subject": "01",
+   "task": "audvis"
+  },
+  "sub-01/ses-01/meg/sub-01_ses-01_task-audvis_run-02_meg.fif": {
+   "bads": [
+    "MEG 2443",
+    "EEG 053"
+   ],
+   "channel_types": {
+    "eeg": 60,
+    "eog": 1,
+    "grad": 204,
+    "mag": 102,
+    "stim": 9
+   },
+   "datatype": "meg",
+   "digitized": true,
+   "duration": 4.994880328959697,
+   "events": 7,
+   "line_freq": null,
+   "nchan": 376,
+   "run": "02",
+   "session": "01",
+   "sfreq": 300.3074951171875,
+   "subject": "01",
+   "task": "audvis"
+  },
+  "sub-01/ses-02/meg/sub-01_ses-02_task-audvis_run-01_meg.fif": {
+   "bads": [
+    "MEG 1332",
+    "MEG 2443",
+    "EEG 001",
+    "EEG 053"
+   ],
+   "channel_types": {
+    "eeg": 60,
+    "eog": 1,
+    "grad": 204,
+    "mag": 102,
+    "stim": 9
+   },
+   "datatype": "meg",
+   "digitized": true,
+   "duration": 4.998210249179003,
+   "events": 8,
+   "line_freq": 60.0,
+   "nchan": 376,
+   "run": "01",
+   "session": "02",
+   "sfreq": 300.3074951171875,
+   "subject": "01",
+   "task": "audvis"
+  },
+  "sub-02/ses-01/meg/sub-02_ses-01_task-audvis_run-01_meg.fif": {
+   "bads": [],
+   "channel_types": {
+    "grad": 204,
+    "mag": 102
+   },
+   "datatype": "meg",
+   "digitized": true,
+   "duration": 3.9983333333333335,
+   "events": 0,
+   "line_freq": 60.0,
+   "nchan": 306,
+   "run": "01",
+   "session": "01",
+   "sfreq": 600.0,
+   "subject": "02",
+   "task": "audvis"
+  },
+  "sub-02/ses-01/meg/sub-02_ses-01_task-audvis_run-02_meg.fif": {
+   "bads": [
+    "MEG0113"
+   ],
+   "channel_types": {
+    "grad": 204,
+    "mag": 102
+   },
+   "datatype": "meg",
+   "digitized": true,
+   "duration": 3.9983333333333335,
+   "events": 0,
+   "line_freq": 60.0,
+   "nchan": 306,
+   "run": "02",
+   "session": "01",
+   "sfreq": 600.0,
+   "subject": "02",
+   "task": "audvis"
+  },
+  "sub-03/eeg/sub-03_task-rest_run-01_eeg.edf": {
+   "bads": [],
+   "channel_types": {
+    "ecg": 2,
+    "eeg": 21,
+    "eog": 2
+   },
+   "datatype": "eeg",
+   "digitized": false,
+   "duration": 9.5859375,
+   "events": 0,
+   "line_freq": 50.0,
+   "nchan": 25,
+   "run": "01",
+   "session": null,
+   "sfreq": 128.0,
+   "subject": "03",
+   "task": "rest"
+  },
+  "sub-03/ieeg/sub-03_task-rest_run-02_ieeg.vhdr": {
+   "bads": [],
+   "channel_types": {
+    "eeg": 26,
+    "misc": 6
+   },
+   "datatype": "ieeg",
+   "digitized": false,
+   "duration": 7.899,
+   "events": 13,
+   "line_freq": 50.0,
+   "nchan": 32,
+   "run": "02",
+   "session": null,
+   "sfreq": 1000.0,
+   "subject": "03",
+   "task": "rest"
+  }
+ }
+}

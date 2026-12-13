@@ -1085,6 +1085,9 @@
       "test_ica_label": {
         "qt_free": true
       },
+      "test_inspect_library": {
+        "qt_free": true
+      },
       "test_inspect_profile": {
         "qt_free": true
       },

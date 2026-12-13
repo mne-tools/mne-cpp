@@ -8,9 +8,22 @@
 cmake_minimum_required(VERSION 3.14)
 project(mne_inspect LANGUAGES CXX)
 
+# The library (T27.2): a folder or BIDS dataset listed with its metadata, filters, flags and ratings in its sidecar,
+# previews drawn on threads of their own and cached, and the inspect.library.* commands (no Qt and no SDL)
+add_library(mne_inspect_library STATIC
+    inspect_library.cpp inspect_library.h
+    inspect_library_commands.cpp inspect_library_commands.h
+    inspect_previews.cpp inspect_previews.h)
+target_include_directories(mne_inspect_library PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(mne_inspect_library PUBLIC mne_analyze_core mne_viz mne_engine mne_inv mne_fs mne_mri mne_io mne_core mne_base)
+set_target_properties(mne_inspect_library PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(NOT BUILD_SHARED_LIBS)
+    target_compile_definitions(mne_inspect_library PUBLIC STATICBUILD)
+endif()
+
 add_library(mne_inspect_profile STATIC inspect_profile.cpp inspect_profile.h)
 target_include_directories(mne_inspect_profile PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(mne_inspect_profile PUBLIC mne_analyze_app mne_analyze_core mne_viz mne_engine mne_base)
+target_link_libraries(mne_inspect_profile PUBLIC mne_inspect_library mne_analyze_app mne_analyze_core mne_viz mne_engine mne_base)
 # The "In" icon of 2.x in gold, compiled in: the brand mark of the window needs no resource file
 mne_embed_resource(mne_inspect_profile FILE ${CMAKE_CURRENT_SOURCE_DIR}/resources/images/appIcons/icon_mne_inspect_256x256.png
                    FUNCTION mne::inspect_icon_png)

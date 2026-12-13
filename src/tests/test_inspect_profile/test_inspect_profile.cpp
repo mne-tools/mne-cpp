@@ -25,6 +25,7 @@
 #include <analyze_file_kind.h>
 #include <analyze_session.h>
 #include <analyze_window.h>
+#include <inspect_library_commands.h>
 #include <inspect_profile.h>
 
 #include <mne/base/json.h>
@@ -158,6 +159,12 @@ void TestInspectProfile::admission()
     MNE_COMPARE(writes->code, std::string("read_only"));
     MNE_VERIFY(writes->message.contains("'analyze.project.write' writes files"));
     MNE_VERIFY(writes->hint.contains("inspect.handover.analyze"));
+    // The library's flag, rate and note may write - its sidecar - and nothing else may; nor may they do more
+    for (const std::string_view id : InspectLibraryCommands::kSidecarWriters) {
+        MNE_VERIFY(!inspect_admission(entry_of(std::string(id), EffectWriteFile | EffectConfigure)));
+        MNE_COMPARE(inspect_admission(entry_of(std::string(id), EffectWriteFile | EffectNetwork))->code, std::string("read_only"));
+    }
+    MNE_COMPARE(inspect_admission(entry_of("inspect.library.export", EffectWriteFile))->code, std::string("read_only"));
     MNE_VERIFY(inspect_admission(entry_of("analyze.forward.compute", EffectConfigure | EffectWriteFile))->message.contains("writes files"));
     MNE_VERIFY(inspect_admission(entry_of("app.update.check", EffectNetwork))->message.contains("talks to the network"));
     MNE_COMPARE(inspect_admission(entry_of("scan.start", EffectAcquire | EffectRecord))->code, std::string("read_only"));
@@ -183,6 +190,9 @@ void TestInspectProfile::registryIsReadOnly()
     const AnalyzeCommands commands(application, session);
     const InspectCommands inspect(application, session, m_bin);
     MNE_VERIFY(inspect.errors().empty());
+    InspectLibrarySession library;
+    const InspectLibraryCommands libraryCommands(application, library);
+    MNE_VERIFY(libraryCommands.errors().empty());
     MNE_COMPARE(application.description().program, std::string("mne_inspect"));
     MNE_VERIFY(application.description().accent == viz::ThemeAccent::Gold);
     MNE_VERIFY(!application.description().icon_png.empty());
@@ -195,13 +205,16 @@ void TestInspectProfile::registryIsReadOnly()
     for (const JSONValue& entry : entries) {
         const std::string id = entry["id"].to_std_string();
         ids.push_back(id);
+        // The one permission to write: the library's sidecar of flags, stars and notes
+        const bool sidecar = std::ranges::find(InspectLibraryCommands::kSidecarWriters, id) != InspectLibraryCommands::kSidecarWriters.end();
         for (const JSONValue& effect : entry["effects"].to_array()) {
             const std::string name = effect.to_std_string();
-            MNE_VERIFY2(name == "observe" || name == "configure", (id + " has the effect " + name).c_str());
+            MNE_VERIFY2(name == "observe" || name == "configure" || (sidecar && name == "write_file"), (id + " has the effect " + name).c_str());
         }
         MNE_VERIFY2(!id.starts_with("analyze.anatomy.") && !id.starts_with("analyze.coreg.") && !id.starts_with("analyze.inverse.") && id != "analyze.step", id.c_str());
     }
-    for (const char* kept : {"analyze.file.open", "analyze.file.inspect", "analyze.subject.open", "analyze.view.surface", "inspect.handover.analyze",
+    for (const char* kept : {"analyze.file.open", "analyze.file.inspect", "analyze.subject.open", "analyze.view.surface", "inspect.handover.analyze", "inspect.library.open",
+                             "inspect.library.flag", "inspect.library.rate", "inspect.library.note", "inspect.library.preview",
                              "inspect.handover.browse", "ui.inspect", "ui.screenshot", "ui.drop", "edit.undo"}) {
         MNE_VERIFY2(std::ranges::find(ids, kept) != ids.end(), kept);
     }

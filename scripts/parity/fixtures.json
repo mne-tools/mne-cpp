@@ -214,6 +214,14 @@
         "src/tests/test_fwd_source_space_ops_python/data/sample-vol25-src.fif": "9e31c11f1e9547e7386e3253283a558bef399359b1fd406baae0552b2e1a7f82"
       }
     },
+    "test_inspect_library": {
+      "generators": [
+        "src/tests/test_inspect_library/data/make_library_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_inspect_library/data/library_oracle.json": "714a0c818b324bcafce63708baea11605248df467b450edd60dd87d62a953dd1"
+      }
+    },
     "test_inspect_profile": {
       "generators": [
         "src/tests/test_inspect_profile/data/make_inspect_oracle.py"
