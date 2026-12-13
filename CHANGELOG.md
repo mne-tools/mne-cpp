@@ -3232,6 +3232,23 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 | Qt usage `mne_browse` | 4,180 tokens | `qt_free` |
 | coverage floor `src/apps/mne_browse` | 64 % | 80 % (measured 90.9 % locally) |
 
+### MNE Launcher: the core and `mne_launcher` (T28.1, T28.2, D63; N11)
+
+- `mne_engine/launcher`: install, update, remove, repair and roll back MNE-CPP components from a manifest per channel
+  (stable, beta, nightly; schema `mne-cpp.launcher-manifest/1`), signed with Ed25519 and checked before it is read, each
+  archive by its SHA-256; versioned folders per user (or for everyone) switched in one rename, the previous version
+  kept for rollback; never while a program of the component runs or MNE Scan acquires (`--wait` waits); native
+  installs adopted; `launcher.*` commands.
+- `mne_launcher` (headless): `install`, `update [--all]`, `remove`, `repair`, `rollback`, `status`, `list`, `channel`,
+  `agents on|off|status`, `add-to <client>`, JSON output and exit codes; `mne_mcp` serves agents only while the
+  agents switch is on. `scripts/release/make_manifest.py` builds and signs a channel from a staged install.
+- New in `mne_base`: SHA-512 and Ed25519 (RFC 8032), `extract_tar_gz()` (refuses paths that leave the folder),
+  `running_processes()`.
+
+| Ratchet | Before | Now |
+|---|---|---|
+| access header `mne_base` | 27 headers, 2180 lines | 31, 2220 (`sha512.h`, `ed25519.h`, `tar_archive.h`, `running_process.h`) |
+
 ### MNE Analyze 2.x retired (A7, T16.2, T18.10; N11)
 
 - No code of the 2.x MNE Analyze, MNE Inspect, MNE Align or the `mne_dipole_fit` window is left. The command
