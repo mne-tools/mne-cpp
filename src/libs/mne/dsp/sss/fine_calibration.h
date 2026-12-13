@@ -88,7 +88,7 @@ public:
 
     //=========================================================================================================
     /**
-     * @brief Writes a .dat file like MaxFilter: bare channel numbers and values with six decimals.
+     * @brief Writes a .dat file as mne.preprocessing.write_fine_calibration: channel names "MEG0113" and values with six decimals.
      *
      * @param[in] path   Output file path.
      *

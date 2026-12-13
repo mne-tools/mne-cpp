@@ -72,9 +72,10 @@ public:
         cal.push_back(e);
         MNE_VERIFY(cal.write(m_path));
 
-        // Like MaxFilter and mne.preprocessing.write_fine_calibration: bare channel number, values %0.6f
+        // Like mne.preprocessing.write_fine_calibration: the channel name MEG0113, values %0.6f (MaxFilter writes the bare number,
+        // which reading accepts as well)
         MNE_COMPARE(read_text_file(m_path).value(),
-                    std::string("113 -0.106600 0.046400 -0.060400 1.000000 0.000000 0.000000 0.000000 1.000000 0.000000 -0.981020 0.192489 0.022924 0.001000 -0.002000 0.003000\n"));
+                    std::string("MEG0113 -0.106600 0.046400 -0.060400 1.000000 0.000000 0.000000 0.000000 1.000000 0.000000 -0.981020 0.192489 0.022924 0.001000 -0.002000 0.003000\n"));
 
         const FineCalibration back = FineCalibration::read(m_path).value();
         const FineCalibrationEntry* found = back.find(113);

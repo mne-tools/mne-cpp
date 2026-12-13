@@ -8,7 +8,8 @@
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.10
  * @date     March, 2026
- * @brief    Unit tests for the SSS (Signal Space Separation) class.
+ * @brief    Unit tests of MaxwellFilter on a synthetic array of point magnetometers: dimensions, projections, the
+ *           suppression of external and the preservation of internal fields, bad channels and tSSS.
  */
 
 #include "../common/mne_test.h"
@@ -16,7 +17,9 @@
 #include <cmath>
 
 #include <mne/dsp/sss/maxwell_filter.h>
+#include <mne/core/constants.h>
 #include <mne/core/info.h>
+#include <mne/core/transform.h>
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <numbers>
@@ -26,7 +29,7 @@ using namespace mne;
 using namespace Eigen;
 
 //=============================================================================================================
-// Helper: build a synthetic Info with MEG magnetometers arranged on a sphere
+// Helper: build a synthetic Info with point magnetometers arranged on a sphere
 static Info makeSyntheticMegInfo(int nSensors, double radius = 0.12)
 {
     Info info;
@@ -61,17 +64,42 @@ static Info makeSyntheticMegInfo(int nSensors, double radius = 0.12)
 
         ChannelInfo ch;
         ch.kind = FIFFV_MEG_CH;
-        ch.unit = 112; // Tesla
+        ch.unit = FIFF_UNIT_T;
+        ch.chpos.coil_type = FIFFV_COIL_POINT_MAGNETOMETER;
         ch.chpos.r0 = pos;
         ch.chpos.ex = ex;
         ch.chpos.ey = ey;
         ch.chpos.ez = ez;
         ch.ch_name = std::format("MEG{:04}", i + 1);
         info.chs[i] = ch;
+        info.ch_names.push_back(ch.ch_name);
     }
 
     info.sfreq = 1000.0;
+    info.dev_head_t = mne::Transform(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, Eigen::Matrix4f::Identity());
     return info;
+}
+
+/** The parameters with the origin at the centre of the synthetic array. */
+static MaxwellFilter::Params centredParams(int intOrder = 8, int extOrder = 3)
+{
+    MaxwellFilter::Params p;
+    p.origin = Eigen::Vector3d(0.0, 0.0, 0.04);
+    p.int_order = intOrder;
+    p.ext_order = extOrder;
+    return p;
+}
+
+/** The field along each coil normal of a magnetic dipole @p moment at @p dipolePos. */
+static VectorXd dipoleField(const Info& info, const Vector3d& dipolePos, const Vector3d& moment)
+{
+    VectorXd field(info.nchan);
+    for (int i = 0; i < info.nchan; ++i) {
+        const Vector3d r = info.chs[i].chpos.r0.cast<double>() - dipolePos;
+        const double d = r.norm();
+        field(i) = info.chs[i].chpos.ez.cast<double>().dot((3.0 * r * r.dot(moment) / (d * d) - moment) / (d * d * d));
+    }
+    return field;
 }
 
 //=============================================================================================================
@@ -85,41 +113,48 @@ public:
     void basisDimensions_standard()
     {
         Info info = makeSyntheticMegInfo(102);
-        MaxwellFilter::Params p;
-        p.iOrderIn = 8;
-        p.iOrderOut = 3;
-        MaxwellFilter::Basis basis = MaxwellFilter::computeBasis(info, p);
+        MaxwellFilter::Params p = centredParams();
+        p.regularize = false;
+        Expected<MaxwellFilter::Basis> basis = MaxwellFilter::computeBasis(info, p);
+        MNE_VERIFY(basis.has_value());
 
         const int nMeg = 102;
         const int Nin = 8 * (8 + 2);  // 80
         const int Nout = 3 * (3 + 2); // 15
 
-        MNE_COMPARE(basis.megChannelIdx.size(), nMeg);
-        MNE_COMPARE(basis.matSin.rows(), nMeg);
-        MNE_COMPARE(basis.matSin.cols(), Nin);
-        MNE_COMPARE(basis.matSout.rows(), nMeg);
-        MNE_COMPARE(basis.matSout.cols(), Nout);
-        MNE_COMPARE(basis.matProjIn.rows(), nMeg);
-        MNE_COMPARE(basis.matProjIn.cols(), nMeg);
-        MNE_COMPARE(basis.matPinvAll.rows(), Nin + Nout);
-        MNE_COMPARE(basis.matPinvAll.cols(), nMeg);
+        MNE_COMPARE(basis->meg_picks.size(), static_cast<std::size_t>(nMeg));
+        MNE_COMPARE(basis->n_use_in, Nin);
+        MNE_COMPARE(basis->reg_moments.size(), static_cast<std::size_t>(Nin + Nout));
+        MNE_COMPARE(basis->S_decomp.rows(), nMeg);
+        MNE_COMPARE(basis->S_decomp.cols(), Nin + Nout);
+        MNE_COMPARE(basis->pS_decomp.rows(), Nin + Nout);
+        MNE_COMPARE(basis->pS_decomp.cols(), nMeg);
+        MNE_COMPARE(basis->S_recon.rows(), nMeg);
+        MNE_COMPARE(basis->S_recon.cols(), Nin);
+        MNE_VERIFY(basis->condition >= 1.0);
+
+        // The regularisation keeps at most the internal moments
+        p.regularize = true;
+        Expected<MaxwellFilter::Basis> regularized = MaxwellFilter::computeBasis(info, p);
+        MNE_VERIFY(regularized.has_value());
+        MNE_VERIFY(regularized->n_use_in > 0 && regularized->n_use_in <= Nin);
+        MNE_COMPARE(regularized->reg_moments.size(), static_cast<std::size_t>(regularized->n_use_in + Nout));
     }
 
     void basisDimensions_reducedOrder()
     {
         Info info = makeSyntheticMegInfo(60);
-        MaxwellFilter::Params p;
-        p.iOrderIn = 4;
-        p.iOrderOut = 2;
-        MaxwellFilter::Basis basis = MaxwellFilter::computeBasis(info, p);
+        MaxwellFilter::Params p = centredParams(4, 2);
+        p.regularize = false;
+        Expected<MaxwellFilter::Basis> basis = MaxwellFilter::computeBasis(info, p);
+        MNE_VERIFY(basis.has_value());
 
         const int Nin = 4 * 6;  // 24
         const int Nout = 2 * 4; // 8
 
-        MNE_COMPARE(basis.iNin, Nin);
-        MNE_COMPARE(basis.iNout, Nout);
-        MNE_COMPARE(basis.matProjIn.rows(), 60);
-        MNE_COMPARE(basis.matProjIn.cols(), 60);
+        MNE_COMPARE(basis->n_use_in, Nin);
+        MNE_COMPARE(basis->S_decomp.cols(), Nin + Nout);
+        MNE_COMPARE(basis->S_decomp.rows(), 60);
     }
 
     void basisEmpty_noMegChannels()
@@ -129,29 +164,27 @@ public:
         info.chs.resize(3);
         for (auto& ch : info.chs)
             ch.kind = FIFFV_EEG_CH;
+        info.ch_names = {"EEG 001", "EEG 002", "EEG 003"};
 
-        MaxwellFilter::Basis basis = MaxwellFilter::computeBasis(info, MaxwellFilter::Params());
-        MNE_VERIFY(basis.megChannelIdx.empty());
-        MNE_VERIFY(basis.matProjIn.size() == 0);
+        MNE_VERIFY(!MaxwellFilter::computeBasis(info, centredParams()).has_value());
+        // Fewer good channels than bases, and no head shape for the "auto" origin
+        MNE_VERIFY(!MaxwellFilter::computeBasis(makeSyntheticMegInfo(40), centredParams()).has_value());
+        MNE_VERIFY(!MaxwellFilter::computeBasis(makeSyntheticMegInfo(102), MaxwellFilter::Params()).has_value());
     }
 
     //=========================================================================
-    // Projector is an idempotent projection: P^2 = P (rank ≤ N_in)
+    // The internal-space operator is an idempotent projection: P^2 = P
     //=========================================================================
     void projectorIdempotent()
     {
         Info info = makeSyntheticMegInfo(102);
-        MaxwellFilter::Params p;
-        p.iOrderIn = 8;
-        p.iOrderOut = 3;
-        MaxwellFilter::Basis basis = MaxwellFilter::computeBasis(info, p);
+        Expected<MaxwellFilter::Basis> basis = MaxwellFilter::computeBasis(info, centredParams());
+        MNE_VERIFY(basis.has_value());
 
-        MatrixXd P = basis.matProjIn;
-        MatrixXd P2 = P * P;
-        double maxErr = (P2 - P).cwiseAbs().maxCoeff();
+        const MatrixXd P = basis->S_decomp.leftCols(basis->n_use_in) * basis->pS_decomp.topRows(basis->n_use_in);
+        const double maxErr = (P * P - P).cwiseAbs().maxCoeff();
 
-        MNE_VERIFY2(maxErr < 1e-6,
-                    std::format("P^2 != P: max error {}", maxErr));
+        MNE_VERIFY2(maxErr < 1e-6, std::format("P^2 != P: max error {}", maxErr));
     }
 
     //=========================================================================
@@ -160,85 +193,115 @@ public:
     void apply_dimensionsAndNonMegPassthrough()
     {
         Info info = makeSyntheticMegInfo(102);
-        // Add one EEG channel
         ChannelInfo eeg;
         eeg.kind = FIFFV_EEG_CH;
-        eeg.unit = 107;
+        eeg.ch_name = "EEG 001";
         info.chs.push_back(eeg);
+        info.ch_names.push_back(eeg.ch_name);
         info.nchan = 103;
+        Expected<MaxwellFilter::Basis> basis = MaxwellFilter::computeBasis(info, centredParams());
+        MNE_VERIFY(basis.has_value());
 
-        MaxwellFilter::Basis basis = MaxwellFilter::computeBasis(info, MaxwellFilter::Params());
-
-        MatrixXd data = MatrixXd::Random(103, 500);
-        MatrixXd out = MaxwellFilter::apply(data, basis);
+        const MatrixXd data = MatrixXd::Random(103, 50);
+        const MatrixXd out = MaxwellFilter::apply(data, *basis);
 
         MNE_COMPARE(out.rows(), data.rows());
         MNE_COMPARE(out.cols(), data.cols());
-
-        // EEG channel (row 102) must be unchanged
-        double diff = (out.row(102) - data.row(102)).cwiseAbs().maxCoeff();
+        const double diff = (out.row(102) - data.row(102)).cwiseAbs().maxCoeff();
         MNE_VERIFY2(diff == 0.0, "Non-MEG channel was modified by MaxwellFilter::apply");
     }
 
     //=========================================================================
-    // SSS suppresses a simulated external dipole field
+    // SSS suppresses external fields and keeps internal ones
     //=========================================================================
     void apply_suppressesExternalField()
     {
-        // Build 102-sensor array
         Info info = makeSyntheticMegInfo(102);
-        MaxwellFilter::Params p;
-        p.iOrderIn = 8;
-        p.iOrderOut = 3;
-        MaxwellFilter::Basis basis = MaxwellFilter::computeBasis(info, p);
+        MaxwellFilter::Params p = centredParams();
+        p.regularize = false;
+        Expected<MaxwellFilter::Basis> basis = MaxwellFilter::computeBasis(info, p);
+        MNE_VERIFY(basis.has_value());
 
         const int nSamp = 200;
         MatrixXd data(102, nSamp);
 
-        // Simulate a simple external interference field: project a random
-        // signal through the first column of S_out.
-        VectorXd externalPattern = basis.matSout.col(0);
-        RowVectorXd externalSignal = RowVectorXd::Random(nSamp);
+        // External interference: a random signal through the first external moment
+        const VectorXd externalPattern = basis->S_decomp.col(basis->n_use_in);
+        const RowVectorXd externalSignal = RowVectorXd::Random(nSamp);
         for (int i = 0; i < 102; ++i) {
             data.row(i) = externalPattern(i) * externalSignal;
         }
 
-        MatrixXd cleaned = MaxwellFilter::apply(data, basis);
-
-        // External interference should be strongly suppressed.
-        double normIn = data.norm();
-        double normOut = cleaned.norm();
+        const MatrixXd cleaned = MaxwellFilter::apply(data, *basis);
+        const double normIn = data.norm();
+        const double normOut = cleaned.norm();
         MNE_VERIFY2(normIn > 1e-30, "Input signal is zero");
-        MNE_VERIFY2(normOut < normIn * 0.1,
-                    std::format("SSS did not sufficiently suppress the external field: ratio = {}", normOut / normIn));
+        MNE_VERIFY2(normOut < normIn * 1e-6, std::format("SSS did not suppress the external field: ratio = {}", normOut / normIn));
 
-        // The closed-form field of a dipole inside the array must pass unchanged
-        const Vector3d dipolePos(0.01, -0.01, 0.06);
-        const Vector3d moment(1e-9, 2e-9, 0.0);
-        VectorXd brain(102);
-        for (int i = 0; i < 102; ++i) {
-            const Vector3d r = info.chs[i].chpos.r0.cast<double>() - dipolePos;
-            const double d = r.norm();
-            brain(i) = info.chs[i].chpos.ez.cast<double>().dot((3.0 * r * r.dot(moment) / (d * d) - moment) / (d * d * d));
-        }
-        const double brainError = (MaxwellFilter::apply(brain, basis) - brain).norm() / brain.norm();
-        MNE_VERIFY2(brainError < 0.01, std::format("SSS distorted an internal dipole field: relative error {}", brainError));
+        // The closed-form field of a dipole inside the array passes unchanged
+        const VectorXd brain = dipoleField(info, Vector3d(0.01, -0.01, 0.06), Vector3d(1e-9, 2e-9, 0.0));
+        const double brainError = (MaxwellFilter::apply(brain, *basis) - brain).norm() / brain.norm();
+        MNE_VERIFY2(brainError < 1e-3, std::format("SSS distorted an internal dipole field: relative error {}", brainError));
     }
 
     //=========================================================================
-    // applyTemporal: returns same dimensions
+    // A bad channel is left out of the decomposition and reconstructed
+    //=========================================================================
+    void apply_reconstructsBadChannel()
+    {
+        Info info = makeSyntheticMegInfo(102);
+        info.bads = {info.ch_names[7]};
+        MaxwellFilter::Params p = centredParams();
+        p.regularize = false;
+        Expected<MaxwellFilter::Basis> basis = MaxwellFilter::computeBasis(info, p);
+        MNE_VERIFY(basis.has_value());
+        MNE_COMPARE(basis->pS_decomp.cols(), 101);
+        const VectorXd brain = dipoleField(info, Vector3d(-0.02, 0.01, 0.07), Vector3d(0.0, 1e-9, 1e-9));
+        VectorXd corrupted = brain;
+        corrupted(7) += 100.0 * brain.cwiseAbs().maxCoeff();
+        const VectorXd cleaned = MaxwellFilter::apply(corrupted, *basis);
+        MNE_VERIFY2(std::abs(cleaned(7) - brain(7)) < 1e-3 * brain.cwiseAbs().maxCoeff(), std::format("bad channel {} reconstructed as {}", brain(7), cleaned(7)));
+    }
+
+    //=========================================================================
+    // applyTemporal: returns same dimensions; without a shared component it is SSS
     //=========================================================================
     void applyTemporal_dimensions()
     {
         Info info = makeSyntheticMegInfo(102);
-        MaxwellFilter::Basis basis = MaxwellFilter::computeBasis(info, MaxwellFilter::Params());
+        Expected<MaxwellFilter::Basis> basis = MaxwellFilter::computeBasis(info, centredParams());
+        MNE_VERIFY(basis.has_value());
 
-        MatrixXd data = MatrixXd::Random(102, 2000);
-        MatrixXd out = MaxwellFilter::applyTemporal(data, basis, 500, 0.98);
+        const MatrixXd data = MatrixXd::Random(102, 2000);
+        const MatrixXd out = MaxwellFilter::applyTemporal(data, *basis, 500, 0.98);
 
         MNE_COMPARE(out.rows(), data.rows());
         MNE_COMPARE(out.cols(), data.cols());
+        // The windows sum to one: with a correlation limit no component reaches, tSSS equals SSS
+        const double unchanged = (MaxwellFilter::applyTemporal(data, *basis, 500, 1.0 + 1e-9) - MaxwellFilter::apply(data, *basis)).cwiseAbs().maxCoeff();
+        MNE_VERIFY2(unchanged < 1e-9 * data.cwiseAbs().maxCoeff(), std::format("tSSS without projection differs from SSS by {}", unchanged));
+        // A window longer than the data: SSS
+        MNE_VERIFY((MaxwellFilter::applyTemporal(data.leftCols(300), *basis, 500, 0.98) - MaxwellFilter::apply(data.leftCols(300), *basis)).cwiseAbs().maxCoeff() < 1e-9);
+
+        // A source close to the sensors seen by both expansions: tSSS removes it, SSS leaves part of it
+        const VectorXd nearField = dipoleField(info, Vector3d(0.0, 0.0, 0.04 + 0.115), Vector3d(1e-9, 0.0, 0.0));
+        RowVectorXd course(2000);
+        for (int t = 0; t < 2000; ++t) {
+            course(t) = std::sin(0.013 * t) * std::sin(0.0021 * t);
+        }
+        const MatrixXd near = nearField * course;
+        const double sss = MaxwellFilter::apply(near, *basis).norm();
+        const double tsss = MaxwellFilter::applyTemporal(near, *basis, 1000, 0.9).norm();
+        MNE_VERIFY2(tsss < 1e-6 * sss, std::format("tSSS left {} of the near field SSS left ({})", tsss, sss));
     }
 };
 
-MNE_TEST_MAIN(TestDspMaxwellFilter, MNE_TEST(basisDimensions_standard), MNE_TEST(basisDimensions_reducedOrder), MNE_TEST(basisEmpty_noMegChannels), MNE_TEST(projectorIdempotent), MNE_TEST(apply_dimensionsAndNonMegPassthrough), MNE_TEST(apply_suppressesExternalField), MNE_TEST(applyTemporal_dimensions))
+MNE_TEST_MAIN(TestDspMaxwellFilter,
+              MNE_TEST(basisDimensions_standard),
+              MNE_TEST(basisDimensions_reducedOrder),
+              MNE_TEST(basisEmpty_noMegChannels),
+              MNE_TEST(projectorIdempotent),
+              MNE_TEST(apply_dimensionsAndNonMegPassthrough),
+              MNE_TEST(apply_suppressesExternalField),
+              MNE_TEST(apply_reconstructsBadChannel),
+              MNE_TEST(applyTemporal_dimensions))

@@ -189,7 +189,8 @@ std::unique_ptr<FIFFSparseMatrix> FIFFSparseMatrix::fiff_get_float_sparse_matrix
         mne::Log::warning("[FIFFSparseMatrix::fiff_get_float_sparse_matrix] Incomprehensible sparse matrix coding");
         return nullptr;
     }
-    if (tag.size() != correct_size) {
+    // MaxFilter's cross-talk files (ct_sparse_*.fif) carry 4 bytes more; MNE-Python reads them, so does this
+    if (tag.size() < correct_size) {
         mne::Log::warning("[FIFFSparseMatrix::fiff_get_float_sparse_matrix] wrong data size!");
         return nullptr;
     }

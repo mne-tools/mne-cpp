@@ -16,7 +16,7 @@ DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine c
 
 ## What it demonstrates
 
-Uses the 306-channel sensor geometry of the MNE-CPP test data. The field of a dipole inside the head and a uniform field from outside are computed in closed form, so SSS must keep the first and remove the second. Exits non-zero on any mismatch. With MNE_CPP_FIGURE_DIR set, traces before and after SSS and the bad-channel scores are written there as figures.
+Uses the 306-channel recording of the MNE-CPP test data with its sensors (accurate coil definitions), head position and head shape (the expansion origin). A field made of internal multipole moments and one of external moments check that SSS keeps the first and removes the second; find_bad_channels_maxwell finds the noisy MEG 2443 of the sample data; movement compensation at the recorded head position equals SSS; annotate_movement marks a fast head turn. Exits non-zero on any mismatch. With MNE_CPP_FIGURE_DIR set, traces before and after SSS and the bad-channel scores are written there as figures.
 
 ## Results
 
@@ -44,11 +44,11 @@ The documented classes this example uses most:
 | Class | Library |
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
+| [`Expected`](../../api/base/expected.mdx) | Base |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
-| [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
-| [`MaxwellFilter`](../../api/dsp/maxwell-filter.mdx) | Signal Processing |
-| [`MovementCompensation`](../../api/dsp/movement-compensation.mdx) | Signal Processing |
 | [`TraceBuffer`](../../api/viz/trace-buffer.mdx) | Visualization |
+| [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
+| [`MovementCompensation`](../../api/dsp/movement-compensation.mdx) | Signal Processing |
 | [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
 | [`FineCalibration`](../../api/dsp/fine-calibration.mdx) | Signal Processing |
 
@@ -85,11 +85,13 @@ The documented classes this example uses most:
  * @date     October 2026
  * @brief    DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
  *
- * Uses the 306-channel sensor geometry of the MNE-CPP test data. The field of
- * a dipole inside the head and a uniform field from outside are computed in
- * closed form, so SSS must keep the first and remove the second. Exits
- * non-zero on any mismatch. With MNE_CPP_FIGURE_DIR set, traces before and
- * after SSS and the bad-channel scores are written there as figures.
+ * Uses the 306-channel recording of the MNE-CPP test data with its sensors (accurate coil definitions), head
+ * position and head shape (the expansion origin). A field made of internal multipole moments and one of external
+ * moments check that SSS keeps the first and removes the second; find_bad_channels_maxwell finds the noisy
+ * MEG 2443 of the sample data; movement compensation at the recorded head position equals SSS; annotate_movement
+ * marks a fast head turn. Exits non-zero on
+ * any mismatch. With MNE_CPP_FIGURE_DIR set, traces before and after SSS and the bad-channel scores are written
+ * there as figures.
  */
 
 //=============================================================================================================
@@ -107,6 +109,7 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -139,20 +142,6 @@ bool expect(bool condition, std::string_view what)
 {
     std::println("{} {}", condition ? "  ok  " : "  FAIL", what);
     return condition;
-}
-
-/** Field component along each MEG coil normal: a magnetic dipole @p moment at @p pos plus a uniform field @p uniform. */
-VectorXd coilField(const Info& info, const std::vector<int>& meg, const Vector3d& pos, const Vector3d& moment, const Vector3d& uniform)
-{
-    VectorXd b(meg.size());
-    for (int k = 0; k < std::ssize(meg); ++k) {
-        const ChannelInfo& ch = info.chs[meg[k]];
-        const Vector3d r = ch.chpos.r0.cast<double>() - pos;
-        const double d = r.norm();
-        const Vector3d dipole = (3.0 * r * r.dot(moment) / (d * d) - moment) / (d * d * d);
-        b(k) = ch.chpos.ez.cast<double>().normalized().dot(dipole + uniform);
-    }
-    return b;
 }
 
 //=============================================================================================================
@@ -261,24 +250,23 @@ int main(int argc, char* argv[])
     Info info = raw.info;
     bool ok = info.nchan > 0;
 
-    // Gradiometers measure field differences in T/m; this example models every MEG coil as a point magnetometer.
-    for (ChannelInfo& ch : info.chs) {
-        if (ch.kind == FIFFV_MEG_CH) {
-            ch.unit = FIFF_UNIT_T;
-        }
+    //! [sss_usage]
+    MaxwellFilter::Params params;                                                           // internal order 8, external order 3, origin fitted to the head shape
+    const Expected<MaxwellFilter::Basis> basis = MaxwellFilter::computeBasis(info, params); // reusable for every buffer
+    //! [sss_usage]
+    ok &= expect(basis.has_value(), basis ? std::format("SSS basis: {} internal and {} external moments, condition {:.0f}, origin ({:.1f}, {:.1f}, {:.1f}) mm", basis->n_use_in, basis->S_decomp.cols() - basis->n_use_in, basis->condition, 1e3 * basis->origin.x(), 1e3 * basis->origin.y(), 1e3 * basis->origin.z()) : std::string(basis.error().what()));
+    if (!basis) {
+        return EXIT_FAILURE;
     }
+    const std::vector<int>& meg = basis->meg_picks;
 
-    //! [sss_usage]
-    MaxwellFilter::Params params; // internal order 8, external order 3
-    params.origin = Vector3d(0.0, 0.0, 0.04);
-    const MaxwellFilter::Basis basis = MaxwellFilter::computeBasis(info, params); // geometry only, reusable for every buffer
-    //! [sss_usage]
-    const std::vector<int>& meg = basis.megChannelIdx;
-
-    // Device-frame fields: a dipole 3 cm above the expansion origin, and a uniform field from far away
-    const Vector3d inside = params.origin + Vector3d(0.01, -0.01, 0.03);
-    const VectorXd brain = coilField(info, meg, inside, Vector3d(1e-9, 2e-9, 0.0), Vector3d::Zero());
-    const VectorXd noise = coilField(info, meg, inside, Vector3d::Zero(), Vector3d(3e-9, -1e-9, 2e-9));
+    // A field of internal moments (as from inside the head) and one of external moments (from far away)
+    VectorXd internal = VectorXd::Zero(basis->S_decomp.cols());
+    VectorXd external = VectorXd::Zero(basis->S_decomp.cols());
+    internal.head(8).setConstant(1e-9);
+    external.tail(basis->S_decomp.cols() - basis->n_use_in).setConstant(3e-9);
+    const VectorXd brain = basis->S_decomp_full * internal;
+    const VectorXd noise = basis->S_decomp_full * external;
     MatrixXd data = MatrixXd::Zero(info.nchan, 2);
     for (int k = 0; k < std::ssize(meg); ++k) {
         data(meg[k], 0) = brain(k);
@@ -286,7 +274,7 @@ int main(int argc, char* argv[])
     }
 
     //! [sss_apply]
-    const MatrixXd cleaned = MaxwellFilter::apply(data, basis); // MEG rows replaced by their internal-space reconstruction
+    const MatrixXd cleaned = MaxwellFilter::apply(data, *basis); // MEG rows replaced by their internal-space reconstruction
     //! [sss_apply]
     MatrixXd megIn(meg.size(), 2);
     MatrixXd megOut(meg.size(), 2);
@@ -296,27 +284,29 @@ int main(int argc, char* argv[])
     }
     const double keptBrain = (megOut.col(0) - megIn.col(0)).norm() / megIn.col(0).norm();
     const double keptNoise = megOut.col(1).norm() / megIn.col(1).norm();
-    ok &= expect(meg.size() == 306 && keptBrain < 0.05 && keptNoise < 1e-3,
-                 std::format("SSS keeps the inside dipole (error {:.3g}) and removes the uniform field (residual {:.3g})", keptBrain, keptNoise));
+    ok &= expect(meg.size() == 306 && keptBrain < 1e-6 && keptNoise < 1e-6,
+                 std::format("SSS keeps the internal field (error {:.3g}) and removes the external one (residual {:.3g})", keptBrain, keptNoise));
 
+    // The recording itself: the noisy channel of the sample data
+    MatrixXd recording;
+    MatrixXd times;
+    ok &= expect(raw.read_raw_segment(recording, times), "read the recording");
     //! [bad_channels_maxwell_usage]
-    MatrixXd broken = data;
-    broken.row(meg[40]).array() += 2e-7; // a sensor with a constant offset the multipole model cannot explain
-    BadChannelsMaxwellParams badParams;
-    badParams.origin = params.origin;
-    badParams.dZThreshold = 50.0; // robust z-score of the reconstruction residual
-    const BadChannelsMaxwell bads = BadChannelsMaxwell::find(broken, info, badParams);
+    Info unmarked = info;
+    unmarked.bads.clear();              // search all MEG channels, as the MNE-Python tutorial
+    BadChannelsMaxwellParams badParams; // 40 Hz low-pass, 5 s chunks, z-score limit 7
+    badParams.min_count = 1;            // the recording is shorter than five chunks
+    const Expected<BadChannelsMaxwell> bads = BadChannelsMaxwell::find(recording, unmarked, badParams);
     //! [bad_channels_maxwell_usage]
-    int worst = 0;
-    bads.zScores.maxCoeff(&worst);
-    ok &= expect(worst == 40 && std::ranges::contains(bads.badIndices, meg[40]) && std::ranges::contains(bads.badChannels, info.ch_names[meg[40]]),
-                 std::format("BadChannelsMaxwell::find ranks {} worst (z = {:.0f}), flagged: {}", info.ch_names[meg[worst]], bads.zScores(worst), mne::join(bads.badChannels, ", ")));
+    ok &= expect(bads && std::ranges::contains(bads->noisy, std::string("MEG 2443")),
+                 bads ? std::format("find_bad_channels_maxwell: noisy {}, flat {}", mne::join(bads->noisy, ", "), mne::join(bads->flat, ", ")) : std::string(bads.error().what()));
 
     //! [maxwell_movement_comp_usage]
-    std::vector<HeadPosition> headPos(1); // one position from t = 0: identity rotation, no translation
-    MovementCompensationParams moveParams;
-    moveParams.origin = params.origin;
-    const MatrixXd compensated = MovementCompensation::apply(data, info, headPos, 1.0, moveParams);
+    std::vector<HeadPosition> headPos(1); // one position from t = 0: the head position of the recording
+    const Eigen::Matrix4d devHead = info.dev_head_t.trans.cast<double>();
+    headPos[0].rotation = Eigen::Quaterniond(Eigen::Matrix3d(devHead.topLeftCorner<3, 3>()));
+    headPos[0].translation = devHead.topRightCorner<3, 1>();
+    const MatrixXd compensated = MovementCompensation::apply(data, info, headPos, info.sfreq, MovementCompensationParams());
 
     const TemporaryDirectory dir("ex_dsp_maxwell");
     const std::filesystem::path posPath = dir.file_path("head.pos"); // MaxFilter -headpos format
@@ -327,8 +317,27 @@ int main(int argc, char* argv[])
     for (int k = 0; k < std::ssize(meg); ++k) {
         moveError = std::max(moveError, (compensated.row(meg[k]) - cleaned.row(meg[k])).cwiseAbs().maxCoeff());
     }
-    ok &= expect(posWritten && posBack && posBack->size() == 1 && moveError < 1e-3 * megIn.cwiseAbs().maxCoeff(),
-                 "MovementCompensation without movement equals SSS; head positions round-trip");
+    ok &= expect(posWritten && posBack && posBack->size() == 1 && moveError < 1e-5 * megIn.cwiseAbs().maxCoeff(),
+                 std::format("MovementCompensation at the recorded head position equals SSS (difference {:.3g}); head positions round-trip", moveError));
+
+    //! [annotate_movement_usage]
+    std::vector<HeadPosition> moving(3, headPos[0]); // the head turns 10 degrees about z between 1 s and 1.5 s
+    const double firstTime = raw.first_samp / static_cast<double>(info.sfreq);
+    for (int k = 0; k < 3; ++k) {
+        moving[static_cast<std::size_t>(k)].dTime = firstTime + std::array<double, 3>{0.0, 1.0, 1.5}[static_cast<std::size_t>(k)];
+        moving[static_cast<std::size_t>(k)].rotation.normalize(); // a unit quaternion, as in a .pos file
+    }
+    moving[2].rotation = moving[0].rotation * Eigen::Quaterniond(Eigen::AngleAxisd(10.0 * EIGEN_PI / 180.0, Eigen::Vector3d::UnitZ()));
+    AnnotateMovementParams limits;
+    limits.rotation_velocity_limit = 5.0; // degrees per s
+    const Expected<Annotations> movement = annotate_movement(moving, info.sfreq, raw.first_samp, recording.cols(), devHead, Eigen::MatrixX3d(), limits);
+    const Expected<Eigen::Matrix4d> average = compute_average_dev_head_t(moving, info.sfreq, raw.first_samp, recording.cols());
+    const HeadPositionTransforms transforms = head_pos_to_trans_rot_t(moving);
+    //! [annotate_movement_usage]
+    const bool turned = transforms.rotation.size() == 3 && transforms.rotation[2].isApprox(moving[2].rotation.toRotationMatrix(), 1e-12);
+    ok &= expect(movement && movement->size() == 1 && (*movement)[0].description == "BAD_mov_rotat_vel" && std::fabs((*movement)[0].onset - 1.0) < 1e-9 &&
+                     std::fabs((*movement)[0].duration - 0.5) < 1e-9 && average && average->topRightCorner<3, 1>().isApprox(devHead.topRightCorner<3, 1>()) && turned,
+                 "annotate_movement marks the turn of 20 deg/s from 1 s to 1.5 s; average head position and transforms");
 
     //! [fine_calibration_usage]
     FineCalibration calibration;
@@ -366,70 +375,67 @@ int main(int argc, char* argv[])
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
     const viz::Font font{"", 0.0, 13.0};
 
-    // One second at 1 kHz: a 10 Hz burst of the inside dipole under a slow external field twice as strong
-    const int samples = 1000;
-    std::vector<int> strongest(meg.size());
-    std::iota(strongest.begin(), strongest.end(), 0);
-    std::ranges::partial_sort(strongest, strongest.begin() + 8, [&](int a, int b) { return std::fabs(brain(a)) > std::fabs(brain(b)); });
-    strongest.resize(8);
-    std::ranges::sort(strongest);
-    double brainMax = 0.0;
-    double noiseMax = 0.0;
-    for (const int k : strongest) {
-        brainMax = std::max(brainMax, std::fabs(brain(k)));
-        noiseMax = std::max(noiseMax, std::fabs(noise(k)));
+    // Two seconds of the recording before and after SSS (MEG 2443 marked bad and reconstructed)
+    Info marked = info;
+    if (!std::ranges::contains(marked.bads, std::string("MEG 2443"))) {
+        marked.bads.push_back("MEG 2443");
     }
-    MatrixXd dipoleOnly = MatrixXd::Zero(info.nchan, samples);
-    MatrixXd recording = MatrixXd::Zero(info.nchan, samples);
-    for (int t = 0; t < samples; ++t) {
-        const double time = t / 1000.0;
-        const double burst = std::sin(2.0 * kPi * 10.0 * time) * std::exp(-std::pow((time - 0.5) / 0.12, 2));
-        const double external = 2.0 * brainMax / noiseMax * std::sin(2.0 * kPi * 1.5 * time + 0.4);
-        for (int k = 0; k < std::ssize(meg); ++k) {
-            dipoleOnly(meg[k], t) = brain(k) * burst;
-            recording(meg[k], t) = brain(k) * burst + noise(k) * external;
-        }
+    const Expected<MatrixXd> sss = maxwell_filter(marked, recording, MaxwellFilterParams());
+    ok &= expect(sss.has_value(), "maxwell_filter of the recording");
+    if (!sss) {
+        return EXIT_FAILURE;
     }
-    const MatrixXd sss = MaxwellFilter::apply(recording, basis);
-    MatrixXd shownRecording(8, samples);
-    MatrixXd shownSss(8, samples);
-    MatrixXd shownDipole(8, samples);
+    const Index samples = std::min<Index>(recording.cols(), static_cast<Index>(2.0 * info.sfreq));
+    const std::vector<std::string> shown{"MEG 0113", "MEG 0112", "MEG 0111", "MEG 1331", "MEG 2442", "MEG 2443", "MEG 2441", "MEG 1711"};
+    MatrixXd shownRecording(static_cast<Index>(shown.size()), samples);
+    MatrixXd shownSss(static_cast<Index>(shown.size()), samples);
     std::vector<viz::TraceBuffer::ChannelSpec> channels;
-    channels.reserve(8);
-    for (int row = 0; row < 8; ++row) {
-        const int channel = meg[strongest[row]];
-        shownRecording.row(row) = recording.row(channel);
-        shownSss.row(row) = sss.row(channel);
-        shownDipole.row(row) = dipoleOnly.row(channel);
-        channels.push_back({.name = info.ch_names[channel], .type_label = {}, .color = viz::Color{20, 90, 180}, .scale_keys = {}, .default_scale = static_cast<float>(shownRecording.row(row).cwiseAbs().maxCoeff())});
+    for (std::size_t row = 0; row < shown.size(); ++row) {
+        const int channel = info.channelIndex(shown[row]);
+        shownRecording.row(static_cast<Index>(row)) = recording.row(channel).head(samples);
+        shownSss.row(static_cast<Index>(row)) = sss->row(channel).head(samples);
+        const RowVectorXd centred = shownSss.row(static_cast<Index>(row)).array() - shownSss.row(static_cast<Index>(row)).mean();
+        viz::TraceBuffer::ChannelSpec spec;
+        spec.name = shown[row];
+        spec.color = viz::Color{20, 90, 180};
+        spec.default_scale = static_cast<float>(4.0 * std::sqrt(centred.squaredNorm() / static_cast<double>(samples)));
+        spec.bad = shown[row] == "MEG 2443";
+        channels.push_back(spec);
     }
-    viz::DisplayList traces{1200, 520, viz::Color::white(), {}};
-    for (const auto& [panel, title, x] : {std::tuple{&shownRecording, "Before SSS", 0.0}, std::tuple{&shownSss, "After SSS", 400.0}, std::tuple{&shownDipole, "Inside dipole alone (truth)", 800.0}}) {
-        place(traces, trace_panel(title, *panel, 1000.0, channels, {}, viz::TraceMarkers{}, 400, 520, metrics, font), x, 0.0);
-    }
+    viz::DisplayList traces{1000, 520, viz::Color::white(), {}};
+    place(traces, trace_panel("Before SSS", shownRecording, info.sfreq, channels, {}, viz::TraceMarkers{}, 500, 520, metrics, font), 0.0, 0.0);
+    place(traces, trace_panel("After SSS", shownSss, info.sfreq, channels, {}, viz::TraceMarkers{}, 500, 520, metrics, font), 500.0, 0.0);
     viz::FigureWriter::save(traces, "sss_before_after",
-                            std::format("The 8 MEG channels with the strongest dipole field: a 10 Hz burst of a dipole inside the head under a slow uniform "
-                                        "field from outside (left); SSS removes the outside field (middle) and leaves the dipole's field (right), error {:.2f} %.",
-                                        100.0 * (shownSss - shownDipole).norm() / shownDipole.norm()));
+                            "Two seconds of the sample recording before (left) and after (right) maxwell_filter with the defaults of MNE-Python: the "
+                            "slow external interference is removed and the bad MEG 2443 (red) is reconstructed from the multipole expansion.");
 
-    // Robust z-score of the SSS reconstruction residual of every MEG channel; the flagged ones in red
-    std::vector<double> channelIndex(meg.size());
-    std::iota(channelIndex.begin(), channelIndex.end(), 0.0);
-    viz::LineChart scores;
-    scores.set_title("BadChannelsMaxwell::find");
-    scores.set_x_label("MEG channel");
-    scores.set_y_label("robust z-score of the SSS residual");
-    scores.add_series(channelIndex, std::vector<double>(bads.zScores.data(), bads.zScores.data() + bads.zScores.size()), "z-score", viz::Color{20, 90, 180});
-    scores.add_series({0.0, channelIndex.back()}, {badParams.dZThreshold, badParams.dZThreshold}, "threshold", viz::Color{120, 120, 120}, viz::LineStyle::Dash);
-    std::string flaggedLabel = "flagged bad";
-    for (const std::string& name : bads.badChannels) {
-        const auto megIndex = std::ranges::find_if(meg, [&](int channel) { return info.ch_names[channel] == name; }) - meg.begin();
-        scores.add_series({static_cast<double>(megIndex), static_cast<double>(megIndex)}, {0.0, bads.zScores(megIndex)}, std::exchange(flaggedLabel, std::string()), viz::Color{200, 0, 0});
+    // The noisy z-score of every MEG channel in the first chunk; the noisy ones in red
+    if (bads && bads->scores_noisy.cols() > 0) {
+        std::vector<double> channelIndex;
+        std::vector<double> zScores;
+        for (Index k = 0; k < bads->scores_noisy.rows(); ++k) {
+            if (!std::isnan(bads->scores_noisy(k, 0))) {
+                channelIndex.push_back(static_cast<double>(k));
+                zScores.push_back(bads->scores_noisy(k, 0));
+            }
+        }
+        viz::LineChart scores;
+        scores.set_title("find_bad_channels_maxwell");
+        scores.set_x_label("MEG channel");
+        scores.set_y_label("z-score of the SSS residual (first chunk)");
+        scores.add_series(channelIndex, zScores, "z-score", viz::Color{20, 90, 180});
+        scores.add_series({0.0, static_cast<double>(bads->scores_noisy.rows() - 1)}, {badParams.limit, badParams.limit}, "limit", viz::Color{120, 120, 120}, viz::LineStyle::Dash);
+        std::string flaggedLabel = "noisy";
+        for (const std::string& name : bads->noisy) {
+            const auto megIndex = std::ranges::find(bads->ch_names, name) - bads->ch_names.begin();
+            scores.add_series({static_cast<double>(megIndex), static_cast<double>(megIndex)}, {0.0, bads->scores_noisy(megIndex, 0)}, std::exchange(flaggedLabel, std::string()),
+                              viz::Color{200, 0, 0});
+        }
+        viz::FigureWriter::save(scores.render(900, 480, metrics, font), "bad_channel_scores",
+                                std::format("The z-score of the peak-to-peak SSS residual of every MEG channel in the first 5 s of the sample recording: {} "
+                                            "exceeds the limit of {:g} and is noisy (red), as MNE-Python's find_bad_channels_maxwell finds.",
+                                            mne::join(bads->noisy, ", "), badParams.limit));
     }
-    viz::FigureWriter::save(scores.render(900, 480, metrics, font), "bad_channel_scores",
-                            std::format("Robust z-score of the SSS reconstruction residual per MEG channel: the planted offset on {} gives z = {:.0f}; {} exceed "
-                                        "the threshold of {:g} and are flagged bad (red).",
-                                        info.ch_names[meg[40]], bads.zScores(40), mne::join(bads.badChannels, ", "), badParams.dZThreshold));
 
     std::println("{}", ok ? "All dsp Maxwell checks passed." : "dsp Maxwell checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

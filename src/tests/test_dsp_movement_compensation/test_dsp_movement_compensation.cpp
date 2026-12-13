@@ -13,12 +13,17 @@
 #include "../common/mne_test.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/temporary_directory.h>
+#include <mne/core/constants.h>
+#include <mne/core/info.h>
+#include <mne/core/transform.h>
 #include <mne/dsp/sss/movement_compensation.h>
 
 #include <Eigen/Core>
 #include <Eigen/Geometry>
 #include <cmath>
 #include <filesystem>
+#include <format>
+#include <numbers>
 #include <string>
 #include <vector>
 
@@ -89,11 +94,54 @@ public:
     void testMaxwellMoveCompParamsDefaults()
     {
         MovementCompensationParams params;
-        MNE_COMPARE(params.iOrderIn, 8);
-        MNE_COMPARE(params.iOrderOut, 3);
+        MNE_COMPARE(params.maxwell.int_order, 8);
+        MNE_COMPARE(params.maxwell.ext_order, 3);
         MNE_COMPARE(params.iRefIdx, 0);
-        MNE_VERIFY(std::abs(params.origin.z() - 0.04) < 1e-10);
+        MNE_VERIFY(!params.maxwell.origin.has_value());
+    }
+
+    void testApplyAtOnePositionIsSss()
+    {
+        // Point magnetometers on a sphere: at the head position of the info, movement compensation is SSS
+        Info info;
+        info.sfreq = 100.0;
+        for (int i = 0; i < 90; ++i) {
+            const double theta = std::numbers::pi * 0.6 * i / 90.0;
+            const double phi = 2.0 * std::numbers::pi * i * 0.618033988749895;
+            ChannelInfo ch;
+            ch.kind = FIFFV_MEG_CH;
+            ch.unit = FIFF_UNIT_T;
+            ch.chpos.coil_type = FIFFV_COIL_POINT_MAGNETOMETER;
+            ch.chpos.r0 = Vector3f(static_cast<float>(0.12 * std::sin(theta) * std::cos(phi)), static_cast<float>(0.12 * std::sin(theta) * std::sin(phi)),
+                                   static_cast<float>(0.12 * std::cos(theta) + 0.04));
+            const Vector3f radial = (ch.chpos.r0 - Vector3f(0.0f, 0.0f, 0.04f)).normalized();
+            Vector3f tangent = radial.cross(std::abs(radial.x()) < 0.9f ? Vector3f::UnitX() : Vector3f::UnitY()).normalized();
+            ch.chpos.ez = i % 3 == 0 ? radial : tangent;
+            ch.chpos.ex = i % 3 == 0 ? tangent : radial;
+            ch.chpos.ey = ch.chpos.ez.cross(ch.chpos.ex).normalized();
+            ch.ch_name = std::format("MEG{:04}", i + 1);
+            info.chs.push_back(ch);
+            info.ch_names.push_back(ch.ch_name);
+        }
+        info.nchan = 90;
+        info.dev_head_t = mne::Transform(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, Matrix4f::Identity());
+        MovementCompensationParams params;
+        params.maxwell.origin = Vector3d(0.0, 0.0, 0.04);
+        params.maxwell.int_order = 6;
+        params.maxwell.ext_order = 2;
+        HeadPosition still;
+        HeadPosition later;
+        later.dTime = 1.0;
+        const MatrixXd data = MatrixXd::Random(90, 200) * 1e-12;
+        const MatrixXd compensated = MovementCompensation::apply(data, info, {still, later}, info.sfreq, params);
+        const Expected<MaxwellFilter::Basis> basis = MaxwellFilter::computeBasis(info, params.maxwell);
+        MNE_VERIFY(basis.has_value());
+        MNE_VERIFY((compensated - MaxwellFilter::apply(data, *basis)).cwiseAbs().maxCoeff() < 1e-9 * data.cwiseAbs().maxCoeff());
+        // Without head positions, or without a basis, the data pass through
+        MNE_VERIFY(MovementCompensation::apply(data, info, {}, info.sfreq, params) == data);
+        params.maxwell.int_order = 0;
+        MNE_VERIFY(MovementCompensation::apply(data, info, {still}, info.sfreq, params) == data);
     }
 };
 
-MNE_TEST_MAIN(TestMovementCompensation, MNE_TEST(testHeadPosReadsAndWritesMaxFilterFiles), MNE_TEST(testHeadPosEntryDefaults), MNE_TEST(testMaxwellMoveCompParamsDefaults))
+MNE_TEST_MAIN(TestMovementCompensation, MNE_TEST(testHeadPosReadsAndWritesMaxFilterFiles), MNE_TEST(testHeadPosEntryDefaults), MNE_TEST(testMaxwellMoveCompParamsDefaults), MNE_TEST(testApplyAtOnePositionIsSss))
