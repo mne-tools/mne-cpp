@@ -188,7 +188,8 @@ Both take `{"launch": false}` to return the command line without starting the pr
 ## Scripts and agents
 
 `mne_inspect --headless --control` serves the commands without a window, `--registry-json` prints them; `mne_mcp`
-offers MNE Inspect to agents as the tool `mne_app_inspect`. The workflow scenario `mne-inspect/quick-view`
+offers MNE Inspect to agents as the tool `mne_app_inspect`. [The command reference](inspect-commands.mdx) lists every
+command with its menu, parameters and defaults, generated from the registry. The workflow scenario `mne-inspect/quick-view`
 (`src/tests/workflows`) opens a file of every kind of MNE Analyze's
 [inspect-files scenario](analyze-files.mdx), each within one second (0.03 to 0.5 s on the sample data), drops the
 dSPM of the sample data on the window and checks its peak against MNE-Python (100 ms, left superior temporal gyrus),

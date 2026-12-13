@@ -123,6 +123,9 @@ channel and agents run the same code:
 | `anonymize.run` | Anonymizes `file` into `output`, or every opened file; options given apply to this run; `overwrite` allows replacing the input |
 | `anonymize.log`, `anonymize.status` | The log; the session in short |
 
+[The command reference](anonymize-commands.mdx) lists every command with its menu, parameters and defaults, generated
+from the registry.
+
 `mne_anonymize_gui --headless --control` serves these commands without a window over the control channel.
 The MCP gateway [`mne_mcp`](../development/automation-architecture.mdx) offers them as the tool
 `mne_app_anonymize_gui` and starts MNE Anonymize headless when an agent calls it. An agent's session looks like this:

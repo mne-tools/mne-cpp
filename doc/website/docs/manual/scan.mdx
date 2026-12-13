@@ -24,7 +24,8 @@ MNE Scan 3.0 consists of two processes:
 Everything the window does is a command of the service's registry: starting and stopping, opening devices, loading
 setups, recording, setting the parameters of devices and processing nodes. The same commands are available to
 scripts over the control channel and, observe-only until the operator grants more, to agents through
-[`mne_mcp`](tools-mcp.mdx).
+[`mne_mcp`](tools-mcp.mdx). [The command reference](scan-commands.mdx) lists every command of the service with its
+menu, parameters and defaults, generated from the registry (`mne_scan --headless --registry-json <file>`).
 
 | Part | Role |
 |---|---|

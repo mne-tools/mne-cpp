@@ -10,18 +10,20 @@
 # @brief    Writes the command reference pages of the applications from their command registries.
 """Write the command reference of an application from its command registry.
 
-Every action of an application on the shared frame is a command of its registry (D49), exported as JSON by
-``<app> --registry-json`` (``mne::CommandRegistry::to_json()``, schema ``mne-cpp.command-registry/1``). This script
-turns the application's own commands into a manual page: one section per command group (the first two parts of the
-id, e.g. ``analyze.coreg``), one row per command with its menu path, kind, effects, parameters and description. The
-commands of the frame (``app.*``, ``edit.*``, ``view.*``, ``ui.*``) are documented once, on the application window
-page, and are left out.
+Every action of an application is a command of its registry (D49), exported as JSON by ``<app> --registry-json``
+(``mne::CommandRegistry::to_json()``, schema ``mne-cpp.command-registry/1``); MNE Scan's acquisition service writes
+its registry with ``mne_scan --headless --registry-json <file>``. This script turns the application's own commands
+into a manual page ``<app>-commands.mdx``: one section per command group (the first two parts of the id, e.g.
+``analyze.coreg``), one row per command with its menu path, kind, effects, parameters and description. The commands
+of the frame (``app.*``, ``edit.*``, ``view.*``, ``ui.*``) are documented once, on the application window page, and
+are left out.
 
 Usage
 -----
     python3 scripts/doc/command_reference.py --bin out/Release/bin            # rewrite the pages
     python3 scripts/doc/command_reference.py --bin out/Release/bin --check    # exit 1 if a page is stale
     python3 scripts/doc/command_reference.py --registry mne_analyze=registry.json --check
+    python3 scripts/doc/command_reference.py --registry mne_scan=scan.json --registry mne_browse=browse.json --check
 
 Exit codes
 ----------
@@ -36,6 +38,7 @@ import argparse
 import json
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -45,17 +48,48 @@ PAGES = REPO / "doc" / "website" / "docs" / "manual"
 FRAME_PREFIXES = ("app.", "edit.", "view.", "ui.")
 
 
+USED_BY = "the menus, the command palette (`Ctrl+K`) and the panels run them"
+
+
 @dataclass(frozen=True)
 class Application:
     program: str  # the executable
     name: str     # the name in the manual
-    prefix: str   # the prefix of its own commands
+    prefix: str   # the prefix of the commands of the application as a whole, listed first under "General"
     page: str     # the generated page, below doc/website/docs/manual
     manual: str   # the page of the application
+    used_by: str = USED_BY  # who runs the commands in the application itself
+    export: tuple[str, ...] = ("--registry-json",)  # the arguments that export the registry; {file} for a file
+    note: str = ""  # a paragraph after the introduction
+
+    def export_command(self) -> str:
+        """The command line that exports the registry, for the page."""
+        return " ".join([self.program, *(a.replace("{file}", "<file>") for a in self.export)])
+
+    def export_text(self) -> str:
+        """How the registry is exported, for the page."""
+        return f"`{self.export_command()}` " + ("writes" if "{file}" in self.export else "prints") + " them all"
 
 
 APPLICATIONS = {
-    "mne_analyze": Application("mne_analyze", "MNE Analyze", "analyze.", "analyze-commands.mdx", "analyze.mdx"),
+    "mne_analyze": Application("mne_analyze", "MNE Analyze", "analyze.", "analyze-commands.mdx", "analyze.mdx",
+                               used_by="the menus, the command palette (`Ctrl+K`), the panels and the picks run them"),
+    "mne_inspect": Application("mne_inspect", "MNE Inspect", "inspect.", "inspect-commands.mdx", "inspect.mdx",
+                               used_by="the menus, the command palette (`Ctrl+K`), the library and the views run them",
+                               note="The `analyze.*` commands are those of the views and the file inspector of MNE "
+                                    "Analyze that MNE Inspect shares; it holds only the commands that read or change "
+                                    "what is shown ([Read-only](inspect.mdx#read-only))."),
+    "mne_browse": Application("mne_browse", "MNE Browse", "browse.", "browse-commands.mdx", "browse-raw.mdx"),
+    "mne_anonymize_gui": Application("mne_anonymize_gui", "MNE Anonymize", "anonymize.", "anonymize-commands.mdx",
+                                     "anonymize.mdx",
+                                     used_by=USED_BY + ", and so does the command-line tool "
+                                             "[`mne_anonymize`](tools-anonymize.mdx)"),
+    "mne_digitize": Application("mne_digitize", "MNE Digitize", "digitize.", "digitize-commands.mdx", "digitize.mdx",
+                                used_by=USED_BY + ", and so does the Digitize step of [MNE Scan](scan.mdx)"),
+    "mne_scan": Application("mne_scan", "MNE Scan", "scan.", "scan-commands.mdx", "scan.mdx",
+                            used_by="its window runs them on the acquisition service it attaches to "
+                                    "(`mne_scan --headless`)",
+                            export=("--headless", "--registry-json", "{file}")),
 }
 
 KIND_TEXT = {"job": "job", "status": "query", "parameter": "setting", "command": "command", "instant": "command",
@@ -117,12 +151,16 @@ def group_of(command_id: str) -> str:
 
 def render(app: Application, registry: dict[str, Any]) -> str:
     """The page of @p app for its exported @p registry."""
-    own = sorted((c for c in registry.get("commands", []) if c["id"].startswith(app.prefix)), key=lambda c: c["id"])
+    own = sorted((c for c in registry.get("commands", []) if not c["id"].startswith(FRAME_PREFIXES)),
+                 key=lambda c: c["id"])
     # The commands of the application as a whole (two parts, e.g. analyze.status) first, then one group per area
     general = app.prefix.rstrip(".")
-    groups: dict[str, list[dict[str, Any]]] = {general: []}
+    found: dict[str, list[dict[str, Any]]] = {}
     for command in own:
-        groups.setdefault(group_of(command["id"]), []).append(command)
+        found.setdefault(group_of(command["id"]), []).append(command)
+    # Each area before its parts (analyze before analyze.dipoles) when an application has several (MNE Inspect, MNE Scan)
+    groups = {general: found.pop(general, [])}
+    groups.update(sorted(found.items(), key=lambda item: (item[0].split(".")[0], item[0].count("."), item[0])))
 
     lines = [
         "---",
@@ -130,21 +168,24 @@ def render(app: Application, registry: dict[str, Any]) -> str:
         "sidebar_label: Commands",
         "---",
         "",
-        "{/* Generated by scripts/doc/command_reference.py from `" + app.program
-        + " --registry-json`; do not edit. CI checks it against the application as built. */}",
+        "{/* Generated by scripts/doc/command_reference.py from `" + app.export_command()
+        + "`; do not edit. CI checks it against the application as built. */}",
         "",
         f"# {app.name} commands",
         "",
-        f"Every action of [{app.name}]({app.manual}) is one of these {len(own)} commands of its registry: the menus, the "
-        "command palette (`Ctrl+K`), the panels and the picks run them, and so do scripts and agents through the "
+        f"Every action of [{app.name}]({app.manual}) is one of these {len(own)} commands of its registry: "
+        f"{app.used_by}, and so do scripts and agents through the "
         "control channel and the MCP gateway [`mne_mcp`](tools-mcp.mdx). The commands every application on the frame "
         "shares (`app.*`, `edit.*`, `view.*`, `ui.*`) are on [the application window](app-window.mdx#commands). "
-        f"`{app.program} --registry-json` prints them all with the JSON Schemas of their parameters and results.",
+        f"{app.export_text()} with the JSON Schemas of their parameters and results.",
         "",
-        "A *job* runs in the background with progress and can be cancelled (`app.jobs`, `app.job`, `app.cancel`); a "
-        "*query* only reports. Parameters are given by name; the defaults apply where one is left out.",
+        ("A *job* runs in the background with progress and can be cancelled (`app.jobs`, `app.job`, `app.cancel`); a "
+         "*query* only reports." if any(c.get("kind") == "job" for c in own) else "A *query* only reports.")
+        + " Parameters are given by name; the defaults apply where one is left out.",
         "",
     ]
+    if app.note:
+        lines += [app.note, ""]
     for group, commands in groups.items():
         if not commands:
             continue
@@ -163,13 +204,19 @@ def render(app: Application, registry: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def read_registry(source: str) -> dict[str, Any]:
-    """A registry from a JSON file, or from a program run with ``--registry-json``."""
+def read_registry(source: str, app: Application) -> dict[str, Any]:
+    """A registry from a JSON file, or from the program of @p app run with the arguments that export it."""
     path = Path(source)
     if path.suffix == ".json":
         return json.loads(path.read_text(encoding="utf-8"))
-    out = subprocess.run([str(path), "--registry-json"], capture_output=True, text=True, check=True, timeout=120)
-    return json.loads(out.stdout)
+    if "{file}" not in app.export:
+        out = subprocess.run([str(path), *app.export], capture_output=True, text=True, check=True, timeout=120)
+        return json.loads(out.stdout)
+    with tempfile.TemporaryDirectory() as scratch:
+        exported = Path(scratch) / "registry.json"
+        subprocess.run([str(path), *(str(exported) if a == "{file}" else a for a in app.export)], capture_output=True,
+                       text=True, check=True, timeout=120)
+        return json.loads(exported.read_text(encoding="utf-8"))
 
 
 def program_path(bin_dir: Path, program: str) -> Path:
@@ -207,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: no command reference for '{app}'", file=sys.stderr)
             return 2
         try:
-            registry = read_registry(source)
+            registry = read_registry(source, APPLICATIONS[app])
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             print(f"error: the registry of {app} cannot be read from {source}: {error}", file=sys.stderr)
             return 2

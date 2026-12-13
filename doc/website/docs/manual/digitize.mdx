@@ -141,7 +141,8 @@ The commands of the window are those of the control channel and of agents throug
 | `digitize.save`, `digitize.save_bids` | `-dig.fif`, BIDS |
 | `digitize.simulate` | Moves the simulated head or lets its reference sensor slip |
 
-An invalid point gives a structured error with a hint, e.g. `digitize.repeat` with an unknown label gives `not_found`
+[The command reference](digitize-commands.mdx) lists every command with its menu, parameters and defaults, generated
+from the registry. An invalid point gives a structured error with a hint, e.g. `digitize.repeat` with an unknown label gives `not_found`
 and names `digitize.points`. The workflow scenario `mne-digitize/digitize-head` (in `src/tests/workflows`) digitizes the
 sample subject this way and checks every point against MNE-Python.
 
