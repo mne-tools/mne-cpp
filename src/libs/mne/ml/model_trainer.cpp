@@ -23,7 +23,7 @@
  * package list through @c is_package_available and returns the missing
  * ones so the UI can surface a single "install these to enable
  * training" message instead of failing mid-script. The whole TU is
- * gated by @c WASMBUILD because @c QProcess is not part of Qt-for-WASM.
+ * gated by @c WASMBUILD because WebAssembly cannot start processes.
  */
 
 //=============================================================================================================
@@ -33,7 +33,7 @@
 #include "model_trainer.h"
 #include <mne/base/log.h>
 
-#ifndef WASMBUILD // QProcess (used by PythonRunner) is not available in Qt WASM
+#ifndef WASMBUILD // PythonRunner starts processes, which WebAssembly cannot
 
 //=============================================================================================================
 // USED NAMESPACES

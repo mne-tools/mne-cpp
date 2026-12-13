@@ -15,9 +15,7 @@
   },
   "unregistered": {
     "test_mna_coverage": "Placeholder directory; its CMakeLists.txt names a test_mna_coverage.cpp that was never written. Kept out of the build until the MNA coverage test is authored.",
-    "test_doc_shots": "Registered from the repository root after doc/ creates the mne_doc_shots target, rather than from src/tests/CMakeLists.txt.",
-    "test_wasm_multi_draw": "Standalone WebAssembly rendering demo, built only by scripts/wasm; not a CTest case.",
-    "test_wasm_multi_pass": "Standalone WebAssembly rendering demo, built only by scripts/wasm; not a CTest case."
+    "test_doc_shots": "Registered from the repository root after doc/ creates the mne_doc_shots target, rather than from src/tests/CMakeLists.txt."
   },
   "ratchet": {
     "$comment": "Counts of registered tests still missing metadata. These numbers may only decrease. Both reached zero when every leaf test moved to mne_add_test(), which now also refuses to configure a test without them. max_placeholder_assertions counts QVERIFY(true) and QVERIFY(x || !x) in test sources; none are left since the brain view tests moved to test_viz_brain_scene_integration (T18.9).",

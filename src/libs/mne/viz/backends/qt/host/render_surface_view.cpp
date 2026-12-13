@@ -214,9 +214,7 @@ RenderSurfaceView::RenderSurfaceView(QWidget* parent)
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
     setContextMenuPolicy(Qt::PreventContextMenu);
-#if defined(WASMBUILD) || defined(__EMSCRIPTEN__)
-    setApi(QRhiWidget::Api::OpenGL);
-#elif defined(Q_OS_MACOS) || defined(Q_OS_IOS)
+#if defined(Q_OS_MACOS) || defined(Q_OS_IOS)
     setApi(QRhiWidget::Api::Metal);
 #elif defined(Q_OS_WIN)
     setApi(QRhiWidget::Api::Direct3D11);

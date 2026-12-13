@@ -8,11 +8,6 @@ name: BuildQtBinaries
 
 on:
   workflow_dispatch:
-    inputs:
-      wasm_only:
-        description: Rebuild only the WASM Qt binaries
-        type: boolean
-        default: false
   push:
     branches:
     # Change this to the branch name which you are developing on to trigger the workflow
@@ -26,7 +21,7 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
   QT_BINARY_RELEASE_TAG: qt_binaries
   QT_BINARY_RELEASE_TITLE: Qt Toolchain Artifacts
-  QT_BINARY_RELEASE_NOTES: Reusable Qt runtime, static, WASM and Installer Framework assets for CI.
+  QT_BINARY_RELEASE_NOTES: Reusable Qt runtime, static and Installer Framework assets for CI.
   QIF_VERSION: '4.11.0'
   QIF_VERSION_TOKEN: '4110'
   QIF_QT_VERSION: '6.9.1'
@@ -38,7 +33,6 @@ jobs:
       dynamic_matrix: ${{ steps.versions.outputs.QT_VERSION_MATRIX }}
       max_version: ${{ steps.versions.outputs.QT_VERSION }}
       max_version_token: ${{ steps.versions.outputs.QT_VERSION_TOKEN }}
-      emsdk_version: ${{ steps.versions.outputs.EMSCRIPTEN_VERSION }}
     steps:
     - name: Clone repository
       uses: actions/checkout@v5
@@ -48,7 +42,6 @@ jobs:
       run: ./scripts/ci/load_external_deps.sh
 
   GenerateLinuxDynamicBinaries:
-    if: ${{ !inputs.wasm_only }}
     needs: PrepareQtVersions
     runs-on: ubuntu-24.04
 
@@ -104,7 +97,6 @@ jobs:
         gh release upload "${{ env.QT_BINARY_RELEASE_TAG }}" "qt6_${{ matrix.version_token }}_dynamic_binaries_linux.tar.gz" --clobber
 
   GenerateMacOSDynamicBinaries:
-    if: ${{ !inputs.wasm_only }}
     needs: PrepareQtVersions
     runs-on: macos-26
 
@@ -162,7 +154,6 @@ jobs:
         gh release upload "${{ env.QT_BINARY_RELEASE_TAG }}" "qt6_${{ matrix.version_token }}_dynamic_binaries_macos.tar.gz" --clobber
 
   GenerateWinDynamicBinaries:
-    if: ${{ !inputs.wasm_only }}
     needs: PrepareQtVersions
     runs-on: windows-2025-vs2026
 
@@ -243,7 +234,6 @@ jobs:
         gh release upload "${{ env.QT_BINARY_RELEASE_TAG }}" "qt6_${{ matrix.version_token }}_dynamic_binaries_win.zip" --clobber
 
   GenerateLinuxInstallerFramework:
-    if: ${{ !inputs.wasm_only }}
     runs-on: ubuntu-24.04
 
     steps:
@@ -337,7 +327,6 @@ jobs:
         gh release upload "${{ env.QT_BINARY_RELEASE_TAG }}" "qt_ifw_${{ env.QIF_VERSION_TOKEN }}_linux.tar.gz" --clobber
 
   GenerateMacOSInstallerFramework:
-    if: ${{ !inputs.wasm_only }}
     runs-on: macos-26
 
     steps:
@@ -435,7 +424,6 @@ jobs:
         gh release upload "${{ env.QT_BINARY_RELEASE_TAG }}" "qt_ifw_${{ env.QIF_VERSION_TOKEN }}_macos.tar.gz" --clobber
 
   GenerateWinInstallerFramework:
-    if: ${{ !inputs.wasm_only }}
     runs-on: windows-2025-vs2026
 
     steps:
@@ -569,7 +557,6 @@ jobs:
         gh release upload "${{ env.QT_BINARY_RELEASE_TAG }}" "qt_ifw_${{ env.QIF_VERSION_TOKEN }}_win.zip" --clobber
 
   GenerateLinuxStaticBinaries:
-    if: ${{ !inputs.wasm_only }}
     needs: PrepareQtVersions
     runs-on: ubuntu-24.04
     
@@ -612,7 +599,6 @@ jobs:
         gh release upload "${{ env.QT_BINARY_RELEASE_TAG }}" qt6_${{ needs.PrepareQtVersions.outputs.max_version_token }}_static_binaries_linux.tar.gz --clobber
 
   GenerateMacOSStaticBinaries:
-    if: ${{ !inputs.wasm_only }}
     needs: PrepareQtVersions
     runs-on: macos-26
     
@@ -653,7 +639,6 @@ jobs:
         gh release upload "${{ env.QT_BINARY_RELEASE_TAG }}" qt6_${{ needs.PrepareQtVersions.outputs.max_version_token }}_static_binaries_macos.tar.gz --clobber
 
   GenerateWinStaticBinaries:
-    if: ${{ !inputs.wasm_only }}
     needs: PrepareQtVersions
     runs-on: windows-2025-vs2026
 
@@ -701,72 +686,3 @@ jobs:
       run: |
         bash ./scripts/ci/ensure_toolchain_release.sh "${{ env.QT_BINARY_RELEASE_TAG }}"
         gh release upload "${{ env.QT_BINARY_RELEASE_TAG }}" qt6_${{ needs.PrepareQtVersions.outputs.max_version_token }}_static_binaries_win.zip --clobber
-
-  GenerateWasmBinaries:
-    needs: PrepareQtVersions
-    runs-on: ubuntu-24.04
-
-    steps:
-    - name: Clone repository
-      uses: actions/checkout@v5
-    - name: Setup emscripten compiler 
-      run: |
-        cd ..
-        git clone https://github.com/emscripten-core/emsdk.git
-        cd emsdk
-        git pull
-        ./emsdk install "${{ needs.PrepareQtVersions.outputs.emsdk_version }}"
-        ./emsdk activate "${{ needs.PrepareQtVersions.outputs.emsdk_version }}"
-    - name: Install dependencies
-      run: |
-        sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
-        sudo apt-get update -q
-        sudo apt-get install -q build-essential libgl1-mesa-dev libegl1-mesa-dev libgles2-mesa-dev libvulkan-dev ninja-build
-    - name: Build host Qt (needed for cross-compilation)
-      run: |
-        cd ..
-        # Clone Qt6 repo
-        "$GITHUB_WORKSPACE/scripts/ci/retry_command.sh" 3 15 git clone https://code.qt.io/qt/qt5.git -b v${{ needs.PrepareQtVersions.outputs.max_version }}
-        cd qt5
-        "$GITHUB_WORKSPACE/scripts/ci/retry_command.sh" 3 15 ./init-repository -f --module-subset=qtbase,qtmultimedia,qtshadertools,qtserialport
-        # Temporary fix for Qt 6.12 (unfixed upstream as of 2026-10): wasm/qwasmjs.cpp uses QMap without including it.
-        grep -q '<QtCore/qmap.h>' qtmultimedia/src/multimedia/wasm/qwasmjs.cpp || \
-          perl -0pi -e 's|#include "qwasmjs_p.h"\n|#include "qwasmjs_p.h"\n#include <QtCore/qmap.h>\n|' qtmultimedia/src/multimedia/wasm/qwasmjs.cpp
-        # Backport of the qtbase dev fix: emsdk >= 6.0.4 writes EMSCRIPTEN_ROOT = '$CFGDIR/...' into .emscripten.
-        grep -q 'CFGDIR' qtbase/cmake/QtPublicWasmToolchainHelpers.cmake || \
-          perl -0pi -e 's|(    string\(REPLACE "\x27" "" EMROOT_PATH "\$\{EMROOT2\}"\)\n)|$1    string(REGEX REPLACE "^\\\\\$[{]?CFGDIR[}]?" "" EMROOT_PATH "\${EMROOT_PATH}")\n|' qtbase/cmake/QtPublicWasmToolchainHelpers.cmake
-        grep -q 'CFGDIR' qtbase/cmake/QtPublicWasmToolchainHelpers.cmake
-        # Backport of the qtbase dev change dropping -s WASM_BIGINT=1 (default since emsdk 4, deprecated in 6).
-        perl -ni -e 'print unless /WASM_BIGINT=1/' qtbase/cmake/QtWasmHelpers.cmake qtbase/mkspecs/common/wasm/wasm.conf
-        # Build minimal host Qt
-        cd ..
-        mkdir qt6_host_build
-        cd qt6_host_build
-        ../qt5/configure -release -prefix "$PWD/../Qt6_host" -skip webengine -skip qtsvg -nomake tests -nomake examples -no-dbus -no-openssl -no-pch -opensource -confirm-license -- -DCMAKE_BUILD_TYPE=Release
-        cmake --build . --parallel "$(nproc)"
-        cmake --install .
-    - name: Compile wasm Qt version
-      run: |
-        cd ..
-        source ./emsdk/emsdk_env.sh
-        # Create shadow build folder
-        mkdir qt6_shadow
-        cd qt6_shadow
-        # Configure Qt6 for wasm (use the host Qt we just built)
-        ../qt5/configure -qt-host-path "$PWD/../Qt6_host" -xplatform wasm-emscripten -feature-thread -skip webengine -skip qtsvg -nomake tests -nomake examples -no-dbus -no-openssl -no-pch -opensource -confirm-license -prefix "$PWD/../Qt6_binaries" -- -DCMAKE_BUILD_TYPE=Release
-        cmake --build . --parallel "$(nproc)"
-        cmake --install .
-    - name: Package binaries
-      run: |
-        tar cfvz qt6_${{ needs.PrepareQtVersions.outputs.max_version_token }}_static_binaries_wasm.tar.gz -C ../Qt6_binaries .
-    - uses: actions/upload-artifact@v7
-      with:
-        name: qt6_${{ needs.PrepareQtVersions.outputs.max_version_token }}_static_binaries_wasm.tar.gz
-        path: qt6_${{ needs.PrepareQtVersions.outputs.max_version_token }}_static_binaries_wasm.tar.gz
-    - name: Upload to qt_binaries release
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      shell: bash
-      run: |
-        bash ./scripts/ci/ensure_toolchain_release.sh "${{ env.QT_BINARY_RELEASE_TAG }}"
-        gh release upload "${{ env.QT_BINARY_RELEASE_TAG }}" qt6_${{ needs.PrepareQtVersions.outputs.max_version_token }}_static_binaries_wasm.tar.gz --clobber

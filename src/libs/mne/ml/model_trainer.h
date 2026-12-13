@@ -23,14 +23,14 @@
  * (which creates and updates the venv before the script runs), and
  * convention-friendly defaults that match the @c scripts/ml/training/
  * layout shipped with the repository. The whole class is compiled
- * out under @c WASMBUILD because @c QProcess is not available in the
- * Qt-for-WASM port.
+ * out under @c WASMBUILD because WebAssembly cannot start processes
+ * (mne_pybridge is not built there).
  */
 
 #ifndef ML_MODEL_TRAINER_H
 #define ML_MODEL_TRAINER_H
 
-#ifndef WASMBUILD // QProcess (used by PythonRunner) is not available in Qt WASM
+#ifndef WASMBUILD // PythonRunner starts processes, which WebAssembly cannot
 
 //=============================================================================================================
 // INCLUDES

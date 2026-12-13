@@ -134,7 +134,7 @@
       "modules": []
     },
     "viz/backends/qt": {
-      "tokens": 538,
+      "tokens": 537,
       "public_header_includes": 11,
       "modules": [
         "Core",
@@ -145,7 +145,7 @@
       "by_category": {
         "files": 14,
         "global": 109,
-        "gui": 255,
+        "gui": 254,
         "objects_signals": 26,
         "other": 98,
         "strings": 34,
@@ -507,9 +507,7 @@
       "test_viz_qt_brainsurface": "mne_viz_qt",
       "test_viz_qt_headless": "mne_viz_qt",
       "test_viz_qt_render_surface_view": "mne_viz_qt",
-      "test_viz_qt_viewers2": "mne_viz_qt",
-      "test_wasm_multi_draw": "QRhi on WebAssembly (WebGL)",
-      "test_wasm_multi_pass": "QRhi on WebAssembly (WebGL)"
+      "test_viz_qt_viewers2": "mne_viz_qt"
     },
     "max_qt_test": 6,
     "ceilings": {
@@ -1634,26 +1632,6 @@
       },
       "test_viz_workbench": {
         "qt_free": true
-      },
-      "test_wasm_multi_draw": {
-        "tokens": 86,
-        "modules": [
-          "Core",
-          "Gui",
-          "GuiPrivate",
-          "Widgets"
-        ],
-        "qt_test": false
-      },
-      "test_wasm_multi_pass": {
-        "tokens": 69,
-        "modules": [
-          "Core",
-          "Gui",
-          "GuiPrivate",
-          "Widgets"
-        ],
-        "qt_test": false
       }
     }
   },
