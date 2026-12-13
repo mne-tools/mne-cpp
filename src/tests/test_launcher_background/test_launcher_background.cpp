@@ -45,6 +45,7 @@
 #include <optional>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -133,6 +134,57 @@ LauncherEnvironment environment_of(const std::filesystem::path& root, const std:
     environment.launcher.launcher_version = "3.0.0";
     return environment;
 }
+
+/**
+ * A program the test runs on a thread of its own: the destructor kills a program still running and waits for the
+ * thread, so a check that fails on the way ends the test, not the process.
+ */
+class ProgramRun
+{
+public:
+    ProgramRun(const std::filesystem::path& program, std::vector<std::string> args, ProcessOptions given)
+    {
+        given.on_started = [this](std::int64_t started) {
+            m_pid.store(started);
+        };
+        given.cancelled = [this]() {
+            return m_abandoned.load();
+        };
+        m_thread = std::thread([this, program, arguments = std::move(args), options = std::move(given)]() { m_result = run_process(program, arguments, options); });
+    }
+    ~ProgramRun()
+    {
+        m_abandoned.store(true);
+        if (m_thread.joinable()) {
+            m_thread.join();
+        }
+    }
+    ProgramRun(const ProgramRun&) = delete;
+    ProgramRun& operator=(const ProgramRun&) = delete;
+    ProgramRun(ProgramRun&&) = delete;
+    ProgramRun& operator=(ProgramRun&&) = delete;
+
+    /** @return Its process id once it runs; 0 before. */
+    [[nodiscard]] std::int64_t pid() const noexcept
+    {
+        return m_pid.load();
+    }
+
+    /** Waits until it ends by itself. @return How it ended. */
+    const ProcessResult& wait()
+    {
+        if (m_thread.joinable()) {
+            m_thread.join();
+        }
+        return m_result;
+    }
+
+private:
+    std::atomic<std::int64_t> m_pid{0};
+    std::atomic<bool> m_abandoned{false};
+    ProcessResult m_result;
+    std::thread m_thread;
+};
 
 } // namespace
 
@@ -536,43 +588,44 @@ void TestLauncherBackground::sleepsWithoutCpuAndStopsCleanly()
     ProcessOptions processOptions;
     processOptions.environment = environment;
     processOptions.timeout = std::chrono::minutes(3);
-    std::atomic<std::int64_t> pid{0};
-    processOptions.on_started = [&pid](std::int64_t started) {
-        pid.store(started);
-    };
-    ProcessResult result;
-    std::thread runner([&]() { result = run_process(program, std::vector<std::string>{"--background", "--no-tray", "--root", utf8_from_path(root)}, processOptions); });
+    const std::vector<std::string> arguments{"--background", "--no-tray", "--root", utf8_from_path(root)};
     const std::filesystem::path stateFile = LauncherBackgroundState::file_of(InstallLayout::at_root(root));
-    // It takes over and checks for updates at once
-    MNE_TRY_VERIFY_WITH_TIMEOUT(pid.load() > 0 && LauncherBackgroundState::read(stateFile).pid == pid.load(), 30000);
-    MNE_TRY_VERIFY_WITH_TIMEOUT(LauncherBackgroundState::read(stateFile).schedule.last_check != UpdateSchedule::Clock::time_point{}, 30000);
+    {
+        ProgramRun background(program, arguments, processOptions);
+        // It takes over and checks for updates at once; a system that reports no internet (as Windows on CI runners
+        // can) makes that a failed check, "offline", with its retry: both are a check
+        const auto checked = [&stateFile]() {
+            const UpdateSchedule schedule = LauncherBackgroundState::read(stateFile).schedule;
+            return schedule.last_check != UpdateSchedule::Clock::time_point{} || schedule.last_error == "offline";
+        };
+        MNE_TRY_VERIFY_WITH_TIMEOUT(background.pid() > 0 && LauncherBackgroundState::read(stateFile).pid == background.pid(), 30000);
+        MNE_TRY_VERIFY2_WITH_TIMEOUT(checked(), LauncherBackgroundState::read(stateFile).schedule.last_error.c_str(), 30000);
 
-    // While nothing is due it sleeps: its CPU time hardly grows over three seconds
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
-    const std::optional<std::chrono::microseconds> before = process_cpu_time(pid.load());
-    std::this_thread::sleep_for(std::chrono::seconds(3));
-    const std::optional<std::chrono::microseconds> after = process_cpu_time(pid.load());
-    MNE_VERIFY(before.has_value() && after.has_value());
-    const auto used = *after - *before;
-    std::printf("CPU time of the waiting background process over 3 s: %lld us\n", static_cast<long long>(used.count()));
-    MNE_VERIFY2(used < std::chrono::milliseconds(150), "the background process uses the CPU while it waits");
+        // While nothing is due it sleeps: its CPU time hardly grows over three seconds
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        const std::optional<std::chrono::microseconds> before = process_cpu_time(background.pid());
+        std::this_thread::sleep_for(std::chrono::seconds(3));
+        const std::optional<std::chrono::microseconds> after = process_cpu_time(background.pid());
+        MNE_VERIFY(before.has_value() && after.has_value());
+        const auto used = *after - *before;
+        std::printf("CPU time of the waiting background process over 3 s: %lld us\n", static_cast<long long>(used.count()));
+        MNE_VERIFY2(used < std::chrono::milliseconds(150), "the background process uses the CPU while it waits");
 
-    // Turned off: it ends by itself at its next heartbeat and leaves its state clean
-    MNE_VERIFY(write_setting(settings / "settings.json", "launcher", "background", false).has_value());
-    runner.join();
-    MNE_VERIFY2(result.started && !result.timed_out && !result.crashed, result.std_err.c_str());
-    MNE_COMPARE(result.exit_code, 0);
-    MNE_COMPARE(LauncherBackgroundState::read(stateFile).pid, std::int64_t{0});
+        // Turned off: it ends by itself at its next heartbeat and leaves its state clean
+        MNE_VERIFY(write_setting(settings / "settings.json", "launcher", "background", false).has_value());
+        const ProcessResult& result = background.wait();
+        MNE_VERIFY2(result.started && !result.timed_out && !result.crashed, result.std_err.c_str());
+        MNE_COMPARE(result.exit_code, 0);
+        MNE_COMPARE(LauncherBackgroundState::read(stateFile).pid, std::int64_t{0});
+    }
 
 #if !defined(_WIN32)
     // SIGTERM ends it cleanly too
     MNE_VERIFY(write_setting(settings / "settings.json", "launcher", "background", true).has_value());
-    pid.store(0);
-    std::thread second([&]() { result = run_process(program, std::vector<std::string>{"--background", "--no-tray", "--root", utf8_from_path(root)}, processOptions); });
-    MNE_TRY_VERIFY_WITH_TIMEOUT(pid.load() > 0 && LauncherBackgroundState::read(stateFile).pid == pid.load(), 30000);
-    MNE_VERIFY(terminate_process(pid.load(), false));
-    second.join();
-    MNE_COMPARE(result.exit_code, 0);
+    ProgramRun second(program, arguments, processOptions);
+    MNE_TRY_VERIFY_WITH_TIMEOUT(second.pid() > 0 && LauncherBackgroundState::read(stateFile).pid == second.pid(), 30000);
+    MNE_VERIFY(terminate_process(second.pid(), false));
+    MNE_COMPARE(second.wait().exit_code, 0);
     MNE_COMPARE(LauncherBackgroundState::read(stateFile).pid, std::int64_t{0});
 #endif
 }
