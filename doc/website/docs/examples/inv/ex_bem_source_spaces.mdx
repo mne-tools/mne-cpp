@@ -482,16 +482,16 @@ int main(int argc, char* argv[])
     const EpochData& firstEpoch = *epochs.front();
     Evoked evoked = epochs.average(raw.info, raw.first_samp, raw.last_samp);
     //! [epochs_read_usage]
-    // mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=None, proj=False): 6 epochs of 376 x 121, MEG 0113 first sample -7.5857e-15
-    ok &= expect(epochs.size() == 6 && firstEpoch.eventSample == 14385 && firstEpoch.data.rows() == 376 && firstEpoch.data.cols() == 121 && near(firstEpoch.data(0, 0), -7.585747577225703e-15, 1e-6) && near(firstEpoch.data.topRows(306).norm(), 7.05600718833613e-13, 1e-6),
+    // mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=None, proj=False): 6 epochs of 376 x 121, MEG 0113 first sample -2.4857e-11 T/m
+    ok &= expect(epochs.size() == 6 && firstEpoch.eventSample == 14385 && firstEpoch.data.rows() == 376 && firstEpoch.data.cols() == 121 && near(firstEpoch.data(0, 0), -2.4856977661053185e-11, 1e-6) && near(firstEpoch.data.topRows(306).norm(), 2.312112435473983e-09, 1e-6),
                  "Epochs/EpochData: 6 epochs of event 1 match mne.Epochs");
-    // mne Epochs.average(): |MEG| = 6.0801e-13 over 6 epochs, times from -99.898 to 299.693 ms with 0 at sample 30
-    ok &= expect(evoked.nave == 6 && near(evoked.data.topRows(306).norm(), 6.080119131626428e-13, 1e-6) && evoked.times.size() == 121 && near(evoked.times[0], -0.09989760657919393, 1e-6) && near(evoked.times[120], 0.2996928197375818, 1e-6) && evoked.times[30] == 0.0f,
+    // mne Epochs.average(): |MEG| = 1.9923e-09 over 6 epochs, times from -99.898 to 299.693 ms with 0 at sample 30
+    ok &= expect(evoked.nave == 6 && near(evoked.data.topRows(306).norm(), 1.992333437051348e-09, 1e-6) && evoked.times.size() == 121 && near(evoked.times[0], -0.09989760657919393, 1e-6) && near(evoked.times[120], 0.2996928197375818, 1e-6) && evoked.times[30] == 0.0f,
                  "Epochs::average matches mne Epochs.average");
 
     //! [epochs_rejection_usage]
     // Peak-to-peak rejection like mne.Epochs(reject=...): flagged epochs stay in the list with bReject set
-    const std::map<std::string, double> reject{{"grad", 1.6e-14}, {"eeg", 1.6e-8}};
+    const std::map<std::string, double> reject{{"grad", 5300e-13}, {"eeg", 53e-6}};
     Epochs checked = Epochs::readEpochs(raw, events.events, -0.1f, 0.3f, 1, reject);
     std::vector<int> keptEpochs;
     for (int i = 0; i < std::ssize(checked); ++i) {
@@ -501,8 +501,9 @@ int main(int argc, char* argv[])
     }
     const bool firstIsClean = !Epochs::checkForArtifact(firstEpoch.data, raw.info, reject);
     //! [epochs_rejection_usage]
-    // mne.Epochs(reject=dict(grad=1.6e-14, eeg=1.6e-8)).selection = events 2, 10, 14 = epochs 0, 2, 3 of 6
-    ok &= expect(keptEpochs == std::vector<int>{0, 2, 3} && firstIsClean,
+    // mne.Epochs(reject=dict(grad=5300e-13, eeg=53e-6)).selection = events 2, 10, 14, 19 = epochs 0, 2, 3, 4 of 6
+    // (largest gradiometer peak-to-peak 37 to 63 pT/m, EEG 44 to 57 uV)
+    ok &= expect(keptEpochs == std::vector<int>{0, 2, 3, 4} && firstIsClean,
                  "Epochs rejection keeps the epochs mne.Epochs(reject=...) keeps");
 
     //! [ctf_compensation_usage]
@@ -537,16 +538,17 @@ int main(int argc, char* argv[])
     std::string log;
     const EvokedSet averages = EvokedSet::computeAverages(raw, averaging, events.events, log);
     //! [mne_average_description_usage]
-    // mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=(-0.1, 0)).average(): 6 epochs, |MEG| 2.01258e-13, EEG 001 at 0 s 7.77233e-10
+    // mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=(-0.1, 0)).average(): 6 epochs, |MEG| 6.59483e-10, EEG 001 at 0 s 2.54684e-06
+    // (no epoch exceeds the MNE-C defaults: largest magnetometer peak-to-peak 2.97 pT of 3 pT)
     const bool averaged = averaging.categories.size() == 1 && rejection.eegReject == 100e-6f && averages.evoked.size() == 1;
-    ok &= expect(averaged && averages.evoked[0].nave == 6 && averages.evoked[0].data.cols() == 121 && near(averages.evoked[0].data.topRows(306).norm(), 2.0125814419559757e-13, 1e-5) && near(averages.evoked[0].data(315, 30), 7.77233498919796e-10, 1e-5),
+    ok &= expect(averaged && averages.evoked[0].nave == 6 && averages.evoked[0].data.cols() == 121 && near(averages.evoked[0].data.topRows(306).norm(), 6.594826869001341e-10, 1e-5) && near(averages.evoked[0].data(315, 30), 2.546838729260386e-06, 1e-5),
                  "AverageDescription: one category averages like mne.Epochs with a baseline");
 
     //! [mne_cov_description_usage]
     // An MNE-C covariance description (mne_process_raw --cov): pre-stimulus data of events 1 and 2
     CovDescription covariance;
     covariance.rej.megGradReject = covariance.rej.megMagReject = covariance.rej.eogReject = 0.0f; // EEG limit only
-    covariance.rej.eegReject = 14.230782369752743e-9f;
+    covariance.rej.eegReject = 46.5e-6f;
     CovDefinition preStim;
     preStim.events = {1, 2};
     preStim.tmin = -0.2f;
@@ -555,10 +557,10 @@ int main(int argc, char* argv[])
     const Covariance noiseCov = Covariance::compute_from_epochs(raw, events.events, {1, 2}, preStim.tmin, preStim.tmax, preStim.bmin, preStim.bmax, preStim.doBaseline,
                                                                 covariance.removeSampleMean, preStim.ignore, preStim.delay, &covariance.rej);
     //! [mne_cov_description_usage]
-    // mne.compute_covariance(mne.Epochs(event_id=[1, 2], tmin=-0.2, tmax=0, baseline=None, reject=dict(eeg=14.23e-9)),
-    // keep_sample_mean=False, rank="full"): 6 of 12 epochs kept, nfree 365, C[EEG001, EEG001] = 8.784207369943824e-18
+    // mne.compute_covariance(mne.Epochs(event_id=[1, 2], tmin=-0.2, tmax=0, baseline=None, reject=dict(eeg=46.5e-6)),
+    // keep_sample_mean=False, rank="full"): 6 of 12 epochs kept, nfree 365, C[EEG001, EEG001] = 9.431970843797748e-11
     const int eeg001 = mne::index_of(noiseCov.names, "EEG 001");
-    ok &= expect(noiseCov.nfree == 365 && near(noiseCov.data(eeg001, eeg001), 8.784207369943824e-18, 1e-6),
+    ok &= expect(noiseCov.nfree == 365 && near(noiseCov.data(eeg001, eeg001), 9.431970843797748e-11, 1e-6),
                  std::format("CovDescription: pre-stimulus windows with EEG rejection give nfree {} like mne.compute_covariance", noiseCov.nfree));
 
     //! [mne_sss_data_usage]
