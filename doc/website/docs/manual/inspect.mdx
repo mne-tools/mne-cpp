@@ -5,8 +5,9 @@ sidebar_label: MNE Inspect
 # MNE Inspect
 
 MNE Inspect is the quick viewer beside [MNE Analyze](analyze.mdx), as Lightroom is beside Photoshop (decision D62): it
-opens every file MNE reads at once, in the view that suits it, several side by side, writes nothing, and hands the
-files over to MNE Analyze or [MNE Browse](browse-raw.mdx) when there is more to do. It is no second application: it
+opens every file MNE reads at once, in the view that suits it, several side by side, shows a folder or BIDS dataset as
+a [library](#library) of previews and metadata, writes nothing but the library's flags and ratings, and hands the files
+over to MNE Analyze or [MNE Browse](browse-raw.mdx) when there is more to do. It is no second application: it
 runs the core, the views and the file inspector of MNE Analyze on the shared [application window](app-window.mdx),
 with its own name, the gold icon of 2.x and a gold colour scheme in **Light** and **Dark**, and without the cookbook.
 
@@ -55,12 +56,116 @@ application of MNE-CPP.
 
 ![The evoked responses and the T1 of the sample subject in Dark](/img/manual/auto/mne-inspect/mri-dark.png)
 
+## Library
+
+The library shows a folder or a BIDS dataset as a whole (T27.2): every recording and file MNE reads, with a preview
+and its metadata, to browse, search, filter, flag, rate and compare - and to open one in the viewer with a double
+click. **File › Open Library** (`Ctrl+Shift+L`, `inspect.library.open`) or the **Open a library** card of the welcome
+screen chooses the folder.
+
+![The library of a BIDS dataset of three subjects: the grid of previews, the filter bar at the left and the selected run with all its metadata, its flag, stars and note in the inspector](/img/manual/auto/mne-inspect/library.png)
+
+### What it lists
+
+| Folder | Lists | Metadata from |
+|---|---|---|
+| A BIDS dataset (`dataset_description.json` or `sub-*` folders, the layout of mne-bids: `sub-*/[ses-*/]<datatype>/*_<suffix>.<ext>`) | Every recording of MEG, EEG and iEEG, then the files MNE reads in `derivatives/` and the MRI volumes of `anat/` | The sidecars: `*_meg.json`, `*_eeg.json` or `*_ieeg.json` (sampling and power line frequency, duration), `*_channels.tsv` (channels by type, bad channels), `*_events.tsv` (events), `*_coordsystem.json` and `*_electrodes.tsv` (digitization), the session's `*_scans.tsv` (acquisition time), `participants.tsv`; a sidecar is found as BIDS inherits it, so a session's `coordsystem.json` serves each run. What the sidecars do not say is read from the data file's header (FIFF, EDF, BDF, BrainVision), never from its samples |
+| Any other folder | Every file MNE reads below it (`sourcedata/` and hidden folders left out, at most 5000) | The header of raw data; the kind of every other file |
+
+The columns are subject, session, task, run, datatype, duration, channels by type, bad channels, sampling rate, power
+line frequency, digitization, events and the acquisition time; the inspector shows them all with where they came from.
+They equal what mne-bids reads of the dataset (`mne_bids.get_entity_vals`, `BIDSPath.match`, `read_raw_bids`):
+`test_inspect_library` compares them for a dataset of three subjects written with
+[`mne_raw_to_bids`](tools-raw-to-bids.mdx) - sampling rate and duration to the last digit, the channels by type, the
+bad channels of `channels.tsv`, the power line frequency, the digitization and the events of `events.tsv` and of
+BrainVision markers. The events of EDF+ annotations and of FIFF annotations without `events.tsv` are not read; the
+library says it does not know them. Listing the dataset takes 10 to 20 ms; the 54 files of the sample data's
+`MEG/sample` 0.1 s.
+
+### Previews
+
+A preview is drawn of every file that has one, by mne_viz on the CPU, on two threads of their own while the window
+goes on:
+
+| Kind | Preview |
+|---|---|
+| Raw data | The first 3 s of the good channels of up to three channel types, each type a band of its channels on top of each other in MNE-Python's colours |
+| Evoked responses | The butterfly of the first average per channel type, the stimulus at 0 ms |
+| Source estimate | Its hemisphere from the side on the inflated cortex at the time of its peak, with MNE-Python's automatic limits (96th, 97.5th and 99.95th percentile of both hemispheres); the subject is the one the file lies beside, or the one its name starts with (`fsaverage_audvis-meg-lh.stc`), else the course of the strongest source |
+| MRI volume | Its axial, coronal and sagittal slices through the centre |
+
+The previews are kept as PNG files in the cache folder of the library (`~/Library/Caches/MNE-CPP/mne_inspect/previews`
+on macOS, `%LOCALAPPDATA%\MNE-CPP\Cache` on Windows, `~/.cache/mne-cpp` on Linux; `MNE_CPP_CACHE_DIR` chooses
+another one), named by the file's path, size, last write time and bad channels: a file that changed gets a new
+preview, and the old one goes when the library opens again. `inspect.library.preview` computes the previews of the
+files listed, or of those it names, off the window's thread and says which came from the cache.
+
+![The source estimates of the MNE sample data: the auditory responses on the superior temporal gyrus of each hemisphere of sample and fsaverage](/img/manual/auto/mne-inspect/library-dspm.png)
+
+### Search, filters, grid and list
+
+The **Library** entry of the rail opens the filter bar: words to search for in the names and metadata (a channel name
+too), subject, session, task, datatype, kind of file, sampling rate, with or without bad channels, flag and at least
+some stars. The bar over the files shows the filters set as chips and switches between the **Grid** of previews with
+badges and the **List** with a column per field.
+
+![The MEG runs of subject 01 with bad channels](/img/manual/auto/mne-inspect/library-filtered.png)
+
+![The list of the dataset: flag, stars and the metadata of each recording](/img/manual/auto/mne-inspect/library-list.png)
+
+### Flags, stars and notes
+
+A click on the flag of a card picks a recording, rejects it or takes the flag away; a click on a star rates it (a
+click on the last star takes the stars away); the inspector has the flag, 0 to 5 stars and a note of the selected
+file. They are kept in the sidecar file `.mne_inspect.json` in the root of the library - the only file MNE Inspect
+writes; the files of the dataset are never changed:
+
+```json
+{"schema": "mne-cpp.inspect-library/1",
+ "items": {"sub-01/ses-02/meg/sub-01_ses-02_task-audvis_run-01_meg.fif":
+             {"flag": "pick", "rating": 4, "note": "MEG 1332 and EEG 001 noisy in this session",
+              "changed": "2026-12-13T07:30:00.000Z"}}}
+```
+
+An item is the path of the file below the root with `/`; `flag` is `pick`, `reject` or `none`; `rating` 0 to 5; a file
+without flag, stars and note is left out. Keys the file has beside `schema` and `items` are kept when MNE Inspect
+writes it again (through a file beside it that replaces it, so it is never half written). A `.mne_inspect.json` of
+another schema is not overwritten: the library does not open.
+
+### Comparing two recordings
+
+A shift click on a second file compares it with the selected one (`inspect.library.compare`): both previews side by
+side and the metadata row by row, the rows that differ tinted, and the channels bad in one of them only.
+
+![The first run of subject 01 and the second run of subject 02 side by side](/img/manual/auto/mne-inspect/library-compare.png)
+
+### Commands
+
+| Command | Does | Effects |
+|---|---|---|
+| `inspect.library.open` | Opens a folder or BIDS dataset as the library (`{"folder"}`), listed off the window's thread | configure |
+| `inspect.library.close` | Closes the library; the files opened from it stay open | configure |
+| `inspect.library.list` | Filters: `text`, `subject`, `session`, `task`, `datatype`, `kind`, `has_bads`, `sfreq`, `flag`, `min_rating`; returns the files listed | configure |
+| `inspect.library.select` | Shows a file (`{"item"}`) with all its metadata in the inspector | configure |
+| `inspect.library.view` | Opens a file in the viewer, as a double click on it | configure |
+| `inspect.library.compare` | Compares two files (`{"a", "b"}`) | configure |
+| `inspect.library.layout` | `{"mode": "grid"}` or `"list"` | configure |
+| `inspect.library.preview` | Computes the previews of the files listed or named (`{"items"}`), or takes them from the cache | observe |
+| `inspect.library.flag`, `.rate`, `.note` | Flag (`pick`, `reject`, `none`), stars (0 to 5) or note of a file, written to `.mne_inspect.json` | write_file, configure |
+
+A file the library does not have is refused with `unknown_item` and the hint to list the files with
+`inspect.library.list`; a folder that does not exist with `not_found`.
+
+![The library in Dark](/img/manual/auto/mne-inspect/library-dark.png)
+
 ## Read-only
 
 The command registry of MNE Inspect holds only the commands that read or change what is shown (their effects are
 `observe` or `configure`): opening and closing files, the file inspector, the view, picks, undo and redo, the window's
-`ui.*` commands. Everything else is withheld, whoever asks - the palette, the control channel or an agent through
-`mne_mcp` - and answers with a structured error that says where to go:
+`ui.*` commands. The one permission to write is explicit: the library's `inspect.library.flag`, `.rate` and `.note`
+may write files, as they write its sidecar `.mne_inspect.json` and nothing else. Everything else is withheld, whoever
+asks - the palette, the control channel or an agent through `mne_mcp` - and answers with a structured error that says
+where to go:
 
 | Withheld | Error |
 |---|---|
@@ -87,4 +192,7 @@ offers MNE Inspect to agents as the tool `mne_app_inspect`. The workflow scenari
 (`src/tests/workflows`) opens a file of every kind of MNE Analyze's
 [inspect-files scenario](analyze-files.mdx), each within one second (0.03 to 0.5 s on the sample data), drops the
 dSPM of the sample data on the window and checks its peak against MNE-Python (100 ms, left superior temporal gyrus),
-hands the files over and has a write and an analysis command refused.
+hands the files over and has a write and an analysis command refused. The scenario `mne-inspect/library` writes a
+BIDS dataset of three subjects with `mne_raw_to_bids` (`data.prepare`), opens it as the library, checks the metadata
+of a run against mne-bids, filters, flags, rates and notes, compares two runs, views one, and shows the source
+estimates of the sample data on the auditory cortex.

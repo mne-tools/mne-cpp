@@ -196,6 +196,7 @@ const sidebars: SidebarsConfig = {
                                 'manual/tools-convert-ctf-markers',
                                 'manual/tools-epochs2mat',
                                 'manual/tools-mna-bids-converter',
+                                'manual/tools-raw-to-bids',
                                 'manual/tools-convert-lspcov',
                                 'manual/tools-convert-ncov',
                             ],

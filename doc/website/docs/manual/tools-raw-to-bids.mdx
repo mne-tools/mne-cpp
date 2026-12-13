@@ -1,0 +1,66 @@
+---
+title: mne_raw_to_bids
+sidebar_label: mne_raw_to_bids
+---
+
+# mne_raw_to_bids
+
+## Overview
+
+`mne_raw_to_bids` writes a raw recording into a [BIDS](https://bids.neuroimaging.io) dataset with its sidecars, as
+`mne_bids raw_to_bids` of MNE-BIDS does: the data file under `sub-<subject>/[ses-<session>/]<datatype>/`, its
+`*_channels.tsv` (MEG channels typed by their coil: `MEGGRADPLANAR`, `MEGMAG`, ...; the status of the bad channels),
+the datatype's sidecar (`*_meg.json`, `*_eeg.json` or `*_ieeg.json` with the sampling and power line frequency, the
+channel counts and the duration), `*_coordsystem.json` and `*_electrodes.tsv` where there are positions, `*_events.tsv`,
+`participants.tsv` at the root, the session's `*_scans.tsv` with the acquisition time, and
+`dataset_description.json` when it is made. It reads FIFF, EDF, BDF and BrainVision recordings. A FIFF recording can
+be cropped to a part of it and its events found on a stimulus channel, as `mne.find_events` finds them.
+
+The [library of MNE Inspect](inspect.mdx#library) lists such a dataset with the metadata mne-bids reads of it.
+
+## Usage
+
+```bash
+mne_raw_to_bids --raw <file> --bids-root <folder> --subject <label> --task <label> [options]
+```
+
+## Options
+
+| Option | Description |
+|---|---|
+| `--raw <file>` | The recording: `.fif`, `.edf`, `.bdf` or `.vhdr` (required) |
+| `--bids-root <folder>` | The root of the BIDS dataset; made if it does not exist (required) |
+| `--subject <label>` | The subject, without `sub-` (required) |
+| `--task <label>` | The task (required) |
+| `--session <label>` | The session, without `ses-`; none if not given |
+| `--run <index>` | The run; written with two digits (`1` gives `run-01`) |
+| `--acquisition <label>` | The acquisition label |
+| `--datatype <type>` | `meg`, `eeg` or `ieeg`; `meg` for a recording with MEG channels, else `eeg`, if not given |
+| `--line-freq <Hz>` | The power line frequency of the sidecar; the recording's if not given |
+| `--bads <names>` | Channels to mark bad in `channels.tsv` beside those of the recording, separated by commas |
+| `--tmin <s>`, `--tmax <s>` | The part of a FIFF recording to write, seconds from its first sample |
+| `--events <channel>` | A stimulus channel whose events go to `events.tsv`, e.g. `"STI 014"` |
+| `--dataset-name <name>` | The `Name` of `dataset_description.json` when it is made |
+| `--overwrite` | Replace the files of the recording if they exist |
+| `--describe-json` | Describe the tool as JSON for agents (`mne_mcp`) |
+
+The tool prints the data file it wrote and exits with 0, or says what went wrong and exits with 1: a missing required
+option, a recording it cannot read, a crop of a file that is no FIFF or that leaves no sample, a stimulus channel the
+recording does not have, or a recording that exists without `--overwrite`.
+
+## Example
+
+```bash
+# Three runs of the sample data's truncated recording, 5 s each, with their auditory and visual events
+for run in 1 2 3; do
+  mne_raw_to_bids --raw sample_audvis_trunc_raw.fif --bids-root ds --subject 01 --session 01 --task audvis \
+                  --run $run --tmin $(( (run - 1) * 5 )) --tmax $(( run * 5 )) --events "STI 014"
+done
+# An EEG recording of another subject, with the power line frequency the EDF header does not have
+mne_raw_to_bids --raw rest.edf --bids-root ds --subject 02 --task rest --line-freq 50
+```
+
+## See also
+
+- [MNE Inspect](inspect.mdx) - the library of a BIDS dataset
+- [mne_mna_bids_converter](tools-mna-bids-converter.mdx) - between MNA projects and BIDS
