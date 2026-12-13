@@ -273,7 +273,9 @@
                 "actions": [
                     {"run": "analyze.sample.open"},
                     {"wait_for": "estimate"},
-                    {"run": "analyze.covariance.compute", "params": {"measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif", "events": [1, 2, 3, 4], "file": "{tmp}/sample_audvis-cov.fif"}},
+                    {"run": "analyze.covariance.compute", "params": {"measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_filt-0-40_raw.fif", "events": [1], "channels": "meg", "method": ["shrunk", "empirical"], "file": "{tmp}/sample_audvis_filt-0-40-cov.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.evoked.average", "params": {"measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_filt-0-40_raw.fif", "events": [1], "channels": "meg", "comment": "aud_l", "file": "{tmp}/sample_audvis_filt-0-40-ave.fif"}},
                     {"wait_for": "jobs"}
                 ]
             }
@@ -358,7 +360,6 @@
                 "actions": [
                     {"run": "analyze.subject.open", "params": {"subjects_dir": "resources/data/MNE-sample-data/subjects", "subject": "sample"}},
                     {"run": "analyze.file.open", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"}},
-                    {"run": "analyze.file.open", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"}},
                     {"run": "analyze.anatomy.source_space", "params": {"spacing": "oct6", "file": "{tmp}/sample-oct-6-src.fif"}},
                     {"wait_for": "jobs"},
                     {"run": "analyze.anatomy.bem_model", "params": {"model": "three-layer", "file": "{tmp}/sample-5120-5120-5120-bem.fif"}},
@@ -375,9 +376,11 @@
                     {"wait_for": "jobs"},
                     {"run": "analyze.forward.compute", "params": {"source_space": "{tmp}/sample-oct-6-src.fif", "bem_solution": "{tmp}/sample-5120-5120-5120-bem-sol.fif", "measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif", "file": "{tmp}/sample_audvis-meg-eeg-oct-6-fwd.fif"}},
                     {"wait_for": "jobs"},
-                    {"run": "analyze.covariance.compute", "params": {"measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif", "events": [1], "file": "{tmp}/sample_audvis-cov.fif"}},
+                    {"run": "analyze.covariance.compute", "params": {"measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_filt-0-40_raw.fif", "events": [1], "channels": "meg", "method": ["shrunk", "empirical"], "file": "{tmp}/sample_audvis_filt-0-40-cov.fif"}},
                     {"wait_for": "jobs"},
-                    {"run": "analyze.inverse.make", "params": {"forward": "{tmp}/sample_audvis-meg-eeg-oct-6-fwd.fif", "covariance": "{tmp}/sample_audvis-cov.fif", "measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif", "file": "{tmp}/sample_audvis-meg-eeg-oct-6-inv.fif"}},
+                    {"run": "analyze.evoked.average", "params": {"measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_filt-0-40_raw.fif", "events": [1], "channels": "meg", "comment": "aud_l", "file": "{tmp}/sample_audvis_filt-0-40-ave.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.inverse.make", "params": {"forward": "{tmp}/sample_audvis-meg-eeg-oct-6-fwd.fif", "covariance": "{tmp}/sample_audvis_filt-0-40-cov.fif", "measurement": "{tmp}/sample_audvis_filt-0-40-ave.fif", "file": "{tmp}/sample_audvis-meg-eeg-oct-6-inv.fif"}},
                     {"wait_for": "jobs"},
                     {"run": "analyze.results.apply_inverse", "params": {"method": "dSPM"}},
                     {"wait_for": "estimate"}
@@ -393,7 +396,6 @@
                 "actions": [
                     {"run": "analyze.subject.open", "params": {"subjects_dir": "resources/data/MNE-sample-data/subjects", "subject": "sample"}},
                     {"run": "analyze.file.open", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif"}},
-                    {"run": "analyze.file.open", "params": {"file": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"}},
                     {"run": "analyze.anatomy.source_space", "params": {"spacing": "oct6", "file": "{tmp}/sample-oct-6-src.fif"}},
                     {"wait_for": "jobs"},
                     {"run": "analyze.anatomy.bem_model", "params": {"model": "three-layer", "file": "{tmp}/sample-5120-5120-5120-bem.fif"}},
@@ -410,9 +412,11 @@
                     {"wait_for": "jobs"},
                     {"run": "analyze.forward.compute", "params": {"source_space": "{tmp}/sample-oct-6-src.fif", "bem_solution": "{tmp}/sample-5120-5120-5120-bem-sol.fif", "measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif", "file": "{tmp}/sample_audvis-meg-eeg-oct-6-fwd.fif"}},
                     {"wait_for": "jobs"},
-                    {"run": "analyze.covariance.compute", "params": {"measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif", "events": [1], "file": "{tmp}/sample_audvis-cov.fif"}},
+                    {"run": "analyze.covariance.compute", "params": {"measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_filt-0-40_raw.fif", "events": [1], "channels": "meg", "method": ["shrunk", "empirical"], "file": "{tmp}/sample_audvis_filt-0-40-cov.fif"}},
                     {"wait_for": "jobs"},
-                    {"run": "analyze.inverse.make", "params": {"forward": "{tmp}/sample_audvis-meg-eeg-oct-6-fwd.fif", "covariance": "{tmp}/sample_audvis-cov.fif", "measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif", "file": "{tmp}/sample_audvis-meg-eeg-oct-6-inv.fif"}},
+                    {"run": "analyze.evoked.average", "params": {"measurement": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_filt-0-40_raw.fif", "events": [1], "channels": "meg", "comment": "aud_l", "file": "{tmp}/sample_audvis_filt-0-40-ave.fif"}},
+                    {"wait_for": "jobs"},
+                    {"run": "analyze.inverse.make", "params": {"forward": "{tmp}/sample_audvis-meg-eeg-oct-6-fwd.fif", "covariance": "{tmp}/sample_audvis_filt-0-40-cov.fif", "measurement": "{tmp}/sample_audvis_filt-0-40-ave.fif", "file": "{tmp}/sample_audvis-meg-eeg-oct-6-inv.fif"}},
                     {"wait_for": "jobs"},
                     {"run": "analyze.results.apply_inverse", "params": {"method": "dSPM"}},
                     {"wait_for": "estimate"}

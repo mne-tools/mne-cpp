@@ -34,7 +34,7 @@ walk-through takes about 80 s on a laptop, most of it the morph.
 |---|---|---|---|
 | The subject | **File › Open Subject**, `analyze.subject.open` with `subjects_dir` `MNE-sample-data/subjects` and `subject` `sample` | `subjects_dir`, `subject="sample"` | `SUBJECTS_DIR`, `SUBJECT` |
 | The recording | **File › Open File**, `analyze.file.open` of `sample_audvis_raw.fif` | `mne.io.read_raw_fif` | `mne_browse_raw` |
-| The evoked responses | `analyze.file.open` of `sample_audvis-ave.fif` | `mne.read_evokeds(..., baseline=(None, 0))` | `mne_process_raw --ave` |
+| The recording of the tutorial | `sample_audvis_filt-0-40_raw.fif` (0 to 40 Hz, 150 Hz), read by the Covariance step | `mne.io.read_raw_fif` | |
 
 The scenario writes every file it makes to its output folder: the defaults of the steps write into the subject's `bem`
 folder and next to the measurement, as MNE-Python's and MNE-C's tools do.
@@ -84,13 +84,17 @@ gives the same transform. The estimates below show what this does to the source 
 | Step | MNE Analyze | MNE-Python | MNE-C |
 |---|---|---|---|
 | Forward | `analyze.forward.compute` with the computed source space, three-layer BEM solution and the alignment, mindist 5 mm | `mne.make_forward_solution(info, coreg.trans, src, bem, meg=True, eeg=True, mindist=5.0)` | [`mne_do_forward_solution --mindist 5`](tools-forward-solution.mdx) |
-| Noise covariance | `analyze.covariance.compute`, events `[1]`, -0.2 to 0 s, epochs to 0.5 s | `mne.compute_covariance(mne.Epochs(raw, events, 1, -0.2, 0.5, baseline=(None, 0), reject=..., proj=True), tmax=0.0, method="empirical")`, `mne.cov.regularize(cov, info, mag=0.1, grad=0.1, eeg=0.1, rank="full")` | [`mne_process_raw --cov`](tools-process-raw.mdx) |
-| Inverse operator | `analyze.inverse.make`, loose 0.2, depth 0.8, for the evoked responses | `mne.minimum_norm.make_inverse_operator(evoked.info, fwd, cov, loose=0.2, depth=0.8)` | [`mne_do_inverse_operator --loose 0.2 --depth`](tools-inverse-operator.mdx) |
+| Noise covariance | `analyze.covariance.compute` of `sample_audvis_filt-0-40_raw.fif`, events `[1]`, -0.2 to 0 s, epochs to 0.5 s, channels `meg`, method `["shrunk", "empirical"]` | `epochs = mne.Epochs(raw, events, dict(aud_l=1), -0.2, 0.5, proj=True, picks=("meg", "eog"), baseline=(None, 0), reject=...)`; `mne.compute_covariance(epochs, tmax=0.0, method=["shrunk", "empirical"], rank=None)` | [`mne_process_raw --cov`](tools-process-raw.mdx) |
+| Evoked response | `analyze.evoked.average` of the same epochs, channels `meg` | `evoked = epochs.average().pick("meg")` | [`mne_process_raw --ave`](tools-process-raw.mdx) |
+| Inverse operator | `analyze.inverse.make`, loose 0.2, depth 0.8, for the evoked response | `mne.minimum_norm.make_inverse_operator(evoked.info, fwd, noise_cov, loose=0.2, depth=0.8)` | [`mne_do_inverse_operator --loose 0.2 --depth`](tools-inverse-operator.mdx) |
 
-The epochs reject grad 4000e-13 T/m, mag 4e-12 T and EOG 150e-6 V peak to peak, as the tutorial. The tutorial estimates
-the covariance with `method=["shrunk", "empirical"]` and the cookbook with `method="auto"`; MNE Analyze computes the
-empirical covariance regularised as MNE-C does (`mne.cov.regularize`), so the oracle does the same. The evoked responses
-are those of `sample_audvis-ave.fif` ('Left Auditory', 55 averages), not `epochs.average()`.
+The epochs reject grad 4000e-13 T/m, mag 4e-12 T and EOG 150e-6 V peak to peak, as the tutorial; 55 of the 72 left-ear
+tones remain. The covariance step tries both estimators of the tutorial, scores each by its log-likelihood on unseen
+data in a 3-fold cross-validation and keeps the better one, `shrunk` (MNE Analyze -1466.6, MNE-Python -1468.5; `empirical`
+-1574.6 in both); the result and the step show both scores. The shrunk covariance is not regularised again. The evoked
+response is the average of the same 55 epochs over the 306 MEG channels; the inverse operator is made for its channels
+(the 305 good MEG channels), as the tutorial's. The cookbook's `method="auto"` adds `diagonal_fixed` and keeps `shrunk`
+too.
 
 ## Results, labels, morph and movie
 
@@ -109,6 +113,12 @@ undo brings the surface back with the estimate.
 ## Parity with MNE-Python
 
 MNE Analyze against MNE-Python 1.11 (numpy 2.2, scipy 1.15) on the same files; the replay fails beyond the tolerance.
+Up to the covariance every value is MNE-Python's to rounding. MNE-Python's shrunk covariance depends on the basis its
+LAPACK picks for the subspace of the rank of the projected data (305 MEG channels, three projectors, rank 302): it
+shrinks the basis vectors by channel type as their positions say, and that basis is arbitrary - with scipy's other
+LAPACK driver MNE-Python's own shrunk covariance moves by 0.8 %. MNE Analyze picks the basis Eigen's eigensolver gives
+and lands within 2.4 % of it (equal to 10⁻¹¹ on data of full rank, `test_stats_covariance_estimation`); what is computed
+from the covariance inherits that, and the estimates still peak on the same sources.
 
 | Step | Value | MNE Analyze | MNE-Python | Difference | Tolerance |
 |---|---|---|---|---|---|
@@ -124,16 +134,18 @@ MNE Analyze against MNE-Python 1.11 (numpy 2.2, scipy 1.15) on the same files; t
 | | distances to the scalp: mean, median, max | 2.0029, 1.7746, 6.3676 mm | the same | < 10⁻⁸ relative | 10⁻⁶ |
 | Forward | MEG and EEG channels; sources (omitted) | 306, 60; 3732 (366), 3766 (332) | the same | equal | equal |
 | | Frobenius norm of the MEG and EEG gain | 0.0866484, 72973.51 | 0.0866485, 72973.46 | 7·10⁻⁷ | 10⁻⁴ |
-| Covariance | epochs, channels, nfree | 55, 364, 6654 | the same | equal | equal |
-| | mean variance of grad, mag, EEG | | | < 2·10⁻⁹ relative | 10⁻⁵ |
-| Inverse | channels, sources | 364, 7498 | the same | equal | equal |
-| | five largest singular values | 5.65832, 4.23361, 4.15874, 3.97622, 3.90698 | the same | 6·10⁻⁷ | 10⁻⁵ |
-| dSPM | peak: vertex, label, time, value | lh 76683, transversetemporal, 99.9 ms, 17.6326 | the same | 1.3·10⁻⁶ | 10⁻⁴ |
-| sLORETA | peak | lh 74333, superiortemporal, 103.2 ms, 5.93579 | the same | 2·10⁻⁷ | 10⁻⁴ |
-| eLORETA | peak | lh 74333, superiortemporal, 103.2 ms, 4.5582·10⁻¹⁰ | the same | 5·10⁻⁷ | 10⁻³ |
-| MNE | peak | lh 61817, bankssts, 104.9 ms, 5.9459·10⁻¹⁰ | the same | 2.8·10⁻⁶ | 10⁻⁴ |
-| Labels | peak sample and value of 4 labels in 4 modes | | | samples equal, values 1.4·10⁻⁵ | 10⁻⁴ |
-| Morph | peak on fsaverage: vertex, label, value | lh 3695, transversetemporal, 14.7559 | the same | 10⁻⁷ | 10⁻⁴ |
+| Covariance | epochs, channels, nfree, method kept | 55, 305, 1704, shrunk | the same | equal | equal |
+| | log-likelihood of shrunk and empirical | -1466.59, -1574.6078 | -1468.46, -1574.6078 | 1.3·10⁻³, < 10⁻⁹ | 5·10⁻³, 10⁻⁶ |
+| | mean variance of grad, mag | | | 2.3·10⁻², 3.6·10⁻³ relative | 5·10⁻² |
+| Evoked response | epochs averaged, channels, samples | 55, 306, 106 | the same | equal (data 3·10⁻⁸) | equal |
+| Inverse | channels, sources | 305, 7498 | the same | equal | equal |
+| | five largest singular values | 4.38155, 4.32058, 4.05585, 3.83644, 3.63913 | 4.38379, 4.31489, 4.03832, 3.83083, 3.62824 | 4.3·10⁻³ | 2·10⁻² |
+| dSPM | peak: vertex, label, time, value | lh 70819, superiortemporal, 106.6 ms, 28.649 | lh 70819, superiortemporal, 106.6 ms, 29.193 | 1.9·10⁻² | 5·10⁻² |
+| sLORETA | peak | lh 74333, superiortemporal, 106.6 ms, 8.3314 | lh 74333, 8.5005 | 2.0·10⁻² | 5·10⁻² |
+| eLORETA | peak | lh 74333, superiortemporal, 106.6 ms, 4.6344·10⁻¹⁰ | lh 74333, 4.6449·10⁻¹⁰ | 2.3·10⁻³ | 5·10⁻² |
+| MNE | peak | lh 70838, bankssts, 106.6 ms, 6.3066·10⁻¹⁰ | lh 70838, 6.3432·10⁻¹⁰ | 5.8·10⁻³ | 5·10⁻² |
+| Labels | peak sample and value of 4 labels in 4 modes | | | 15 samples equal, 1 a sample earlier; values 2.5·10⁻² | one sample, 5·10⁻² |
+| Morph | peak on fsaverage: vertex, label, value | lh 7670, transversetemporal, 25.219 | lh 7670, transversetemporal, 25.604 | 1.5·10⁻² | 5·10⁻² |
 | | peak positions (all estimates) | | | < 4·10⁻⁶ mm | 0.01 mm |
 
 ## Where the response lands
@@ -143,21 +155,22 @@ peaks in MNE-Python:
 
 | Method | Peak (MRI surface RAS) | Left hemisphere | Right hemisphere at that time |
 |---|---|---|---|
-| dSPM | (-39.5, -16.2, 35.1) mm at 99.9 ms | 17.63, transversetemporal (Heschl's gyrus) | 11.00, transversetemporal |
-| sLORETA | (-57.5, -18.4, 30.4) mm at 103.2 ms | 5.94, superiortemporal | 3.03, supramarginal |
-| eLORETA | (-57.5, -18.4, 30.4) mm at 103.2 ms | 4.56·10⁻¹⁰, superiortemporal | 2.08·10⁻¹⁰, superiortemporal |
-| MNE | (-56.4, -28.1, 23.9) mm at 104.9 ms | 5.95·10⁻¹⁰, bankssts | 2.52·10⁻¹⁰, superiortemporal |
+| dSPM | (-42.7, -20.7, 29.9) mm at 106.6 ms | 28.65 (MNE-Python 29.19), superiortemporal, next to Heschl's gyrus | 15.28, supramarginal |
+| sLORETA | (-57.5, -18.4, 30.4) mm at 106.6 ms | 8.33 (8.50), superiortemporal | 5.46, supramarginal |
+| eLORETA | (-57.5, -18.4, 30.4) mm at 106.6 ms | 4.63·10⁻¹⁰ (4.64·10⁻¹⁰), superiortemporal | 2.52·10⁻¹⁰, supramarginal |
+| MNE | (-58.4, -20.7, 28.7) mm at 106.6 ms | 6.31·10⁻¹⁰ (6.34·10⁻¹⁰), bankssts | 3.05·10⁻¹⁰, supramarginal |
 
-The responses are bilateral; with MEG and EEG the left hemisphere's is the larger one, in MNE-Python too. The dipole fits
-of the [Dipoles](analyze.mdx#dipoles) step find the strongest dipole on the right, contralateral, superior temporal
-gyrus; the tutorial with MEG alone shows the dSPM of the right hemisphere. The label time courses show the N100 in all
-four labels, largest in transversetemporal-lh (pca_flip -11.8 at 98 ms) and superiortemporal-lh, and the morphed dSPM
-peaks on fsaverage's left transverse temporal gyrus at (-40.0, -25.2, 7.3) mm.
+The values of the right hemisphere are MNE-Python's. The responses are bilateral; with MEG alone, as the tutorial, the
+left hemisphere's is the larger one, in MNE-Python too. The dipole fits of the [Dipoles](analyze.mdx#dipoles) step find
+the strongest dipole on the right, contralateral, superior temporal gyrus; the tutorial shows the dSPM of the right
+hemisphere. The label time courses show the N100 in all four labels, earlier on the right (87 ms) than on the left (100
+to 107 ms), largest in transversetemporal-lh (pca_flip -20.9 at 100 ms in MNE-Python) and superiortemporal-lh, and the
+morphed dSPM peaks on fsaverage's left transverse temporal gyrus at (-40.9, -24.3, 5.4) mm at 100 ms.
 
-With the shipped transform instead of the tutorial's fit (as in [Inverse](analyze.mdx#inverse)) the dSPM peaks at lh
-vertex 66907 on the superior temporal gyrus at (-40.9, -24.5, 31.6) mm and 103 ms with 16.46: the 11.6° turn of the
-alignment moves the peak by 9 mm along the superior temporal plane, from one auditory label to the next. Check the
-alignment before the forward model: where the digitized nasion and the LPA and RPA land is the first sign of a turn.
+With the shipped transform instead of the tutorial's fit (as in [Inverse](analyze.mdx#inverse)) MNE-Python's dSPM of
+the MEG peaks on the same source, lh 70819, with 30.45: the 11.6° turn of the alignment about the left-right axis
+changes the MEG estimate little. Check the alignment before the forward model anyway: where the digitized nasion and the
+LPA and RPA land is the first sign of a turn.
 
 ## Migration notes
 
@@ -167,4 +180,8 @@ alignment before the forward model: where the digitized nasion and the LPA and R
   steps before it.
 - MNE Analyze 2.x had no anatomy, alignment, forward or inverse steps: it showed results computed elsewhere. MNE Align
   2.x aligned by hand; its automated fit is now the tutorial's (`analyze.coreg.fit_icp`).
-- The covariance methods `shrunk`, `auto` and `factor_analysis` of `mne.compute_covariance` are not in MNE Analyze yet.
+- Every method of `mne.compute_covariance` is in MNE Analyze (`analyze.covariance.compute`, **Method**), with
+  MNE-Python's cross-validated choice among several; `pca` and `factor_analysis` are fitted exactly, as scikit-learn's
+  `svd_solver="full"` and `svd_method="lapack"`, where MNE-Python's defaults use randomized SVDs for large data.
+- The evoked response comes from the epochs of the raw data (`analyze.evoked.average`), as `epochs.average()`; an
+  averaged file (`sample_audvis-ave.fif`) can still be opened instead.

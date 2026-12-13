@@ -338,15 +338,34 @@ For the MNE sample data (`sample_audvis_raw.fif`, `sample-oct-6-src.fif`, the 51
 
 The **Covariance** step computes the noise covariance (`analyze.covariance.compute`, a job) of the pre-stimulus part of
 epochs, as `mne.compute_covariance(mne.Epochs(raw, events, event_id, tmin=-0.2, tmax=0.5, baseline=(None, 0),
-reject=dict(grad=4000e-13, mag=4e-12, eog=150e-6), proj=True), tmax=0, method="empirical")`, or of a whole empty-room
-recording, as `mne.compute_raw_covariance(raw, tstep=0.2, reject)`; it regularises it as `mne.cov.regularize(cov, info,
-mag=0.1, grad=0.1, eeg=0.1, proj=True)` unless **Regularize** is off, writes `<stem>-cov.fif` and opens it.
+reject=dict(grad=4000e-13, mag=4e-12, eog=150e-6), proj=True), tmax=0, method, rank)`, or of a whole empty-room
+recording, as `mne.compute_raw_covariance(raw, tstep=0.2, reject, method, rank)`, of the MEG and EEG channels or of one
+of them (**Channels**, as the tutorial's `picks=("meg", "eog")`), writes `<stem>-cov.fif` and opens it.
+
+**Method** is that of `mne.compute_covariance`: `empirical` (its default and this one's) is the sample covariance,
+regularised as `mne.cov.regularize(cov, info, mag=0.1, grad=0.1, eeg=0.1, proj=True)` as MNE-C does unless
+**Regularize** is off; `diagonal_fixed`, `shrinkage`, `shrunk`, `ledoit_wolf`, `oas`, `pca` and `factor_analysis`
+regularise themselves. With several methods (the tutorial's `["shrunk", "empirical"]`) or `auto` (`shrunk`,
+`diagonal_fixed`, `empirical`) each is scored by its log-likelihood on unseen data in a 3-fold cross-validation and the
+best is kept, as MNE-Python does; the step shows which and the scores of all, the result lists them with the shrinkage
+chosen per channel type and the rank of the data (estimated from the data by default, as `rank=None`; `info` and
+`full` as MNE-Python's). `pca` and `factor_analysis` need rank `full`, as in MNE-Python.
+
+The step also averages the epochs into an evoked response (`analyze.evoked.average`, a job), as
+`mne.Epochs(...).average()` with the tutorial's `.pick("meg")` when **Channels** is `meg`, writes `<stem>-ave.fif` and
+opens it for the Inverse step.
 
 ![The Covariance step](/img/manual/auto/mne-analyze/step-covariance.png)
 
 For events 1 to 4 of the sample data MNE Analyze keeps the same 234 of 289 epochs as MNE-Python (nfree 28313); the 364
 channels of the regularised covariance equal MNE-Python's to 4·10⁻⁹, and the empty-room covariance of
-`ernoise_raw.fif` (305 channels, nfree 65999) to 5·10⁻⁹.
+`ernoise_raw.fif` (305 channels, nfree 65999) to 5·10⁻⁹. On the tutorial's epochs (`sample_audvis_filt-0-40_raw.fif`,
+the left-ear tones, MEG) it keeps `shrunk` as MNE-Python does, with a log-likelihood of -1466.6 against MNE-Python's
+-1468.5 and -1574.6 for `empirical` in both; the evoked response equals `epochs.average()` to 3·10⁻⁸. Where the
+projectors reduce the rank of the data, MNE-Python fits `shrunk`, `ledoit_wolf`, `oas` and `diagonal_fixed` on an
+arbitrary basis of the subspace that its LAPACK chooses, which changes them by about 1 % (two of its LAPACK drivers give
+shrunk covariances 0.8 % apart); MNE Analyze's are within 2.4 % of MNE-Python's there and equal to 10⁻¹¹ on data of full
+rank, the empirical covariance always (`test_stats_covariance_estimation`).
 
 ## Inverse
 
@@ -527,7 +546,8 @@ headless.
 | `analyze.coreg.nudge`, `.trans`, `.reset` | Moves and turns the transform; takes a `-trans.fif`, also before digitized points are loaded; resets it (all undoable) |
 | `analyze.coreg.save`, `.fiducials.save`, `.status` | Writes the `-trans.fif` and the MRI fiducials; the transform with the distances of the points to the scalp |
 | `analyze.forward.compute`, `.status` | Computes the forward solution (a job); what the step would use |
-| `analyze.covariance.compute` | Computes the noise covariance of epochs or empty-room data, regularised (a job) |
+| `analyze.covariance.compute` | Computes the noise covariance of epochs or empty-room data with the methods of `mne.compute_covariance`, the best by cross-validation (a job) |
+| `analyze.evoked.average` | Averages the epochs of raw data around events into an evoked response, as `Epochs.average()` (a job) |
 | `analyze.inverse.make` | Makes the inverse operator (a job) |
 | `app.jobs`, `app.job`, `app.cancel` | The jobs and their progress; waits for one (`wait_s`); cancels one |
 | `analyze.results.apply_inverse`, `analyze.results.peak` | Computes a source estimate (norm or normal, undoable); where it is largest |
