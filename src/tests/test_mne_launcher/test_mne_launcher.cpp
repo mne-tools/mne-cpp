@@ -428,14 +428,24 @@ void TestMneLauncher::installsTheBuildsToolsFromAGeneratedManifest()
                        inScratch);
     MNE_VERIFY2(made.ok(), made.std_err.c_str());
 
-    // mne_launcher installs the tools with the runtime and the installed copy runs
+    // A shared build has a runtime, its libraries, that the tools depend on; a static build has none
+    const JSONDocument catalog = JSONDocument::from_json(read_text_file(dir.path() / "repo" / "manifest.json").value_or(std::string()));
+    std::vector<std::string> published;
+    for (const JSONValue& component : catalog["components"].to_array()) {
+        published.push_back(component["id"].to_std_string());
+    }
+    const bool shared = !std::filesystem::is_empty(stagedLibraries, ec);
+    MNE_COMPARE(std::ranges::find(published, "runtime") != published.end(), shared);
+    MNE_COMPARE(published.size(), shared ? std::size_t{3} : std::size_t{2});
+
+    // mne_launcher installs the tools (with the runtime of a shared build) and the installed copy runs
     const std::vector<std::pair<std::string, std::string>> environment{{"MNE_CPP_POLICY", utf8_from_path(dir.path() / "policy.json")}};
     const Run installed = run(program("mne_launcher"),
                               {"install", "tools", "launcher", "--yes", "--json", "--channel", "nightly", "--root", utf8_from_path(dir.path() / "prefix"), "--manifest",
                                utf8_from_path(dir.path() / "repo" / "manifest.json")},
                               environment);
     MNE_VERIFY2(installed.exit_code == 0, installed.err.c_str());
-    MNE_COMPARE(installed.json()["installed"].to_array().size(), std::size_t{3});
+    MNE_COMPARE(installed.json()["installed"].to_array().size(), published.size());
     const Run gateway = run(dir.path() / "prefix" / "tools" / "3.0.0-test" / "bin" / program("mne_mcp").filename(), {"--version"}, {});
     MNE_VERIFY2(gateway.exit_code == 0 && gateway.out.starts_with("mne_mcp "), gateway.err.c_str());
     const std::filesystem::path copy = dir.path() / "prefix" / "launcher" / "3.0.0-test" / "bin" / program("mne_launcher").filename();
