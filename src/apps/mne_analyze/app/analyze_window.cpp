@@ -17,6 +17,7 @@
 #include "analyze_window.h"
 #include <analyze_anatomy.h>
 #include <analyze_command_line.h>
+#include <analyze_inverse.h>
 #include <analyze_results.h>
 
 #include <mne/base/base.h>
@@ -106,7 +107,7 @@ std::vector<StepLayout> viewer_layouts()
 std::vector<std::string> job_steps(std::string_view command)
 {
     static const std::vector<std::pair<std::string_view, std::vector<std::string>>> steps = {
-        {"analyze.anatomy.", {"anatomy"}}, {"analyze.coreg.", {"alignment"}}, {"analyze.forward.", {"forward"}}, {"analyze.covariance.", {"covariance"}}, {"analyze.inverse.", {"inverse"}}, {"analyze.results.", {"results", "inverse"}}, {"analyze.labels.", {"labels"}}, {"analyze.morph.", {"morph"}}, {"analyze.movie.", {"movie"}}, {"analyze.dipoles.", {"dipoles"}}};
+        {"analyze.anatomy.", {"anatomy"}}, {"analyze.coreg.", {"alignment"}}, {"analyze.forward.", {"forward"}}, {"analyze.covariance.", {"covariance"}}, {"analyze.evoked.", {"covariance"}}, {"analyze.inverse.", {"inverse"}}, {"analyze.results.", {"results", "inverse"}}, {"analyze.labels.", {"labels"}}, {"analyze.morph.", {"morph"}}, {"analyze.movie.", {"movie"}}, {"analyze.dipoles.", {"dipoles"}}};
     for (const auto& [prefix, of] : steps) {
         if (command.starts_with(prefix)) {
             return of;
@@ -1464,7 +1465,12 @@ void AnalyzeWindow::build_cookbook_form(const std::string& step)
         const AnalyzeSession::File* raw = m_session.latest(AnalyzeFileKind::Raw);
         info("covariance.raw", "Raw data", raw ? utf8_from_path(raw->content->path.filename()) : std::string(), "None: open the raw data or an empty-room recording", "Inputs");
         const AnalyzeSession::File* cov = m_session.latest(AnalyzeFileKind::Covariance);
+        // The estimator the last computation kept and the log-likelihood of each method tried
+        info("covariance.estimator", "Estimator", m_lastCovariance ? analyze_covariance_summary(JSONValue(*m_lastCovariance)) : std::string(), "None computed here yet", "Compute");
         add_command_controls(form, "analyze.covariance.compute", "Compute", cov ? std::format("{} ({})", utf8_from_path(cov->content->path.filename()), cov->id) : std::string(),
+                             raw != nullptr);
+        const AnalyzeSession::File* evoked = m_session.latest(AnalyzeFileKind::Evoked);
+        add_command_controls(form, "analyze.evoked.average", "Evoked response", evoked ? std::format("{} ({})", utf8_from_path(evoked->content->path.filename()), evoked->id) : std::string(),
                              raw != nullptr);
     } else if (step == "inverse") {
         title = "Inverse operator";
@@ -1799,6 +1805,9 @@ void AnalyzeWindow::on_job(const JobStatus& job)
     m_job = job;
     for (const std::string& step : job_steps(job.command)) {
         m_stepJobs[step] = job;
+    }
+    if (job.command == "analyze.covariance.compute" && job.state == JobState::Done) {
+        m_lastCovariance = job.result.to_object(JSONObject());
     }
     if (ended) {
         // A command that computed in the background (no job command) reports its error to whoever started it

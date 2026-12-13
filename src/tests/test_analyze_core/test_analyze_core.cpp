@@ -1042,6 +1042,15 @@ void test_results_names()
     CHECK((samples == std::vector<Eigen::Index>{15, 17, 19, 21, 23, 25}));
     CHECK(analyze_movie_samples(times, 0.0, 0.02, 0.001).size() == 3);
     CHECK(analyze_movie_samples(times, 1.0, 2.0, 0.1).empty() && analyze_movie_samples(times, 0.2, 0.1, 0.01).empty());
+    // What estimated the covariance: the method kept, its log-likelihood and those of the others
+    const JSONValue chosen(JSONObject{{"method", "shrunk"},
+                                      {"loglik", -1466.59},
+                                      {"regularized", false},
+                                      {"estimators", JSONArray{JSONObject{{"method", "shrunk"}, {"loglik", -1466.59}}, JSONObject{{"method", "empirical"}, {"loglik", -1574.61}}}}});
+    CHECK(analyze_covariance_summary(chosen) == "shrunk, log-likelihood -1466.6 (empirical -1574.6)");
+    const JSONValue regularised(JSONObject{{"method", "empirical"}, {"loglik", nullptr}, {"regularized", JSONObject{{"mag", 0.1}}}});
+    CHECK(analyze_covariance_summary(regularised) == "empirical, regularised");
+    CHECK(analyze_covariance_summary(JSONValue(JSONObject{})).empty());
 }
 
 } // namespace

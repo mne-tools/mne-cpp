@@ -271,6 +271,7 @@ private:
     std::unique_ptr<viz::FormView> m_stepFormView;
     std::shared_ptr<bool> m_alive = std::make_shared<bool>(true); /**< Tells the frames of a movie job whether the window is still there. */
     std::optional<JSONObject> m_lastMovie;
+    std::optional<JSONObject> m_lastCovariance; /**< The result of the last analyze.covariance.compute, for its estimator. */
     std::string m_pickFiducial;
     std::optional<viz::JobStatus> m_job;
     std::map<std::string, viz::JobStatus> m_stepJobs;

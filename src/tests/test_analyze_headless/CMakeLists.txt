@@ -31,6 +31,7 @@ mne_add_test(${PROJECT_NAME}
         MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-meg-eeg-inv.fif
         MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif
         MNE-sample-data/MEG/sample/sample_audvis_raw.fif
+        MNE-sample-data/MEG/sample/sample_audvis_filt-0-40_raw.fif
         MNE-sample-data/subjects/sample/mri/orig.mgz
         MNE-sample-data/subjects/sample/mri/transforms/talairach.xfm
         MNE-sample-data/subjects/sample/surf/lh.inflated
@@ -54,7 +55,8 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ANALYZE_EXECUTABLE="$<TAR
                                                    ANATOMY_ORACLE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../test_fwd_anatomy_setup/data/anatomy_oracle.json"
                                                    COREG_ORACLE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../test_fwd_head_to_mri_fit/data/coreg_oracle.json"
                                                    COOKBOOK_ORACLE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../test_analyze_core/data/cookbook_oracle.json"
-                                                   FORWARD_ORACLE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../test_fwd_sample_forward/data/forward_oracle.json")
+                                                   FORWARD_ORACLE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../test_fwd_sample_forward/data/forward_oracle.json"
+                                                   COVARIANCE_ORACLE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../test_stats_covariance_estimation/data/covariance_oracle.json")
 # The test starts the application headless
 add_dependencies(${PROJECT_NAME} mne_analyze)
 

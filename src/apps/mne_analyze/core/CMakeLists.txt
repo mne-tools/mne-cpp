@@ -51,6 +51,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_mna
     mne_inv
     mne_dsp
+    mne_stats
     mne_fwd
     mne_fs
     mne_mri

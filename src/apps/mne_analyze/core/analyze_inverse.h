@@ -14,6 +14,12 @@
 #define MNE_ANALYZE_INVERSE_H
 
 //=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include <mne/base/base.h>
+
+//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -72,6 +78,18 @@ std::filesystem::path analyze_forward_file(const std::filesystem::path& measurem
  * @since 3.0.0
  */
 std::filesystem::path analyze_inverse_file(const std::filesystem::path& forward, bool fixed);
+
+//=============================================================================================================
+/**
+ * @param[in] result    The result of analyze.covariance.compute.
+ *
+ * @return What estimated the covariance, for the Covariance step: the method kept and, when several were tried,
+ *         its cross-validated log-likelihood and those of the others, e.g. "shrunk, log-likelihood -1466.6
+ *         (empirical -1574.6)"; ", regularised" when the empirical covariance was regularised; empty without a method.
+ *
+ * @since 3.0.0
+ */
+std::string analyze_covariance_summary(const JSONValue& result);
 
 } // namespace mne
 

@@ -7,8 +7,9 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    The Forward, Covariance and Inverse steps of MNE Analyze: the analyze.forward.*, analyze.covariance.* and
- *           analyze.inverse.* commands on ForwardSolver, the raw processing of mne_dsp and InverseOperator.
+ * @brief    The Forward, Covariance and Inverse steps of MNE Analyze: the analyze.forward.*, analyze.covariance.*,
+ *           analyze.evoked.* and analyze.inverse.* commands on ForwardSolver, the raw processing of mne_dsp, the
+ *           covariance estimators of mne_stats and InverseOperator.
  */
 
 //=============================================================================================================
@@ -26,6 +27,7 @@
 #include <mne/fwd/fwd.h>
 #include <mne/inv/inv.h>
 #include <mne/io/io.h>
+#include <mne/stats/stats.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -182,6 +184,137 @@ JSONObject covariance_json(const Covariance& cov)
                       {"projs", projs}};
 }
 
+/** The names of the methods of mne.compute_covariance and "auto". */
+const std::vector<std::string>& covariance_method_names()
+{
+    static const std::vector<std::string> names{"empirical", "diagonal_fixed", "shrinkage", "shrunk", "ledoit_wolf", "oas", "pca", "factor_analysis", "auto"};
+    return names;
+}
+
+/** @return The estimators of the parameters method, rank, mag, grad and eeg of analyze.covariance.compute. */
+std::expected<CovarianceEstimation, CommandError> estimation_of(const JSONObject& params)
+{
+    CovarianceEstimation estimation;
+    const std::string rank = params["rank"].to_std_string().empty() ? std::string("data") : params["rank"].to_std_string();
+    if (rank == "info") {
+        estimation.rank.kind = CovarianceRank::Kind::Info;
+    } else if (rank == "full") {
+        estimation.rank.kind = CovarianceRank::Kind::Full;
+    } else if (rank != "data") {
+        return std::unexpected(CommandError{"invalid_params", std::format("unknown rank '{}'", rank), "data, info or full"});
+    }
+    std::vector<std::string> names;
+    if (params["method"].is_array()) {
+        const JSONArray given = params["method"].to_array(JSONArray());
+        for (std::size_t i = 0; i < given.size(); ++i) {
+            names.push_back(given.at(i).to_std_string());
+        }
+    } else if (!params["method"].to_std_string().empty()) {
+        names.push_back(params["method"].to_std_string());
+    }
+    if (names.empty()) {
+        names.emplace_back("empirical");
+    }
+    estimation.methods.clear();
+    for (const std::string& name : names) {
+        if (name == "auto" && names.size() == 1) {
+            estimation.methods = auto_covariance_methods(estimation.rank);
+        } else if (const std::optional<CovarianceMethod> method = covariance_method_of(name); method && !std::ranges::contains(estimation.methods, *method)) {
+            estimation.methods.push_back(*method);
+        } else if (!method) {
+            return std::unexpected(CommandError{"invalid_params", std::format("unknown covariance method '{}'", name), "auto alone, or a list of empirical, diagonal_fixed, "
+                                                                                                                       "shrinkage, shrunk, ledoit_wolf, oas, pca, factor_analysis"});
+        }
+    }
+    for (const CovarianceMethod method : estimation.methods) {
+        if ((method == CovarianceMethod::Pca || method == CovarianceMethod::FactorAnalysis) && estimation.rank.kind != CovarianceRank::Kind::Full) {
+            return std::unexpected(CommandError{"invalid_params", std::format("{} needs rank full", covariance_method_name(method)), "set rank to full"});
+        }
+    }
+    estimation.params.diagonal_fixed = {{"mag", params["mag"].to_double(0.1)}, {"grad", params["grad"].to_double(0.1)}, {"eeg", params["eeg"].to_double(0.1)}};
+    return estimation;
+}
+
+/** @return @p value as a JSON number, null for none. */
+JSONValue number_or_null(const std::optional<double>& value)
+{
+    if (value) {
+        return JSONValue(*value);
+    }
+    return JSONValue(nullptr);
+}
+
+/** @return {"method", "loglik", "shrinkage", "n_components"} of each estimate, best first. */
+JSONArray estimators_json(const std::vector<CovarianceEstimate>& estimates)
+{
+    JSONArray out;
+    for (const CovarianceEstimate& estimate : estimates) {
+        JSONObject one;
+        one.insert("method", std::string(covariance_method_name(estimate.method)));
+        one.insert("loglik", number_or_null(estimate.loglik));
+        if (!estimate.shrinkage.empty()) {
+            JSONObject shrinkage;
+            for (const auto& [type, value] : estimate.shrinkage) {
+                shrinkage.insert(type, value);
+            }
+            one.insert("shrinkage", shrinkage);
+        }
+        if (estimate.best_n_components > 0) {
+            one.insert("n_components", estimate.best_n_components);
+        }
+        out.append(one);
+    }
+    return out;
+}
+
+/**
+ * Keeps the MEG channels, the EEG channels or both of @p info and the rows of @p data, and every channel that is not
+ * MEG or EEG (EOG for the rejection), as mne.Epochs(picks=("meg", "eog")) does; the projectors that apply to no channel
+ * left go, as MNE-Python drops them.
+ */
+void pick_channel_types(Info& info, Eigen::MatrixXd& data, const std::string& channels)
+{
+    if (channels != "meg" && channels != "eeg") {
+        return;
+    }
+    std::vector<int> keep;
+    for (int k = 0; k < info.nchan; ++k) {
+        const std::int32_t kind = info.chs[static_cast<std::size_t>(k)].kind;
+        if ((kind != FIFFV_MEG_CH || channels == "meg") && (kind != FIFFV_EEG_CH || channels == "eeg")) {
+            keep.push_back(k);
+        }
+    }
+    Eigen::RowVectorXi sel(static_cast<Eigen::Index>(keep.size()));
+    Eigen::MatrixXd picked(sel.size(), data.cols());
+    for (Eigen::Index i = 0; i < sel.size(); ++i) {
+        sel(i) = keep[static_cast<std::size_t>(i)];
+        picked.row(i) = data.row(sel(i));
+    }
+    info = info.pick_info(sel);
+    data = std::move(picked);
+    std::erase_if(info.projs, [&info](const Projection& proj) {
+        return std::ranges::none_of(proj.data.col_names, [&info](const std::string& name) { return has_channel(info.ch_names, name); });
+    });
+}
+
+/** @return The schema of the rank of the covariance. */
+JSONObject rank_property()
+{
+    JSONObject schema =
+        analyze_enum_schema({"data", "info", "full"}, "The rank: estimated from the data (rank=None), the channels less the projectors (info) or all channels (full).", "data");
+    schema.insert("title", "Rank");
+    return schema;
+}
+
+/** @return The schema of the channel types to keep. */
+JSONObject channels_property()
+{
+    JSONObject schema = analyze_enum_schema({"meg+eeg", "meg", "eeg"},
+                                            "The data channels: MEG and EEG, or one of them as mne.Epochs(picks=(\"meg\", \"eog\")); EOG stays for the rejection.", "meg+eeg");
+    schema.insert("title", "Channels");
+    return schema;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -226,6 +359,32 @@ std::filesystem::path mne::analyze_forward_file(const std::filesystem::path& mea
 std::filesystem::path mne::analyze_inverse_file(const std::filesystem::path& forward, bool fixed)
 {
     return forward.parent_path() / path_from_utf8(std::format("{}{}-inv.fif", analyze_fiff_stem(forward), fixed ? "-fixed" : ""));
+}
+
+//=============================================================================================================
+
+std::string mne::analyze_covariance_summary(const JSONValue& result)
+{
+    const std::string method = result["method"].to_std_string();
+    if (method.empty()) {
+        return {};
+    }
+    std::string text = method;
+    if (result["loglik"].is_number()) {
+        text += std::format(", log-likelihood {:.1f}", result["loglik"].to_double());
+        std::string others;
+        const JSONArray estimators = result["estimators"].to_array(JSONArray());
+        for (std::size_t i = 1; i < estimators.size(); ++i) {
+            others += std::format("{}{} {:.1f}", others.empty() ? "" : ", ", estimators.at(i)["method"].to_std_string(), estimators.at(i)["loglik"].to_double());
+        }
+        if (!others.empty()) {
+            text += " (" + others + ")";
+        }
+    }
+    if (result["regularized"].is_object()) {
+        text += ", regularised";
+    }
+    return text;
 }
 
 //=============================================================================================================
@@ -428,9 +587,13 @@ void AnalyzeCommands::register_inverse_commands()
     covariance.menu_path = "Covariance/Compute Noise Covariance\xE2\x80\xA6";
     covariance.description =
         "Computes the noise covariance of raw data as MNE-Python does: from the pre-stimulus part of epochs (source 'epochs': "
-        "mne.compute_covariance(mne.Epochs(raw, events, ids, tmin, epoch_tmax, baseline=(None, 0), reject, proj=True), tmax=tmax, method='empirical')) or "
-        "from all of an empty-room recording (source 'raw': mne.compute_raw_covariance(raw, tstep, reject)), over the good MEG and EEG channels; "
-        "regularised as mne.cov.regularize(cov, info, mag, grad, eeg, proj=True) unless regularize is off. Writes it next to the data (<stem>-cov.fif) and opens it.";
+        "mne.compute_covariance(mne.Epochs(raw, events, ids, tmin, epoch_tmax, baseline=(None, 0), reject, proj=True), tmax=tmax, method, rank)) or "
+        "from all of an empty-room recording (source 'raw': mne.compute_raw_covariance(raw, tstep, reject, method, rank)), over the good MEG and EEG "
+        "channels or one of them. The method is mne.compute_covariance's: 'empirical' (its default and this one's) is the sample covariance, "
+        "regularised as mne.cov.regularize(cov, info, mag, grad, eeg, proj=True) as MNE-C does unless regularize is off; 'shrunk', 'ledoit_wolf', 'oas', "
+        "'diagonal_fixed', 'shrinkage', 'pca' and 'factor_analysis' regularise themselves and are not regularised again; with several methods (the "
+        "tutorial's ['shrunk', 'empirical']) or 'auto' (shrunk, diagonal_fixed, empirical) the one of the best cross-validated log-likelihood is kept. "
+        "Writes it next to the data (<stem>-cov.fif) and opens it.";
     covariance.params = analyze_object_schema(
         JSONObject{{"measurement", analyze_file_property("Raw data", "An opened file's id or a raw FIFF; empty for the raw data opened last.")},
                    {"source", analyze_enum_schema({"epochs", "raw"}, "epochs: the pre-stimulus part of epochs around events; raw: all of the data (empty room).", "epochs")},
@@ -440,16 +603,28 @@ void AnalyzeCommands::register_inverse_commands()
                    {"epoch_tmax", analyze_number_property("Epoch end", "End of the epochs, s; the rejection looks at the whole epoch.", 0.5, -5.0, 5.0, "s")},
                    {"tstep", analyze_number_property("Segment", "Length of the segments of raw data, s.", 0.2, 0.01, 10.0, "s")},
                    {"reject", limits_property("Reject", "Peak-to-peak limits by channel type (T/m, T, V); empty for grad 4000e-13, mag 4e-12, eog 150e-6.")},
-                   {"regularize", analyze_bool_property("Regularize", "Add a part of the mean variance of each channel type to its diagonal.", true)},
-                   {"mag", analyze_number_property("Magnetometers", "Regularisation of the magnetometers.", 0.1, 0.0, 1.0)},
-                   {"grad", analyze_number_property("Gradiometers", "Regularisation of the gradiometers.", 0.1, 0.0, 1.0)},
-                   {"eeg", analyze_number_property("EEG", "Regularisation of the EEG channels.", 0.1, 0.0, 1.0)},
+                   {"channels", channels_property()},
+                   {"method",
+                    JSONObject{{"type", "array"},
+                               {"title", "Method"},
+                               {"items", analyze_enum_schema(covariance_method_names(), "A method of mne.compute_covariance, or auto alone.")},
+                               {"default", JSONArray{"empirical"}},
+                               {"description", "The estimator: empirical (MNE-Python's default), or several to choose from by their cross-validated log-likelihood, "
+                                               "e.g. shrunk and empirical as the tutorial, or auto; pca and factor_analysis need rank full."}}},
+                   {"rank", rank_property()},
+                   {"regularize", analyze_bool_property("Regularize", "Add a part of the mean variance of each channel type to the diagonal of an empirical covariance.", true)},
+                   {"mag", analyze_number_property("Magnetometers", "Regularisation of the magnetometers (regularize and diagonal_fixed).", 0.1, 0.0, 1.0)},
+                   {"grad", analyze_number_property("Gradiometers", "Regularisation of the gradiometers (regularize and diagonal_fixed).", 0.1, 0.0, 1.0)},
+                   {"eeg", analyze_number_property("EEG", "Regularisation of the EEG channels (regularize and diagonal_fixed).", 0.1, 0.0, 1.0)},
                    {"file", analyze_file_property("File", "Where to write it; empty for <stem>-cov.fif next to the data.")},
                    {"overwrite", analyze_overwrite_property()}});
     covariance.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"source\", \"epochs\" or \"segments\", \"channels\", "
-                                              "\"meg\", \"eeg\", \"nfree\", \"bads\", \"projs\", \"regularized\", \"diagonal_mean\": {\"grad\", \"mag\", \"eeg\"} (mean noise variance per channel type)}");
+                                              "\"meg\", \"eeg\", \"nfree\", \"bads\", \"projs\", \"method\" (the one kept), \"loglik\" (its cross-validated log-likelihood, null for "
+                                              "one method), \"rank\" (per channel type), \"estimators\": [{\"method\", \"loglik\", \"shrinkage\", \"n_components\"}] best first, "
+                                              "\"regularized\", \"diagonal_mean\": {\"grad\", \"mag\", \"eeg\"} (mean noise variance per channel type)}");
     covariance.effects = EffectConfigure | EffectWriteFile;
     covariance.examples = {JSONObject{{"events", JSONArray{1, 2, 3, 4}}},
+                           JSONObject{{"events", JSONArray{1}}, {"channels", "meg"}, {"method", JSONArray{"shrunk", "empirical"}}},
                            JSONObject{{"measurement", "MEG/sample/ernoise_raw.fif"}, {"source", "raw"}, {"reject", JSONObject{{"grad", 4000e-13}, {"mag", 4e-12}}}}};
     add_job(std::move(covariance), [input, show](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
         const std::optional<InputFile> raw = input(params, "measurement", {AnalyzeFileKind::Raw}, {});
@@ -476,17 +651,25 @@ void AnalyzeCommands::register_inverse_commands()
         }
         const double tstep = params["tstep"].to_double(0.2);
         const std::map<std::string, double> rawReject = limits_of(params["reject"], {{"grad", 4000e-13}, {"mag", 4e-12}});
-        const bool regularize = params["regularize"].to_bool(true);
+        const bool regularizeAsked = params["regularize"].to_bool(true);
         const double mag = params["mag"].to_double(0.1);
         const double grad = params["grad"].to_double(0.1);
         const double eeg = params["eeg"].to_double(0.1);
+        const std::string channels = params["channels"].to_std_string();
+        std::expected<CovarianceEstimation, CommandError> estimators = estimation_of(params);
+        if (!estimators) {
+            return std::unexpected(estimators.error());
+        }
+        // The estimators other than the sample covariance regularise themselves
+        const bool regularize = regularizeAsked && estimators->methods.size() == 1 && estimators->methods.front() == CovarianceMethod::Empirical;
         auto file = analyze_output_file(params, raw->path.parent_path() / path_from_utf8(analyze_fiff_stem(raw->path) + (epochs ? "" : "_raw") + "-cov.fif"));
         if (!file) {
             return std::unexpected(file.error());
         }
         viz::JobPlan plan;
         plan.label = std::format("Computing the noise covariance of {}", utf8_from_path(raw->path.filename()));
-        plan.work = [in = raw->path, out = *file, epochs, ids, parameters, covTmax, tstep, rawReject, regularize, mag, grad, eeg](const viz::JobContext& job) -> Outcome {
+        plan.work = [in = raw->path, out = *file, epochs, ids, parameters, covTmax, tstep, rawReject, regularize, mag, grad, eeg, channels,
+                     estimation = *estimators](const viz::JobContext& job) -> Outcome {
             job.progress(0.02, std::format("Reading {}", utf8_from_path(in.filename())));
             Expected<Raw> read = read_raw(in);
             if (!read) {
@@ -501,8 +684,11 @@ void AnalyzeCommands::register_inverse_commands()
                 return std::unexpected(CommandError{"cancelled", "cancelled", {}});
             }
             Info info = read->info;
+            pick_channel_types(info, data, channels);
             JSONObject result{{"file", utf8_from_path(out)}, {"source", epochs ? "epochs" : "raw"}};
             std::optional<Covariance> cov;
+            std::vector<CovarianceEstimate> estimates;
+            std::optional<Error> failed;
             if (epochs) {
                 job.progress(0.5, "Finding the events and cutting the epochs");
                 const std::string stim = default_stim_channel(info);
@@ -526,7 +712,14 @@ void AnalyzeCommands::register_inverse_commands()
                     proj.active = true;
                 }
                 int used = 0;
-                cov = epochs_covariance(data, info, read->first_samp, found->events, use, parameters, ssp_projector(info), {}, std::nullopt, covTmax, &used);
+                job.progress(0.6, "Estimating the covariance");
+                Expected<Covariance> computed = epochs_covariance(data, info, read->first_samp, found->events, use, parameters, ssp_projector(info), {}, std::nullopt, covTmax,
+                                                                  &estimation, &used, &estimates);
+                if (computed) {
+                    cov = std::move(*computed);
+                } else {
+                    failed = computed.error();
+                }
                 result.insert("epochs", used);
                 JSONArray usedIds;
                 for (const int id : use) {
@@ -536,7 +729,12 @@ void AnalyzeCommands::register_inverse_commands()
             } else {
                 job.progress(0.5, "Computing the covariance of the segments");
                 int segments = 0;
-                cov = raw_covariance(data, info, read->first_samp, 0.0, std::nullopt, tstep, rawReject, {}, {}, &segments);
+                Expected<Covariance> computed = raw_covariance(data, info, read->first_samp, 0.0, std::nullopt, tstep, rawReject, {}, {}, &estimation, &segments, &estimates);
+                if (computed) {
+                    cov = std::move(*computed);
+                } else {
+                    failed = computed.error();
+                }
                 if (cov) {
                     // As mne.compute_raw_covariance: the projectors of the recording are kept, not applied
                     for (Projection& proj : cov->projs) {
@@ -546,7 +744,20 @@ void AnalyzeCommands::register_inverse_commands()
                 result.insert("segments", segments);
             }
             if (!cov) {
+                if (failed && failed->code == ErrorCode::InvalidArgument) {
+                    return std::unexpected(analyze_error_of(*failed));
+                }
                 return std::unexpected(CommandError{"not_found", "no good epoch or segment to compute the covariance from", "relax the rejection limits or choose other events"});
+            }
+            result.insert("method", cov->method);
+            result.insert("loglik", number_or_null(cov->loglik));
+            result.insert("estimators", estimators_json(estimates));
+            if (!estimates.empty()) {
+                JSONObject rank;
+                for (const auto& [type, value] : estimates.front().rank) {
+                    rank.insert(type, value);
+                }
+                result.insert("rank", rank);
             }
             if (regularize) {
                 job.progress(0.85, "Regularising");
@@ -562,6 +773,150 @@ void AnalyzeCommands::register_inverse_commands()
             }
             result.insert("diagonal_mean", diagonal_mean_json(*cov, info));
             return JSONValue(result);
+        };
+        plan.finish = [show](const JSONValue& result) -> Outcome {
+            JSONObject json = result.to_object(JSONObject());
+            show(path_from_utf8(json["file"].to_std_string()), "covariance", json);
+            return JSONValue(json);
+        };
+        return plan;
+    });
+
+    //=========================================================================================================
+    // Evoked response
+    //=========================================================================================================
+
+    CommandEntry average;
+    average.id = "analyze.evoked.average";
+    average.label = "Average the epochs";
+    average.group = "Covariance";
+    average.menu_path = "Covariance/Average the Epochs\xE2\x80\xA6";
+    average.description =
+        "Cuts epochs of raw data around events and averages them as MNE-Python does: mne.Epochs(raw, events, ids, tmin, tmax, baseline=(None, 0), "
+        "reject, proj=True).average() over the data channels (the bad ones too), of the MEG and EEG channels or of one of them as the tutorial's "
+        "epochs.average().pick(\"meg\"). Writes the evoked response next to the data (<stem>-ave.fif) and opens it: the inverse is applied to it.";
+    average.params = analyze_object_schema(
+        JSONObject{{"measurement", analyze_file_property("Raw data", "An opened file's id or a raw FIFF; empty for the raw data opened last.")},
+                   {"events", JSONObject{{"type", "array"}, {"title", "Events"}, {"items", JSONObject{{"type", "integer"}}}, {"description", "The event ids of the epochs; empty for every id."}}},
+                   {"tmin", analyze_number_property("Start", "Start of the epochs, s.", -0.2, -5.0, 0.0, "s")},
+                   {"tmax", analyze_number_property("End", "End of the epochs, s.", 0.5, 0.0, 5.0, "s")},
+                   {"baseline", analyze_bool_property("Baseline", "Subtract the mean from the start of the epoch to 0 s, as baseline=(None, 0).", true)},
+                   {"reject", limits_property("Reject", "Peak-to-peak limits by channel type (T/m, T, V); empty for grad 4000e-13, mag 4e-12, eog 150e-6.")},
+                   {"channels", channels_property()},
+                   {"comment", JSONObject{{"type", "string"}, {"title", "Name"}, {"default", ""}, {"description", "The name of the response; empty for the event ids."}}},
+                   {"file", analyze_file_property("File", "Where to write it; empty for <stem>-ave.fif next to the data.")},
+                   {"overwrite", analyze_overwrite_property()}});
+    average.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"file\", \"id\", \"events\", \"comment\", \"nave\" (epochs averaged), "
+                                           "\"dropped\" (epochs rejected or outside the data), \"channels\": {\"meg\", \"eeg\"}, \"tmin\", \"tmax\", \"samples\"}");
+    average.effects = EffectConfigure | EffectWriteFile;
+    average.examples = {JSONObject{{"events", JSONArray{1}}}, JSONObject{{"events", JSONArray{1}}, {"channels", "meg"}, {"comment", "aud_l"}}};
+    add_job(std::move(average), [input, show](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        const std::optional<InputFile> raw = input(params, "measurement", {AnalyzeFileKind::Raw}, {});
+        if (!raw) {
+            return std::unexpected(CommandError{"not_found", "no raw data", "open the raw data first"});
+        }
+        std::vector<int> ids;
+        const JSONArray given = params["events"].to_array(JSONArray());
+        for (std::size_t i = 0; i < given.size(); ++i) {
+            ids.push_back(static_cast<int>(given.at(i).to_integer()));
+        }
+        EpochParameters parameters;
+        parameters.tmin = params["tmin"].to_double(-0.2);
+        parameters.tmax = params["tmax"].to_double(0.5);
+        parameters.baseline = params["baseline"].to_bool(true);
+        parameters.baseline_min = std::nullopt;
+        parameters.baseline_max = 0.0;
+        parameters.reject = limits_of(params["reject"], parameters.reject);
+        parameters.proj = true;
+        const std::string channels = params["channels"].to_std_string();
+        const std::string comment = params["comment"].to_std_string();
+        auto file = analyze_output_file(params, raw->path.parent_path() / path_from_utf8(analyze_fiff_stem(raw->path) + "-ave.fif"));
+        if (!file) {
+            return std::unexpected(file.error());
+        }
+        viz::JobPlan plan;
+        plan.label = std::format("Averaging the epochs of {}", utf8_from_path(raw->path.filename()));
+        plan.work = [in = raw->path, out = *file, ids, parameters, channels, comment](const viz::JobContext& job) -> Outcome {
+            job.progress(0.02, std::format("Reading {}", utf8_from_path(in.filename())));
+            Expected<Raw> read = read_raw(in);
+            if (!read) {
+                return std::unexpected(analyze_error_of(read.error()));
+            }
+            Eigen::MatrixXd data;
+            Eigen::MatrixXd times;
+            if (read->last_samp < read->first_samp || !read->read_raw_segment(data, times, read->first_samp, read->last_samp)) {
+                return std::unexpected(CommandError{"failed", std::format("the data of {} cannot be read", utf8_from_path(in.filename())), {}});
+            }
+            if (job.cancelled()) {
+                return std::unexpected(CommandError{"cancelled", "cancelled", {}});
+            }
+            const std::string stim = default_stim_channel(read->info);
+            if (stim.empty()) {
+                return std::unexpected(CommandError{"not_found", std::format("{} has no stimulus channel", utf8_from_path(in.filename())), {}});
+            }
+            job.progress(0.5, "Finding the events and cutting the epochs");
+            Expected<Events> found = Events::find_events(*read, stim);
+            if (!found) {
+                return std::unexpected(analyze_error_of(found.error()));
+            }
+            Info info = read->info;
+            pick_channel_types(info, data, channels);
+            std::vector<int> use = ids;
+            if (use.empty()) {
+                std::set<int> all;
+                for (Eigen::Index k = 0; k < found->events.rows(); ++k) {
+                    all.insert(found->events(k, 2));
+                }
+                use.assign(all.begin(), all.end());
+            }
+            // As mne.Epochs(proj=True): the projectors of the recording are applied
+            for (Projection& proj : info.projs) {
+                proj.active = true;
+            }
+            const Eigen::MatrixXd projector = ssp_projector(info);
+            EpochGroup epochs;
+            std::string name;
+            for (const int id : use) {
+                EpochGroup one = cut_epochs(data, info, read->first_samp, found->events, id, parameters, projector);
+                if (epochs.sum.size() == 0) {
+                    epochs = std::move(one);
+                } else {
+                    epochs.sum += one.sum;
+                    epochs.events.insert(epochs.events.end(), one.events.begin(), one.events.end());
+                    epochs.dropped.insert(epochs.dropped.end(), one.dropped.begin(), one.dropped.end());
+                }
+                name += (name.empty() ? "" : " + ") + std::to_string(id);
+            }
+            if (epochs.events.empty()) {
+                return std::unexpected(CommandError{"not_found", "no good epoch to average", "relax the rejection limits or choose other events"});
+            }
+            const Evoked evoked = average_epochs(epochs, info, parameters, comment.empty() ? name : comment);
+            job.progress(0.95, std::format("Writing {}", utf8_from_path(out.filename())));
+            EvokedSet set;
+            set.info = evoked.info;
+            set.evoked.push_back(evoked);
+            if (Expected<void> written = write_evokeds(out, set); !written) {
+                return std::unexpected(analyze_error_of(written.error()));
+            }
+            int meg = 0;
+            int eeg = 0;
+            for (const ChannelInfo& ch : evoked.info.chs) {
+                meg += ch.kind == FIFFV_MEG_CH ? 1 : 0;
+                eeg += ch.kind == FIFFV_EEG_CH ? 1 : 0;
+            }
+            JSONArray usedIds;
+            for (const int id : use) {
+                usedIds.append(id);
+            }
+            return JSONValue(JSONObject{{"file", utf8_from_path(out)},
+                                        {"events", usedIds},
+                                        {"comment", evoked.comment},
+                                        {"nave", evoked.nave},
+                                        {"dropped", static_cast<std::int64_t>(epochs.dropped.size())},
+                                        {"channels", JSONObject{{"meg", meg}, {"eeg", eeg}}},
+                                        {"tmin", static_cast<double>(evoked.times(0))},
+                                        {"tmax", static_cast<double>(evoked.times(evoked.times.size() - 1))},
+                                        {"samples", static_cast<std::int64_t>(evoked.times.size())}});
         };
         plan.finish = [show](const JSONValue& result) -> Outcome {
             JSONObject json = result.to_object(JSONObject());

@@ -34,6 +34,7 @@
 #include <mne/fwd/surface/head_to_mri_fit.h>
 #include <mne/inv/source_estimate.h>
 #include <mne/io/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
@@ -445,6 +446,84 @@ void check_covariance(const char* name, const std::filesystem::path& file, const
     CHECK(worst < 1e-6 && worstRow < 1e-6);
 }
 
+/**
+ * The covariance estimators of the tutorial and the evoked response from the epochs of the raw data over the control
+ * channel, against MNE-Python (covariance_oracle.json of test_stats_covariance_estimation, generated with
+ * mne.compute_covariance(method=["shrunk", "empirical"]) and epochs.average().pick("meg")).
+ */
+void check_estimators(ControlClient& client, const std::filesystem::path& sample, const std::filesystem::path& dir)
+{
+    const JSONDocument oracle = read_json(COVARIANCE_ORACLE_FILE);
+    const std::string raw = utf8_from_path(sample / "MEG" / "sample" / "sample_audvis_filt-0-40_raw.fif");
+
+    // The tutorial's covariance: MEG, the left-ear tones, ["shrunk", "empirical"], kept as estimated (no regularisation)
+    const JSONValue covariance = run_job(client, "analyze.covariance.compute",
+                                         JSONObject{{"measurement", raw},
+                                                    {"events", JSONArray{1}},
+                                                    {"channels", "meg"},
+                                                    {"method", JSONArray{"shrunk", "empirical"}},
+                                                    {"file", utf8_from_path(dir / "tutorial-cov.fif")}});
+    CHECK(covariance["state"].to_std_string() == "done");
+    const JSONValue result = covariance["result"];
+    const JSONArray want = oracle["cases"]["tutorial"]["estimates"].to_array();
+    const JSONArray estimators = result["estimators"].to_array(JSONArray());
+    std::printf("covariance estimators: %s %.4f, %s %.4f (MNE-Python %s %.4f, %s %.4f)\n", result["method"].to_std_string().c_str(), result["loglik"].to_double(),
+                estimators.size() > 1 ? estimators.at(1)["method"].to_std_string().c_str() : "", estimators.size() > 1 ? estimators.at(1)["loglik"].to_double() : 0.0,
+                want.at(0)["method"].to_std_string().c_str(), want.at(0)["loglik"].to_double(), want.at(1)["method"].to_std_string().c_str(), want.at(1)["loglik"].to_double());
+    CHECK(result["epochs"].to_integer() == oracle["cases"]["tutorial"]["epochs"].to_integer());
+    CHECK(result["channels"].to_integer() == want.at(0)["channels"].to_integer() && result["eeg"].to_integer() == 0);
+    CHECK(result["method"].to_std_string() == want.at(0)["method"].to_std_string());
+    CHECK(result["regularized"].is_bool() && !result["regularized"].to_bool());
+    CHECK(result["rank"]["meg"].to_integer() == 302);
+    CHECK(estimators.size() == 2);
+    for (std::size_t e = 0; e < estimators.size() && e < want.size(); ++e) {
+        CHECK(estimators.at(e)["method"].to_std_string() == want.at(e)["method"].to_std_string());
+        CHECK(near(estimators.at(e)["loglik"].to_double(), want.at(e)["loglik"].to_double(), 0.01 * std::abs(want.at(e)["loglik"].to_double())));
+    }
+    CHECK(estimators.at(0)["shrinkage"]["mag"].is_number() && estimators.at(0)["shrinkage"]["grad"].is_number());
+
+    // pca needs rank "full"; an unknown method is refused
+    const CommandOutcome pca = client.call("analyze.covariance.compute", JSONObject{{"measurement", raw}, {"method", JSONArray{"pca"}}}, 60s);
+    CHECK(!pca && pca.error().code == "invalid_params");
+    const CommandOutcome unknown = client.call("analyze.covariance.compute", JSONObject{{"measurement", raw}, {"method", "best"}, {"rank", "full"}}, 60s);
+    CHECK(!unknown && unknown.error().code == "invalid_params");
+    const CommandOutcome rank = client.call("analyze.covariance.compute", JSONObject{{"measurement", raw}, {"rank", "half"}}, 60s);
+    CHECK(!rank && rank.error().code == "invalid_params");
+
+    // An event that never occurs leaves no epoch to average
+    const JSONValue none = run_job(client, "analyze.evoked.average", JSONObject{{"measurement", raw}, {"events", JSONArray{999}}, {"file", utf8_from_path(dir / "none-ave.fif")}});
+    CHECK(none["state"].to_std_string() == "failed" && none["error"]["code"].to_std_string() == "not_found");
+
+    // The evoked response of the tutorial: epochs.average().pick("meg")
+    const std::filesystem::path aveFile = dir / "tutorial-ave.fif";
+    const JSONValue average = run_job(client, "analyze.evoked.average",
+                                      JSONObject{{"measurement", raw}, {"events", JSONArray{1}}, {"channels", "meg"}, {"comment", "aud_l"}, {"file", utf8_from_path(aveFile)}});
+    CHECK(average["state"].to_std_string() == "done");
+    const JSONValue& wantEvoked = oracle["evoked"];
+    CHECK(average["result"]["nave"].to_integer() == wantEvoked["nave"].to_integer());
+    CHECK(average["result"]["channels"]["meg"].to_integer() == wantEvoked["channels"].to_integer() && average["result"]["channels"]["eeg"].to_integer() == 0);
+    CHECK(average["result"]["samples"].to_integer() == wantEvoked["samples"].to_integer());
+    const Expected<Evoked> evoked = read_evoked(aveFile, 0);
+    CHECK(evoked.has_value());
+    if (evoked) {
+        CHECK(evoked->comment == wantEvoked["comment"].to_std_string());
+        CHECK(evoked->nave == wantEvoked["nave"].to_integer());
+        const std::vector<double> rms = doubles_of(wantEvoked["rms"]);
+        const std::vector<double> gfp = doubles_of(wantEvoked["gfp"]);
+        double worst = 0.0;
+        for (Eigen::Index r = 0; r < evoked->data.rows() && static_cast<std::size_t>(r) < rms.size(); ++r) {
+            worst = std::max(worst, std::abs(std::sqrt(evoked->data.row(r).squaredNorm() / static_cast<double>(evoked->data.cols())) - rms[static_cast<std::size_t>(r)]) / rms[static_cast<std::size_t>(r)]);
+        }
+        for (Eigen::Index t = 0; t < evoked->data.cols() && static_cast<std::size_t>(t) < gfp.size(); ++t) {
+            worst = std::max(worst, std::abs(std::sqrt(evoked->data.col(t).squaredNorm() / static_cast<double>(evoked->data.rows())) - gfp[static_cast<std::size_t>(t)]) / gfp[static_cast<std::size_t>(t)]);
+        }
+        std::printf("evoked from the epochs: %lld channels x %lld samples, nave %d, RMS per channel and time to %.1e of MNE-Python's\n", static_cast<long long>(evoked->data.rows()),
+                    static_cast<long long>(evoked->data.cols()), evoked->nave, worst);
+        CHECK(static_cast<std::size_t>(evoked->data.rows()) == rms.size() && static_cast<std::size_t>(evoked->data.cols()) == gfp.size());
+        CHECK(worst < 1e-5);
+    }
+}
+
 /** The Forward, Covariance, Inverse, Results, Labels and Morph steps over the control channel against MNE-Python (cookbook_oracle.json). */
 void check_cookbook(ControlClient& client, const std::filesystem::path& sample, const std::filesystem::path& dir, const std::filesystem::path& shots)
 {
@@ -764,6 +843,7 @@ int main()
     check_anatomy(client, dir.path(), shots);
     check_coreg(client, sample, dir.path(), shots);
     check_cookbook(client, sample, dir.path(), shots);
+    check_estimators(client, sample, dir.path());
 
     // app.quit ends the process
     CHECK(!call(client, "app.quit").is_null());
