@@ -14,8 +14,10 @@
 #      catalogue in src/libs/mne/acq/stream_error.cpp (T2.6).
 #   3. Quality page matches doc/release/v<version>/*.json.
 #   4. Screenshots: every manifest shot present and valid (validate_screenshots.py).
-#   5. Docusaurus build: broken links, anchors and images fail it.
-#   6. Version routing of the built site for the requested channel.
+#   5. Static images: every image committed under doc/website/static is referenced
+#      (check_static_images.py).
+#   6. Docusaurus build: broken links, anchors and images fail it.
+#   7. Version routing of the built site for the requested channel.
 #
 # Usage (from any directory):
 #   doc/check-docs.sh --channel dev|stable [--screenshots <dir>] [--example-figures <dir>] [--skip-site]
@@ -25,7 +27,7 @@
 #   --example-figures <dir>  results of scripts/doxy2mdx/run_examples.py --check, one directory
 #                            per example (the `example-figures` artifact in CI); without it the
 #                            built examples in out/Release/examples are run first
-#   --skip-site              stop after step 4 (no Node.js needed)
+#   --skip-site              stop after step 5 (no Node.js needed)
 #
 # Exit codes: 0 all checks passed, 1 a check failed, 2 usage or setup error.
 
@@ -45,7 +47,7 @@ while [ $# -gt 0 ]; do
     --screenshots) SCREENSHOTS="${2:-}"; shift 2 ;;
     --example-figures) EXAMPLE_FIGURES="${2:-}"; shift 2 ;;
     --skip-site) BUILD_SITE=false; shift ;;
-    -h|--help) sed -n '5,30p' "$0"; exit 0 ;;
+    -h|--help) sed -n '5,32p' "$0"; exit 0 ;;
     *) echo "error: unknown argument '$1'" >&2; exit 2 ;;
   esac
 done
@@ -79,6 +81,9 @@ python3 scripts/quality/render_quality_pages.py --check
 
 step "Screenshots"
 python3 scripts/quality/validate_screenshots.py --images "$SCREENSHOTS"
+
+step "Static images"
+python3 scripts/quality/check_static_images.py
 
 if ! $BUILD_SITE; then
   echo "PASS: documentation checks (site build skipped)."

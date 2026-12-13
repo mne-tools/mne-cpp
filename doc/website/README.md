@@ -96,8 +96,10 @@ MNE Analyze exposes its window through the static library `mne_analyze_app`.
 
 `doc/check-docs.sh --channel dev|stable` runs every documentation check in
 order: API docs without Doxygen warnings and with current generated pages,
-the `@snippet` contract, the quality page, the screenshots, the Docusaurus
-build (broken links, anchors and images fail it) and the version routing.
+the `@snippet` contract, the quality page, the screenshots, the images
+committed under `static/` (one that nothing references fails
+`scripts/quality/check_static_images.py`), the Docusaurus build (broken links,
+anchors and images fail it) and the version routing.
 `--skip-site` stops before the Node.js build. It needs Doxygen 1.16.1 and the
 screenshots (`cmake --build <build_dir> --target doc-shots`).
 
