@@ -140,6 +140,12 @@ It names the application, the data and the MNE-Python oracles, and ordered steps
 }
 ```
 
+Data a scenario writes itself comes from `data.prepare`: tools of MNE-CPP (`{"tool": "mne_raw_to_bids", ...}`) or
+scripts of the repository (`{"script": "scripts/release/make_manifest.py", "args": ["demo", "--out", "${out}/channels"]}`,
+the signed local channel of `mne-launcher/install-and-update`) run before the steps. `application.environment` gives
+the application environment variables, since `mne_mcp` starts it with its own arguments (MNE Launcher's
+`MNE_LAUNCHER_ROOT` and `MNE_CPP_POLICY` keep it in the scenario's folder on that channel).
+
 The schema is `src/tests/workflows/scenario.schema.json`; the Quality job checks every scenario with
 `python3 scripts/quality/validate_workflow_scenarios.py` (schema, oracle references, placeholders, goals in user
 words). With the registries of the built applications it also checks the commands and their parameters:
