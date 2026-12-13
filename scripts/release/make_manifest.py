@@ -190,6 +190,8 @@ def _entries(stage: Path, relative: str):
 
 def write_archive(stage: Path, files: list[str], archive: Path, mtime: int) -> None:
     """A reproducible .tar.gz of *files* (and the folders' content) relative to *stage*."""
+    # Resolved, so that a link inside a stage reached through a link (macOS: /var -> /private/var) counts as inside
+    stage = stage.resolve()
     members: dict[str, tuple[Path, bool]] = {}
     for relative in files:
         for name, path, link in _entries(stage, relative):
