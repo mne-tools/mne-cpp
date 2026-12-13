@@ -130,7 +130,9 @@ std::optional<std::tm> localTm(std::int64_t secs)
     const auto time = static_cast<std::time_t>(secs);
     std::tm tm{};
 #ifdef _WIN32
-    if (localtime_s(&tm, &time) != 0) {
+    // Windows has no local time before 1970: localtime_s() would not fail but call the invalid parameter handler,
+    // which ends the process
+    if (secs < 0 || localtime_s(&tm, &time) != 0) {
         return std::nullopt;
     }
 #else

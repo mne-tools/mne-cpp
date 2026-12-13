@@ -76,7 +76,8 @@ static std::string textDate(std::time_t timeVal)
     static constexpr std::array<const char*, 12> months = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
     struct tm timeBuf;
 #ifdef _WIN32
-    const struct tm* ltime = (localtime_s(&timeBuf, &timeVal) == 0) ? &timeBuf : nullptr;
+    // (before 1970 localtime_s() calls the invalid parameter handler, which ends the process)
+    const struct tm* ltime = (timeVal >= 0 && localtime_s(&timeBuf, &timeVal) == 0) ? &timeBuf : nullptr;
 #else
     const struct tm* ltime = localtime_r(&timeVal, &timeBuf);
 #endif
@@ -139,7 +140,7 @@ void MNEFiffContents::print_file_id(std::FILE* out, const FIFFTag& tag)
     //
     struct tm timeBuf;
 #ifdef _WIN32
-    ltime = (localtime_s(&timeBuf, &time_val) == 0) ? &timeBuf : nullptr;
+    ltime = (time_val >= 0 && localtime_s(&timeBuf, &time_val) == 0) ? &timeBuf : nullptr;
 #else
     ltime = localtime_r(&time_val, &timeBuf);
 #endif

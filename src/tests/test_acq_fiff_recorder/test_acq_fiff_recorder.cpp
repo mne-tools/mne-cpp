@@ -951,9 +951,9 @@ void TestFIFFRecorder::recordsBids()
     const auto files = splitRecorder->files();
     MNE_VERIFY(files.size() >= 2);
     MNE_COMPARE(slashes(files[0]),
-                splitRoot + std::string("/sub-02/meg/sub-02_task-rest_run-01_split-01_meg.fif"));
+                slashes(splitRoot + std::string("/sub-02/meg/sub-02_task-rest_run-01_split-01_meg.fif")));
     MNE_COMPARE(slashes(files[1]),
-                splitRoot + std::string("/sub-02/meg/sub-02_task-rest_run-01_split-02_meg.fif"));
+                slashes(splitRoot + std::string("/sub-02/meg/sub-02_task-rest_run-01_split-02_meg.fif")));
     MNE_VERIFY(!std::filesystem::exists(mne::path_from_utf8(splitRoot + std::string("/sub-02/meg/sub-02_task-rest_run-01_meg.fif"))));
 }
 

@@ -160,7 +160,9 @@ std::tm localTime(std::int64_t secs)
     const auto time = static_cast<std::time_t>(secs);
     std::tm tm{};
 #ifdef _WIN32
-    localtime_s(&tm, &time);
+    // localtime_s() ends the process for a time before 1970 (the invalid parameter handler); such a time stays 1970
+    const std::time_t valid = time < 0 ? 0 : time;
+    localtime_s(&tm, &valid);
 #else
     localtime_r(&time, &tm);
 #endif

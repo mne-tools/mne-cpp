@@ -342,7 +342,7 @@ void TestInspectProfile::handover()
     MNE_COMPARE((*described)["launched"].to_bool(true), false);
     MNE_VERIFY((*described)["pid"].is_null());
     MNE_COMPARE((*described)["arguments"].to_array().size(), std::size_t(1));
-    MNE_COMPARE((*described)["arguments"][0].to_std_string(), utf8_from_path(raw));
+    MNE_VERIFY(path_from_utf8((*described)["arguments"][0].to_std_string()) == raw); // Windows may join with either separator
 
     // A program that is not installed beside MNE Inspect is said so
     MNE_COMPARE(inspect_handover("mne_analyze", session, m_dir.path() / "nowhere").error().code, std::string("not_installed"));

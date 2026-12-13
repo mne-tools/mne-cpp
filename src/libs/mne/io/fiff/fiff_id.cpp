@@ -206,7 +206,8 @@ std::string FIFFId::to_string() const
     // spells it localtime_s and reverses the argument order.
     struct tm ltime{};
 #ifdef _WIN32
-    const bool bTimeValid = (localtime_s(&ltime, &secs) == 0);
+    // (before 1970 localtime_s() calls the invalid parameter handler, which ends the process)
+    const bool bTimeValid = secs >= 0 && localtime_s(&ltime, &secs) == 0;
 #else
     const bool bTimeValid = (localtime_r(&secs, &ltime) != nullptr);
 #endif
