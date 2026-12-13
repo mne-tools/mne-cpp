@@ -50,6 +50,7 @@ const sidebars: SidebarsConfig = {
                     label: 'Applications',
                     items: [
                         'manual/app-window',
+                        'manual/launcher',
                         {
                             type: 'category',
                             label: 'MNE Scan',
@@ -257,6 +258,7 @@ const sidebars: SidebarsConfig = {
             items: [
                 'development/library-architecture',
                 'development/automation-architecture',
+                'development/launcher',
             ],
         },
         {

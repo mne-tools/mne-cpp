@@ -1,0 +1,207 @@
+---
+title: MNE Launcher (Design)
+sidebar_label: MNE Launcher
+---
+
+# MNE Launcher (Design)
+
+:::info Status
+Decision D63, TASK 28 of the 3.0 plan. In place: the core (T28.1, `mne_engine`, `<mne/engine/launcher/...>`) and
+`mne_launcher` without a window (T28.2, [manual](../manual/launcher.mdx)). To come: the window on the shared frame
+(T28.3), the background process with the MCP gateway (T28.4), the native packages and the publishing of the
+manifests (T28.5) and the catalog on the website (T28.6).
+:::
+
+MNE Launcher replaces the Qt Installer Framework: one small, Qt-free program installs, updates and opens every part
+of MNE-CPP from a signed manifest per channel. The applications share the MNE-CPP runtime, so they are components of
+one manifest rather than native packages each; native packages install the launcher (and, for offline and managed
+installs, the whole suite), and the launcher adopts what they installed.
+
+## Where the code is
+
+| Part | Where | Why |
+|---|---|---|
+| Ed25519, SHA-512, tar.gz extraction, the list of running processes | `mne_base` (`ed25519.h`, `sha512.h`, `tar_archive.h`, `process.h`) | Foundation pieces without dependencies; `mne_base` already has SHA-256 and links zlib. No crypto library existed in MNE-CPP, so Ed25519 is implemented after RFC 8032 and tested with its vectors. |
+| Manifest, layout, `Launcher`, `launcher.*` commands | `mne_engine/launcher` | The launcher needs what only the engine has: the instance files of running applications, the settings and policy files, the agent consent and MCP clients, version comparison and the command registry. A library of its own would duplicate them (no new granular libraries). |
+| `mne_launcher` | `src/tools/installation/mne_launcher` | A Qt-free command-line tool; it is not offered as an MCP tool, agents use the `launcher.*` commands. |
+| `make_manifest.py`, `launcher_signing.py`, `validate_launcher_manifest.py` | `scripts/release` | Releases build the components and sign the manifest without extra Python packages. |
+
+Downloads go through the system's `curl` (resumed with `--continue-at -`), as the update check and the model store
+do: `mne_network` has TCP and UDP but no HTTPS. File URLs and paths are read directly.
+
+## The manifest
+
+A channel publishes `manifest.json` (schema `mne-cpp.launcher-manifest/1`,
+[`doc/schemas/launcher-manifest.schema.json`](https://github.com/mne-cpp/mne-cpp/blob/staging/doc/schemas/launcher-manifest.schema.json))
+and its signature `manifest.json.sig`, by default at `https://mne-cpp.github.io/launcher/<channel>/`:
+
+```json
+{
+  "schema": "mne-cpp.launcher-manifest/1",
+  "channel": "nightly",
+  "serial": 1765584000,
+  "published": "2026-12-13T00:00:00Z",
+  "min_launcher_version": "3.0.0",
+  "release_notes_url": "https://github.com/mne-cpp/mne-cpp/releases",
+  "components": [
+    {"id": "runtime", "name": "MNE-CPP runtime", "kind": "runtime", "version": "3.0.0",
+     "archives": [{"platform": "macos", "arch": "arm64", "url": "archives/runtime-3.0.0-macos-arm64.tar.gz",
+                   "size": 18874368, "sha256": "…"}],
+     "exports": ["lib", "plugins", "resources"], "suite": true},
+    {"id": "mne_scan", "name": "MNE Scan", "kind": "application", "version": "3.0.0",
+     "archives": [...], "dependencies": [{"id": "runtime", "version": "3.0.0"}],
+     "executables": ["mne_scan"], "suite": true}
+  ]
+}
+```
+
+- **Kinds**: `application`, `tool`, `sdk`, `data`, `model`, `python-env`, `runtime`.
+- **Archives** per platform (`macos`, `windows`, `linux`, `any`) and architecture (`x86_64`, `arm64`, `universal`,
+  `any`) with URL (absolute or relative to the manifest, so a mirror copies the folder), size, SHA-256 and optionally
+  an Ed25519 signature of the 32 bytes of the SHA-256. The format is `.tar.gz`, unpacked in-process by
+  `extract_tar_gz()`, which refuses absolute paths, `..`, drive letters, links out of the folder and devices.
+- **Dependencies** name exact versions: applications and tools are built with the runtime of the same build, so they
+  depend on it exactly.
+- **Exports** of a dependency (the runtime's `lib`, `plugins`, `resources`, on Windows the DLLs in `bin`) are hard
+  linked (copied where hard links are not possible) into every dependent's version folder, so the programs find
+  their libraries with their usual relative paths (`@executable_path/../lib`, `$ORIGIN/../lib`, the DLLs next to the
+  program) and a version folder never breaks when another component changes.
+- **`serial`** grows with every publication of a channel; a launcher refuses a manifest with a lower serial than the
+  one it verified last (an old manifest served again).
+- **`min_launcher_version`**: older launchers may only update themselves from this manifest.
+- **`suite`**: the native packages of the whole suite hold the component, so discovery adopts it from them.
+
+`ComponentManifest::parse()` checks the same rules as the schema and more (ids that are safe folder names and none of
+`bin`, `lib`, `include`, ...; dependencies in the manifest). The Quality job runs
+`scripts/release/validate_launcher_manifest.py --self-test`.
+
+## Signing and keys
+
+`manifest.json.sig` holds Ed25519 signatures of the exact bytes of `manifest.json`:
+
+```json
+{"schema": "mne-cpp.launcher-signature/1",
+ "signatures": [{"key": "<first 16 hex digits of SHA-256 of the public key>", "ed25519": "<base64>"}]}
+```
+
+The signature is checked **before** the manifest is parsed; one signature by a trusted key is enough. Trusted are:
+
+1. the keys pinned in the build (`launcher_pinned_keys()`, `component_manifest.cpp`), and
+2. the keys of the administrator's policy (`launcher.trusted_keys`), for an institution's mirror that signs again.
+
+Nothing that is downloaded can add a key. The private release key exists only as the CI secret
+`MNE_LAUNCHER_SIGNING_KEY` (64 hex digits, read by `make_manifest.py build --key-env MNE_LAUNCHER_SIGNING_KEY`); no
+private key is ever committed. Tests make a throwaway key at test time (`make_test_key()`, `make_manifest.py keygen`)
+and trust it through `MNE_CPP_POLICY` or `Launcher::Options::trusted_keys`.
+
+**Making the release key** (once, by a maintainer, offline): `python3 scripts/release/make_manifest.py keygen --out
+release.key` prints the public key; the private key goes into the repository secret and an offline backup, the public
+key into `kPinnedKeys`. Until that is done the pinned list is empty and launchers trust only keys of a policy.
+
+**Rotating the key**: (1) make the next key and pin it beside the current one in a release; (2) once that release is
+out, sign every manifest with both keys (`--key-env` twice: the signature file holds both); (3) after the launchers
+have updated, sign with the next key only and remove the old one from `kPinnedKeys`. A compromised key is removed from
+`kPinnedKeys` at once, and the launcher of that release is signed with the next key.
+
+A signature proves content, not freshness: the serial bounds a replay to the last manifest a launcher saw.
+
+## Folders
+
+| Scope | Platform | Components | Records, downloads, verified manifests |
+|---|---|---|---|
+| user | macOS | `~/Applications/MNE-CPP` | `~/Library/Application Support/MNE-CPP/launcher` |
+| user | Windows | `%LOCALAPPDATA%\Programs\MNE-CPP` | `%LOCALAPPDATA%\MNE-CPP\launcher` |
+| user | Linux | `$XDG_DATA_HOME/mne-cpp` (`~/.local/share/mne-cpp`) | `$XDG_STATE_HOME/mne-cpp/launcher` |
+| all | macOS | `/Applications/MNE-CPP` | `/Library/Application Support/MNE-CPP/launcher` |
+| all | Windows | `%ProgramFiles%\MNE-CPP` | `%ProgramData%\MNE-CPP\launcher` |
+| all | Linux | `/opt/mne-cpp` | `/var/lib/mne-cpp/launcher` |
+
+`mne_launcher --root <dir>` keeps both in one folder (`<dir>/launcher-state` for the records): portable installs, a
+shared folder of a cluster, tests. In the components folder:
+
+```
+<components>/<id>/<version>/          what the archive holds, and the dependencies' exports
+<components>/<id>/files-<version>.json the size and SHA-256 of every file, for repair
+<components>/<id>/component.json      the record: current, previous, staged version, scope, origin, versions
+<components>/<id>/current             a link to the current version (macOS, Linux)
+```
+
+Installing for everyone needs administrator rights: an operation on a folder the process cannot write goes to the
+elevation hand-off (`Launcher::set_elevation()`); without a helper it fails with `elevation_required` and the advice to
+run as administrator. The signed helper that elevates comes with the packages (T28.5).
+
+## Install, the atomic switch and rollback
+
+1. Lock: a lock folder in the person's records; a second launcher that changes components gets `busy`.
+2. Manifest: fetched, signature checked, parsed, serial checked; offline the last verified copy is used.
+3. Dependencies first, each to the exact version needed.
+4. Wait or refuse: no program of the component may run (an instance file of an application on the shared frame
+   naming one of its executables, or any process whose executable lies in its folder, `running_processes()`), and
+   nothing changes while MNE Scan has a device open (`acquisition_lockout()`: an instance file with open devices; an
+   application passes its own lockout of T17.3 with `set_lockout()`).
+5. Download into `downloads/<sha256>.part`, resumed after an interruption; size, SHA-256 and the archive's signature
+   are checked; a mismatch drops the file and changes nothing.
+6. Unpack into `<id>/.staging-<version>`, link the dependencies' exports in, hash every file, rename to
+   `<id>/<version>`.
+7. **Switch**: `component.json` is replaced at once (written beside and renamed over the old one); it names the new
+   version current and the old one previous. On macOS and Linux the link `current` is replaced the same way.
+8. Prune: versions other than current and previous (and a staged one) are removed.
+
+`rollback` swaps current and previous with the same switch, refused when another component's current version needs
+exactly the current version (`required_by`). `repair` re-hashes the current version and installs it again from the
+archive recorded at installation. `remove` refuses components others need and copies the launcher did not install.
+
+**Self-update.** The component `launcher` holds MNE Launcher. When the running launcher lies in it, an update is
+unpacked and checked but only *staged* in the record; the next start (`apply_staged_update()`) switches to it, unless
+another launcher still runs from the current version.
+
+## Discovery
+
+`Launcher::discover()` looks, for the components of the last verified manifest, in the places native packages and
+people put MNE-CPP: macOS `/Applications/MNE-CPP`, `~/MNE-CPP` (the old installer) and app bundles
+(`<program>.app`) in `/Applications` and `~/Applications`; Windows `%ProgramFiles%\MNE-CPP`, `%USERPROFILE%\MNE-CPP` and
+`%LOCALAPPDATA%\Programs\MNE-CPP`; Linux `/opt/mne-cpp` (`.deb`, `.rpm`), `/usr/local`, `/usr`, `~/MNE-CPP`,
+`~/.local`, AppImages in `~/Applications` and `~/.local/bin` and `$APPIMAGE`. A suite (a folder with `bin`) is
+adopted with the origin and version of its `resources/installation.json`; a bundle with the version of its
+`Info.plist`; an AppImage with the version in its name. Adopted components are recorded in `<state>/adopted` and
+show as installed with their origin; `update` installs a managed copy beside them (reported as `superseded`), `remove`
+and `repair` refuse them (`not_managed`).
+
+## Agent consent
+
+D63: agents stay off until a person switches *Let AI agents use MNE-CPP apps* on. The switch is the one T17.4
+introduced, `agents.allowed` in the person's `settings.json` (an administrator's policy may decide it), so
+`mne_launcher agents on|off`, `mne_mcp --agents allow|refuse` and the launcher window (T28.3) change the same value
+and the gateway and the background process (T28.4) read it. `mne_mcp` does not serve while it is off; switching off
+also removes the server "mne" from every MCP client. `mne_launcher add-to` writes client entries only while it is on.
+There is no registry command for the switch: an agent cannot give itself consent.
+
+## Registry commands
+
+`launcher_commands()` gives the commands with their work, so the window registers the long ones as jobs
+(`Application::add_job_command()`: progress, `app.job`, `app.cancel`); `add_launcher_commands()` registers them for a
+host without jobs, where they run on the invoking thread.
+
+| Command | Kind | Effects |
+|---|---|---|
+| `launcher.list` | command | observe |
+| `launcher.status` | status | observe, network |
+| `launcher.install`, `launcher.update`, `launcher.update_all`, `launcher.repair` | job | network, write_file |
+| `launcher.remove`, `launcher.rollback` | job | write_file |
+| `launcher.channel`, `launcher.scope` | parameter | configure |
+
+Errors carry stable codes (`checksum_mismatch`, `application_running`, `locked_out`, `elevation_required`, ...), the
+same as `mne_launcher`'s JSON errors.
+
+## Building a channel
+
+```bash
+cmake --install build --prefix stage
+python3 scripts/release/make_manifest.py build --stage stage --out repo --version 3.0.0 --channel stable \
+    --key-env MNE_LAUNCHER_SIGNING_KEY [--merge repo/manifest.json] [--base-url https://.../archives]
+```
+
+cuts `runtime`, `tools`, each application, `launcher` and `sdk` from the staged installation into reproducible
+archives (sorted, fixed times and owners; links inside the stage stay links, links out of it are followed), adds them
+to the manifest (with `--merge` to the one another platform's runner built) and writes `manifest.json.sig` and
+`SHA256SUMS`. `test_mne_launcher` installs the build's own `mne_launcher` and `mne_mcp` this way, with a throwaway key.

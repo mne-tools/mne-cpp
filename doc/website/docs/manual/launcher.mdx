@@ -1,0 +1,136 @@
+---
+title: MNE Launcher (mne_launcher)
+sidebar_label: MNE Launcher
+---
+
+# MNE Launcher
+
+MNE Launcher is the one place to install, update and open every part of MNE-CPP: the applications, the command-line
+tools, the C++ SDK, the sample and test data, AI models and the Python environment of the Python bridge. This page
+describes **`mne_launcher`**, the launcher without a window, for servers, clusters, CI and scripts; the window, the
+background process for update checks and the native packages follow (TASK 28 of the 3.0 plan). The
+[developer page](../development/launcher.mdx) explains the design: the signed manifest, the folders, the atomic switch
+and rollback.
+
+## What it does
+
+- **Components from a signed manifest.** Each channel (`stable`, `beta`, `nightly`) publishes a manifest of
+  components with an archive per platform. The launcher installs only from a manifest signed by a key it trusts, and
+  keeps an archive only if its size and SHA-256 match the manifest. Nothing is changed when a check fails.
+- **For you, or for everyone.** Components go into a folder of your own by default; `--scope all` installs them for
+  every user of the computer (administrator rights). The scope of each component is remembered.
+
+  | Platform | For you | For everyone |
+  |---|---|---|
+  | macOS | `~/Applications/MNE-CPP` | `/Applications/MNE-CPP` |
+  | Windows | `%LOCALAPPDATA%\Programs\MNE-CPP` | `%ProgramFiles%\MNE-CPP` |
+  | Linux | `~/.local/share/mne-cpp` | `/opt/mne-cpp` |
+
+- **Versioned and switched at once.** Every version of a component has its own folder; an update unpacks and checks
+  the new version beside the old one and then switches to it at once. The version before stays, so `rollback` goes
+  back to it.
+- **Never in the way.** A component whose program runs is not replaced or removed, and nothing changes while MNE Scan
+  has a device open. `--wait <seconds>` waits for them; without it the launcher refuses at once and says why.
+- **Finds what is there.** Copies installed by the native packages (installer, `.deb`, `.rpm`, AppImage, the app
+  bundles in `/Applications`) or unpacked by hand are adopted: they show as installed, and an update installs a copy
+  managed by the launcher beside them. The launcher never removes what it did not install.
+- **Updates itself.** A new launcher is unpacked and checked and used from the next start.
+
+## Usage
+
+```bash
+mne_launcher list --available            # what can be installed
+mne_launcher install mne_scan tools --yes
+mne_launcher status                      # channel, manifest, installed and available versions
+mne_launcher update --all --yes --wait 600
+mne_launcher rollback mne_scan --yes
+mne_launcher remove sample-data --yes
+mne_launcher channel beta                # follow the beta channel from now on
+mne_launcher agents on                   # let AI agents use MNE-CPP apps
+mne_launcher add-to claude-desktop       # write the server "mne" into an MCP client
+```
+
+A change asks for confirmation on a terminal; scripts and CI pass `--yes` (without a terminal and without `--yes`
+nothing is changed and the exit code is 2). Ctrl+C stops a download; installing again resumes it where it stopped.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `install <id>...` | Installs components with their dependencies (the shared runtime); one already at the channel's version is left as it is. |
+| `update <id>...` / `update --all` | Updates components to the channel's versions, the launcher first; adopted copies get a copy managed by the launcher. |
+| `remove <id>...` | Removes components the launcher installed, all their versions; refused for one another component needs. |
+| `repair [<id>...]` | Checks every file against the hashes taken at installation and installs a damaged version again. |
+| `rollback <id>...` | Goes back to the version before the last update; a component another one needs at its current version goes back only with it. |
+| `status` | The channel, the manifest, the folders, the acquisition lockout and every component (`--offline`: the last verified manifest). |
+| `list` | The installed components; `--available` adds those that can be installed (and fetches the manifest). |
+| `channel [stable\|beta\|nightly]` | Shows or sets the channel (an administrator's policy may decide it). |
+| `scope [user\|all]` | Shows or sets for whom new components are installed. |
+| `agents on\|off\|status` | The switch *Let AI agents use MNE-CPP apps*. Off by default; off also removes the server "mne" from every MCP client. [`mne_mcp`](tools-mcp.mdx) does not serve while it is off. |
+| `add-to <client>...`, `remove-from <client>...` | Writes or removes the server "mne" (the `mne_mcp` next to the launcher) in `claude-desktop`, `claude-code`, `vscode`, `cursor`, `lmstudio` or `all` detected clients; `add-to` needs agents on. `--dry-run` shows the change. |
+
+## Options
+
+| Option | Description |
+|---|---|
+| `--json` | Writes the result as one JSON object to standard output, an error as one JSON object (`{"type": "error", "code", "message", "hint", "exit_code"}`) to standard error. |
+| `--progress <mode>` | How progress is reported: `text`, `json` (JSON lines on standard error) or `none` (default: `text`). |
+| `--manifest <url\|file>` | The manifest: a URL or a file (mirrors, tests); default: the channel's on mne-cpp.github.io or the policy's. |
+| `--channel <name>` | The channel for this run (`stable`, `beta`, `nightly`); `channel <name>` keeps it. |
+| `--scope <user\|all>` | For whom to install: `user` (default) or `all` (administrator rights). |
+| `--root <dir>` | Keep components and records in this folder instead of the scope's (portable installs, a shared folder of a cluster, tests). |
+| `--discover <dir>` | Look for copies installed by native packages or by hand only in this folder; may be repeated. |
+| `--wait <s>` | Seconds to wait for running programs to close and an acquisition to end (default 0: refuse at once). |
+| `--all` | With `update`: every installed component with a newer version. |
+| `--available` | With `list`: the components that can be installed too. |
+| `--offline` | With `status`: use the last verified manifest; fetch nothing. |
+| `--yes` | Change without asking (needed without a terminal). |
+| `--dry-run` | With `add-to` and `remove-from`: report what would change and write nothing. |
+| `--registry-json <file>` | Write the `launcher.*` commands of the registry as JSON to this file and exit. |
+| `--describe-json` | Describes the tool as JSON (options, arguments, effects) and exits. |
+| `-h`, `--help` | Displays help on commandline options. |
+| `-v`, `--version` | Displays version information. |
+
+## Exit codes
+
+| Code | Meaning | Error codes |
+|---|---|---|
+| 0 | Done. | |
+| 1 | Failed otherwise. | `required_by`, `launcher_too_old`, `dependency_unavailable`, `managed`, `agents_off`, `failed` |
+| 2 | Usage error, or a change without `--yes` and without a terminal. | `usage` |
+| 3 | No such component, not installed, no archive for this computer, nothing to roll back, not installed by the launcher. | `not_found`, `not_installed`, `no_archive`, `nothing_to_roll_back`, `not_managed` |
+| 4 | Refused by a check; nothing was changed. | `signature_invalid`, `checksum_mismatch`, `stale_manifest`, `manifest_invalid` |
+| 5 | A program of the component runs, MNE Scan acquires, or another launcher is changing components. | `application_running`, `locked_out`, `busy` |
+| 6 | Installing for everyone needs administrator rights. | `elevation_required` |
+| 7 | The manifest or an archive cannot be downloaded. | `manifest_unavailable`, `download_failed` |
+| 8 | Interrupted; a download resumes next time. | `cancelled` |
+
+## JSON
+
+`status --json` and `list --json` print `{"channel", "components": [...]}`; each component has `id`, `name`, `kind`
+(`application`, `tool`, `sdk`, `data`, `model`, `python-env`, `runtime`), `description`, `available` (the channel's
+version), `download_size`, `installed` (its record or `null`: `current`, `previous`, `staged`, `scope`, `origin`,
+`versions`), `update_available` and `running`. `status` adds the manifest (`serial`, `published`, `url`), the folders,
+`locked_out` and `manifest_error` when the manifest could not be read now. `install` and `update` print
+`{"installed": [{"id", "version", "previous", "scope", "staged"}], "unchanged": [...], "superseded": [...]}`,
+`remove` `{"removed", "freed_bytes"}`, `repair` `{"repaired": [{"id", "version", "damaged"}], "intact"}` and
+`rollback` `{"rolled_back": [{"id", "version", "previous"}]}`.
+
+## For administrators
+
+The policy file of the computer (`/Library/Application Support/MNE-CPP/policy.json`, `%ProgramData%\MNE-CPP\policy.json`
+or `/etc/mne-cpp/policy.json`) may pin the channel, point the launcher at a mirror and trust a mirror's key:
+
+```json
+{
+  "launcher": {
+    "channel": "stable",
+    "manifest_url": "https://mirror.example.org/mne-cpp/{channel}/manifest.json",
+    "trusted_keys": ["<64 hex digits of the mirror's Ed25519 public key>"]
+  },
+  "agents": {"allowed": false}
+}
+```
+
+A mirror that copies MNE-CPP's repository unchanged needs no key of its own; one that changes the manifest signs it
+again (`scripts/release/make_manifest.py`) with a key listed in `trusted_keys`.
