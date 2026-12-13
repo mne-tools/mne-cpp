@@ -321,6 +321,21 @@ std::vector<CommandEntry> mne::digitize_commands(DigitizeSession& session)
     };
     entries.push_back(std::move(montage));
 
+    CommandEntry load = entry("digitize.load", "Use Digitization of File", "Digitization", CommandKind::Command, EffectConfigure,
+                              "Uses the digitization of a file instead of digitizing: a -dig.fif or a FIFF recording (its digitizer points, as "
+                              "mne.channels.read_dig_fif), a BIDS _electrodes.tsv with its _coordsystem.json in CapTrak, or a BIDS MEG _coordsystem.json in "
+                              "ElektaNeuromag with its head coils and head shape. Its electrodes become the montage; the points replace those taken.");
+    load.menu_path = "File/Use Digitization of File";
+    load.params = object_schema(JSONObject{{"file", string_property("The file, e.g. sub-01-dig.fif, sample_audvis_raw.fif or sub-01_space-CapTrak_electrodes.tsv.")}}, {"file"});
+    load.result = JSONObject{{"type", "object"}, {"description", "{\"status\"}"}};
+    load.ui_hints = JSONObject{{"file_filters", JSONArray{JSONObject{{"name", "FIFF files"}, {"pattern", "fif"}}, JSONObject{{"name", "BIDS electrodes"}, {"pattern", "tsv"}}, JSONObject{{"name", "BIDS coordinate systems"}, {"pattern", "json"}}}}};
+    load.examples = {JSONObject{{"file", "sub-01-dig.fif"}}};
+    load.handler = [s](const JSONObject& params) -> CommandOutcome {
+        return edited(*s, s->load(path_from_utf8(params["file"].to_std_string())),
+                      "Use a FIFF file with the LPA, nasion and RPA in head coordinates, or a BIDS _electrodes.tsv or _coordsystem.json.");
+    };
+    entries.push_back(std::move(load));
+
     CommandEntry coils = entry("digitize.hpi_coils", "HPI Coils", "Digitization", CommandKind::Command, EffectConfigure,
                                "Sets the number of HPI coils to take after the fiducials; coils beyond it are removed.");
     coils.params = object_schema(JSONObject{{"count", JSONObject{{"type", "integer"}, {"minimum", 0}, {"maximum", 32}, {"description", "Coils, 0 to 32."}}}}, {"count"});
@@ -471,6 +486,17 @@ std::vector<CommandEntry> mne::digitize_commands(DigitizeSession& session)
         return JSONValue(digitize_status(*s));
     };
     entries.push_back(std::move(status));
+
+    CommandEntry mirror = entry("digitize.session", "Session", "Digitization", CommandKind::Status, EffectObserve,
+                                "What another process needs to show the session, e.g. MNE Scan's window: the digitization as a session document keeps it "
+                                "(montage, coils, checks, the points in the frame of the head reference sensor), the digitizer, the stylus and the view; "
+                                "the digitization only when it changed since the revision given.");
+    mirror.params = object_schema(JSONObject{{"since", JSONObject{{"type", "integer"}, {"minimum", 0}, {"default", 0}, {"description", "The revision the caller holds; 0 for none."}}}});
+    mirror.result = JSONObject{{"type", "object"}, {"description", "{\"revision\", \"digitization\", \"device\", \"description\", \"stylus\", \"view\"}"}};
+    mirror.handler = [s](const JSONObject& params) -> CommandOutcome {
+        return JSONValue(s->mirror_json(static_cast<std::uint64_t>(std::max<std::int64_t>(0, params["since"].to_integer(0)))));
+    };
+    entries.push_back(std::move(mirror));
 
     CommandEntry stylus = entry("digitize.stylus", "Stylus", "Digitizer", CommandKind::Status, EffectObserve,
                                 "The live stylus: its tip in head coordinates (mm) once the fiducials are taken, and its distance from where the next point "

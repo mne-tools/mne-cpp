@@ -31,6 +31,8 @@
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
 #include <mne/core/constants.h>
+#include <mne/core/dig_point.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/engine/command_registry.h>
 
 //=============================================================================================================
@@ -257,7 +259,7 @@ public:
         });
         CommandRegistry registry;
         MNE_VERIFY(add_digitize_commands(registry, session).has_value());
-        MNE_COMPARE(registry.list("digitize.").size(), std::size_t(19));
+        MNE_COMPARE(registry.list("digitize.").size(), std::size_t(21));
 
         // Without a digitizer the points cannot be taken
         MNE_VERIFY(!registry.invoke("digitize.take").has_value());
@@ -400,6 +402,242 @@ public:
         MNE_VERIFY(session.digitization().points().empty());
     }
 
+    //=========================================================================================================
+
+    void usesTheDigitizationOfAFile()
+    {
+        if (!std::filesystem::exists(sample_raw())) {
+            MNE_SKIP("the MNE sample data is not there");
+        }
+        // The sample digitized and saved as -dig.fif and as BIDS for EEG and MEG, one electrode skipped
+        DigitizeSession session;
+        CommandRegistry registry;
+        MNE_VERIFY(add_digitize_commands(registry, session).has_value());
+        MNE_VERIFY(registry.invoke("digitize.connect", JSONObject{{"device", "simulated"}, {"head", utf8_from_path(sample_raw())}, {"seed", 3}}).has_value());
+        MNE_VERIFY(registry.invoke("digitize.montage", JSONObject{{"file", utf8_from_path(sample_raw())}}).has_value());
+        MNE_VERIFY(registry.invoke("digitize.take", JSONObject{{"count", 200}}).has_value());
+        MNE_VERIFY(registry.invoke("digitize.remove", JSONObject{{"label", "EEG030"}}).has_value());
+        MNE_VERIFY(registry.invoke("digitize.skip", JSONObject{{"label", "EEG030"}}).has_value());
+        TemporaryDirectory dir;
+        const std::filesystem::path fif = dir.file_path("sample-dig.fif");
+        MNE_VERIFY(registry.invoke("digitize.save", JSONObject{{"file", utf8_from_path(fif)}}).has_value());
+        const CommandOutcome eeg = registry.invoke("digitize.save_bids", JSONObject{{"root", utf8_from_path(dir.file_path("bids"))}, {"subject", "01"}, {"datatype", "eeg"}});
+        const CommandOutcome meg = registry.invoke("digitize.save_bids", JSONObject{{"root", utf8_from_path(dir.file_path("bids"))}, {"subject", "01"}, {"datatype", "meg"}});
+        MNE_VERIFY(eeg.has_value() && meg.has_value());
+        const DigPointSet saved = session.digitization().dig();
+        const auto position_of = [](const HeadDigitization& digitization, const std::string& label) {
+            const std::optional<std::size_t> index = digitization.find(label);
+            return index ? *digitization.head_position(digitization.points()[*index]) : Vector3d::Constant(1.0);
+        };
+
+        // The -dig.fif in place of digitizing: the same points in the same order, within 1 um; one undo takes it back
+        DigitizeSession loaded;
+        std::vector<Recorded> history;
+        loaded.set_history([&history](const std::string& command, const std::string& label, const HeadDigitization& before, const HeadDigitization& after) {
+            history.push_back(Recorded{command, label, before, after});
+        });
+        CommandRegistry other;
+        MNE_VERIFY(add_digitize_commands(other, loaded).has_value());
+        MNE_VERIFY(other.invoke("digitize.load", JSONObject{{"file", utf8_from_path(fif)}}).has_value());
+        MNE_COMPARE(history.size(), std::size_t(1));
+        MNE_COMPARE(history.back().command, std::string("digitize.load"));
+        const DigPointSet again = loaded.digitization().dig();
+        MNE_COMPARE(again.size(), saved.size());
+        for (std::size_t i = 0; i < saved.size(); ++i) {
+            MNE_COMPARE(again[i].kind, saved[i].kind);
+            MNE_COMPARE(again[i].ident, saved[i].ident);
+            MNE_COMPARE(again[i].coord_frame, FIFFV_COORD_HEAD);
+            for (int k = 0; k < 3; ++k) {
+                MNE_VERIFY(std::abs(again[i].r[k] - saved[i].r[k]) < 1e-6F);
+            }
+        }
+        MNE_VERIFY(loaded.digitization().complete());
+        MNE_VERIFY(loaded.digitization().in_head_coordinates());
+        MNE_COMPARE(loaded.digitization().hpi_count(), 4);
+        // Head coordinates of a file have no head reference sensor: the stylus cannot add to them until they are cleared
+        MNE_VERIFY(loaded.connect_simulated(sample_raw(), 3).has_value());
+        MNE_VERIFY(!loaded.take().has_value());
+        MNE_VERIFY(!loaded.verify("Nasion").has_value());
+        DigitizeSession reread;
+        MNE_VERIFY(reread.from_json(loaded.to_json()).has_value());
+        MNE_VERIFY(reread.digitization().in_head_coordinates());
+        HeadDigitization cleared = loaded.digitization();
+        cleared.clear();
+        MNE_VERIFY(!cleared.in_head_coordinates());
+        loaded.disconnect();
+        MNE_COMPARE(loaded.montage_source(), utf8_from_path(fif));
+        MNE_VERIFY(digitize_status(loaded)["warnings"].to_array().empty());
+
+        // The recording itself: MNE-Python's points of the sample (the oracle) within 1 um
+        MNE_VERIFY(loaded.load(sample_raw()).has_value());
+        for (const char* label : {"LPA", "Nasion", "RPA", "HPI 1", "HPI 4", "EEG001", "EEG060", "Extra 1", "Extra 78"}) {
+            MNE_VERIFY2((position_of(loaded.digitization(), label) * 1000.0 - vector_of(m_oracle["labels"][label]["position_mm"])).norm() < 1e-3, label);
+        }
+        MNE_COMPARE(loaded.digitization().points().size(), std::size_t(146));
+
+        // BIDS: the electrodes with the skipped one, and the coils and head shape of MEG
+        const std::filesystem::path electrodes = path_from_utf8(eeg->to_object()["files"].to_array().at(0).to_std_string());
+        MNE_VERIFY(other.invoke("digitize.load", JSONObject{{"file", utf8_from_path(electrodes)}}).has_value());
+        MNE_COMPARE(loaded.digitization().count(FIFFV_POINT_EEG), 60); // EEG000 to EEG060 without EEG030
+        MNE_COMPARE(loaded.digitization().skipped(), std::vector<std::string>{"EEG030"});
+        MNE_VERIFY(loaded.digitization().complete());
+        for (const char* label : {"LPA", "Nasion", "EEG001", "EEG060"}) {
+            MNE_VERIFY2((position_of(loaded.digitization(), label) - position_of(session.digitization(), label)).norm() < 1e-6, label);
+        }
+        const std::filesystem::path system = path_from_utf8(meg->to_object()["files"].to_array().at(1).to_std_string());
+        MNE_VERIFY(loaded.load(system).has_value());
+        MNE_COMPARE(loaded.digitization().count(FIFFV_POINT_HPI), 4);
+        MNE_COMPARE(loaded.digitization().count(FIFFV_POINT_EXTRA), 78);
+        for (const char* label : {"RPA", "HPI 2", "Extra 5", "Extra 78"}) {
+            MNE_VERIFY2((position_of(loaded.digitization(), label) - position_of(session.digitization(), label)).norm() < 1e-6, label);
+        }
+        // A session document of a loaded digitization reads back with its montage
+        DigitizeSession restored;
+        MNE_VERIFY(restored.from_json(loaded.to_json()).has_value());
+        MNE_COMPARE(restored.digitization().points().size(), loaded.digitization().points().size());
+
+        // What is no digitization is refused with a hint
+        const CommandOutcome wrong = other.invoke("digitize.load", JSONObject{{"file", utf8_from_path(dir.file_path("notes.txt"))}});
+        MNE_VERIFY(!wrong.has_value());
+        MNE_COMPARE(wrong.error().code, std::string("invalid_params"));
+        MNE_VERIFY(!wrong.error().hint.empty());
+        MNE_VERIFY(!loaded.load(dir.file_path("missing-dig.fif")).has_value());
+        MNE_VERIFY(write_text_file(dir.file_path("bad_coordsystem.json"), "{\"EEGCoordinateSystem\": \"MNI305\"}").has_value());
+        MNE_VERIFY(write_text_file(dir.file_path("bad_electrodes.tsv"), "name\tx\ty\tz\nCz\t0\t0\t0.1\n").has_value());
+        MNE_VERIFY(!loaded.load(dir.file_path("bad_electrodes.tsv")).has_value());
+        MNE_VERIFY(write_text_file(dir.file_path("meg_coordsystem.json"), "{\"MEGCoordinateSystem\": \"CTF\"}").has_value());
+        MNE_VERIFY(!loaded.load(dir.file_path("meg_coordsystem.json")).has_value());
+        DigPointSet noFiducials;
+        DigPoint coil;
+        coil.kind = FIFFV_POINT_HPI;
+        coil.ident = 1;
+        coil.coord_frame = FIFFV_COORD_HEAD;
+        coil.r[0] = 0.05F;
+        coil.r[1] = 0.0F;
+        coil.r[2] = 0.05F;
+        noFiducials.push_back(coil);
+        MNE_VERIFY(!HeadDigitization::from_dig(noFiducials, "coil only").has_value());
+        noFiducials[0].coord_frame = FIFFV_COORD_DEVICE;
+        MNE_VERIFY(!HeadDigitization::from_dig(noFiducials, "device frame").has_value());
+        // The coordinate system of the electrodes reads them as well; broken sidecars and points are refused
+        const std::filesystem::path eegSystem = path_from_utf8(eeg->to_object()["files"].to_array().at(1).to_std_string());
+        MNE_VERIFY(loaded.load(eegSystem).has_value());
+        MNE_COMPARE(loaded.digitization().count(FIFFV_POINT_EEG), 60);
+        const auto refused = [&dir, &loaded](const std::string& name, const std::string& text) {
+            return write_text_file(dir.file_path(name), text).has_value() && !loaded.load(dir.file_path(name)).has_value();
+        };
+        const std::string landmarks = "\"AnatomicalLandmarkCoordinates\": {\"NAS\": [0, 0.1, 0], \"LPA\": [-0.07, 0, 0], \"RPA\": [0.07, 0, 0]}";
+        MNE_VERIFY(refused("inch_coordsystem.json", "{\"EEGCoordinateSystem\": \"CapTrak\", \"EEGCoordinateUnits\": \"inch\"}"));
+        MNE_VERIFY(refused("nolpa_coordsystem.json", "{\"EEGCoordinateSystem\": \"CapTrak\", \"AnatomicalLandmarkCoordinates\": {\"NAS\": [0, 0.1, 0]}}"));
+        MNE_VERIFY(refused("empty_coordsystem.json", "{\"EEGCoordinateSystem\": \"CapTrak\", " + landmarks + "}"));
+        MNE_VERIFY(write_text_file(dir.file_path("empty_electrodes.tsv"), "name\tx\ty\tz\n").has_value());
+        MNE_VERIFY(!loaded.load(dir.file_path("empty_electrodes.tsv")).has_value());
+        MNE_VERIFY(refused("coil_coordsystem.json", "{\"MEGCoordinateSystem\": \"ElektaNeuromag\", " + landmarks + ", \"HeadCoilCoordinates\": {\"coilX\": [0, 0, 0.1]}}"));
+        MNE_VERIFY(refused("shape_coordsystem.json", "{\"MEGCoordinateSystem\": \"ElektaNeuromag\", " + landmarks + ", \"DigitizedHeadPoints\": \"none.pos\"}"));
+        MNE_VERIFY(write_text_file(dir.file_path("bad.pos"), "1\n1 2 3\n").has_value());
+        MNE_VERIFY(refused("pos_coordsystem.json", "{\"MEGCoordinateSystem\": \"ElektaNeuromag\", " + landmarks + ", \"DigitizedHeadPoints\": \"bad.pos\"}"));
+        MNE_VERIFY(refused("array_coordsystem.json", "[]"));
+        DigPointSet fiducialsOnly = saved;
+        DigPoint far = coil;
+        far.ident = 40;
+        far.coord_frame = FIFFV_COORD_HEAD;
+        fiducialsOnly.push_back(far);
+        MNE_VERIFY(!HeadDigitization::from_dig(fiducialsOnly, "coil 40").has_value());
+        MNE_VERIFY(!HeadDigitization::from_dig(saved, "named", {"Fp1"}).has_value()); // more electrodes than names
+    }
+
+    //=========================================================================================================
+
+    void megHelmetWhereMnePythonPutsIt()
+    {
+        // mne.surface.get_meg_helmet_surf(info) of test_hpiFit_raw.fif with MNE-Python 1.11.0: the 306m helmet moved by
+        // the device to head transform of the recording (first, last and mean vertex, m)
+        const std::filesystem::path raw = sample_dir().parent_path() / "mne-cpp-test-data" / "MEG" / "sample" / "test_hpiFit_raw.fif";
+        if (!std::filesystem::exists(raw)) {
+            MNE_SKIP("mne-cpp-test-data is not there");
+        }
+        const Matrix4d dev_head_t = (Matrix4d() << 0.99705023, -0.05206095, -0.05639238, -0.00087709, 0.05321977, 0.99839717, 0.01924515, -0.0108021, 0.05530008,
+                                     -0.02218958, 0.99822301, 0.05346866, 0.0, 0.0, 0.0, 1.0)
+                                        .finished();
+        const Expected<DigitizeHelmet> helmet = meg_helmet_surface("306m", dev_head_t);
+        MNE_VERIFY(helmet.has_value());
+        MNE_COMPARE(helmet->vertices.rows(), Eigen::Index(304));
+        MNE_COMPARE(helmet->triangles.rows(), Eigen::Index(568));
+        MNE_VERIFY((helmet->vertices.row(0).cast<double>().transpose() - Vector3d(-0.027114819, 0.007230478, 0.159628622)).norm() < 1e-6);
+        MNE_VERIFY((helmet->vertices.row(303).cast<double>().transpose() - Vector3d(0.056659003, 0.044699105, 0.138999082)).norm() < 1e-6);
+        MNE_VERIFY((helmet->vertices.colwise().mean().cast<double>().transpose() - Vector3d(-0.003020159, -0.002992188, 0.080150951)).norm() < 1e-6);
+        MNE_VERIFY(!meg_helmet_surface("no_such_system", dev_head_t).has_value());
+
+        // The helmet of a system from its coil types, as mne.channels.channels._get_meg_system
+        MNE_COMPARE(meg_helmet_system({3012, 3013, 3024}), std::string("306m"));
+        MNE_COMPARE(meg_helmet_system({FIFFV_COIL_NM_122}), std::string("122m"));
+        MNE_COMPARE(meg_helmet_system(std::vector<int>(248, FIFFV_COIL_MAGNES_MAG)), std::string("Magnes_3600wh"));
+        MNE_COMPARE(meg_helmet_system({FIFFV_COIL_MAGNES_GRAD}), std::string("Magnes_2500wh"));
+        MNE_COMPARE(meg_helmet_system({FIFFV_COIL_CTF_GRAD | (3 << 16)}), std::string("CTF_275"));
+        MNE_COMPARE(meg_helmet_system({FIFFV_COIL_BABY_GRAD}), std::string("BabySQUID"));
+        MNE_VERIFY(meg_helmet_system({FIFFV_COIL_KIT_GRAD}).empty());
+        MNE_VERIFY(meg_helmet_system({}).empty());
+        MNE_VERIFY(meg_helmet_system({1}).empty());
+    }
+
+    //=========================================================================================================
+
+    void mirrorsASessionOfAnotherProcess()
+    {
+        // The window of MNE Scan shows the service's session: points, digitizer, stylus and view
+        DigitizeSession session;
+        CommandRegistry registry;
+        MNE_VERIFY(add_digitize_commands(registry, session).has_value());
+        MNE_VERIFY(registry.invoke("digitize.connect", JSONObject{{"device", "simulated"}, {"seed", 5}}).has_value());
+        MNE_VERIFY(registry.invoke("digitize.take", JSONObject{{"count", 10}}).has_value());
+        MNE_VERIFY(registry.invoke("digitize.view", JSONObject{{"direction", "left"}}).has_value());
+        const CommandOutcome state = registry.invoke("digitize.session");
+        MNE_VERIFY(state.has_value());
+        MNE_COMPARE(state->to_object()["revision"].to_integer(), static_cast<std::int64_t>(session.revision()));
+
+        DigitizeSession mirror;
+        int changes = 0;
+        mirror.add_listener([&changes](DigitizeSession::Change) { ++changes; });
+        MNE_VERIFY(mirror.mirror(state->to_object()).has_value());
+        MNE_COMPARE(mirror.digitization().points().size(), std::size_t(10));
+        MNE_COMPARE(mirror.device(), std::string("simulated"));
+        MNE_COMPARE(mirror.device_description(), session.device_description());
+        MNE_COMPARE(mirror.view(), std::string("left"));
+        MNE_COMPARE(mirror.revision(), session.revision());
+        MNE_VERIFY(mirror.stylus_head().has_value());
+        MNE_VERIFY((*mirror.stylus_head() - *session.stylus_head()).norm() < 1e-9);
+        MNE_COMPARE(mirror.digitization().next_target().label, session.digitization().next_target().label);
+        MNE_VERIFY(changes > 0);
+
+        // Unchanged since the mirror's revision: no digitization, only the live parts
+        const CommandOutcome unchanged = registry.invoke("digitize.session", JSONObject{{"since", static_cast<std::int64_t>(mirror.revision())}});
+        MNE_VERIFY(!unchanged->to_object().contains("digitization"));
+        MNE_VERIFY(mirror.mirror(unchanged->to_object()).has_value());
+        MNE_COMPARE(mirror.digitization().points().size(), std::size_t(10));
+        MNE_VERIFY(registry.invoke("digitize.take").has_value());
+        MNE_VERIFY(mirror.mirror(registry.invoke("digitize.session", JSONObject{{"since", static_cast<std::int64_t>(mirror.revision())}})->to_object()).has_value());
+        MNE_COMPARE(mirror.digitization().points().size(), std::size_t(11));
+        // A point to take again and the check of the reference sensor reach the mirror too
+        MNE_VERIFY(registry.invoke("digitize.repeat", JSONObject{{"label", "Nasion"}}).has_value());
+        MNE_VERIFY(registry.invoke("digitize.verify", JSONObject{{"label", "LPA"}}).has_value());
+        MNE_VERIFY(mirror.mirror(session.mirror_json(mirror.revision())).has_value());
+        MNE_COMPARE(mirror.digitization().next_target().label, std::string("Nasion"));
+        MNE_VERIFY(mirror.digitization().next_target().repeat);
+        MNE_VERIFY(mirror.digitization().verification().has_value());
+        MNE_VERIFY(std::abs(mirror.digitization().verification()->distance_mm - session.digitization().verification()->distance_mm) < 1e-9);
+
+        // Disconnected: no stylus and no digitizer in the mirror either
+        MNE_VERIFY(registry.invoke("digitize.disconnect").has_value());
+        MNE_VERIFY(mirror.mirror(session.mirror_json(mirror.revision())).has_value());
+        MNE_VERIFY(mirror.device().empty());
+        MNE_VERIFY(!mirror.stylus_head().has_value());
+        JSONObject broken = session.mirror_json();
+        JSONObject digitization = broken["digitization"].to_object();
+        digitization.insert("points", JSONArray{JSONObject{{"kind", 1}, {"ident", 1}, {"label", "LPA"}}});
+        broken.insert("digitization", digitization);
+        MNE_VERIFY(!mirror.mirror(broken).has_value());
+    }
+
 private:
     JSONObject m_oracle;
 };
@@ -409,4 +647,5 @@ private:
 //=============================================================================================================
 
 MNE_TEST_MAIN(TestDigitizeCore, MNE_TEST(standardMontageEqualsMnePython), MNE_TEST(montageOfAFiffDigitization), MNE_TEST(simulatedHeadOfTheMontage), MNE_TEST(headSurfaces),
-              MNE_TEST(commandsDigitizeTheSample))
+              MNE_TEST(commandsDigitizeTheSample), MNE_TEST(usesTheDigitizationOfAFile), MNE_TEST(megHelmetWhereMnePythonPutsIt),
+              MNE_TEST(mirrorsASessionOfAnotherProcess))

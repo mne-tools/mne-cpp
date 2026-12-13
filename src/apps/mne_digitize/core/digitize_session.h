@@ -162,6 +162,19 @@ public:
 
     //=========================================================================================================
     /**
+     * Uses the digitization of a file instead of digitizing (edit()): HeadDigitization::read() - a -dig.fif, a
+     * recording, or a BIDS _electrodes.tsv or _coordsystem.json; its electrodes become the montage, the checks stay.
+     *
+     * @param[in] file  The file.
+     *
+     * @return Nothing, or why it cannot be read.
+     *
+     * @since 3.0.0
+     */
+    Expected<void> load(const std::filesystem::path& file);
+
+    //=========================================================================================================
+    /**
      * Connects a simulated digitizer.
      *
      * @param[in] head   A FIFF file whose digitization (head coordinates) is the head; empty for a head made of the
@@ -305,6 +318,38 @@ public:
     /** @return The digitization as JSON, the "digitize" section of a session document. */
     [[nodiscard]] JSONObject to_json() const;
 
+    /** @return The number of changes of the digitization so far, so a mirror knows when to fetch it again. @since 3.0.0 */
+    [[nodiscard]] std::uint64_t revision() const
+    {
+        return m_revision;
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] since   A revision() a mirror holds; the digitization is left out when it did not change since.
+     *
+     * @return What another process needs to show this session (digitize.session): "revision", "digitization" (as
+     *         to_json(), unless unchanged since @p since), "device", "description", the stylus tip in the frame of the
+     *         head reference sensor ("stylus", m, while there is one) and the "view".
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] JSONObject mirror_json(std::uint64_t since = 0) const;
+
+    //=========================================================================================================
+    /**
+     * Shows a session of another process from what its mirror_json() returned, e.g. MNE Scan's window shows the
+     * digitization of its acquisition service in the views of MNE Digitize. A mirror has no digitizer of its own; it
+     * reports the other's in device() and device_description().
+     *
+     * @param[in] state   What mirror_json() returned.
+     *
+     * @return Nothing, or why the digitization cannot be read.
+     *
+     * @since 3.0.0
+     */
+    Expected<void> mirror(const JSONObject& state);
+
     //=========================================================================================================
     /**
      * Replaces the digitization by a section written by to_json().
@@ -337,6 +382,8 @@ private:
     bool m_surfaceTried = false;
     std::string m_view = "front";
     std::vector<std::filesystem::path> m_saved;
+    std::uint64_t m_revision = 0;
+    std::string m_mirroredDevice; /**< The digitizer of the session mirrored. */
     std::map<int, Listener> m_listeners;
     int m_nextListener = 1;
     History m_history;

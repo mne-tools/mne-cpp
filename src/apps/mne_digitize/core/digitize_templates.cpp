@@ -357,3 +357,57 @@ MatrixX3f DigitizeHeadSurface::head_vertices(const HeadDigitization& digitizatio
     }
     return placed;
 }
+
+//=============================================================================================================
+
+Expected<DigitizeHelmet> mne::meg_helmet_surface(std::string_view system, const Matrix4d& dev_head_t)
+{
+    const std::filesystem::path file = resource_path(std::format("general/sensorSurfaces/{}.fif", system));
+    Expected<BEMSurfaceSet> surfaces = BEMSurfaceSet::read(file, false);
+    if (!surfaces) {
+        return std::unexpected(surfaces.error());
+    }
+    if (surfaces->size() == 0) {
+        return fail(ErrorCode::NotFound, "{} holds no helmet surface", utf8_from_path(file));
+    }
+    const BEMSurface& surface = (*surfaces)[0];
+    if (surface.coord_frame != FIFFV_COORD_DEVICE) {
+        return fail(ErrorCode::InvalidArgument, "the helmet of {} is not in device coordinates", utf8_from_path(file));
+    }
+    DigitizeHelmet helmet;
+    helmet.system = std::string(system);
+    const Matrix3d rotation = dev_head_t.topLeftCorner<3, 3>();
+    const Vector3d move = dev_head_t.topRightCorner<3, 1>();
+    helmet.vertices = ((surface.rr.cast<double>() * rotation.transpose()).rowwise() + move.transpose()).cast<float>();
+    helmet.triangles = surface.itris;
+    return helmet;
+}
+
+//=============================================================================================================
+
+std::string mne::meg_helmet_system(const std::vector<int>& coil_types)
+{
+    for (const int type : coil_types) {
+        // The higher bits of a CTF coil type hold its order of compensation
+        const int coil = type & 0xFFFF;
+        if (coil == FIFFV_COIL_NM_122) {
+            return "122m";
+        }
+        if (coil / 1000 == 3) {
+            return "306m";
+        }
+        if (coil == FIFFV_COIL_MAGNES_MAG || coil == FIFFV_COIL_MAGNES_GRAD) {
+            return coil_types.size() > 150 ? "Magnes_3600wh" : "Magnes_2500wh";
+        }
+        if (coil == FIFFV_COIL_CTF_GRAD) {
+            return "CTF_275";
+        }
+        if (coil == FIFFV_COIL_BABY_GRAD) {
+            return "BabySQUID";
+        }
+        if (coil == FIFFV_COIL_KIT_GRAD || coil == FIFFV_COIL_ARTEMIS123_GRAD) {
+            return {};
+        }
+    }
+    return {};
+}

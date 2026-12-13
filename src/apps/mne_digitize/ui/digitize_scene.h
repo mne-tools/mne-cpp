@@ -19,6 +19,7 @@
 //=============================================================================================================
 
 #include <digitize_session.h>
+#include <digitize_templates.h>
 
 #include <mne/base/base.h>
 #include <mne/viz/viz.h>
@@ -28,6 +29,7 @@
 //=============================================================================================================
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -88,11 +90,22 @@ public:
     /** @param[in] theme   The window's theme, for the colour of a flagged point. */
     void set_theme(const viz::Theme& theme);
 
-    /** @return What the scene shows: surface, points, the next point and the stylus, in head coordinates. */
+    //=========================================================================================================
+    /**
+     * Shows the MEG helmet around the head where an HPI fit placed it (MNE Scan's Digitize step), or hides it.
+     *
+     * @param[in] helmet   The helmet in head coordinates (meg_helmet_surface()); none hides it.
+     *
+     * @since 3.0.0
+     */
+    void set_helmet(const std::optional<DigitizeHelmet>& helmet);
+
+    /** @return What the scene shows: surface, points, the next point, the stylus and the helmet, in head coordinates. */
     [[nodiscard]] JSONObject inspect() const;
 
 private:
     void rebuild_surface();
+    void frame_camera();
     void place_points();
     void place_live();
 
@@ -101,6 +114,7 @@ private:
     std::unique_ptr<viz::BrainSceneView> m_view;
     viz::Theme m_theme;
     int m_headNode = -1;
+    std::optional<DigitizeHelmet> m_helmet;
     std::vector<double> m_scaleShown;
     std::vector<viz::BrainMarker> m_markers;
     std::vector<viz::BrainMarker> m_live;

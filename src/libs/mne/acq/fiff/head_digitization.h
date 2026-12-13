@@ -315,8 +315,9 @@ public:
      *
      * @param[in] sample   The digitizer's update when the stylus button was pressed.
      *
-     * @return The index of the point in points(), or InvalidArgument: the sample is not finite, or the fiducials would
-     *         not define a head frame (the LPA and RPA coincide, or the nasion lies on the line through them).
+     * @return The index of the point in points(), or InvalidArgument: the sample is not finite, the fiducials would
+     *         not define a head frame (the LPA and RPA coincide, or the nasion lies on the line through them), or the
+     *         points are head coordinates of a file (in_head_coordinates()).
      */
     [[nodiscard]] Expected<std::size_t> take(const StylusSample& sample);
 
@@ -359,20 +360,35 @@ public:
      */
     [[nodiscard]] Expected<void> skip(std::string_view label);
 
-    /** Removes every point, skip and verification; the montage and the number of coils stay. */
+    /** Removes every point, skip and verification; the montage and the number of coils stay, and the digitizer may take points again. */
     void clear();
 
     //=========================================================================================================
     /**
      * Replaces the points and skips, e.g. by those of a saved session; a pending repeat() and the verification go.
      *
-     * @param[in] points    The points, positions in the frame of the head reference sensor.
-     * @param[in] skipped   The electrodes skipped.
+     * @param[in] points               The points, positions in the frame of the head reference sensor.
+     * @param[in] skipped              The electrodes skipped.
+     * @param[in] in_head_coordinates  Whether the positions are head coordinates without a head reference sensor, as
+     *                                 from_dig() gives them, so take() and verify() refuse (@since 3.0.0).
      *
      * @return Nothing, or InvalidArgument (a point of no FIFF kind of a digitization, a label twice, a position that
      *         is not finite, or fiducials without a head frame), which leaves the digitization as it was.
      */
-    [[nodiscard]] Expected<void> restore(std::vector<DigitizationPoint> points, std::vector<std::string> skipped);
+    [[nodiscard]] Expected<void> restore(std::vector<DigitizationPoint> points, std::vector<std::string> skipped, bool in_head_coordinates = false);
+
+    //=========================================================================================================
+    /**
+     * @return Whether the points are head coordinates of a file (from_dig(), read()) rather than taken relative to a
+     *         head reference sensor: points of a digitizer cannot join them, so take() and verify() refuse until
+     *         clear().
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] bool in_head_coordinates() const
+    {
+        return m_inHeadCoordinates;
+    }
 
     //=========================================================================================================
     /**
@@ -484,6 +500,42 @@ public:
     [[nodiscard]] Expected<std::vector<std::filesystem::path>> save_bids(const std::filesystem::path& root, const std::string& subject,
                                                                          const std::string& session, const std::string& datatype) const;
 
+    //=========================================================================================================
+    /**
+     * Makes a digitization of points in head coordinates, e.g. one read from a file, to use instead of digitizing:
+     * every point counts as taken at its head position, the montage is its EEG electrodes at their own positions with
+     * its fiducials, and it takes as many HPI coils as the highest coil ident.
+     *
+     * @param[in] dig               The points, in head coordinates (FIFFV_COORD_HEAD), with the LPA, nasion and RPA.
+     * @param[in] name              The name of the montage, e.g. the file the points came from.
+     * @param[in] electrode_names   The names of the EEG electrodes in the order of @p dig; "EEG001", ... by their
+     *                              idents (as mne.channels.read_dig_fif names them) when empty.
+     * @param[in] skipped           Electrodes of the montage without a position, appended to it as skipped.
+     *
+     * @return The digitization, or InvalidArgument: a point not in head coordinates, no fiducials that define a head
+     *         frame, a coil ident above 32, or names that do not match the electrodes.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static Expected<HeadDigitization> from_dig(const DigPointSet& dig, const std::string& name, const std::vector<std::string>& electrode_names = {},
+                                                             const std::vector<std::string>& skipped = {});
+
+    //=========================================================================================================
+    /**
+     * Reads a digitization written before (from_dig()): the digitizer points of a FIFF file (a -dig.fif or a
+     * recording, as mne.channels.read_dig_fif), the electrodes and landmarks of a BIDS _electrodes.tsv with its
+     * _coordsystem.json in CapTrak (as save_bids() and MNE-BIDS write them), or the landmarks, head coils and head
+     * shape (_headshape.pos) of a BIDS MEG _coordsystem.json in ElektaNeuromag.
+     *
+     * @param[in] path   The file.
+     *
+     * @return The digitization, or NotFound, Io, Format or InvalidArgument (another coordinate system than one with
+     *         the head frame, no fiducials).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static Expected<HeadDigitization> read(const std::filesystem::path& path);
+
 private:
     [[nodiscard]] std::vector<DigitizationTarget> ordered_targets() const;
     [[nodiscard]] std::optional<DigitizationTarget> target_of(std::string_view label) const;
@@ -497,6 +549,7 @@ private:
     std::vector<std::string> m_skipped;
     std::optional<DigitizationTarget> m_repeat;
     std::optional<DigitizationVerification> m_verification;
+    bool m_inHeadCoordinates = false;
 };
 
 } // namespace mne

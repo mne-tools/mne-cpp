@@ -73,6 +73,19 @@ bool same(const HeadDigitization& a, const HeadDigitization& b)
         ta.head_shape_mm == tb.head_shape_mm && ta.montage_mm == tb.montage_mm && ta.reference_moved_mm == tb.reference_moved_mm;
 }
 
+/** The montage of a file a session took it from: the EEG electrodes of a FIFF file, or those of a digitization loaded (DigitizeSession::load()). */
+Expected<DigitizationMontage> montage_of_file(const std::filesystem::path& file)
+{
+    if (Expected<DigitizationMontage> montage = digitization_montage_from_fif(file)) {
+        return montage;
+    }
+    Expected<HeadDigitization> read = HeadDigitization::read(file);
+    if (!read) {
+        return std::unexpected(read.error());
+    }
+    return read->montage();
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -113,6 +126,9 @@ void DigitizeSession::remove_listener(int handle)
 
 void DigitizeSession::notify(Change change)
 {
+    if (change == Change::Points) {
+        ++m_revision;
+    }
     // A listener may remove itself
     const std::map<int, Listener> listeners = m_listeners;
     for (const auto& [handle, listener] : listeners) {
@@ -209,6 +225,26 @@ Expected<void> DigitizeSession::set_montage(const std::string& montage, const st
         digitization.set_montage(std::move(next));
         return {};
     });
+}
+
+//=============================================================================================================
+
+Expected<void> DigitizeSession::load(const std::filesystem::path& file)
+{
+    Expected<HeadDigitization> read = HeadDigitization::read(file);
+    if (!read) {
+        return std::unexpected(read.error());
+    }
+    read->set_thresholds(m_digitization.thresholds());
+    const std::string name = read->montage().name;
+    Expected<void> done = edit("digitize.load", std::format("Use the digitization of {}", name), [&read](HeadDigitization& digitization) -> Expected<void> {
+        digitization = std::move(*read);
+        return {};
+    });
+    if (done) {
+        m_montageFiles[name] = utf8_from_path(file);
+    }
+    return done;
 }
 
 //=============================================================================================================
@@ -334,7 +370,7 @@ std::string DigitizeSession::device() const
     if (m_simulated) {
         return "simulated";
     }
-    return m_polhemus ? "polhemus" : "";
+    return m_polhemus ? "polhemus" : m_mirroredDevice;
 }
 
 //=============================================================================================================
@@ -555,15 +591,21 @@ JSONObject DigitizeSession::to_json() const
         points.append(JSONObject{{"kind", point.kind}, {"ident", point.ident}, {"label", point.label}, {"reference", json_of(point.reference)}});
     }
     const DigitizationThresholds& thresholds = m_digitization.thresholds();
-    return JSONObject{{"montage", montage_source()},
-                      {"hpi_coils", m_digitization.hpi_count()},
-                      {"thresholds",
-                       JSONObject{{"fiducial_asymmetry_mm", thresholds.fiducial_asymmetry_mm},
-                                  {"head_shape_mm", thresholds.head_shape_mm},
-                                  {"montage_mm", thresholds.montage_mm},
-                                  {"reference_moved_mm", thresholds.reference_moved_mm}}},
-                      {"points", points},
-                      {"skipped", JSONArray::from_string_list(m_digitization.skipped())}};
+    JSONObject section{{"montage", montage_source()},
+                       {"hpi_coils", m_digitization.hpi_count()},
+                       {"thresholds",
+                        JSONObject{{"fiducial_asymmetry_mm", thresholds.fiducial_asymmetry_mm},
+                                   {"head_shape_mm", thresholds.head_shape_mm},
+                                   {"montage_mm", thresholds.montage_mm},
+                                   {"reference_moved_mm", thresholds.reference_moved_mm}}},
+                       {"points", points},
+                       {"skipped", JSONArray::from_string_list(m_digitization.skipped())},
+                       {"next", m_digitization.next_target().label},
+                       {"in_head_coordinates", m_digitization.in_head_coordinates()}};
+    if (const std::optional<DigitizationVerification>& verification = m_digitization.verification()) {
+        section.insert("verification", JSONObject{{"label", verification->label}, {"reference", json_of(verification->reference)}});
+    }
+    return section;
 }
 
 //=============================================================================================================
@@ -576,7 +618,7 @@ Expected<void> DigitizeSession::from_json(const JSONObject& section)
         const bool standard = source.starts_with("standard_") || source == "none";
         Expected<DigitizationMontage> montage = source == "none" ? Expected<DigitizationMontage>(DigitizationMontage{"none", {}, std::nullopt})
             : standard                                           ? standard_digitization_montage(source)
-                                                                 : digitization_montage_from_fif(path_from_utf8(source));
+                                                                 : montage_of_file(path_from_utf8(source));
         if (!montage) {
             return std::unexpected(montage.error());
         }
@@ -606,9 +648,68 @@ Expected<void> DigitizeSession::from_json(const JSONObject& section)
         }
         points.push_back(DigitizationPoint{point["kind"].to_int(), point["ident"].to_int(), point["label"].to_std_string(), *reference});
     }
-    if (Expected<void> restored = next.restore(std::move(points), section["skipped"].to_array().to_string_list()); !restored) {
+    if (Expected<void> restored = next.restore(std::move(points), section["skipped"].to_array().to_string_list(), section["in_head_coordinates"].to_bool()); !restored) {
         return restored;
     }
+    // A point to take again, or out of order, and the fiducial taken again to check the reference sensor
+    if (const std::string label = section["next"].to_std_string(); !label.empty() && label != next.next_target().label) {
+        static_cast<void>(next.repeat(label));
+    }
+    const JSONObject verification = section["verification"].to_object();
+    if (const std::optional<Vector3d> reference = vector_of(verification["reference"])) {
+        StylusSample sample;
+        sample.stylus = *reference;
+        static_cast<void>(next.verify(verification["label"].to_std_string(), sample));
+    }
     set_digitization(next);
+    return {};
+}
+
+//=============================================================================================================
+
+JSONObject DigitizeSession::mirror_json(std::uint64_t since) const
+{
+    JSONObject state{{"revision", static_cast<std::int64_t>(m_revision)}, {"device", device()}, {"description", m_description}, {"view", m_view}};
+    if (since == 0 || since != m_revision) {
+        state.insert("digitization", to_json());
+    }
+    if (m_stylus && m_stylus->valid()) {
+        state.insert("stylus", json_of(m_stylus->stylus_in_reference()));
+    }
+    return state;
+}
+
+//=============================================================================================================
+
+Expected<void> DigitizeSession::mirror(const JSONObject& state)
+{
+    if (state.contains("digitization")) {
+        if (Expected<void> read = from_json(state["digitization"].to_object()); !read) {
+            return read;
+        }
+    }
+    const std::string device = state["device"].to_std_string();
+    const std::string description = state["description"].to_std_string();
+    if (device != m_mirroredDevice || description != m_description) {
+        m_mirroredDevice = device;
+        m_description = description;
+        notify(Change::Device);
+    }
+    if (const std::string view = state["view"].to_std_string(); !view.empty() && view != m_view) {
+        static_cast<void>(set_view(view));
+    }
+    std::optional<StylusSample> stylus;
+    if (const std::optional<Vector3d> tip = vector_of(state["stylus"])) {
+        // The tip in the frame of the head reference sensor: the sensor at the origin, unturned
+        StylusSample sample;
+        sample.stylus = *tip;
+        stylus = sample;
+    }
+    const bool moved = stylus.has_value() != m_stylus.has_value() || (stylus && stylus->stylus != m_stylus->stylus);
+    m_stylus = stylus;
+    if (moved) {
+        notify(Change::Stylus);
+    }
+    m_revision = static_cast<std::uint64_t>(state["revision"].to_integer(static_cast<std::int64_t>(m_revision)));
     return {};
 }

@@ -75,6 +75,7 @@
 
 namespace mne
 {
+class BEMSurface;
 class ConnectivityNetwork;
 class SourceEstimate;
 class SourceSpaces;
@@ -311,6 +312,17 @@ public:
 
     /** @param[in] helmetFilePath Helmet surface file. @return Whether it was loaded. @since 3.0.0 */
     bool loadMegHelmetSurface(const std::filesystem::path& helmetFilePath);
+
+    //=========================================================================================================
+    /**
+     * Shows a MEG helmet already in head coordinates, e.g. placed by an HPI fit (MNE Scan's Digitize step), as
+     * loadSensors() shows the helmet of a recording; an empty surface removes it.
+     *
+     * @param[in] helmet   The helmet surface, head coordinates.
+     *
+     * @since 3.0.0
+     */
+    void setMegHelmet(const mne::BEMSurface& helmet);
 
     /** @param[in] visible   Whether dipoles are drawn in the edited pane. @since 3.0.0 */
     void setDipoleVisible(bool visible);

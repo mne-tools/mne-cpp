@@ -37,6 +37,7 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -149,6 +150,49 @@ struct DigitizeHeadSurface
  * @since 3.0.0
  */
 [[nodiscard]] Expected<DigitizeHeadSurface> subject_head_surface(const std::filesystem::path& surface, const std::filesystem::path& trans);
+
+//=============================================================================================================
+/**
+ * @brief The MEG helmet of a system in the head frame of a recording, which MNE Scan's Digitize step shows around the
+ * head once the head position is fitted.
+ *
+ * @since 3.0.0
+ */
+struct DigitizeHelmet
+{
+    std::string system;         /**< The helmet, e.g. "306m" (resources general/sensorSurfaces/306m.fif). */
+    Eigen::MatrixX3f vertices;  /**< Vertices in head coordinates, m. */
+    Eigen::MatrixX3i triangles; /**< Triangles. */
+};
+
+//=============================================================================================================
+/**
+ * The helmet of a MEG system in head coordinates, as mne.surface.get_meg_helmet_surf places it: its surface in device
+ * coordinates moved by the device to head transform.
+ *
+ * @param[in] system       The helmet, "306m", "122m", "BabyMEG", "CTF_275", "KIT", "Magnes_2500wh" or "Magnes_3600wh".
+ * @param[in] dev_head_t   The device to head transform, e.g. of an HPI fit.
+ *
+ * @return The helmet, or why it cannot be read (NotFound, InvalidArgument for another frame than the device's).
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] Expected<DigitizeHelmet> meg_helmet_surface(std::string_view system, const Eigen::Matrix4d& dev_head_t);
+
+//=============================================================================================================
+/**
+ * The helmet of a MEG system, guessed from the coil types of its MEG channels as mne.channels.channels._get_meg_system
+ * does: "122m", "306m", "Magnes_3600wh" or "Magnes_2500wh" (more or fewer than 150 channels), "CTF_275" or
+ * "BabySQUID".
+ *
+ * @param[in] coil_types   The coil types of the MEG channels (ChannelInfo::chpos.coil_type), in channel order.
+ *
+ * @return The helmet; empty for a system without a helmet surface here (KIT and ARTEMIS123, for which MNE-Python makes one
+ *         from the sensors) or without MEG channels.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] std::string meg_helmet_system(const std::vector<int>& coil_types);
 
 } // namespace mne
 

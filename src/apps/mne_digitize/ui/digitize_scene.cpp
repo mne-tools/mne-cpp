@@ -29,6 +29,7 @@
 //=============================================================================================================
 
 #include <cmath>
+#include <limits>
 #include <utility>
 
 //=============================================================================================================
@@ -212,9 +213,47 @@ void DigitizeScene::rebuild_surface()
     m_headNode = m_tree->addBemSurface("head", "head", scalp);
     m_tree->setColor(m_headNode, kSkin);
     m_view->setBemVisible("head", true);
-    const Vector3f low = vertices.colwise().minCoeff();
-    const Vector3f high = vertices.colwise().maxCoeff();
-    m_view->setCameraFocusOverride((low + high) * 0.5F, (high - low).maxCoeff());
+    frame_camera();
+}
+
+//=============================================================================================================
+
+void DigitizeScene::frame_camera()
+{
+    // The head, and the helmet around it when it is shown
+    Vector3f low = Vector3f::Constant(std::numeric_limits<float>::max());
+    Vector3f high = Vector3f::Constant(std::numeric_limits<float>::lowest());
+    if (m_session.surface()) {
+        const MatrixX3f vertices = m_session.surface()->head_vertices(m_session.digitization());
+        low = low.cwiseMin(vertices.colwise().minCoeff().transpose());
+        high = high.cwiseMax(vertices.colwise().maxCoeff().transpose());
+    }
+    if (m_helmet && m_helmet->vertices.rows() > 0) {
+        low = low.cwiseMin(m_helmet->vertices.colwise().minCoeff().transpose());
+        high = high.cwiseMax(m_helmet->vertices.colwise().maxCoeff().transpose());
+    }
+    if ((high - low).minCoeff() > 0.0F) {
+        m_view->setCameraFocusOverride((low + high) * 0.5F, (high - low).maxCoeff());
+    }
+}
+
+//=============================================================================================================
+
+void DigitizeScene::set_helmet(const std::optional<DigitizeHelmet>& helmet)
+{
+    m_helmet = helmet;
+    // The helmet as the MEG sensors' helmet of a recording: a translucent shell around the head
+    BEMSurface surface;
+    surface.coord_frame = FIFFV_COORD_HEAD;
+    if (helmet) {
+        surface.np = static_cast<int>(helmet->vertices.rows());
+        surface.rr = helmet->vertices;
+        surface.ntri = static_cast<int>(helmet->triangles.rows());
+        surface.itris = helmet->triangles;
+    }
+    m_view->setMegHelmet(surface);
+    m_view->setSensorVisible("MEG Helmet", helmet.has_value());
+    frame_camera();
 }
 
 //=============================================================================================================
@@ -305,6 +344,10 @@ JSONObject DigitizeScene::inspect() const
     state.insert("next", next);
     if (const std::optional<Vector3d> stylus = m_session.stylus_head()) {
         state.insert("stylus_mm", json_mm(*stylus));
+    }
+    if (m_helmet && m_helmet->vertices.rows() > 0) {
+        const Vector3d centre = m_helmet->vertices.colwise().mean().transpose().cast<double>();
+        state.insert("helmet", JSONObject{{"system", m_helmet->system}, {"centre_mm", json_mm(centre)}, {"top_mm", m_helmet->vertices.col(2).maxCoeff() * 1000.0}});
     }
     return state;
 }

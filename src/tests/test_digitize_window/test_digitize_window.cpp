@@ -20,6 +20,7 @@
 #include "../common/mne_test.h"
 #include <digitize_commands.h>
 #include <digitize_scene.h>
+#include <digitize_templates.h>
 #include <digitize_session.h>
 #include <digitize_views.h>
 #include <digitize_window.h>
@@ -174,6 +175,17 @@ public:
         scene.set_theme(viz::Theme::dark(viz::ThemeAccent::Teal));
         scene.update(DigitizeSession::Change::Saved);
         scene.update(DigitizeSession::Change::Device);
+
+        // The MEG helmet around the head where a fit of the head position puts it, and gone again
+        Eigen::Matrix4d dev_head_t = Eigen::Matrix4d::Identity();
+        dev_head_t(2, 3) = -0.04;
+        const Expected<DigitizeHelmet> helmet = meg_helmet_surface("306m", dev_head_t);
+        MNE_VERIFY(helmet.has_value());
+        scene.set_helmet(*helmet);
+        MNE_COMPARE(scene.inspect()["helmet"]["system"].to_std_string(), std::string("306m"));
+        MNE_COMPARE(scene.view().snapshot(320, 240).width, 320);
+        scene.set_helmet(std::nullopt);
+        MNE_VERIFY(!scene.inspect().contains("helmet"));
     }
 
     //=========================================================================================================

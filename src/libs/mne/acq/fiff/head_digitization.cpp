@@ -145,6 +145,173 @@ std::string mm(double metres)
     return std::format("{:.1f} mm", metres * 1000.0);
 }
 
+/** @return The factor from a BIDS coordinate unit to metres, if it is one. */
+std::optional<double> unit_scale(std::string_view unit)
+{
+    if (unit == "m") {
+        return 1.0;
+    }
+    if (unit == "cm") {
+        return 0.01;
+    }
+    if (unit == "mm") {
+        return 0.001;
+    }
+    return std::nullopt;
+}
+
+/** A point of a digitization read from a file, in head coordinates. */
+DigPoint head_point(int kind, int ident, const Vector3d& r)
+{
+    DigPoint point;
+    point.kind = kind;
+    point.ident = ident;
+    point.r[0] = static_cast<float>(r.x());
+    point.r[1] = static_cast<float>(r.y());
+    point.r[2] = static_cast<float>(r.z());
+    point.coord_frame = FIFFV_COORD_HEAD;
+    return point;
+}
+
+/** @return The coordinates of a BIDS coordinate system entry (three numbers) in metres. */
+std::optional<Vector3d> coordinates_of(const JSONValue& value, double scale)
+{
+    const JSONArray& values = value.to_array();
+    if (values.size() != 3 || !values.at(0).is_number() || !values.at(1).is_number() || !values.at(2).is_number()) {
+        return std::nullopt;
+    }
+    return Vector3d(values.at(0).to_double(), values.at(1).to_double(), values.at(2).to_double()) * scale;
+}
+
+/** Appends the fiducials of a coordinate system's AnatomicalLandmarkCoordinates (NAS, LPA, RPA) to @p dig. */
+Expected<void> read_landmarks(const JSONObject& system, const std::filesystem::path& path, DigPointSet& dig)
+{
+    const std::optional<double> scale = unit_scale(system["AnatomicalLandmarkCoordinateUnits"].to_string("m"));
+    const JSONObject landmarks = system["AnatomicalLandmarkCoordinates"].to_object();
+    constexpr std::array<std::pair<const char*, int>, 3> kLandmarks{std::pair{"LPA", 1}, std::pair{"NAS", 2}, std::pair{"RPA", 3}};
+    for (const auto& [name, ident] : kLandmarks) {
+        const std::optional<Vector3d> r = scale ? coordinates_of(landmarks[name], *scale) : std::nullopt;
+        if (!r) {
+            return fail(ErrorCode::Format, "{} has no anatomical landmark {} in m, cm or mm", utf8_from_path(path), name);
+        }
+        dig.push_back(head_point(FIFFV_POINT_CARDINAL, ident, *r));
+    }
+    return {};
+}
+
+/** @return The text of a JSON file as an object. */
+Expected<JSONObject> read_json_object(const std::filesystem::path& path)
+{
+    Expected<std::string> text = read_text_file(path);
+    if (!text) {
+        return std::unexpected(text.error());
+    }
+    const JSONDocument document = JSONDocument::from_json(*text);
+    if (!document.is_object()) {
+        return fail(ErrorCode::Format, "{} is no JSON object", utf8_from_path(path));
+    }
+    return document.object();
+}
+
+/** The BIDS sidecar beside @p path with another suffix and extension, e.g. _coordsystem.json beside _electrodes.tsv. */
+std::filesystem::path sibling(const std::filesystem::path& path, std::string_view suffix, std::string_view replacement)
+{
+    std::string name = utf8_from_path(path.filename());
+    name.replace(name.size() - suffix.size(), suffix.size(), replacement);
+    return path.parent_path() / path_from_utf8(name);
+}
+
+/** Reads a BIDS EEG digitization: the electrodes of @p electrodes and the landmarks of its _coordsystem.json. */
+Expected<HeadDigitization> read_bids_electrodes(const std::filesystem::path& electrodes, const std::filesystem::path& coordsystem)
+{
+    Expected<JSONObject> system = read_json_object(coordsystem);
+    if (!system) {
+        return std::unexpected(system.error());
+    }
+    const std::string frame = (*system)["EEGCoordinateSystem"].to_std_string();
+    if (frame != "CapTrak") {
+        return fail(ErrorCode::InvalidArgument, "the electrodes of {} are in {}, not in CapTrak (the head frame of the fiducials)", utf8_from_path(electrodes), frame);
+    }
+    const std::optional<double> scale = unit_scale((*system)["EEGCoordinateUnits"].to_string("m"));
+    if (!scale) {
+        return fail(ErrorCode::Format, "{} gives the electrodes in no unit of m, cm or mm", utf8_from_path(coordsystem));
+    }
+    DigPointSet dig;
+    if (Expected<void> landmarks = read_landmarks(*system, coordsystem, dig); !landmarks) {
+        return std::unexpected(landmarks.error());
+    }
+    std::vector<std::string> headers;
+    const std::vector<BIDSTSVRow> rows = BIDSTSVFile::read_tsv(electrodes, headers);
+    if (rows.empty()) {
+        return fail(ErrorCode::NotFound, "{} holds no electrodes", utf8_from_path(electrodes));
+    }
+    std::vector<std::string> names;
+    std::vector<std::string> skipped;
+    int ident = 0;
+    for (const BIDSTSVRow& row : rows) {
+        ++ident;
+        const std::string name(BIDSTSVFile::value(row, "name"));
+        const std::optional<double> x = to_double(BIDSTSVFile::value(row, "x"));
+        const std::optional<double> y = to_double(BIDSTSVFile::value(row, "y"));
+        const std::optional<double> z = to_double(BIDSTSVFile::value(row, "z"));
+        if (!x || !y || !z) {
+            skipped.push_back(name);
+            continue;
+        }
+        dig.push_back(head_point(FIFFV_POINT_EEG, ident, Vector3d(*x, *y, *z) * *scale));
+        names.push_back(name);
+    }
+    return HeadDigitization::from_dig(dig, utf8_from_path(electrodes.filename()), names, skipped);
+}
+
+/** Reads a BIDS MEG digitization: the landmarks and head coils of @p coordsystem and its head shape (.pos). */
+Expected<HeadDigitization> read_bids_meg(const std::filesystem::path& coordsystem, const JSONObject& system)
+{
+    const std::string frame(system["HeadCoilCoordinateSystem"].to_string(system["MEGCoordinateSystem"].to_string()));
+    if (frame != "ElektaNeuromag") {
+        return fail(ErrorCode::InvalidArgument, "the head coils of {} are in {}, not in ElektaNeuromag (the head frame of the fiducials)", utf8_from_path(coordsystem), frame);
+    }
+    DigPointSet dig;
+    if (Expected<void> landmarks = read_landmarks(system, coordsystem, dig); !landmarks) {
+        return std::unexpected(landmarks.error());
+    }
+    const std::optional<double> coilScale = unit_scale(system["HeadCoilCoordinateUnits"].to_string("m"));
+    const JSONObject coils = system["HeadCoilCoordinates"].to_object();
+    for (const std::string& name : coils.keys()) {
+        const std::optional<int> ident = name.starts_with("coil") ? to_int(std::string_view(name).substr(4)) : std::nullopt;
+        const std::optional<Vector3d> r = coilScale ? coordinates_of(coils[name], *coilScale) : std::nullopt;
+        if (!ident || !r) {
+            return fail(ErrorCode::Format, "{} has a head coil {} without an ident or coordinates in m, cm or mm", utf8_from_path(coordsystem), name);
+        }
+        dig.push_back(head_point(FIFFV_POINT_HPI, *ident, *r));
+    }
+    const std::string shape = system["DigitizedHeadPoints"].to_std_string();
+    if (!shape.empty()) {
+        // The head shape as save_bids() writes it: the number of points, then "<ident> <x> <y> <z>" per point
+        const std::optional<double> scale = unit_scale(system["DigitizedHeadPointsCoordinateUnits"].to_string("cm"));
+        Expected<std::string> text = read_text_file(coordsystem.parent_path() / path_from_utf8(shape));
+        if (!text || !scale) {
+            return fail(ErrorCode::NotFound, "the head shape {} of {} cannot be read", shape, utf8_from_path(coordsystem));
+        }
+        const StringList lines = split(*text, '\n', true);
+        for (std::size_t i = 1; i < lines.size(); ++i) {
+            const std::vector<std::string_view> fields = split_whitespace(lines[i]);
+            if (fields.empty()) {
+                continue;
+            }
+            const std::optional<int> ident = to_int(fields[0]);
+            const std::optional<double> x = fields.size() == 4 ? to_double(fields[1]) : std::nullopt;
+            const std::optional<double> y = fields.size() == 4 ? to_double(fields[2]) : std::nullopt;
+            const std::optional<double> z = fields.size() == 4 ? to_double(fields[3]) : std::nullopt;
+            if (!ident || !x || !y || !z) {
+                return fail(ErrorCode::Format, "line {} of the head shape {} is not \"<ident> <x> <y> <z>\"", i + 1, shape);
+            }
+            dig.push_back(head_point(FIFFV_POINT_EXTRA, *ident, Vector3d(*x, *y, *z) * *scale));
+        }
+    }
+    return HeadDigitization::from_dig(dig, utf8_from_path(coordsystem.filename()));
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -313,6 +480,9 @@ DigitizationTarget HeadDigitization::next_target() const
 
 Expected<std::size_t> HeadDigitization::take(const StylusSample& sample)
 {
+    if (m_inHeadCoordinates) {
+        return fail(ErrorCode::InvalidArgument, "the points of {} are head coordinates of a file; clear them to take points with the digitizer", m_montage.name);
+    }
     if (!sample.valid()) {
         return fail(ErrorCode::InvalidArgument, "the digitizer reported no valid stylus or head reference position");
     }
@@ -411,11 +581,12 @@ void HeadDigitization::clear()
     m_skipped.clear();
     m_repeat.reset();
     m_verification.reset();
+    m_inHeadCoordinates = false;
 }
 
 //=============================================================================================================
 
-Expected<void> HeadDigitization::restore(std::vector<DigitizationPoint> points, std::vector<std::string> skipped)
+Expected<void> HeadDigitization::restore(std::vector<DigitizationPoint> points, std::vector<std::string> skipped, bool in_head_coordinates)
 {
     std::map<std::string, int, std::less<>> labels;
     for (const DigitizationPoint& point : points) {
@@ -434,6 +605,7 @@ Expected<void> HeadDigitization::restore(std::vector<DigitizationPoint> points, 
     restored.m_skipped = std::move(skipped);
     restored.m_repeat.reset();
     restored.m_verification.reset();
+    restored.m_inHeadCoordinates = in_head_coordinates;
     if (restored.count(FIFFV_POINT_CARDINAL) == 3 && !restored.reference_to_head()) {
         return fail(ErrorCode::InvalidArgument, "the fiducials define no head frame");
     }
@@ -461,6 +633,9 @@ void HeadDigitization::renumber_head_shape()
 
 Expected<DigitizationVerification> HeadDigitization::verify(std::string_view label, const StylusSample& sample)
 {
+    if (m_inHeadCoordinates) {
+        return fail(ErrorCode::InvalidArgument, "the points of {} are head coordinates of a file without a head reference sensor to check", m_montage.name);
+    }
     const std::optional<std::size_t> index = find(label);
     if (!index || m_points[*index].kind != FIFFV_POINT_CARDINAL) {
         return fail(ErrorCode::NotFound, "no fiducial {} is taken to check the head reference sensor against", label);
@@ -692,6 +867,90 @@ DigPointSet HeadDigitization::dig() const
         }
     }
     return dig;
+}
+
+//=============================================================================================================
+
+Expected<HeadDigitization> HeadDigitization::from_dig(const DigPointSet& dig, const std::string& name, const std::vector<std::string>& electrode_names,
+                                                      const std::vector<std::string>& skipped)
+{
+    DigitizationMontage montage;
+    montage.name = name;
+    std::array<std::optional<Vector3d>, 3> fiducials;
+    std::vector<DigitizationPoint> points;
+    int coils = 0;
+    std::size_t electrode = 0;
+    for (const DigPoint& point : dig) {
+        if (point.coord_frame != FIFFV_COORD_HEAD) {
+            return fail(ErrorCode::InvalidArgument, "the digitization {} is not in head coordinates", name);
+        }
+        const Vector3d r(point.r[0], point.r[1], point.r[2]);
+        if (point.kind == FIFFV_POINT_CARDINAL && point.ident >= 1 && point.ident <= 3) {
+            fiducials.at(static_cast<std::size_t>(point.ident - 1)) = r;
+            points.push_back(DigitizationPoint{point.kind, point.ident, kFiducialLabels.at(static_cast<std::size_t>(point.ident - 1)), r});
+        } else if (point.kind == FIFFV_POINT_HPI) {
+            if (point.ident < 1 || point.ident > 32) {
+                return fail(ErrorCode::InvalidArgument, "the digitization {} has an HPI coil {}: a head carries coils 1 to 32", name, point.ident);
+            }
+            coils = std::max(coils, point.ident);
+            points.push_back(DigitizationPoint{point.kind, point.ident, std::format("HPI {}", point.ident), r});
+        } else if (point.kind == FIFFV_POINT_EEG) {
+            if (!electrode_names.empty() && electrode >= electrode_names.size()) {
+                return fail(ErrorCode::InvalidArgument, "the digitization {} has more electrodes than names", name);
+            }
+            const std::string label = electrode_names.empty() ? std::format("EEG{:03d}", point.ident) : electrode_names[electrode];
+            ++electrode;
+            montage.electrodes.push_back(DigitizationElectrode{label, point.ident, r});
+            points.push_back(DigitizationPoint{point.kind, point.ident, label, r});
+        } else if (point.kind == FIFFV_POINT_EXTRA) {
+            points.push_back(DigitizationPoint{point.kind, point.ident, std::format("Extra {}", point.ident), r});
+        }
+    }
+    if (!fiducials[0] || !fiducials[1] || !fiducials[2]) {
+        return fail(ErrorCode::InvalidArgument, "the digitization {} holds no LPA, nasion and RPA", name);
+    }
+    montage.fiducials = std::array<Vector3d, 3>{*fiducials[0], *fiducials[1], *fiducials[2]};
+    int ident = static_cast<int>(montage.electrodes.size());
+    for (const std::string& label : skipped) {
+        montage.electrodes.push_back(DigitizationElectrode{label, ++ident, std::nullopt});
+    }
+    HeadDigitization digitization;
+    digitization.set_montage(std::move(montage));
+    if (Expected<void> set = digitization.set_hpi_count(coils); !set) {
+        return std::unexpected(set.error());
+    }
+    if (Expected<void> restored = digitization.restore(std::move(points), skipped, true); !restored) {
+        return std::unexpected(restored.error());
+    }
+    return digitization;
+}
+
+//=============================================================================================================
+
+Expected<HeadDigitization> HeadDigitization::read(const std::filesystem::path& path)
+{
+    const std::string name = utf8_from_path(path.filename());
+    if (name.ends_with(".fif") || name.ends_with(".fif.gz")) {
+        Expected<DigPointSet> dig = read_dig_fif(path);
+        if (!dig) {
+            return std::unexpected(dig.error());
+        }
+        return from_dig(*dig, name);
+    }
+    if (name.ends_with("_electrodes.tsv")) {
+        return read_bids_electrodes(path, sibling(path, "_electrodes.tsv", "_coordsystem.json"));
+    }
+    if (name.ends_with("_coordsystem.json")) {
+        Expected<JSONObject> system = read_json_object(path);
+        if (!system) {
+            return std::unexpected(system.error());
+        }
+        if (system->contains("EEGCoordinateSystem")) {
+            return read_bids_electrodes(sibling(path, "_coordsystem.json", "_electrodes.tsv"), path);
+        }
+        return read_bids_meg(path, *system);
+    }
+    return fail(ErrorCode::InvalidArgument, "{} is no digitization: a FIFF file, a BIDS _electrodes.tsv or a _coordsystem.json", name);
 }
 
 //=============================================================================================================

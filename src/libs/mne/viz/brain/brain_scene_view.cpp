@@ -2256,6 +2256,23 @@ bool BrainSceneView::loadMegHelmetSurface(const std::filesystem::path& helmetFil
 
 //=============================================================================================================
 
+void BrainSceneView::setMegHelmet(const mne::BEMSurface& helmet)
+{
+    if (helmet.rr.rows() == 0) {
+        m_surfaces.erase("sens_surface_meg");
+    } else {
+        auto surface = std::make_shared<BrainSurface>();
+        surface->fromBemSurface(helmet, Color{0, 0, 77, 200}, SensorFieldMapper::kMinFieldVertices);
+        surface->setVisible(true);
+        m_surfaces["sens_surface_meg"] = surface;
+    }
+    refreshSensorTransforms();
+    updateSceneBounds();
+    requestUpdate();
+}
+
+//=============================================================================================================
+
 bool BrainSceneView::loadDipoles(const std::filesystem::path& dipPath)
 {
     if (!m_tree) {

@@ -45,10 +45,12 @@ namespace mne
  * |---|---|
  * | digitize.connect, digitize.disconnect | Connects a digitizer: "simulated" or a Polhemus Fastrak (polhemus://port) |
  * | digitize.montage, digitize.hpi_coils, digitize.thresholds | The electrodes, the number of coils and the checks (undoable) |
+ * | digitize.load | Uses the digitization of a file (-dig.fif, a recording, BIDS) instead of digitizing (undoable) |
  * | digitize.take | Takes the next point(s) (undoable) |
  * | digitize.repeat, digitize.remove, digitize.skip, digitize.clear | Edits points (undoable) |
  * | digitize.verify | Takes a fiducial again to check the head reference sensor (undoable) |
  * | digitize.points, digitize.status, digitize.stylus | The points with their distances; the session in short; the live stylus |
+ * | digitize.session | The session for a mirror in another process (MNE Scan's window) |
  * | digitize.surface | Shows the subject's scalp or the scalp of fsaverage |
  * | digitize.save, digitize.save_bids | Writes the digitization as -dig.fif, or into a BIDS dataset |
  * | digitize.simulate | Moves the simulated head or lets its reference sensor slip |
