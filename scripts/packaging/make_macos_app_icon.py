@@ -103,10 +103,23 @@ def rounded_icon(square: Image.Image) -> Image.Image:
     if thickness > 0:
         body.paste(Image.new("RGBA", (BODY, BODY), colour + (255,)), (0, 0), ring)
     body.putalpha(outer)
+    return on_canvas(body, outer)
 
+
+def plated_icon(mark: Image.Image, fill: float = 0.78) -> Image.Image:
+    """A mark without a frame (a logo) centred on a white rounded body with the shadow, @p fill of the body wide."""
+    body = Image.new("RGBA", (BODY, BODY), (255, 255, 255, 255))
+    side = round(BODY * fill)
+    body.alpha_composite(mark.convert("RGBA").resize((side, side), Image.LANCZOS), ((BODY - side) // 2, (BODY - side) // 2))
+    outer = superellipse_mask(BODY)
+    body.putalpha(outer)
+    return on_canvas(body, outer)
+
+
+def on_canvas(body: Image.Image, outer: Image.Image) -> Image.Image:
+    """The rounded body on the 1024 canvas with a soft shadow below it, as the icons of macOS have."""
     canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
     offset = (CANVAS - BODY) // 2
-    # A soft shadow below the body, as the icons of macOS have
     shadow = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
     shadow_mask = Image.new("L", (CANVAS, CANVAS), 0)
     shadow_mask.paste(outer.point(lambda a: int(a * 0.30)), (offset, offset + 10))
@@ -117,7 +130,11 @@ def rounded_icon(square: Image.Image) -> Image.Image:
 
 
 def write(square_path: Path, out_dir: Path, name: str) -> None:
-    icon = rounded_icon(Image.open(square_path))
+    write_icon(rounded_icon(Image.open(square_path)), out_dir, name)
+
+
+def write_icon(icon: Image.Image, out_dir: Path, name: str) -> None:
+    """Writes <name>.iconset with every size of the 1024 icon and <name>.icns where iconutil exists."""
     out_dir.mkdir(parents=True, exist_ok=True)
     iconset = out_dir / f"{name}.iconset"
     if iconset.exists():
