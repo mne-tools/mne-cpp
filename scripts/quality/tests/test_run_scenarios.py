@@ -87,6 +87,18 @@ class TestChecks(unittest.TestCase):
             failing = runner.prepare_data({"data": {"prepare": [{"tool": "mne_fake", "args": ["-c", "import sys; sys.exit(3)"]}]}}, bin_dir, out)
             self.assertIn("failed (3)", failing.failures[0])
 
+    def test_prepare_scripts(self) -> None:
+        """A script of data.prepare runs with this Python from the repository; a failure stops the preparation."""
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "out"
+            out.mkdir()
+            done = runner.prepare_data({"data": {"prepare": [{"script": "scripts/release/make_manifest.py", "args": ["demo", "--out", "${out}/channels",
+                                                                                                                 "--installable", "runtime"]}]}}, Path(folder), out)
+            self.assertEqual(done.failures, [])
+            self.assertTrue((out / "channels" / "policy.json").is_file())
+            failing = runner.prepare_data({"data": {"prepare": [{"script": "scripts/release/make_manifest.py", "args": ["nothing"]}]}}, Path(folder), out)
+            self.assertIn("scripts/release/make_manifest.py nothing failed (2)", failing.failures[0])
+
     def test_substitute(self) -> None:
         out = Path("/tmp/out")
         value = runner.substitute({"file": "${out}/a.fif", "raw": "${data:raw}"}, {"raw": "resources/data/x.fif"}, out)

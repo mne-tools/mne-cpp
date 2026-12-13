@@ -62,9 +62,10 @@ PLACEHOLDER = re.compile(r"\$\{([^}]*)\}")
 PLACEMENT_TAG = re.compile(r"\[placement/[a-z-]+\]")
 
 # The tool of mne_mcp per application of a scenario
-TOOLS = {"mne_analyze": "mne_app_analyze", "mne_inspect": "mne_app_inspect", "mne_browse": "mne_app_browse", "mne_anonymize": "mne_app_anonymize_gui", "mne_digitize": "mne_app_digitize"}
-# The state of a profile of another application's core is that application's, e.g. MNE Inspect's of MNE Analyze
-STATE_COMMANDS = {"mne_inspect": "analyze.status"}
+TOOLS = {"mne_analyze": "mne_app_analyze", "mne_inspect": "mne_app_inspect", "mne_browse": "mne_app_browse", "mne_anonymize": "mne_app_anonymize_gui", "mne_digitize": "mne_app_digitize", "mne_launcher": "mne_app_launcher"}
+# The state of a profile of another application's core is that application's, e.g. MNE Inspect's of MNE Analyze;
+# MNE Launcher's is its list of installed components (its status fetches the manifest)
+STATE_COMMANDS = {"mne_inspect": "analyze.status", "mne_launcher": "launcher.list"}
 # How the applications name the coordinate frames of a placement
 FRAMES = {
     "mri_surface_ras": ("MRI (surface RAS)", "mri_surface_ras"),
@@ -104,10 +105,11 @@ def resolve_pointer(document: Any, pointer: str) -> Tuple[bool, Any]:
 class McpSession:
     """One mne_mcp process speaking MCP over standard input and output."""
 
-    def __init__(self, mcp: Path, work: Path, out: Path, timeout_s: float) -> None:
+    def __init__(self, mcp: Path, work: Path, out: Path, timeout_s: float, variables: Optional[Dict[str, str]] = None) -> None:
         self.settings = work / "settings"
         self.settings.mkdir(parents=True, exist_ok=True)
-        environment = dict(os.environ, MNE_CPP_UPDATE_CHECK="0", MNE_CPP_SETTINGS_DIR=str(self.settings))
+        # The applications mne_mcp starts inherit its environment, with the scenario's variables
+        environment = dict(os.environ, MNE_CPP_UPDATE_CHECK="0", MNE_CPP_SETTINGS_DIR=str(self.settings), **(variables or {}))
         arguments = [str(mcp), "--no-tools", "--read-root", str(REPO_ROOT), "--write-root", str(out), "--timeout", str(int(timeout_s))]
         self.stderr = open(work / "mne_mcp.err", "w", encoding="utf-8")
         self.process = subprocess.Popen(arguments, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr, text=True, env=environment)
@@ -464,23 +466,30 @@ class ScenarioRun:
 
 
 def prepare_data(scenario: Dict[str, Any], bin_dir: Path, out: Path) -> StepReport:
-    """Runs the tools of data.prepare from the folder of the programs; their failures are those of a step "prepare"."""
+    """Runs the tools of data.prepare from the folder of the programs and its scripts with this Python; their failures
+    are those of a step "prepare"."""
     report = StepReport("prepare", "Prepare the data of the scenario", "data.prepare")
     started = time.monotonic()
     data = scenario.get("data", {}).get("files", {})
     for prepare in scenario.get("data", {}).get("prepare", []):
-        program = next((candidate for candidate in (bin_dir / prepare["tool"], bin_dir / f"{prepare['tool']}.exe") if candidate.exists()), None)
-        if program is None:
-            report.failures.append(f"{prepare['tool']} is not in {bin_dir}: build it with the applications")
-            break
+        if "script" in prepare:
+            name = prepare["script"]
+            command = [sys.executable, str(REPO_ROOT / name)]
+        else:
+            name = prepare["tool"]
+            program = next((candidate for candidate in (bin_dir / name, bin_dir / f"{name}.exe") if candidate.exists()), None)
+            if program is None:
+                report.failures.append(f"{name} is not in {bin_dir}: build it with the applications")
+                break
+            command = [str(program)]
         args = [str(substitute(arg, data, out)) for arg in prepare["args"]]
         try:
-            done = subprocess.run([str(program), *args], capture_output=True, text=True, timeout=600, check=False)
+            done = subprocess.run([*command, *args], capture_output=True, text=True, timeout=600, check=False)
         except subprocess.TimeoutExpired:
-            report.failures.append(f"{prepare['tool']} {' '.join(args)} did not end in 600 s")
+            report.failures.append(f"{name} {' '.join(args)} did not end in 600 s")
             break
         if done.returncode != 0:
-            report.failures.append(f"{prepare['tool']} {' '.join(args)} failed ({done.returncode}): {done.stderr.strip()[-300:]}")
+            report.failures.append(f"{name} {' '.join(args)} failed ({done.returncode}): {done.stderr.strip()[-300:]}")
             break
     report.seconds = time.monotonic() - started
     return report
@@ -504,7 +513,8 @@ def run_scenario(path: Path, mcp: Path, out_root: Path, timeout_s: float) -> Sce
         report.steps.append(prepared)
         return report
     work = Path(tempfile.mkdtemp(prefix="mne-workflow-"))
-    session = McpSession(mcp, work, out, timeout_s)
+    variables = substitute(scenario["application"].get("environment", {}), scenario.get("data", {}).get("files", {}), out)
+    session = McpSession(mcp, work, out, timeout_s, variables)
     run = ScenarioRun(scenario, session, out, out_root)
     try:
         for step in scenario["steps"]:

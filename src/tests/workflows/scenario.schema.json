@@ -21,11 +21,17 @@
       "additionalProperties": false,
       "required": ["name"],
       "properties": {
-        "name": {"enum": ["mne_analyze", "mne_inspect", "mne_browse", "mne_anonymize", "mne_scan", "mne_digitize"]},
+        "name": {"enum": ["mne_analyze", "mne_inspect", "mne_browse", "mne_anonymize", "mne_scan", "mne_digitize", "mne_launcher"]},
         "options": {
           "description": "Extra command-line options; the runner adds --headless and the control channel itself.",
           "type": "array",
           "items": {"type": "string"}
+        },
+        "environment": {
+          "description": "Environment variables of the application, which mne_mcp starts with its own arguments (e.g. MNE_LAUNCHER_ROOT and MNE_CPP_POLICY for MNE Launcher on a local channel); values may use ${out}.",
+          "type": "object",
+          "propertyNames": {"pattern": "^[A-Z][A-Z0-9_]*$"},
+          "additionalProperties": {"type": "string"}
         },
         "theme": {"enum": ["light", "dark"]},
         "size": {
@@ -51,14 +57,16 @@
           "additionalProperties": {"type": "string"}
         },
         "prepare": {
-          "description": "Command-line tools of MNE-CPP the runner runs in order before the steps, from the folder of the programs, e.g. to write a BIDS dataset into ${out} with mne_raw_to_bids; their arguments use ${out} and ${data:<name>}.",
+          "description": "Command-line tools of MNE-CPP (tool, from the folder of the programs) or Python scripts of the repository (script, run with the runner's Python) the runner runs in order before the steps, e.g. to write a BIDS dataset into ${out} with mne_raw_to_bids or a signed local channel with scripts/release/make_manifest.py demo; their arguments use ${out} and ${data:<name>}.",
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["tool", "args"],
+            "required": ["args"],
+            "oneOf": [{"required": ["tool"]}, {"required": ["script"]}],
             "properties": {
               "tool": {"type": "string", "pattern": "^mne_[a-z0-9_]+$"},
+              "script": {"type": "string", "pattern": "^scripts/[a-z0-9_/]+\\.py$"},
               "args": {"type": "array", "items": {"type": "string"}}
             }
           }

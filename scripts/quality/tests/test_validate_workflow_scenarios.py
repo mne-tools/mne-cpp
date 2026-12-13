@@ -194,6 +194,26 @@ class TestScenarios(unittest.TestCase):
         code, output = self.run_validator(scenario)
         self.assertEqual(code, 0, output)
 
+    def test_prepare_scripts_and_environment(self) -> None:
+        """data.prepare may run a script of the repository; application.environment uses ${out} and data.files only."""
+        scenario = copy.deepcopy(SCENARIO)
+        scenario.setdefault("data", {})["prepare"] = [{"script": "scripts/release/make_manifest.py", "args": ["demo", "--out", "${out}/channels"]},
+                                                      {"script": "scripts/release/no_such_script.py", "args": []}]
+        scenario["application"]["environment"] = {"MNE_LAUNCHER_ROOT": "${out}/root", "MNE_CPP_POLICY": "${data:missing}"}
+        code, output = self.run_validator(scenario)
+        self.assertEqual(code, 1)
+        self.assertIn("data.prepare[1]: scripts/release/no_such_script.py does not exist", output)
+        self.assertIn("application.environment MNE_CPP_POLICY: ${data:missing} is neither ${out} nor a file of data.files", output)
+        del scenario["data"]["prepare"][1]
+        scenario["application"]["environment"]["MNE_CPP_POLICY"] = "${out}/channels/policy.json"
+        code, output = self.run_validator(scenario)
+        self.assertEqual(code, 0, output)
+        # A prepared item is a tool or a script, not both
+        scenario["data"]["prepare"][0]["tool"] = "mne_raw_to_bids"
+        code, output = self.run_validator(scenario)
+        self.assertEqual(code, 1)
+        self.assertIn("schema /data/prepare/0", output)
+
     def test_parameters_against_the_command_schema(self) -> None:
         scenario = copy.deepcopy(SCENARIO)
         scenario["steps"][1]["params"] = {"method": "beamformer"}

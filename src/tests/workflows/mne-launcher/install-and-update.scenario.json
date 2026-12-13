@@ -1,0 +1,213 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-launcher/install-and-update",
+  "title": "Install an application with MNE Launcher, switch to the beta channel, update everything and go back",
+  "description": "MNE Launcher (D63, T28.3) on a signed local channel that scripts/release/make_manifest.py demo writes: the catalog of the stable channel with every component of MNE-CPP, MNE Analyze installed with the shared runtime it needs, the list view, the beta channel with its updates, everything updated at once, MNE Analyze rolled back to the version before and removed; opening it then is refused with a structured error. Everything stays in the folder of the scenario (MNE_LAUNCHER_ROOT); nothing goes over the network.",
+  "application": {
+    "name": "mne_launcher",
+    "environment": {
+      "MNE_LAUNCHER_ROOT": "${out}/MNE-CPP",
+      "MNE_CPP_POLICY": "${out}/channels/policy.json"
+    },
+    "theme": "light",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  "data": {
+    "prepare": [
+      {
+        "script": "scripts/release/make_manifest.py",
+        "args": [
+          "demo",
+          "--out",
+          "${out}/channels",
+          "--version",
+          "3.0.0",
+          "--next-version",
+          "3.0.1"
+        ]
+      }
+    ]
+  },
+  "agent": {
+    "goal": "With MNE Launcher, install MNE Analyze from the stable channel, switch to the beta channel, update everything that has an update, then take MNE Analyze back to the version before and remove it."
+  },
+  "steps": [
+    {
+      "id": "catalog",
+      "goal": "See what MNE-CPP offers on the stable channel and what is installed",
+      "command": "launcher.status",
+      "budget_s": 20,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/channel",
+          "equals": "stable"
+        },
+        {
+          "kind": "value",
+          "pointer": "/components",
+          "contains": "MNE Analyze"
+        },
+        {
+          "kind": "screenshot",
+          "name": "catalog",
+          "expected_anatomy": "No anatomy: MNE Launcher in orange with the cards of the stable channel under Available (MNE Analyze, MNE Browse, MNE Scan, ...) each with Install and its size, nothing under Installed"
+        }
+      ]
+    },
+    {
+      "id": "install-analyze",
+      "goal": "Install MNE Analyze for me",
+      "command": "launcher.install",
+      "params": {
+        "components": [
+          "mne_analyze"
+        ]
+      },
+      "wait": true,
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/installed",
+          "contains": "mne_analyze"
+        },
+        {
+          "kind": "value",
+          "pointer": "/installed",
+          "contains": "runtime"
+        }
+      ]
+    },
+    {
+      "id": "installed-list",
+      "goal": "Show the components as a list to see what is installed",
+      "command": "launcher.view",
+      "params": {
+        "layout": "list"
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/layout",
+          "equals": "list"
+        },
+        {
+          "kind": "value",
+          "pointer": "/installed",
+          "contains": "mne_analyze"
+        },
+        {
+          "kind": "screenshot",
+          "name": "installed-list",
+          "expected_anatomy": "No anatomy: the list of MNE Launcher with MNE Analyze and the MNE-CPP runtime under Installed at version 3.0.0, MNE Analyze with Open, the other components under Available"
+        }
+      ]
+    },
+    {
+      "id": "beta-channel",
+      "goal": "Follow the beta channel from now on",
+      "command": "launcher.channel",
+      "params": {
+        "value": "beta"
+      },
+      "budget_s": 10,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "",
+          "contains": "beta"
+        }
+      ]
+    },
+    {
+      "id": "updates",
+      "goal": "See which installed components have an update",
+      "command": "launcher.status",
+      "budget_s": 20,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/channel",
+          "equals": "beta"
+        },
+        {
+          "kind": "value",
+          "pointer": "/components",
+          "contains": "\"update_available\": true"
+        }
+      ]
+    },
+    {
+      "id": "update-all",
+      "goal": "Update everything that has an update",
+      "command": "launcher.update_all",
+      "wait": true,
+      "budget_s": 60,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/installed",
+          "contains": "3.0.1"
+        },
+        {
+          "kind": "value",
+          "pointer": "/installed",
+          "contains": "mne_analyze"
+        }
+      ]
+    },
+    {
+      "id": "roll-back",
+      "goal": "Take MNE Analyze back to the version it had before the update",
+      "command": "launcher.rollback",
+      "params": {
+        "components": [
+          "mne_analyze"
+        ]
+      },
+      "wait": true,
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/rolled_back/0/version",
+          "equals": "3.0.0"
+        }
+      ]
+    },
+    {
+      "id": "remove-analyze",
+      "goal": "Remove MNE Analyze again; opening it afterwards says that it is not installed",
+      "command": "launcher.remove",
+      "params": {
+        "components": [
+          "mne_analyze"
+        ]
+      },
+      "wait": true,
+      "budget_s": 30,
+      "expect": [
+        {
+          "kind": "value",
+          "pointer": "/removed",
+          "contains": "mne_analyze"
+        },
+        {
+          "kind": "error",
+          "command": "launcher.open",
+          "params": {
+            "component": "mne_analyze"
+          },
+          "code": "not_installed",
+          "hint_contains": "Install it first"
+        }
+      ]
+    }
+  ]
+}
