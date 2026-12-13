@@ -55,6 +55,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <functional>
 #include <future>
@@ -1741,6 +1742,216 @@ void test_compute(const std::filesystem::path& dir)
 
 //=============================================================================================================
 
+void test_compute_started(const std::filesystem::path& dir)
+{
+    // A computing command the window starts (a form's button, the palette, ui.invoke) computes on a thread of its own as
+    // a job: the application's thread keeps updating the frame, the commit comes at a later update, one run at a time
+    CounterApplication counter(dir / "started");
+    Application& application = counter.application;
+    const std::thread::id main = std::this_thread::get_id();
+    std::atomic<bool> release{false};
+    std::atomic<bool> computing{false};
+    std::atomic<std::thread::id> computedOn{};
+    std::thread::id committedOn;
+    const auto add_gated = [&](const std::string& id, const std::string& label, bool required) {
+        CommandEntry entry;
+        entry.id = id;
+        entry.label = label;
+        entry.group = "Example";
+        entry.description = "Adds to the count once its gate opens.";
+        JSONObject byProperty{{"type", "integer"}, {"minimum", 1}, {"maximum", 100}};
+        if (!required) {
+            byProperty.insert("default", 1);
+        }
+        entry.params = JSONObject{{"type", "object"}, {"properties", JSONObject{{"by", byProperty}}}, {"additionalProperties", false}};
+        if (required) {
+            entry.params.insert("required", JSONArray::from_string_list(std::vector<std::string>{"by"}));
+        }
+        entry.effects = EffectConfigure;
+        return application.add_compute_command(std::move(entry), [&](const JSONObject& params) -> std::expected<ComputePlan, CommandError> {
+            const int by = static_cast<int>(params["by"].to_integer(1));
+            if (by == 13) {
+                return std::unexpected(CommandError{"invalid_params", "13 is unlucky", ""});
+            }
+            ComputePlan plan;
+            plan.compute = [&, by]() -> std::expected<void, CommandError> {
+                computedOn.store(std::this_thread::get_id());
+                computing.store(true);
+                while (!release.load()) {
+                    std::this_thread::sleep_for(1ms);
+                }
+                computing.store(false);
+                if (by == 7) {
+                    return std::unexpected(CommandError{"failed", "seven ate nine", ""});
+                }
+                return {};
+            };
+            // The commit pushes the undo entry on the application's thread
+            plan.commit = [&, by]() -> CommandOutcome {
+                committedOn = std::this_thread::get_id();
+                const int before = counter.count;
+                counter.count += by;
+                application.history().push(UndoableChange{.command = "example.count_gated",
+                                                          .label = std::format("Count by {}", by),
+                                                          .undo = [&counter, before]() { counter.count = before; },
+                                                          .redo = [&counter, before, by]() { counter.count = before + by; }});
+                return JSONValue(JSONObject{{"count", counter.count}});
+            };
+            return plan;
+        });
+    };
+    CHECK(add_gated("example.count_gated", "Count with a gate", true).has_value());
+    CHECK(add_gated("example.count_gated_once", "Count once with a gate", false).has_value());
+    CHECK(!add_gated("example.count_gated", "Twice", true).has_value() && application.computes("example.count_gated"));
+    CHECK(application.computes("example.count_gated_once") && !application.computes("example.add") && !application.computes("example.none"));
+
+    ApplicationFrame frame(application, ApplicationFrame::Options{.control = true});
+    counter.setup(frame);
+    frame.start();
+    const auto pump_until = [&](const std::function<bool()>& done) {
+        for (int i = 0; i < 20000 && !done(); ++i) {
+            frame.update(steady_now_ms());
+            std::this_thread::sleep_for(1ms);
+        }
+        return done();
+    };
+
+    // The form's button starts it; the form stays, its button busy, while it computes on another thread
+    frame.trigger("example.count_gated");
+    CHECK(frame.command_form() != nullptr && frame.form_command() == "example.count_gated");
+    if (frame.command_form() == nullptr) {
+        return;
+    }
+    frame.command_form()->set_value("by", 4);
+    frame.command_form()->trigger("__run");
+    CHECK(pump_until([&]() { return computing.load(); }));
+    CHECK(frame.command_form() != nullptr && !frame.command_form()->field("__run")->enabled && frame.command_form()->field("__run")->label == "Running\xE2\x80\xA6");
+    // The application's thread is free meanwhile: it runs what was posted and other commands while the computation
+    // waits at its gate
+    bool posted = false;
+    application.post([&posted]() { posted = true; });
+    frame.update(steady_now_ms());
+    CHECK(posted && computing.load() && counter.count == 0);
+    CHECK(application.run("example.add").has_value() && counter.count == 1);
+    // It runs as a job
+    const std::vector<JobStatus> running = application.jobs();
+    CHECK(running.size() == 1 && running.front().command == "example.count_gated" && running.front().label == "Count with a gate" &&
+          running.front().state == JobState::Running);
+    const std::string first = running.empty() ? std::string() : running.front().id;
+    // A second run of the same command is refused while it runs, whoever asks
+    CHECK(application.run("example.count_gated", JSONObject{{"by", 1}}).error().code == "busy");
+    std::optional<CommandOutcome> refused;
+    CHECK(!application.start("example.count_gated", JSONObject{{"by", 1}}, [&refused](const CommandOutcome& outcome) { refused = outcome; }));
+    CHECK(refused && !*refused && refused->error().code == "busy");
+    const CommandOutcome fromChannel = std::async(std::launch::async, [&application]() { return application.registry().invoke("example.count_gated", JSONObject{{"by", 1}}); }).get();
+    CHECK(!fromChannel && fromChannel.error().code == "busy");
+    // Released, it is committed on the application's thread and the form goes
+    release.store(true);
+    CHECK(pump_until([&]() { return frame.command_form() == nullptr; }));
+    CHECK(counter.count == 5 && computedOn.load() != main && committedOn == main);
+    const std::optional<JobStatus> done = application.job(first);
+    CHECK(done && done->state == JobState::Done && done->result["count"].to_integer() == 5);
+    // Undo takes the commit back, redo makes it again
+    CHECK(application.run("edit.undo").has_value() && counter.count == 1);
+    CHECK(application.run("edit.redo").has_value() && counter.count == 5);
+
+    // A failed computation leaves the form with its button ready again; a refused plan too
+    frame.trigger("example.count_gated");
+    if (frame.command_form() != nullptr) {
+        frame.command_form()->set_value("by", 7);
+        frame.command_form()->trigger("__run");
+    }
+    CHECK(pump_until([&]() { return frame.command_form() != nullptr && frame.command_form()->field("__run")->enabled; }));
+    CHECK(frame.command_form() != nullptr && frame.command_form()->field("__run")->label == "Count with a gate" && counter.count == 5);
+    if (frame.command_form() != nullptr) {
+        frame.command_form()->set_value("by", 13);
+        frame.command_form()->trigger("__run");
+    }
+    frame.update(steady_now_ms());
+    CHECK(frame.command_form() != nullptr && frame.command_form()->field("__run")->enabled && counter.count == 5);
+    // The form closed while it computes is not touched by the outcome
+    release.store(false);
+    if (frame.command_form() != nullptr) {
+        frame.command_form()->set_value("by", 2);
+        frame.command_form()->trigger("__run");
+    }
+    CHECK(pump_until([&]() { return computing.load(); }));
+    frame.trigger("side.close");
+    CHECK(frame.command_form() == nullptr);
+    release.store(true);
+    CHECK(pump_until([&]() { return counter.count == 7; }));
+
+    // Cancelled, it computes to its end but is not committed; its starter hears "cancelled"
+    release.store(false);
+    std::optional<CommandOutcome> cancelled;
+    const std::optional<std::string> job = application.start("example.count_gated", JSONObject{{"by", 3}}, [&cancelled](const CommandOutcome& outcome) { cancelled = outcome; });
+    CHECK(job.has_value() && pump_until([&]() { return computing.load(); }));
+    CHECK(application.run("app.cancel", JSONObject{{"job", job.value_or("")}}).has_value());
+    release.store(true);
+    CHECK(pump_until([&]() { return cancelled.has_value(); }));
+    CHECK(cancelled && !*cancelled && cancelled->error().code == "cancelled" && counter.count == 7);
+    CHECK(application.job(job.value_or(""))->state == JobState::Cancelled);
+
+    // Other commands end at once; started on another thread a command runs as run() runs it, computing there
+    std::optional<CommandOutcome> atOnce;
+    CHECK(!application.start("example.add", JSONObject{}, [&atOnce](const CommandOutcome& outcome) { atOnce = outcome; }) && atOnce && *atOnce && counter.count == 8);
+    CHECK(!application.start("example.add") && counter.count == 9);
+    std::optional<CommandOutcome> fromOther;
+    auto other = std::async(std::launch::async, [&]() {
+        return application.start("example.count_gated", JSONObject{{"by", 1}}, [&fromOther](const CommandOutcome& outcome) { fromOther = outcome; });
+    });
+    while (other.wait_for(1ms) != std::future_status::ready) {
+        frame.update(steady_now_ms());
+    }
+    CHECK(!other.get().has_value() && fromOther && *fromOther && (**fromOther)["count"].to_integer() == 10);
+
+    // ui.invoke over the control channel waits for the command it started, the frame updating, and reports its job
+    const std::optional<ApplicationInstance> instance = own_instance("test_viz_application");
+    CHECK(instance.has_value());
+    if (!instance) {
+        return;
+    }
+    auto person = ControlClient::connect(*instance, "test operator", ControlClientKind::Operator);
+    CHECK(person.has_value());
+    if (!person) {
+        return;
+    }
+    release.store(false);
+    auto invoked = std::async(std::launch::async, [&]() { return (*person)->call("ui.invoke", JSONObject{{"command", "example.count_gated_once"}}, 60s); });
+    CHECK(pump_until([&]() { return computing.load(); }));
+    CHECK(invoked.wait_for(20ms) != std::future_status::ready);
+    release.store(true);
+    while (invoked.wait_for(1ms) != std::future_status::ready) {
+        frame.update(steady_now_ms());
+    }
+    const CommandOutcome waited = invoked.get();
+    CHECK(waited && (*waited)["jobs"].to_array().size() == 1 && (*waited)["jobs"][0]["state"].to_string() == "done" &&
+          (*waited)["jobs"][0]["result"]["count"].to_integer() == 11 && counter.count == 11);
+    // With wait_s 0 it answers at once with the job running; app.job follows it
+    release.store(false);
+    auto quick = std::async(std::launch::async, [&]() { return (*person)->call("ui.invoke", JSONObject{{"command", "example.count_gated_once"}, {"wait_s", 0}}, 60s); });
+    while (quick.wait_for(1ms) != std::future_status::ready) {
+        frame.update(steady_now_ms());
+    }
+    const CommandOutcome answered = quick.get();
+    CHECK(answered && (*answered)["jobs"][0]["state"].to_string() == "running");
+    release.store(true);
+    const std::string quickJob = answered ? (*answered)["jobs"][0]["job"].to_std_string() : std::string();
+    CHECK(pump_until([&]() { return application.job(quickJob) && application.job(quickJob)->state == JobState::Done; }) && counter.count == 12);
+    // A command that ends at once reports no job; the window of another kind starts none
+    auto plainCall = std::async(std::launch::async, [&]() { return (*person)->call("ui.invoke", JSONObject{{"command", "example.add"}}, 60s); });
+    while (plainCall.wait_for(1ms) != std::future_status::ready) {
+        frame.update(steady_now_ms());
+    }
+    const CommandOutcome plain = plainCall.get();
+    CHECK(plain && !plain->to_object().contains("jobs") && counter.count == 13);
+    CHECK(frame.ApplicationWindow::take_started_jobs().empty() && frame.ApplicationWindow::wait_for_jobs({quickJob}, 0ms).size() == 0);
+    // The application's thread never waits for itself
+    CHECK(application.wait_job(quickJob, 10s)->state == JobState::Done && !application.wait_job("99", 0ms));
+}
+
+//=============================================================================================================
+
 void test_headless(const std::filesystem::path& dir, bool grant)
 {
     // --headless --control: the registry served without a window until app.quit; with --grant-agents agents act
@@ -1815,6 +2026,7 @@ int main()
     test_control_channel(dir.path());
     test_jobs(dir.path());
     test_compute(dir.path());
+    test_compute_started(dir.path());
     test_headless(dir.path(), false);
     test_headless(dir.path(), true);
     if (g_failures != 0) {

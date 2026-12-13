@@ -37,6 +37,7 @@
 //=============================================================================================================
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -254,10 +255,12 @@ public:
     [[nodiscard]] bool last_frame_unchanged() const override;
     [[nodiscard]] bool accepts_drops() const override;
     bool drop_files(const std::vector<std::filesystem::path>& files) override;
+    [[nodiscard]] std::vector<std::string> take_started_jobs() override;
+    [[nodiscard]] JSONArray wait_for_jobs(const std::vector<std::string>& jobs, std::chrono::milliseconds timeout) override;
 
 private:
     void on_command(const std::string& command);
-    void run_command(const RegistryCommand& command, const JSONObject& params);
+    void run_command(const RegistryCommand& command, const JSONObject& params, std::function<void(bool succeeded)> after = {});
     void ask_arguments(const RegistryCommand& command);
     void close_form();
     void close_window();
@@ -285,8 +288,12 @@ private:
     std::function<void(std::int64_t)> m_frameHandler;
     std::shared_ptr<std::atomic<bool>> m_commandsChanged;
     std::uint64_t m_registryListener = 0;
+    std::vector<std::string> m_startedJobs;
+    std::uint64_t m_formSerial = 0;
     bool m_started = false;
     bool m_closing = false;
+    bool m_triggering = false;
+    std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
 };
 
 } // namespace mne::viz

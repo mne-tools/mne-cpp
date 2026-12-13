@@ -453,8 +453,12 @@ void ApplicationFrame::update(std::int64_t now_ms)
 
 void ApplicationFrame::trigger(const std::string& command)
 {
-    // The shell handles its chrome (palette, toasts, dialogs) and reports every command
+    // The shell handles its chrome (palette, toasts, dialogs) and reports every command; the commands it starts that
+    // compute on are kept for take_started_jobs()
+    m_startedJobs.clear();
+    m_triggering = true;
     m_shell.trigger(command);
+    m_triggering = false;
 }
 
 //=============================================================================================================
@@ -521,29 +525,64 @@ void ApplicationFrame::on_command(const std::string& command)
 
 //=============================================================================================================
 
-void ApplicationFrame::run_command(const RegistryCommand& command, const JSONObject& params)
+void ApplicationFrame::run_command(const RegistryCommand& command, const JSONObject& params, std::function<void(bool succeeded)> after)
 {
     const std::string id = command.id;
     const std::string label = command.label.empty() ? command.id : command.label;
     const bool observe = command.observe_only();
     const bool file = takes_a_file(command);
-    const CommandOutcome outcome = m_application.run(id, params);
-    if (!outcome) {
-        // A command whose file is optional asks for one when it has none, e.g. the first app.save
-        if (outcome.error().code == "invalid_params" && file && params.empty()) {
-            if (const RegistryCommand* again = m_commands.find(id)) {
-                ask_arguments(*again);
+    // Started, not run: a command that computes long computes on in the background and its outcome comes at a later
+    // update, the frame drawing meanwhile; the others end at once
+    const std::optional<std::string> job = m_application.start(
+        id, params, [this, alive = std::weak_ptr<bool>(m_alive), id, label, observe, file, params, after = std::move(after)](const CommandOutcome& outcome) {
+            if (alive.expired()) {
+                return;
             }
-            return;
+            if (after) {
+                after(outcome.has_value());
+            }
+            if (!outcome) {
+                // A command whose file is optional asks for one when it has none, e.g. the first app.save
+                if (outcome.error().code == "invalid_params" && file && params.empty()) {
+                    if (const RegistryCommand* again = m_commands.find(id)) {
+                        ask_arguments(*again);
+                    }
+                    return;
+                }
+                const CommandError& error = outcome.error();
+                notify(label + " failed", error.hint.empty() ? error.message : error.message + ". " + error.hint, StatusSeverity::Negative);
+                return;
+            }
+            if (observe) {
+                const std::string text = JSONDocument(outcome->is_object() ? outcome->to_object() : JSONObject{{"result", *outcome}}).to_json(JSONDocument::Compact);
+                notify(label, text);
+            }
+        });
+    if (job && m_triggering) {
+        m_startedJobs.push_back(*job);
+    }
+}
+
+//=============================================================================================================
+
+std::vector<std::string> ApplicationFrame::take_started_jobs()
+{
+    return std::exchange(m_startedJobs, {});
+}
+
+//=============================================================================================================
+
+JSONArray ApplicationFrame::wait_for_jobs(const std::vector<std::string>& jobs, std::chrono::milliseconds timeout)
+{
+    const auto until = std::chrono::steady_clock::now() + timeout;
+    JSONArray states;
+    for (const std::string& job : jobs) {
+        const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(until - std::chrono::steady_clock::now());
+        if (const std::optional<JobStatus> status = m_application.wait_job(job, std::max(left, std::chrono::milliseconds(0)))) {
+            states.append(status->to_json());
         }
-        const CommandError& error = outcome.error();
-        notify(label + " failed", error.hint.empty() ? error.message : error.message + ". " + error.hint, StatusSeverity::Negative);
-        return;
     }
-    if (observe) {
-        const std::string text = JSONDocument(outcome->is_object() ? outcome->to_object() : JSONObject{{"result", *outcome}}).to_json(JSONDocument::Compact);
-        notify(label, text);
-    }
+    return states;
 }
 
 //=============================================================================================================
@@ -580,6 +619,7 @@ void ApplicationFrame::ask_arguments(const RegistryCommand& command)
     // The command's parameters as a generated form in the side panel, with a button that runs it
     close_form();
     m_formCommand = command.id;
+    ++m_formSerial;
     m_form = std::make_unique<SettingsForm>();
     std::vector<ControlDescription> controls = CommandModel::argument_controls(command);
     ControlDescription run;
@@ -593,14 +633,33 @@ void ApplicationFrame::ask_arguments(const RegistryCommand& command)
             return;
         }
         // The form goes once the command ran, so the command runs after its listener returned
-        post([this, id = m_formCommand]() {
+        post([this, id = m_formCommand, serial = m_formSerial]() {
             const RegistryCommand* target = m_commands.find(id);
-            if (target == nullptr || m_form == nullptr) {
+            if (target == nullptr || m_form == nullptr || serial != m_formSerial) {
                 return;
             }
             const JSONObject params = CommandModel::arguments_of(*target, m_form->values());
-            close_form();
-            run_command(*target, params);
+            if (!m_application.computes(id)) {
+                close_form();
+                run_command(*target, params);
+                return;
+            }
+            // A command that computes in the background: its form stays with the button busy until the result is
+            // committed, then goes; after an error the button runs it again
+            const std::string label = m_form->field(kRunControl) != nullptr ? m_form->field(kRunControl)->label : id;
+            m_form->set_enabled(kRunControl, false);
+            m_form->set_label(kRunControl, "Running\xE2\x80\xA6");
+            run_command(*target, params, [this, serial, label](bool succeeded) {
+                if (m_form == nullptr || serial != m_formSerial) {
+                    return;
+                }
+                if (succeeded) {
+                    close_form();
+                    return;
+                }
+                m_form->set_label(kRunControl, label);
+                m_form->set_enabled(kRunControl, true);
+            });
         });
     });
     m_formView = std::make_unique<FormView>(*m_form, form_theme(m_theme));

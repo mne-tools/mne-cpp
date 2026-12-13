@@ -104,6 +104,26 @@ CommandError no_window()
     return CommandError{"no_window", "the application has no window", "Start it with a window, or headless with --headless --control."};
 }
 
+/** The computing commands of an Application, each with whether it runs now. */
+using ComputeRuns = std::map<std::string, bool, std::less<>>;
+
+/** Marks a computing command as running; "busy" while it runs already. */
+std::optional<CommandError> claim_computing(std::mutex& mutex, ComputeRuns& runs, const std::string& id, const std::string& label)
+{
+    const std::lock_guard lock(mutex);
+    if (bool& running = runs[id]; !running) {
+        running = true;
+        return std::nullopt;
+    }
+    return CommandError{"busy", std::format("'{}' runs already", label), "Wait for it to end (app.jobs) or cancel it (app.cancel), then run it again."};
+}
+
+void release_computing(std::mutex& mutex, ComputeRuns& runs, const std::string& id)
+{
+    const std::lock_guard lock(mutex);
+    runs[id] = false;
+}
+
 std::int64_t steady_ms()
 {
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -186,6 +206,13 @@ std::function<bool(double, std::string_view)> JobContext::reporter() const
 //=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
+
+struct Application::Starting
+{
+    std::string id;
+    Completion done;
+    std::shared_ptr<Job> job;
+};
 
 struct Application::Job
 {
@@ -406,29 +433,7 @@ EngineExpected<void> Application::add_job_command(CommandEntry entry, JobHandler
         if (!planned) {
             return std::unexpected(planned.error());
         }
-        auto job = std::make_shared<Job>();
-        {
-            const std::lock_guard lock(m_jobMutex);
-            job->status.id = std::to_string(m_nextJob++);
-            job->status.command = id;
-            job->status.label = planned->label;
-            // Keep the running jobs and the last 32 that ended
-            std::size_t ended = static_cast<std::size_t>(std::ranges::count_if(m_jobs, [](const auto& j) { return j->status.state != JobState::Running; }));
-            for (auto it = m_jobs.begin(); it != m_jobs.end() && ended >= 32;) {
-                if ((*it)->status.state != JobState::Running) {
-                    if ((*it)->thread.joinable()) {
-                        (*it)->thread.join();
-                    }
-                    it = m_jobs.erase(it);
-                    --ended;
-                } else {
-                    ++it;
-                }
-            }
-            m_jobs.push_back(job);
-        }
-        ++m_jobsVersion;
-        notify_job(job);
+        const std::shared_ptr<Job> job = begin_job(id, planned->label);
         job->thread = std::thread([this, job, work = std::move(planned->work), finish = std::move(planned->finish)]() {
             const JobContext context(job->cancel, [this, job](double fraction, std::string_view message) {
                 {
@@ -465,12 +470,62 @@ EngineExpected<void> Application::add_job_command(CommandEntry entry, JobHandler
 
 //=============================================================================================================
 
+std::shared_ptr<Application::Job> Application::begin_job(const std::string& command, const std::string& label)
+{
+    auto job = std::make_shared<Job>();
+    {
+        const std::lock_guard lock(m_jobMutex);
+        job->status.id = std::to_string(m_nextJob++);
+        job->status.command = command;
+        job->status.label = label;
+        // Keep the running jobs and the last 32 that ended
+        std::size_t ended = static_cast<std::size_t>(std::ranges::count_if(m_jobs, [](const auto& j) { return j->status.state != JobState::Running; }));
+        for (auto it = m_jobs.begin(); it != m_jobs.end() && ended >= 32;) {
+            if ((*it)->status.state != JobState::Running) {
+                if ((*it)->thread.joinable()) {
+                    (*it)->thread.join();
+                }
+                it = m_jobs.erase(it);
+                --ended;
+            } else {
+                ++it;
+            }
+        }
+        m_jobs.push_back(job);
+    }
+    ++m_jobsVersion;
+    notify_job(job);
+    return job;
+}
+
+//=============================================================================================================
+
 EngineExpected<void> Application::add_compute_command(CommandEntry entry, ComputeHandler plan)
 {
     if (entry.source.empty()) {
         entry.source = "application";
     }
-    entry.handler = [this, plan = std::move(plan)](const JSONObject& params) -> CommandOutcome {
+    const std::string id = entry.id;
+    const std::string label = entry.label.empty() ? entry.id : entry.label;
+    entry.handler = [this, id, label, plan = std::move(plan)](const JSONObject& params) -> CommandOutcome {
+        // Started by the window on the application's thread: it computes on as a job of its own
+        if (m_starting != nullptr && m_starting->id == id && std::this_thread::get_id() == m_thread) {
+            return compute_in_background(plan, label, params, *std::exchange(m_starting, nullptr));
+        }
+        if (std::optional<CommandError> busy = claim_computing(m_jobMutex, m_computeCommands, id, label)) {
+            return std::unexpected(std::move(*busy));
+        }
+        // However the call ends, the command may run again
+        struct Claim
+        {
+            Application& application;
+            const std::string& id;
+            ~Claim()
+            {
+                release_computing(application.m_jobMutex, application.m_computeCommands, id);
+            }
+        };
+        const Claim claim{*this, id};
         // Planned and committed on the application's thread, computed on this one: the application's thread is held
         // only for the plan and the commit, however long the computation takes. The plan is shared, since a plan or
         // commit that comes too late still runs on the application's thread after this call has returned.
@@ -498,7 +553,97 @@ EngineExpected<void> Application::add_compute_command(CommandEntry entry, Comput
         }
         return on_application_thread([planned]() { return planned->commit(); }, wait_limit());
     };
-    return m_registry->add(std::move(entry));
+    EngineExpected<void> added = m_registry->add(std::move(entry));
+    if (added) {
+        const std::lock_guard lock(m_jobMutex);
+        m_computeCommands.try_emplace(id, false);
+    }
+    return added;
+}
+
+//=============================================================================================================
+
+CommandOutcome Application::compute_in_background(const ComputeHandler& plan, const std::string& label, const JSONObject& params, Starting& starting)
+{
+    const std::string id = starting.id;
+    if (std::optional<CommandError> busy = claim_computing(m_jobMutex, m_computeCommands, id, label)) {
+        return std::unexpected(std::move(*busy));
+    }
+    std::expected<ComputePlan, CommandError> planned = plan(params);
+    if (!planned) {
+        release_computing(m_jobMutex, m_computeCommands, id);
+        return std::unexpected(planned.error());
+    }
+    auto shared = std::make_shared<const ComputePlan>(std::move(*planned));
+    starting.job = begin_job(id, label);
+    // The computation on a thread of its own; the commit and the outcome at the next update of the frame after it,
+    // unless the job was cancelled meanwhile
+    starting.job->thread = std::thread([this, id, job = starting.job, shared, done = std::move(starting.done)]() mutable {
+        std::expected<void, CommandError> computed = shared->compute ? shared->compute() : std::expected<void, CommandError>();
+        post([this, id, job, shared, computed = std::move(computed), done = std::move(done)]() {
+            CommandOutcome outcome = JSONValue(JSONObject{});
+            if (job->cancel.load()) {
+                outcome = std::unexpected(CommandError{"cancelled", std::format("{} was cancelled", job->status.label), "Run it again."});
+            } else if (!computed) {
+                outcome = std::unexpected(computed.error());
+            } else if (shared->commit) {
+                outcome = shared->commit();
+            }
+            release_computing(m_jobMutex, m_computeCommands, id);
+            end_job(job, outcome);
+            if (done) {
+                done(outcome);
+            }
+        });
+    });
+    return JSONValue(JSONObject{{"job", starting.job->status.id}, {"label", label}});
+}
+
+//=============================================================================================================
+
+bool Application::computes(std::string_view id) const
+{
+    const std::lock_guard lock(m_jobMutex);
+    return m_computeCommands.contains(id);
+}
+
+//=============================================================================================================
+
+std::optional<std::string> Application::start(std::string_view id, const JSONObject& params, Completion done)
+{
+    if (std::this_thread::get_id() != m_thread) {
+        const CommandOutcome outcome = run(id, params);
+        if (done) {
+            done(outcome);
+        }
+        return std::nullopt;
+    }
+    Starting starting{.id = std::string(id), .done = std::move(done), .job = nullptr};
+    Starting* const outer = std::exchange(m_starting, &starting);
+    const CommandOutcome outcome = m_registry->invoke(id, params);
+    m_starting = outer;
+    if (starting.job) {
+        return starting.job->status.id;
+    }
+    if (starting.done) {
+        starting.done(outcome);
+    }
+    return std::nullopt;
+}
+
+//=============================================================================================================
+
+std::optional<JobStatus> Application::wait_job(std::string_view id, std::chrono::milliseconds timeout)
+{
+    // The application's thread ends the job: it must never wait for itself
+    if (timeout.count() > 0 && std::this_thread::get_id() != m_thread) {
+        std::unique_lock lock(m_jobMutex);
+        m_jobChanged.wait_for(lock, timeout, [this, id]() {
+            const auto it = std::ranges::find_if(m_jobs, [id](const auto& job) { return job->status.id == id; });
+            return it == m_jobs.end() || (*it)->status.state != JobState::Running || m_quit.load();
+        });
+    }
+    return job(id);
 }
 
 //=============================================================================================================
@@ -826,14 +971,7 @@ void Application::register_job_commands()
     one.handler = [this](const JSONObject& params) -> CommandOutcome {
         const std::string id = params["job"].to_std_string();
         const double wait = params["wait_s"].to_double(0.0);
-        if (wait > 0.0 && std::this_thread::get_id() != m_thread) {
-            std::unique_lock lock(m_jobMutex);
-            m_jobChanged.wait_for(lock, std::chrono::duration<double>(wait), [this, &id]() {
-                const auto it = std::ranges::find_if(m_jobs, [&id](const auto& job) { return job->status.id == id; });
-                return it == m_jobs.end() || (*it)->status.state != JobState::Running || m_quit.load();
-            });
-        }
-        const std::optional<JobStatus> status = job(id);
+        const std::optional<JobStatus> status = wait_job(id, std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::duration<double>(wait)));
         if (!status) {
             return std::unexpected(CommandError{"not_found", std::format("there is no job {}", id), "app.jobs lists the jobs."});
         }

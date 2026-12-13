@@ -31,6 +31,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -234,6 +235,29 @@ public:
      * @since 3.0.0
      */
     [[nodiscard]] virtual std::string frame_kind() const;
+
+    //=========================================================================================================
+    /**
+     * @return The commands the last trigger() started that compute on in the background (ApplicationFrame:
+     *         Application::start()), as their jobs; each is reported once. None by default.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] virtual std::vector<std::string> take_started_jobs();
+
+    //=========================================================================================================
+    /**
+     * Waits for jobs to end, off the window's thread (whose updates end them); ui.invoke waits so for the commands it
+     * started.
+     *
+     * @param[in] jobs      The jobs of take_started_jobs().
+     * @param[in] timeout   How long to wait for all of them.
+     *
+     * @return Each job then (JobStatus::to_json()); none by default.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] virtual JSONArray wait_for_jobs(const std::vector<std::string>& jobs, std::chrono::milliseconds timeout);
 };
 
 //=============================================================================================================

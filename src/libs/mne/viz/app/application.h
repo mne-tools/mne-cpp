@@ -101,7 +101,7 @@ struct ApplicationArguments
  * | app.quit, app.about | Ends the application; its name and version |
  * | app.update.status, app.update.check, app.update.settings | The update check (add_update_check() of mne_engine) |
  * | app.grant_agents, app.revoke_agents | Lets agents on the control channel act in this session, or makes them observe again |
- * | app.jobs, app.job, app.cancel | The long commands (add_job_command()): their progress and result; cancels one |
+ * | app.jobs, app.job, app.cancel | The long commands (add_job_command()) and the computations the window started (start()): their progress and result; cancels one |
  * | edit.undo, edit.redo | Walks the CommandHistory of the undoable commands |
  * | view.theme, view.palette, view.focus, view.maximise, view.layout | The window's theme (Light or Dark), palette and tiles |
  * | ui.inspect, ui.screenshot, ui.invoke, ui.commands, ui.menus, ui.tiles.list | The window's control endpoint (WindowEndpoint) |
@@ -110,7 +110,8 @@ struct ApplicationArguments
  * Commands run on the application's thread (the thread that made it): a call from the control channel waits for
  * the next update of the frame. A command that computes long (add_compute_command()) holds that thread only to plan
  * and to commit; it computes on the caller's thread and answers with its result when done, while the window keeps
- * updating. A long command (a job) plans its work there and returns {"job": id} at once; the
+ * updating; started by the window (start()) it computes on a thread of its own as a job and the window learns its
+ * outcome at the commit. A long command (a job) plans its work there and returns {"job": id} at once; the
  * work runs on a thread of its own with progress and cancellation, and its result is applied on the application's
  * thread again. The control channel is off by default (--control); agents observe until the operator
  * grants acting (app.grant_agents, control.grant), except in a headless instance started with --grant-agents by the
@@ -142,6 +143,9 @@ public:
 
     /** Plans a computing command on the application's thread, or says why it cannot run. @since 3.0.0 */
     using ComputeHandler = std::function<std::expected<ComputePlan, CommandError>(const JSONObject& params)>;
+
+    /** Receives the outcome of a command start() started, on the application's thread. @since 3.0.0 */
+    using Completion = std::function<void(const std::expected<JSONValue, CommandError>& outcome)>;
 
     //=========================================================================================================
     /**
@@ -226,11 +230,21 @@ public:
     //=========================================================================================================
     /**
      * Adds a command that computes long but answers with its result, like any other command: its plan is made on
-     * the application's thread, the computation runs on the thread that invoked the command (the control channel's)
-     * and the commit on the application's thread again. So the window keeps updating while it computes, the
-     * application's thread is held only for the plan and the commit, and a caller waits as long as its own call
-     * allows, not wait_limit(). Invoked on the application's thread (a menu, Application::run()), all three run
-     * there at once.
+     * the application's thread, the computation runs off it and the commit on the application's thread again, so
+     * the window keeps updating while it computes and the application's thread is held only for the plan and the
+     * commit.
+     *
+     * - Invoked from another thread (the control channel), it computes on that thread and answers with the commit's
+     *   result; the caller waits as long as its own call allows, not wait_limit().
+     * - Started by the window on the application's thread (start(): a form's button, a menu, the palette, ui.invoke),
+     *   it computes on a thread of its own as a job (app.jobs, app.job, app.cancel and the job listeners see it) and
+     *   commits at a later update of the frame; the window learns its outcome then.
+     * - Run on the application's thread with run() (tests, scripts and commands that need its result at once), all
+     *   three parts run there at once.
+     *
+     * One run of a command at a time: while it is planned, computed or committed, a second invocation of the same
+     * command is refused with "busy" (D36: a second result could otherwise replace the first one unseen); a
+     * cancelled run (app.cancel) computes to its end but is not committed.
      *
      * @param[in] entry     The entry with its schemas; its handler is ignored.
      * @param[in] plan      Plans the computation and the commit from the parameters.
@@ -240,6 +254,49 @@ public:
      * @since 3.0.0
      */
     EngineExpected<void> add_compute_command(CommandEntry entry, ComputeHandler plan);
+
+    //=========================================================================================================
+    /**
+     * @param[in] id    A command.
+     *
+     * @return Whether it computes long (add_compute_command()), so start() runs it in the background.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] bool computes(std::string_view id) const;
+
+    //=========================================================================================================
+    /**
+     * Starts a command for the window, as a person's action runs it (a form's button, a menu, the palette, a
+     * shortcut, ui.invoke): a computing command (add_compute_command()) started on the application's thread is
+     * planned there, computes on a thread of its own as a job while the window keeps updating, and is committed at
+     * a later update; every other command, and every command started on another thread, runs at once as run() runs
+     * it.
+     *
+     * @param[in] id        The command.
+     * @param[in] params    Its parameters.
+     * @param[in] done      Receives its outcome on the application's thread: at once for a command that ended, after
+     *                      the commit for one that computes on (also when cancelled, with the error "cancelled");
+     *                      empty for none.
+     *
+     * @return The job of a command that computes on; nothing for one that ended (@p done had its outcome).
+     *
+     * @since 3.0.0
+     */
+    std::optional<std::string> start(std::string_view id, const JSONObject& params = {}, Completion done = {});
+
+    //=========================================================================================================
+    /**
+     * Waits for a job to end, off the application's thread (whose updates end it); on that thread it does not wait.
+     *
+     * @param[in] id        The job.
+     * @param[in] timeout   How long to wait.
+     *
+     * @return The job then, if there is one of that id.
+     *
+     * @since 3.0.0
+     */
+    std::optional<JobStatus> wait_job(std::string_view id, std::chrono::milliseconds timeout);
 
     /** @return Every job of this session, oldest first (the last 32 that ended are kept). @since 3.0.0 */
     [[nodiscard]] std::vector<JobStatus> jobs() const;
@@ -431,6 +488,10 @@ private:
 
     struct Job;
 
+    struct Starting;
+
+    [[nodiscard]] std::shared_ptr<Job> begin_job(const std::string& command, const std::string& label);
+    std::expected<JSONValue, CommandError> compute_in_background(const ComputeHandler& plan, const std::string& label, const JSONObject& params, Starting& starting);
     void register_common_commands();
     void register_job_commands();
     void register_update_check();
@@ -460,6 +521,8 @@ private:
     std::vector<std::shared_ptr<Job>> m_jobs;
     int m_nextJob = 1;
     std::atomic<std::uint64_t> m_jobsVersion{0};
+    std::map<std::string, bool, std::less<>> m_computeCommands; // whether each runs now
+    Starting* m_starting = nullptr;
     std::map<int, std::function<void(const JobStatus&)>> m_jobListeners;
     int m_nextJobListener = 1;
     std::shared_ptr<UpdateChecker> m_updates;

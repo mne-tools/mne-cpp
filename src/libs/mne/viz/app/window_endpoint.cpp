@@ -33,10 +33,12 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <format>
 #include <future>
+#include <memory>
 #include <optional>
 #include <span>
 #include <utility>
@@ -360,21 +362,41 @@ void WindowEndpoint::register_commands()
         .label = "Run a window command",
         .group = "Window",
         .description = "Runs a command of the window, the palette or a menu as the user would (ui.commands lists them), e.g. \"theme.toggle\" or \"edit.undo\"; "
-                       "the window confirms where it would ask the user.",
+                       "the window confirms where it would ask the user. A command that computes in the background, as the window runs it, is waited for "
+                       "up to wait_s seconds while the window keeps updating; its job is reported under \"jobs\".",
         .kind = CommandKind::Command,
-        .params = object_schema(JSONObject{{"command", JSONObject{{"type", "string"}, {"description", "The command id (ui.commands)."}}}}, {"command"}),
-        .result = result_schema("{\"command\", \"dialog\", ...}"),
+        .params = object_schema(JSONObject{{"command", JSONObject{{"type", "string"}, {"description", "The command id (ui.commands)."}}},
+                                           {"wait_s", JSONObject{{"type", "number"}, {"minimum", 0}, {"maximum", 3600}, {"default", 600}, {"description", "How long to wait for a command that computes in the background, in seconds; 0 "
+                                                                                                                                                          "answers at once (app.job follows it)."}}}},
+                                {"command"}),
+        .result = result_schema("{\"command\", \"dialog\", ..., \"jobs\": [{\"job\", \"state\", \"result\" | \"error\"}] of a command that computed in the background}"),
         .effects = EffectConfigure,
         .examples = {JSONObject{{"command", "palette.open"}}},
         .handler = [this](const JSONObject& params) -> CommandOutcome {
             const std::string command(params["command"].to_string());
-            return on_window([this, command]() -> CommandOutcome {
-                m_window.trigger(command);
+            const auto state_of = [this, command]() {
                 const JSONObject state = m_window.inspect();
                 JSONObject result{{"command", command}, {"dialog", state["dialog"]}};
                 if (state.contains("step")) {
                     result.insert("step", state["step"]);
                 }
+                return result;
+            };
+            auto started = std::make_shared<std::vector<std::string>>();
+            const CommandOutcome triggered = on_window([this, command, started, state_of]() -> CommandOutcome {
+                m_window.trigger(command);
+                *started = m_window.take_started_jobs();
+                return JSONValue(state_of());
+            });
+            if (!triggered || started->empty()) {
+                return triggered;
+            }
+            // Waited for here, off the window's thread, whose updates compute and commit them
+            const auto wait = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::duration<double>(params["wait_s"].to_double(600.0)));
+            const JSONArray jobs = m_window.wait_for_jobs(*started, wait);
+            return on_window([state_of, jobs]() -> CommandOutcome {
+                JSONObject result = state_of();
+                result.insert("jobs", jobs);
                 return JSONValue(result);
             });
         },
