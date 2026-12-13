@@ -29,6 +29,7 @@
 #include <launcher_window.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/process.h>
+#include <mne/base/running_process.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
 #include <mne/engine/launcher/launcher.h>
@@ -43,6 +44,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -55,6 +57,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <system_error>
 #include <thread>
 #include <vector>
 
@@ -77,8 +80,9 @@ std::span<const std::uint8_t> launcher_icon_png();
 namespace
 {
 
-constexpr const char* kExitChild = "--exit-child";
 constexpr const char* kSleepChild = "--sleep-child";
+/** Set for the programs the test starts: a copy of it that the window opens (without arguments) ends at once. */
+constexpr const char* kChildVariable = "MNE_CPP_TEST_LAUNCHER_WINDOW_CHILD";
 
 #if defined(__APPLE__)
 constexpr bool kMacOS = true;
@@ -113,7 +117,7 @@ FakeComponent tools(const std::string& version)
                          .suite = true};
 }
 
-/** An application whose program is this test (it ends at once with --exit-child). */
+/** An application whose program is this test (opened by the test, it ends at once: kChildVariable). */
 FakeComponent app_component(const std::string& id, const std::string& version, const std::string& program)
 {
     return FakeComponent{.id = id,
@@ -247,6 +251,14 @@ bool pump(viz::ApplicationFrame& frame, const std::function<bool()>& done)
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
     return false;
+}
+
+/** @return Whether a program of @p folder runs. */
+bool runs_from(const std::filesystem::path& folder)
+{
+    std::error_code ec;
+    const std::string prefix = utf8_from_path(std::filesystem::weakly_canonical(folder, ec));
+    return std::ranges::any_of(running_processes(), [&prefix](const RunningProcess& process) { return utf8_from_path(process.executable.lexically_normal()).starts_with(prefix); });
 }
 
 /** Waits for a job of the application to end. @return Its status. */
@@ -646,9 +658,10 @@ void TestLauncherWindow::windowDrivesTheCatalogWithCommandsAndClicks()
         MNE_VERIFY(frame.screenshot({}, 1440, 900, 1.0).has_value());
         MNE_VERIFY(click(window->catalog(), "primary", "mne_analyze"));
         MNE_VERIFY(pump(frame, [&]() { return session.catalog().find("mne_analyze")->is_installed() && !session.catalog().busy() && !session.refreshing(); }));
-        // Open it: its program starts (and ends at once)
+        // Open it: its program starts (and ends at once, before it is updated below)
         window->act("open", "mne_analyze", {});
         MNE_VERIFY(window->inspect()["catalog"]["busy"].to_array().empty());
+        MNE_TRY_VERIFY_WITH_TIMEOUT(!runs_from(session.environment().launcher.user_layout.component_dir("mne_analyze")), 30000);
 
         // The view: grid or list, kinds, a search, the inspector
         MNE_VERIFY(application.run("launcher.view", JSONObject{{"layout", "list"}}).has_value());
@@ -1050,16 +1063,21 @@ void TestLauncherWindow::managesItselfFromTheMenuBar()
 
 int main(int argc, char* argv[])
 {
-    if (argc > 1 && std::strcmp(argv[1], kExitChild) == 0) {
-        // A stand-in for an application that is opened
-        return 0;
-    }
     if (argc > 1 && std::strcmp(argv[1], kSleepChild) == 0) {
         // A stand-in for the background process: ended by the test
         std::this_thread::sleep_for(std::chrono::minutes(5));
         return 0;
     }
+    if (std::getenv(kChildVariable) != nullptr) { // NOLINT(concurrency-mt-unsafe): before any thread
+        // A stand-in for an application that is opened
+        return 0;
+    }
     mne::test::let_children_find_the_libraries();
+#if defined(_WIN32)
+    _putenv_s(kChildVariable, "1");
+#else
+    setenv(kChildVariable, "1", 1); // NOLINT(concurrency-mt-unsafe): before any thread
+#endif
     using MneTestSuite = TestLauncherWindow;
     return mne::test::run<TestLauncherWindow>("TestLauncherWindow",
                                               {MNE_TEST(catalogOrdersFiltersAndTracksProgress), MNE_TEST(sessionRefreshesAndReportsJobs),
