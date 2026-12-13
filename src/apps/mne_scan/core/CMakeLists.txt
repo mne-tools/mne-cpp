@@ -11,6 +11,7 @@ set(SOURCES
     scan_client.cpp
     scan_event_log.cpp
     scan_preset.cpp
+    scan_result_summary.cpp
     scan_session.cpp
     scan_simulated_export.cpp
 )
@@ -20,6 +21,7 @@ set(HEADERS
     scan_event_log.h
     scan_exit_code.h
     scan_preset.h
+    scan_result_summary.h
     scan_session.h
     scan_simulated_export.h
 )
@@ -29,6 +31,7 @@ target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_digitize_core
     mne_engine
+    mne_fs
     mne_acq
     mne_acq_fiff
     mne_mna

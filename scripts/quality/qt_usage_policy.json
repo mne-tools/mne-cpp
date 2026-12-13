@@ -1384,6 +1384,9 @@
       "test_scan_headless": {
         "qt_free": true
       },
+      "test_scan_replay": {
+        "qt_free": true
+      },
       "test_scan_session": {
         "qt_free": true
       },

@@ -402,6 +402,14 @@
         "src/tests/test_scan2x_references/data/writetofile/manifest.json": "023e0101497d159372c17fca61ab545084692b34c4fe03b93950ac69da683b3a"
       }
     },
+    "test_scan_replay": {
+      "generators": [
+        "src/tests/test_scan_replay/data/make_replay_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_scan_replay/data/replay_oracle.json": "681d6816f4e7de6baef30da82e9f58657d125f828efedf261076d1a0c02a2407"
+      }
+    },
     "test_source_estimate_io": {
       "generators": [
         "src/tests/test_source_estimate_io/make_stc_fixtures.py"

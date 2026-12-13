@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "scan_session.h"
+#include "scan_result_summary.h"
 #include <digitize_commands.h>
 #include <digitize_session.h>
 #include <mne/acq/acq.h>
@@ -32,9 +33,11 @@
 #include <cctype>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <format>
 #include <iterator>
+#include <optional>
 #include <tuple>
 #include <utility>
 #include <variant>
@@ -2103,6 +2106,18 @@ EngineExpected<JSONObject> ScanSession::result(std::string_view node, std::strin
         if (!summary) {
             return std::unexpected(summary.error());
         }
+        if (const auto evoked = std::dynamic_pointer_cast<EvokedStream>(instance); evoked && name == "evoked") {
+            EvokedSet set;
+            evoked->latest(set);
+            summary->insert("responses", evoked_peaks_json(set));
+        } else if (const auto estimate = std::dynamic_pointer_cast<SourceEstimateStream>(instance); estimate && (name == "estimate" || name == "evoked_estimate")) {
+            SourceEstimateStream::Published values;
+            if (estimate->latest(values, name) > 0) {
+                if (JSONObject peak = estimate_peak(node, values.values); !peak.empty()) {
+                    summary->insert("peak", std::move(peak));
+                }
+            }
+        }
         return JSONObject{{"node", std::string(node)}, {"name", std::string(name)}, {"encoding", "json"}, {"summary", *summary}};
     }
     CBORMap data;
@@ -2473,6 +2488,25 @@ EngineExpected<void> ScanSession::refuse_hardware(const EngineSetup& setup) cons
         }
     }
     return {};
+}
+
+//=============================================================================================================
+
+JSONObject ScanSession::estimate_peak(std::string_view node, const Eigen::VectorXd& values) const
+{
+    std::string file;
+    {
+        const std::lock_guard lock(m_mutex);
+        if (const PipelineNode* found = m_setup.graph.find_node(node); found != nullptr) {
+            file = found->attributes["forward"].to_std_string();
+        }
+    }
+    // The subjects of the window's source view: SUBJECTS_DIR, else those of MNE-sample-data
+    const char* variable = std::getenv("SUBJECTS_DIR"); // NOLINT(concurrency-mt-unsafe): read-only
+    const std::filesystem::path subjects = variable != nullptr && *variable != '\0' ? path_from_utf8(variable) : resource_path("data/MNE-sample-data/subjects");
+    // A forward solution from an input port instead of a file leaves the estimate without its place on the cortex
+    const std::optional<Expected<SourceSpaces>> spaces = file.empty() ? std::nullopt : std::optional(SourceSpaces::read(path_from_utf8(resolve_file(file)), false));
+    return spaces && *spaces ? estimate_peak_json(values, **spaces, subjects) : JSONObject();
 }
 
 //=============================================================================================================

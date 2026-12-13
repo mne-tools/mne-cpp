@@ -81,6 +81,12 @@
 #include <mne/mna/mna.h>
 
 //=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/Core>
+
+//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
@@ -363,7 +369,9 @@ public:
     /**
      * One published result with its data: evoked responses or a covariance as a CBOR map in base64 (encoding
      * "cbor"): {"kind", "channels": [names], ... "data": float64 little-endian bytes, column major}; other results as
-     * their JSON summary.
+     * their JSON summary. The JSON summary of evoked responses adds "responses" (evoked_peaks_json()), that of a
+     * source estimate with a forward file its "peak" (estimate_peak_json(): hemisphere, vertex, position and the
+     * aparc label of the subject in SUBJECTS_DIR or MNE-sample-data/subjects of resources/data).
      *
      * @param[in] node       A node.
      * @param[in] name       One of its results.
@@ -438,6 +446,7 @@ private:
     [[nodiscard]] std::string resolve_uri(const std::string& uri) const;
     [[nodiscard]] EngineExpected<void> refuse_hardware(std::string_view uri, std::string_view what) const;
     [[nodiscard]] EngineExpected<void> refuse_hardware(const EngineSetup& setup) const;
+    [[nodiscard]] JSONObject estimate_peak(std::string_view node, const Eigen::VectorXd& values) const;
     [[nodiscard]] std::string resolve_file(const std::string& path) const;
     [[nodiscard]] std::string device_of_uri(std::string_view uri) const;
     [[nodiscard]] std::shared_ptr<RecordingOutput> recorder() const;

@@ -1,0 +1,307 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     test_scan_replay.cpp
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    T23.4: MNE Scan replays the sample recording through its file replay device into the averages of the left
+ *           auditory tones and their dSPM with the MEG inverse operator of the sample data (scan_sample_inverse.mna),
+ *           and the peaks of the JSON summaries of observe.result equal MNE-Python's.
+ *
+ * The expected values were generated with MNE-Python (data/make_replay_oracle.py, data/replay_oracle.json):
+ * mne.Epochs(raw, events, 1, -0.2, 0.5, baseline=(None, 0), reject=dict(grad=4000e-13, mag=4e-12, eog=150e-6),
+ * proj=True).average() of the whole sample_audvis_raw.fif, evoked.get_peak per channel type, and
+ * mne.minimum_norm.apply_inverse(evoked, read_inverse_operator(sample_audvis-meg-oct-6-meg-inv.fif), 1/9, "dSPM")
+ * with its peak: vertex, aparc label and position in MRI surface RAS.
+ *
+ * Tolerance and why. The replay reads the same samples, applies the same SSP projectors and averages the same epochs,
+ * so the number of epochs, the peak channels, samples and times are equal and the evoked values agree to the
+ * rounding of the oracle (relative 1e-6). The dSPM operator is built from the forward solution and the noise
+ * covariance of the sample inverse operator in double precision and agrees with MNE-Python's operator of that file to
+ * relative 1e-4 (the oracle's operator made with make_inverse_operator differs from the file's by 7.6e-5 of the
+ * largest value); the peak vertex, label and position are equal.
+ */
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "../common/mne_test.h"
+#include "scan_result_summary.h"
+#include "scan_session.h"
+#include <mne/base/byte_stream.h>
+#include <mne/base/json.h>
+#include <mne/base/log.h>
+#include <mne/base/process.h>
+#include <mne/base/temporary_directory.h>
+#include <mne/core/channel_info.h>
+#include <mne/core/constants.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fwd/source_space/source_spaces.h>
+
+//=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/Core>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <filesystem>
+#include <format>
+#include <string>
+#include <string_view>
+#include <thread>
+
+//=============================================================================================================
+// USED NAMESPACES
+//=============================================================================================================
+
+using namespace mne;
+using namespace std::chrono_literals;
+
+//=============================================================================================================
+// DEFINE STATICS AND LOCAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+constexpr double kEvokedTolerance = 1e-6;
+constexpr double kEstimateTolerance = 1e-4;
+constexpr double kPositionToleranceMm = 0.01;
+
+/** @return The resources next to the tests: MNE Scan's setups and the data. */
+std::filesystem::path resources()
+{
+    return mne::executable_dir() / ".." / "resources";
+}
+
+/** @return The MNE-sample-data folder of the resources. */
+std::filesystem::path sample_data()
+{
+    return resources() / "data" / "MNE-sample-data";
+}
+
+/** @return The oracle of MNE-Python. */
+JSONObject oracle()
+{
+    const Expected<std::string> text = read_text_file(std::filesystem::path(DATA_DIR) / "replay_oracle.json");
+    const JSONDocument document = JSONDocument::from_json(text ? *text : std::string());
+    return document.is_object() ? document.object() : JSONObject();
+}
+
+/** @return Whether @p got lies within @p relative of @p expected. */
+bool near(double got, double expected, double relative)
+{
+    return std::abs(got - expected) <= relative * std::abs(expected);
+}
+
+/** @return A channel of a kind and unit. */
+ChannelInfo channel(const std::string& name, int kind, int unit)
+{
+    ChannelInfo ch;
+    ch.ch_name = name;
+    ch.kind = kind;
+    ch.unit = unit;
+    return ch;
+}
+
+} // namespace
+
+//=============================================================================================================
+/**
+ * @brief MNE Scan's replay of the sample recording against MNE-Python.
+ */
+class TestScanReplay
+{
+public:
+    void initTestCase();
+    void findsThePeaksOfEvokedResponses();
+    void placesThePeakOfAnEstimate();
+    void replaysTheSampleRecordingLikeMnePython();
+
+private:
+    mne::TemporaryDirectory m_dir;
+};
+
+//=============================================================================================================
+
+void TestScanReplay::initTestCase()
+{
+    MNE_VERIFY(m_dir.is_valid());
+    static_cast<void>(mne::test::set_environment("MNE_CPP_SETTINGS_DIR", mne::utf8_from_path(m_dir.file_path("settings"))));
+}
+
+//=============================================================================================================
+
+void TestScanReplay::findsThePeaksOfEvokedResponses()
+{
+    // A gradiometer, a bad gradiometer with the largest values, a magnetometer and a trigger channel: as get_peak, the
+    // bad channel is left out, the value keeps its sign and a type without channels has no peak
+    EvokedSet set;
+    set.info.chs = {channel("MEG 0113", FIFFV_MEG_CH, FIFF_UNIT_T_M), channel("MEG 2443", FIFFV_MEG_CH, FIFF_UNIT_T_M), channel("MEG 0111", FIFFV_MEG_CH, FIFF_UNIT_T),
+                    channel("STI 014", FIFFV_STIM_CH, FIFF_UNIT_V)};
+    set.info.bads = {"MEG 2443"};
+    Evoked response;
+    response.comment = "1";
+    response.nave = 12;
+    response.times = Eigen::RowVectorXf::LinSpaced(4, -0.1f, 0.2f);
+    response.data = Eigen::MatrixXd{{1e-12, -3e-12, 2e-12, 0.0}, {9e-11, 9e-11, 9e-11, 9e-11}, {1e-14, 2e-14, -5e-14, 4e-14}, {0.0, 1.0, 0.0, 0.0}};
+    set.evoked.push_back(response);
+
+    const JSONArray responses = evoked_peaks_json(set);
+    MNE_COMPARE(responses.size(), std::size_t{1});
+    const JSONObject first = responses.first().to_object();
+    MNE_COMPARE(first["comment"].to_std_string(), std::string("1"));
+    MNE_COMPARE(first["nave"].to_integer(), std::int64_t{12});
+    MNE_COMPARE(first["samples"].to_integer(), std::int64_t{4});
+    MNE_VERIFY(near(first["tmin"].to_double(), -0.1, 1e-6) && near(first["tmax"].to_double(), 0.2, 1e-6));
+    const JSONObject& peaks = first["peaks"].to_object();
+    MNE_COMPARE(peaks["grad"]["channel"].to_std_string(), std::string("MEG 0113"));
+    MNE_COMPARE(peaks["grad"]["sample"].to_integer(), std::int64_t{1});
+    MNE_COMPARE(peaks["grad"]["value"].to_double(), -3e-12);
+    MNE_VERIFY(near(peaks["grad"]["time"].to_double(), 0.0, 1e-6) || std::abs(peaks["grad"]["time"].to_double()) < 1e-7);
+    MNE_COMPARE(peaks["mag"]["channel"].to_std_string(), std::string("MEG 0111"));
+    MNE_COMPARE(peaks["mag"]["value"].to_double(), -5e-14);
+    MNE_VERIFY(!peaks.contains("eeg"));
+}
+
+//=============================================================================================================
+
+void TestScanReplay::placesThePeakOfAnEstimate()
+{
+    const auto spaces = SourceSpaces::read(sample_data() / "MEG" / "sample" / "sample_audvis-meg-oct-6-fwd.fif", false);
+    MNE_VERIFY2(spaces, spaces ? "" : spaces.error().what());
+    MNE_COMPARE(spaces->size(), 2);
+    const auto left = static_cast<Eigen::Index>((*spaces)[0].vertno.size());
+    const auto sources = left + static_cast<Eigen::Index>((*spaces)[1].vertno.size());
+
+    // An estimate that does not fit the source spaces has no peak
+    MNE_VERIFY(estimate_peak_json(Eigen::VectorXd::Ones(sources - 1), *spaces, {}).empty());
+    MNE_VERIFY(estimate_peak_json(Eigen::VectorXd(), *spaces, {}).empty());
+
+    // A negative peak on the right hemisphere: its vertex, position and, with the subjects, its aparc label
+    Eigen::VectorXd values = Eigen::VectorXd::Constant(sources, 0.5);
+    values(left + 10) = -4.0;
+    const JSONObject peak = estimate_peak_json(values, *spaces, {});
+    MNE_COMPARE(peak["source"].to_integer(), static_cast<std::int64_t>(left + 10));
+    MNE_COMPARE(peak["hemisphere"].to_std_string(), std::string("rh"));
+    const int vertex = (*spaces)[1].vertno[10].value();
+    MNE_COMPARE(peak["vertex"].to_integer(), static_cast<std::int64_t>(vertex));
+    MNE_COMPARE(peak["value"].to_double(), -4.0);
+    MNE_COMPARE(peak["magnitude"].to_double(), 4.0);
+    MNE_COMPARE(peak["frame"].to_std_string(), std::string("MRI (surface RAS)"));
+    MNE_VERIFY(near(peak["position_mm"][std::size_t{0}].to_double(), (*spaces)[1].rr(vertex, 0) * 1000.0, 1e-6));
+    MNE_VERIFY(!peak.contains("label"));
+    // The forward solution does not name its subject: the subject whose annotation fits its surface (sample, not
+    // fsaverage), and the label of the vertex there
+    const JSONObject labelled = estimate_peak_json(values, *spaces, sample_data() / "subjects");
+    MNE_COMPARE(labelled["subject"].to_std_string(), std::string("sample"));
+    MNE_VERIFY2(labelled["label"].to_string().ends_with("-rh"), labelled["label"].to_std_string().c_str());
+    MNE_VERIFY(!estimate_peak_json(values, *spaces, m_dir.path()).contains("label"));
+    // A vertex aparc leaves unlabelled (source 1051 of the left hemisphere, vertex 50407: its annotation value is in no
+    // entry of the colour table, as mne.label._read_annot reads it) has no label
+    Eigen::VectorXd medial = Eigen::VectorXd::Zero(sources);
+    medial(1051) = 2.0;
+    const JSONObject unnamed = estimate_peak_json(medial, *spaces, sample_data() / "subjects");
+    MNE_COMPARE(unnamed["vertex"].to_integer(), std::int64_t{50407});
+    MNE_COMPARE(unnamed["subject"].to_std_string(), std::string("sample"));
+    MNE_VERIFY(!unnamed.contains("label"));
+    // A source space that names its subject is looked up by its name only
+    SourceSpaces named = *spaces;
+    named[1].subject = "fsaverage";
+    MNE_VERIFY2(estimate_peak_json(values, named, sample_data() / "subjects")["subject"].to_string() == "fsaverage",
+                estimate_peak_json(values, named, sample_data() / "subjects")["subject"].to_std_string().c_str());
+    named[1].subject = "nobody";
+    MNE_VERIFY(!estimate_peak_json(values, named, sample_data() / "subjects").contains("label"));
+}
+
+//=============================================================================================================
+
+void TestScanReplay::replaysTheSampleRecordingLikeMnePython()
+{
+    const JSONObject expected = oracle();
+    MNE_VERIFY(!expected.empty());
+    ScanSession session(ScanSession::Options{.application = "test_scan_replay",
+                                             .version = "3.0.0",
+                                             .output_dir = m_dir.file_path("output"),
+                                             .presets_file = {},
+                                             .shared_displays = false,
+                                             .timing = false,
+                                             .agents_act_on_simulation = true});
+    const auto loaded = session.load(resources() / "mne_scan" / "setups" / "scan_sample_inverse.mna");
+    MNE_VERIFY2(loaded, loaded ? "" : loaded.error().message.c_str());
+    MNE_VERIFY(session.start());
+    const auto deadline = std::chrono::steady_clock::now() + 800s;
+    while (!session.finished() && std::chrono::steady_clock::now() < deadline) {
+        session.poll();
+        std::this_thread::sleep_for(50ms);
+    }
+    MNE_VERIFY2(session.finished(), session.state().c_str());
+    MNE_VERIFY2(session.run_error().empty(), session.run_error().c_str());
+
+    // The averages of the left auditory tones
+    const auto evoked = session.result("average", "evoked", "json");
+    MNE_VERIFY2(evoked, evoked ? "" : evoked.error().message.c_str());
+    const JSONObject& oracleEvoked = expected["evoked"].to_object();
+    const JSONObject response = (*evoked)["summary"]["responses"][std::size_t{0}].to_object();
+    MNE_COMPARE(response["comment"].to_std_string(), std::string("1"));
+    MNE_COMPARE(response["nave"].to_integer(), oracleEvoked["nave"].to_integer());
+    MNE_COMPARE(response["samples"].to_integer(), oracleEvoked["samples"].to_integer());
+    for (const std::string type : {"grad", "mag", "eeg"}) {
+        const JSONObject& got = response["peaks"][type].to_object();
+        const JSONObject& want = oracleEvoked["peaks"][type].to_object();
+        Log::info("{}: {} at {:.4f} s {:.6g} (MNE-Python {} at {:.4f} s {:.6g})", type, got["channel"].to_string(), got["time"].to_double(), got["value"].to_double(),
+                  want["channel"].to_string(), want["time"].to_double(), want["value"].to_double());
+        MNE_COMPARE(got["channel"].to_std_string(), want["channel"].to_std_string());
+        MNE_COMPARE(got["sample"].to_integer(), want["sample"].to_integer());
+        MNE_VERIFY2(std::abs(got["time"].to_double() - want["time"].to_double()) < 1e-6, type.c_str());
+        MNE_VERIFY2(near(got["value"].to_double(), want["value"].to_double(), kEvokedTolerance), type.c_str());
+    }
+
+    // The dSPM of the average at the published time point: where MNE-Python's estimate peaks
+    const JSONObject& oracleEstimate = expected["dspm"]["inverse_file"].to_object();
+    const JSONObject& want = oracleEstimate["at_column"].to_object();
+    MNE_COMPARE(oracleEstimate["column"].to_integer(), oracleEstimate["peak_sample"].to_integer());
+    JSONObject estimate;
+    const auto settled = std::chrono::steady_clock::now() + 120s;
+    do {
+        const auto published = session.result("inverse", "evoked_estimate", "json");
+        MNE_VERIFY2(published, published ? "" : published.error().message.c_str());
+        estimate = (*published)["summary"].to_object();
+        std::this_thread::sleep_for(100ms);
+    } while (estimate["nave"].to_integer() != oracleEvoked["nave"].to_integer() && std::chrono::steady_clock::now() < settled);
+    MNE_COMPARE(estimate["nave"].to_integer(), oracleEvoked["nave"].to_integer());
+    const JSONObject& peak = estimate["peak"].to_object();
+    Log::info("dSPM peak {} vertex {} ({}) {:.6g} at [{:.2f} {:.2f} {:.2f}] mm (MNE-Python vertex {} ({}) {:.6g})", peak["hemisphere"].to_string(), peak["vertex"].to_integer(),
+              peak["label"].to_string(), peak["value"].to_double(), peak["position_mm"][std::size_t{0}].to_double(), peak["position_mm"][std::size_t{1}].to_double(), peak["position_mm"][std::size_t{2}].to_double(),
+              want["vertex"].to_integer(), want["label"].to_string(), want["value"].to_double());
+    MNE_COMPARE(peak["hemisphere"].to_std_string(), want["hemisphere"].to_std_string());
+    MNE_COMPARE(peak["vertex"].to_integer(), want["vertex"].to_integer());
+    MNE_COMPARE(peak["label"].to_std_string(), std::string("superiortemporal-lh"));
+    MNE_COMPARE(peak["label"].to_std_string(), want["label"].to_std_string());
+    MNE_COMPARE(peak["frame"].to_std_string(), std::string("MRI (surface RAS)"));
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        MNE_VERIFY(std::abs(peak["position_mm"][axis].to_double() - want["position_mm"][axis].to_double()) <= kPositionToleranceMm);
+    }
+    MNE_VERIFY2(near(peak["value"].to_double(), want["value"].to_double(), kEstimateTolerance), std::format("{} vs {}", peak["value"].to_double(), want["value"].to_double()).c_str());
+
+    // The labels come from the subjects of SUBJECTS_DIR when it is set: one without the sample subject names none
+    MNE_VERIFY(mne::test::set_environment("SUBJECTS_DIR", mne::utf8_from_path(m_dir.path())));
+    const auto elsewhere = session.result("inverse", "evoked_estimate", "json");
+    MNE_VERIFY(mne::test::unset_environment("SUBJECTS_DIR"));
+    MNE_VERIFY(elsewhere);
+    MNE_COMPARE((*elsewhere)["summary"]["peak"]["vertex"].to_integer(), want["vertex"].to_integer());
+    MNE_VERIFY(!(*elsewhere)["summary"]["peak"].to_object().contains("label"));
+}
+
+MNE_TEST_MAIN(TestScanReplay, MNE_TEST(findsThePeaksOfEvokedResponses), MNE_TEST(placesThePeakOfAnEstimate), MNE_TEST(replaysTheSampleRecordingLikeMnePython))
