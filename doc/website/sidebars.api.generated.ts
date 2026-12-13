@@ -640,7 +640,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/engine/control-change',
         'api/engine/application-instance',
         'api/engine/recording-output',
-        'api/engine/recording-head-info',
         'api/engine/recording-status',
         'api/engine/mri-image-frame',
         'api/engine/mri-reconstruction-stream',
@@ -658,7 +657,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/engine/mcp-client-state',
         'api/engine/mcp-server-command',
         'api/engine/agent-consent',
-        'api/engine/policy-value'
+        'api/engine/policy-value',
+        'api/engine/recording-head-info'
       ],
     },
     {

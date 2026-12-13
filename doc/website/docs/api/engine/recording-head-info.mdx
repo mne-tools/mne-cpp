@@ -2,7 +2,7 @@
 id: recording-head-info
 title: "mne::RecordingHeadInfo"
 sidebar_label: RecordingHeadInfo
-sidebar_position: 119
+sidebar_position: 262
 ---
 
 # RecordingHeadInfo
@@ -22,6 +22,10 @@ What a recording writes into its measurement info instead of the input's: the di
 those of MNE Scan's Digitize step and of an HPI fit.
 
 ---
+
+## Example
+
+No example of its own: Digitization and head position handed to RecordingOutput::start() by MNE Scan's Digitize step; the acquisition service fills it, application code does not, exercised by test_engine_recording_output and test_scan_digitize.
 
 ## Authors of this file
 
