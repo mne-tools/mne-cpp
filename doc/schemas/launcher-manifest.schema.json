@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mne-cpp.github.io/schemas/launcher-manifest.schema.json",
+  "title": "MNE Launcher manifest (mne-cpp.launcher-manifest/1)",
+  "description": "What MNE Launcher can install from a channel. Published as manifest.json with its detached Ed25519 signature manifest.json.sig; read by mne::ComponentManifest::parse(), which checks the same rules. T28.1, D63.",
+  "type": "object",
+  "properties": {
+    "schema": {"type": "string", "enum": ["mne-cpp.launcher-manifest/1"], "description": "The schema of this file."},
+    "channel": {"type": "string", "enum": ["stable", "beta", "nightly"], "description": "The channel it belongs to."},
+    "serial": {"type": "integer", "minimum": 0, "description": "Grows with every publication of the channel; a launcher refuses a lower one than it verified before."},
+    "published": {"type": "string", "description": "When it was published, ISO 8601 UTC."},
+    "min_launcher_version": {"type": "string", "description": "The oldest launcher that may install from it; empty: any."},
+    "release_notes_url": {"type": "string", "description": "The release notes of the channel's release."},
+    "components": {
+      "type": "array",
+      "description": "The components; ids are unique.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_+][a-z0-9._+-]{0,63}$",
+            "description": "Stable id, also the component's folder; not bin, lib, lib64, include, share, plugins, resources, doc, licenses, current, downloads or launcher-state."
+          },
+          "name": {"type": "string", "description": "Name for people."},
+          "description": {"type": "string", "description": "One sentence for people."},
+          "kind": {"type": "string", "enum": ["application", "tool", "sdk", "data", "model", "python-env", "runtime"], "description": "What it is."},
+          "version": {"type": "string", "pattern": "^[A-Za-z0-9_+][A-Za-z0-9._+-]{0,63}$", "description": "Its version, also the name of its version folder."},
+          "archives": {
+            "type": "array",
+            "description": "An archive per platform and architecture.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "platform": {"type": "string", "enum": ["macos", "windows", "linux", "any"]},
+                "arch": {"type": "string", "enum": ["x86_64", "arm64", "universal", "any"]},
+                "url": {"type": "string", "description": "Absolute, or relative to the manifest."},
+                "size": {"type": "integer", "minimum": 0, "description": "Bytes."},
+                "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the archive."},
+                "signature": {"type": "string", "description": "Optional base64 Ed25519 signature of the 32 bytes of the SHA-256."},
+                "format": {"type": "string", "enum": ["tar.gz", "tar"], "default": "tar.gz"}
+              },
+              "required": ["platform", "arch", "url", "size", "sha256"],
+              "additionalProperties": false
+            }
+          },
+          "dependencies": {
+            "type": "array",
+            "description": "Components installed first; their exports are linked into this component's version folder.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {"type": "string", "description": "A component of the manifest."},
+                "version": {"type": "string", "description": "The exact version needed; empty: any."}
+              },
+              "required": ["id"],
+              "additionalProperties": false
+            }
+          },
+          "exports": {"type": "array", "items": {"type": "string"}, "description": "Relative folders linked into dependents, e.g. lib."},
+          "executables": {"type": "array", "items": {"type": "string"}, "description": "Its programs without extension."},
+          "suite": {"type": "boolean", "default": false, "description": "Whether the native packages of the whole suite hold it."},
+          "release_notes_url": {"type": "string", "description": "Its release notes; empty: the manifest's."}
+        },
+        "required": ["id", "name", "kind", "version", "archives"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["schema", "channel", "serial", "components"],
+  "additionalProperties": false
+}

@@ -31,6 +31,10 @@ set(SOURCES
   update_check.cpp
   update_commands.cpp
   user_settings.cpp
+  launcher/component_manifest.cpp
+  launcher/install_layout.cpp
+  launcher/launcher.cpp
+  launcher/launcher_commands.cpp
   nodes/connectivity_stream.cpp
   nodes/covariance_stream.cpp
   nodes/display_correction.cpp
@@ -81,6 +85,10 @@ set(HEADERS
   update_check.h
   update_commands.h
   user_settings.h
+  launcher/component_manifest.h
+  launcher/install_layout.h
+  launcher/launcher.h
+  launcher/launcher_commands.h
   nodes/connectivity_stream.h
   nodes/covariance_stream.h
   nodes/display_correction.h

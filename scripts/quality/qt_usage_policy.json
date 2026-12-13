@@ -892,6 +892,9 @@
       "test_engine_latency": {
         "qt_free": true
       },
+      "test_engine_launcher": {
+        "qt_free": true
+      },
       "test_engine_live": {
         "qt_free": true
       },

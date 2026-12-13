@@ -75,6 +75,8 @@ add_subdirectory(test_engine_model_store_commands)
 add_subdirectory(test_engine_update_check)
 # The `mne mcp` entry of MCP clients and the agent consent switch (T17.4)
 add_subdirectory(test_engine_mcp_clients)
+# MNE Launcher's core: manifests, signatures, install, update, rollback, repair, removal, discovery (T28.1)
+add_subdirectory(test_engine_launcher)
 # Source spaces, BEM models and solutions and the head surface of the sample subject against MNE-Python
 add_subdirectory(test_fwd_anatomy_setup)
 # The coregistration of the sample digitization with the scalp against MNE-Python's mne.coreg.Coregistration
