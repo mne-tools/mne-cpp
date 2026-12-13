@@ -898,7 +898,7 @@ void TestFIFFRecorder::recordsBids()
     MNE_VERIFY(recorder->stop().ok());
 
     const std::string fif = root + std::string("/sub-01/ses-1/meg/sub-01_ses-1_task-oddball_meg.fif");
-    MNE_COMPARE(slashes(recorder->files().front()), fif); // Windows joins with '\\'
+    MNE_COMPARE(slashes(recorder->files().front()), slashes(fif)); // Windows joins with '\\'
     for (const char* sidecar : {"/dataset_description.json", "/sub-01/ses-1/meg/sub-01_ses-1_task-oddball_meg.json",
                                 "/sub-01/ses-1/meg/sub-01_ses-1_task-oddball_channels.tsv",
                                 "/sub-01/ses-1/meg/sub-01_ses-1_task-oddball_events.tsv"}) {

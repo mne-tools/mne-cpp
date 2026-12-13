@@ -324,7 +324,11 @@ void TestInspectProfile::handover()
     MNE_VERIFY(analyze->files[2] == evoked);
     MNE_VERIFY(analyze->program.parent_path() == m_bin);
     MNE_VERIFY(utf8_from_path(analyze->program.filename()).starts_with("mne_analyze"));
-    MNE_VERIFY(analyze->arguments() == (std::vector<std::string>{utf8_from_path(analyze->files[0]), utf8_from_path(raw), utf8_from_path(evoked)}));
+    // The arguments are the files (compared as paths: Windows may join them with either separator)
+    const std::vector<std::string> analyzeArguments = analyze->arguments();
+    MNE_COMPARE(analyzeArguments.size(), std::size_t(3));
+    MNE_VERIFY(analyzeArguments.size() == 3 && path_from_utf8(analyzeArguments[0]) == analyze->files[0] && path_from_utf8(analyzeArguments[1]) == raw &&
+               path_from_utf8(analyzeArguments[2]) == evoked);
 
     // MNE Browse: the raw data, also while the evoked responses are shown
     const std::expected<InspectHandover, CommandError> browse = inspect_handover("mne_browse", session, m_bin);

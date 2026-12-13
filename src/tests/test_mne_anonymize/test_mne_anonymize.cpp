@@ -498,8 +498,6 @@ public:
     void cleanupTestCase();
 
 private:
-    std::shared_ptr<std::vector<int32_t>> m_pBlockTypeList;
-
     void verifyTags(mne::FIFFStream& outStream,
                     std::string testArg = "blank");
     int mDaysToOffsetDates;
@@ -1038,12 +1036,24 @@ void TestMneAnonymize::verifyTags(mne::FIFFStream& stream,
     FIFFTag pTag;
 
     stream.byte_stream().seek(0);
+    // The blocks the tag is in, the innermost last
+    std::vector<fiff_int_t> blocks;
 
     while (pTag.next != -1) {
         auto read = stream.read_tag();
         if (!read)
             break;
         pTag = std::move(*read);
+        if (pTag.kind == FIFF_BLOCK_START) {
+            blocks.push_back(*pTag.to_int());
+            continue;
+        }
+        if (pTag.kind == FIFF_BLOCK_END) {
+            if (!blocks.empty()) {
+                blocks.pop_back();
+            }
+            continue;
+        }
 
         switch (pTag.kind) {
             //all these 'kinds' of tags contain a fileID struct, which contains info related to
@@ -1087,7 +1097,7 @@ void TestMneAnonymize::verifyTags(mne::FIFFStream& stream,
                 break;
             }
             case FIFF_COMMENT: {
-                if (m_pBlockTypeList->front() == FIFFB_MEAS_INFO) {
+                if (!blocks.empty() && blocks.back() == FIFFB_MEAS_INFO) {
                     std::string defaultComment("mne_anonymize");
                     std::string anonInfoComment = pTag.to_string();
                     MNE_VERIFY(anonInfoComment == defaultComment);

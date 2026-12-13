@@ -236,9 +236,14 @@ public:
         const mne::ProcessResult result = child.result();
         MNE_VERIFY(result.started);
         MNE_VERIFY(result.cancelled);
-        MNE_COMPARE(result.std_out, std::string("ready\n"));
-        MNE_COMPARE(child.std_err(), std::string("error output\n"));
-        MNE_COMPARE(child.output().size(), std::string("ready\nerror output\n").size());
+        // The child writes text: Windows ends its lines with "\r\n"
+        const auto lines = [](std::string text) {
+            std::erase(text, '\r');
+            return text;
+        };
+        MNE_COMPARE(lines(result.std_out), std::string("ready\n"));
+        MNE_COMPARE(lines(child.std_err()), std::string("error output\n"));
+        MNE_COMPARE(lines(child.output()).size(), std::string("ready\nerror output\n").size());
 
         mne::test::ChildProcess missing(mne::executable_dir() / "no_such_program", {});
         MNE_VERIFY(!missing.wait_for_started());
