@@ -47,7 +47,6 @@ TEMPLATE = REPO_ROOT / "scripts" / "packaging" / "installer"
 ICONS = REPO_ROOT / "doc" / "website" / "static" / "img"
 
 GUI_APPS = {"mne_scan", "mne_analyze", "mne_inspect", "mne_browse", "mne_anonymize_gui", "mne_digitize"}
-APP_PLUGINS = {"mne_analyze_plugins"}
 # Developer utilities that are built and deployed but are of no use to installer users
 EXCLUDED = {"mne_screenshot_regression"}
 LINUX_ICONS = {
@@ -122,7 +121,7 @@ def component_for(rel: PurePosixPath) -> str | None:
     stem = name.stem if name.suffix else name.name
     if stem in EXCLUDED:
         return None
-    if stem in GUI_APPS or stem in APP_PLUGINS:
+    if stem in GUI_APPS:
         return "apps"
     return "tools" if stem.startswith("mne_") else "runtime"
 

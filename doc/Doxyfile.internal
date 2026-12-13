@@ -104,6 +104,5 @@ PREDEFINED             = "Q_OBJECT=" \
                          "INVSHARED_EXPORT=" \
                          "MRISHARED_EXPORT=" \
                          "DISP3DSHARED_EXPORT=" \
-                         "ANSHAREDSHARED_EXPORT=" \
                          "CONNECTIVITYSHARED_EXPORT=" \
                          "EIGEN_MAKE_ALIGNED_OPERATOR_NEW="

@@ -246,25 +246,6 @@
       "safety_relevant": false
     },
     {
-      "id": "fonts",
-      "name": "Lato and Roboto fonts",
-      "supplier": "Łukasz Dziedzic; Google",
-      "license": "OFL-1.1 AND Apache-2.0",
-      "url": "https://fonts.google.com",
-      "purl": "",
-      "version": {
-        "literal": "Lato 1.104, Roboto 2.137"
-      },
-      "linkage": "resource compiled into the applications",
-      "shipped": true,
-      "cmake_targets": [],
-      "used_by": "MNE Scan, MNE Analyze",
-      "purpose": "User interface typefaces.",
-      "risk": "Appearance only.",
-      "mitigation": "None needed.",
-      "safety_relevant": false
-    },
-    {
       "id": "source-fonts",
       "name": "Source Sans 3 and Source Code Pro fonts",
       "supplier": "Adobe",

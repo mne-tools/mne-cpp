@@ -167,27 +167,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "fonts",
-      "name": "Lato and Roboto fonts",
-      "version": "Lato 1.104, Roboto 2.137",
-      "supplier": {
-        "name": "Łukasz Dziedzic; Google"
-      },
-      "licenses": [
-        {
-          "expression": "OFL-1.1 AND Apache-2.0"
-        }
-      ],
-      "description": "User interface typefaces.",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://fonts.google.com"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "source-fonts",
       "name": "Source Sans 3 and Source Code Pro fonts",
       "version": "Source Sans 3 3.052, Source Code Pro 2.042",
@@ -217,7 +196,6 @@
         "zlib",
         "onnxruntime",
         "dlpack",
-        "fonts",
         "source-fonts"
       ]
     }
