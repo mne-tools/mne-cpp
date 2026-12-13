@@ -39,6 +39,7 @@ Usage
     python3 scripts/release/make_manifest.py build --stage out/Release --out repo --version 3.0.0 --channel nightly \\
         [--serial N] [--components tools,runtime] [--tools mne_show_fiff] [--key key.hex | --key-env VAR] \\
         [--base-url URL] [--merge repo/manifest.json] [--min-launcher-version V] [--platform P --arch A]
+    python3 scripts/release/make_manifest.py demo --out channels [--version 3.0.0 --next-version 3.0.1] [--installable all|id,...]
     python3 scripts/release/make_manifest.py keygen --out key.hex      # prints the public key (hex)
     python3 scripts/release/make_manifest.py public-key --key key.hex
 
@@ -59,6 +60,7 @@ import io
 import json
 import os
 import platform as host_platform
+import shutil
 import stat
 import sys
 import tarfile
@@ -77,16 +79,30 @@ APPLICATIONS = {
     "mne_analyze": ("MNE Analyze", "Analysis of MEG and EEG from raw data to sources."),
     "mne_browse": ("MNE Browse", "Browsing and annotating raw MEG and EEG."),
     "mne_anonymize": ("MNE Anonymize", "Removing personal information from recordings."),
-    "mne_digitize": ("MNE Digitize", "Live head digitization."),
+    "mne_digitize": ("MNE Digitize", "Head digitization with a Polhemus Fastrak, live."),
     "mne_inspect": ("MNE Inspect", "A light look at a folder of recordings."),
 }
-LAUNCHER_PROGRAMS = ("mne_launcher", "mne_app_launcher")
+LAUNCHER_PROGRAMS = ("mne_launcher", "mne_launcher_gui")
 DESCRIPTIONS = {
     "runtime": ("MNE-CPP runtime", "The shared libraries, plugins and resources of the applications and tools."),
     "tools": ("Command-line tools", "The command-line tools of MNE-CPP."),
     "launcher": ("MNE Launcher", "Installs, updates and opens every part of MNE-CPP."),
     "sdk": ("C++ SDK", "Headers, libraries and CMake files to build against MNE-CPP."),
 }
+
+# The components of the catalog that no build cuts yet (D63: data, AI models, the Python bridge), for the demo channel
+CATALOG_EXTRAS = {
+    "sample-data": ("MNE sample data", "The MEG, EEG and MRI of the MNE sample subject, for the tutorials.", "data"),
+    "models": ("AI models", "The UBM and the ONNX models of the ml library.", "model"),
+    "python-env": ("Python environment", "Python with MNE-Python for the bridge of MNE Analyze.", "python-env"),
+}
+# Sizes of the downloads of a release, for the entries of the demo channel that are not to be installed
+DEMO_SIZES = {
+    "runtime": 148_400_000, "tools": 41_500_000, "launcher": 3_100_000, "sdk": 66_400_000, "mne_scan": 7_300_000,
+    "mne_analyze": 6_100_000, "mne_browse": 2_600_000, "mne_anonymize": 1_400_000, "mne_digitize": 2_200_000,
+    "mne_inspect": 1_900_000, "sample-data": 1_650_000_000, "models": 212_000_000, "python-env": 486_000_000,
+}
+DEMO_EXECUTABLES = {"launcher": ["mne_launcher", "mne_launcher_gui"], "tools": ["mne_process_raw", "mne_show_fiff"], "sdk": [], "runtime": []}
 
 
 def host_platform_name() -> str:
@@ -303,6 +319,81 @@ def build(args: argparse.Namespace) -> int:
     return 0
 
 
+def demo(args: argparse.Namespace) -> int:
+    """A local catalog of every component with its real name, description and kind, in the channels stable (--version),
+    beta and nightly (--next-version), signed with a throwaway key that the written policy trusts: for tests, the doc
+    shots and the workflow scenarios. Archives of placeholder files are written for --installable; the other entries
+    carry the size of a release's download and are never downloaded."""
+    out = Path(args.out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    key_file = out / "demo.key"
+    seed = launcher_signing.new_seed()
+    key_file.write_text(seed.hex() + "\n", encoding="utf-8")
+    if os.name != "nt":
+        key_file.chmod(stat.S_IRUSR | stat.S_IWUSR)
+    public = launcher_signing.public_key(seed)
+    platform = host_platform_name()
+    arch = host_architecture()
+    catalog = {cid: (title, description, "application") for cid, (title, description) in APPLICATIONS.items()}
+    catalog.update({cid: (title, description, {"runtime": "runtime", "sdk": "sdk", "launcher": "application"}.get(cid, "tool")) for cid, (title, description) in DESCRIPTIONS.items()})
+    catalog.update(CATALOG_EXTRAS)
+    def chosen(listed: str) -> set[str]:
+        return set(catalog) if listed == "all" else {cid.strip() for cid in listed.split(",") if cid.strip()}
+    installable = chosen(args.installable)
+    installable_next = chosen(args.installable_next) if args.installable_next is not None else installable
+    mtime = 1765584000
+    channels = {"stable": (args.version, 1), "beta": (args.next_version, 2), "nightly": (f"{args.next_version}-nightly.20261213", 3)}
+    for channel, (version, serial) in channels.items():
+        folder = out / channel
+        components = []
+        for cid in sorted(catalog):
+            title, description, kind = catalog[cid]
+            executables = DEMO_EXECUTABLES.get(cid, [cid] if kind == "application" else [])
+            files = {f"bin/{_program_file(name, platform)}": f"#!/bin/sh\necho 'MNE-CPP demo component {cid} {version}'\n" for name in executables}
+            if cid == "runtime":
+                files = {"lib/README-runtime.txt": f"The shared libraries of MNE-CPP {version}.\n", "resources/README.txt": "Resources.\n"}
+            files[f"share/mne-cpp/{cid}/VERSION"] = version + "\n"
+            name = f"{cid}-{version}-{platform}-{arch}.tar.gz"
+            if cid in (installable if channel == "stable" else installable_next):
+                stage = out / ".stage" / channel / cid
+                for relative, content in files.items():
+                    path = stage / relative
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(content, encoding="utf-8")
+                    if relative.startswith("bin/"):
+                        path.chmod(0o755)
+                archive = folder / "archives" / name
+                write_archive(stage, sorted({relative.split("/")[0] for relative in files}), archive, mtime)
+                entry = {"platform": platform, "arch": arch, "url": f"archives/{name}", "size": archive.stat().st_size, "sha256": sha256_of(archive)}
+            else:
+                entry = {"platform": platform, "arch": arch, "url": f"archives/{name}", "size": DEMO_SIZES.get(cid, 1_000_000),
+                         "sha256": hashlib.sha256(f"{cid}-{version}-not-published".encode()).hexdigest()}
+            depends = kind in ("application", "tool", "sdk")
+            components.append({"id": cid, "name": title, "description": description, "kind": kind, "version": version, "archives": [entry],
+                               "dependencies": [{"id": "runtime", "version": version}] if depends else [],
+                               "exports": ["lib", "resources"] if cid == "runtime" else [], "executables": executables, "suite": cid not in CATALOG_EXTRAS})
+        manifest = {"schema": SCHEMA, "channel": channel, "serial": serial, "published": f"2026-12-{10 + serial:02d}T06:00:00Z",
+                    "min_launcher_version": "", "release_notes_url": "https://github.com/mne-cpp/mne-cpp/releases", "components": components}
+        problems = check_manifest(manifest)
+        if problems:
+            for problem in problems:
+                print(f"make_manifest: {problem}", file=sys.stderr)
+            return 1
+        text = (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "manifest.json").write_bytes(text)
+        (folder / "manifest.json.sig").write_text(launcher_signing.signature_file(text, [seed]), encoding="utf-8")
+    shutil.rmtree(out / ".stage", ignore_errors=True)
+    policy = {"launcher": {"manifest_url": (out / "{channel}" / "manifest.json").as_posix(), "trusted_keys": [public.hex()]}}
+    (out / "policy.json").write_text(json.dumps(policy, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"policy": str(out / "policy.json"), "public_key": public.hex(), "channels": sorted(channels), "installable": sorted(installable)}))
+    return 0
+
+
+def _program_file(name: str, platform: str) -> str:
+    return f"{name}.exe" if platform == "windows" else name
+
+
 def check_manifest(manifest: dict) -> list[str]:
     """What is wrong with a manifest: the JSON Schema (when jsonschema is installed) and the rules the launcher checks."""
     problems: list[str] = []
@@ -352,6 +443,12 @@ def main(argv: list[str] | None = None) -> int:
     make.add_argument("--release-notes-url", default="https://github.com/mne-cpp/mne-cpp/releases", help="the release notes")
     keygen = commands.add_parser("keygen", help="make a private key and print its public key")
     keygen.add_argument("--out", required=True, help="the file for the private key; keep it out of the repository")
+    sample = commands.add_parser("demo", help="a local catalog of every component in three channels, signed with a throwaway key (tests, doc shots, workflow scenarios)")
+    sample.add_argument("--out", required=True, help="the folder of the channels, demo.key and policy.json")
+    sample.add_argument("--version", default="3.0.0", help="the version of the channel stable")
+    sample.add_argument("--next-version", default="3.0.1", help="the version of the channels beta and nightly")
+    sample.add_argument("--installable", default="all", help="the components with archives (comma-separated, or all); the others are never downloaded")
+    sample.add_argument("--installable-next", help="the same for the channels beta and nightly (default: --installable)")
     public = commands.add_parser("public-key", help="print the public key of a private key")
     public.add_argument("--key", help="a file with the private key")
     public.add_argument("--key-env", help="an environment variable with the private key")
@@ -359,6 +456,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "build":
         return build(args)
+    if args.command == "demo":
+        return demo(args)
     if args.command == "keygen":
         seed = launcher_signing.new_seed()
         path = Path(args.out)

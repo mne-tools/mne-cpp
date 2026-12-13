@@ -39,6 +39,7 @@ option(BUILD_MNE_INSPECT "Build MNE Inspect, the quick viewer on the core of MNE
 option(BUILD_MNE_BROWSE "Build MNE Browse" ON)
 option(BUILD_MNE_ANONYMIZE_GUI "Build the window of MNE Anonymize, mne_anonymize_gui" ON)
 option(BUILD_MNE_DIGITIZE "Build MNE Digitize" ON)
+option(BUILD_MNE_LAUNCHER_WINDOW "Build mne_launcher_gui, MNE Launcher's window and background process" ON)
 
 # MNE Scan, MNE Analyze, MNE Inspect, MNE Browse and MNE Anonymize build without Qt
 # The core and views of MNE Digitize serve MNE Scan's Digitize step too (D59); its application only with BUILD_MNE_DIGITIZE
@@ -57,6 +58,10 @@ if(NOT WASM AND BUILD_MNE_ANALYZE)
 endif()
 if(NOT WASM AND BUILD_MNE_BROWSE)
   add_subdirectory(mne_browse)
+endif()
+# MNE Launcher's window and background process; Qt-free, with the SDL backend only (D63)
+if(NOT WASM)
+  add_subdirectory(mne_launcher)
 endif()
 # The core of MNE Anonymize is built always: the command-line tool mne_anonymize runs its commands
 add_subdirectory(mne_anonymize)

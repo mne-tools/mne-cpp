@@ -52,6 +52,15 @@
       "quit": "app.quit"
     },
     {
+      "application": "mne_launcher",
+      "executable": "mne_launcher_gui",
+      "title": "MNE Launcher",
+      "description": "Installs, updates, repairs, rolls back, removes and opens the components of MNE-CPP (applications, command-line tools, SDK, data, models) from the signed catalog of a channel (stable, beta, nightly), and switches its background process (update checks, downloads, the MCP gateway); never replaces a program that runs and changes nothing while MNE Scan acquires. Its background process serves the same commands while agents are allowed.",
+      "registry": ["--registry-json"],
+      "launch": ["--headless", "--control", "--grant-agents"],
+      "quit": "app.quit"
+    },
+    {
       "application": "mne_digitize",
       "title": "MNE Digitize",
       "description": "Digitizes a head before a measurement with a Polhemus Fastrak (polhemus://) or a simulated digitizer: fiducials, HPI coils, EEG electrodes of a montage and head shape points relative to a head reference sensor, in head coordinates, with checks, saved as -dig.fif and BIDS - the digitize.* commands MNE Scan's Digitize step shares.",
