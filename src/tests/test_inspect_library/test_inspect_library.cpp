@@ -40,6 +40,7 @@
 #include <mne/viz/app/application_frame.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/theme.h>
+#include <mne/viz/host/trace_browser_client.h>
 #include <mne/viz/views/input_event.h>
 #include <mne/viz/workbench/tile_layout.h>
 #include <mne/viz/workbench/tile_workspace.h>
@@ -968,6 +969,22 @@ void TestInspectLibrary::libraryWindow()
     pump();
     MNE_COMPARE(analyze.files().size(), std::size_t{1});
     MNE_COMPARE(frame.workspace().layout().focused_tile(), std::string("raw"));
+    // The viewer shows each channel without its offset, as raw.plot(remove_dc=True): MEG0113 of the HPI run has a mean of
+    // 5 % of its range in the file
+    const auto* browser = dynamic_cast<const viz::TraceBrowserClient*>(frame.workspace().tile("raw")->client);
+    MNE_VERIFY(browser != nullptr && browser->source() != nullptr);
+    const viz::TraceSource& traces = *browser->source();
+    MNE_COMPARE(traces.channel(0)->name, std::string("MEG0113"));
+    double sum = 0.0;
+    float lowest = traces.value_at(0, traces.first_sample());
+    float highest = lowest;
+    for (int sample = traces.first_sample(); sample < traces.first_sample() + traces.sample_count(); ++sample) {
+        sum += traces.value_at(0, sample);
+        lowest = std::min(lowest, traces.value_at(0, sample));
+        highest = std::max(highest, traces.value_at(0, sample));
+    }
+    MNE_VERIFY(highest > lowest);
+    MNE_VERIFY(std::abs(sum / traces.sample_count()) < 1e-4 * (highest - lowest));
     MNE_VERIFY(!view->figure().double_click(viz::Point{-10.0, -10.0}));
 
     // Dark, then the library closed: the file opened from it stays

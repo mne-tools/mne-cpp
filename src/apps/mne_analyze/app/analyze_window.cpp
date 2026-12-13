@@ -761,6 +761,11 @@ void AnalyzeWindow::open_raw()
                                                       : (type == "mag" ? Theme::TraceType::MEGMagnetometer
                                                                        : (type == "eeg" ? Theme::TraceType::EEG : (type == "stim" ? Theme::TraceType::Stimulus : Theme::TraceType::Misc)));
         specs[i].color = m_theme.trace_color(trace);
+        // Without the offset of each channel, as MNE-Python's raw.plot(remove_dc=True) shows it; the codes of a stimulus
+        // channel stay
+        if (type != "stim" && i < static_cast<std::size_t>(data.rows())) {
+            data.row(static_cast<Eigen::Index>(i)).array() -= data.row(static_cast<Eigen::Index>(i)).mean();
+        }
     }
     m_rawBuffer->set_scale_map(RawTraceBuffer::default_scale_map());
     m_rawBuffer->set_spec_provider([specs]() { return specs; });
