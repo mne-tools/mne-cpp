@@ -3232,6 +3232,18 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 | Qt usage `mne_browse` | 4,180 tokens | `qt_free` |
 | coverage floor `src/apps/mne_browse` | 64 % | 80 % (measured 90.9 % locally) |
 
+### Long commands compute in the background; RAP-MUSIC and TRAP-MUSIC (N11)
+
+- Commands that compute long run in the background when started from the window (a form's Apply, menus, the
+  palette, `ui.invoke`): planned and committed on the application's thread, computed as a job while the window keeps
+  drawing, the button busy ("Running..."), one run of a command at a time (a second is refused with `busy`),
+  cancellable (`app.cancel`: the result is not committed). `Application::start(id, params, done)`; `ui.invoke` waits
+  for the jobs it started (`wait_s`, default 600 s). MNE Analyze no longer freezes while it computes an estimate.
+- RAP-MUSIC and TRAP-MUSIC as `mne.beamformer.rap_music` and `trap_music` (`fit_music_dipoles()`; MNE Analyze
+  `analyze.dipoles.music`): positions within 3e-6 mm, amplitudes within 7e-8 nAm, subspace correlations identical;
+  the two dipoles of the sample's left auditory response land in the left (bankssts) and right (superior temporal)
+  auditory cortex on MNE-Python's vertices.
+
 ### The MNE cookbook in MNE Analyze, end to end against MNE-Python (A6; N11)
 
 - The workflow scenario `cookbook-walkthrough` runs the whole cookbook from the subject's anatomy: oct6 source space,
