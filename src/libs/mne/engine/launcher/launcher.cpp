@@ -639,14 +639,14 @@ Launcher::Launcher(Options options)
             }
             return {};
         }
-        InstallOptions options;
-        options.progress = [&progress](const InstallProgress& at) {
+        InstallOptions transfer;
+        transfer.progress = [&progress](const InstallProgress& at) {
             if (progress) {
                 progress(at.done);
             }
         };
-        options.cancelled = cancelled;
-        return ModelStore::curlFetcher()(url, part, options);
+        transfer.cancelled = cancelled;
+        return ModelStore::curlFetcher()(url, part, transfer);
     };
     m_lockout = acquisition_lockout;
 }
@@ -709,12 +709,12 @@ bool Launcher::channel_managed() const
 
 //=============================================================================================================
 
-LauncherExpected<void> Launcher::set_channel(LauncherChannel channel)
+LauncherExpected<void> Launcher::set_channel(LauncherChannel chosen)
 {
     if (channel_managed()) {
         return refuse("managed", "the administrator's policy decides the channel", "An administrator changes launcher.channel in the policy file.");
     }
-    if (auto written = write_setting(m_options.settings_file, kSection, "channel", JSONValue(std::string(launcher_channel_name(channel)))); !written) {
+    if (auto written = write_setting(m_options.settings_file, kSection, "channel", JSONValue(std::string(launcher_channel_name(chosen)))); !written) {
         return refuse("failed", written.error().what());
     }
     m_options.channel.reset();
@@ -734,9 +734,9 @@ InstallScope Launcher::default_scope() const
 
 //=============================================================================================================
 
-LauncherExpected<void> Launcher::set_default_scope(InstallScope scope)
+LauncherExpected<void> Launcher::set_default_scope(InstallScope chosen)
 {
-    if (auto written = write_setting(m_options.settings_file, kSection, "scope", JSONValue(std::string(install_scope_name(scope)))); !written) {
+    if (auto written = write_setting(m_options.settings_file, kSection, "scope", JSONValue(std::string(install_scope_name(chosen)))); !written) {
         return refuse("failed", written.error().what());
     }
     return {};
@@ -902,13 +902,13 @@ std::optional<InstalledComponent> Launcher::find_installed(std::string_view id) 
 std::vector<InstalledComponent> Launcher::discover()
 {
     std::optional<ComponentManifest> fallback;
-    const ComponentManifest* manifest = m_manifest ? &*m_manifest : nullptr;
-    if (manifest == nullptr) {
+    const ComponentManifest* catalog = m_manifest ? &*m_manifest : nullptr;
+    if (catalog == nullptr) {
         fallback = cached_manifest();
-        manifest = fallback ? &*fallback : nullptr;
+        catalog = fallback ? &*fallback : nullptr;
     }
     const std::filesystem::path adoptedDir = m_options.user_layout.state / "adopted";
-    if (manifest == nullptr) {
+    if (catalog == nullptr) {
         return {};
     }
     std::set<std::string> managed;
@@ -934,7 +934,7 @@ std::vector<InstalledComponent> Launcher::discover()
         found.emplace(component.id, std::move(adopted));
     };
     const auto adopt_appimage = [&](const std::filesystem::path& file) {
-        for (const LauncherComponent& component : manifest->components) {
+        for (const LauncherComponent& component : catalog->components) {
             if (component.suite && (component.kind == ComponentKind::Application || component.kind == ComponentKind::Tool || component.kind == ComponentKind::Runtime)) {
                 adopt(component, "appimage", appimage_version(utf8_from_path(file.filename())), file);
             }
@@ -961,7 +961,7 @@ std::vector<InstalledComponent> Launcher::discover()
             const JSONObject description = read_settings_object(root / "resources" / "installation.json");
             const std::string origin = description["kind"].to_string().empty() ? std::string("portable") : description["kind"].to_std_string();
             const std::string version = description["version"].to_string().empty() ? std::string("unknown") : description["version"].to_std_string();
-            for (const LauncherComponent& component : manifest->components) {
+            for (const LauncherComponent& component : catalog->components) {
                 const bool present = std::ranges::any_of(component.executables, [&](const std::string& executable) {
                     std::error_code lookError;
                     return std::filesystem::exists(root / "bin" / program_file(executable), lookError) ||
@@ -974,7 +974,7 @@ std::vector<InstalledComponent> Launcher::discover()
             continue;
         }
         // A folder of app bundles (/Applications) or of AppImages
-        for (const LauncherComponent& component : manifest->components) {
+        for (const LauncherComponent& component : catalog->components) {
             for (const std::string& executable : component.executables) {
                 if (const std::filesystem::path bundle = root / (executable + ".app"); std::filesystem::is_directory(bundle, ec)) {
                     adopt(component, "bundle", bundle_version(bundle), bundle);
@@ -1235,16 +1235,16 @@ LauncherExpected<void> Launcher::unpack_version(const InstallLayout& layout, con
 
 //=============================================================================================================
 
-LauncherExpected<void> Launcher::install_component(const LauncherComponent& component, std::optional<InstallScope> scope, bool update, const LauncherTask& task,
+LauncherExpected<void> Launcher::install_component(const LauncherComponent& component, std::optional<InstallScope> scope, bool updating, const LauncherTask& task,
                                                    JSONObject& results, int depth)
 {
     if (depth > 16) {
         return refuse("failed", std::format("the dependencies of {} form a cycle", component.id));
     }
-    const ComponentManifest& manifest = *m_manifest;
-    if (component.id != kSelfId && !manifest.min_launcher_version.empty() && compare_versions(m_options.launcher_version, manifest.min_launcher_version) < 0) {
+    const ComponentManifest& catalog = *m_manifest;
+    if (component.id != kSelfId && !catalog.min_launcher_version.empty() && compare_versions(m_options.launcher_version, catalog.min_launcher_version) < 0) {
         return refuse("launcher_too_old",
-                      std::format("this manifest needs MNE Launcher {} or newer; this is {}", manifest.min_launcher_version, m_options.launcher_version),
+                      std::format("this manifest needs MNE Launcher {} or newer; this is {}", catalog.min_launcher_version, m_options.launcher_version),
                       "Update the launcher first: mne_launcher update launcher.");
     }
     const std::optional<InstalledComponent> existing = find_installed(component.id);
@@ -1263,14 +1263,14 @@ LauncherExpected<void> Launcher::install_component(const LauncherComponent& comp
         mark_unchanged();
         return {};
     }
-    if (update && ours && compare_versions(component.version, existing->current) <= 0) {
+    if (updating && ours && compare_versions(component.version, existing->current) <= 0) {
         mark_unchanged();
         return {};
     }
 
     std::vector<ComponentDependency> resolved;
     for (const ComponentDependency& dependency : component.dependencies) {
-        const LauncherComponent* needed = manifest.find(dependency.id);
+        const LauncherComponent* needed = catalog.find(dependency.id);
         if (needed == nullptr) {
             return refuse("dependency_unavailable", std::format("{} needs {}, which the manifest does not have", component.id, dependency.id));
         }
@@ -1295,7 +1295,7 @@ LauncherExpected<void> Launcher::install_component(const LauncherComponent& comp
     if (auto free = wait_until_free(ours ? std::vector<InstalledComponent>{*existing} : std::vector<InstalledComponent>{}, task); !free) {
         return std::unexpected(free.error());
     }
-    const std::string url = manifest.resolve_url(archive->url);
+    const std::string url = catalog.resolve_url(archive->url);
     auto file = download(component.id, url, archive->size, archive->sha256, archive->signature, task);
     if (!file) {
         return std::unexpected(file.error());
@@ -1310,7 +1310,7 @@ LauncherExpected<void> Launcher::install_component(const LauncherComponent& comp
     record.kind = component.kind;
     record.scope = effective;
     record.origin = "launcher";
-    record.channel = std::string(launcher_channel_name(manifest.channel));
+    record.channel = std::string(launcher_channel_name(catalog.channel));
     record.executables = component.executables;
     record.exports = component.exports;
     record.location.clear();
@@ -1355,7 +1355,7 @@ LauncherExpected<void> Launcher::install_component(const LauncherComponent& comp
 
 //=============================================================================================================
 
-LauncherExpected<JSONObject> Launcher::install_with(const std::vector<std::string>& ids, std::optional<InstallScope> scope, bool update, const LauncherTask& task)
+LauncherExpected<JSONObject> Launcher::install_with(const std::vector<std::string>& ids, std::optional<InstallScope> scope, bool updating, const LauncherTask& task)
 {
     auto lock = OperationLock::take(m_options.user_layout.state / "launcher.lock");
     if (!lock) {
@@ -1373,13 +1373,13 @@ LauncherExpected<JSONObject> Launcher::install_with(const std::vector<std::strin
         }
         scopes.push_back(target_scope(id, scope));
     }
-    if (auto elevated = elevate_if_needed(scopes, update ? "update" : "install", ids)) {
+    if (auto elevated = elevate_if_needed(scopes, updating ? "update" : "install", ids)) {
         return *elevated;
     }
     JSONObject results{{"installed", JSONArray{}}, {"unchanged", JSONArray{}}, {"superseded", JSONArray{}}};
     for (const std::string& id : ids) {
         const std::optional<InstalledComponent> existing = find_installed(id);
-        if (auto done = install_component(*(*loaded)->find(id), scope, update && existing && existing->managed(), task, results, 0); !done) {
+        if (auto done = install_component(*(*loaded)->find(id), scope, updating && existing && existing->managed(), task, results, 0); !done) {
             return std::unexpected(done.error());
         }
         if (existing && !existing->managed()) {
@@ -1653,10 +1653,10 @@ JSONObject Launcher::status(bool online, const LauncherTask& task)
         m_manifest = cached_manifest();
     }
     discover();
-    const ComponentManifest* manifest = m_manifest ? &*m_manifest : nullptr;
-    if (manifest != nullptr) {
+    const ComponentManifest* catalog = m_manifest ? &*m_manifest : nullptr;
+    if (catalog != nullptr) {
         out.insert("manifest",
-                   JSONObject{{"serial", manifest->serial}, {"published", manifest->published}, {"min_launcher_version", manifest->min_launcher_version}, {"url", manifest->base_url}});
+                   JSONObject{{"serial", catalog->serial}, {"published", catalog->published}, {"min_launcher_version", catalog->min_launcher_version}, {"url", catalog->base_url}});
     } else {
         out.insert("manifest", nullptr);
     }
@@ -1664,8 +1664,8 @@ JSONObject Launcher::status(bool online, const LauncherTask& task)
 
     std::map<std::string, JSONObject> rows;
     const std::vector<InstalledComponent> here = installed();
-    if (manifest != nullptr) {
-        for (const LauncherComponent& component : manifest->components) {
+    if (catalog != nullptr) {
+        for (const LauncherComponent& component : catalog->components) {
             const ComponentArchive* archive = component.archive_for(m_options.platform, m_options.architecture);
             rows[component.id] = JSONObject{{"id", component.id},
                                             {"name", component.name},
@@ -1690,7 +1690,7 @@ JSONObject Launcher::status(bool online, const LauncherTask& task)
                              {"download_size", std::int64_t{0}},
                              {"for_this_computer", false}};
         }
-        const LauncherComponent* offered = manifest != nullptr ? manifest->find(component.id) : nullptr;
+        const LauncherComponent* offered = catalog != nullptr ? catalog->find(component.id) : nullptr;
         row.insert("installed", component.to_json());
         row.insert("update_available", offered != nullptr && (!component.managed() || compare_versions(offered->version, component.current) > 0));
         row.insert("running", JSONArray::from_string_list(running_programs(component)));

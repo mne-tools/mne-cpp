@@ -260,19 +260,19 @@ public:
     [[nodiscard]] bool channel_managed() const;
 
     /**
-     * @param[in] channel   The channel to follow.
+     * @param[in] chosen    The channel to follow.
      *
      * @return Nothing, or "managed" (the policy decides it) or "failed".
      *
      * @since 3.0.0
      */
-    LauncherExpected<void> set_channel(LauncherChannel channel);
+    LauncherExpected<void> set_channel(LauncherChannel chosen);
 
     /** @return The scope new components get: the person's settings, else "user". @since 3.0.0 */
     [[nodiscard]] InstallScope default_scope() const;
 
-    /** @param[in] scope The scope. @return Nothing, or "failed". @since 3.0.0 */
-    LauncherExpected<void> set_default_scope(InstallScope scope);
+    /** @param[in] chosen The scope. @return Nothing, or "failed". @since 3.0.0 */
+    LauncherExpected<void> set_default_scope(InstallScope chosen);
 
     /** @return The URL of the channel's manifest. @since 3.0.0 */
     [[nodiscard]] std::string manifest_url() const;
@@ -428,8 +428,8 @@ public:
     [[nodiscard]] std::string locked_out() const;
 
 private:
-    LauncherExpected<JSONObject> install_with(const std::vector<std::string>& ids, std::optional<InstallScope> scope, bool update, const LauncherTask& task);
-    LauncherExpected<void> install_component(const LauncherComponent& component, std::optional<InstallScope> scope, bool update, const LauncherTask& task,
+    LauncherExpected<JSONObject> install_with(const std::vector<std::string>& ids, std::optional<InstallScope> scope, bool updating, const LauncherTask& task);
+    LauncherExpected<void> install_component(const LauncherComponent& component, std::optional<InstallScope> scope, bool updating, const LauncherTask& task,
                                              JSONObject& results, int depth);
     LauncherExpected<std::filesystem::path> download(const std::string& id, const std::string& url, std::uint64_t size, const std::string& sha256,
                                                      const std::string& signature, const LauncherTask& task);

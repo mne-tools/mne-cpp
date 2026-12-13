@@ -356,8 +356,8 @@ Expected<ComponentManifest> ComponentManifest::parse(std::string_view json, std:
     if (root["schema"].to_string() != kSchema) {
         problems.add("schema", std::format("is '{}', not {}", root["schema"].to_string(), kSchema));
     }
-    if (const std::optional<LauncherChannel> channel = parse_launcher_channel(root["channel"].to_string())) {
-        manifest.channel = *channel;
+    if (const std::optional<LauncherChannel> parsedChannel = parse_launcher_channel(root["channel"].to_string())) {
+        manifest.channel = *parsedChannel;
     } else {
         problems.add("channel", std::format("'{}' is none of stable, beta, nightly", root["channel"].to_string()));
     }

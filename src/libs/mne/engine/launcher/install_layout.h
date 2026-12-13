@@ -96,24 +96,24 @@ struct ENGINESHARED_EXPORT InstallLayout
 
     //=========================================================================================================
     /**
-     * @param[in] scope   A scope.
+     * @param[in] which   A scope.
      *
-     * @return The platform's folders of @p scope (see the table of this file).
+     * @return The platform's folders of @p which (see the table of this file).
      *
      * @since 3.0.0
      */
-    [[nodiscard]] static InstallLayout for_scope(InstallScope scope);
+    [[nodiscard]] static InstallLayout for_scope(InstallScope which);
 
     //=========================================================================================================
     /**
      * @param[in] root    A folder.
-     * @param[in] scope   The scope it stands for.
+     * @param[in] which   The scope it stands for.
      *
      * @return The components in @p root and the state in root/launcher-state.
      *
      * @since 3.0.0
      */
-    [[nodiscard]] static InstallLayout at_root(const std::filesystem::path& root, InstallScope scope = InstallScope::User);
+    [[nodiscard]] static InstallLayout at_root(const std::filesystem::path& root, InstallScope which = InstallScope::User);
 
     /** @param[in] id A component. @return Its folder. @since 3.0.0 */
     [[nodiscard]] std::filesystem::path component_dir(std::string_view id) const;

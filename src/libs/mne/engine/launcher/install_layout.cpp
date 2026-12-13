@@ -106,12 +106,12 @@ std::string mne::launcher_architecture()
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-InstallLayout InstallLayout::for_scope(InstallScope scope)
+InstallLayout InstallLayout::for_scope(InstallScope which)
 {
     InstallLayout layout;
-    layout.scope = scope;
+    layout.scope = which;
 #if defined(_WIN32)
-    if (scope == InstallScope::AllUsers) {
+    if (which == InstallScope::AllUsers) {
         layout.components = variable_path("ProgramFiles", "C:/Program Files") / "MNE-CPP";
         layout.state = variable_path("ProgramData", "C:/ProgramData") / "MNE-CPP" / "launcher";
     } else {
@@ -120,7 +120,7 @@ InstallLayout InstallLayout::for_scope(InstallScope scope)
         layout.state = local / "MNE-CPP" / "launcher";
     }
 #elif defined(__APPLE__)
-    if (scope == InstallScope::AllUsers) {
+    if (which == InstallScope::AllUsers) {
         layout.components = "/Applications/MNE-CPP";
         layout.state = "/Library/Application Support/MNE-CPP/launcher";
     } else {
@@ -128,7 +128,7 @@ InstallLayout InstallLayout::for_scope(InstallScope scope)
         layout.state = home() / "Library" / "Application Support" / "MNE-CPP" / "launcher";
     }
 #else
-    if (scope == InstallScope::AllUsers) {
+    if (which == InstallScope::AllUsers) {
         layout.components = "/opt/mne-cpp";
         layout.state = "/var/lib/mne-cpp/launcher";
     } else {
@@ -141,9 +141,9 @@ InstallLayout InstallLayout::for_scope(InstallScope scope)
 
 //=============================================================================================================
 
-InstallLayout InstallLayout::at_root(const std::filesystem::path& root, InstallScope scope)
+InstallLayout InstallLayout::at_root(const std::filesystem::path& root, InstallScope which)
 {
-    return InstallLayout{.scope = scope, .components = root, .state = root / "launcher-state"};
+    return InstallLayout{.scope = which, .components = root, .state = root / "launcher-state"};
 }
 
 //=============================================================================================================
