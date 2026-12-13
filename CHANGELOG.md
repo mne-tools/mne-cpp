@@ -3232,6 +3232,37 @@ channels, filtering, events and annotations, SSP, averaging, noise covariance - 
 | Qt usage `mne_browse` | 4,180 tokens | `qt_free` |
 | coverage floor `src/apps/mne_browse` | 64 % | 80 % (measured 90.9 % locally) |
 
+### MNE Analyze 2.x retired (A7, T16.2, T18.10; N11)
+
+- No code of the 2.x MNE Analyze, MNE Inspect, MNE Align or the `mne_dipole_fit` window is left. The command
+  reference of MNE Analyze is generated from its registry ([analyze-commands](doc/website/docs/manual/analyze-commands.mdx),
+  checked against the built application), and the migration page lists every 2.x feature and where it is in 3.0.
+- `viz_qt` holds only its host, renderer and services.
+
+**Breaking (removed):** `PanelWidget`, `SettingsPanel`, `ItemListView`, `ItemTreeView`, `SceneViewport`,
+`AbstractView`, `MultiView`, `MultiViewWindow`, `ProgressView`, `ChannelInfoModel`, `EvokedSetModel`, `BIDSViewModel`,
+`SelectionItem`, `QtSettingsStore`, `SVGWriter`, `qt::theme_style_sheet()`, `qt::apply_theme()` (viz_qt) and
+`DipoleFitPanel`, `Control3DPanel`, `BIDSPanel`, `BIDSTree`, `ButterflyPanel`, `AveragingPanel`,
+`AverageSelectionPanel`, `TriggerDetectionPanel`, `FilterDesignPanel`, `FilterSettingsPanel`, `ScalingPanel`,
+`ModalitySelectionPanel`, `RawViewPanel`, `ApplyToPanel` (viz); the 2.x style sheet, fonts and filter presets. Use
+`FormView`, `PanelView`, `FigureView`, `FileSettingsStore`, `FigureWriter` and `write_svg()`, and the panels generated
+from the registry.
+
+| Ratchet | Before | Now |
+|---|---|---|
+| Qt usage `viz/backends/qt` | 1393 tokens, 30 public includes | 538, 11 |
+| tests on Qt Test | 10 | 6 |
+| access header `viz_qt` | 72 headers, 4300 lines | 28, 1600 |
+| traceability floors | `viz_qt` 19, `viz` 258 | 5, 251 (14 tested classes deleted in each) |
+
+### The truncated sample recording of the test data is correct again (N11)
+
+- `mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif` is again byte-identical to the one of MNE-testing-data
+  (channel range 1.0): a 2026 patch had set the range of its 376 channels to that of `sample_audvis_raw.fif`, so it was
+  read 3276.8 times too small (gradiometers 1e-14 T/m peak to peak). Every reference computed from it is recomputed
+  with MNE-Python 1.11; rejection limits in tests and `ex_bem_source_spaces` are realistic again (EEG 46.5 uV, grad
+  5300e-13 T/m), and `compute_proj_ecg`'s default rejection now drops 3 of 19 ECG epochs as in MNE-Python.
+
 ### The library of MNE Inspect (T27.2, D62; N11)
 
 - MNE Inspect opens a folder or a BIDS dataset as a library: its recordings with the metadata mne-bids reads (entities,
