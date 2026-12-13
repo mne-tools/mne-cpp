@@ -358,12 +358,17 @@ void InspectLibraryFigure::draw_card(Canvas& canvas, const TextMetrics& metrics,
     // The badges over the preview: A or B of the comparison, the bad channels
     if (compared && (compared->first == item.id || compared->second == item.id)) {
         const std::string side = compared->first == item.id ? "A" : "B";
-        painter.chip(Rect{preview.x + 4.0, preview.y + 4.0, 24.0, 18.0}, side, StatusSeverity::Info, false);
+        const Rect chip{preview.x + 4.0, preview.y + 4.0, 24.0, 18.0};
+        painter.surface(chip, chip.height / 2.0, m_theme.surface, m_theme.surface, Theme::Elevation::Flat);
+        painter.chip(chip, side, StatusSeverity::Info, false);
     }
     if (!item.info.bads.empty()) {
         const std::string bads = std::format("{} bad", item.info.bads.size());
         const double width = painter.chip_width(bads);
-        painter.chip(Rect{preview.x + preview.width - width - 4.0, preview.y + 4.0, width, 18.0}, bads, StatusSeverity::Warning);
+        // On the surface, as the chip's tint alone is lost on the traces
+        const Rect chip{preview.x + preview.width - width - 4.0, preview.y + 4.0, width, 18.0};
+        painter.surface(chip, chip.height / 2.0, m_theme.surface, m_theme.surface, Theme::Elevation::Flat);
+        painter.chip(chip, bads, StatusSeverity::Warning);
     }
     // Title, what it is, flag and stars
     double y = preview.y + preview.height + 6.0;
