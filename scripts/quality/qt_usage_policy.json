@@ -1400,6 +1400,9 @@
       "test_stats_cluster_permutation_test": {
         "qt_free": true
       },
+      "test_stats_covariance_estimation": {
+        "qt_free": true
+      },
       "test_stats_covariance_estimator": {
         "qt_free": true
       },

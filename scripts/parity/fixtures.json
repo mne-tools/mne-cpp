@@ -405,6 +405,14 @@
         "src/tests/test_source_estimate_io/data/pyw-rh.w": "e5c464bb489166c1e07af41a44c631a6fa8a82d729cefbf5fdf1370f102b8d54"
       }
     },
+    "test_stats_covariance_estimation": {
+      "generators": [
+        "src/tests/test_stats_covariance_estimation/data/make_covariance_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_stats_covariance_estimation/data/covariance_oracle.json": "52d542e57a768564096dddbfa4b801b49d305dfebc3e5346113311f22cdf701f"
+      }
+    },
     "test_tool_conversion_extended": {
       "generators": [
         "src/tests/test_tool_conversion_extended/data/make_conversion_fixtures.py"

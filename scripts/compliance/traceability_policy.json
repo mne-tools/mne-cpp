@@ -33,7 +33,7 @@
     "network": 4,
     "mri": 6,
     "pybridge": 3,
-    "stats": 8,
+    "stats": 12,
     "viz": 258,
     "viz_qt": 19,
     "viz_sdl": 2

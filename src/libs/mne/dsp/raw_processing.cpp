@@ -24,6 +24,7 @@
 #include <mne/core/info.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/projection.h>
+#include <mne/stats/covariance_estimation.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -281,6 +282,21 @@ Covariance make_covariance(MatrixXd data, StringList names, std::vector<Projecti
     return cov;
 }
 
+/** @return The covariance of an estimate over the channels of @p info, its method and log-likelihood as MNE-Python's cov["method"] and cov["loglik"]. */
+Covariance covariance_of(const CovarianceEstimate& estimate, const Info& info, std::vector<Projection> projs)
+{
+    Covariance cov = make_covariance(estimate.data, info.ch_names, std::move(projs), estimate.nfree);
+    cov.method = std::string(covariance_method_name(estimate.method));
+    cov.loglik = estimate.loglik;
+    return cov;
+}
+
+/** @return The estimates of @p estimation (the empirical covariance for none) of the samples of the channels of @p info, best first. */
+Expected<std::vector<CovarianceEstimate>> estimates_of(const MatrixXd& samples, const Info& info, const CovarianceEstimation* estimation)
+{
+    return estimate_covariance(samples, info, estimation != nullptr ? *estimation : CovarianceEstimation{});
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -443,23 +459,28 @@ Evoked mne::average_epochs(const EpochGroup& epochs, const Info& info, const Epo
 
 //=============================================================================================================
 
-std::optional<Covariance> mne::epochs_covariance(const MatrixXd& data,
-                                                 const Info& info,
-                                                 int first_samp,
-                                                 const MatrixXi& events,
-                                                 const std::vector<int>& event_ids,
-                                                 const EpochParameters& parameters,
-                                                 const MatrixXd& projector,
-                                                 const std::vector<BadSpan>& bad_spans,
-                                                 std::optional<double> tmin,
-                                                 std::optional<double> tmax,
-                                                 int* epochs)
+Expected<Covariance> mne::epochs_covariance(const MatrixXd& data,
+                                            const Info& info,
+                                            int first_samp,
+                                            const MatrixXi& events,
+                                            const std::vector<int>& event_ids,
+                                            const EpochParameters& parameters,
+                                            const MatrixXd& projector,
+                                            const std::vector<BadSpan>& bad_spans,
+                                            std::optional<double> tmin,
+                                            std::optional<double> tmax,
+                                            const CovarianceEstimation* estimation,
+                                            int* epochs,
+                                            std::vector<CovarianceEstimate>* estimates)
 {
     const double sfreq = info.sfreq;
     const int start_idx = round_samples(parameters.tmin * sfreq);
     const int n_times = round_samples(parameters.tmax * sfreq) - start_idx + 1;
+    if (epochs != nullptr) {
+        *epochs = 0;
+    }
     if (n_times <= 0) {
-        return std::nullopt;
+        return fail(ErrorCode::InvalidArgument, "the epochs end before they start");
     }
     RowVectorXd times(n_times);
     for (int i = 0; i < n_times; ++i) {
@@ -469,55 +490,70 @@ std::optional<Covariance> mne::epochs_covariance(const MatrixXd& data,
     const std::vector<int> picks = data_channel_picks(info, false);
     const Index n = static_cast<Index>(picks.size());
     if (sliceCount <= 0 || n == 0) {
-        return std::nullopt;
+        return fail(ErrorCode::NotFound, "no sample of a good data channel in the covariance window");
     }
-    MatrixXd sum = MatrixXd::Zero(n, n);
-    MatrixXd x(n, sliceCount);
-    long long samples = 0;
-    int used = 0;
+    // The windows of the good epochs one after the other, each event id after the other, as mne.compute_covariance
+    std::vector<MatrixXd> windows;
     std::vector<std::pair<int, std::string>> dropped;
     for (const int id : event_ids) {
         for_each_epoch(
             data, info, first_samp, samples_of(events, id), start_idx, n_times, rows_of_all(info), parameters,
             parameters.proj ? &projector : nullptr, bad_spans,
             [&](int, const MatrixXd& epoch) {
+                MatrixXd& x = windows.emplace_back(n, sliceCount);
                 for (Index i = 0; i < n; ++i) {
                     x.row(i) = epoch.row(picks[static_cast<std::size_t>(i)]).segment(sliceFirst, sliceCount);
                 }
-                sum.selfadjointView<Lower>().rankUpdate(x);
-                samples += sliceCount;
-                ++used;
             },
             dropped);
     }
     if (epochs != nullptr) {
-        *epochs = used;
+        *epochs = static_cast<int>(windows.size());
     }
+    const Index samples = static_cast<Index>(windows.size()) * sliceCount;
     if (samples < 2) {
-        return std::nullopt;
+        return fail(ErrorCode::NotFound, "{} sample(s) of good epochs; a covariance needs two", samples);
     }
-    // MNE-Python's empirical estimate divides the sum of the outer products by the number of samples minus one
-    MatrixXd cov = sum.selfadjointView<Lower>();
-    cov /= static_cast<double>(samples) - 1.0;
+    MatrixXd x(n, samples);
+    for (std::size_t w = 0; w < windows.size(); ++w) {
+        x.middleCols(static_cast<Index>(w) * sliceCount, sliceCount) = windows[w];
+    }
+    windows.clear();
     std::vector<Projection> projs = info.projs;
     for (Projection& proj : projs) {
         proj.active = proj.active && parameters.proj;
     }
-    return make_covariance(std::move(cov), names_of(info, picks), std::move(projs), static_cast<int>(samples - 1));
+    RowVectorXi sel(n);
+    for (Index i = 0; i < n; ++i) {
+        sel(i) = picks[static_cast<std::size_t>(i)];
+    }
+    Info picked = info.pick_info(sel);
+    picked.projs = projs;
+    Expected<std::vector<CovarianceEstimate>> estimated = estimates_of(x, picked, estimation);
+    if (!estimated) {
+        return std::unexpected(estimated.error());
+    }
+    Covariance best = covariance_of(estimated->front(), picked, std::move(projs));
+    if (estimates != nullptr) {
+        *estimates = std::move(*estimated);
+    }
+    return best;
 }
 
 //=============================================================================================================
 
-std::optional<Covariance> mne::raw_covariance(const MatrixXd& data,
-                                              const Info& info,
-                                              int first_samp,
-                                              double tmin,
-                                              std::optional<double> tmax,
-                                              double tstep,
-                                              const std::map<std::string, double>& reject,
-                                              const std::map<std::string, double>& flat,
-                                              const std::vector<BadSpan>& bad_spans,
-                                              int* segments)
+Expected<Covariance> mne::raw_covariance(const MatrixXd& data,
+                                         const Info& info,
+                                         int first_samp,
+                                         double tmin,
+                                         std::optional<double> tmax,
+                                         double tstep,
+                                         const std::map<std::string, double>& reject,
+                                         const std::map<std::string, double>& flat,
+                                         const std::vector<BadSpan>& bad_spans,
+                                         const CovarianceEstimation* estimation,
+                                         int* segments,
+                                         std::vector<CovarianceEstimate>* estimates)
 {
     const double sfreq = info.sfreq;
     const int last_samp = first_samp + static_cast<int>(data.cols()) - 1;
@@ -533,11 +569,18 @@ std::optional<Covariance> mne::raw_covariance(const MatrixXd& data,
     parameters.proj = false;
     const std::vector<int> picks = data_channel_picks(info, false);
     const Index n = static_cast<Index>(picks.size());
-    if (n == 0 || n_times <= 0) {
-        return std::nullopt;
+    if (segments != nullptr) {
+        *segments = 0;
     }
+    if (n == 0 || n_times <= 0) {
+        return fail(ErrorCode::NotFound, "no good data channel or an empty segment length");
+    }
+    // mne.compute_raw_covariance sums the outer products for the empirical covariance alone, else hands the segments
+    // with the mean of all of them removed to mne.compute_covariance
+    const bool empiricalOnly = estimation == nullptr || (estimation->methods.size() == 1 && estimation->methods.front() == CovarianceMethod::Empirical);
     MatrixXd sum = MatrixXd::Zero(n, n);
     VectorXd mu = VectorXd::Zero(n);
+    std::vector<MatrixXd> kept;
     MatrixXd x(n, n_times);
     long long samples = 0;
     int used = 0;
@@ -549,7 +592,11 @@ std::optional<Covariance> mne::raw_covariance(const MatrixXd& data,
                 x.row(i) = epoch.row(picks[static_cast<std::size_t>(i)]);
             }
             mu += x.rowwise().sum();
-            sum.selfadjointView<Lower>().rankUpdate(x);
+            if (empiricalOnly) {
+                sum.selfadjointView<Lower>().rankUpdate(x);
+            } else {
+                kept.push_back(x);
+            }
             samples += n_times;
             ++used;
         },
@@ -558,13 +605,42 @@ std::optional<Covariance> mne::raw_covariance(const MatrixXd& data,
         *segments = used;
     }
     if (samples < 2) {
-        return std::nullopt;
+        return fail(ErrorCode::NotFound, "no good segment to compute a covariance from");
     }
-    MatrixXd cov = sum.selfadjointView<Lower>();
-    cov -= mu * (mu.transpose() / static_cast<double>(samples));
-    cov /= static_cast<double>(samples) - 1.0;
-    std::vector<Projection> projs = info.projs;
-    return make_covariance(std::move(cov), names_of(info, picks), std::move(projs), static_cast<int>(samples - 1));
+    if (empiricalOnly) {
+        MatrixXd cov = sum.selfadjointView<Lower>();
+        cov -= mu * (mu.transpose() / static_cast<double>(samples));
+        cov /= static_cast<double>(samples) - 1.0;
+        Covariance result = make_covariance(std::move(cov), names_of(info, picks), info.projs, static_cast<int>(samples - 1));
+        result.method = "empirical";
+        if (estimates != nullptr) {
+            estimates->clear();
+        }
+        return result;
+    }
+    const VectorXd mean = mu / static_cast<double>(samples);
+    MatrixXd all(n, static_cast<Index>(samples));
+    for (std::size_t s = 0; s < kept.size(); ++s) {
+        all.middleCols(static_cast<Index>(s) * n_times, n_times) = kept[s].colwise() - mean;
+    }
+    kept.clear();
+    RowVectorXi sel(n);
+    for (Index i = 0; i < n; ++i) {
+        sel(i) = picks[static_cast<std::size_t>(i)];
+    }
+    Info picked = info.pick_info(sel);
+    for (Projection& proj : picked.projs) {
+        proj.active = false;
+    }
+    Expected<std::vector<CovarianceEstimate>> estimated = estimates_of(all, picked, estimation);
+    if (!estimated) {
+        return std::unexpected(estimated.error());
+    }
+    Covariance best = covariance_of(estimated->front(), picked, info.projs);
+    if (estimates != nullptr) {
+        *estimates = std::move(*estimated);
+    }
+    return best;
 }
 
 //=============================================================================================================

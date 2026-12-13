@@ -12,6 +12,7 @@ set(SOURCES
     adjacency.cpp
     cluster_permutation_test.cpp
     covariance_estimator.cpp
+    covariance_estimation.cpp
 )
 
 set(HEADERS
@@ -24,6 +25,7 @@ set(HEADERS
     adjacency.h
     cluster_permutation_test.h
     covariance_estimator.h
+    covariance_estimation.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
@@ -38,6 +40,8 @@ set(MNE_LIBS_REQUIRED
     mne_io
 )
 
+# The covariance estimators take and give the data model of mne_core.
+target_link_libraries(${PROJECT_NAME} PUBLIC mne_core)
 target_link_libraries(${PROJECT_NAME} PRIVATE
     ${MNE_LIBS_REQUIRED}
     Eigen3::Eigen)

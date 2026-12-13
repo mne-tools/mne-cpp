@@ -943,10 +943,10 @@ Expected<void> BrowseSession::compute_epochs_covariance(const std::vector<int>& 
         return fail(ErrorCode::NotFound, "no recording is open");
     }
     int epochs = 0;
-    std::optional<Covariance> cov = epochs_covariance(processed_data(), m_info, first_sample(), m_events, event_ids, m_epochParameters, projector(),
-                                                      bad_spans(), tmin, tmax, &epochs);
+    Expected<Covariance> cov = epochs_covariance(processed_data(), m_info, first_sample(), m_events, event_ids, m_epochParameters, projector(), bad_spans(),
+                                                 tmin, tmax, nullptr, &epochs);
     if (!cov) {
-        return fail(ErrorCode::NotFound, "no good epoch of the events to compute a covariance from");
+        return fail(ErrorCode::NotFound, "no good epoch of the events to compute a covariance from ({})", cov.error().what());
     }
     m_covariance = BrowseCovariance{"epochs", epochs, std::move(*cov)};
     notify(Change::Covariance);
@@ -968,9 +968,9 @@ Expected<void> BrowseSession::compute_raw_covariance(double tmin,
         return fail(ErrorCode::InvalidArgument, "the segment length must be positive");
     }
     int segments = 0;
-    std::optional<Covariance> cov = raw_covariance(processed_data(), m_info, first_sample(), tmin, tmax, tstep, reject, flat, bad_spans(), &segments);
+    Expected<Covariance> cov = raw_covariance(processed_data(), m_info, first_sample(), tmin, tmax, tstep, reject, flat, bad_spans(), nullptr, &segments);
     if (!cov) {
-        return fail(ErrorCode::NotFound, "no good segment to compute a covariance from");
+        return fail(ErrorCode::NotFound, "no good segment to compute a covariance from ({})", cov.error().what());
     }
     for (Projection& proj : cov->projs) {
         proj.active = false;

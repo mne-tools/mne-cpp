@@ -85,6 +85,8 @@ void Covariance::clear()
     nfree = -1;
     eig = VectorXd();
     eigvec = MatrixXd();
+    method.clear();
+    loglik.reset();
 }
 
 //=============================================================================================================

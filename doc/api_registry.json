@@ -2987,6 +2987,78 @@
       "python_url": null
     },
     {
+      "name": "CovarianceEstimation",
+      "module": "stats",
+      "header": "stats/covariance_estimation.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.compute_covariance(method, method_params, cv, scalings, rank)",
+      "sklearn": "sklearn.covariance.ShrunkCovariance, LedoitWolf, OAS; sklearn.decomposition.PCA, FactorAnalysis; sklearn.model_selection.GridSearchCV, KFold",
+      "test": "test_stats_covariance_estimation",
+      "example_exempt": true,
+      "example_exempt_reason": "The arguments of estimate_covariance(), epochs_covariance() and raw_covariance() that choose the estimator; a plain struct filled by the caller (analyze.covariance.compute shows its use).",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 13,
+      "guide": null,
+      "python_equiv": "mne.compute_covariance(method, method_params, cv, scalings, rank)",
+      "python_url": null
+    },
+    {
+      "name": "CovarianceMethodParams",
+      "module": "stats",
+      "header": "stats/covariance_estimation.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.compute_covariance(method_params=...)",
+      "sklearn": "sklearn.covariance.ShrunkCovariance, LedoitWolf, OAS; sklearn.decomposition.PCA, FactorAnalysis; sklearn.model_selection.GridSearchCV, KFold",
+      "test": "test_stats_covariance_estimation",
+      "example_exempt": true,
+      "example_exempt_reason": "The method_params of estimate_covariance(); a plain struct of MNE-Python's defaults.",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 14,
+      "guide": null,
+      "python_equiv": "mne.compute_covariance(method_params=...)",
+      "python_url": null
+    },
+    {
+      "name": "CovarianceRank",
+      "module": "stats",
+      "header": "stats/covariance_estimation.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.compute_covariance(rank=...)",
+      "sklearn": "sklearn.covariance.ShrunkCovariance, LedoitWolf, OAS; sklearn.decomposition.PCA, FactorAnalysis; sklearn.model_selection.GridSearchCV, KFold",
+      "test": "test_stats_covariance_estimation",
+      "example_exempt": true,
+      "example_exempt_reason": "The rank argument of estimate_covariance() (None, 'info', 'full' or per channel type); a plain struct.",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 15,
+      "guide": null,
+      "python_equiv": "mne.compute_covariance(rank=...)",
+      "python_url": null
+    },
+    {
+      "name": "CovarianceEstimate",
+      "module": "stats",
+      "header": "stats/covariance_estimation.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.compute_covariance(return_estimators=True)",
+      "sklearn": "sklearn.covariance.ShrunkCovariance, LedoitWolf, OAS; sklearn.decomposition.PCA, FactorAnalysis; sklearn.model_selection.GridSearchCV, KFold",
+      "test": "test_stats_covariance_estimation",
+      "example_exempt": true,
+      "example_exempt_reason": "What estimate_covariance() returns per method: the covariance with its method and log-likelihood, the shrinkage per channel type or the number of components.",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 16,
+      "guide": null,
+      "python_equiv": "mne.compute_covariance(return_estimators=True)",
+      "python_url": null
+    },
+    {
       "name": "ShrunkCovariance",
       "module": "stats",
       "header": "stats/covariance_estimator.h",
@@ -18501,9 +18573,9 @@
       {
         "python": "mne.compute_covariance",
         "status": "implemented",
-        "mne_cpp": "CovarianceEstimator / CovarianceStream",
-        "note": "epochs covariance",
-        "test": "test_stats_covariance_estimator"
+        "mne_cpp": "estimate_covariance, epochs_covariance / CovarianceStream",
+        "note": "every method (empirical, diagonal_fixed, shrinkage, shrunk, ledoit_wolf, oas, pca, factor_analysis, auto), rank None/'info'/'full', cross-validated log-likelihood; keep_sample_mean=False only in Covariance::compute_from_epochs",
+        "test": "test_stats_covariance_estimation"
       },
       {
         "python": "mne.compute_proj_epochs",
@@ -18538,9 +18610,9 @@
       {
         "python": "mne.compute_raw_covariance",
         "status": "implemented",
-        "mne_cpp": "CovarianceEstimator",
-        "note": "raw covariance",
-        "test": "test_stats_covariance_estimator"
+        "mne_cpp": "raw_covariance, estimate_covariance",
+        "note": "raw covariance with every method of compute_covariance",
+        "test": "test_stats_covariance_estimation"
       },
       {
         "python": "mne.compute_source_morph",

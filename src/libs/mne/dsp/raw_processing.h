@@ -19,8 +19,8 @@
  * | ssp_projector() | the SSP operator of mne.Epochs(proj=True) and raw.apply_proj() |
  * | cut_epochs() | mne.Epochs(raw, events, id, tmin, tmax, baseline, reject, flat, proj) |
  * | average_epochs() | Epochs.average() |
- * | epochs_covariance() | mne.compute_covariance(epochs, tmin, tmax, method="empirical") |
- * | raw_covariance() | mne.compute_raw_covariance(raw, tmin, tmax, tstep, reject, flat, method="empirical") |
+ * | epochs_covariance() | mne.compute_covariance(epochs, tmin, tmax, method, method_params, cv, scalings, rank) |
+ * | raw_covariance() | mne.compute_raw_covariance(raw, tmin, tmax, tstep, reject, flat, method, method_params, cv, scalings, rank) |
  * | raw_projectors() | mne.compute_proj_raw(raw, start, stop, duration, n_grad, n_mag, n_eeg, reject, flat) |
  * | default_stim_channel() | the stim_channel=None of mne.find_events |
  * | fixed_length_events() | mne.make_fixed_length_events(raw, id, start, stop, duration) |
@@ -34,6 +34,8 @@
 //=============================================================================================================
 
 #include "dsp_global.h"
+
+#include <mne/base/error.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -62,6 +64,8 @@ class Covariance;
 class Evoked;
 class Info;
 class Projection;
+struct CovarianceEstimate;
+struct CovarianceEstimation;
 
 //=============================================================================================================
 /**
@@ -255,10 +259,11 @@ struct BadSpan
 
 //=============================================================================================================
 /**
- * @return The empirical noise covariance of epochs within [tmin, tmax] of their time window, as
- *         mne.compute_covariance(mne.Epochs(...), tmin, tmax, keep_sample_mean=True, method="empirical"): the sum of
- *         the outer products of the good epochs of every event id over the number of their samples minus one, over
- *         the good data channels; none if fewer than two samples are left.
+ * @return The noise covariance of epochs within [tmin, tmax] of their time window, as
+ *         mne.compute_covariance(mne.Epochs(...), tmin, tmax, keep_sample_mean=True, method, method_params, cv,
+ *         scalings, rank): the samples of the good epochs of every event id, one after the other, over the good data
+ *         channels, estimated by estimate_covariance(); the best estimate, its method and, with more than one method,
+ *         its log-likelihood set; an error if fewer than two samples are left or the estimation fails.
  *
  * @param[in] data          The recording, every channel of @p info x samples.
  * @param[in] info          The measurement info.
@@ -270,28 +275,33 @@ struct BadSpan
  * @param[in] bad_spans     Segments marked bad.
  * @param[in] tmin          Start of the window in s; none for the start of the epoch.
  * @param[in] tmax          End of the window in s (inclusive); none for the end of the epoch.
+ * @param[in] estimation    The methods and their parameters; nullptr for the empirical covariance.
  * @param[out] epochs       If given, the number of epochs used.
+ * @param[out] estimates    If given, the estimate of every method, best first (return_estimators=True).
  *
  * @since 3.0.0
  */
-[[nodiscard]] DSPSHARED_EXPORT std::optional<Covariance> epochs_covariance(const Eigen::MatrixXd& data,
-                                                                           const Info& info,
-                                                                           int first_samp,
-                                                                           const Eigen::MatrixXi& events,
-                                                                           const std::vector<int>& event_ids,
-                                                                           const EpochParameters& parameters,
-                                                                           const Eigen::MatrixXd& projector,
-                                                                           const std::vector<BadSpan>& bad_spans,
-                                                                           std::optional<double> tmin,
-                                                                           std::optional<double> tmax,
-                                                                           int* epochs = nullptr);
+[[nodiscard]] DSPSHARED_EXPORT Expected<Covariance> epochs_covariance(const Eigen::MatrixXd& data,
+                                                                      const Info& info,
+                                                                      int first_samp,
+                                                                      const Eigen::MatrixXi& events,
+                                                                      const std::vector<int>& event_ids,
+                                                                      const EpochParameters& parameters,
+                                                                      const Eigen::MatrixXd& projector,
+                                                                      const std::vector<BadSpan>& bad_spans,
+                                                                      std::optional<double> tmin,
+                                                                      std::optional<double> tmax,
+                                                                      const CovarianceEstimation* estimation = nullptr,
+                                                                      int* epochs = nullptr,
+                                                                      std::vector<CovarianceEstimate>* estimates = nullptr);
 
 //=============================================================================================================
 /**
- * @return The empirical noise covariance of continuous data, as mne.compute_raw_covariance(raw, tmin, tmax, tstep,
- *         reject, flat, method="empirical"): segments of tstep seconds from tmin to tmax, rejected as epochs are,
- *         the mean over all used samples removed, divided by their number minus one; over the good data channels,
- *         without projection; none if no segment is left.
+ * @return The noise covariance of continuous data, as mne.compute_raw_covariance(raw, tmin, tmax, tstep, reject,
+ *         flat, method, method_params, cv, scalings, rank): segments of tstep seconds from tmin to tmax, rejected as
+ *         epochs are, the mean over all used samples removed, over the good data channels, without projection; the
+ *         empirical one divided by the number of samples minus one, other methods estimated by estimate_covariance();
+ *         an error if no segment is left or the estimation fails.
  *
  * @param[in] data          The recording, every channel of @p info x samples.
  * @param[in] info          The measurement info.
@@ -302,20 +312,24 @@ struct BadSpan
  * @param[in] reject        Peak-to-peak rejection by channel type.
  * @param[in] flat          Peak-to-peak minimum by channel type.
  * @param[in] bad_spans     Segments marked bad; a segment overlapping one is left out.
+ * @param[in] estimation    The methods and their parameters; nullptr for the empirical covariance.
  * @param[out] segments     If given, the number of segments used.
+ * @param[out] estimates    If given, the estimate of every method, best first; empty for the empirical one alone.
  *
  * @since 3.0.0
  */
-[[nodiscard]] DSPSHARED_EXPORT std::optional<Covariance> raw_covariance(const Eigen::MatrixXd& data,
-                                                                        const Info& info,
-                                                                        int first_samp,
-                                                                        double tmin,
-                                                                        std::optional<double> tmax,
-                                                                        double tstep,
-                                                                        const std::map<std::string, double>& reject,
-                                                                        const std::map<std::string, double>& flat,
-                                                                        const std::vector<BadSpan>& bad_spans = {},
-                                                                        int* segments = nullptr);
+[[nodiscard]] DSPSHARED_EXPORT Expected<Covariance> raw_covariance(const Eigen::MatrixXd& data,
+                                                                   const Info& info,
+                                                                   int first_samp,
+                                                                   double tmin,
+                                                                   std::optional<double> tmax,
+                                                                   double tstep,
+                                                                   const std::map<std::string, double>& reject,
+                                                                   const std::map<std::string, double>& flat,
+                                                                   const std::vector<BadSpan>& bad_spans = {},
+                                                                   const CovarianceEstimation* estimation = nullptr,
+                                                                   int* segments = nullptr,
+                                                                   std::vector<CovarianceEstimate>* estimates = nullptr);
 
 //=============================================================================================================
 /**

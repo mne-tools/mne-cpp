@@ -22,6 +22,7 @@
 
 #include "adjacency.h"
 #include "cluster_permutation_test.h"
+#include "covariance_estimation.h"
 #include "covariance_estimator.h"
 #include "f_test.h"
 #include "multiple_comparison_correction.h"

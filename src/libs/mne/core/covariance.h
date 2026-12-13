@@ -50,6 +50,8 @@
 #include <vector>
 #include <memory>
 #include <cstdint>
+#include <optional>
+#include <string>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -221,6 +223,8 @@ public:
     std::int32_t nfree;            /**< Number of degrees of freedom. */
     Eigen::VectorXd eig;           /**< Vector of eigenvalues. */
     Eigen::MatrixXd eigvec;        /**< Matrix of eigenvectors (each row represents an eigenvector). */
+    std::string method;            /**< The estimator that made it, as cov["method"] of MNE-Python (e.g. "shrunk"); empty if not known (not stored in files). @since 3.0.0 */
+    std::optional<double> loglik;  /**< Its cross-validated log-likelihood on unseen data, as cov["loglik"] of MNE-Python; none if not computed. @since 3.0.0 */
 };
 
 //=============================================================================================================
