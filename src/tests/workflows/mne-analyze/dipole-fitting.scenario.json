@@ -3,7 +3,7 @@
   "schema": "mne-cpp.workflow-scenario/1",
   "id": "mne-analyze/dipole-fitting",
   "title": "Equivalent current dipoles of the auditory N100 of the MNE sample data",
-  "description": "Sequential single dipoles fitted to the left and right auditory responses from 70 to 80 ms through the one-layer BEM with the noise covariance, as the MNE-Python tutorial 'Source localization with equivalent current dipole (ECD) fit' does (TASK 16 A5, the mne_dipole_fit GUI absorbed). Each tone is answered strongest in the auditory cortex of the other hemisphere: the best dipole of the left-ear tones lies on the right superior temporal gyrus, that of the right-ear tones at the left superior temporal sulcus, as in MNE-Python and in MNE-C's own fit of the left-ear response (sample_audvis_set1.dip).",
+  "description": "Sequential single dipoles fitted to the left and right auditory responses from 70 to 80 ms through the one-layer BEM with the noise covariance, as the MNE-Python tutorial 'Source localization with equivalent current dipole (ECD) fit' does (TASK 16 A5, the mne_dipole_fit GUI absorbed). Each tone is answered strongest in the auditory cortex of the other hemisphere: the best dipole of the left-ear tones lies on the right superior temporal gyrus, that of the right-ear tones at the left superior temporal sulcus, as in MNE-Python and in MNE-C's own fit of the left-ear response (sample_audvis_set1.dip). RAP-MUSIC and TRAP-MUSIC find two dipoles of the left-ear response together from 50 to 150 ms, as MNE-Python's examples: one in the auditory cortex of each hemisphere, at the source-space vertices MNE-Python finds.",
   "application": {"name": "mne_analyze", "theme": "light", "size": [1440, 900]},
   "data": {
     "requires": ["MNE-sample-data"],
@@ -16,6 +16,11 @@
     "dipoles": {
       "file": "src/tests/test_analyze_core/data/dipole_oracle.json",
       "generator": "src/tests/test_analyze_core/data/make_dipole_oracle.py",
+      "mne_python": "1.11.0"
+    },
+    "music": {
+      "file": "src/tests/test_inv_music_dipoles/data/music_oracle.json",
+      "generator": "src/tests/test_inv_music_dipoles/data/make_music_oracle.py",
       "mne_python": "1.11.0"
     }
   },
@@ -198,6 +203,133 @@
           "position_tol_mm": 1.0
         },
         {"kind": "ui", "step": "dipoles", "tiles_visible": ["brain", "mri", "dipoles"]}
+      ]
+    },
+    {
+      "id": "rap-music",
+      "goal": "Find the two dipoles that explain the response to the left-ear tones from 50 to 150 ms together with RAP-MUSIC, as MNE-Python's example plot_rap_music.py",
+      "command": "analyze.dipoles.music",
+      "params": {"method": "rap_music", "n_dipoles": 2, "condition": 0, "tmin": 0.05, "tmax": 0.15},
+      "wait": true,
+      "budget_s": 300,
+      "expect": [
+        {"kind": "value", "pointer": "/count", "equals": 2},
+        {"kind": "value", "pointer": "/method", "equals": "rap_music"},
+        {"kind": "value", "pointer": "/explained_percent", "equals": {"oracle": "music:/scans/rap_music/explained_percent"}, "abs_tol": 0.001},
+        {"kind": "value", "pointer": "/dipoles/0/source", "equals": {"oracle": "music:/scans/rap_music/dipoles/0/source"}},
+        {"kind": "value", "pointer": "/dipoles/0/correlation", "equals": {"oracle": "music:/scans/rap_music/dipoles/0/correlation"}, "abs_tol": 1e-06},
+        {"kind": "value", "pointer": "/dipoles/0/time_ms", "equals": {"oracle": "music:/scans/rap_music/dipoles/0/peak/time_ms"}, "abs_tol": 0.01},
+        {"kind": "value", "pointer": "/dipoles/0/gof", "equals": {"oracle": "music:/scans/rap_music/dipoles/0/peak/gof"}, "abs_tol": 0.001},
+        {
+          "kind": "value",
+          "pointer": "/dipoles/0/course/amplitude_nam/31",
+          "equals": {"oracle": "music:/scans/rap_music/dipoles/0/peak/amplitude_nam"},
+          "abs_tol": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/dipoles/0",
+          "frame": "mri_surface_ras",
+          "hemisphere": "lh",
+          "vertex": {"oracle": "music:/scans/rap_music/dipoles/0/vertex"},
+          "label": {"oracle": "music:/scans/rap_music/dipoles/0/label"},
+          "position_mm": {"oracle": "music:/scans/rap_music/dipoles/0/pos_mri_mm"},
+          "position_tol_mm": 0.01
+        },
+        {"kind": "value", "pointer": "/dipoles/1/source", "equals": {"oracle": "music:/scans/rap_music/dipoles/1/source"}},
+        {"kind": "value", "pointer": "/dipoles/1/correlation", "equals": {"oracle": "music:/scans/rap_music/dipoles/1/correlation"}, "abs_tol": 1e-06},
+        {"kind": "value", "pointer": "/dipoles/1/time_ms", "equals": {"oracle": "music:/scans/rap_music/dipoles/1/peak/time_ms"}, "abs_tol": 0.01},
+        {"kind": "value", "pointer": "/dipoles/1/gof", "equals": {"oracle": "music:/scans/rap_music/dipoles/1/peak/gof"}, "abs_tol": 0.001},
+        {
+          "kind": "value",
+          "pointer": "/dipoles/1/course/amplitude_nam/18",
+          "equals": {"oracle": "music:/scans/rap_music/dipoles/1/peak/amplitude_nam"},
+          "abs_tol": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/dipoles/1",
+          "frame": "mri_surface_ras",
+          "hemisphere": "rh",
+          "vertex": {"oracle": "music:/scans/rap_music/dipoles/1/vertex"},
+          "label": {"oracle": "music:/scans/rap_music/dipoles/1/label"},
+          "position_mm": {"oracle": "music:/scans/rap_music/dipoles/1/pos_mri_mm"},
+          "position_tol_mm": 0.01
+        },
+        {"kind": "undo_redo", "state_command": "analyze.status", "ignore": ["/step"]},
+        {"kind": "error", "params": {"method": "rap_music", "tmin": 0.15, "tmax": 0.05}, "code": "invalid_params", "hint_contains": "tmin <= tmax"},
+        {"kind": "ui", "step": "dipoles", "panel": "cookbook.dipoles", "tiles_visible": ["brain", "mri", "dipoles"]},
+        {
+          "kind": "screenshot",
+          "name": "rap-music-brain",
+          "tile": "brain",
+          "expected_anatomy": "Both hemispheres from above in the X-ray cortex, anterior up: one dipole at the lateral edge of each hemisphere over the Sylvian region - the left one (blue, 101.6 ms) at the banks of the superior temporal sulcus, a centimetre further back than the right one (orange, 79.9 ms, the best, ringed) on the superior temporal gyrus"
+        },
+        {
+          "kind": "screenshot",
+          "name": "rap-music-courses",
+          "tile": "dipoles",
+          "expected_anatomy": "Goodness of fit and amplitude of the two dipoles over 50 to 150 ms as lines in their colours: the right auditory dipole (orange) peaks first (92 nAm at 80 ms, goodness of fit up to about 55 %), the left one (blue) later (51 nAm at 102 ms, up to about 51 %); a dot at each one's peak, the best one ringed"
+        }
+      ]
+    },
+    {
+      "id": "trap-music",
+      "goal": "Find them again with TRAP-MUSIC, which truncates the signal subspace after each dipole: with two dipoles it finds the same ones as RAP-MUSIC",
+      "command": "analyze.dipoles.music",
+      "params": {"method": "trap_music", "n_dipoles": 2, "condition": 0, "tmin": 0.05, "tmax": 0.15},
+      "wait": true,
+      "budget_s": 300,
+      "expect": [
+        {"kind": "value", "pointer": "/count", "equals": 2},
+        {"kind": "value", "pointer": "/method", "equals": "trap_music"},
+        {"kind": "value", "pointer": "/explained_percent", "equals": {"oracle": "music:/scans/trap_music/explained_percent"}, "abs_tol": 0.001},
+        {"kind": "value", "pointer": "/dipoles/0/source", "equals": {"oracle": "music:/scans/trap_music/dipoles/0/source"}},
+        {"kind": "value", "pointer": "/dipoles/0/correlation", "equals": {"oracle": "music:/scans/trap_music/dipoles/0/correlation"}, "abs_tol": 1e-06},
+        {"kind": "value", "pointer": "/dipoles/0/time_ms", "equals": {"oracle": "music:/scans/trap_music/dipoles/0/peak/time_ms"}, "abs_tol": 0.01},
+        {"kind": "value", "pointer": "/dipoles/0/gof", "equals": {"oracle": "music:/scans/trap_music/dipoles/0/peak/gof"}, "abs_tol": 0.001},
+        {
+          "kind": "value",
+          "pointer": "/dipoles/0/course/amplitude_nam/31",
+          "equals": {"oracle": "music:/scans/trap_music/dipoles/0/peak/amplitude_nam"},
+          "abs_tol": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/dipoles/0",
+          "frame": "mri_surface_ras",
+          "hemisphere": "lh",
+          "vertex": {"oracle": "music:/scans/trap_music/dipoles/0/vertex"},
+          "label": {"oracle": "music:/scans/trap_music/dipoles/0/label"},
+          "position_mm": {"oracle": "music:/scans/trap_music/dipoles/0/pos_mri_mm"},
+          "position_tol_mm": 0.01
+        },
+        {"kind": "value", "pointer": "/dipoles/1/source", "equals": {"oracle": "music:/scans/trap_music/dipoles/1/source"}},
+        {"kind": "value", "pointer": "/dipoles/1/correlation", "equals": {"oracle": "music:/scans/trap_music/dipoles/1/correlation"}, "abs_tol": 1e-06},
+        {"kind": "value", "pointer": "/dipoles/1/time_ms", "equals": {"oracle": "music:/scans/trap_music/dipoles/1/peak/time_ms"}, "abs_tol": 0.01},
+        {"kind": "value", "pointer": "/dipoles/1/gof", "equals": {"oracle": "music:/scans/trap_music/dipoles/1/peak/gof"}, "abs_tol": 0.001},
+        {
+          "kind": "value",
+          "pointer": "/dipoles/1/course/amplitude_nam/18",
+          "equals": {"oracle": "music:/scans/trap_music/dipoles/1/peak/amplitude_nam"},
+          "abs_tol": 0.001
+        },
+        {
+          "kind": "placement",
+          "pointer": "/dipoles/1",
+          "frame": "mri_surface_ras",
+          "hemisphere": "rh",
+          "vertex": {"oracle": "music:/scans/trap_music/dipoles/1/vertex"},
+          "label": {"oracle": "music:/scans/trap_music/dipoles/1/label"},
+          "position_mm": {"oracle": "music:/scans/trap_music/dipoles/1/pos_mri_mm"},
+          "position_tol_mm": 0.01
+        },
+        {
+          "kind": "screenshot",
+          "name": "trap-music-mri",
+          "tile": "mri",
+          "expected_anatomy": "The right auditory dipole (the best) at the crosshair at (50.3, -18.7, 29.4) mm in the right superior temporal region at the upper end of the lateral sulcus, in the grey matter beside the white matter, its arrow pointing inward and down, in axial, coronal and sagittal slices"
+        }
       ]
     }
   ]

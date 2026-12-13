@@ -32,6 +32,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -58,6 +59,21 @@ using Outcome = std::expected<JSONValue, CommandError>;
 JSONArray mm_of(const Eigen::Vector3d& metres)
 {
     return JSONArray{metres.x() * 1000.0, metres.y() * 1000.0, metres.z() * 1000.0};
+}
+
+/** @return @p values times @p scale. */
+JSONArray scaled(const Eigen::RowVectorXd& values, double scale)
+{
+    std::vector<JSONValue> scaledValues;
+    scaledValues.reserve(static_cast<std::size_t>(values.size()));
+    for (const double value : values) {
+        scaledValues.emplace_back(value * scale);
+    }
+    JSONArray array;
+    for (JSONValue& value : scaledValues) {
+        array.append(std::move(value));
+    }
+    return array;
 }
 
 /** A file a step reads: its path and, if it is open, its id. */
@@ -92,11 +108,53 @@ std::optional<DipoleInput> input_of(const AnalyzeSession& session, const JSONObj
     return std::nullopt;
 }
 
+/** The evoked responses a command of the step works on: the file, its conditions and the one chosen. */
+struct DipoleResponses
+{
+    DipoleInput evoked;
+    std::shared_ptr<const EvokedSet> set;
+    int condition = 0;
+
+    [[nodiscard]] const Evoked& responses() const
+    {
+        return set->evoked[static_cast<std::size_t>(condition)];
+    }
+};
+
+/** The responses of @p params "evoked" and "condition": of the file opened, else read here. */
+std::expected<DipoleResponses, CommandError> responses_of(const AnalyzeSession& session, const JSONObject& params)
+{
+    const std::optional<DipoleInput> evoked = input_of(session, params, "evoked", {AnalyzeFileKind::Evoked}, {});
+    if (!evoked) {
+        return std::unexpected(CommandError{"not_found", "no evoked responses", "open an -ave.fif (analyze.file.open) or the MNE sample data (analyze.sample.open)"});
+    }
+    DipoleResponses found{.evoked = *evoked, .set = nullptr, .condition = static_cast<int>(params["condition"].to_integer(0))};
+    if (const AnalyzeSession::File* open = evoked->id.empty() ? nullptr : session.file(evoked->id); open != nullptr && open->content->evoked) {
+        found.set = open->content->evoked;
+    } else {
+        Expected<EvokedSet> read = read_evokeds(evoked->path);
+        if (!read) {
+            return std::unexpected(analyze_error_of(read.error(), "give the -ave.fif of the evoked responses"));
+        }
+        found.set = std::make_shared<const EvokedSet>(std::move(*read));
+    }
+    if (found.condition < 0 || found.condition >= std::ssize(found.set->evoked)) {
+        std::string names;
+        for (std::size_t c = 0; c < found.set->evoked.size(); ++c) {
+            names += std::format("{}{} '{}'", c == 0 ? "" : ", ", c, found.set->evoked[c].comment);
+        }
+        return std::unexpected(CommandError{"invalid_params", std::format("{} has no condition {}", utf8_from_path(evoked->path.filename()), found.condition),
+                                            std::format("condition is the index of a condition: 0 to {} ({})", std::ssize(found.set->evoked) - 1, names)});
+    }
+    return found;
+}
+
 /** What a fit job computes and its finish shows. */
 struct FitOutcome
 {
     AnalyzeDipoles dipoles;
-    std::vector<double> inner_skull_mm; /**< Distance of each dipole to the inner skull, negative outside; empty for a sphere. */
+    std::vector<double> inner_skull_mm;           /**< Distance of each dipole to the inner skull, negative outside; empty for a sphere. */
+    std::optional<Transform> forward_head_to_mri; /**< Of RAP-MUSIC and TRAP-MUSIC: the head to MRI transform of the forward solution. */
 };
 
 /** The dipoles with each one's place: what analyze.dipoles.list and the fit return. */
@@ -121,20 +179,35 @@ JSONObject dipoles_json(const AnalyzeSession& session, const std::vector<double>
         if (static_cast<std::size_t>(i) < inner_skull_mm.size()) {
             entry.insert("inner_skull_mm", inner_skull_mm[static_cast<std::size_t>(i)]);
         }
+        if (static_cast<std::size_t>(i) < dipoles->courses.size()) {
+            // A dipole of RAP-MUSIC or TRAP-MUSIC: where its scan found it and its course
+            const AnalyzeDipoleCourse& course = dipoles->courses[static_cast<std::size_t>(i)];
+            entry.insert("source", course.source);
+            entry.insert("correlation", course.correlation);
+            JSONObject courses;
+            courses.insert("times_ms", scaled(course.times, 1000.0));
+            courses.insert("amplitude_nam", scaled(course.amplitude, 1e9));
+            courses.insert("gof", scaled(course.gof, 1.0));
+            entry.insert("course", courses);
+        }
         if (i == bestIndex) {
             best = entry;
         }
         list.append(std::move(entry));
     }
-    return JSONObject{{"method", dipoles->method},
-                      {"condition", dipoles->condition},
-                      {"nave", dipoles->nave},
-                      {"file", utf8_from_path(dipoles->file)},
-                      {"count", dipoles->set.size()},
-                      {"selected", dipoles->selected},
-                      {"best", bestIndex >= 0 ? JSONValue(best) : JSONValue(nullptr)},
-                      {"parameters", dipoles->parameters},
-                      {"dipoles", list}};
+    JSONObject json{{"method", dipoles->method},
+                    {"condition", dipoles->condition},
+                    {"nave", dipoles->nave},
+                    {"file", utf8_from_path(dipoles->file)},
+                    {"count", dipoles->set.size()},
+                    {"selected", dipoles->selected},
+                    {"best", bestIndex >= 0 ? JSONValue(best) : JSONValue(nullptr)},
+                    {"parameters", dipoles->parameters},
+                    {"dipoles", list}};
+    if (dipoles->explained) {
+        json.insert("explained_percent", *dipoles->explained);
+    }
+    return json;
 }
 
 /** @return The distance of each dipole (head coordinates) to the inner skull of @p bem (MRI), m, negative outside; empty if it has none. */
@@ -355,31 +428,13 @@ void AnalyzeCommands::register_dipole_commands()
     fit.examples = {JSONObject{{"condition", 0}, {"tmin", 0.07}, {"tmax", 0.08}},
                     JSONObject{{"condition", 1}, {"model", "sphere"}, {"origin", JSONArray{0.0, 0.0, 40.0}}, {"meg", true}, {"eeg", true}}};
     add_job(std::move(fit), [this, bem_folder](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
-        const std::optional<DipoleInput> evoked = input_of(m_session, params, "evoked", {AnalyzeFileKind::Evoked}, {});
-        if (!evoked) {
-            return std::unexpected(CommandError{"not_found", "no evoked responses", "open an -ave.fif (analyze.file.open) or the MNE sample data (analyze.sample.open)"});
+        std::expected<DipoleResponses, CommandError> chosen = responses_of(m_session, params);
+        if (!chosen) {
+            return std::unexpected(chosen.error());
         }
-        // The conditions, times and averages of the responses: of the file opened, else read here
-        std::shared_ptr<const EvokedSet> set;
-        if (const AnalyzeSession::File* open = evoked->id.empty() ? nullptr : m_session.file(evoked->id); open != nullptr && open->content->evoked) {
-            set = open->content->evoked;
-        } else {
-            Expected<EvokedSet> read = read_evokeds(evoked->path);
-            if (!read) {
-                return std::unexpected(analyze_error_of(read.error(), "give the -ave.fif of the evoked responses"));
-            }
-            set = std::make_shared<const EvokedSet>(std::move(*read));
-        }
-        const int condition = static_cast<int>(params["condition"].to_integer(0));
-        if (condition < 0 || condition >= std::ssize(set->evoked)) {
-            std::string names;
-            for (std::size_t c = 0; c < set->evoked.size(); ++c) {
-                names += std::format("{}{} '{}'", c == 0 ? "" : ", ", c, set->evoked[c].comment);
-            }
-            return std::unexpected(CommandError{"invalid_params", std::format("{} has no condition {}", utf8_from_path(evoked->path.filename()), condition),
-                                                std::format("condition is the index of a condition: 0 to {} ({})", std::ssize(set->evoked) - 1, names)});
-        }
-        const Evoked& responses = set->evoked[static_cast<std::size_t>(condition)];
+        const DipoleInput* evoked = &chosen->evoked;
+        const int condition = chosen->condition;
+        const Evoked& responses = chosen->responses();
         const double tmin = params["tmin"].to_double(0.07);
         const double tmax = params["tmax"].to_double(0.08);
         if (tmax < tmin) {
@@ -544,6 +599,220 @@ void AnalyzeCommands::register_dipole_commands()
             m_session.set_step("dipoles");
             push_dipoles_undo("analyze.dipoles.fit", "Fit dipoles", std::move(before), viewBefore);
             return JSONValue(dipoles_json(m_session, outcome->inner_skull_mm));
+        };
+        return plan;
+    });
+
+    //=========================================================================================================
+    // RAP-MUSIC and TRAP-MUSIC
+    //=========================================================================================================
+
+    CommandEntry music;
+    music.id = "analyze.dipoles.music";
+    music.label = "Find dipoles with MUSIC";
+    music.group = "Dipoles";
+    music.menu_path = "Dipoles/Find Dipoles with MUSIC\xE2\x80\xA6";
+    music.description = "Finds a number of dipoles of fixed place and orientation that explain the evoked responses over a time window together, as "
+                        "mne.beamformer.rap_music(evoked, forward, noise_cov, n_dipoles) and mne.beamformer.trap_music do: the responses and the gain "
+                        "matrix of the forward solution whitened with the noise covariance, the signal subspace spanned by the n_dipoles strongest "
+                        "eigenvectors of the data, every source scanned for its subspace correlation with it, the topography found projected out before "
+                        "the next scan (TRAP-MUSIC truncates the subspace after each); the amplitudes fitted by least squares. Each dipole lies at a "
+                        "source of the forward solution (head coordinates, placed in the MRI by the session's head to MRI transform) and is shown at "
+                        "its largest amplitude, with its subspace correlation, its amplitude and share of the goodness of fit over the window, and the "
+                        "variance the dipoles explain together.";
+    music.params = analyze_object_schema(JSONObject{
+        {"method", analyze_enum_schema({"rap_music", "trap_music"}, "rap_music: RAP-MUSIC (mne.beamformer.rap_music); trap_music: TRAP-MUSIC, more robust to correlated sources.", "rap_music")},
+        {"n_dipoles", JSONObject{{"type", "integer"}, {"title", "Dipoles"}, {"minimum", 1}, {"maximum", 10}, {"default", 2}, {"description", "How many dipoles to find."}}},
+        {"evoked", analyze_file_property("Evoked responses", "An opened file's id or an -ave.fif; empty for the one opened last.")},
+        {"condition", JSONObject{{"type", "integer"}, {"title", "Condition"}, {"minimum", 0}, {"default", 0}, {"description", "The index of the condition, e.g. 0 for 'Left Auditory' of the sample data."}}},
+        {"tmin", analyze_number_property("Start", "Start of the window, s (MNE-Python's example: 0.05).", 0.05, -10.0, 60.0, "s")},
+        {"tmax", analyze_number_property("End", "End of the window, s (MNE-Python's example: 0.15).", 0.15, -10.0, 60.0, "s")},
+        {"baseline", analyze_bool_property("Baseline", "Subtract the mean before the stimulus, as baseline=(None, 0).", true)},
+        {"forward", analyze_file_property("Forward solution", "An opened file's id or a -fwd.fif with free orientations; empty for the one opened last or <stem>-meg-eeg-oct-6-fwd.fif "
+                                                              "(or -meg-oct-6-fwd.fif) next to the responses.")},
+        {"covariance", analyze_file_property("Noise covariance", "An opened file's id or a -cov.fif; empty for the one opened last or <stem>-cov.fif next to the responses.")},
+        {"meg", analyze_bool_property("MEG", "Scan with the MEG channels.", true)},
+        {"eeg", analyze_bool_property("EEG", "Scan with the EEG channels.", false)}});
+    music.result = analyze_result_schema("{\"job\", \"label\"}; the job's result: {\"method\", \"condition\", \"nave\", \"count\", \"selected\", \"best\", \"parameters\", "
+                                         "\"explained_percent\", \"dipoles\": [{\"index\", \"time_ms\", \"head_mm\", \"orientation\", \"amplitude_nam\", \"gof\", \"frame\", "
+                                         "\"position_mm\", \"orientation_mri\", \"hemisphere\", \"vertex\", \"label\", \"white_distance_mm\", \"source\", \"correlation\", "
+                                         "\"course\": {\"times_ms\", \"amplitude_nam\", \"gof\"}}]}");
+    music.effects = EffectConfigure;
+    music.examples = {JSONObject{{"method", "rap_music"}, {"n_dipoles", 2}, {"condition", 0}, {"tmin", 0.05}, {"tmax", 0.15}},
+                      JSONObject{{"method", "trap_music"}, {"n_dipoles", 3}, {"condition", 1}}};
+    add_job(std::move(music), [this](const JSONObject& params) -> std::expected<viz::JobPlan, CommandError> {
+        std::expected<DipoleResponses, CommandError> chosen = responses_of(m_session, params);
+        if (!chosen) {
+            return std::unexpected(chosen.error());
+        }
+        const Evoked& responses = chosen->responses();
+        const double tmin = params["tmin"].to_double(0.05);
+        const double tmax = params["tmax"].to_double(0.15);
+        if (tmax < tmin || !window_of(responses.times, responses.info.sfreq, tmin, tmax)) {
+            return std::unexpected(CommandError{"invalid_params", std::format("no samples of '{}' lie from {:g} to {:g} s", responses.comment, tmin, tmax),
+                                                std::format("tmin <= tmax, in seconds within {:.4f} to {:.4f}, e.g. 0.05 and 0.15 for the auditory N100",
+                                                            responses.times.size() > 0 ? responses.times(0) : 0.0f,
+                                                            responses.times.size() > 0 ? responses.times(responses.times.size() - 1) : 0.0f)});
+        }
+        const bool meg = params["meg"].to_bool(true);
+        const bool eeg = params["eeg"].to_bool(false);
+        if (!meg && !eeg) {
+            return std::unexpected(CommandError{"invalid_params", "neither MEG nor EEG", "scan with at least one of them"});
+        }
+        const std::filesystem::path near = chosen->evoked.path.parent_path();
+        const std::string stem = analyze_fiff_stem(chosen->evoked.path);
+        const std::optional<DipoleInput> fwd = input_of(m_session, params, "forward", {AnalyzeFileKind::Forward},
+                                                        {near / path_from_utf8(stem + "-meg-eeg-oct-6-fwd.fif"), near / path_from_utf8(stem + "-meg-oct-6-fwd.fif")});
+        std::error_code error;
+        if (!fwd || !std::filesystem::exists(fwd->path, error)) {
+            return std::unexpected(CommandError{"not_found", "no forward solution", "compute one in the Forward step (analyze.forward.compute) or open a -fwd.fif"});
+        }
+        const std::optional<DipoleInput> cov = input_of(m_session, params, "covariance", {AnalyzeFileKind::Covariance}, {near / path_from_utf8(stem + "-cov.fif")});
+        if (!cov || !std::filesystem::exists(cov->path, error)) {
+            return std::unexpected(CommandError{"not_found", "no noise covariance", "compute one in the Covariance step (analyze.covariance.compute) or open a -cov.fif"});
+        }
+        // What is open already is not read again
+        std::shared_ptr<const Forward> openForward;
+        if (const AnalyzeSession::File* open = fwd->id.empty() ? nullptr : m_session.file(fwd->id); open != nullptr) {
+            openForward = open->content->forward;
+        }
+        std::shared_ptr<const Covariance> openCov;
+        if (const AnalyzeSession::File* open = cov->id.empty() ? nullptr : m_session.file(cov->id); open != nullptr) {
+            openCov = open->content->covariance;
+        }
+        const std::string method(params["method"].to_string("rap_music"));
+        const MusicScan scan = method == "trap_music" ? MusicScan::Trap : MusicScan::Rap;
+        const int nDipoles = static_cast<int>(params["n_dipoles"].to_integer(2));
+        const bool baseline = params["baseline"].to_bool(true) && responses.times.size() > 0 && responses.times(0) < 0.0f;
+
+        auto outcome = std::make_shared<FitOutcome>();
+        AnalyzeDipoles& dipoles = outcome->dipoles;
+        dipoles.method = method;
+        dipoles.condition = responses.comment;
+        dipoles.nave = responses.nave;
+        dipoles.parameters = JSONObject{{"evoked", utf8_from_path(chosen->evoked.path)},
+                                        {"condition", chosen->condition},
+                                        {"tmin", tmin},
+                                        {"tmax", tmax},
+                                        {"baseline", baseline},
+                                        {"forward", utf8_from_path(fwd->path)},
+                                        {"covariance", utf8_from_path(cov->path)},
+                                        {"transform", m_session.head_to_mri_source()},
+                                        {"n_dipoles", nDipoles},
+                                        {"meg", meg},
+                                        {"eeg", eeg}};
+        viz::JobPlan plan;
+        plan.label = std::format("{} of '{}' from {:.0f} to {:.0f} ms", scan == MusicScan::Trap ? "TRAP-MUSIC" : "RAP-MUSIC", responses.comment, tmin * 1000.0, tmax * 1000.0);
+        plan.work = [outcome, set = chosen->set, condition = chosen->condition, fwdFile = fwd->path, covFile = cov->path, openForward, openCov, tmin, tmax, baseline, meg, eeg,
+                     scan, nDipoles](const viz::JobContext& job) -> Outcome {
+            job.progress(0.02, "Reading the forward solution and the noise covariance");
+            Forward forward;
+            if (openForward) {
+                forward = *openForward;
+            } else if (Expected<Forward> read = Forward::read(fwdFile); read) {
+                forward = std::move(*read);
+            } else {
+                return std::unexpected(analyze_error_of(read.error(), "give a -fwd.fif"));
+            }
+            if (forward.coord_frame != FIFFV_COORD_HEAD) {
+                return std::unexpected(CommandError{"invalid_params", std::format("{} the sources of {} are not in head coordinates", placement_issue_tag(PlacementIssue::FrameMismatch), utf8_from_path(fwdFile.filename())),
+                                                    "give a forward solution in head coordinates, as mne.make_forward_solution writes it"});
+            }
+            if (forward.info.pick_types(meg, eeg, false).size() == 0) {
+                return std::unexpected(CommandError{"invalid_params", std::format("{} has no {} channels", utf8_from_path(fwdFile.filename()), meg && eeg ? "MEG or EEG" : (meg ? "MEG" : "EEG")),
+                                                    "give a forward solution of the channels scanned (meg, eeg)"});
+            }
+            forward = forward.pick_types(meg, eeg);
+            Covariance noise;
+            if (openCov) {
+                noise = *openCov;
+            } else if (Expected<Covariance> read = read_cov(covFile); read) {
+                noise = std::move(*read);
+            } else {
+                return std::unexpected(analyze_error_of(read.error(), "give a -cov.fif"));
+            }
+            // As mne.read_evokeds(baseline=(None, 0)).crop(tmin, tmax)
+            Evoked scanned = set->evoked[static_cast<std::size_t>(condition)];
+            if (baseline) {
+                std::pair<float, float> prestimulus{scanned.times(0), 0.0f};
+                scanned.applyBaselineCorrection(prestimulus);
+            }
+            Expected<Evoked> window = scanned.crop(tmin, tmax);
+            if (!window) {
+                return std::unexpected(analyze_error_of(window.error()));
+            }
+            if (job.cancelled()) {
+                return std::unexpected(CommandError{"cancelled", "cancelled", {}});
+            }
+            const Expected<MusicDipoles> found = fit_music_dipoles(forward, *window, noise, nDipoles, scan, [&job](double fraction) {
+                job.progress(0.05 + 0.9 * fraction, "Scanning the sources");
+                return !job.cancelled();
+            });
+            if (!found) {
+                if (found.error().code == ErrorCode::Cancelled) {
+                    return std::unexpected(CommandError{"cancelled", "cancelled", {}});
+                }
+                return std::unexpected(analyze_error_of(found.error(), "the responses, the forward solution and the noise covariance must share their channels"));
+            }
+            // Each dipole at its largest amplitude, its course kept
+            for (const MusicDipole& dipole : found->dipoles) {
+                Eigen::Index peak = 0;
+                dipole.amplitude.cwiseAbs().maxCoeff(&peak);
+                ECD ecd;
+                ecd.valid = true;
+                ecd.time = static_cast<float>(found->times(peak));
+                ecd.rd = dipole.position.cast<float>();
+                ecd.Q = (dipole.orientation * dipole.amplitude(peak)).cast<float>();
+                ecd.good = static_cast<float>(dipole.gof(peak) / 100.0);
+                outcome->dipoles.set.push_back(ecd);
+                outcome->dipoles.courses.push_back(AnalyzeDipoleCourse{.source = dipole.source, .correlation = dipole.correlation, .times = found->times, .amplitude = dipole.amplitude, .gof = dipole.gof});
+            }
+            outcome->dipoles.explained = found->explained;
+            outcome->dipoles.parameters.insert("channels", static_cast<std::int64_t>(found->channels.size()));
+            if (!forward.mri_head_t.empty()) {
+                outcome->forward_head_to_mri = forward.mri_head_t.from == FIFFV_COORD_HEAD ? forward.mri_head_t : forward.mri_head_t.inverted();
+            }
+            return JSONValue(JSONObject{{"count", outcome->dipoles.set.size()}});
+        };
+        plan.finish = [this, outcome](const JSONValue&) -> Outcome {
+            // The sources lie in the MRI of the forward solution: another head to MRI transform misplaces them
+            if (const std::optional<Transform> headToMri = m_session.head_to_mri(); headToMri && outcome->forward_head_to_mri && !outcome->dipoles.set.empty()) {
+                const Eigen::Matrix4d session = headToMri->trans.cast<double>();
+                const Eigen::Matrix4d forward = outcome->forward_head_to_mri->trans.cast<double>();
+                for (const ECD& ecd : outcome->dipoles.set) {
+                    const Eigen::Vector4d at = ecd.rd.cast<double>().homogeneous();
+                    if (const double apart = ((session - forward) * at).head<3>().norm(); apart > 0.001) {
+                        Log::warning("{} the head to MRI transform of the session places the dipole at {:.1f} ms {:.1f} mm from where the forward solution's does",
+                                     placement_issue_tag(PlacementIssue::FrameMismatch), ecd.time * 1000.0f, apart * 1000.0);
+                    }
+                }
+            }
+            std::optional<AnalyzeDipoles> before;
+            if (const AnalyzeDipoles* shown = m_session.dipoles()) {
+                before = *shown;
+            }
+            const AnalyzeViewState viewBefore = m_session.view();
+            AnalyzeDipoles after = outcome->dipoles;
+            const int best = after.best();
+            const int count = after.set.size();
+            m_session.set_dipoles(std::move(after));
+            // Dipoles in both hemispheres are seen together from above, one hemisphere's from its side
+            std::array<bool, 2> sides{false, false};
+            for (int i = 0; i < count; ++i) {
+                if (const std::optional<AnalyzeDipolePlace> place = m_session.dipole_place(i); place && place->vertex >= 0) {
+                    sides.at(place->hemisphere == 0 ? 0 : 1) = true;
+                }
+            }
+            show_dipole(best, !(sides[0] && sides[1]));
+            if (sides[0] && sides[1]) {
+                AnalyzeViewState view = m_session.view();
+                view.hemisphere = "both";
+                view.preset = "dorsal";
+                m_session.set_view(std::move(view));
+            }
+            m_session.set_step("dipoles");
+            push_dipoles_undo("analyze.dipoles.music", outcome->dipoles.method == "trap_music" ? "Find dipoles with TRAP-MUSIC" : "Find dipoles with RAP-MUSIC", std::move(before), viewBefore);
+            return JSONValue(dipoles_json(m_session));
         };
         return plan;
     });

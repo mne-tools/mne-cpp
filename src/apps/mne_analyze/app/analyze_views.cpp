@@ -1135,8 +1135,19 @@ void AnalyzeDipoleFigure::draw(Canvas& canvas, const TextMetrics& metrics, const
         gofHigh = std::max(gofHigh, 100.0 * ecd.good);
         ampHigh = std::max(ampHigh, 1e9 * static_cast<double>(ecd.Q.norm()));
     }
+    // Dipoles of a fixed place (RAP-MUSIC, TRAP-MUSIC) have a course over the window, each one drawn in its colour
+    const bool courses = std::ssize(dipoles->courses) == set.size();
+    for (const AnalyzeDipoleCourse& course : dipoles->courses) {
+        if (courses && course.times.size() > 0) {
+            tmin = std::min(tmin, course.times.minCoeff());
+            tmax = std::max(tmax, course.times.maxCoeff());
+            gofLow = std::min(gofLow, course.gof.minCoeff());
+            gofHigh = std::max(gofHigh, course.gof.maxCoeff());
+            ampHigh = std::max(ampHigh, 1e9 * course.amplitude.cwiseAbs().maxCoeff());
+        }
+    }
     // Half a step of room at either end; a single dipole gets 5 ms either side
-    const double pad = set.size() > 1 ? 0.5 * (tmax - tmin) / static_cast<double>(set.size() - 1) : 0.005;
+    const double pad = courses ? 0.005 : (set.size() > 1 ? 0.5 * (tmax - tmin) / static_cast<double>(set.size() - 1) : 0.005);
     tmin -= pad;
     tmax += pad;
     gofLow = std::max(0.0, std::floor((gofLow - 5.0) / 10.0) * 10.0);
@@ -1231,9 +1242,24 @@ void AnalyzeDipoleFigure::draw(Canvas& canvas, const TextMetrics& metrics, const
         ampLine.push_back(Point{x_of(set[i].time), amp_y(1e9 * static_cast<double>(set[i].Q.norm()))});
         m_columns.emplace_back(x_of(set[i].time), i);
     }
-    canvas.set_pen(Pen{m_theme.border_strong, 1.4});
-    canvas.draw_polyline(gofLine);
-    canvas.draw_polyline(ampLine);
+    if (courses) {
+        for (std::size_t d = 0; d < dipoles->courses.size(); ++d) {
+            const AnalyzeDipoleCourse& course = dipoles->courses[d];
+            std::vector<Point> gofCourse;
+            std::vector<Point> ampCourse;
+            for (Eigen::Index t = 0; t < course.times.size(); ++t) {
+                gofCourse.push_back(Point{x_of(course.times(t)), gof_y(std::clamp(course.gof(t), gofLow, gofHigh))});
+                ampCourse.push_back(Point{x_of(course.times(t)), amp_y(1e9 * std::abs(course.amplitude(t)))});
+            }
+            canvas.set_pen(Pen{DipoleObject::paletteColor(d), 1.6});
+            canvas.draw_polyline(gofCourse);
+            canvas.draw_polyline(ampCourse);
+        }
+    } else {
+        canvas.set_pen(Pen{m_theme.border_strong, 1.4});
+        canvas.draw_polyline(gofLine);
+        canvas.draw_polyline(ampLine);
+    }
     for (int i = 0; i < set.size(); ++i) {
         const bool selected = i == dipoles->selected;
         const Color color = DipoleObject::paletteColor(static_cast<std::size_t>(i));

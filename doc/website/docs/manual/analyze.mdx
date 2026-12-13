@@ -480,6 +480,26 @@ right superior temporal gyrus, that of the right-ear tones (57.0 % at 79.9 ms) a
 and MNE Analyze with that of the average: khi² is the number of averages times MNE-Python's, the confidence volume
 nave^-3/2 times. With MNE-C's settings the fit reproduces MNE-C's own `sample_audvis_set1.dip` of the sample data.
 
+`analyze.dipoles.music` (a job, undoable) finds a number of dipoles that explain a window of the responses together, as
+`mne.beamformer.rap_music(evoked, forward, noise_cov, n_dipoles)` and `mne.beamformer.trap_music` do: the good channels
+the responses, the forward solution (the one opened last or `<stem>-meg-eeg-oct-6-fwd.fif` next to the responses, read
+with free orientations in head coordinates) and the noise covariance share are whitened, the eigenvectors of the
+`n_dipoles` largest eigenvalues of the data span the signal subspace, and every source of the forward solution is
+scanned for its subspace correlation with it; the topography found is projected out before the next scan, and
+TRAP-MUSIC keeps one dimension less of the subspace after each dipole. The amplitudes are fitted by least squares. Each
+dipole lies at a source of the source space and is shown at its largest amplitude; `analyze.dipoles.list` gives its
+source, subspace correlation and its amplitude and share of the goodness of fit at every time (`course`), and the
+variance the dipoles explain together (`explained_percent`); the **Dipoles** tile draws the courses in the colours of
+the arrows. Dipoles in both hemispheres are shown together from above.
+
+For the left auditory response of the sample data from 50 to 150 ms with two dipoles (MNE-Python's examples
+`plot_rap_music.py` and `plot_trap_music.py`), RAP-MUSIC and TRAP-MUSIC find MNE-Python's sources: the left dipole at
+the banks of the superior temporal sulcus (101.6 ms, 51.1 nAm), the right one on the superior temporal gyrus (79.9 ms,
+91.6 nAm), on the same white matter vertices; positions within 10⁻⁵ mm, orientations, amplitudes, goodness of fit,
+subspace correlations and the explained variance (47.24 %) within 10⁻⁷ relative (`test_inv_music_dipoles`,
+`test_analyze_dipoles`, the scenario `mne-analyze/dipole-fitting`). With two dipoles TRAP-MUSIC truncates nothing yet, as
+in MNE-Python; with three it finds a third source on the left middle temporal gyrus.
+
 The command-line tool [`mne_dipole_fit`](tools-dipole-fit.mdx) fits the same dipoles in scripts.
 
 ## Commands, scripts and agents
@@ -515,6 +535,7 @@ headless.
 | `analyze.morph.compute`, `analyze.morph.show` | Morphs the estimate to fsaverage (a job); shows the morphed or the subject's estimate (undoable) |
 | `analyze.movie.export` | Writes the estimate on the brain over time as PNG frames and an animated PNG (a job) |
 | `analyze.dipoles.fit` | Fits dipoles to evoked responses over a window, as `mne.fit_dipole` (a job; undoable) |
+| `analyze.dipoles.music` | Finds dipoles that explain a window together with RAP-MUSIC or TRAP-MUSIC, as `mne.beamformer.rap_music` and `trap_music` (a job; undoable) |
 | `analyze.dipoles.list`, `.inspect`, `.select` | The dipoles with their place in the head and the MRI; one in detail; selects one (undoable) |
 | `analyze.dipoles.save`, `.load` | Writes and reads `.dip` and `.bdip` files (loading undoable) |
 | `analyze.pick` | Picks a vertex: label, position in the MRI, value |

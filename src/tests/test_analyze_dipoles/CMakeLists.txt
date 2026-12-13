@@ -5,6 +5,7 @@
 # Qt-free: the Dipoles step of mne_analyze --headless over the control channel against mne.fit_dipole of MNE-Python 1.11
 # (test_analyze_core/data/dipole_oracle.json) - positions, orientations, amplitudes, goodness of fit, khi^2 and confidence
 # volumes of the auditory N100 dipoles and the label of the best one - with undo, .dip and .bdip files and refused input;
+# RAP-MUSIC and TRAP-MUSIC against mne.beamformer.rap_music and trap_music (test_inv_music_dipoles/data/music_oracle.json);
 # DipoleFit against MNE-C's own fit of the sample data (sample_audvis_set1.dip)
 cmake_minimum_required(VERSION 3.14)
 project(test_analyze_dipoles LANGUAGES CXX)
@@ -17,6 +18,9 @@ mne_add_test(${PROJECT_NAME}
     REQUIRES_DATA
         MNE-sample-data/MEG/sample/sample_audvis-ave.fif
         MNE-sample-data/MEG/sample/sample_audvis-cov.fif
+        MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif
+        MNE-sample-data/MEG/sample/sample_audvis-eeg-oct-6-fwd.fif
+        MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-fwd.fif
         MNE-sample-data/MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif
         MNE-sample-data/MEG/sample/sample_audvis_raw-trans.fif
         MNE-sample-data/MEG/sample/sample_audvis_set1.dip
@@ -31,7 +35,8 @@ endif()
 add_executable(${PROJECT_NAME} test_analyze_dipoles.cpp)
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_engine mne_inv mne_io mne_core mne_base Eigen3::Eigen)
 target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ANALYZE_EXECUTABLE="$<TARGET_FILE:mne_analyze>"
-                                                   DIPOLE_ORACLE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../test_analyze_core/data/dipole_oracle.json")
+                                                   DIPOLE_ORACLE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../test_analyze_core/data/dipole_oracle.json"
+                                                   MUSIC_ORACLE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../test_inv_music_dipoles/data/music_oracle.json")
 # The test starts the application headless
 add_dependencies(${PROJECT_NAME} mne_analyze)
 

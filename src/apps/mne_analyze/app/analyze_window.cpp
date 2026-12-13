@@ -1500,9 +1500,17 @@ void AnalyzeWindow::build_cookbook_form(const std::string& step)
             form.add_info("dipoles.cov", "Noise covariance", "The one opened last, else <stem>-cov.fif next to the responses", inputs);
         }
         info("dipoles.trans", "Head \xE2\x86\x92 MRI", m_session.head_to_mri_source(), "None: align in the Alignment step or open a -trans.fif (needed for the BEM)", inputs);
+        const AnalyzeSession::File* fwd = m_session.latest(AnalyzeFileKind::Forward);
+        if (fwd != nullptr) {
+            info("dipoles.fwd", "Forward solution", utf8_from_path(fwd->content->path.filename()), {}, inputs);
+        } else {
+            form.add_info("dipoles.fwd", "Forward solution", "For MUSIC: the one opened last, else <stem>-meg-eeg-oct-6-fwd.fif next to the responses", inputs);
+        }
         const AnalyzeDipoles* dipoles = m_session.dipoles();
+        const bool scanned = dipoles != nullptr && !dipoles->courses.empty();
         const std::string fitted = dipoles ? m_dipoleFigure->title() : std::string();
-        add_command_controls(form, "analyze.dipoles.fit", "Fit", fitted, evoked != nullptr);
+        add_command_controls(form, "analyze.dipoles.fit", "Fit", scanned ? std::string() : fitted, evoked != nullptr);
+        add_command_controls(form, "analyze.dipoles.music", "MUSIC", scanned ? fitted : std::string(), evoked != nullptr);
         add_command_controls(form, "analyze.dipoles.select", "Select", {}, dipoles != nullptr);
         add_command_controls(form, "analyze.dipoles.save", "Save", dipoles && !dipoles->file.empty() ? utf8_from_path(dipoles->file.filename()) : std::string(), dipoles != nullptr);
         add_command_controls(form, "analyze.dipoles.load", "Load", {}, true);

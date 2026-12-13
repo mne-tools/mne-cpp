@@ -34,6 +34,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -44,19 +45,37 @@ namespace mne
 
 //=============================================================================================================
 /**
+ * @brief A dipole of a fixed place over time, as RAP-MUSIC and TRAP-MUSIC find them: where its scan found it and its
+ * amplitude and goodness of fit at every time.
+ *
+ * @since 3.0.0
+ */
+struct AnalyzeDipoleCourse
+{
+    int source = -1;              /**< The source of the forward solution it lies at. */
+    double correlation = 0.0;     /**< The subspace correlation of the scan that found it. */
+    Eigen::RowVectorXd times;     /**< The times, s. */
+    Eigen::RowVectorXd amplitude; /**< Its amplitude at every time, Am, signed along its orientation. */
+    Eigen::RowVectorXd gof;       /**< Its share of the goodness of fit at every time, %. */
+};
+
+//=============================================================================================================
+/**
  * @brief The dipoles of the Dipoles step: fitted (mne.fit_dipole, RAP-MUSIC, TRAP-MUSIC) or read from a file.
  *
  * @since 3.0.0
  */
 struct AnalyzeDipoles
 {
-    Dipole set;                 /**< The dipoles, positions and moments in head coordinates. */
-    std::string method;         /**< "ecd" (sequential single dipoles), "rap_music", "trap_music" or "file". */
-    std::string condition;      /**< The condition of the evoked responses they were fitted to; empty for a file. */
-    std::filesystem::path file; /**< The file they were read from or saved to last; empty for none. */
-    int nave = 0;               /**< The number of averages of the responses fitted; 0 for a file. */
-    JSONObject parameters;      /**< The parameters of the fit: model, channels, window, guess grid, noise. */
-    int selected = -1;          /**< The dipole selected; -1 for none. */
+    Dipole set;                               /**< The dipoles, positions and moments in head coordinates. */
+    std::string method;                       /**< "ecd" (sequential single dipoles), "rap_music", "trap_music" or "file". */
+    std::string condition;                    /**< The condition of the evoked responses they were fitted to; empty for a file. */
+    std::filesystem::path file;               /**< The file they were read from or saved to last; empty for none. */
+    int nave = 0;                             /**< The number of averages of the responses fitted; 0 for a file. */
+    JSONObject parameters;                    /**< The parameters of the fit: model, channels, window, guess grid, noise. */
+    int selected = -1;                        /**< The dipole selected; -1 for none. */
+    std::vector<AnalyzeDipoleCourse> courses; /**< Of RAP-MUSIC and TRAP-MUSIC: each dipole over time, its moment in set at its largest amplitude; else empty. */
+    std::optional<double> explained;          /**< Of RAP-MUSIC and TRAP-MUSIC: the variance of the whitened data the dipoles explain together, %. */
 
     /** @return The dipole of the best goodness of fit; -1 without dipoles. */
     [[nodiscard]] int best() const;

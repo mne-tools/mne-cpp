@@ -19,6 +19,12 @@
  * and its distance to the inner skull. MNE-Python whitens with the noise of one trial, MNE-C and MNE-CPP with that of
  * the average: khi^2 is nave times MNE-Python's, the confidence volume nave^-3/2 times. The library reproduces MNE-C's
  * own fit of the left auditory response shipped with the sample data (sample_audvis_set1.dip) with MNE-C's settings.
+ *
+ * RAP-MUSIC and TRAP-MUSIC (analyze.dipoles.music) were generated with MNE-Python 1.11 too
+ * (test_inv_music_dipoles/data/make_music_oracle.py, music_oracle.json): mne.beamformer.rap_music and trap_music of
+ * the 'Left Auditory' response from 50 to 150 ms with sample_audvis-cov.fif and sample_audvis-meg-eeg-oct-6-fwd.fif,
+ * two dipoles as MNE-Python's examples; the sources, positions, orientations, amplitudes, goodness of fit, subspace
+ * correlations and the vertex and aparc label each dipole lands at are compared.
  */
 
 //=============================================================================================================
@@ -322,6 +328,129 @@ public:
         MNE_VERIFY(std::abs(restored["best"]["conf_vol_mm3"].to_double() - listed["best"]["conf_vol_mm3"].to_double()) < 1e-6);
     }
 
+    void musicMatchesMnePython_data()
+    {
+        mne::test::add_column<std::string>("method");
+        mne::test::new_row("rap_music") << std::string("rap_music");
+        mne::test::new_row("trap_music") << std::string("trap_music");
+    }
+
+    void musicMatchesMnePython()
+    {
+        // mne.beamformer.rap_music and trap_music of the left-ear tones from 50 to 150 ms with two dipoles, as MNE-Python's
+        // examples: the forward solution and the noise covariance next to the responses
+        MNE_FETCH(std::string, method);
+        const JSONDocument oracle = read_json(MUSIC_ORACLE_FILE);
+        const JSONValue want = oracle["scans"][method];
+        const JSONValue before = *call("analyze.status");
+        const std::optional<JSONValue> found =
+            run_job("analyze.dipoles.music", JSONObject{{"method", method}, {"n_dipoles", want["n_dipoles"].to_integer()}, {"condition", 0}, {"tmin", oracle["tmin"].to_double()}, {"tmax", oracle["tmax"].to_double()}});
+        MNE_VERIFY(found.has_value());
+        const JSONValue& got = *found;
+        MNE_COMPARE(got["method"].to_std_string(), method);
+        MNE_COMPARE(got["condition"].to_std_string(), oracle["condition"].to_std_string());
+        MNE_COMPARE(got["parameters"]["channels"].to_integer(), want["channels"].to_integer());
+        std::printf("%s: explained %.4f %% (MNE-Python %.4f %%)\n", method.c_str(), got["explained_percent"].to_double(), want["explained_percent"].to_double());
+        MNE_VERIFY(std::abs(got["explained_percent"].to_double() - want["explained_percent"].to_double()) < 1e-3);
+        const JSONArray dipoles = got["dipoles"].to_array(JSONArray());
+        const JSONArray wanted = want["dipoles"].to_array(JSONArray());
+        MNE_COMPARE(dipoles.size(), wanted.size());
+        std::vector<std::string> hemispheres;
+        for (std::size_t k = 0; k < dipoles.size() && k < wanted.size(); ++k) {
+            const JSONValue& dip = dipoles.at(k);
+            const JSONValue& ref = wanted.at(k);
+            const double headError = (vector_of(dip["head_mm"]) - vector_of(ref["pos_head_mm"])).norm();
+            const double mriError = (vector_of(dip["position_mm"]) - vector_of(ref["pos_mri_mm"])).norm();
+            const double angle = angle_deg(vector_of(dip["orientation"]) * (ref["peak"]["amplitude_nam"].to_double() < 0.0 ? -1.0 : 1.0), vector_of(ref["ori"]));
+            const double peak = std::abs(ref["peak"]["amplitude_nam"].to_double());
+            double courseError = 0.0;
+            const JSONArray course = dip["course"]["amplitude_nam"].to_array(JSONArray());
+            const JSONArray wantCourse = ref["amplitude_nam"].to_array(JSONArray());
+            MNE_COMPARE(course.size(), wantCourse.size());
+            for (std::size_t t = 0; t < course.size() && t < wantCourse.size(); ++t) {
+                courseError = std::max(courseError, std::abs(course.at(t).to_double() - wantCourse.at(t).to_double()));
+            }
+            std::printf("  dipole %zu: source %lld (%lld), correlation %.6f (%.6f), %s %s vertex %lld (%s %s vertex %lld) %.3f mm from it, MRI (%.2f, %.2f, %.2f) mm, "
+                        "|head| %.1e mm, |MRI| %.1e mm, orientation %.1e deg, peak %.2f ms %.3f nAm (%.3f), GOF %.3f %% (%.3f), course %.1e nAm\n",
+                        k, static_cast<long long>(dip["source"].to_integer()), static_cast<long long>(ref["source"].to_integer()), dip["correlation"].to_double(),
+                        ref["correlation"].to_double(), dip["hemisphere"].to_std_string().c_str(), dip["label"].to_std_string().c_str(),
+                        static_cast<long long>(dip["vertex"].to_integer()), ref["hemi"].to_integer() == 0 ? "lh" : "rh", ref["label"].to_std_string().c_str(),
+                        static_cast<long long>(ref["vertex"].to_integer()), dip["white_distance_mm"].to_double(), vector_of(dip["position_mm"]).x(),
+                        vector_of(dip["position_mm"]).y(), vector_of(dip["position_mm"]).z(), headError, mriError, angle, dip["time_ms"].to_double(),
+                        dip["amplitude_nam"].to_double(), peak, dip["gof"].to_double(), ref["peak"]["gof"].to_double(), courseError);
+            MNE_CHECK(dip["source"].to_integer() == ref["source"].to_integer());
+            MNE_CHECK(std::abs(dip["correlation"].to_double() - ref["correlation"].to_double()) < 1e-6);
+            MNE_CHECK(headError < 1e-3 && mriError < 1e-3 && angle < 0.01);
+            MNE_CHECK(std::abs(dip["time_ms"].to_double() - ref["peak"]["time_ms"].to_double()) < 1e-3);
+            MNE_CHECK(std::abs(dip["amplitude_nam"].to_double() - peak) < 1e-4 * peak);
+            MNE_CHECK(std::abs(dip["gof"].to_double() - ref["peak"]["gof"].to_double()) < 1e-3);
+            MNE_CHECK(courseError < 1e-4 * peak);
+            // Where it lands: at the source space's vertex of the white matter MNE-Python names, in its aparc label
+            MNE_CHECK(dip["frame"].to_std_string() == "MRI (surface RAS)");
+            MNE_CHECK(dip["hemisphere"].to_std_string() == (ref["hemi"].to_integer() == 0 ? "lh" : "rh"));
+            MNE_CHECK(dip["vertex"].to_integer() == ref["vertex"].to_integer() && dip["white_distance_mm"].to_double() < 0.01);
+            MNE_CHECK(dip["label"].to_std_string() == ref["label"].to_std_string());
+            hemispheres.push_back(dip["hemisphere"].to_std_string());
+        }
+        // The two dipoles of the auditory N100: one in the auditory cortex of each hemisphere
+        std::ranges::sort(hemispheres);
+        MNE_COMPARE(hemispheres, (std::vector<std::string>{"lh", "rh"}));
+        const JSONValue inspected = *call("ui.inspect");
+        MNE_COMPARE(inspected["state"]["step"].to_std_string(), std::string("dipoles"));
+        MNE_COMPARE(inspected["state"]["dipoles"]["count"].to_integer(), static_cast<std::int64_t>(wanted.size()));
+        MNE_COMPARE((*call("analyze.status"))["dipoles"]["method"].to_std_string(), method);
+        for (const char* tile : {"brain", "mri", "dipoles"}) {
+            const std::filesystem::path shot = m_shots / std::format("mne_analyze_{}_{}.png", method, tile);
+            const std::optional<JSONValue> drawn = call("ui.screenshot", JSONObject{{"tile", tile}, {"width", 900}, {"height", 700}, {"file", utf8_from_path(shot)}});
+            MNE_VERIFY(drawn.has_value() && (*drawn)["width"].to_integer() == 900);
+        }
+        // Undone and made again like a fit
+        const JSONValue after = *call("analyze.status");
+        MNE_VERIFY(call("edit.undo").has_value());
+        MNE_VERIFY(*call("analyze.status") == before);
+        MNE_VERIFY(call("edit.redo").has_value());
+        MNE_VERIFY(*call("analyze.status") == after);
+    }
+
+    void musicRefusesBadInput()
+    {
+        expect_error("analyze.dipoles.music", JSONObject{{"tmin", 0.15}, {"tmax", 0.05}}, "invalid_params", "tmin <= tmax");
+        expect_error("analyze.dipoles.music", JSONObject{{"condition", 9}}, "invalid_params", "Left Auditory");
+        expect_error("analyze.dipoles.music", JSONObject{{"meg", false}}, "invalid_params", "at least one");
+        expect_error("analyze.dipoles.music", JSONObject{{"forward", utf8_from_path(m_dir->path() / "none-fwd.fif")}}, "not_found", "Forward step");
+        expect_error("analyze.dipoles.music", JSONObject{{"covariance", utf8_from_path(m_dir->path() / "none-cov.fif")}}, "not_found", "Covariance step");
+        // A forward solution of other channels fails as a job, and changes nothing
+        const JSONValue before = *call("analyze.status");
+        const std::optional<JSONValue> started = call("analyze.dipoles.music", JSONObject{{"forward", utf8_from_path(m_sample / "MEG" / "sample" / "sample_audvis-eeg-oct-6-fwd.fif")}});
+        MNE_VERIFY(started.has_value());
+        const std::optional<JSONValue> status = call("app.job", JSONObject{{"job", (*started)["job"].to_std_string()}, {"wait_s", 600}}, 620s);
+        MNE_VERIFY(status.has_value());
+        std::printf("EEG forward solution for MEG: %s: %s\n", (*status)["state"].to_std_string().c_str(), (*status)["error"]["message"].to_std_string().c_str());
+        MNE_COMPARE((*status)["state"].to_std_string(), std::string("failed"));
+        MNE_VERIFY((*status)["error"]["message"].to_std_string().contains("has no MEG channels"));
+        MNE_VERIFY(*call("analyze.status") == before);
+    }
+
+    void musicUsesOpenedFiles()
+    {
+        // The forward solution and the noise covariance opened in the session are taken as they are
+        const std::filesystem::path meg = m_sample / "MEG" / "sample";
+        MNE_VERIFY(call("analyze.file.open", JSONObject{{"file", utf8_from_path(meg / "sample_audvis-meg-oct-6-fwd.fif")}}).has_value());
+        MNE_VERIFY(call("analyze.file.open", JSONObject{{"file", utf8_from_path(meg / "sample_audvis-cov.fif")}}).has_value());
+        const JSONValue before = *call("analyze.status");
+        const std::optional<JSONValue> found = run_job("analyze.dipoles.music", JSONObject{{"method", "trap_music"}, {"n_dipoles", 1}});
+        MNE_VERIFY(found.has_value());
+        MNE_COMPARE((*found)["count"].to_integer(), std::int64_t{1});
+        MNE_VERIFY((*found)["parameters"]["forward"].to_std_string().ends_with("sample_audvis-meg-oct-6-fwd.fif"));
+        const JSONValue& dipole = (*found)["dipoles"][0];
+        std::printf("TRAP-MUSIC, one dipole: %s %s, %.3f mm from its white matter vertex, correlation %.4f\n", dipole["hemisphere"].to_std_string().c_str(),
+                    dipole["label"].to_std_string().c_str(), dipole["white_distance_mm"].to_double(), dipole["correlation"].to_double());
+        MNE_VERIFY(dipole["white_distance_mm"].to_double() < 0.01 && dipole["frame"].to_std_string() == "MRI (surface RAS)");
+        // Undone, the dipoles are those before (the step stays)
+        MNE_VERIFY(call("edit.undo").has_value());
+        MNE_VERIFY((*call("analyze.status"))["dipoles"] == before["dipoles"]);
+    }
+
     void refusesBadInput()
     {
         expect_error("analyze.dipoles.fit", JSONObject{{"tmin", 0.08}, {"tmax", 0.07}}, "invalid_params", "tmin <= tmax");
@@ -426,5 +555,6 @@ private:
     std::int64_t m_pid = 0;
 };
 
-MNE_TEST_MAIN(TestAnalyzeDipoles, MNE_TEST_DATA(fitMatchesMnePython), MNE_TEST(selectUndoRedo), MNE_TEST(fitUndoRedo), MNE_TEST(saveAndLoad), MNE_TEST(sessionDocument), MNE_TEST(refusesBadInput),
+MNE_TEST_MAIN(TestAnalyzeDipoles, MNE_TEST_DATA(fitMatchesMnePython), MNE_TEST(selectUndoRedo), MNE_TEST(fitUndoRedo), MNE_TEST(saveAndLoad), MNE_TEST(sessionDocument),
+              MNE_TEST_DATA(musicMatchesMnePython), MNE_TEST(musicRefusesBadInput), MNE_TEST(musicUsesOpenedFiles), MNE_TEST(refusesBadInput),
               MNE_TEST(reproducesMneC))
