@@ -2,7 +2,8 @@
 # Copyright (c) 2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
-# Builds ONNX Runtime from source: from the mirror https://github.com/chdinh/onnxruntime at the commit pinned in
+# Builds ONNX Runtime from source: from https://github.com/microsoft/onnxruntime (the mirror chdinh/onnxruntime only as a
+# fallback, source_repository) at the commit pinned in
 # scripts/ci/onnxruntime_pin.json (D47, D52, T20.1), never from Microsoft's binaries. scripts/ci/onnxruntime_build.py
 # fails unless the commit, every submodule and cmake/deps.txt equal the pin, builds with the pinned options (CPU
 # everywhere, Core ML on macOS, telemetry off), lays the archives out like Microsoft's and names them
@@ -17,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       source_repository:
-        description: Repository to fetch the pinned commit from (empty - the mirror of the pin)
+        description: Repository to fetch the pinned commit from (empty - upstream microsoft/onnxruntime; e.g. https://github.com/chdinh/onnxruntime when upstream is unreachable)
         required: false
         default: ''
   push:
@@ -36,7 +37,7 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
   ONNXRUNTIME_ARTIFACT_RELEASE_TAG: onnxruntime_artifacts
   TOOLCHAIN_RELEASE_TITLE: ONNX Runtime Artifacts
-  TOOLCHAIN_RELEASE_NOTES: ONNX Runtime built from the pinned mirror (scripts/ci/onnxruntime_pin.json) for CI and local development; SHA256SUMS lists the archives.
+  TOOLCHAIN_RELEASE_NOTES: ONNX Runtime built from its pinned upstream source (scripts/ci/onnxruntime_pin.json) for CI and local development; SHA256SUMS lists the archives.
   SOURCE_REPOSITORY: ${{ inputs.source_repository }}
 
 jobs:
@@ -203,7 +204,7 @@ jobs:
           echo "The review in scripts/ci/onnxruntime_pin.json is not approved: the archives are not published." >> "${GITHUB_STEP_SUMMARY}"
         fi
 
-    # Published only when built from the mirror itself, after the review
+    # Published only when built from upstream itself, after the review
     - name: Upload to the toolchain release
       if: steps.review.outputs.approved == 'true' && env.SOURCE_REPOSITORY == '' && github.repository == 'mne-tools/mne-cpp'
       env:

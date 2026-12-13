@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
-"""Build ONNX Runtime from the pinned mirror (scripts/ci/onnxruntime_pin.json) into MNE-CPP's archives.
+"""Build ONNX Runtime from its pinned source (scripts/ci/onnxruntime_pin.json) into MNE-CPP's archives.
 
 Used by .github/workflows/buildonnxruntimeartifacts.yml; runs the same locally. Subcommands:
 
   pin-check                       validate the pin file; with --upstream, print what upstream has at the tag
-  checkout <dir>                  fetch the mirror at the pinned commit with its submodules and verify them
+  checkout <dir>                  fetch upstream (microsoft/onnxruntime; --repository: the mirror or another copy)
+                                  at the pinned commit with its submodules and verify them
   build <platform> <src> <stage>  run tools/ci_build/build.py with the pinned arguments and install into <stage>
   package <platform> <src> <stage> <out>
                                   lay <stage> out like Microsoft's release archives, add the licences and
@@ -104,8 +105,8 @@ def submodule_commits(source: Path) -> dict[str, str]:
 def verify_source(pin: dict, source: Path) -> dict:
     """Check the commit, the submodules and deps.txt against the pin; return the source record."""
     head = run(["git", "rev-parse", "HEAD"], cwd=source, capture=True)
-    if head != pin["mirror"]["commit"]:
-        raise PinError(f"checked-out commit {head} is not the pinned {pin['mirror']['commit']}")
+    if head != pin["upstream"]["commit"]:
+        raise PinError(f"checked-out commit {head} is not the pinned {pin['upstream']['commit']}")
     if run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=source, capture=True):
         raise PinError(f"{source} has local changes")
     commits = submodule_commits(source)
@@ -120,7 +121,7 @@ def verify_source(pin: dict, source: Path) -> dict:
 
 def command_pin_check(args: argparse.Namespace) -> int:
     pin = load_pin()
-    print(f"{PIN_FILE.name}: ONNX Runtime {pin['version']} at {pin['mirror']['commit']}, review {pin['review']['status']}")
+    print(f"{PIN_FILE.name}: ONNX Runtime {pin['version']} at {pin['upstream']['commit']}, review {pin['review']['status']}")
     if external_version("ONNXRUNTIME_VERSION") != pin["version"]:
         raise PinError(f"ONNXRUNTIME_VERSION in {DEPS_ENV.name} is {external_version('ONNXRUNTIME_VERSION')}, the pin {pin['version']}")
     if args.upstream:
@@ -140,9 +141,9 @@ def command_checkout(args: argparse.Namespace) -> int:
     if source.exists() and any(source.iterdir()):
         raise PinError(f"{source} is not empty")
     source.mkdir(parents=True, exist_ok=True)
-    commit = pin["mirror"]["commit"]
+    commit = pin["upstream"]["commit"]
     run(["git", "init", "--quiet"], cwd=source)
-    run(["git", "remote", "add", "origin", args.repository or pin["mirror"]["repository"]], cwd=source)
+    run(["git", "remote", "add", "origin", args.repository or pin["upstream"]["repository"]], cwd=source)
     run(["git", "fetch", "--depth", "1", "origin", commit], cwd=source)
     run(["git", "checkout", "--quiet", "--detach", "FETCH_HEAD"], cwd=source)
     run(["git", "submodule", "update", "--init", "--recursive", "--depth", "1"], cwd=source)
@@ -286,7 +287,7 @@ def main() -> int:
     checkout = commands.add_parser("checkout")
     checkout.add_argument("dir")
     checkout.add_argument("--record", help="write the verified source record (JSON) here")
-    checkout.add_argument("--repository", help="fetch the pinned commit from another repository, e.g. upstream before the mirror exists")
+    checkout.add_argument("--repository", help="fetch the pinned commit from another repository than upstream, e.g. the mirror when upstream is unreachable")
     checkout.set_defaults(func=command_checkout)
     build = commands.add_parser("build")
     build.add_argument("platform", choices=PLATFORMS)
