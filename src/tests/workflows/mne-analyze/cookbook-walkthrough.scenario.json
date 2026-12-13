@@ -1,0 +1,459 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema": "mne-cpp.workflow-scenario/1",
+  "id": "mne-analyze/cookbook-walkthrough",
+  "title": "The whole MNE cookbook on the auditory responses of the sample subject, from the anatomy to the movie",
+  "description": "A beginner's walk through the MNE cookbook and the MNE-Python tutorials 'Head model and forward computation', 'Using an automated approach to coregistration' and 'Source localization with MNE, dSPM, sLORETA, and eLORETA' (TASK 16 A6, D55; T23.4): the source space, the one- and three-layer BEM models and solutions and the head surface computed by MNE Analyze, the head aligned with the MRI as mne.coreg.Coregistration does it, then the forward model of these, the noise covariance, the inverse operator, dSPM, sLORETA, eLORETA and MNE, label time courses, the morph to fsaverage and a movie. Every step uses what the steps before it computed; the oracle is MNE-Python running the same chain.",
+  "application": {"name": "mne_analyze", "theme": "light", "size": [1440, 900]},
+  "data": {
+    "requires": ["MNE-sample-data", "fsaverage"],
+    "files": {
+      "subjects_dir": "resources/data/MNE-sample-data/subjects",
+      "raw": "resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif",
+      "evoked": "resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif"
+    }
+  },
+  "oracles": {
+    "walkthrough": {"file": "src/tests/test_analyze_core/data/walkthrough_oracle.json", "generator": "src/tests/test_analyze_core/data/make_walkthrough_oracle.py", "mne_python": "1.11.0"}
+  },
+  "agent": {"goal": "Starting from the MRI reconstruction of the MNE sample subject and its recording, do the whole MNE cookbook yourself: set up the source space, make and solve the head models, make the scalp surface, align the head with the MRI from the digitized points, compute the forward model, the noise covariance and the inverse operator, find where the brain responds to the left-ear tones at about 100 ms with dSPM, sLORETA, eLORETA and MNE, get the time courses of the auditory cortex, bring the estimate to fsaverage and export a short movie of the response."},
+  "steps": [
+    {
+      "id": "open-subject",
+      "goal": "Open the FreeSurfer reconstruction of the sample subject",
+      "command": "analyze.subject.open",
+      "params": {"subjects_dir": "${data:subjects_dir}", "subject": "sample"},
+      "budget_s": 60,
+      "expect": [
+        {"kind": "value", "pointer": "/subject", "equals": "sample"},
+        {"kind": "value", "pointer": "/parcellation", "equals": true},
+        {"kind": "error", "params": {"subjects_dir": "${data:subjects_dir}", "subject": "nobody"}, "code": "not_found", "hint_contains": "SUBJECTS_DIR"}
+      ]
+    },
+    {
+      "id": "open-raw",
+      "goal": "Open the raw recording with its digitized head points and events",
+      "command": "analyze.file.open",
+      "params": {"file": "${data:raw}"},
+      "budget_s": 60,
+      "expect": [
+        {"kind": "value", "pointer": "/kind", "equals": "raw"}
+      ]
+    },
+    {
+      "id": "open-evoked",
+      "goal": "Open the averaged auditory and visual responses",
+      "command": "analyze.file.open",
+      "params": {"file": "${data:evoked}"},
+      "budget_s": 60,
+      "expect": [
+        {"kind": "value", "pointer": "/kind", "equals": "evoked"}
+      ]
+    },
+    {
+      "id": "source-space",
+      "goal": "Set up the cortical source space with about 5 mm between the sources",
+      "command": "analyze.anatomy.source_space",
+      "params": {"spacing": "oct6", "file": "${out}/sample-oct-6-src.fif"},
+      "wait": true,
+      "budget_s": 120,
+      "expect": [
+        {"kind": "value", "pointer": "/hemispheres/0/sources", "equals": {"oracle": "walkthrough:/source_space/hemispheres/0/sources"}},
+        {"kind": "value", "pointer": "/hemispheres/0/triangles", "equals": {"oracle": "walkthrough:/source_space/hemispheres/0/triangles"}},
+        {"kind": "value", "pointer": "/hemispheres/0/patches", "equals": {"oracle": "walkthrough:/source_space/hemispheres/0/patches"}},
+        {"kind": "value", "pointer": "/hemispheres/0/source_vertices_sha256", "equals": {"oracle": "walkthrough:/source_space/hemispheres/0/vertno_sha256"}},
+        {"kind": "value", "pointer": "/hemispheres/1/sources", "equals": {"oracle": "walkthrough:/source_space/hemispheres/1/sources"}},
+        {"kind": "value", "pointer": "/hemispheres/1/triangles", "equals": {"oracle": "walkthrough:/source_space/hemispheres/1/triangles"}},
+        {"kind": "value", "pointer": "/hemispheres/1/patches", "equals": {"oracle": "walkthrough:/source_space/hemispheres/1/patches"}},
+        {"kind": "value", "pointer": "/hemispheres/1/source_vertices_sha256", "equals": {"oracle": "walkthrough:/source_space/hemispheres/1/vertno_sha256"}},
+        {"kind": "error", "params": {"spacing": "oct9"}, "code": "invalid_params", "hint_contains": "oct6"},
+        {"kind": "ui", "step": "anatomy", "tiles_visible": ["brain"]},
+        {"kind": "screenshot", "name": "source-space", "tile": "brain", "expected_anatomy": "The 4098 sources of each hemisphere as dots evenly spread over the white matter surface, none off the cortex"}
+      ]
+    },
+    {
+      "id": "bem-model-meg",
+      "goal": "Make the one-layer head model of the inner skull that MEG needs",
+      "command": "analyze.anatomy.bem_model",
+      "params": {"model": "single-layer", "ico": 4, "file": "${out}/sample-5120-bem.fif"},
+      "wait": true,
+      "budget_s": 120,
+      "expect": [
+        {"kind": "value", "pointer": "/surfaces", "length": 1},
+        {"kind": "value", "pointer": "/surfaces/0/triangles", "equals": 5120}
+      ]
+    },
+    {
+      "id": "bem-solution-meg",
+      "goal": "Solve the one-layer head model",
+      "command": "analyze.anatomy.bem_solution",
+      "params": {"model": "${out}/sample-5120-bem.fif", "file": "${out}/sample-5120-bem-sol.fif"},
+      "wait": true,
+      "budget_s": 300,
+      "expect": [
+        {"kind": "value", "pointer": "/unknowns", "equals": {"oracle": "walkthrough:/bem_single/unknowns"}},
+        {"kind": "value", "pointer": "/solution_norm", "equals": {"oracle": "walkthrough:/bem_single/solution_norm"}, "rel_tol": 0.0001}
+      ]
+    },
+    {
+      "id": "bem-model",
+      "goal": "Make the three-layer head model of brain, skull and scalp that EEG needs",
+      "command": "analyze.anatomy.bem_model",
+      "params": {"model": "three-layer", "ico": 4, "file": "${out}/sample-5120-5120-5120-bem.fif"},
+      "wait": true,
+      "budget_s": 120,
+      "expect": [
+        {"kind": "value", "pointer": "/surfaces", "length": 3},
+        {"kind": "screenshot", "name": "bem-mri", "tile": "mri", "expected_anatomy": "The inner skull, outer skull and scalp contours on the MRI slices: the inner skull inside the skull bone, the scalp on the skin, no contour crossing another"}
+      ]
+    },
+    {
+      "id": "bem-solution",
+      "goal": "Solve the three-layer head model",
+      "command": "analyze.anatomy.bem_solution",
+      "params": {"model": "${out}/sample-5120-5120-5120-bem.fif", "file": "${out}/sample-5120-5120-5120-bem-sol.fif"},
+      "wait": true,
+      "budget_s": 300,
+      "expect": [
+        {"kind": "value", "pointer": "/unknowns", "equals": {"oracle": "walkthrough:/bem_three/unknowns"}},
+        {"kind": "value", "pointer": "/solution_norm", "equals": {"oracle": "walkthrough:/bem_three/solution_norm"}, "rel_tol": 0.0001},
+        {"kind": "screenshot", "name": "bem-brain", "tile": "brain", "expected_anatomy": "The three BEM surfaces around the brain: the inner skull just outside the cortex, the outer skull and the scalp nested around it"}
+      ]
+    },
+    {
+      "id": "head",
+      "goal": "Make the detailed scalp surface for the alignment",
+      "command": "analyze.anatomy.head",
+      "params": {"file": "${out}/sample-head-dense.fif"},
+      "wait": true,
+      "budget_s": 120,
+      "expect": [
+        {"kind": "value", "pointer": "/vertices", "equals": {"oracle": "walkthrough:/head/vertices"}}
+      ]
+    },
+    {
+      "id": "digitization",
+      "goal": "Load the head points digitized during the recording to align the head with the MRI",
+      "command": "analyze.coreg.digitization",
+      "params": {"file": "${data:raw}"},
+      "budget_s": 60,
+      "expect": [
+        {"kind": "value", "pointer": "/points/hsp", "equals": {"oracle": "walkthrough:/coreg/points/hsp"}},
+        {"kind": "value", "pointer": "/points/eeg", "equals": {"oracle": "walkthrough:/coreg/points/eeg"}},
+        {"kind": "value", "pointer": "/points/hpi", "equals": {"oracle": "walkthrough:/coreg/points/hpi"}},
+        {"kind": "value", "pointer": "/scalp_vertices", "equals": {"oracle": "walkthrough:/coreg/scalp_vertices"}},
+        {"kind": "value", "pointer": "/fiducials_source", "equals": "estimated"},
+        {"kind": "value", "pointer": "/distances_mm/mean", "equals": {"oracle": "walkthrough:/coreg/stages/start/distances_mm/mean"}, "rel_tol": 1e-06},
+        {"kind": "error", "params": {"file": "${out}/no-such-measurement.fif"}, "code": "not_found", "hint_contains": "FIFF file of the measurement"},
+        {"kind": "ui", "step": "alignment", "panel": "alignment"}
+      ]
+    },
+    {
+      "id": "fiducials",
+      "goal": "Estimate the landmarks of the MRI through the fsaverage brain",
+      "command": "analyze.coreg.fiducials",
+      "params": {"source": "estimated"},
+      "budget_s": 60,
+      "expect": [
+        {"kind": "value", "pointer": "/mri_fiducials_mm/lpa/0", "equals": {"oracle": "walkthrough:/coreg/mri_fiducials_mm/lpa/0"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/mri_fiducials_mm/lpa/1", "equals": {"oracle": "walkthrough:/coreg/mri_fiducials_mm/lpa/1"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/mri_fiducials_mm/lpa/2", "equals": {"oracle": "walkthrough:/coreg/mri_fiducials_mm/lpa/2"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/mri_fiducials_mm/nasion/0", "equals": {"oracle": "walkthrough:/coreg/mri_fiducials_mm/nasion/0"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/mri_fiducials_mm/nasion/1", "equals": {"oracle": "walkthrough:/coreg/mri_fiducials_mm/nasion/1"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/mri_fiducials_mm/nasion/2", "equals": {"oracle": "walkthrough:/coreg/mri_fiducials_mm/nasion/2"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/mri_fiducials_mm/rpa/0", "equals": {"oracle": "walkthrough:/coreg/mri_fiducials_mm/rpa/0"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/mri_fiducials_mm/rpa/1", "equals": {"oracle": "walkthrough:/coreg/mri_fiducials_mm/rpa/1"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/mri_fiducials_mm/rpa/2", "equals": {"oracle": "walkthrough:/coreg/mri_fiducials_mm/rpa/2"}, "abs_tol": 0.0001}
+      ]
+    },
+    {
+      "id": "fit-fiducials",
+      "goal": "Fit the head to the MRI with the landmarks",
+      "command": "analyze.coreg.fit_fiducials",
+      "budget_s": 60,
+      "expect": [
+        {"kind": "value", "pointer": "/distances_mm/mean", "equals": {"oracle": "walkthrough:/coreg/stages/fit_fiducials/distances_mm/mean"}, "rel_tol": 1e-06},
+        {"kind": "value", "pointer": "/distances_mm/max", "equals": {"oracle": "walkthrough:/coreg/stages/fit_fiducials/distances_mm/max"}, "rel_tol": 1e-06},
+        {"kind": "undo_redo", "state_command": "analyze.coreg.status"}
+      ]
+    },
+    {
+      "id": "fit-icp",
+      "goal": "Fit the head shape points to the scalp, the nasion weighted twice",
+      "command": "analyze.coreg.fit_icp",
+      "params": {"iterations": 6, "nasion_weight": 2.0},
+      "wait": true,
+      "budget_s": 120,
+      "expect": [
+        {"kind": "value", "pointer": "/iterations", "equals": {"oracle": "walkthrough:/coreg/stages/fit_icp/iterations"}},
+        {"kind": "value", "pointer": "/parameters/rotation_deg/0", "equals": {"oracle": "walkthrough:/coreg/stages/fit_icp/rotation_deg/0"}, "abs_tol": 1e-05},
+        {"kind": "value", "pointer": "/parameters/rotation_deg/1", "equals": {"oracle": "walkthrough:/coreg/stages/fit_icp/rotation_deg/1"}, "abs_tol": 1e-05},
+        {"kind": "value", "pointer": "/parameters/rotation_deg/2", "equals": {"oracle": "walkthrough:/coreg/stages/fit_icp/rotation_deg/2"}, "abs_tol": 1e-05},
+        {"kind": "value", "pointer": "/parameters/translation_mm/0", "equals": {"oracle": "walkthrough:/coreg/stages/fit_icp/translation_mm/0"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/parameters/translation_mm/1", "equals": {"oracle": "walkthrough:/coreg/stages/fit_icp/translation_mm/1"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/parameters/translation_mm/2", "equals": {"oracle": "walkthrough:/coreg/stages/fit_icp/translation_mm/2"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/distances_mm/mean", "equals": {"oracle": "walkthrough:/coreg/stages/fit_icp/distances_mm/mean"}, "rel_tol": 1e-06},
+        {"kind": "value", "pointer": "/distances_mm/median", "equals": {"oracle": "walkthrough:/coreg/stages/fit_icp/distances_mm/median"}, "rel_tol": 1e-06},
+        {"kind": "value", "pointer": "/distances_mm/max", "equals": {"oracle": "walkthrough:/coreg/stages/fit_icp/distances_mm/max"}, "rel_tol": 1e-06},
+        {"kind": "value", "pointer": "/distances_mm/n", "equals": {"oracle": "walkthrough:/coreg/stages/fit_icp/distances_mm/n"}}
+      ]
+    },
+    {
+      "id": "omit",
+      "goal": "Leave out the head shape points farther than 5 mm from the scalp",
+      "command": "analyze.coreg.omit",
+      "params": {"distance": 5.0},
+      "budget_s": 60,
+      "expect": [
+        {"kind": "value", "pointer": "/omitted", "equals": {"oracle": "walkthrough:/coreg/omitted"}},
+        {"kind": "value", "pointer": "/distances_mm/n", "equals": {"oracle": "walkthrough:/coreg/stages/omit/distances_mm/n"}},
+        {"kind": "value", "pointer": "/distances_mm/mean", "equals": {"oracle": "walkthrough:/coreg/stages/omit/distances_mm/mean"}, "rel_tol": 1e-06},
+        {"kind": "undo_redo", "state_command": "analyze.coreg.status"}
+      ]
+    },
+    {
+      "id": "refit-icp",
+      "goal": "Fit the remaining head shape points again, the nasion weighted ten times",
+      "command": "analyze.coreg.fit_icp",
+      "params": {"iterations": 20, "nasion_weight": 10.0},
+      "wait": true,
+      "budget_s": 120,
+      "expect": [
+        {"kind": "value", "pointer": "/iterations", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/iterations"}},
+        {"kind": "value", "pointer": "/parameters/rotation_deg/0", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/rotation_deg/0"}, "abs_tol": 1e-05},
+        {"kind": "value", "pointer": "/parameters/rotation_deg/1", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/rotation_deg/1"}, "abs_tol": 1e-05},
+        {"kind": "value", "pointer": "/parameters/rotation_deg/2", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/rotation_deg/2"}, "abs_tol": 1e-05},
+        {"kind": "value", "pointer": "/parameters/translation_mm/0", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/translation_mm/0"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/parameters/translation_mm/1", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/translation_mm/1"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/parameters/translation_mm/2", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/translation_mm/2"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/distances_mm/mean", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/distances_mm/mean"}, "rel_tol": 1e-06},
+        {"kind": "value", "pointer": "/distances_mm/median", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/distances_mm/median"}, "rel_tol": 1e-06},
+        {"kind": "value", "pointer": "/distances_mm/max", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/distances_mm/max"}, "rel_tol": 1e-06},
+        {"kind": "value", "pointer": "/distances_mm/n", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/distances_mm/n"}},
+        {"kind": "value", "pointer": "/fiducials_in_mri_mm/nasion/0", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/fiducials_in_mri_mm/nasion/0"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/fiducials_in_mri_mm/nasion/1", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/fiducials_in_mri_mm/nasion/1"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/fiducials_in_mri_mm/nasion/2", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/fiducials_in_mri_mm/nasion/2"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/fiducials_in_mri_mm/lpa/0", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/fiducials_in_mri_mm/lpa/0"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/fiducials_in_mri_mm/lpa/1", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/fiducials_in_mri_mm/lpa/1"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/fiducials_in_mri_mm/lpa/2", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/fiducials_in_mri_mm/lpa/2"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/fiducials_in_mri_mm/rpa/0", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/fiducials_in_mri_mm/rpa/0"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/fiducials_in_mri_mm/rpa/1", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/fiducials_in_mri_mm/rpa/1"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/fiducials_in_mri_mm/rpa/2", "equals": {"oracle": "walkthrough:/coreg/stages/refit_icp/fiducials_in_mri_mm/rpa/2"}, "abs_tol": 0.0001},
+        {"kind": "value", "pointer": "/frame", "equals": "head coordinates -> MRI surface RAS"},
+        {"kind": "undo_redo", "state_command": "analyze.coreg.status"},
+        {"kind": "ui", "step": "alignment", "tiles_visible": ["brain"]},
+        {"kind": "screenshot", "name": "alignment", "tile": "brain", "expected_anatomy": "The digitized head shape points and EEG electrodes on the scalp, mostly green (within 2.5 mm); the LPA and RPA in front of the ears, the nasion at the bridge of the nose"},
+        {"kind": "screenshot", "name": "alignment-window", "expected_anatomy": "The Alignment step with its panel: the fit's distances of the points to the scalp (mean about 2 mm) and the head with the points"}
+      ]
+    },
+    {
+      "id": "save-trans",
+      "goal": "Keep the alignment as a transform file for the forward model",
+      "command": "analyze.coreg.save",
+      "params": {"file": "${out}/sample-trans.fif"},
+      "budget_s": 60,
+      "expect": [
+        {"kind": "value", "pointer": "/file", "contains": "sample-trans.fif"},
+        {"kind": "error", "params": {"file": "${out}/sample-trans.fif"}, "code": "exists", "hint_contains": "overwrite"}
+      ]
+    },
+    {
+      "id": "forward",
+      "goal": "Compute the MEG and EEG forward model of the sources with the head model and the alignment just made",
+      "command": "analyze.forward.compute",
+      "params": {"source_space": "${out}/sample-oct-6-src.fif", "bem_solution": "${out}/sample-5120-5120-5120-bem-sol.fif", "measurement": "${data:raw}", "mindist": 5.0, "file": "${out}/sample_audvis-meg-eeg-oct-6-fwd.fif"},
+      "wait": true,
+      "budget_s": 600,
+      "expect": [
+        {"kind": "value", "pointer": "/channels/meg", "equals": {"oracle": "walkthrough:/forward/channels/meg"}},
+        {"kind": "value", "pointer": "/channels/eeg", "equals": {"oracle": "walkthrough:/forward/channels/eeg"}},
+        {"kind": "value", "pointer": "/sources/0", "equals": {"oracle": "walkthrough:/forward/sources/0"}},
+        {"kind": "value", "pointer": "/omitted/0", "equals": {"oracle": "walkthrough:/forward/omitted/0"}},
+        {"kind": "value", "pointer": "/sources/1", "equals": {"oracle": "walkthrough:/forward/sources/1"}},
+        {"kind": "value", "pointer": "/omitted/1", "equals": {"oracle": "walkthrough:/forward/omitted/1"}},
+        {"kind": "value", "pointer": "/gain_norm/meg", "equals": {"oracle": "walkthrough:/forward/gain_norm/meg"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/gain_norm/eeg", "equals": {"oracle": "walkthrough:/forward/gain_norm/eeg"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/transform", "equals": "coregistration"},
+        {"kind": "ui", "step": "forward"}
+      ]
+    },
+    {
+      "id": "covariance",
+      "goal": "Estimate the noise from the time before the left-ear tones",
+      "command": "analyze.covariance.compute",
+      "params": {"measurement": "${data:raw}", "events": [1], "tmin": -0.2, "tmax": 0.0, "epoch_tmax": 0.5, "file": "${out}/sample_audvis-cov.fif"},
+      "wait": true,
+      "budget_s": 300,
+      "expect": [
+        {"kind": "value", "pointer": "/epochs", "equals": {"oracle": "walkthrough:/covariance/epochs"}},
+        {"kind": "value", "pointer": "/channels", "equals": {"oracle": "walkthrough:/covariance/channels"}},
+        {"kind": "value", "pointer": "/nfree", "equals": {"oracle": "walkthrough:/covariance/nfree"}},
+        {"kind": "value", "pointer": "/diagonal_mean/grad", "equals": {"oracle": "walkthrough:/covariance/diagonal_mean/grad"}, "rel_tol": 1e-05},
+        {"kind": "value", "pointer": "/diagonal_mean/mag", "equals": {"oracle": "walkthrough:/covariance/diagonal_mean/mag"}, "rel_tol": 1e-05},
+        {"kind": "value", "pointer": "/diagonal_mean/eeg", "equals": {"oracle": "walkthrough:/covariance/diagonal_mean/eeg"}, "rel_tol": 1e-05},
+        {"kind": "ui", "step": "covariance"}
+      ]
+    },
+    {
+      "id": "inverse",
+      "goal": "Make the inverse operator with loose orientations and depth weighting",
+      "command": "analyze.inverse.make",
+      "params": {"forward": "${out}/sample_audvis-meg-eeg-oct-6-fwd.fif", "covariance": "${out}/sample_audvis-cov.fif", "measurement": "${data:evoked}", "loose": 0.2, "depth": 0.8, "file": "${out}/sample_audvis-meg-eeg-oct-6-inv.fif"},
+      "wait": true,
+      "budget_s": 300,
+      "expect": [
+        {"kind": "value", "pointer": "/channels", "equals": {"oracle": "walkthrough:/inverse/channels"}},
+        {"kind": "value", "pointer": "/sources", "equals": {"oracle": "walkthrough:/inverse/sources"}},
+        {"kind": "value", "pointer": "/singular_values/0", "equals": {"oracle": "walkthrough:/inverse/singular_values/0"}, "rel_tol": 1e-05},
+        {"kind": "value", "pointer": "/singular_values/1", "equals": {"oracle": "walkthrough:/inverse/singular_values/1"}, "rel_tol": 1e-05},
+        {"kind": "value", "pointer": "/singular_values/2", "equals": {"oracle": "walkthrough:/inverse/singular_values/2"}, "rel_tol": 1e-05},
+        {"kind": "value", "pointer": "/singular_values/3", "equals": {"oracle": "walkthrough:/inverse/singular_values/3"}, "rel_tol": 1e-05},
+        {"kind": "value", "pointer": "/singular_values/4", "equals": {"oracle": "walkthrough:/inverse/singular_values/4"}, "rel_tol": 1e-05},
+        {"kind": "ui", "step": "inverse"}
+      ]
+    },
+    {
+      "id": "dspm",
+      "goal": "Show the dSPM estimate of the response to the left-ear tones and where it peaks",
+      "command": "analyze.results.apply_inverse",
+      "params": {"method": "dSPM", "condition": 0, "snr": 3.0},
+      "budget_s": 60,
+      "expect": [
+        {"kind": "placement", "pointer": "/peak", "frame": "mri_surface_ras", "hemisphere": "lh", "vertex": {"oracle": "walkthrough:/estimates/dSPM/peak/vertex"}, "label": {"oracle": "walkthrough:/estimates/dSPM/peak/label"}, "position_mm": {"oracle": "walkthrough:/estimates/dSPM/peak/position_mm"}, "position_tol_mm": 0.01},
+        {"kind": "value", "pointer": "/peak/time", "equals": {"oracle": "walkthrough:/estimates/dSPM/peak/time"}, "abs_tol": 1e-06},
+        {"kind": "value", "pointer": "/peak/value", "equals": {"oracle": "walkthrough:/estimates/dSPM/peak/value"}, "rel_tol": 0.0001},
+        {"kind": "undo_redo", "state_command": "analyze.status"},
+        {"kind": "error", "params": {"method": "dSPM", "condition": 7}, "code": "invalid_params", "hint_contains": "condition"},
+        {"kind": "ui", "step": "results", "tiles_visible": ["brain"]},
+        {"kind": "screenshot", "name": "dspm", "tile": "brain", "expected_anatomy": "dSPM of the left auditory N100 with the operator made from the computed anatomy and alignment, strongest on the left superior temporal plane (Heschl's gyrus, transversetemporal) at about 100 ms"}
+      ]
+    },
+    {
+      "id": "sloreta",
+      "goal": "Compare with the sLORETA estimate of the same response",
+      "command": "analyze.results.apply_inverse",
+      "params": {"method": "sLORETA", "condition": 0},
+      "budget_s": 60,
+      "expect": [
+        {"kind": "placement", "pointer": "/peak", "frame": "mri_surface_ras", "hemisphere": "lh", "vertex": {"oracle": "walkthrough:/estimates/sLORETA/peak/vertex"}, "label": {"oracle": "walkthrough:/estimates/sLORETA/peak/label"}, "position_mm": {"oracle": "walkthrough:/estimates/sLORETA/peak/position_mm"}, "position_tol_mm": 0.01},
+        {"kind": "value", "pointer": "/peak/time", "equals": {"oracle": "walkthrough:/estimates/sLORETA/peak/time"}, "abs_tol": 1e-06},
+        {"kind": "value", "pointer": "/peak/value", "equals": {"oracle": "walkthrough:/estimates/sLORETA/peak/value"}, "rel_tol": 0.0001}
+      ]
+    },
+    {
+      "id": "eloreta",
+      "goal": "Compare with the eLORETA estimate of the same response",
+      "command": "analyze.results.apply_inverse",
+      "params": {"method": "eLORETA", "condition": 0},
+      "budget_s": 300,
+      "expect": [
+        {"kind": "placement", "pointer": "/peak", "frame": "mri_surface_ras", "hemisphere": "lh", "vertex": {"oracle": "walkthrough:/estimates/eLORETA/peak/vertex"}, "label": {"oracle": "walkthrough:/estimates/eLORETA/peak/label"}, "position_mm": {"oracle": "walkthrough:/estimates/eLORETA/peak/position_mm"}, "position_tol_mm": 0.01},
+        {"kind": "value", "pointer": "/peak/time", "equals": {"oracle": "walkthrough:/estimates/eLORETA/peak/time"}, "abs_tol": 1e-06},
+        {"kind": "value", "pointer": "/peak/value", "equals": {"oracle": "walkthrough:/estimates/eLORETA/peak/value"}, "rel_tol": 0.001},
+        {"kind": "screenshot", "name": "eloreta", "tile": "brain", "expected_anatomy": "eLORETA of the left auditory N100, smoother than the dSPM, strongest on the left superior temporal gyrus"}
+      ]
+    },
+    {
+      "id": "mne",
+      "goal": "Compare with the plain minimum-norm estimate of the same response",
+      "command": "analyze.results.apply_inverse",
+      "params": {"method": "MNE", "condition": 0},
+      "budget_s": 60,
+      "expect": [
+        {"kind": "placement", "pointer": "/peak", "frame": "mri_surface_ras", "hemisphere": "lh", "vertex": {"oracle": "walkthrough:/estimates/MNE/peak/vertex"}, "label": {"oracle": "walkthrough:/estimates/MNE/peak/label"}, "position_mm": {"oracle": "walkthrough:/estimates/MNE/peak/position_mm"}, "position_tol_mm": 0.01},
+        {"kind": "value", "pointer": "/peak/time", "equals": {"oracle": "walkthrough:/estimates/MNE/peak/time"}, "abs_tol": 1e-06},
+        {"kind": "value", "pointer": "/peak/value", "equals": {"oracle": "walkthrough:/estimates/MNE/peak/value"}, "rel_tol": 0.0001}
+      ]
+    },
+    {
+      "id": "signed-dspm",
+      "goal": "Show the dSPM with the sign of the component normal to the cortex",
+      "command": "analyze.results.apply_inverse",
+      "params": {"method": "dSPM", "condition": 0, "pick_ori": "normal"},
+      "budget_s": 60,
+      "expect": [
+        {"kind": "value", "pointer": "/pick_ori", "equals": "normal"}
+      ]
+    },
+    {
+      "id": "labels",
+      "goal": "Get the time courses of the auditory cortex of both hemispheres in every mode",
+      "command": "analyze.labels.time_courses",
+      "params": {"labels": ["superiortemporal-lh", "transversetemporal-lh", "superiortemporal-rh", "transversetemporal-rh"], "modes": ["mean", "mean_flip", "pca_flip", "max"]},
+      "budget_s": 60,
+      "expect": [
+        {"kind": "value", "pointer": "/courses", "length": 16},
+        {"kind": "value", "pointer": "/courses/0/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/0/peak_sample"}},
+        {"kind": "value", "pointer": "/courses/0/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/0/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/courses/1/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/1/peak_sample"}},
+        {"kind": "value", "pointer": "/courses/1/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/1/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/courses/2/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/2/peak_sample"}},
+        {"kind": "value", "pointer": "/courses/2/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/2/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/courses/3/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/3/peak_sample"}},
+        {"kind": "value", "pointer": "/courses/3/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/3/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/courses/4/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/4/peak_sample"}},
+        {"kind": "value", "pointer": "/courses/4/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/4/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/courses/5/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/5/peak_sample"}},
+        {"kind": "value", "pointer": "/courses/5/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/5/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/courses/6/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/6/peak_sample"}},
+        {"kind": "value", "pointer": "/courses/6/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/6/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/courses/7/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/7/peak_sample"}},
+        {"kind": "value", "pointer": "/courses/7/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/7/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/courses/8/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/8/peak_sample"}},
+        {"kind": "value", "pointer": "/courses/8/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/8/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/courses/9/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/9/peak_sample"}},
+        {"kind": "value", "pointer": "/courses/9/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/9/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/courses/10/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/10/peak_sample"}},
+        {"kind": "value", "pointer": "/courses/10/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/10/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/courses/11/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/11/peak_sample"}},
+        {"kind": "value", "pointer": "/courses/11/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/11/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/courses/12/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/12/peak_sample"}},
+        {"kind": "value", "pointer": "/courses/12/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/12/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/courses/13/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/13/peak_sample"}},
+        {"kind": "value", "pointer": "/courses/13/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/13/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/courses/14/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/14/peak_sample"}},
+        {"kind": "value", "pointer": "/courses/14/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/14/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "value", "pointer": "/courses/15/peak_sample", "equals": {"oracle": "walkthrough:/labels/courses/15/peak_sample"}},
+        {"kind": "value", "pointer": "/courses/15/peak_value", "equals": {"oracle": "walkthrough:/labels/courses/15/peak_value"}, "rel_tol": 0.0001},
+        {"kind": "undo_redo", "state_command": "analyze.status", "ignore": ["/step"]},
+        {"kind": "error", "params": {"labels": ["nowhere-lh"]}, "code": "invalid_params", "hint_contains": "analyze.labels.list"},
+        {"kind": "ui", "step": "labels", "tiles_visible": ["brain", "labels"]},
+        {"kind": "screenshot", "name": "label-time-courses", "tile": "labels", "expected_anatomy": "Time courses of the left and right superior temporal and transverse temporal labels with the N100 deflection at about 100 ms, largest in the left labels"}
+      ]
+    },
+    {
+      "id": "show-dspm-again",
+      "goal": "Go back to the dSPM magnitudes before bringing them to fsaverage",
+      "command": "analyze.results.apply_inverse",
+      "params": {"method": "dSPM", "condition": 0},
+      "budget_s": 60
+    },
+    {
+      "id": "morph",
+      "goal": "Bring the dSPM estimate to the fsaverage brain",
+      "command": "analyze.morph.compute",
+      "params": {"subject_to": "fsaverage", "spacing": 5, "file": "${out}/sample_audvis-dspm-left_auditory-fsaverage"},
+      "wait": true,
+      "budget_s": 600,
+      "expect": [
+        {"kind": "placement", "pointer": "/peak", "frame": "fsaverage", "hemisphere": "lh", "vertex": {"oracle": "walkthrough:/morph/peak/vertex"}, "label": {"oracle": "walkthrough:/morph/peak/label"}, "position_mm": {"oracle": "walkthrough:/morph/peak/position_mm"}, "position_tol_mm": 0.01},
+        {"kind": "value", "pointer": "/peak/sample", "equals": {"oracle": "walkthrough:/morph/peak/sample"}},
+        {"kind": "value", "pointer": "/peak/value", "equals": {"oracle": "walkthrough:/morph/peak/value"}, "rel_tol": 0.0001},
+        {"kind": "ui", "step": "morph", "tiles_visible": ["brain"]},
+        {"kind": "screenshot", "name": "morph-fsaverage", "tile": "brain", "expected_anatomy": "The dSPM on the inflated fsaverage left hemisphere, strongest on the superior temporal plane (transversetemporal); nothing of the sample subject's head, BEM or sensors drawn"}
+      ]
+    },
+    {
+      "id": "movie",
+      "goal": "Export a movie of the response from 50 to 150 ms",
+      "command": "analyze.movie.export",
+      "params": {"tmin": 0.05, "tmax": 0.15, "step": 0.01, "width": 640, "height": 480, "folder": "${out}/movie", "overwrite": true},
+      "wait": true,
+      "budget_s": 300,
+      "expect": [
+        {"kind": "value", "pointer": "/frames", "equals": 11},
+        {"kind": "value", "pointer": "/files", "length": 11}
+      ]
+    }
+  ]
+}
