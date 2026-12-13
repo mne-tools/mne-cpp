@@ -545,10 +545,10 @@
     },
     {
       "id": "view",
-      "goal": "Look at the first run of subject 01 in the viewer",
+      "goal": "Look at the resting-state EEG of subject 03 in the viewer",
       "command": "inspect.library.view",
       "params": {
-        "item": "sub-01/ses-01/meg/sub-01_ses-01_task-audvis_run-01_meg.fif"
+        "item": "sub-03/eeg/sub-03_task-rest_run-01_eeg.edf"
       },
       "budget_s": 2,
       "expect": [
@@ -569,7 +569,7 @@
           "kind": "screenshot",
           "name": "viewed-raw",
           "tile": "raw",
-          "expected_anatomy": "The first 5 s of the sample recording cropped into the run: MEG gradiometers and magnetometers with the cardiac artefact and the stimulus channel's events below"
+          "expected_anatomy": "The resting-state EEG of the EDF recording without the offset of each channel: about 5.6 s of EEG with slow drifts and fast activity of some tens of microvolts (a step artefact on F8), then flat to 9.6 s, as MNE-Python reads the padded end of the file"
         }
       ]
     },
