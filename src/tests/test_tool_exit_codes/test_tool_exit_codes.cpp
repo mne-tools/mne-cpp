@@ -173,6 +173,7 @@ const std::vector<ToolContract>& contractTable()
         tool("tools/conversion/mne_make_cor_set", {"--mgh", M, "--out", O}),
         tool("tools/conversion/mne_mna_bids_converter", {"convert", M + ".mna", O}),
         tool("tools/conversion/mne_raw2mat", {"--raw", M, "--out", O}),
+        tool("tools/conversion/mne_raw_to_bids", {"--raw", M, "--bids-root", O, "--subject", "01", "--task", "x"}),
         tool("tools/conversion/mne_tufts2fiff", {"--raw", M, "--out", O}),
 
         // Forward modeling

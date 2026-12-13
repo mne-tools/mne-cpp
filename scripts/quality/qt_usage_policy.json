@@ -234,6 +234,9 @@
       "conversion/mne_raw2mat": {
         "qt_free": true
       },
+      "conversion/mne_raw_to_bids": {
+        "qt_free": true
+      },
       "conversion/mne_tufts2fiff": {
         "qt_free": true
       },

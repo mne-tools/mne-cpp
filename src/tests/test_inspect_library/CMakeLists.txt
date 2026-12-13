@@ -13,7 +13,7 @@ enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS integration parity
     TIMEOUT 600
-    REQUIRES_TARGETS mne_inspect_profile
+    REQUIRES_TARGETS mne_inspect_profile mne_raw_to_bids
     REQUIRES_DATA
         mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif
         mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif
@@ -27,7 +27,9 @@ endif()
 
 add_executable(${PROJECT_NAME} test_inspect_library.cpp)
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_inspect_profile)
-target_compile_definitions(${PROJECT_NAME} PRIVATE DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
+# The dataset is written with MNE-CPP's BIDS writer through its tool, as the workflow scenario prepares it
+target_compile_definitions(${PROJECT_NAME} PRIVATE DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data" RAW_TO_BIDS="$<TARGET_FILE:mne_raw_to_bids>")
+add_dependencies(${PROJECT_NAME} mne_raw_to_bids)
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
   WIN32_EXECUTABLE FALSE

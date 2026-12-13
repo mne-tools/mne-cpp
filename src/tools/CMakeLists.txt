@@ -127,6 +127,7 @@ option(BUILD_MNE_EVOKED_DATA_SUMMARY "Build MNE Evoked Data Summary" ON)
 
 # MNA/BIDS conversion
 option(BUILD_MNE_MNA_BIDS_CONVERTER "Build MNE MNA BIDS Converter" ON)
+option(BUILD_MNE_RAW_TO_BIDS "Build MNE Raw to BIDS" ON)
 
 # Server
 option(BUILD_MNE_RT_SERVER "Build MNE Rt Server" ON)
@@ -198,6 +199,9 @@ if(NOT WASM)
   endif()
   if(BUILD_MNE_MNA_BIDS_CONVERTER AND TARGET mne_mna)
     add_subdirectory(conversion/mne_mna_bids_converter)
+  endif()
+  if(BUILD_MNE_RAW_TO_BIDS)
+    add_subdirectory(conversion/mne_raw_to_bids)
   endif()
   if(BUILD_MNE_CONVERT_CTF_MARKERS)
     add_subdirectory(conversion/mne_convert_ctf_markers)

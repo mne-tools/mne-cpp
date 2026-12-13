@@ -38,6 +38,7 @@ set(CLI_TOOL_TARGETS
     mne_make_cor_set
     mne_mna_bids_converter
     mne_raw2mat
+    mne_raw_to_bids
     mne_tufts2fiff
     mne_average_forward_solutions
     mne_check_surface

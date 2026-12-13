@@ -29,18 +29,13 @@
 #include <inspect_profile.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
+#include <mne/base/process.h>
 #include <mne/base/raster_image.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/temporary_directory.h>
-#include <mne/core/events.h>
-#include <mne/core/raw.h>
 #include <mne/engine/command_registry.h>
 #include <mne/io/bids/bids_dataset.h>
-#include <mne/io/bids/bids_event.h>
 #include <mne/io/bids/bids_path.h>
-#include <mne/io/bids/bids_raw_data.h>
-#include <mne/io/fiff/fiff_raw_io.h>
-#include <mne/io/raw_reader.h>
 #include <mne/viz/app/application.h>
 #include <mne/viz/app/application_frame.h>
 #include <mne/viz/figures/display_list.h>
@@ -90,102 +85,43 @@ std::filesystem::path test_data(std::string_view relative)
     return resource_path("data") / path_from_utf8(relative);
 }
 
-/** A recording of the test's dataset: where it comes from and where it goes. */
+/** A recording of the test's dataset: the arguments of mne_raw_to_bids, the source below resources/data. */
 struct Recording
 {
-    std::string source;              /**< Below resources/data. */
-    std::string subject;             /**< Subject. */
-    std::string session;             /**< Session; empty for none. */
-    std::string task;                /**< Task. */
-    std::string run;                 /**< Run. */
-    std::string datatype;            /**< meg, eeg or ieeg. */
-    double tmin = 0.0;               /**< Start of the crop of a FIFF file, s. */
-    double tmax = 0.0;               /**< End of the crop; 0 copies the whole file. */
-    std::vector<std::string> bads{}; /**< Channels marked bad in channels.tsv beside those of the file. */
-    float line_freq = 0.0f;          /**< Power line frequency for the sidecar; 0 keeps the file's. */
+    std::string source;            /**< Below resources/data. */
+    std::vector<std::string> args; /**< The other arguments. */
 };
 
-/** Three subjects in one or two sessions with two runs each, MEG of two systems, EEG of EDF and iEEG of BrainVision. */
+/**
+ * Three subjects in one or two sessions with two runs each: MEG of two systems cropped (the sample data's events
+ * found on STI 014, channels marked bad), EEG of EDF and iEEG of BrainVision, with power line frequencies. The workflow
+ * scenario mne-inspect/library prepares the same dataset with the same commands.
+ */
 const std::vector<Recording>& recordings()
 {
     static const std::vector<Recording> list = {
-        {"mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif", "01", "01", "audvis", "01", "meg", 0.0, 5.0, {}, 0.0f},
-        {"mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif", "01", "01", "audvis", "02", "meg", 5.0, 10.0, {}, 0.0f},
-        {"mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif", "01", "02", "audvis", "01", "meg", 10.0, 15.0, {"MEG 1332", "EEG 001"}, 60.0f},
-        {"mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif", "02", "01", "audvis", "01", "meg", 0.0, 4.0, {}, 0.0f},
-        {"mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif", "02", "01", "audvis", "02", "meg", 4.0, 8.0, {"MEG0113"}, 0.0f},
-        {"mne-cpp-test-data/BIDS/sub-02/ses-01/eeg/sub-02_ses-01_task-rest_eeg.edf", "03", "", "rest", "01", "eeg", 0.0, 0.0, {}, 50.0f},
-        {"mne-cpp-test-data/BIDS/sub-01/ses-01/ieeg/sub-01_ses-01_task-rest_ieeg.vhdr", "03", "", "rest", "02", "ieeg", 0.0, 0.0, {}, 50.0f}};
+        {"mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif", {"--subject", "01", "--session", "01", "--task", "audvis", "--run", "01", "--tmin", "0", "--tmax", "5", "--events", "STI 014"}},
+        {"mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif", {"--subject", "01", "--session", "01", "--task", "audvis", "--run", "02", "--tmin", "5", "--tmax", "10", "--events", "STI 014"}},
+        {"mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif",
+         {"--subject", "01", "--session", "02", "--task", "audvis", "--run", "01", "--tmin", "10", "--tmax", "15", "--events", "STI 014", "--bads", "MEG 1332,EEG 001", "--line-freq", "60"}},
+        {"mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif", {"--subject", "02", "--session", "01", "--task", "audvis", "--run", "01", "--tmin", "0", "--tmax", "4"}},
+        {"mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif", {"--subject", "02", "--session", "01", "--task", "audvis", "--run", "02", "--tmin", "4", "--tmax", "8", "--bads", "MEG0113"}},
+        {"mne-cpp-test-data/BIDS/sub-02/ses-01/eeg/sub-02_ses-01_task-rest_eeg.edf", {"--subject", "03", "--task", "rest", "--run", "01", "--line-freq", "50"}},
+        {"mne-cpp-test-data/BIDS/sub-01/ses-01/ieeg/sub-01_ses-01_task-rest_ieeg.vhdr", {"--subject", "03", "--task", "rest", "--run", "02", "--datatype", "ieeg", "--line-freq", "50"}}};
     return list;
 }
 
-/**
- * Writes the test's BIDS dataset with MNE-CPP's BIDS writer: FIFF recordings cropped (and their events found on
- * STI 014), EDF and BrainVision copied.
- */
-bool write_dataset(const std::filesystem::path& root, const std::filesystem::path& work)
+/** Writes the test's BIDS dataset with mne_raw_to_bids, MNE-CPP's BIDS writer. */
+bool write_dataset(const std::filesystem::path& root)
 {
-    std::filesystem::create_directories(work);
-    int index = 0;
     for (const Recording& recording : recordings()) {
-        const std::filesystem::path source = test_data(recording.source);
-        const std::string extension = utf8_from_path(source.extension());
-        std::filesystem::path copied = source;
-        BIDSRawData bids;
-        if (extension == ".fif") {
-            Expected<Raw> raw = read_raw_fif(source, true);
-            if (!raw) {
-                std::printf("  cannot read %s: %s\n", utf8_from_path(source).c_str(), raw.error().what());
-                return false;
-            }
-            const double sfreq = static_cast<double>(raw->info.sfreq);
-            const int from = raw->first_samp + static_cast<int>(std::lround(recording.tmin * sfreq));
-            const int to = std::min(raw->last_samp, raw->first_samp + static_cast<int>(std::lround(recording.tmax * sfreq)) - 1);
-            copied = work / std::format("crop_{}_raw.fif", index);
-            if (!write_raw_fif(copied, *raw, Eigen::RowVectorXi(), 1, from, to)) {
-                std::printf("  cannot crop %s\n", recording.source.c_str());
-                return false;
-            }
-            Expected<Raw> cropped = read_raw_fif(copied, true);
-            if (!cropped) {
-                std::printf("  cannot read the crop of %s: %s\n", recording.source.c_str(), cropped.error().what());
-                return false;
-            }
-            bids.raw = std::move(*cropped);
-            if (const Expected<Events> found = Events::find_events(bids.raw, "STI 014"); found) {
-                for (Eigen::Index e = 0; e < found->events.rows(); ++e) {
-                    const int sample = found->events(e, 0);
-                    BIDSEvent event;
-                    event.onset = static_cast<float>(static_cast<double>(sample - bids.raw.first_samp) / sfreq);
-                    event.sample = sample - bids.raw.first_samp;
-                    event.value = found->events(e, 2);
-                    event.trialType = std::format("event_{}", event.value);
-                    bids.events.push_back(event);
-                }
-            }
-        } else {
-            Expected<Raw> raw = read_raw(source);
-            if (!raw) {
-                std::printf("  cannot read %s: %s\n", utf8_from_path(source).c_str(), raw.error().what());
-                return false;
-            }
-            bids.raw = std::move(*raw);
-        }
-        for (const std::string& bad : recording.bads) {
-            bids.raw.info.bads.push_back(bad);
-        }
-        if (recording.line_freq > 0.0f) {
-            bids.raw.info.linefreq = recording.line_freq;
-        }
-        BIDSPath path(root, recording.subject, recording.session, recording.task, recording.datatype, recording.datatype, extension);
-        path.set_run(recording.run);
-        BIDSRawData::WriteOptions options;
-        options.datasetName = "MNE Inspect library test";
-        if (bids.write(path, copied, options) != path) {
-            std::printf("  cannot write %s\n", utf8_from_path(path.file_path()).c_str());
+        std::vector<std::string> args{"--raw", utf8_from_path(test_data(recording.source)), "--bids-root", utf8_from_path(root), "--dataset-name", "MNE Inspect library test"};
+        args.insert(args.end(), recording.args.begin(), recording.args.end());
+        const ProcessResult written = run_process(path_from_utf8(RAW_TO_BIDS), args);
+        if (!written.ok()) {
+            std::printf("  mne_raw_to_bids %s failed (%d): %s%s\n", join(args, " ").c_str(), written.exit_code, written.error.c_str(), written.std_err.c_str());
             return false;
         }
-        ++index;
     }
     return true;
 }
@@ -269,6 +205,7 @@ class TestInspectLibrary
 {
 public:
     void initTestCase();
+    void rawToBidsTool();
     void listsDatasetFromSidecars();
     void equalsMneBids();
     void readsHeadersOfAFolder();
@@ -298,8 +235,50 @@ void TestInspectLibrary::initTestCase()
     }
     std::filesystem::remove_all(m_root);
     const auto started = std::chrono::steady_clock::now();
-    MNE_VERIFY(write_dataset(m_root, m_dir.path() / "work"));
+    MNE_VERIFY(write_dataset(m_root));
     std::printf("  wrote the dataset of %zu recordings in %.2f s\n", recordings().size(), std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count());
+}
+
+//=============================================================================================================
+
+void TestInspectLibrary::rawToBidsTool()
+{
+    const std::filesystem::path root = m_dir.path() / "tool";
+    const std::string fif = utf8_from_path(test_data("mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif"));
+    const std::string edf = utf8_from_path(test_data("mne-cpp-test-data/EEG/test_reduced.edf"));
+    const auto tool = [](std::vector<std::string> args) {
+        return run_process(path_from_utf8(RAW_TO_BIDS), args);
+    };
+    // The datatype follows the recording: meg with MEG channels, else eeg; the whole recording without a crop
+    const ProcessResult meg = tool({"--raw", fif, "--bids-root", utf8_from_path(root), "--subject", "07", "--task", "x"});
+    MNE_VERIFY2(meg.ok(), meg.std_err.c_str());
+    const std::filesystem::path written = root / "sub-07" / "meg" / "sub-07_task-x_meg.fif";
+    // The file written is its last line of output, after what reading the recording logs
+    std::string output = meg.std_out;
+    std::erase(output, '\r');
+    const StringList lines = split(trimmed(output), '\n', true);
+    MNE_VERIFY(!lines.empty());
+    MNE_COMPARE(path_from_utf8(lines.back()), written);
+    MNE_VERIFY(std::filesystem::file_size(written) == std::filesystem::file_size(path_from_utf8(fif)));
+    const ProcessResult eeg = tool({"--raw", edf, "--bids-root", utf8_from_path(root), "--subject", "07", "--task", "x", "--acquisition", "lo"});
+    MNE_VERIFY2(eeg.ok(), eeg.std_err.c_str());
+    MNE_VERIFY(std::filesystem::exists(root / "sub-07" / "eeg" / "sub-07_task-x_acq-lo_eeg.edf"));
+    // Written once; again only with --overwrite
+    MNE_COMPARE(tool({"--raw", fif, "--bids-root", utf8_from_path(root), "--subject", "07", "--task", "x"}).exit_code, 1);
+    MNE_VERIFY(tool({"--raw", fif, "--bids-root", utf8_from_path(root), "--subject", "07", "--task", "x", "--overwrite"}).ok());
+    // What it refuses, with exit code 1
+    for (const std::vector<std::string>& args : std::vector<std::vector<std::string>>{
+             {"--bids-root", utf8_from_path(root), "--subject", "07", "--task", "x"},
+             {"--raw", utf8_from_path(m_dir.path() / "missing_raw.fif"), "--bids-root", utf8_from_path(root), "--subject", "07", "--task", "x"},
+             {"--raw", edf, "--bids-root", utf8_from_path(root), "--subject", "08", "--task", "x", "--tmax", "2"},
+             {"--raw", fif, "--bids-root", utf8_from_path(root), "--subject", "08", "--task", "x", "--tmin", "soon"},
+             {"--raw", fif, "--bids-root", utf8_from_path(root), "--subject", "08", "--task", "x", "--tmin", "100"},
+             {"--raw", fif, "--bids-root", utf8_from_path(root), "--subject", "08", "--task", "x", "--tmax", "2", "--events", "STI 999"}}) {
+        const ProcessResult refused = tool(args);
+        MNE_VERIFY2(refused.started && refused.exit_code == 1, join(args, " ").c_str());
+    }
+    MNE_VERIFY(!std::filesystem::exists(root / "sub-08"));
+    MNE_VERIFY(tool({"--describe-json"}).ok());
 }
 
 //=============================================================================================================
@@ -347,7 +326,8 @@ void TestInspectLibrary::listsDatasetFromSidecars()
 
 void TestInspectLibrary::equalsMneBids()
 {
-    // Generated with MNE-Python and mne-bids (make_library_oracle.py) from the dataset this test writes
+    // The expected values were generated with mne-bids 0.17 and MNE-Python 1.11 (make_library_oracle.py) from the dataset
+    // this test writes
     const std::filesystem::path oracleFile = std::filesystem::path(DATA_DIR) / "library_oracle.json";
     const Expected<std::string> oracleText = read_text_file(oracleFile);
     MNE_VERIFY2(oracleText.has_value(), utf8_from_path(oracleFile).c_str());
@@ -973,6 +953,7 @@ void TestInspectLibrary::libraryWindow()
 //=============================================================================================================
 
 MNE_TEST_MAIN(TestInspectLibrary,
+              MNE_TEST(rawToBidsTool),
               MNE_TEST(listsDatasetFromSidecars),
               MNE_TEST(equalsMneBids),
               MNE_TEST(readsHeadersOfAFolder),

@@ -25,6 +25,9 @@ from pathlib import Path
 import mne
 import mne_bids
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts" / "parity"))
+from reference import require_reference  # noqa: E402
+
 DATA_EXTENSIONS = (".fif", ".edf", ".bdf", ".vhdr")
 
 
@@ -67,5 +70,6 @@ def main(root: Path) -> None:
 
 
 if __name__ == "__main__":
+    require_reference()
     mne.set_log_level("error")
     main(Path(sys.argv[1]).resolve())
