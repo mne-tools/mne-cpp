@@ -26,6 +26,10 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 target_compile_definitions(${PROJECT_NAME} PRIVATE REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../..")
 
 add_dependencies(${PROJECT_NAME} mne_launcher mne_mcp)
+# Its background command looks for the window's program next to it
+if(TARGET mne_launcher_gui)
+    add_dependencies(${PROJECT_NAME} mne_launcher_gui)
+endif()
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
     WIN32_EXECUTABLE FALSE

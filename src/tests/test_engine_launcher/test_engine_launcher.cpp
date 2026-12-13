@@ -28,10 +28,14 @@
 #include <mne/engine/application_instance.h>
 #include <mne/engine/command_registry.h>
 #include <mne/engine/command_schema.h>
+#include <mne/engine/launcher/autostart.h>
 #include <mne/engine/launcher/component_manifest.h>
 #include <mne/engine/launcher/install_layout.h>
 #include <mne/engine/launcher/launcher.h>
+#include <mne/engine/launcher/launcher_background.h>
 #include <mne/engine/launcher/launcher_commands.h>
+#include <mne/engine/mcp_clients.h>
+#include <mne/engine/user_settings.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -62,6 +66,7 @@ namespace
 {
 
 constexpr const char* kSleepChild = "--sleep-child";
+constexpr const char* kExitChild = "--exit-child";
 
 #if defined(_WIN32)
 constexpr const char* kSelf = "test_engine_launcher.exe";
@@ -168,6 +173,10 @@ public:
     void keepsScopesAndHandsOffElevation();
     void runsTheRegistryCommands();
     void handlesLocksUrlsLeftoversAndArchiveSignatures();
+    void registersAtLoginOnEveryPlatform();
+    void schedulesUpdateChecks();
+    void switchesTheBackgroundProcess();
+    void prefetchesAndOpensComponents();
 };
 
 //=============================================================================================================
@@ -796,7 +805,7 @@ void TestEngineLauncher::runsTheRegistryCommands()
 
     // For a host with jobs, the changes are jobs with their work
     std::vector<LauncherCommand> commands = launcher_commands(launcher);
-    MNE_COMPARE(commands.size(), std::size_t{10});
+    MNE_COMPARE(commands.size(), std::size_t{11});
     for (const LauncherCommand& command : commands) {
         MNE_VERIFY2((command.entry.kind == CommandKind::Job) == static_cast<bool>(command.work), command.entry.id.c_str());
         MNE_VERIFY2(command.entry.kind == CommandKind::Job || static_cast<bool>(command.entry.handler), command.entry.id.c_str());
@@ -812,7 +821,7 @@ void TestEngineLauncher::runsTheRegistryCommands()
 
     // For a host without jobs they run on the invoking thread
     CommandRegistry registry;
-    MNE_COMPARE(add_launcher_commands(registry, launcher).value_or(0), std::size_t{10});
+    MNE_COMPARE(add_launcher_commands(registry, launcher).value_or(0), std::size_t{11});
     MNE_VERIFY(!add_launcher_commands(registry, nullptr).has_value());
     MNE_VERIFY(registry.find("launcher.install")->kind == CommandKind::Command);
     const CommandOutcome installed = registry.invoke("launcher.install", JSONObject{{"components", JSONArray{"tools"}}, {"scope", "user"}});
@@ -834,7 +843,7 @@ void TestEngineLauncher::runsTheRegistryCommands()
     const CommandOutcome removed = registry.invoke("launcher.remove", JSONObject{{"components", JSONArray{"tools", "runtime"}}, {"wait", 0}});
     MNE_VERIFY2(removed, removed ? "" : removed.error().message.c_str());
     const JSONObject exported = registry.to_json();
-    MNE_COMPARE(exported["commands"].to_array().size(), std::size_t{10});
+    MNE_COMPARE(exported["commands"].to_array().size(), std::size_t{11});
 }
 
 //=============================================================================================================
@@ -893,6 +902,342 @@ void TestEngineLauncher::handlesLocksUrlsLeftoversAndArchiveSignatures()
 }
 
 //=============================================================================================================
+
+void TestEngineLauncher::registersAtLoginOnEveryPlatform()
+{
+    const TemporaryDirectory dir("test_engine_launcher");
+    MNE_VERIFY(dir.is_valid());
+    const std::filesystem::path program = dir.path() / "MNE CPP" / "bin" / "mne_launcher_gui";
+    const std::vector<std::string> arguments{"--background", "--root", "/a folder/with \"quotes\" and $100%"};
+    std::vector<std::string> command{utf8_from_path(program)};
+    command.insert(command.end(), arguments.begin(), arguments.end());
+    for (const char* platform : {"macos", "linux", "windows"}) {
+        const std::filesystem::path home = dir.path() / platform;
+        LauncherAutostart autostart(AutostartOptions{.platform = platform, .root = home, .home = {}, .config = {}, .dry_run = false});
+        MNE_VERIFY2(!autostart.state().registered, platform);
+        // A dry run writes nothing
+        LauncherAutostart dry(AutostartOptions{.platform = platform, .root = home, .home = {}, .config = {}, .dry_run = true});
+        auto planned = dry.enable(program, arguments);
+        MNE_VERIFY2(planned && planned->changed && planned->registered && planned->dry_run, platform);
+        MNE_VERIFY2(!std::filesystem::exists(autostart.location()), platform);
+        // Registered, read back as it was written, idempotent, and removed again
+        auto enabled = autostart.enable(program, arguments);
+        MNE_VERIFY2(enabled && enabled->changed, platform);
+        MNE_VERIFY2(std::filesystem::is_regular_file(autostart.location()), platform);
+        const AutostartEntry state = autostart.state();
+        MNE_VERIFY2(state.registered, platform);
+        MNE_COMPARE(state.command, command);
+        MNE_VERIFY2(!autostart.enable(program, arguments)->changed, platform);
+        MNE_COMPARE(autostart.command_of(autostart.content(command)), command);
+        MNE_VERIFY(state.to_json()["registered"].to_bool());
+        auto disabled = autostart.disable();
+        MNE_VERIFY2(disabled && disabled->changed && !disabled->registered, platform);
+        MNE_VERIFY2(!autostart.state().registered, platform);
+        MNE_VERIFY2(!autostart.disable()->changed, platform);
+    }
+    // Where each platform keeps it, below the root
+    const std::filesystem::path home = dir.path() / "where";
+    LauncherAutostart mac(AutostartOptions{.platform = "macos", .root = home, .home = {}, .config = {}, .dry_run = false});
+    MNE_COMPARE(mac.mechanism(), AutostartMechanism::LaunchAgent);
+    MNE_COMPARE(mac.location(), home / "Library" / "LaunchAgents" / "org.mne-cpp.mne-launcher.plist");
+    MNE_VERIFY(mac.content(command).find("<key>RunAtLoad</key>") != std::string::npos);
+    LauncherAutostart xdg(AutostartOptions{.platform = "linux", .root = home, .home = {}, .config = {}, .dry_run = false});
+    MNE_COMPARE(xdg.mechanism(), AutostartMechanism::XdgAutostart);
+    MNE_COMPARE(xdg.location(), home / ".config" / "autostart" / "org.mne-cpp.mne-launcher.desktop");
+    MNE_VERIFY(xdg.content(command).find("X-GNOME-Autostart-enabled=true") != std::string::npos);
+    LauncherAutostart windows(AutostartOptions{.platform = "windows", .root = home, .home = {}, .config = {}, .dry_run = false});
+    MNE_COMPARE(windows.mechanism(), AutostartMechanism::RunKey);
+    MNE_COMPARE(windows.location(), home / "registry" / "HKCU-Run.json");
+    MNE_COMPARE(windows.content({"C:\\Program Files\\x.exe", "a\\\\\"b", ""}), std::string("\"C:\\Program Files\\x.exe\" \"a\\\\\\\\\\\"b\" \"\""));
+    MNE_COMPARE(windows.command_of("\"C:\\Program Files\\x.exe\" \"a\\\\\\\\\\\"b\" \"\""), (std::vector<std::string>{"C:\\Program Files\\x.exe", "a\\\\\"b", ""}));
+    MNE_COMPARE(std::string(autostart_mechanism_name(AutostartMechanism::RunKey)), std::string("run_key"));
+    MNE_COMPARE(std::string(autostart_mechanism_name(AutostartMechanism::XdgAutostart)), std::string("xdg_autostart"));
+    MNE_COMPARE(std::string(autostart_mechanism_name(AutostartMechanism::LaunchAgent)), std::string("launch_agent"));
+    // Without a root the person's places: a home and XDG_CONFIG_HOME given
+    LauncherAutostart given(AutostartOptions{.platform = "linux", .root = {}, .home = home / "h", .config = home / "c", .dry_run = true});
+    MNE_COMPARE(given.location(), home / "c" / "autostart" / "org.mne-cpp.mne-launcher.desktop");
+    LauncherAutostart defaulted(AutostartOptions{.platform = "macos", .root = {}, .home = home / "h", .config = {}, .dry_run = true});
+    MNE_COMPARE(defaulted.location(), home / "h" / "Library" / "LaunchAgents" / "org.mne-cpp.mne-launcher.plist");
+#if !defined(_WIN32)
+    // The Run key itself exists only on Windows
+    LauncherAutostart registry(AutostartOptions{.platform = "windows", .root = {}, .home = home / "h", .config = {}, .dry_run = false});
+    MNE_VERIFY(!registry.enable(program, arguments).has_value());
+    MNE_VERIFY(!registry.state().registered);
+    MNE_VERIFY(!registry.disable().has_value() || !registry.state().registered);
+#endif
+}
+
+//=============================================================================================================
+
+void TestEngineLauncher::schedulesUpdateChecks()
+{
+    using Clock = UpdateSchedule::Clock;
+    const Clock::time_point t0 = Clock::time_point(std::chrono::seconds(1765584000));
+    UpdateSchedule schedule;
+    // Never checked: due at once
+    MNE_VERIFY(schedule.due(t0));
+    MNE_COMPARE(schedule.wait(t0).count(), std::int64_t{0});
+    // At most once a day after a check that worked
+    schedule.checked(t0);
+    MNE_VERIFY(!schedule.due(t0 + std::chrono::hours(23)));
+    MNE_VERIFY(schedule.due(t0 + std::chrono::hours(24)));
+    MNE_COMPARE(schedule.wait(t0 + std::chrono::hours(20)), std::chrono::milliseconds(std::chrono::hours(4)));
+    // A clock set back by more than a day does not postpone the next check for ever
+    MNE_VERIFY(schedule.due(t0 - std::chrono::hours(2)));
+    // Back-off after failures: 15, 30, 60 minutes, ... at most a day
+    schedule.failed(t0, "offline");
+    MNE_COMPARE(schedule.failures, 1);
+    MNE_COMPARE(schedule.last_error, std::string("offline"));
+    MNE_COMPARE(schedule.next_check - t0, Clock::duration(std::chrono::minutes(15)));
+    schedule.failed(t0, "offline");
+    MNE_COMPARE(schedule.next_check - t0, Clock::duration(std::chrono::minutes(30)));
+    schedule.failed(t0, "offline");
+    MNE_COMPARE(schedule.next_check - t0, Clock::duration(std::chrono::minutes(60)));
+    for (int i = 0; i < 40; ++i) {
+        schedule.failed(t0, "server");
+    }
+    MNE_COMPARE(schedule.next_check - t0, Clock::duration(std::chrono::hours(24)));
+    // It survives its file
+    const UpdateSchedule read = UpdateSchedule::from_json(schedule.to_json());
+    MNE_COMPARE(read.failures, schedule.failures);
+    MNE_COMPARE(read.next_check, schedule.next_check);
+    MNE_COMPARE(read.last_check, t0);
+    schedule.checked(t0 + std::chrono::hours(1));
+    MNE_COMPARE(schedule.failures, 0);
+    MNE_VERIFY(schedule.last_error.empty());
+    MNE_COMPARE(UpdateSchedule{}.to_json()["next_check"].to_std_string(), std::string());
+
+    // The network: metered connections only with "always"
+    LauncherBackgroundSettings settings;
+    MNE_VERIFY(settings.enabled && settings.downloads == "unmetered" && !settings.install);
+    MNE_VERIFY(settings.may_download(NetworkState{}));
+    MNE_VERIFY(!settings.may_download(NetworkState{.online = true, .metered = true, .source = "windows"}));
+    MNE_VERIFY(!settings.may_download(NetworkState{.online = false, .metered = false, .source = "windows"}));
+    settings.downloads = "always";
+    MNE_VERIFY(settings.may_download(NetworkState{.online = true, .metered = true, .source = "windows"}));
+    const NetworkState probed = probe_network_state();
+    MNE_VERIFY(!probed.source.empty());
+    const NetworkState metered{.online = false, .metered = true, .source = "x"};
+    MNE_VERIFY(metered.to_json()["metered"].to_bool());
+
+    // The settings of settings.json, the policy wins for "background"
+    const TemporaryDirectory dir("test_engine_launcher");
+    MNE_VERIFY(dir.is_valid());
+    const std::filesystem::path file = dir.path() / "settings.json";
+    MNE_VERIFY(write_setting(file, "launcher", "background", false).has_value());
+    MNE_VERIFY(write_setting(file, "launcher", "background_downloads", "always").has_value());
+    MNE_VERIFY(write_setting(file, "launcher", "background_install", true).has_value());
+    LauncherBackgroundSettings read_back = LauncherBackgroundSettings::read(file, {});
+    MNE_VERIFY(!read_back.enabled && !read_back.managed && read_back.downloads == "always" && read_back.install);
+    MNE_VERIFY(write_text_file(dir.path() / "policy.json", R"({"launcher": {"background": true}})").has_value());
+    const std::vector<std::filesystem::path> policies{dir.path() / "policy.json"};
+    read_back = LauncherBackgroundSettings::read(file, policies);
+    MNE_VERIFY(read_back.enabled && read_back.managed);
+
+    // The state file
+    LauncherBackgroundState state;
+    state.pid = current_process_id();
+    state.updates = {"mne_scan"};
+    state.downloaded = {"mne_scan", "runtime"};
+    state.gateway = true;
+    state.gateway_port = 4711;
+    state.schedule.checked(t0);
+    const std::filesystem::path stateFile = LauncherBackgroundState::file_of(InstallLayout::at_root(dir.path() / "root"));
+    MNE_COMPARE(stateFile, dir.path() / "root" / "launcher-state" / "background.json");
+    MNE_VERIFY(state.write(stateFile).has_value());
+    const LauncherBackgroundState loaded = LauncherBackgroundState::read(stateFile);
+    MNE_VERIFY(loaded.running());
+    MNE_COMPARE(loaded.downloaded, state.downloaded);
+    MNE_COMPARE(loaded.gateway_port, std::uint16_t{4711});
+    MNE_COMPARE(loaded.schedule.last_check, t0);
+    MNE_VERIFY(!LauncherBackgroundState::read(dir.path() / "nothing.json").running());
+}
+
+//=============================================================================================================
+
+void TestEngineLauncher::switchesTheBackgroundProcess()
+{
+    const TemporaryDirectory dir("test_engine_launcher");
+    MNE_VERIFY(dir.is_valid());
+    auto control = std::make_shared<LauncherBackgroundControl>();
+    control->state_file = dir.path() / "state" / "background.json";
+    control->settings_file = dir.path() / "settings.json";
+    control->autostart = AutostartOptions{.platform = "linux", .root = dir.path() / "home", .home = {}, .config = {}, .dry_run = false};
+    control->program = dir.path() / "nowhere" / "mne_launcher_gui";
+    std::vector<std::vector<std::string>> started;
+    std::vector<std::int64_t> stopped;
+    control->start = [&started](const std::filesystem::path& program, const std::vector<std::string>& arguments) -> Expected<std::int64_t> {
+        started.push_back({utf8_from_path(program)});
+        started.back().insert(started.back().end(), arguments.begin(), arguments.end());
+        return current_process_id();
+    };
+    control->stop = [&stopped](std::int64_t pid) {
+        stopped.push_back(pid);
+        return true;
+    };
+
+    // On by default, not registered, not running
+    JSONObject status = background_status(*control);
+    MNE_VERIFY(status["enabled"].to_bool() && !status["running"].to_bool() && !status["autostart"]["registered"].to_bool());
+    MNE_COMPARE(status["settings"]["downloads"].to_std_string(), std::string("unmetered"));
+
+    // Without its program nothing is registered
+    MNE_COMPARE(enable_background(*control, true).error().code, std::string("no_program"));
+    std::filesystem::create_directories(control->program.parent_path());
+    MNE_VERIFY(write_text_file(control->program, "program").has_value());
+
+    // A dry run registers and starts nothing
+    LauncherBackgroundControl dry = *control;
+    dry.autostart.dry_run = true;
+    auto planned = enable_background(dry, true);
+    MNE_VERIFY(planned && (*planned)["autostart"]["registered"].to_bool() && (*planned)["autostart"]["dry_run"].to_bool());
+    MNE_VERIFY(started.empty() && !LauncherAutostart(control->autostart).state().registered);
+
+    // On: the setting, the registration and the process
+    auto enabled = enable_background(*control, true);
+    MNE_VERIFY2(enabled, enabled ? "" : enabled.error().message.c_str());
+    MNE_VERIFY((*enabled)["autostart"]["registered"].to_bool());
+    MNE_COMPARE(started.size(), std::size_t{1});
+    MNE_COMPARE(started.front(), (std::vector<std::string>{utf8_from_path(control->program), "--background"}));
+    MNE_COMPARE((*enabled)["started"].to_integer(), current_process_id());
+    MNE_VERIFY(read_setting(control->settings_file, "launcher", "background").value_or(JSONValue(false)).to_bool());
+
+    // Running (this process stands in for it): not started twice, and asked to end when switched off
+    LauncherBackgroundState state;
+    state.pid = current_process_id();
+    MNE_VERIFY(state.write(control->state_file).has_value());
+    MNE_VERIFY(background_status(*control)["running"].to_bool());
+    MNE_VERIFY(enable_background(*control, true).has_value());
+    MNE_COMPARE(started.size(), std::size_t{1});
+    auto disabled = disable_background(*control);
+    MNE_VERIFY2(disabled, disabled ? "" : disabled.error().message.c_str());
+    MNE_COMPARE(stopped, std::vector<std::int64_t>{current_process_id()});
+    MNE_VERIFY(!(*disabled)["enabled"].to_bool() && !(*disabled)["autostart"]["registered"].to_bool());
+    MNE_COMPARE((*disabled)["stopped"].to_integer(), current_process_id());
+
+    // The commands, also for agents
+    std::vector<CommandEntry> entries = background_commands(control);
+    MNE_COMPARE(entries.size(), std::size_t{3});
+    CommandRegistry registry;
+    MNE_VERIFY(registry.add_all(std::move(entries)).has_value());
+    MNE_VERIFY(!registry.invoke("launcher.background.status").value_or(JSONValue()).to_object()["enabled"].to_bool());
+    MNE_VERIFY(registry.invoke("launcher.background.enable", JSONObject{{"start", false}}).value_or(JSONValue()).to_object()["enabled"].to_bool());
+    MNE_COMPARE(started.size(), std::size_t{1});
+    MNE_VERIFY(!registry.invoke("launcher.background.disable").value_or(JSONValue()).to_object()["enabled"].to_bool());
+
+    // An administrator's policy decides it
+    MNE_VERIFY(write_text_file(dir.path() / "policy.json", R"({"launcher": {"background": false}})").has_value());
+    LauncherBackgroundControl managed = *control;
+    managed.policy_files = {dir.path() / "policy.json"};
+    MNE_COMPARE(enable_background(managed, false).error().code, std::string("managed"));
+    MNE_COMPARE(command_code(CommandOutcome(std::unexpected(CommandError{.code = "managed", .message = "", .hint = ""}))), std::string("managed"));
+    MNE_VERIFY(write_text_file(dir.path() / "policy.json", R"({"launcher": {"background": true}})").has_value());
+    MNE_COMPARE(disable_background(managed).error().code, std::string("managed"));
+    // Without a settings file of its own the person's
+    LauncherBackgroundControl own = *control;
+    own.settings_file.clear();
+    own.autostart.dry_run = true;
+    MNE_VERIFY(background_status(own).contains("enabled"));
+}
+
+//=============================================================================================================
+
+void TestEngineLauncher::prefetchesAndOpensComponents()
+{
+    const TemporaryDirectory dir("test_engine_launcher");
+    MNE_VERIFY(dir.is_valid());
+    const Ed25519Seed seed = mne::test::make_test_key();
+    // An application whose program is this test, which ends at once with --exit-child
+    const std::string program = read_file_bytes(self()).transform([](const std::vector<std::byte>& bytes) {
+                                                           return std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size()); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): bytes
+                                                       })
+                                    .value_or(std::string());
+    MNE_VERIFY(!program.empty());
+    const auto application = [&program](const std::string& version) {
+        return FakeComponent{.id = "test_engine_launcher",
+                             .version = version,
+                             .kind = "application",
+                             .files = {{"bin/" + std::string(kSelf), program}},
+                             .dependencies = {{"runtime", version}},
+                             .executables = {"test_engine_launcher"}};
+    };
+    const std::filesystem::path manifest = publish(dir.path() / "repo", {runtime("1.0.0"), tools("1.0.0", "1.0.0"), application("1.0.0")}, 1, seed);
+    Launcher launcher(options_for(dir.path(), utf8_from_path(manifest), seed));
+    MNE_VERIFY(launcher.install({"tools", "test_engine_launcher"}, std::nullopt).has_value());
+
+    // Nothing to fetch while everything is current
+    auto nothing = launcher.prefetch();
+    MNE_VERIFY(nothing && (*nothing)["downloaded"].to_array().empty());
+
+    // The update is downloaded, with the runtime it needs, but not installed
+    publish(dir.path() / "repo", {runtime("2.0.0"), tools("2.0.0", "2.0.0"), application("2.0.0")}, 2, seed);
+    Launcher later(options_for(dir.path(), utf8_from_path(manifest), seed));
+    MNE_VERIFY(later.manifest(true).has_value());
+    auto fetched = later.prefetch({"tools"});
+    MNE_VERIFY2(fetched, fetched ? "" : fetched.error().message.c_str());
+    std::vector<std::string> ids;
+    for (const JSONValue& item : (*fetched)["downloaded"].to_array()) {
+        ids.push_back(item["id"].to_std_string());
+    }
+    MNE_COMPARE(ids, (std::vector<std::string>{"runtime", "tools"}));
+    MNE_COMPARE(later.find_installed("tools")->current, std::string("1.0.0"));
+    JSONObject status = later.status(false);
+    const auto row = [&status](const std::string& id) {
+        for (const JSONValue& item : status["components"].to_array()) {
+            if (item["id"].to_string() == id) {
+                return item.to_object();
+            }
+        }
+        return JSONObject{};
+    };
+    MNE_VERIFY(row("tools")["update_available"].to_bool() && row("tools")["update_downloaded"].to_bool());
+    MNE_VERIFY(!row("test_engine_launcher")["update_downloaded"].to_bool());
+    MNE_COMPARE(row("tools")["release_notes_url"].to_std_string(), std::string("https://mne-cpp.github.io/release-notes"));
+    // Fetched again: ready, not downloaded twice
+    auto again = later.prefetch({"tools"});
+    MNE_VERIFY(again && (*again)["downloaded"].to_array().empty() && (*again)["ready"].to_array().size() == 2);
+    // The update takes the download: no fetch at all
+    int fetches = 0;
+    later.set_file_fetcher([&fetches](const std::string&, const std::filesystem::path&, const std::function<void(std::uint64_t)>&, const std::function<bool()>&) -> Expected<void> {
+        ++fetches;
+        return fail(ErrorCode::Io, "offline");
+    });
+    MNE_VERIFY(later.update({"tools"}).has_value());
+    MNE_COMPARE(fetches, 0);
+    MNE_COMPARE(later.find_installed("tools")->current, std::string("2.0.0"));
+    // A download that fails is reported
+    MNE_COMPARE(later.prefetch({"test_engine_launcher"}).error().code, std::string("download_failed"));
+
+    // Open: the component's program, or why not
+    const std::optional<InstalledComponent> app = later.find_installed("test_engine_launcher");
+    MNE_VERIFY(app.has_value());
+    const std::filesystem::path path = later.program_path(*app);
+    MNE_VERIFY(std::filesystem::is_regular_file(path));
+    MNE_COMPARE(utf8_from_path(path.filename()), std::string(kSelf));
+    auto opened = later.open("test_engine_launcher", {kExitChild});
+    MNE_VERIFY2(opened, opened ? "" : opened.error().message.c_str());
+    MNE_VERIFY((*opened)["pid"].to_integer() > 0);
+    MNE_TRY_VERIFY_WITH_TIMEOUT(!process_running((*opened)["pid"].to_integer()), 20000);
+    MNE_COMPARE(later.open("nothing").error().code, std::string("not_installed"));
+    MNE_COMPARE(later.open("runtime").error().code, std::string("no_program"));
+    InstalledComponent gone = *app;
+    gone.location = dir.path() / "gone";
+    MNE_VERIFY(later.program_path(gone).empty());
+    // An AppImage is its own program
+    InstalledComponent image = *app;
+    image.location = path;
+    MNE_COMPARE(later.program_path(image), path);
+
+    // The command
+    CommandRegistry registry;
+    MNE_VERIFY(add_launcher_commands(registry, std::make_shared<Launcher>(options_for(dir.path(), utf8_from_path(manifest), seed))).has_value());
+    MNE_COMPARE(command_code(registry.invoke("launcher.open", JSONObject{{"component", "runtime"}})), std::string("no_program"));
+    const CommandOutcome started = registry.invoke("launcher.open", JSONObject{{"component", "test_engine_launcher"}, {"arguments", JSONArray{kExitChild}}});
+    MNE_VERIFY2(started, started ? "" : started.error().message.c_str());
+    MNE_TRY_VERIFY_WITH_TIMEOUT(!process_running(started->to_object()["pid"].to_integer()), 20000);
+}
+
+//=============================================================================================================
 // MAIN
 //=============================================================================================================
 
@@ -903,12 +1248,17 @@ int main(int argc, char* argv[])
         std::this_thread::sleep_for(std::chrono::minutes(5));
         return 0;
     }
+    if (argc > 1 && std::strcmp(argv[1], kExitChild) == 0) {
+        // A stand-in for an application that is opened
+        return 0;
+    }
     using MneTestSuite = TestEngineLauncher;
     return mne::test::run<TestEngineLauncher>("TestEngineLauncher",
                                               {MNE_TEST(parsesAndChecksManifests), MNE_TEST(verifiesSignaturesAndRotatesKeys), MNE_TEST(installsUpdatesRollsBackAndRemoves),
                                                MNE_TEST(refusesTamperedArchivesAndManifests), MNE_TEST(waitsForRunningApplicationsAndAcquisition),
                                                MNE_TEST(resumesAnInterruptedDownload), MNE_TEST(adoptsCopiesInstalledByHand), MNE_TEST(repairsDamagedFiles),
                                                MNE_TEST(stagesItsOwnUpdate), MNE_TEST(keepsScopesAndHandsOffElevation), MNE_TEST(runsTheRegistryCommands),
-                                               MNE_TEST(handlesLocksUrlsLeftoversAndArchiveSignatures)},
+                                               MNE_TEST(handlesLocksUrlsLeftoversAndArchiveSignatures), MNE_TEST(registersAtLoginOnEveryPlatform),
+                                               MNE_TEST(schedulesUpdateChecks), MNE_TEST(switchesTheBackgroundProcess), MNE_TEST(prefetchesAndOpensComponents)},
                                               argc, argv);
 }

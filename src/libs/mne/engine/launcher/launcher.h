@@ -325,9 +325,11 @@ public:
      * @param[in] online    Whether to fetch the manifest (else the last verified one, if any).
      * @param[in] task      Cancellation.
      *
-     * @return {"channel", "channel_managed", "default_scope", "layouts", "manifest" (serial, published, url) or
-     *         "manifest_error", "locked_out", "components": [{"id", "name", "kind", "description", "available",
-     *         "installed" (the record or null), "update_available", "download_size", "running"}]}.
+     * @return {"channel", "channel_managed", "default_scope", "layouts", "manifest" (serial, published, url),
+     *         "manifest_error" (online, when the channel's manifest was not read: also when the last verified one is
+     *         used), "locked_out", "components": [{"id", "name", "kind", "description", "available",
+     *         "installed" (the record or null), "update_available", "update_downloaded" (its archive is downloaded and
+     *         checked, prefetch()), "download_size", "release_notes_url", "running"}]}.
      *
      * @since 3.0.0
      */
@@ -415,6 +417,47 @@ public:
 
     //=========================================================================================================
     /**
+     * Downloads and checks (size, SHA-256, signature) the archives of the updates of installed components and of the
+     * dependencies they need, without installing them (the background downloads of T28.4): a later update finds
+     * them in the downloads and only unpacks and switches, so nothing changes while a component runs or MNE Scan
+     * acquires.
+     *
+     * @param[in] ids     The installed components; empty: every one with an update.
+     * @param[in] task    Progress and cancellation.
+     *
+     * @return {"downloaded": [{"id", "version", "bytes"}], "ready": [ids downloaded before]}, or the error.
+     *
+     * @since 3.0.0
+     */
+    LauncherExpected<JSONObject> prefetch(const std::vector<std::string>& ids = {}, const LauncherTask& task = {});
+
+    //=========================================================================================================
+    /**
+     * Starts the program of an installed component (an application, MNE Launcher's window) and does not wait for it.
+     *
+     * @param[in] id          The component.
+     * @param[in] arguments   Arguments of the program.
+     *
+     * @return {"id", "program", "pid"}, or not_installed, no_program or failed.
+     *
+     * @since 3.0.0
+     */
+    LauncherExpected<JSONObject> open(std::string_view id, const std::vector<std::string>& arguments = {});
+
+    //=========================================================================================================
+    /**
+     * @param[in] component   An installed component.
+     *
+     * @return The program open() starts: the executable named like the component, else a window ("_gui"), else
+     *         the first, in its version folder (bin/\<name\>, the app bundle bin/\<name\>.app on macOS) or the
+     *         adopted copy (an app bundle, an AppImage); empty if it has none.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::filesystem::path program_path(const InstalledComponent& component) const;
+
+    //=========================================================================================================
+    /**
      * @param[in] component   An installed component.
      *
      * @return Its programs that run now, e.g. "mne_scan (pid 4711)": instance files of its executables and processes
@@ -448,6 +491,7 @@ private:
     Lockout m_lockout;
     Elevation m_elevation;
     std::optional<ComponentManifest> m_manifest;
+    std::string m_fetchError; /**< Why the channel's manifest was not read at the last try; the last verified one was used. */
 };
 
 //=============================================================================================================

@@ -44,7 +44,7 @@ namespace
 struct Shared
 {
     std::shared_ptr<Launcher> launcher;
-    std::mutex mutex;
+    std::shared_ptr<std::mutex> turns;
 };
 
 JSONObject object_schema(JSONObject properties, const std::vector<std::string>& required = {})
@@ -121,10 +121,11 @@ CommandEntry entry_of(std::string id, std::string label, std::string description
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-std::vector<LauncherCommand> mne::launcher_commands(std::shared_ptr<Launcher> launcher)
+std::vector<LauncherCommand> mne::launcher_commands(std::shared_ptr<Launcher> launcher, std::shared_ptr<std::mutex> turns)
 {
     auto shared = std::make_shared<Shared>();
     shared->launcher = std::move(launcher);
+    shared->turns = turns ? std::move(turns) : std::make_shared<std::mutex>();
     std::vector<LauncherCommand> commands;
 
     LauncherCommand list;
@@ -135,7 +136,7 @@ std::vector<LauncherCommand> mne::launcher_commands(std::shared_ptr<Launcher> la
                           object_schema(JSONObject{{"available", JSONObject{{"type", "boolean"}, {"default", false}, {"description", "List the components that can be installed too."}}}}));
     list.entry.examples = {JSONObject{}, JSONObject{{"available", true}}};
     list.entry.handler = [shared](const JSONObject& params) -> CommandOutcome {
-        const std::scoped_lock lock(shared->mutex);
+        const std::scoped_lock lock(*shared->turns);
         const JSONObject status = shared->launcher->status(false);
         const bool available = params["available"].to_bool(false);
         JSONArray components;
@@ -156,7 +157,7 @@ std::vector<LauncherCommand> mne::launcher_commands(std::shared_ptr<Launcher> la
                             object_schema(JSONObject{{"online", JSONObject{{"type", "boolean"}, {"default", true}, {"description", "Fetch the manifest; false: the last verified one."}}}}));
     status.entry.examples = {JSONObject{}, JSONObject{{"online", false}}};
     status.entry.handler = [shared](const JSONObject& params) -> CommandOutcome {
-        const std::scoped_lock lock(shared->mutex);
+        const std::scoped_lock lock(*shared->turns);
         return JSONValue(shared->launcher->status(params["online"].to_bool(true)));
     };
     commands.push_back(std::move(status));
@@ -172,7 +173,7 @@ std::vector<LauncherCommand> mne::launcher_commands(std::shared_ptr<Launcher> la
                                            {"components"}));
     install.entry.examples = {JSONObject{{"components", JSONArray{"tools"}}}, JSONObject{{"components", JSONArray{"mne_scan"}}, {"scope", "user"}, {"wait", 60}}};
     install.work = [shared](const JSONObject& params, const LauncherTask& task) -> CommandOutcome {
-        const std::scoped_lock lock(shared->mutex);
+        const std::scoped_lock lock(*shared->turns);
         const std::optional<InstallScope> scope = params["scope"].is_string() ? parse_install_scope(params["scope"].to_string()) : std::nullopt;
         return outcome_of(shared->launcher->install(ids_of(params), scope, with_wait(task, params)));
     };
@@ -185,7 +186,7 @@ std::vector<LauncherCommand> mne::launcher_commands(std::shared_ptr<Launcher> la
                             CommandKind::Job, EffectNetwork | EffectWriteFile, object_schema(JSONObject{{"components", components_schema(true)}, {"wait", wait_schema()}}, {"components"}));
     update.entry.examples = {JSONObject{{"components", JSONArray{"mne_scan"}}}};
     update.work = [shared](const JSONObject& params, const LauncherTask& task) -> CommandOutcome {
-        const std::scoped_lock lock(shared->mutex);
+        const std::scoped_lock lock(*shared->turns);
         return outcome_of(shared->launcher->update(ids_of(params), with_wait(task, params)));
     };
     commands.push_back(std::move(update));
@@ -195,7 +196,7 @@ std::vector<LauncherCommand> mne::launcher_commands(std::shared_ptr<Launcher> la
                                CommandKind::Job, EffectNetwork | EffectWriteFile, object_schema(JSONObject{{"wait", wait_schema()}}));
     updateAll.entry.examples = {JSONObject{}};
     updateAll.work = [shared](const JSONObject& params, const LauncherTask& task) -> CommandOutcome {
-        const std::scoped_lock lock(shared->mutex);
+        const std::scoped_lock lock(*shared->turns);
         return outcome_of(shared->launcher->update({}, with_wait(task, params)));
     };
     commands.push_back(std::move(updateAll));
@@ -207,7 +208,7 @@ std::vector<LauncherCommand> mne::launcher_commands(std::shared_ptr<Launcher> la
                             CommandKind::Job, EffectWriteFile, object_schema(JSONObject{{"components", components_schema(true)}, {"wait", wait_schema()}}, {"components"}));
     remove.entry.examples = {JSONObject{{"components", JSONArray{"sample-data"}}}};
     remove.work = [shared](const JSONObject& params, const LauncherTask& task) -> CommandOutcome {
-        const std::scoped_lock lock(shared->mutex);
+        const std::scoped_lock lock(*shared->turns);
         return outcome_of(shared->launcher->remove(ids_of(params), with_wait(task, params)));
     };
     commands.push_back(std::move(remove));
@@ -218,7 +219,7 @@ std::vector<LauncherCommand> mne::launcher_commands(std::shared_ptr<Launcher> la
                             CommandKind::Job, EffectNetwork | EffectWriteFile, object_schema(JSONObject{{"components", components_schema(false)}, {"wait", wait_schema()}}));
     repair.entry.examples = {JSONObject{}, JSONObject{{"components", JSONArray{"tools"}}}};
     repair.work = [shared](const JSONObject& params, const LauncherTask& task) -> CommandOutcome {
-        const std::scoped_lock lock(shared->mutex);
+        const std::scoped_lock lock(*shared->turns);
         return outcome_of(shared->launcher->repair(ids_of(params), with_wait(task, params)));
     };
     commands.push_back(std::move(repair));
@@ -228,10 +229,24 @@ std::vector<LauncherCommand> mne::launcher_commands(std::shared_ptr<Launcher> la
                               EffectWriteFile, object_schema(JSONObject{{"components", components_schema(true)}, {"wait", wait_schema()}}, {"components"}));
     rollback.entry.examples = {JSONObject{{"components", JSONArray{"mne_scan"}}}};
     rollback.work = [shared](const JSONObject& params, const LauncherTask& task) -> CommandOutcome {
-        const std::scoped_lock lock(shared->mutex);
+        const std::scoped_lock lock(*shared->turns);
         return outcome_of(shared->launcher->rollback(ids_of(params), with_wait(task, params)));
     };
     commands.push_back(std::move(rollback));
+
+    LauncherCommand open;
+    open.entry = entry_of("launcher.open", "Open a component",
+                          "Starts the program of an installed component (an application, MNE Launcher's window) and does not wait for it.",
+                          CommandKind::Command, EffectConfigure,
+                          object_schema(JSONObject{{"component", JSONObject{{"type", "string"}, {"description", "The component, as launcher.list names it."}}},
+                                                   {"arguments", JSONObject{{"type", "array"}, {"items", JSONObject{{"type", "string"}}}, {"description", "Arguments of the program."}}}},
+                                        {"component"}));
+    open.entry.examples = {JSONObject{{"component", "mne_analyze"}}};
+    open.entry.handler = [shared](const JSONObject& params) -> CommandOutcome {
+        const std::scoped_lock lock(*shared->turns);
+        return outcome_of(shared->launcher->open(params["component"].to_string(), params["arguments"].to_array().to_string_list()));
+    };
+    commands.push_back(std::move(open));
 
     LauncherCommand channel;
     channel.entry = entry_of("launcher.channel", "Channel",
@@ -241,7 +256,7 @@ std::vector<LauncherCommand> mne::launcher_commands(std::shared_ptr<Launcher> la
                              object_schema(JSONObject{{"value", JSONObject{{"type", "string"}, {"enum", JSONArray{"stable", "beta", "nightly"}}, {"description", "The channel to follow."}}}}));
     channel.entry.examples = {JSONObject{}, JSONObject{{"value", "beta"}}};
     channel.entry.handler = [shared](const JSONObject& params) -> CommandOutcome {
-        const std::scoped_lock lock(shared->mutex);
+        const std::scoped_lock lock(*shared->turns);
         if (const JSONValue& value = params["value"]; value.is_string()) {
             if (auto set = shared->launcher->set_channel(parse_launcher_channel(value.to_string()).value_or(LauncherChannel::Stable)); !set) {
                 return std::unexpected(command_error_of(set.error()));
@@ -257,7 +272,7 @@ std::vector<LauncherCommand> mne::launcher_commands(std::shared_ptr<Launcher> la
                            object_schema(JSONObject{{"value", JSONObject{{"type", "string"}, {"enum", JSONArray{"user", "all"}}, {"description", "The scope."}}}}));
     scope.entry.examples = {JSONObject{}, JSONObject{{"value", "user"}}};
     scope.entry.handler = [shared](const JSONObject& params) -> CommandOutcome {
-        const std::scoped_lock lock(shared->mutex);
+        const std::scoped_lock lock(*shared->turns);
         if (const JSONValue& value = params["value"]; value.is_string()) {
             if (auto set = shared->launcher->set_default_scope(parse_install_scope(value.to_string()).value_or(InstallScope::User)); !set) {
                 return std::unexpected(command_error_of(set.error()));

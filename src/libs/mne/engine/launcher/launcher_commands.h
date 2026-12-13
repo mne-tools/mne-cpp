@@ -14,8 +14,9 @@
  * components and are jobs: launcher_commands() gives each with its work, which a host with jobs (the window,
  * Application::add_job_command(): progress, app.job, app.cancel) runs on a thread of its own; add_launcher_commands()
  * registers them for a host without jobs, where they run on the invoking thread with the progress and cancellation of
- * the LauncherTask it is given. "launcher.channel" and "launcher.scope" read and set the channel and the scope of new
- * components. Agent consent is no command: only a person switches it (mne_launcher agents, the window).
+ * the LauncherTask it is given. "launcher.open" starts the program of an installed component (T28.3).
+ * "launcher.channel" and "launcher.scope" read and set the channel and the scope of new components. Agent consent is
+ * no command: only a person switches it (mne_launcher agents, the window).
  */
 
 #ifndef ENGINE_LAUNCHER_COMMANDS_H
@@ -37,6 +38,7 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 //=============================================================================================================
@@ -64,12 +66,14 @@ struct ENGINESHARED_EXPORT LauncherCommand
 //=============================================================================================================
 /**
  * @param[in] launcher    The launcher; the commands share it and take turns.
+ * @param[in] turns       The mutex of the turns; nullptr: one of their own. A window passes its own to use the
+ *                        launcher between the commands too (a refresh on a thread that waits for a running job).
  *
  * @return The launcher.* commands, the jobs with their work.
  *
  * @since 3.0.0
  */
-ENGINESHARED_EXPORT std::vector<LauncherCommand> launcher_commands(std::shared_ptr<Launcher> launcher);
+ENGINESHARED_EXPORT std::vector<LauncherCommand> launcher_commands(std::shared_ptr<Launcher> launcher, std::shared_ptr<std::mutex> turns = nullptr);
 
 //=============================================================================================================
 /**

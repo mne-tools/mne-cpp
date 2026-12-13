@@ -48,9 +48,11 @@
 #include "update_commands.h"
 #include "user_settings.h"
 
+#include "launcher/autostart.h"
 #include "launcher/component_manifest.h"
 #include "launcher/install_layout.h"
 #include "launcher/launcher.h"
+#include "launcher/launcher_background.h"
 #include "launcher/launcher_commands.h"
 
 #include "nodes/connectivity_stream.h"

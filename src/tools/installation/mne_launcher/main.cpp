@@ -67,7 +67,7 @@ enum ExitCode : int
     kExitOk = 0,          /**< Done. */
     kExitFailed = 1,      /**< Failed otherwise (e.g. required_by, launcher_too_old, a client's file). */
     kExitUsage = 2,       /**< Wrong arguments, or a change that needs --yes without a terminal. */
-    kExitNotFound = 3,    /**< No such component, not installed, no archive for this computer, nothing to roll back. */
+    kExitNotFound = 3,    /**< No such component, not installed, no archive for this computer, nothing to roll back, no program. */
     kExitRefused = 4,     /**< A signature, checksum or manifest that is not trusted: nothing was changed. */
     kExitBusy = 5,        /**< A program of the component runs, MNE Scan acquires, or another launcher works. */
     kExitElevation = 6,   /**< For everyone needs administrator rights. */
@@ -84,7 +84,7 @@ extern "C" void on_interrupt(int /*signal*/)
 
 int exit_code_of(std::string_view code)
 {
-    static constexpr std::array<std::string_view, 5> kNotFound{"not_found", "not_installed", "no_archive", "nothing_to_roll_back", "not_managed"};
+    static constexpr std::array<std::string_view, 6> kNotFound{"not_found", "not_installed", "no_archive", "nothing_to_roll_back", "not_managed", "no_program"};
     static constexpr std::array<std::string_view, 4> kRefused{"signature_invalid", "checksum_mismatch", "stale_manifest", "manifest_invalid"};
     static constexpr std::array<std::string_view, 3> kBusy{"application_running", "locked_out", "busy"};
     if (std::ranges::find(kNotFound, code) != kNotFound.end()) {
@@ -394,6 +394,56 @@ int mcp_clients_command(const CommandLineParser& parser, bool add, const std::ve
     return kExitOk;
 }
 
+/** background on|off|status: the background process of MNE Launcher (mne_launcher_gui --background, T28.4). */
+int background(const CommandLineParser& parser, const std::vector<std::string>& args, const Launcher& launcher)
+{
+    if (args.size() != 1 || (args[0] != "on" && args[0] != "off" && args[0] != "status")) {
+        return usage(parser, "background takes on, off or status");
+    }
+    LauncherBackgroundControl control;
+    control.state_file = LauncherBackgroundState::file_of(launcher.layout(InstallScope::User));
+#if defined(_WIN32)
+    control.program = executable_dir() / "mne_launcher_gui.exe";
+#else
+    control.program = executable_dir() / "mne_launcher_gui";
+#endif
+    control.settings_file = user_settings_file();
+    control.policy_files = policy_files();
+    control.autostart.dry_run = parser.is_set("dry-run");
+    JSONObject result;
+    if (args[0] == "status") {
+        result = background_status(control);
+    } else {
+        if (args[0] == "off" && !control.autostart.dry_run) {
+            if (auto asked = confirm(parser, "Turn the background process off (no update checks without the window, no MCP gateway)?")) {
+                return *asked;
+            }
+        }
+        auto changed = args[0] == "on" ? enable_background(control, true) : disable_background(control);
+        if (!changed) {
+            return report(parser, changed.error());
+        }
+        result = *changed;
+    }
+    if (parser.json_output()) {
+        parser.print_result(result);
+        return kExitOk;
+    }
+    const JSONValue& autostart = result["autostart"];
+    print(std::format("The background process is {}{}; it {}.\n", result["enabled"].to_bool() ? "on" : "off", result["managed"].to_bool() ? " (set by the administrator)" : "",
+                      result["running"].to_bool() ? std::format("runs (pid {})", result["pid"].to_integer()) : std::string("does not run")));
+    print(std::format("Start at login: {} ({}{})\n", autostart["registered"].to_bool() ? "yes" : "no", autostart["location"].to_string(),
+                      autostart["dry_run"].to_bool() && autostart["changed"].to_bool() ? ", dry run: not written" : ""));
+    const JSONValue& schedule = result["schedule"];
+    if (!schedule["last_check"].to_string().empty()) {
+        print(std::format("Last update check {}, next {}\n", schedule["last_check"].to_string(), schedule["next_check"].to_string()));
+    }
+    if (!result["updates"].to_array().empty()) {
+        print(std::format("Updates: {} ({} downloaded)\n", join(result["updates"].to_array().to_string_list(), ", "), result["downloaded"].to_array().size()));
+    }
+    return kExitOk;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -419,7 +469,9 @@ int main(int argc, char* argv[])
         "  scope [user|all]         show or set for whom new components are installed\n"
         "  agents on|off|status     let AI agents use MNE-CPP apps (off also removes the MCP client entries)\n"
         "  add-to <client>...       write the server \"mne\" into an MCP client (claude-desktop, claude-code, vscode, cursor, lmstudio, all)\n"
-        "  remove-from <client>...  remove it again\n\n"
+        "  remove-from <client>...  remove it again\n"
+        "  background on|off|status the background process: update checks, downloads, the MCP gateway (on by default)\n"
+        "  open <id> [args...]      start the program of an installed component\n\n"
         "Exit codes: 0 done, 1 failed, 2 usage (or a change without --yes and without a terminal), 3 not found or not installed, 4 a "
         "signature, checksum or manifest refused, 5 a program runs, MNE Scan acquires or another launcher works, 6 administrator rights "
         "needed, 7 manifest or download unavailable, 8 interrupted. With --json the result is one JSON object on standard output and an "
@@ -428,9 +480,9 @@ int main(int argc, char* argv[])
     parser.add_version_option();
     parser.add_json_option();
     parser.add_progress_option();
-    parser.add_positional_argument("command", "install, update, remove, repair, rollback, status, list, channel, scope, agents, add-to or remove-from.",
-                                   CommandLineValueInfo::one_of({"install", "update", "remove", "repair", "rollback", "status", "list", "channel", "scope", "agents", "add-to", "remove-from"}));
-    parser.add_positional_argument("arguments", "Component ids, a channel, a scope, on|off|status or MCP clients.");
+    parser.add_positional_argument("command", "install, update, remove, repair, rollback, status, list, channel, scope, agents, add-to, remove-from, background or open.",
+                                   CommandLineValueInfo::one_of({"install", "update", "remove", "repair", "rollback", "status", "list", "channel", "scope", "agents", "add-to", "remove-from", "background", "open"}));
+    parser.add_positional_argument("arguments", "Component ids, a channel, a scope, on|off|status, MCP clients or a component and its arguments.");
     parser.add_option({{"manifest"}, "The manifest: a URL or a file (mirrors, tests); default: the channel's on mne-cpp.github.io or the policy's.", "url|file", ""});
     parser.add_option({{"channel"}, "The channel for this run (stable, beta, nightly); 'channel <name>' keeps it.", "name", "", CommandLineValueInfo::one_of({"stable", "beta", "nightly"})});
     parser.add_option({{"scope"}, "For whom to install: user (default) or all (administrator rights).", "user|all", "", CommandLineValueInfo::one_of({"user", "all"})});
@@ -441,7 +493,7 @@ int main(int argc, char* argv[])
     parser.add_option({{"available"}, "With list: the components that can be installed too.", "", ""});
     parser.add_option({{"offline"}, "With status: use the last verified manifest; fetch nothing.", "", ""});
     parser.add_option({{"yes"}, "Change without asking (needed without a terminal).", "", ""});
-    parser.add_option({{"dry-run"}, "With add-to and remove-from: report what would change and write nothing.", "", ""});
+    parser.add_option({{"dry-run"}, "With add-to, remove-from and background: report what would change and write nothing (background: register nothing, start nothing).", "", ""});
     parser.add_option({{"registry-json"}, "Write the launcher.* commands of the registry as JSON to this file and exit.", "file", "", CommandLineValueInfo::output_file()});
     parser.set_effects({"observe", "configure", "network", "write_file"});
     if (!parser.parse(argc, argv)) {
@@ -572,6 +624,24 @@ int main(int argc, char* argv[])
     }
     if (command == "add-to" || command == "remove-from") {
         return mcp_clients_command(parser, command == "add-to", args);
+    }
+    if (command == "background") {
+        return background(parser, args, *launcher);
+    }
+    if (command == "open") {
+        if (args.empty()) {
+            return usage(parser, "open takes the component to open");
+        }
+        auto opened = launcher->open(args[0], std::vector<std::string>(args.begin() + 1, args.end()));
+        if (!opened) {
+            return report(parser, opened.error());
+        }
+        if (parser.json_output()) {
+            parser.print_result(*opened);
+        } else {
+            print(std::format("started {} (pid {})\n", (*opened)["program"].to_string(), (*opened)["pid"].to_integer()));
+        }
+        return kExitOk;
     }
 
     const LauncherTask task = make_task(parser);

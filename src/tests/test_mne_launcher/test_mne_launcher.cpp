@@ -195,6 +195,7 @@ public:
     void reportsErrorsWithExitCodes();
     void switchesAgentConsentThatMneMcpHonours();
     void installsTheBuildsToolsFromAGeneratedManifest();
+    void switchesTheBackgroundProcessAndOpensComponents();
 };
 
 //=============================================================================================================
@@ -266,7 +267,7 @@ void TestMneLauncher::installsUpdatesAndRemovesHeadless()
     // The launcher.* commands of the registry are valid
     MNE_COMPARE(setup.launcher({"--registry-json", utf8_from_path(dir.path() / "registry.json")}).exit_code, 0);
     const JSONDocument registry = JSONDocument::from_json(read_text_file(dir.path() / "registry.json").value_or(""));
-    MNE_COMPARE(registry["commands"].to_array().size(), std::size_t{10});
+    MNE_COMPARE(registry["commands"].to_array().size(), std::size_t{11});
 }
 
 //=============================================================================================================
@@ -446,8 +447,53 @@ void TestMneLauncher::installsTheBuildsToolsFromAGeneratedManifest()
 }
 
 //=============================================================================================================
+
+void TestMneLauncher::switchesTheBackgroundProcessAndOpensComponents()
+{
+    const TemporaryDirectory dir("test_mne_launcher");
+    MNE_VERIFY(dir.is_valid());
+    Setup setup(dir.path());
+    setup.publish({runtime("1.0.0"), tools("1.0.0")}, 1);
+
+    // On by default, neither registered at login nor running
+    Run done = setup.launcher({"background", "status", "--json"});
+    MNE_VERIFY2(done.exit_code == 0, done.err.c_str());
+    MNE_VERIFY(done.json()["enabled"].to_bool());
+    MNE_VERIFY(!done.json()["running"].to_bool());
+    MNE_VERIFY(!done.json()["autostart"]["registered"].to_bool());
+    done = setup.launcher({"background", "status"});
+    MNE_VERIFY(done.out.find("The background process is on") != std::string::npos);
+
+    // A dry run registers nothing and starts nothing; without mne_launcher_gui next to it there is nothing to register
+    done = setup.launcher({"background", "on", "--dry-run", "--json"});
+    if (std::filesystem::exists(program("mne_launcher_gui"))) {
+        MNE_VERIFY2(done.exit_code == 0, done.err.c_str());
+        MNE_VERIFY(done.json()["autostart"]["registered"].to_bool() && done.json()["autostart"]["dry_run"].to_bool());
+        MNE_COMPARE(done.json()["started"].to_integer(), std::int64_t{0});
+        done = setup.launcher({"background", "on", "--dry-run"});
+        MNE_VERIFY(done.out.find("dry run: not written") != std::string::npos);
+    } else {
+        MNE_COMPARE(done.exit_code, 3);
+    }
+    MNE_VERIFY(!setup.launcher({"background", "status", "--json"}).json()["autostart"]["registered"].to_bool());
+    done = setup.launcher({"background", "off", "--dry-run", "--yes", "--json"});
+    MNE_VERIFY2(done.exit_code == 0, done.err.c_str());
+    MNE_COMPARE(setup.launcher({"background", "off", "--dry-run"}).exit_code, 0);
+    MNE_COMPARE(setup.launcher({"background", "off"}).exit_code, 2);
+    MNE_COMPARE(setup.launcher({"background", "maybe"}).exit_code, 2);
+
+    // Open: what is not installed (3), what has no program (3), nothing named (2)
+    MNE_COMPARE(setup.launcher({"open"}).exit_code, 2);
+    MNE_COMPARE(setup.launcher({"open", "tools", "--json"}).exit_code, 3);
+    MNE_VERIFY(setup.launcher({"install", "runtime", "--yes"}).exit_code == 0);
+    done = setup.launcher({"open", "runtime", "--json"});
+    MNE_COMPARE(done.exit_code, 3);
+    MNE_VERIFY(done.err.find("no_program") != std::string::npos);
+}
+
+//=============================================================================================================
 // MAIN
 //=============================================================================================================
 
 MNE_TEST_MAIN(TestMneLauncher, MNE_TEST(installsUpdatesAndRemovesHeadless), MNE_TEST(reportsErrorsWithExitCodes), MNE_TEST(switchesAgentConsentThatMneMcpHonours),
-              MNE_TEST(installsTheBuildsToolsFromAGeneratedManifest))
+              MNE_TEST(installsTheBuildsToolsFromAGeneratedManifest), MNE_TEST(switchesTheBackgroundProcessAndOpensComponents))

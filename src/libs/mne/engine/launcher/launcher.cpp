@@ -830,6 +830,8 @@ LauncherExpected<const ComponentManifest*> Launcher::manifest(bool refresh, cons
             return std::unexpected(from_error(why, "cancelled"));
         }
         if (cached) {
+            // Offline: the last verified manifest, and why the channel's was not read
+            m_fetchError = std::format("cannot read the manifest {}: {}", url, why.what());
             m_manifest = std::move(cached);
             return &*m_manifest;
         }
@@ -853,6 +855,7 @@ LauncherExpected<const ComponentManifest*> Launcher::manifest(bool refresh, cons
                       "An old manifest was served again; try again later or report the mirror.", JSONObject{{"serial", parsed->serial}, {"verified_serial", cached->serial}});
     }
     std::ignore = write_json_object_file(cacheFile, JSONObject{{"url", url}, {"manifest", *text}, {"signature", *signature}, {"signed_by", signer->id}});
+    m_fetchError.clear();
     m_manifest = std::move(*parsed);
     return &*m_manifest;
 }
@@ -1640,6 +1643,109 @@ LauncherExpected<std::optional<std::string>> Launcher::apply_staged_update()
 
 //=============================================================================================================
 
+LauncherExpected<JSONObject> Launcher::prefetch(const std::vector<std::string>& ids, const LauncherTask& task)
+{
+    auto lock = OperationLock::take(m_options.user_layout.state / "launcher.lock");
+    if (!lock) {
+        return std::unexpected(lock.error());
+    }
+    auto loaded = manifest(false, task);
+    if (!loaded) {
+        return std::unexpected(loaded.error());
+    }
+    const ComponentManifest& catalog = **loaded;
+    // The updates and the versions of their dependencies that are not installed yet, dependencies first
+    std::vector<const LauncherComponent*> targets;
+    const auto needed = [this](const LauncherComponent& component) {
+        const std::optional<InstalledComponent> there = find_installed(component.id);
+        return !there || !there->managed() || compare_versions(component.version, there->current) > 0;
+    };
+    const auto add = [&](const auto& self, const LauncherComponent& component, int depth) -> void {
+        if (depth > 16 || std::ranges::find(targets, &component) != targets.end()) {
+            return;
+        }
+        for (const ComponentDependency& dependency : component.dependencies) {
+            if (const LauncherComponent* other = catalog.find(dependency.id); other != nullptr && needed(*other)) {
+                self(self, *other, depth + 1);
+            }
+        }
+        targets.push_back(&component);
+    };
+    for (const InstalledComponent& component : installed()) {
+        const LauncherComponent* offered = catalog.find(component.id);
+        if ((ids.empty() || std::ranges::find(ids, component.id) != ids.end()) && offered != nullptr && needed(*offered)) {
+            add(add, *offered, 0);
+        }
+    }
+    JSONArray downloaded;
+    JSONArray ready;
+    std::error_code ec;
+    for (const LauncherComponent* component : targets) {
+        const ComponentArchive* archive = component->archive_for(m_options.platform, m_options.architecture);
+        if (archive == nullptr) {
+            continue;
+        }
+        if (std::filesystem::is_regular_file(m_options.user_layout.downloads_dir() / (archive->sha256 + ".archive"), ec)) {
+            ready.append(component->id);
+            continue;
+        }
+        auto file = download(component->id, catalog.resolve_url(archive->url), archive->size, archive->sha256, archive->signature, task);
+        if (!file) {
+            return std::unexpected(file.error());
+        }
+        downloaded.append(JSONObject{{"id", component->id}, {"version", component->version}, {"bytes", static_cast<std::int64_t>(archive->size)}});
+    }
+    return JSONObject{{"downloaded", downloaded}, {"ready", ready}};
+}
+
+//=============================================================================================================
+
+std::filesystem::path Launcher::program_path(const InstalledComponent& component) const
+{
+    if (component.executables.empty() || component.location.empty()) {
+        return {};
+    }
+    std::vector<std::string> order = component.executables;
+    std::ignore = std::ranges::stable_partition(order, [&component](const std::string& name) { return name == component.id || name.ends_with("_gui"); });
+    std::ignore = std::ranges::stable_partition(order, [&component](const std::string& name) { return name == component.id; });
+    std::error_code ec;
+    if (std::filesystem::is_regular_file(component.location, ec)) {
+        // An AppImage
+        return component.location;
+    }
+    for (const std::string& name : order) {
+        for (const std::filesystem::path& candidate : {component.location / "bin" / (name + ".app") / "Contents" / "MacOS" / name, component.location / "bin" / program_file(name),
+                                                       component.location / "Contents" / "MacOS" / name}) {
+            if (std::filesystem::is_regular_file(candidate, ec)) {
+                return candidate;
+            }
+        }
+    }
+    return {};
+}
+
+//=============================================================================================================
+
+LauncherExpected<JSONObject> Launcher::open(std::string_view id, const std::vector<std::string>& arguments)
+{
+    const std::optional<InstalledComponent> there = find_installed(id);
+    if (!there) {
+        return refuse("not_installed", std::format("{} is not installed", id), std::format("Install it first: mne_launcher install {}", id));
+    }
+    const std::filesystem::path program = program_path(*there);
+    if (program.empty()) {
+        return refuse("no_program", std::format("{} has no program to open", there->name.empty() ? std::string(id) : there->name),
+                      "Its files serve the applications and tools.");
+    }
+    auto started = start_detached_process(program, arguments);
+    if (!started) {
+        return refuse("failed", std::format("cannot start {}: {}", utf8_from_path(program), started.error().what()));
+    }
+    return JSONObject{{"id", there->id}, {"program", utf8_from_path(program)}, {"pid", *started}};
+}
+
+//=============================================================================================================
+
 JSONObject Launcher::status(bool online, const LauncherTask& task)
 {
     JSONObject out{{"channel", std::string(launcher_channel_name(channel()))},
@@ -1653,6 +1759,8 @@ JSONObject Launcher::status(bool online, const LauncherTask& task)
     if (online) {
         if (auto loaded = manifest(true, task); !loaded) {
             out.insert("manifest_error", loaded.error().to_json());
+        } else if (!m_fetchError.empty()) {
+            out.insert("manifest_error", LauncherError{.code = "manifest_unavailable", .message = m_fetchError, .hint = "The last verified manifest is used.", .details = {}}.to_json());
         }
     }
     if (!m_manifest) {
@@ -1673,6 +1781,8 @@ JSONObject Launcher::status(bool online, const LauncherTask& task)
     if (catalog != nullptr) {
         for (const LauncherComponent& component : catalog->components) {
             const ComponentArchive* archive = component.archive_for(m_options.platform, m_options.architecture);
+            std::error_code ec;
+            const bool fetched = archive != nullptr && std::filesystem::is_regular_file(m_options.user_layout.downloads_dir() / (archive->sha256 + ".archive"), ec);
             rows[component.id] = JSONObject{{"id", component.id},
                                             {"name", component.name},
                                             {"kind", std::string(component_kind_name(component.kind))},
@@ -1680,8 +1790,10 @@ JSONObject Launcher::status(bool online, const LauncherTask& task)
                                             {"available", component.version},
                                             {"download_size", archive != nullptr ? static_cast<std::int64_t>(archive->size) : std::int64_t{0}},
                                             {"for_this_computer", archive != nullptr},
+                                            {"release_notes_url", component.release_notes_url.empty() ? catalog->release_notes_url : component.release_notes_url},
                                             {"installed", nullptr},
                                             {"update_available", false},
+                                            {"update_downloaded", fetched},
                                             {"running", JSONArray{}}};
         }
     }
@@ -1694,11 +1806,17 @@ JSONObject Launcher::status(bool online, const LauncherTask& task)
                              {"description", ""},
                              {"available", nullptr},
                              {"download_size", std::int64_t{0}},
-                             {"for_this_computer", false}};
+                             {"for_this_computer", false},
+                             {"release_notes_url", ""},
+                             {"update_downloaded", false}};
         }
         const LauncherComponent* offered = catalog != nullptr ? catalog->find(component.id) : nullptr;
         row.insert("installed", component.to_json());
-        row.insert("update_available", offered != nullptr && (!component.managed() || compare_versions(offered->version, component.current) > 0));
+        const bool update = offered != nullptr && (!component.managed() || compare_versions(offered->version, component.current) > 0);
+        row.insert("update_available", update);
+        if (!update) {
+            row.insert("update_downloaded", false);
+        }
         row.insert("running", JSONArray::from_string_list(running_programs(component)));
     }
     JSONArray components;
